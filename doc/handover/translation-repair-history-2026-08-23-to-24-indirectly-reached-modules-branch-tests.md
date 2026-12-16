@@ -187,8 +187,7 @@ unless the failing suite is the last one in its file.
 
 ### Two barrels split on the way
 
-Adding `@internal` exports so the tests could reach the shipped bundle
-pushed two files past the 300-line budget,
+Adding `@internal` exports so the tests could reach the shipped bundle pushed two files past the 300-line budget,
 and both were split by audience rather than shortened.
 `corpus-barrel.ts` gave up the version 2 READER family to `artifact-read-barrel.ts`,
 leaving 252 lines against 52.
@@ -224,11 +223,9 @@ and the whole suite stayed green at 653 verdicts,
 exit 0.
 
 WHAT THAT BRANCH DECIDES.
-A paragraph cut from the middle of a page
-sits between a paragraph break and whatever follows.
+A paragraph cut from the middle of a page sits between a paragraph break and whatever follows.
 Without the rule the longer run wins,
-so a two-character `\n\n`
-loses to a three-space gap and two paragraphs collapse onto one line
+so a two-character `\n\n` loses to a three-space gap and two paragraphs collapse onto one line
 with a triple space at the join.
 That is precisely the typographic edit-mark the module note says it exists to prevent,
 and it would let a damaged candidate lose a fidelity trial on tidiness

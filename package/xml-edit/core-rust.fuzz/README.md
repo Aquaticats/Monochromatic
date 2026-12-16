@@ -60,10 +60,9 @@ truncate or replace using tokens such as `<!DOCTYPE`,
 [`mise.toml`](mise.toml) defines the tasks.
 Run one from this directory with `mise run <task>`.
 
-The unit tests include a validity sweep (every generated document must parse)
-and negative controls:
-each invariant is shown to panic on a deliberately broken input,
-so a quiet campaign is evidence rather than silence.
+The unit tests include a validity sweep (every generated document must parse) and negative controls:
+the preservation and rejection invariants are each shown to panic on a deliberately broken input,
+while the other invariant checks run on healthy input only.
 
 Campaigns belong in a resource-bounded container rather than on a workstation,
 because libFuzzer otherwise runs until told to stop.

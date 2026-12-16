@@ -1,0 +1,135 @@
+Every command behind these figures
+==================================
+
+All of them ran from the root of a worktree of `main` at `c20340be96`,
+on 2026-11-28,
+and each one that could take time ran in
+`systemd-run --user --scope --slice=agent-work.slice`
+with `MemoryMax`, `CPUQuota`, `TasksMax`, `IOWeight=1` and `RuntimeMaxSec` set.
+`<scratch>` is the round's own scratch folder under `${HOME}/temp/agent`,
+which is deleted a day after its last change;
+every script below is kept here beside its output.
+
+The one run over the whole repository
+-------------------------------------
+
+    systemd-run --user --scope --slice=agent-work.slice \
+      -p MemoryMax=12G -p CPUQuota=600% -p TasksMax=512 -p IOWeight=1 -p RuntimeMaxSec=7200 \
+      /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
+      > whole-repository-run.jsonl 2> whole-repository-run.stderr.log
+
+No path argument, so the walk is `.` under the repository's own ignore rules.
+Started 2026-11-28T17:24:06-05:00, exited `1` at 17:24:12.
+It holds `34,623` findings of every rule,
+of which `34,365` are `markdown/semantic-line-breaks`.
+The JSONL itself is not kept here,
+because this repository tracks no archive and its `*.gz` ignores keep one out;
+these two commands turned it into the plain-text tables beside this file:
+
+    jq --raw-output 'select(.code=="markdown/semantic-line-breaks") \
+      | [.filename, .labels[0].span.line, .labels[0].span.column] | @tsv' \
+      <the run's jsonl> > semantic-line-breaks.findings.tsv
+
+    jq --raw-output '[.code, .severity] | @tsv' <the run's jsonl> | sort | uniq -c
+
+for `whole-repository-run.by-rule.txt`,
+whose file column is `jq --raw-output --arg c <code> 'select(.code==$c) | .filename'`
+piped through `sort -u | wc -l`.
+
+    /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --version
+    monochromatic-lint 0.5.2-alpha.25
+
+Whether the walk reached the documentation tree
+-----------------------------------------------
+
+    systemd-run --user --scope --slice=agent-work.slice \
+      -p MemoryMax=8G -p CPUQuota=400% -p TasksMax=256 -p IOWeight=1 -p RuntimeMaxSec=900 \
+      /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint doc \
+      > control-run-over-doc-tree.jsonl
+
+`30,189` findings of the rule over `doc`,
+equal to the `30,189` the whole run reports under `doc/`,
+so the walk did reach that tree:
+`jq --raw-output 'select(.code=="markdown/semantic-line-breaks") | .filename' control-run-over-doc-tree.jsonl | wc -l`,
+and the same filter over the whole run piped through `grep --count '^doc/'`.
+
+The counts
+----------
+
+    env --unset=OVH_ENDPOINT --unset=OVH_APPLICATION_KEY --unset=OVH_APPLICATION_SECRET \
+      --unset=OVH_CONSUMER_KEY --unset=MVM_OVH_PROJECT_ID \
+      node analyse.ts <the run's jsonl> <the worktree root> counts.txt findings-per-file.tsv
+
+`counts.txt` holds every count the record quotes:
+the rule's findings and files,
+the split by top folder, by package, by kind of file,
+the files above a tenth of their lines,
+and the ten largest files.
+`findings-per-file.tsv` is its per-file table.
+
+The fixer on copies
+-------------------
+
+The copies carry their repository-relative paths under two scratch folders,
+and the repository's `monochromatic-lint.config.jsonc` sits at each root,
+so the configuration resolves as it does in the tree.
+`274` files were copied twice with
+
+    tar --create --files-from=<the reported file list> | tar --extract --directory=<the copy>
+
+then the control ran on the untouched copy:
+
+    monochromatic-lint .            # 34,365 findings of the rule, the same as the tree
+
+and the fixer ran on the second copy:
+
+    monochromatic-lint --fix .      # 64 findings of the rule left, exit 1
+
+The copies are not kept:
+they are rebuilt from the tree in one command, and none of them is a record.
+
+    node compare-copies.ts <before> <after> <the fixer run's jsonl> <the reported file list> fixer-effect.txt
+    node compare-prose.ts <before> <after> <the reported file list> fixer-prose-words.txt
+
+The rendering
+-------------
+
+    pandoc --from=gfm --to=html5 "<copy>" --output "<copy>.html"
+
+for each of the `212` Markdown files, before and after,
+then `cmp --silent` on each pair.
+The result and the positive control are in `render-check.txt`.
+
+The shapes the fixer's recorded defects need
+-------------------------------------------
+
+    node defect-shapes.ts <the worktree root> <the 212 Markdown files> defect-shapes-in-the-reported-files.txt
+
+and, for the whole tree, the same script over
+`git ls-files '*.md'`.
+
+The findings inside a fence
+--------------------------
+
+    node fenced-findings.ts <the worktree root> <the run's jsonl> findings-inside-a-fence.txt
+
+The branch survey
+-----------------
+
+    git for-each-ref --format='%(refname:short)%09%(committerdate:iso-strict)' refs/remotes/origin
+    git log -1 --format=%cI <branch>
+    git diff --name-only --no-renames "origin/main...<branch>"
+
+driven by `branches-touching-reported-files.ts`,
+which writes `branch-survey.tsv` and
+`branch-survey.reported-files-per-branch.txt`.
+
+    node folder-split.ts findings-per-file.tsv branch-survey.reported-files-per-branch.txt by-folder-with-open-branches.txt
+
+What the walk left out
+----------------------
+
+    git ls-files --others --ignored --exclude-standard
+    git ls-files 'package-paused/*' 'package-deprecated/*' '.out-of-scope/*'
+
+The buckets and counts are in `left-out-paths.txt`.

@@ -17,8 +17,7 @@ not only whitespace,
 and the owner's rules for the situation are:
 "Principle 1:
 Lint issues need to be taken care of asap.",
-"never discard user data"
-and "Never loosen lint rules without prior approval."
+"never discard user data" and "Never loosen lint rules without prior approval."
 
 ## How the fixer separates safe fixes from content fixes today
 

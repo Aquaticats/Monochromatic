@@ -1,0 +1,16 @@
+tag      v1.8.0
+variant  patched
+cell     armv7l
+cwd      /home/ubuntu/xp/work/v1.8.0-patched/ebpf_prog
+command  make KERNEL_DIR=/home/ubuntu/xp/kern/a-armv7l/linux-6.0 KERNEL_HEADERS=/home/ubuntu/xp/kern/a-armv7l/linux-6.0 ARCH=arm KERNEL_ARCH=armv7l CC=clang --target=arm-linux-gnueabihf
+----
+[...]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/net/ip6_fib.h:269:10: warning: default initialization of an object of type 'typeof (f6i->expires)' (aka 'const unsigned long') leaves the object uninitialized [-Wdefault-const-init-var-unsafe]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/net/ip.h:453:14: warning: default initialization of an object of type 'typeof (rt->dst.expires)' (aka 'const unsigned long') leaves the object uninitialized [-Wdefault-const-init-var-unsafe]
+[...]
+   11 |         typeof(x) __dummy2; \
+      |                   ^
+2 warnings generated.
+llc -march=bpf -mcpu=generic -filetype=obj -o opensnitch.o opensnitch.bc
+rm opensnitch-procs.bc opensnitch.bc opensnitch-dns.bc
+exit 0

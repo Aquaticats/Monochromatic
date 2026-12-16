@@ -179,7 +179,7 @@ function createLockHandle(
 ): ShadowLogLockHandle {
   return {
     lockPath,
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await releaseLock({ lockPath, },);
     },
   };

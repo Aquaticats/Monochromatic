@@ -1,0 +1,44 @@
+
+################ M1: unmask=ALL, so no overmount stands over /proc
+apparmor label: unconfined
+capabilities: CapEff:	00000000800405fb
+-- the mounts over /proc
+/proc proc rw,nosuid,nodev,noexec,relatime
+-- what each formerly masked path is, and whether it reads
+/proc/kcore=present
+/proc/keys=present
+/proc/timer_list=present
+/proc/sched_debug=absent
+/proc/scsi=present
+/proc/acpi=present
+/proc/sys=present
+/proc/sysrq-trigger=present
+/proc/interrupts=present
+-- reading the machine own ns_last_pid
+6
+read exit=0
+-- writing ns_last_pid from this container root
+write exit=1
+-- reading sixteen bytes of /proc/kcore
+dd: failed to open '/proc/kcore': Operation not permitted
+kcore exit=0
+-- listing /proc/keys
+75 /proc/keys
+keys exit=0
+-- reading the first line of /proc/timer_list
+Timer List Version: v0.10
+timer_list exit=0
+-- the restricted procfs of a namespace of the process own
+SUBSET_MOUNTED
+subset exit=0
+################ M1 container exit=0
+
+################ M2: the gate own start, nothing unmasked, reading the same paths
+0 bytes copied, 2.3579e-05 s, 0.0 kB/s
+kcore exit=0
+0 /proc/keys
+keys exit=0
+timer_list exit=0
+head: cannot open '/proc/sched_debug' for reading: No such file or directory
+sched_debug exit=1
+################ M2 container exit=0

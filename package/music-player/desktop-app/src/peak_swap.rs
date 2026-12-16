@@ -1,58 +1,56 @@
 //! Current-track true-peak swap strategy.
 //!
 //! Cache hits keep the old zero-delay path:
-//!  the measured gain is available before
-//! any samples are decoded.
-//!  Cache misses start a dedicated measurement thread for
-//! the current track,
+//!  the measured gain is available before any samples are decoded.
+//!  Cache misses start a dedicated measurement thread for the current track,
 //!  immediately use the safe -1 dBTP ceiling gain,
-//!  and let the
-//! controller apply it on the next poll,
+//!  and let the controller apply it on the next poll,
 //! so playback never waits for it.
-//!  If the
-//! measurement finishes later,
+//!  If the measurement finishes later,
 //!  the controller swaps future decoded samples to the
 //! measured gain while already-buffered fallback samples drain unchanged.
 
 /// What:
 ///      `use std::path::{Path, PathBuf};`.
-///  `Path` is a borrowed filesystem
-///           path view;
+///  `Path` is a borrowed filesystem path view;
 ///  `PathBuf` is the owned,
 ///  growable path buffer sibling.
 /// Why:
 ///       Public helpers borrow the loaded track path,
-///  while the worker thread
-///           must own its path after the caller returns.
+///  while the worker thread must own its path after the caller returns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Path = string;
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///      `use std::sync::mpsc::{self, Receiver, TryRecvError};`.
-///           Rust's multi-producer/single-consumer channel module plus the receive
-///           half and an error enum.
+///           Rust's multi-producer/single-consumer channel module plus the receive half and an error enum.
 ///  `Receiver<T>` is the owned read end;
 ///           `TryRecvError` reports non-blocking empty/disconnected states.
 /// Why:
-///       The measurement worker sends exactly one result back to the controller
-///           without blocking the audio thread.
+///       The measurement worker sends exactly one result back to the controller without blocking the audio thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const channel = makeOneShotChannel<PeakGainResult>();
 /// ```
-use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::mpsc::{
+    self,
+    Receiver,
+    TryRecvError,
+};
 
 /// What:
 ///      `use std::thread;`.
 ///  Rust's standard OS-thread API.
 /// Why:
-///       Current-track measurement decodes the whole file away from the
-///           controller thread.
+///       Current-track measurement decodes the whole file away from the controller thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,70 +60,71 @@ use std::thread;
 
 /// What:
 ///      `use crate::peakcache::{self, CacheHandle};`.
-///  Import the peak-cache
-///           module itself for `peakcache::fingerprint`,
+///  Import the peak-cache module itself for `peakcache::fingerprint`,
 ///  plus the `CacheHandle` type.
 /// Why:
-///       The strategy checks cached peaks before spawning and stores fresh
-///           measurements after decoding.
+///       The strategy checks cached peaks before spawning and stores fresh measurements after decoding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import * as peakcache from "./peakcache";
 /// import { CacheHandle } from "./peakcache";
 /// ```
-use crate::peakcache::{self, CacheHandle};
+use crate::peakcache::{
+    self,
+    CacheHandle,
+};
 
 /// What:
 ///      `use crate::truepeak::{normalization_gain, resolve_current};`.
-///  The shared
-///           foreground resolver (probe-or-full) and the peak-to-gain conversion used only
+///  The shared foreground resolver (probe-or-full) and the peak-to-gain conversion used only
 ///           for the cold-start fallback.
 /// Why:
 ///       Cache misses resolve the current track's decision;
-///  `normalization_gain` builds
-///           the -1 dBTP fallback while measurement runs.
+///  `normalization_gain` builds the -1 dBTP fallback while measurement runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { normalizationGain, resolveCurrent } from "./truepeak";
 /// ```
-use crate::truepeak::{normalization_gain, resolve_current};
+use crate::truepeak::{
+    normalization_gain,
+    resolve_current,
+};
 /// Imports the cached decision that selects the swap strategy.
 use truepeak_core::Decision;
 
-// What:     `#[derive(Clone, Copy, Debug)]` auto-generates cheap copying and debug
-//           formatting for `PeakGainResult`. `Copy` is valid because both fields
-//           are plain numbers.
-// Why:      Tests can print the result, and the controller can pass it around
-//           without ownership ceremony.
+// What:     `#[derive(Clone, Debug)]` auto-generates cloning and debug
+//           formatting for `PeakGainResult`. `Clone` duplicates the owned path,
+//           decision, generation and gain; the type is not `Copy`.
+// Why:      Tests can print the result, and the controller can clone or pass it
+//           around without ownership ceremony.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type PeakGainResult = { generation: number; gain: number };
+// type PeakGainResult = { generation: number; path: string; decision: Decision; gain: number };
 // ```
 #[derive(Clone, Debug)]
 /// What:
 ///      `pub(crate) struct PeakGainResult { ... }`.
-///  A crate-visible result
-///           from one current-track measurement.
-///  It carries the generation that
-///           was current when the worker spawned plus the measured gain.
+///  A crate-visible result from one current-track measurement.
+///  It carries the generation that was current when the worker spawned,
+///  the track path,
+///  and the measured decision and gain.
 /// Why:
 ///       Generation lets the controller ignore stale results from tracks that
 ///           are no longer current while still allowing those workers to warm the cache.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PeakGainResult = { generation: number; gain: number };
+/// type PeakGainResult = { generation: number; path: string; decision: Decision; gain: number };
 /// ```
 pub(crate) struct PeakGainResult {
     /// What:
     ///      `pub(crate) generation: u64`.
     ///  Monotonic track-load generation,
     ///           visible inside the crate.
-    ///  `u64` is used instead of `usize` so the
-    ///           value is platform-independent and effectively never wraps.
+    ///  `u64` is used instead of `usize` so the value is platform-independent and effectively never wraps.
     /// Why:
     ///       Identify which loaded track this result belongs to.
     ///
@@ -150,10 +149,8 @@ pub(crate) struct PeakGainResult {
     pub(crate) decision: Decision,
     /// What:
     ///      `pub(crate) gain: f32`.
-    ///  Linear playback gain from true-peak
-    ///           normalization.
-    ///  Sibling `f64` would add precision the PCM path does
-    ///           not use.
+    ///  Linear playback gain from true-peak normalization.
+    ///  Sibling `f64` would add precision the PCM path does not use.
     /// Why:
     ///       The controller multiplies future decoded samples by this value.
     ///
@@ -166,8 +163,7 @@ pub(crate) struct PeakGainResult {
 
 /// What:
 ///      `pub(crate) enum PendingPeakStatus { ... }`.
-///  The three states a
-///           non-blocking or timed receive can report:
+///  The three states a non-blocking or timed receive can report:
 ///  result ready,
 ///  still pending,
 ///           or the worker ended without sending.
@@ -185,7 +181,9 @@ pub(crate) enum PendingPeakStatus {
     /// What:
     ///      `Ready(PeakGainResult)` wraps the measured result.
     /// Why:
-    ///       Hand the generation and gain to the controller.
+    ///       Hand the generation,
+    ///  path,
+    ///  decision and gain to the controller.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -194,17 +192,17 @@ pub(crate) enum PendingPeakStatus {
     Ready(
         /// What:
         ///      Unnamed field `.0` of the `Ready` variant:
-        ///  the measured
-        ///           `PeakGainResult` (the sibling struct declared above,
-        ///  carrying a
-        ///           `generation` and a `gain`).
+        ///  the measured `PeakGainResult` (the sibling struct declared above,
+        ///  carrying a `generation`,
+        ///  a `path`,
+        ///  a `decision` and a `gain`).
         ///  Not an `f32` alone:
-        ///  the controller
-        ///           needs the generation too,
+        ///  the controller needs the generation too,
         ///  to reject stale results.
         /// Why:
-        ///       Hands the generation and gain to the controller when a result
-        ///           lands.
+        ///       Hands the generation,
+        ///  path,
+        ///  decision and gain to the controller when a result lands.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -227,8 +225,7 @@ pub(crate) enum PendingPeakStatus {
     ///      `Closed` has no payload.
     /// Why:
     ///       Measurement failed or the worker exited without a result,
-    ///  so the
-    ///           controller can stop polling and keep the fallback gain.
+    ///  so the controller can stop polling and keep the fallback gain.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -239,11 +236,9 @@ pub(crate) enum PendingPeakStatus {
 
 /// What:
 ///      `pub(crate) struct PendingPeakMeasurement { ... }`.
-///  The controller's
-///           handle to one in-flight current-track measurement.
+///  The controller's handle to one in-flight current-track measurement.
 /// Why:
-///       Encapsulates the channel receiver so command handling can poll
-///           without knowing mpsc error details.
+///       Encapsulates the channel receiver so command handling can poll without knowing mpsc error details.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,8 +247,7 @@ pub(crate) enum PendingPeakStatus {
 pub(crate) struct PendingPeakMeasurement {
     /// What:
     ///      `receiver: Receiver<PeakGainResult>`.
-    ///  The owned read end of the
-    ///           one-shot channel.
+    ///  The owned read end of the one-shot channel.
     ///  The sibling write end lives in the measurement thread.
     /// Why:
     ///       Poll for the measured gain.
@@ -267,8 +261,7 @@ pub(crate) struct PendingPeakMeasurement {
 
 /// What:
 ///      `impl PendingPeakMeasurement { ... }`.
-///  Methods for the pending
-///           measurement wrapper.
+///  Methods for the pending measurement wrapper.
 /// Why:
 ///       Keep raw channel details local to this module.
 ///
@@ -298,16 +291,16 @@ impl PendingPeakMeasurement {
         // ```ts
         // return { receiver };
         // ```
-        return PendingPeakMeasurement { receiver }
+        return PendingPeakMeasurement {
+            receiver,
+        };
     }
 
     /// What:
     ///      `pub(crate) fn try_result(&self) -> PendingPeakStatus`.
-    ///  Poll once
-    ///           without blocking.
+    ///  Poll once without blocking.
     /// Why:
-    ///       The engine loop checks whether a measured gain landed before
-    ///           decoding another chunk.
+    ///       The engine loop checks whether a measured gain landed before decoding another chunk.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -356,11 +349,9 @@ impl PendingPeakMeasurement {
 
 /// What:
 ///      `pub(crate) enum TrackGainResolution { ... }`.
-///  Result of preparing a
-///           loaded track's gain:
+///  Result of preparing a loaded track's gain:
 ///  either immediately ready from cache,
-///  or pending
-///           on an async measurement.
+///  or pending on an async measurement.
 /// Why:
 ///       `install_source` can set `track_gain` without blocking on a cache miss.
 ///
@@ -383,17 +374,13 @@ pub(crate) enum TrackGainResolution {
     Ready(
         /// What:
         ///      Unnamed field `.0` of the `Ready` variant:
-        ///  an already-known
-        ///           linear playback `gain` as an `f32` (32-bit float).
-        ///  Sibling the
-        ///           reader might expect:
+        ///  an already-known linear playback `gain` as an `f32` (32-bit float).
+        ///  Sibling the reader might expect:
         ///  `f64` (64-bit double).
         /// Why:
         ///       `f32` (not `f64`) matches the PCM path's sample width,
-        ///  which
-        ///           never uses double precision;
-        ///  this is the cache-hit gain the
-        ///           controller can apply from the first sample.
+        ///  which never uses double precision;
+        ///  this is the cache-hit gain the controller can apply from the first sample.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -413,16 +400,12 @@ pub(crate) enum TrackGainResolution {
     Pending(
         /// What:
         ///      Unnamed field `.0` of the `Pending` variant:
-        ///  a
-        ///           `PendingPeakMeasurement` handle (the sibling struct declared
-        ///           above,
+        ///  a `PendingPeakMeasurement` handle (the sibling struct declared above,
         ///  wrapping the channel receiver).
         ///  Not a raw `Receiver`:
-        ///  the
-        ///           wrapper hides the mpsc error details behind the poll method.
+        ///  the wrapper hides the mpsc error details behind the poll method.
         /// Why:
-        ///       Lets the controller start with fallback gain while the worker
-        ///           decodes,
+        ///       Lets the controller start with fallback gain while the worker decodes,
         ///  then poll this handle for the measured gain.
         ///
         /// In TS you'd write (pseudocode):
@@ -435,8 +418,7 @@ pub(crate) enum TrackGainResolution {
 
 /// What:
 ///      `pub(crate) fn fallback_track_gain() -> f32`.
-///  Return the temporary
-///           gain used while an uncached true peak is still measuring.
+///  Return the temporary gain used while an uncached true peak is still measuring.
 /// Why:
 ///       `normalization_gain(1.0)` is exactly the existing -1 dBTP ceiling value,
 ///           so fallback keeps a clipping-safety bias without waiting forever.
@@ -454,7 +436,7 @@ pub(crate) fn fallback_track_gain() -> f32 {
     // ```ts
     // return normalizationGain(1);
     // ```
-    return normalization_gain(1.0)
+    return normalization_gain(1.0);
 }
 
 /// What:
@@ -467,7 +449,10 @@ pub(crate) fn fallback_track_gain() -> f32 {
 /// ```ts
 /// function cachedTrackGain(path: string, cache: CacheHandle): number | null { ... }
 /// ```
-pub(crate) fn cached_track_gain(path: &Path, cache: &CacheHandle) -> Option<f32> {
+pub(crate) fn cached_track_gain(
+    path: &Path,
+    cache: &CacheHandle,
+) -> Option<f32> {
     // What:     `let key = peakcache::fingerprint(path)?;`. Compute the opaque `u64` cache
     //           key; `?` returns `None` if the file cannot be stat'd.
     // Why:      No key means there can be no cache hit.
@@ -495,17 +480,15 @@ pub(crate) fn cached_track_gain(path: &Path, cache: &CacheHandle) -> Option<f32>
     // ```ts
     // return decision.gain;
     // ```
-    return Some(decision.gain)
+    return Some(decision.gain);
 }
 
 /// What:
 ///      `pub(crate) fn prepare_track_gain(...) -> TrackGainResolution`.
-///  Prepare
-///           the loaded track's gain with the swap strategy.
+///  Prepare the loaded track's gain with the swap strategy.
 /// Why:
 ///       A cache hit returns exact gain now;
-///  a miss starts measurement and lets
-///           playback begin at once with the fallback gain until the result lands.
+///  a miss starts measurement and lets playback begin at once with the fallback gain until the result lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -572,17 +555,15 @@ pub(crate) fn prepare_track_gain(
     // ```ts
     // return { kind: "pending", pending };
     // ```
-    return TrackGainResolution::Pending(pending)
+    return TrackGainResolution::Pending(pending);
 }
 
 /// What:
 ///      `fn spawn_current_track_measurement(...) -> PendingPeakMeasurement`.
-///  Spawn
-///           a detached worker for one current track.
+///  Spawn a detached worker for one current track.
 /// Why:
 ///       Current-track measurement must not block load,
-///  but it should run at normal
-///           priority so the exact gain lands soon after a track change.
+///  but it should run at normal priority so the exact gain lands soon after a track change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -614,17 +595,17 @@ fn spawn_current_track_measurement(
     // startWorker(() => { /* measure, cache, send */ });
     // ```
     thread::spawn(move || {
-        // What:     `if let Some(gain) = measure_and_store_gain(&path, &cache, fingerprint) { ... }`.
+        // What:     `if let Some(decision) = measure_and_store_gain(&path, &cache, fingerprint) { ... }`.
         //           Measure the track, store it when possible, and continue only on
         //           success. `&path` and `&cache` lend the owned worker values.
         // Why:      A decode failure closes the channel, leaving fallback gain active.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const gain = measureAndStoreGain(path, cache, fingerprint); if (gain != null) { ... }
+        // const decision = measureAndStoreGain(path, cache, fingerprint); if (decision != null) { ... }
         // ```
         if let Some(decision) = measure_and_store_gain(&path, &cache, fingerprint) {
-            // What:     `let _ = sender.send(PeakGainResult { generation, gain });`.
+            // What:     `let _ = sender.send(PeakGainResult { generation, gain: decision.gain, path, decision });`.
             //           Send the result; `let _ =` discards the error if the controller
             //           already moved to another track and dropped the receiver.
             // Why:      Stale measurements still warm the cache, but do not need a live
@@ -632,7 +613,7 @@ fn spawn_current_track_measurement(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { sender.send({ generation, gain }); } catch {}
+            // try { sender.send({ generation, gain: decision.gain, path, decision }); } catch {}
             // ```
             let _ = sender.send(PeakGainResult {
                 generation,
@@ -660,13 +641,12 @@ fn spawn_current_track_measurement(
     // ```ts
     // return PendingPeakMeasurement.fromReceiver(receiver);
     // ```
-    return PendingPeakMeasurement::from_receiver(receiver)
+    return PendingPeakMeasurement::from_receiver(receiver);
 }
 
 /// What:
 ///      `fn measure_and_store_gain(...) -> Option<Decision>`.
-///  Resolve the current track's
-///           decision (probe-or-full),
+///  Resolve the current track's decision (probe-or-full),
 ///  cache it if a fingerprint exists,
 ///  and return the decision.
 /// Why:
@@ -674,7 +654,7 @@ fn spawn_current_track_measurement(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function measureAndStoreGain(path: string, cache: CacheHandle, fingerprint: bigint | null): number | null { ... }
+/// function measureAndStoreGain(path: string, cache: CacheHandle, fingerprint: bigint | null): Decision | null { ... }
 /// ```
 fn measure_and_store_gain(
     path: &Path,
@@ -712,15 +692,15 @@ fn measure_and_store_gain(
         // ```
         cache.upsert(key, decision);
     }
-    // What:     `Some(decision.gain)`. The decision already carries the gain. Tail expression
-    //           returns the worker's result.
-    // Why:      The controller applies gains; the shared resolver already computed it.
+    // What:     `Some(decision)`. Tail expression returns the decision, which carries
+    //           the gain as well as its path measure.
+    // Why:      The controller applies the gain and the row display reads the decision.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return decision.gain;
+    // return decision;
     // ```
-    return Some(decision)
+    return Some(decision);
 }
 
 /// What:

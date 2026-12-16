@@ -16,8 +16,7 @@ Its title/support check then rejected the frame:
 leading title/support multiplicity failed for Track · Cult of Luna / Studio · Play; observed 0, required 1
 ```
 
-The retained XML was byte-equivalent after trimming to the previous
-accepted supporting-line scene.
+The retained XML was byte-equivalent after trimming to the previous accepted supporting-line scene.
 A fresh-path reprobe contained the expected conditional supporting line.
 This incident is separate from the corrected dark-cover scene-routing bug.
 Neither establishes a filename-renderer failure or an open keyboard.
@@ -30,11 +29,9 @@ and be read as if it described the current scene.
 The multiplicity guard rejected it before a screenshot was accepted.
 The underlying reason for the null accessibility root was not isolated.
 
-A read-only comparable AOSP source clone is
-`aosp-mirror-neo/platform_frameworks_uiautomator`,
+A read-only comparable AOSP source clone is `aosp-mirror-neo/platform_frameworks_uiautomator`,
 revision `87828477f19061e924919c874408a2c34e9093bc`.
-It is not established as the exact source revision of the installed
-Google emulator image.
+It is not established as the exact source revision of the installed Google emulator image.
 The public AOSP [dump source][] contains the same branch and diagnostic.
 
 `cmds/uiautomator/src/com/android/commands/uiautomator/DumpCommand.java:86` to `:91`
@@ -68,8 +65,7 @@ command.run(args2);
 return;
 ```
 
-This comparable source explains why a printed acquisition failure is not
-necessarily a failing command status.
+This comparable source explains why a printed acquisition failure is not necessarily a failing command status.
 The observed consumer continuation and retained old XML support the
 local failure boundary independently of source-revision equivalence.
 The source's readiness comment is not proof of this incident's cause.
@@ -148,8 +144,7 @@ filename policy or matching.
 
 ## What does not work
 
-A fixed destination plus an unchecked successful process return did not
-prove a fresh hierarchy.
+A fixed destination plus an unchecked successful process return did not prove a fresh hierarchy.
 A title-only guard would also have missed this stale scene,
 whose first title was unchanged;
 checking the supporting cue caught it.
@@ -159,8 +154,7 @@ The later successful reprobe does not establish a timing cause.
 ## Upstream filing decision
 
 The `.out-of-scope/` filename census had no Android/uiautomator exemption.
-Primary-source search found the comparable
-[consumer report][] with the same diagnostic and no comments.
+Primary-source search found the comparable [consumer report][] with the same diagnostic and no comments.
 Cross-repository pull-request search also found consumer retry changes;
 those titles are not source evidence for the installed image.
 The attempted `aosp-mirror` and `LineageOS` repository names did not exist;

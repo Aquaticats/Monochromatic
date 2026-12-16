@@ -1,0 +1,6 @@
+MemTotal_kib 15989964
+peak-one-job_kib 7258924
+reserve_kib 2097152
+jobs-by-memory 1
+vcpus 4
+jobs 1

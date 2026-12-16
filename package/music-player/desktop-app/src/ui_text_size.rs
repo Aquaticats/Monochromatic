@@ -5,31 +5,40 @@
 //! What:
 //! keeps the four sizes in the screen state,
 //! applies a stepper press or a reset to them,
-//! saves the result to the
-//! session file and writes the sizes into the `TextSize` global that the pane titles,
+//! saves the result to the session file and writes the sizes into the `TextSize` global that the pane titles,
 //! the group heading letter,
-//! the folder
-//! names and the track titles read.
+//! the folder names and the track titles read.
 //! Why:
 //! the rules (limits,
 //! step,
 //! defaults) live in `music_player::text_size` and the file format in `session`;
-//! this module
-//! only maps a press to them and the result to the live window,
+//! this module only maps a press to them and the result to the live window,
 //! so the window changes at once and a restart restores it.
 
 /// Imports the session that stores the sizes.
 use music_player::session::Session;
 /// Imports the size limits,
 /// the text element and the sizes type.
-use music_player::text_size::{MAX_TEXT_SIZE_PX, MIN_TEXT_SIZE_PX, TextElement, TextSizes};
+use music_player::text_size::{
+    MAX_TEXT_SIZE_PX,
+    MIN_TEXT_SIZE_PX,
+    TextElement,
+    TextSizes,
+};
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
 /// Imports the projection and the state accessors of the screen.
-use crate::ui_screen::{project, read_screen, write_screen};
+use crate::ui_screen::{
+    project,
+    read_screen,
+    write_screen,
+};
 /// Imports the window and the generated text size global.
-use crate::{AppWindow, TextSize};
+use crate::{
+    AppWindow,
+    TextSize,
+};
 
 /// What:
 /// `SaveTextSizes` is the function that persists the four text sizes.
@@ -43,8 +52,7 @@ thread_local! {
     /// the persistence function of the Text size setting on this UI thread.
     /// Why:
     /// only the event-loop thread saves it,
-    /// and tests replace it per test thread so a stepper press never writes the
-    /// user's file.
+    /// and tests replace it per test thread so a stepper press never writes the user's file.
     static SAVER: std::cell::Cell<SaveTextSizes> = const { std::cell::Cell::new(Session::save_text_sizes) };
 }
 
@@ -95,22 +103,39 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
 /// saves it and reprojects the window.
 /// Why:
 /// a stepper changes a size by one pixel (`index` is the stepper of `TextElement::from_index`);
-/// the live window
-/// follows at once,
+/// the live window follows at once,
 /// a press past an end changes nothing and saves nothing,
 /// and an index outside the four is logged.
-fn step_text_size(window: &AppWindow, index: i32, step: i32) {
+fn step_text_size(
+    window: &AppWindow,
+    index: i32,
+    step: i32,
+) {
     let Some(element) = TextElement::from_index(index) else {
-        tracing::warn!(index, step, "ignored a step of a text size stepper that does not exist");
+        tracing::warn!(
+            index,
+            step,
+            "ignored a step of a text size stepper that does not exist"
+        );
         return;
     };
     let current = read_screen().text_sizes;
     let next = current.stepped(element, step);
     if next == current {
-        tracing::debug!(?element, step, px = current.get(element), "the text size is at its limit; nothing changes");
+        tracing::debug!(
+            ?element,
+            step,
+            px = current.get(element),
+            "the text size is at its limit; nothing changes"
+        );
         return;
     }
-    tracing::info!(?element, from = current.get(element), to = next.get(element), "stepped a text size");
+    tracing::info!(
+        ?element,
+        from = current.get(element),
+        to = next.get(element),
+        "stepped a text size"
+    );
     apply(window, next);
 }
 
@@ -136,10 +161,12 @@ fn reset_text_sizes(window: &AppWindow) {
 /// Why:
 /// both paths that change a size end the same way:
 /// the window shows the new sizes before the save is done,
-/// a failed
-/// save is logged and leaves the sizes in force for this run,
+/// a failed save is logged and leaves the sizes in force for this run,
 /// and the end-to-end run reads the sizes from the log line.
-fn apply(window: &AppWindow, sizes: TextSizes) {
+fn apply(
+    window: &AppWindow,
+    sizes: TextSizes,
+) {
     {
         let mut state = write_screen();
         state.text_sizes = sizes;

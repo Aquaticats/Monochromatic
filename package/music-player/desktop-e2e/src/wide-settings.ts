@@ -1,6 +1,6 @@
 /**
- Checks of the wide session about the Settings page: opening it, keys that must do nothing there, and the Escape ladder
- out of a text field.
+ Checks of the wide session about the Settings page: opening it, keys that must do nothing there, the Licenses row,
+ the Escape ladder out of a text field, and the player page back with focus restored for keys.
  
  @example
  ```ts

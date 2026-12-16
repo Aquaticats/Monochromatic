@@ -27,15 +27,13 @@ including retroactively:
   All pages checked returned 200 with doc text present in server-rendered HTML, except <https://docs.warp.build/> (DNS
   failure).
   On GitHub pages the literal `captcha` appears only inside feature-flag names (`octocaptcha_origin_optimization`),
-  not
-  a challenge.
+  not a challenge.
   No candidate survived because a browser rendered its docs.
 
 Evidence method:
 `gh api repos/<owner>/<repo>`,
 releases and tags (newest tag date = tagged commit date),
-shallow
-clones of each repo for docs sources,
+shallow clones of each repo for docs sources,
 and fetches of live docs pages.
 No candidate tool was installed or executed.
 
@@ -54,8 +52,7 @@ No candidate tool was installed or executed.
   README:
   "a command line tool to improve the workflow of building,
   testing and using multiple software packages.
-  It
-  automates the process,
+  It automates the process,
   handles the ordering".
   Workspace concept and dependency-aware selection (`--packages-up-to`,
   `--packages-above`) at
@@ -116,8 +113,7 @@ No candidate tool was installed or executed.
   false
 - G1 pass (monorepo manager).
   `one tasks` "Run tasks against repo-defined lifecycles.
-  This command will limit the tasks across the affected
-  Workspace set based on the current state of the repository."
+  This command will limit the tasks across the affected Workspace set based on the current state of the repository."
   (<https://onerepo.tools/core/tasks/>)
 - G2 pass:
   MIT license file.
@@ -184,8 +180,7 @@ No candidate tool was installed or executed.
 - G1 pass (monorepo manager).
   "`mix workspace.run` allows you to:
   Run a task against all or a subset of projects.
-  Run tasks only on projects based
-  on their status and workspace graph topology."
+  Run tasks only on projects based on their status and workspace graph topology."
   (<https://hexdocs.pm/workspace/readme.html>)
 - G2 pass:
   MIT license file in `workspace/` covers the tool.
@@ -204,8 +199,7 @@ No candidate tool was installed or executed.
     No page explains what a workspace plugin is,
     how one is loaded,
     or how it reads these options;
-    the only extension
-    doc is custom checks.
+    the only extension doc is custom checks.
   - Structure signal:
     navigation is the ExDoc module list (Workspace,
     Check APIs,
@@ -355,8 +349,7 @@ No candidate tool was installed or executed.
   An `fnug mcp` stdio server exists in source (`src/mcp.rs`,
   tools `list_lints`,
   `run_lint`,
-  `run_all`) and is
-  mentioned only in the contributor file `CLAUDE.md`;
+  `run_all`) and is mentioned only in the contributor file `CLAUDE.md`;
   it runs commands itself instead of attaching to a running TUI.
 - G2 to G3:
   not reached.
@@ -870,8 +863,7 @@ No candidate tool was installed or executed.
     Plain curl confirmed (200;
     excerpt:
     "There are two different kinds of executors :
-    Standard executors Custom
-    executors Executor resolvers").
+    Standard executors Custom executors Executor resolvers").
   - Every page carries the banner "Blaze is still very much under development and will release in alpha soon."
 - G4:
   (d) none;

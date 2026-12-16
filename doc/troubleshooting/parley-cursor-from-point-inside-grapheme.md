@@ -40,8 +40,7 @@ zwj-emoji: caret x by byte 0@0.00 1@12.00 5@19.20 8@26.40 12@33.60 15@40.80 19@4
 
 In `package/ide/app`,
 removing the snapping workaround from `src/shaped_row.rs` made
-`every_pixel_hits_the_nearest_grapheme_boundary` fail with
-`combining row 0: x 29.5 hit inside a grapheme at 4`:
+`every_pixel_hits_the_nearest_grapheme_boundary` fail with `combining row 0: x 29.5 hit inside a grapheme at 4`:
 a click at x 29.5 on `cafe\u{301}` put the caret between `e` and U+0301.
 
 ## Root cause
@@ -366,13 +365,11 @@ Candidate fix applicability:
 linebender/parley#715
 ("Differentiate shaped clusters and graphemes,
 introduce 'atoms'",
-merged 2026-08-05 as `f132cbd25`)
-makes `Cluster` span a full grapheme.
+merged 2026-08-05 as `f132cbd25`) makes `Cluster` span a full grapheme.
 The `Unreleased` section of the changelog on `main` at `dd7e0b049` says
 "`Cluster` now spans a full grapheme cluster instead of a single character"
 and "Shaped clusters' advances are split evenly over the grapheme clusters they overlap."
-`gh api repos/linebender/parley/compare/v0.11.1...f132cbd258be9f315bf45036a6683d926b844d68`
-reports `diverged`,
+`gh api repos/linebender/parley/compare/v0.11.1...f132cbd258be9f315bf45036a6683d926b844d68` reports `diverged`,
 `ahead_by` 51,
 `behind_by` 1,
 so 0.11.1 does not contain it,
@@ -382,11 +379,9 @@ and upstream has already changed it on `main`.
 The fix there was not built or run here.
 
 Existing report:
-[linebender/parley#694](https://github.com/linebender/parley/issues/694)
-("Cursor motion steps are codepoints,
+[linebender/parley#694](https://github.com/linebender/parley/issues/694) ("Cursor motion steps are codepoints,
 not grapheme clusters",
-open)
-already names "clicking to select a cursor position" among the affected operations.
+open) already names "clicking to select a cursor position" among the affected operations.
 
 Nothing to add,
 and nothing is posted:
@@ -404,8 +399,7 @@ and nothing is posted:
     no,
     for this artifact.
     Linebender's LLM policy (`content/wiki/llm_policy.md` in `linebender/linebender.github.io`,
-    last changed in `362ba9d86`)
-    says:
+    last changed in `362ba9d86`) says:
     "In discussion spaces like Github comments and the Zulip server,
     please avoid posting AI-generated analyses,
     even if you vetted them."

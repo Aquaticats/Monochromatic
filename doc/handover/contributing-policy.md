@@ -3,23 +3,21 @@
 Living record of the repo's contribution-policy work,
 updated across sessions.
 Tracks what we settled,
- why,
- what stays open,
- and the planned shape of the deliverable.
+why,
+what stays open,
+and the planned shape of the deliverable.
 
 ## Status
 
 Planning complete after a second gap audit;
- ready to draft on the maintainer's go.
+ready to draft on the maintainer's go.
 `CONTRIBUTING.md` not yet written.
 All blocking decisions are settled,
- including the audit findings;
+including the audit findings;
 the code of conduct is adopted
- as [`.github/CODE_OF_CONDUCT.md`](../../.github/CODE_OF_CONDUCT.md)
- (Contributor Covenant 3.0),
- and a PR-template checklist plus a contributor setup runbook
-are noted as optional,
- non-blocking follow-ups (see open items).
+as [`.github/CODE_OF_CONDUCT.md`](../../.github/CODE_OF_CONDUCT.md) (Contributor Covenant 3.0),
+and a PR-template checklist plus a contributor setup runbook are noted as optional,
+non-blocking follow-ups (see open items).
 
 ## Goal
 
@@ -34,8 +32,8 @@ The deliverable keeps the comic's dream and removes the part that broke.
 810's gate failed because its rating layer was a crowd,
 and crowds are gameable
 (vote-rigging,
- sockpuppets,
- and now LLM-cheap "looks helpful" output).
+sockpuppets,
+and now LLM-cheap "looks helpful" output).
 Monochromatic replaces the gameable crowd with two things a crowd cannot be:
 
 - A machine:
@@ -59,18 +57,18 @@ and never named.
 ### Voice and register
 
 Straight professional prose,
- manifesto-forward,
- genuinely hoping for contributions.
+manifesto-forward,
+genuinely hoping for contributions.
 
 ### Placement
 
 Root `CONTRIBUTING.md`.
 This contradicts the `DPL` rule
 (root holds only README,
- SECURITY,
- AGENTS,
- CLAUDE,
- LICENSES),
+SECURITY,
+AGENTS,
+CLAUDE,
+LICENSES),
 so the rulebook gets updated to bless it:
 add `CONTRIBUTING.md` to the `DPL` allowed-root-files list in `AGENTS.md`,
 then regenerate `CLAUDE.md` through file-enforcer (`WC2`).
@@ -78,18 +76,18 @@ then regenerate `CLAUDE.md` through file-enforcer (`WC2`).
 ### Depth
 
 Thin frame plus pointers to [`AGENTS.md`](../../AGENTS.md),
- [`README.md`](../../README.md),
+[`README.md`](../../README.md),
 and [`SECURITY.md`](../../SECURITY.md).
 The file does not restate their mechanics.
 
 ### Bots and AI
 
 Welcome,
- no disclosure required.
+no disclosure required.
 Maps onto the existing `ready-for-agent` label,
- which already presumes agent work.
+which already presumes agent work.
 A contribution is judged on its result,
- not its author's nature.
+not its author's nature.
 
 ### Approval workflow
 
@@ -99,13 +97,13 @@ the maintainer approves it by applying `ready-for-agent` or `ready-for-human`,
 or closes the door with `wontfix` or `needs-info`.
 A PR implements an approved issue.
 Merge needs both gates:
- `mise run validate` green,
- and maintainer review.
+`mise run validate` green,
+and maintainer review.
 Label vocabulary lives in [`doc/agent/triage-labels.md`](../agent/triage-labels.md).
 
 The issue-first rule has exactly two exceptions:
 the tiny-fix carve-out below,
- and security,
+and security,
 which routes through the private advisory flow that [`SECURITY.md`](../../SECURITY.md) describes,
 and never a public issue.
 A PR references its approved issue by number with a `Closes #N` line,
@@ -115,19 +113,19 @@ per [`doc/agent/issue-tracker.md`](../agent/issue-tracker.md).
 ### Contribution size
 
 Sized at the gate,
- no numeric cap.
+no numeric cap.
 One approved vertical-slice issue per PR.
 Work too big for one slice is split into several approved issues before any code.
 Size is decided when the issue earns its label,
- not argued at the PR.
+not argued at the PR.
 
 ### Tiny-fix carve-out
 
 A tiny fix may open a PR directly with no issue.
 Tiny is defined exactly:
- one typo,
- or one doc paragraph,
- or one comment for one line of code.
+one typo,
+or one doc paragraph,
+or one comment for one line of code.
 
 ### Threat model stays out of the public doc
 
@@ -146,28 +144,28 @@ flip to an asymmetric stance only if contribution volume actually becomes a prob
 ### Test-quality bar
 
 Mutation testing and fuzzing are contributor requirements,
- not maintainer-only tools.
+not maintainer-only tools.
 External contributors run them
 and are held to at least the bar the maintainer holds for themselves.
 Rationale,
- in the maintainer's words:
- no point holding external contributors to a lower bar.
+in the maintainer's words:
+no point holding external contributors to a lower bar.
 
 Enforced twice over.
 The contributor runs the touched package's mutation and fuzz tasks locally and supplies the result,
 so the cost sits on the contributor,
- per the spine.
+per the spine.
 Running locally is mandatory:
 no Podman and baked-image setup means no code contribution to a harnessed package.
 Because it is a hard requirement,
- the policy must stay actionable;
+the policy must stay actionable;
 it points contributors at the setup they need
 (README build steps,
- the per-package `test:mutation` and fuzz mise tasks,
+the per-package `test:mutation` and fuzz mise tasks,
 and [`doc/decision/mutation-testing.md`](../decision/mutation-testing.md) for the container model).
 CI then re-runs them,
 so a contributor who claims green falsely is caught by the machine,
- not taken on trust.
+not taken on trust.
 Coverage is per-package today,
 but the plan is to make mutation and fuzz exist almost everywhere,
 so the bar trends universal rather than uneven.
@@ -176,17 +174,17 @@ so the bar trends universal rather than uneven.
 
 Include a warranty line:
 by contributing,
- you warrant you have the right to contribute the work under the repo's license.
+you warrant you have the right to contribute the work under the repo's license.
 Code is LGPL-3.0-or-later;
- non-code is CC-BY-SA-4.0.
+non-code is CC-BY-SA-4.0.
 This anchors the no-disclosure bot stance to an accountable submitter under copyleft.
 
 It is a prose line,
- not an enforced DCO sign-off:
+not an enforced DCO sign-off:
 opening a PR constitutes the warranty.
 Commit signing is not required;
 nothing enforces it today,
- and it would wall out the bots this repo welcomes.
+and it would wall out the bots this repo welcomes.
 
 ### Claiming and duplicate work
 
@@ -203,7 +201,7 @@ Credit [xkcd 810 "Constructive"][xkcd-810] as the inspiration.
 ## Threat model (kept here, deliberately not in CONTRIBUTING.md)
 
 Each item is an attack the comic or its comment thread named,
- paired with this repo's answer.
+paired with this repo's answer.
 
 - Plausible slop ("easier to look constructive than be it"):
   the machine gate is objective,
@@ -368,8 +366,7 @@ Before declaring the deliverable done:
    PR-template checklist and a contributor setup runbook.
 - 2026-11-01:
   adopted the code of conduct
-   as [`.github/CODE_OF_CONDUCT.md`](../../.github/CODE_OF_CONDUCT.md)
-   (Contributor Covenant 3.0).
+   as [`.github/CODE_OF_CONDUCT.md`](../../.github/CODE_OF_CONDUCT.md) (Contributor Covenant 3.0).
   Landed from PR #586,
    which closed unmerged for speed;
    a follow-up pass applied the repo Markdown policy to the file

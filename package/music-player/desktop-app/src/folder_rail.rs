@@ -3,13 +3,10 @@
 //!
 //! Ported from `core/FolderRail.kt`.
 //!  The JavaScript rail is `design/candidates/buckets.js`,
-//!  and
-//! its `scriptOf` helper is in `design/candidates/artists.js`.
-//!  Only writing systems present in
-//! the library get a section.
+//!  and its `scriptOf` helper is in `design/candidates/artists.js`.
+//!  Only writing systems present in the library get a section.
 //!  Every cell is keyed by the first character of a folder name,
-//!  with
-//! no sub-letter segmentation.
+//!  with no sub-letter segmentation.
 
 /// Hash map used to group rail entries by key.
 use std::collections::HashMap;
@@ -21,8 +18,7 @@ use unicode_normalization::char::is_combining_mark;
 
 /// What:
 ///      `const KANJI_LABEL: &str = "漢";`.
-///  The cell for Japanese names whose first
-///  character sits in no kana row.
+///  The cell for Japanese names whose first character sits in no kana row.
 /// Why:
 ///       Kanji and other unlisted Japanese characters share one cell,
 ///  as the JS model does.
@@ -35,8 +31,7 @@ const KANJI_LABEL: &str = "漢";
 
 /// What:
 ///      `const KANA_ROWS: [(&str, &str); 10]`.
-///  Each gojuon row label paired with the
-///  hiragana and katakana characters it covers,
+///  Each gojuon row label paired with the hiragana and katakana characters it covers,
 ///  including small,
 ///  voiced and prolonged forms.
 /// Why:
@@ -53,7 +48,10 @@ const KANA_ROWS: [(&str, &str); 10] = [
     ("さ", "さしすせそサシスセソざじずぜぞザジズゼゾ"),
     ("た", "たちつてとタチツテトだぢづでどダヂヅデドっッ"),
     ("な", "なにぬねのナニヌネノ"),
-    ("は", "はひふへほハヒフヘホばびぶべぼバビブベボぱぴぷぺぽパピプペポ"),
+    (
+        "は",
+        "はひふへほハヒフヘホばびぶべぼバビブベボぱぴぷぺぽパピプペポ",
+    ),
     ("ま", "まみむめもマミムメモ"),
     ("や", "やゆよヤユヨゃゅょャュョ"),
     ("ら", "らりるれろラリルレロ"),
@@ -118,8 +116,7 @@ const ALL_SCRIPTS: [RailScript; 6] = [
 impl RailScript {
     /// What:
     ///      `pub fn id(self) -> &'static str`.
-    ///  The stable identifier used as the
-    ///  prefix of every cell key.
+    ///  The stable identifier used as the prefix of every cell key.
     /// Why:
     ///       Cell keys must not change when a label glyph changes.
     ///
@@ -163,8 +160,7 @@ impl RailScript {
 
 /// What:
 ///      `pub struct RailCell { key, label, names }`.
-///  One rail button and the folder
-///  names it leads to,
+///  One rail button and the folder names it leads to,
 ///  in input order.
 /// Why:
 ///       The picker needs a stable key,
@@ -235,8 +231,7 @@ pub fn collation_key(text: &str) -> String {
 
 /// What:
 ///      `pub fn script_of(name: &str) -> RailScript`.
-///  Picks the writing system from
-///  the first character.
+///  Picks the writing system from the first character.
 ///  An empty name is OTHER.
 /// Why:
 ///       Each name must land in exactly one section,
@@ -267,7 +262,10 @@ fn script_of_char(first: char) -> RailScript {
     if first.is_ascii_alphabetic() || ('À'..='ɏ').contains(&first) {
         return RailScript::Latin;
     }
-    if ('぀'..='ヿ').contains(&first) || ('一'..='鿿').contains(&first) || ('ｦ'..='ﾝ').contains(&first) {
+    if ('぀'..='ヿ').contains(&first)
+        || ('一'..='鿿').contains(&first)
+        || ('ｦ'..='ﾝ').contains(&first)
+    {
         return RailScript::Japanese;
     }
     if ('Ѐ'..='ӿ').contains(&first) {
@@ -284,8 +282,7 @@ fn script_of_char(first: char) -> RailScript {
 
 /// What:
 ///      `fn kana_row_label_for(name: &str) -> Option<&'static str>`.
-///  The kana row whose
-///  characters include the name's first character,
+///  The kana row whose characters include the name's first character,
 ///  or `None`.
 /// Why:
 ///       `None` lets the caller fall back to the kanji cell.
@@ -307,8 +304,7 @@ fn kana_row_label_for(name: &str) -> Option<&'static str> {
 /// What:
 ///      `fn uppercase_first(name: &str) -> String`.
 ///  The first character,
-///  uppercased with
-///  Unicode rules,
+///  uppercased with Unicode rules,
 ///  so `ß` becomes `SS`.
 /// Why:
 ///       Latin,
@@ -341,9 +337,14 @@ fn uppercase_first(name: &str) -> String {
 ///   return name[0].toUpperCase();
 /// }
 /// ```
-fn cell_label_for(name: &str, script: RailScript) -> String {
+fn cell_label_for(
+    name: &str,
+    script: RailScript,
+) -> String {
     return match script {
-        RailScript::Latin | RailScript::Cyrillic | RailScript::Greek | RailScript::Hangul => uppercase_first(name),
+        RailScript::Latin | RailScript::Cyrillic | RailScript::Greek | RailScript::Hangul => {
+            uppercase_first(name)
+        }
         RailScript::Japanese => kana_row_label_for(name).unwrap_or(KANJI_LABEL).to_string(),
         RailScript::Other => script.label().to_string(),
     };
@@ -365,22 +366,22 @@ fn group_collation_key(group: &(String, Vec<String>)) -> String {
 
 /// What:
 ///      `fn rail_section(script: RailScript, names: Vec<String>) -> RailSection`.
-///  Groups one
-///  writing system's names into cells,
+///  Groups one writing system's names into cells,
 ///  then sorts the cells by collation key.
 /// Why:
 ///       Cells are built per section so each section sorts only its own labels.
-///  The sort is
-///  stable,
+///  The sort is stable,
 ///  so labels whose keys tie keep the order in which they first appeared,
-///  as the
-///  Kotlin `sortedWith` on the collator does.
+///  as the Kotlin `sortedWith` on the collator does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // group by label in first-seen order, then sort labels by collationKey (stable)
 /// ```
-fn rail_section(script: RailScript, names: Vec<String>) -> RailSection {
+fn rail_section(
+    script: RailScript,
+    names: Vec<String>,
+) -> RailSection {
     let mut positions: HashMap<String, usize> = HashMap::new();
     let mut groups: Vec<(String, Vec<String>)> = Vec::new();
     for name in names {
@@ -397,7 +398,11 @@ fn rail_section(script: RailScript, names: Vec<String>) -> RailSection {
     let mut cells: Vec<RailCell> = Vec::with_capacity(groups.len());
     for (label, members) in groups {
         let key = format!("{}{label}", script.id());
-        cells.push(RailCell { key, label, names: members });
+        cells.push(RailCell {
+            key,
+            label,
+            names: members,
+        });
     }
     return RailSection {
         script,
@@ -408,8 +413,7 @@ fn rail_section(script: RailScript, names: Vec<String>) -> RailSection {
 
 /// What:
 ///      `pub fn rail_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSection>`.
-///  Builds the folder
-///  picker rail:
+///  Builds the folder picker rail:
 ///  one section per writing system present,
 ///  in the fixed rail order.
 /// Why:

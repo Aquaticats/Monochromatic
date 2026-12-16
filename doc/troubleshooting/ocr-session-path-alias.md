@@ -3,8 +3,7 @@
 ## Symptom
 
 On 2026-11-02,
-`ocr scan --resume efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --timeout 0`
-from `/var/home/user/Monochromatic` reported:
+`ocr scan --resume efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --timeout 0` from `/var/home/user/Monochromatic` reported:
 
 ```text
 load resume session: open resume session "efa76c36-6fb5-484b-a7a4-c84b21a7ed39"

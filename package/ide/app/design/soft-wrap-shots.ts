@@ -38,7 +38,7 @@ for (const scheme of ['light', 'dark']) {
   }, async control => {
     await wait(4000);
     await settleScreenshot({ control, path: join(output, 'wrap-' + scheme + '.png') });
-    // Drag a selection from the middle of the first long row to the middle of the third long line, across wrapped rows.
+    // Select from the middle of the first long row to the middle of the third long line, across wrapped rows, with a click and a Shift+click.
     console.log(await control('click 400 56'));
     await wait(700);
     await settleScreenshot({ control, path: join(output, 'wrap-' + scheme + '-click.png') });

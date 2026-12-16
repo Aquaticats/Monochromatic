@@ -10,6 +10,7 @@ import { compareChecks, } from './daily-update-check-comparison.ts';
 import { readExternal, } from './daily-update-check-before-update.ts';
 import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
 import { runChecks, } from './daily-update-check-run.ts';
+import { fetchChangedCargoLocks, } from './daily-update-fetch-changed-cargo-locks.ts';
 import { publishIssues, } from './daily-update-issue-publish.ts';
 import { renderIssue, } from './daily-update-issue-text.ts';
 import {
@@ -127,9 +128,9 @@ export async function movesFor({
 }
 
 /**
- First error to show for a failed check, with a stand-in when it printed no error line.
+ First error to show for a check that did not pass, with a stand-in when it printed no error line.
 
- @param result - the failed result
+ @param result - the failed or stopped result
 
  @returns the error
 
@@ -196,15 +197,15 @@ export async function toolchainMoves({
   }
   return [
     {
-      source: 'toolchain.lock.json',
+      source: 'chromapm.lock.json',
       moves: toolchainLockMoves({
         before: await checkEffects.fileAt({
           commit: commits.before,
-          path: 'toolchain.lock.json',
+          path: 'chromapm.lock.json',
         },),
         after: await checkEffects.fileAt({
           commit: commits.after,
-          path: 'toolchain.lock.json',
+          path: 'chromapm.lock.json',
         },),
       },),
     },
@@ -414,6 +415,14 @@ export async function checkAfterUpdate({
     after: await runChecks({
       effects: checkEffects,
       checks: before.checks,
+      prepareRust: function prepareRust() {
+        return fetchChangedCargoLocks({
+          checks: before.checks,
+          reports,
+          effects,
+          problems,
+        },);
+      },
       deadlineAt: checkEffects.now() + CHECK_PASS_DEADLINE_MS,
       log: effects.log,
     },),
@@ -435,11 +444,16 @@ export async function checkAfterUpdate({
    */
   const issues = await Promise.all(withVerdict('newly-red',)
     .map(async function issueFor(comparison,) {
+      /**
+       The check's result after the update.
+       */
+      const { after, } = comparison;
       return renderIssue({
         check: comparison.check,
-        firstError: errorOf(comparison.after,),
+        firstError: errorOf(after,),
         updateCommits,
         baselineCommit: before.headBefore,
+        buildFailed: after.status === 'build-failed',
         moves: await movesFor({
           checkEffects,
           check: comparison.check,

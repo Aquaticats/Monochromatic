@@ -1,0 +1,27 @@
+Building workspace metadata entry `monochromatic-lint-closure`
+    Finished `release` profile [optimized] target(s) in 0.02s
+Building driver for toolchain `nightly-2026-11-16-x86_64-unknown-linux-gnu`
+    Updating crates.io index
+warning: spurious network error (3 tries remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 12 ms: Could not connect to server)
+warning: spurious network error (2 tries remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+warning: spurious network error (1 try remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+warning: spurious network error (3 tries remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+warning: spurious network error (3 tries remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+warning: spurious network error (2 tries remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+warning: spurious network error (2 tries remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+warning: spurious network error (1 try remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+warning: spurious network error (1 try remaining): [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+error: failed to get `anyhow` as a dependency of package `dylint_driver-nightly-2026-11-16-x86_64-unknown-linux-gnu v0.1.0 (/home/user/temp/agent/pi-runs/monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task-1/temporary-files-pi-wrote/.tmpWlOyXG)`
+
+Caused by:
+  failed to load source for dependency `anyhow`
+
+Caused by:
+  unable to update registry `crates-io`
+
+Caused by:
+  download of config.json failed
+
+Caused by:
+  [7] Could not connect to server (Failed to connect to index.crates.io:443 after 0 ms: Could not connect to server)
+Error: Error: `cargo` command failed; the full command can be found in `/home/user/temp/agent/temporary-folder-links/414053c9c8b3/.tmpDpOs8r`

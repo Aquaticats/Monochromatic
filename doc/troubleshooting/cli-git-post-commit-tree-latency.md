@@ -17,8 +17,7 @@ these citations in this record name paths that no longer exist.
 `package/git-policy/cli/src/policy-engine/` is not in the tree;
 its files were deleted over several commits,
 most of them on 2026-10-13 in `642b6d72cb`.
-`package/git-policy/cli/src/policy-engine/final-newline-policy.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/final-newline-policy.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
 ## Symptom
 
@@ -167,6 +166,6 @@ which completed in `0.74 s`.
 No upstream report is appropriate.
 The defect was in cli-git's post-commit candidate consumption,
 not Git,
- hk,
- mise,
- or the Pi process harness.
+hk,
+mise,
+or the Pi process harness.

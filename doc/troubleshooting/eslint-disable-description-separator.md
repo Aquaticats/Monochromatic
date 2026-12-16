@@ -5,16 +5,12 @@
 > Use `~/temp/agent` for current work.
 
 Current status (2026-06-06):
- ESLint intentionally parses disable comment
-reasons only after a whitespace-surrounded run of two or more hyphens.
- The
-shortest supported separator is ` -- `.
- Longer runs such as ` -------- ` are
-also supported.
- A single hyphen,
- a colon,
- or `--` without whitespace stays in
-the directive value and is treated as part of the rule name.
+ESLint intentionally parses disable comment reasons only after a whitespace-surrounded run of two or more hyphens.
+The shortest supported separator is ` -- `.
+Longer runs such as ` -------- ` are also supported.
+A single hyphen,
+a colon,
+or `--` without whitespace stays in the directive value and is treated as part of the rule name.
 
 ## Symptom
 
@@ -36,9 +32,7 @@ foo;
 ```
 
 Alternate separators do not split the directive from the reason.
- ESLint treats
-the entire suffix as the rule identifier and then also reports the original
-rule violation:
+ESLint treats the entire suffix as the rule identifier and then also reports the original rule violation:
 
 ```js
 // doc/troubleshooting/eslint-disable-description-separator.md
@@ -68,10 +62,8 @@ Definition for rule 'no-undef --reason' was not found.
 
 ## Root cause
 
-ESLint's current JavaScript source-code path delegates directive parsing to
-`@eslint/plugin-kit`.
-`eslint/eslint` commit `217b2a91f46137c5ffd693965e71306c4c15ea6b`
-uses `commentParser.parseDirective(comment.value)` in
+ESLint's current JavaScript source-code path delegates directive parsing to `@eslint/plugin-kit`.
+`eslint/eslint` commit `217b2a91f46137c5ffd693965e71306c4c15ea6b` uses `commentParser.parseDirective(comment.value)` in
 `lib/languages/js/source-code/source-code.js:887` and passes the parsed
 `justificationPart` into the directive in `lib/languages/js/source-code/source-code.js:925`:
 
@@ -107,12 +99,10 @@ directives.push(
 justification = "";
 ```
 
-The parser splits only on `\s-{2,}\s` in
-`package/plugin-kit/src/config-comment-parser.js:210`.
- That means the
-separator must have whitespace before it,
- at least two hyphens,
- and whitespace
+The parser splits only on `\s-{2,}\s` in `package/plugin-kit/src/config-comment-parser.js:210`.
+That means the separator must have whitespace before it,
+at least two hyphens,
+and whitespace
 after it:
 
 ```js
@@ -159,24 +149,19 @@ parseDirective(string) {
 ```
 
 So unsupported separators are not rejected by a separate reason parser.
- They are
-never recognized as separators.
- The disable directive's rule-name parser sees
-`no-undef - reason`,
- `no-undef: reason`,
- or `no-undef --reason` as the rule
-identifier.
+They are never recognized as separators.
+The disable directive's rule-name parser sees `no-undef - reason`,
+`no-undef: reason`,
+or `no-undef --reason` as the rule identifier.
 
 The behavior comes from RFC 33 rather than an accidental implementation detail.
 The RFC motivation says directive comments need colocated explanations because
 exceptions to static analysis need maintenance context,
- but ESLint previously
-had no comfortable way to write that explanation
+but ESLint previously had no comfortable way to write that explanation
 (`eslint/rfcs/designs/2019-description-in-directive-comments/README.md:11-14`).
 The detailed design chose exactly the same split pattern,
 `\s-{2,}\s`,
- in
-`eslint/rfcs/designs/2019-description-in-directive-comments/README.md:17`:
+in `eslint/rfcs/designs/2019-description-in-directive-comments/README.md:17`:
 
 ```md
 <!-- /tmp/agent/eslint-rfcs-20260606/designs/2019-description-in-directive-comments/README.md -->
@@ -187,22 +172,15 @@ The RFC also records two design constraints that explain why the separator is a
 whitespace-surrounded hyphen run rather than arbitrary free text:
 
 - It should not affect `--` inside rule configuration values.
-   The RFC example
-  `/* eslint spaced-comment: [error, { exceptions: ["--"] }] */` is explicitly
-  called out as not affected in
-  `eslint/rfcs/designs/2019-description-in-directive-comments/README.md:40-41`.
+   The RFC example `/* eslint spaced-comment: [error, { exceptions: ["--"] }] */` is explicitly
+  called out as not affected in `eslint/rfcs/designs/2019-description-in-directive-comments/README.md:40-41`.
 - It follows prior art from PHP_CodeSniffer,
-   whose ignore syntax uses
-  `// phpcs:disable PEAR,Squiz.Arrays -- this isn't our code`,
-   cited in
-  `eslint/rfcs/designs/2019-description-in-directive-comments/README.md:81-85`.
+   whose ignore syntax uses `// phpcs:disable PEAR,Squiz.Arrays -- this isn't our code`,
+   cited in `eslint/rfcs/designs/2019-description-in-directive-comments/README.md:81-85`.
 
 Earlier issue discussion also pushed against arbitrary trailing text because it
 would increase directive parsing complexity and the surface area for bugs.
- That
-concern appears in
-[eslint/eslint#11298](https://github.com/eslint/eslint/issues/11298#issuecomment-456223984)
-and
+That concern appears in [eslint/eslint#11298](https://github.com/eslint/eslint/issues/11298#issuecomment-456223984) and
 [eslint/eslint#11806](https://github.com/eslint/eslint/issues/11806#issuecomment-498802003).
 
 ## Verification
@@ -267,25 +245,20 @@ npx --yes eslint@10.4.1 --format json \
 
 Cleanly supported patterns:
 
-- `// eslint-disable-next-line no-undef -- reason` suppressed `no-undef` and
-  recorded `justification: "reason"`.
+- `// eslint-disable-next-line no-undef -- reason` suppressed `no-undef` and recorded `justification: "reason"`.
 - `// eslint-disable-next-line no-undef -------- reason` suppressed `no-undef`
   and recorded `justification: "reason"`.
 
 Failure variant,
- unrecognized rule identifier plus unsuppressed original rule:
+unrecognized rule identifier plus unsuppressed original rule:
 
-- `// eslint-disable-next-line no-undef - reason` produced
-  `Definition for rule 'no-undef - reason' was not found.` and
+- `// eslint-disable-next-line no-undef - reason` produced `Definition for rule 'no-undef - reason' was not found.` and
   `'foo' is not defined.`
-- `// eslint-disable-next-line no-undef: reason` produced
-  `Definition for rule 'no-undef: reason' was not found.` and
+- `// eslint-disable-next-line no-undef: reason` produced `Definition for rule 'no-undef: reason' was not found.` and
   `'foo' is not defined.`
-- `// eslint-disable-next-line no-undef-- reason` produced
-  `Definition for rule 'no-undef-- reason' was not found.` and
+- `// eslint-disable-next-line no-undef-- reason` produced `Definition for rule 'no-undef-- reason' was not found.` and
   `'foo' is not defined.`
-- `// eslint-disable-next-line no-undef --reason` produced
-  `Definition for rule 'no-undef --reason' was not found.` and
+- `// eslint-disable-next-line no-undef --reason` produced `Definition for rule 'no-undef --reason' was not found.` and
   `'foo' is not defined.`
 
 ## Verified workarounds
@@ -299,9 +272,8 @@ foo;
 ```
 
 Tradeoff:
- the reason syntax is fixed by ESLint.
- A whitespace-surrounded hyphen
-run is the only separator family that round-trips through ESLint's
+the reason syntax is fixed by ESLint.
+A whitespace-surrounded hyphen run is the only separator family that round-trips through ESLint's
 `suppressedMessages[].suppressions[].justification` field.
 
 ### Use a longer hyphen fence when visual separation matters
@@ -313,9 +285,8 @@ foo;
 ```
 
 Tradeoff:
- it is less common than ` -- `,
- but it is documented and covered by the
-same `\s-{2,}\s` parser.
+it is less common than ` -- `,
+but it is documented and covered by the same `\s-{2,}\s` parser.
 
 ### Put the explanation in a separate normal comment
 
@@ -327,10 +298,8 @@ foo;
 ```
 
 Tradeoff:
- ESLint does not attach the normal comment to the suppression
-justification field,
- so formatter output and `suppressedMessages` consumers do
-not treat the explanation as part of the directive.
+ESLint does not attach the normal comment to the suppression justification field,
+so formatter output and `suppressedMessages` consumers do not treat the explanation as part of the directive.
 
 ## What does not work
 
@@ -344,21 +313,19 @@ not treat the explanation as part of the directive.
    such as `no-undef because reason`.
 
 All of these keep the supposed reason inside the directive value,
- so ESLint
-looks for a rule with that whole string as its name.
+so ESLint looks for a rule with that whole string as its name.
 
 ## Upstream filing artifact
 
 Nothing to file as-is.
- This is intended,
- documented behavior from a merged RFC,
+This is intended,
+documented behavior from a merged RFC,
 not an upstream defect.
 
 ### Out-of-scope check
 
 No matching exemption was found under `.out-of-scope/`.
- Checked the current
-files there on 2026-06-06.
+Checked the current files there on 2026-06-06.
 
 ### Duplicate and history search
 
@@ -378,11 +345,9 @@ Relevant existing upstream records:
 - [eslint/eslint#11806](https://github.com/eslint/eslint/issues/11806),
   closed issue proposing explanations for `eslint-disable`.
 - [eslint/rfcs#33](https://github.com/eslint/rfcs/pull/33),
-   merged RFC that
-  selected `\s-{2,}\s`.
+   merged RFC that selected `\s-{2,}\s`.
 - [eslint/eslint#12699](https://github.com/eslint/eslint/pull/12699),
-   merged
-  implementation PR for RFC 33.
+   merged implementation PR for RFC 33.
 
 ### Upstream filing decision
 
@@ -391,33 +356,24 @@ Relevant existing upstream records:
      RFC,
     and source say it should behave.
 2.  Can upstream fix it?
-     Upstream could add more separators as a feature
-    change,
+     Upstream could add more separators as a feature change,
      but there is no defect to fix in the current behavior.
 3.  Are they supporting this use case?
      Yes,
-     they support disable comment
-    descriptions through `\s-{2,}\s`,
+     they support disable comment descriptions through `\s-{2,}\s`,
      not through arbitrary trailing text.
 4.  Would the repo welcome our contribution?
-     The repository has
-    `CONTRIBUTING.md`,
+     The repository has `CONTRIBUTING.md`,
      issue templates,
      and `PULL_REQUEST_TEMPLATE.md`.
     `CONTRIBUTING.md:9-11` points contributors to the AI usage policy,
-     and
-    `doc/src/contribute/ai-policy.md:16-18` permits AI-assisted issues and
-    PRs with disclosure and human review.
+     and `doc/src/contribute/ai-policy.md:16-18` permits AI-assisted issues and PRs with disclosure and human review.
 5.  Will they likely fix it?
      No evidence supports filing a change now.
-     The
-    accepted RFC and implemented docs already chose the separator.
-     A broader
-    separator set would need a new change request and likely another RFC.
+     The accepted RFC and implemented docs already chose the separator.
+     A broader separator set would need a new change request and likely another RFC.
 6.  Have we prototyped a minimal fix compatible with their architecture?
      No.
-    The auto-prototype condition does not hold because constraint 1 fails and
-    constraint 5 is not a yes.
+    The auto-prototype condition does not hold because constraint 1 fails and constraint 5 is not a yes.
      A prototype would be feature work,
-     not a bug
-    diagnosis artifact.
+     not a bug diagnosis artifact.

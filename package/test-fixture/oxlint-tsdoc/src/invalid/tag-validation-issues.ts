@@ -3,6 +3,11 @@
 //   tsdoc(check-tag-names): JSDoc-only and unknown tags
 //   tsdoc(check-access): conflicting access modifiers
 //   tsdoc(no-types): JSDoc-style {Type} annotations
+//   tsdoc(require-returns): missing @returns on a value-returning function
+//   tsdoc(tag-lines): missing blank line before @internal
+//   tsdoc(valid-types): @param tag missing hyphen
+//   tsdoc(check-param-names): malformed @param name does not match parameter name
+//   tsdoc(require-param): malformed @param leaves parameter undocumented
 
 /**
  @type {string}

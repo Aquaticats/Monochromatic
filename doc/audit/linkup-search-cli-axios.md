@@ -1,7 +1,7 @@
 # linkup-search-cli adoption rejection
 
 Audit date:
- 2026-06-24.
+2026-06-24.
 
 ## Verdict
 
@@ -11,13 +11,13 @@ The blocker is unnecessary `axios` usage in the official `linkup-sdk` dependency
 That usage pulls in `form-data` and related HTTP compatibility packages even though the SDK targets Node `>=22.0.0`,
 where native `fetch` is available.
 For this integration shape,
- the extra HTTP client dependency surface buys little and adds avoidable supply-chain risk.
+the extra HTTP client dependency surface buys little and adds avoidable supply-chain risk.
 
 One-off local CLI use remains a personal-tool choice.
 This rejection is about adopting it into repo workflow,
- package dependencies,
- CI,
- or agent automation.
+package dependencies,
+CI,
+or agent automation.
 
 ## Evidence
 

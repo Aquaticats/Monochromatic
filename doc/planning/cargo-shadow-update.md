@@ -6,24 +6,24 @@ The earlier options (pass through,
 shadow-owned update,
 run-then-check with rollback,
 refuse and redirect) are superseded;
- the cross-vendor review of them,
+the cross-vendor review of them,
 if it returned,
 is in the commit history of this file.
 
 The rule:
 `cargo update` under the shadow behaves like `pnpm update`,
 pnpm's own policy-aware command
- ([pnpm update][pnpm-update],
+([pnpm update][pnpm-update],
 read 2026-11-03),
 and `cargo generate-lockfile` like `pnpm install --lockfile-only`
- ([pnpm install][pnpm-install]).
+([pnpm install][pnpm-install]).
 Cargo's resolver never chooses freely:
 the release-age and trust policy of `rust-catalog.toml` applies while versions are chosen.
 
 The flag mapping lives in `package/cargo-shadow/cli/src/update_plan.rs` and the README of the package.
 pnpm has no counterpart for `--breaking` as a cargo-resolved update,
 and none for a dry run of `update`;
- the nearest pnpm behavior was taken for each (README,
+the nearest pnpm behavior was taken for each (README,
 "Mapping `cargo update` to `pnpm update`").
 
 [pnpm-update]: https://pnpm.io/cli/update
@@ -45,8 +45,7 @@ not about this code.
   and publishing it only if validation passes and the original lockfile has not changed meanwhile.
   It called this feasibility-dependent:
   the toolchain must be able to target a private lockfile,
-  copying a workspace breaks path
-   dependencies and configuration discovery,
+  copying a workspace breaks path dependencies and configuration discovery,
   and a content comparison followed by a rename is not an atomic compare-and-swap.
 - Against snapshot and restore,
   which is what the update does today:
@@ -71,7 +70,7 @@ if the pinned toolchain has it) is the open improvement.
 
 Each follows from words the owner said;
 pnpm references are to the sources of pnpm 12.16.1 (the installed version,
- cloned at tag `v12.16.1`,
+cloned at tag `v12.16.1`,
 commit `c7b46ae`).
 
 - The package exists,
@@ -89,24 +88,20 @@ commit `c7b46ae`).
   so `advisory-core.yml` calls `cargo-shadow` directly.
 - An operational failure of the install step (no network,
   a registry lookup that fails,
-  a cargo error) warns and runs the
-  command anyway,
+  a cargo error) warns and runs the command anyway,
   with `--locked` added once,
   before any `--`.
   pnpm:
   "If that install fails,
   for example because the store is read-only or there is no network,
-  pnpm prints a warning and runs
-   the command anyway" (<https://pnpm.io/settings/build>).
+  pnpm prints a warning and runs the command anyway" (<https://pnpm.io/settings/build>).
   pnpm can do that because `pnpm run` never rewrites the lockfile;
   cargo does,
   hence `--locked`.
   A frozen check (CI,
   or the user's own `--locked`) that finds a stale lockfile keeps this behavior too:
-  "CI keeps the frozen
-  behavior already recorded (the 2026-10-29 trustLockfile amendment)".
-  A frozen policy refusal stops the command by a delegated
-  pick under the `Delegated picks of 2026-11-03` heading.
+  "CI keeps the frozen behavior already recorded (the 2026-10-29 trustLockfile amendment)".
+  A frozen policy refusal stops the command by a delegated pick under the `Delegated picks of 2026-11-03` heading.
   Replaces the fail-closed behavior built first,
   and,
   for a policy refusal of a local install,
@@ -119,11 +114,9 @@ commit `c7b46ae`).
   pnpm nowadays just warn and runs when a dep could be updated to something published within a day."
   pnpm 12.16.1 resolves to the newest release older than the cutoff
   (`resolving/npm-resolver/src/pickMatchingVersion.ts`,
-  `pickRespectingMinReleaseAge`)
-  and the coordinator found no message printed for it in the source.
+  `pickRespectingMinReleaseAge`) and the coordinator found no message printed for it in the source.
   The install step that runs before a resolving cargo command therefore moves a version it newly needs,
-  and that is under the
-  age limit,
+  and that is under the age limit,
   to the newest older release in range that passes the policy (the set-aside `cargo update` already does),
   prints one line naming the held-back release and the one it used,
   and runs cargo.
@@ -171,8 +164,7 @@ commit `c7b46ae`).
   the ones new since the base revision when true (the repository's setting).
   The set-aside goes through the same transaction and ownership rules as the review findings under the
   Review findings fixed (cross-vendor review of 2026-11-03T13:26:08Z) heading,
-  so it never overwrites
-  another writer's lockfile.
+  so it never overwrites another writer's lockfile.
 - The crates.io database dump path is ported (`dump.rs`,
   `csv.rs`),
   because the owner moved the whole tool into the shadow;
@@ -181,11 +173,9 @@ commit `c7b46ae`).
   as `pnpm update --latest` writes the new range to the catalog entry:
   `pnpm11/installing/deps-resolver/src/index.ts:280-322` (`getUpdatedCatalogs`,
   `getCatalogUpdatesOfProject`) collects,
-  for each
-   wanted dependency with a catalog lookup and `updateSpec`,
+  for each wanted dependency with a catalog lookup and `updateSpec`,
   the updated range;
-  `wantedDepShouldUpdateCatalog.ts:3-5` makes that
-   true unless `saveSpec` is false (`--no-save`).
+  `wantedDepShouldUpdateCatalog.ts:3-5` makes that true unless `saveSpec` is false (`--no-save`).
   The project manifest keeps `catalog:`;
   the catalog file gets the range.
 - A frozen install verifies per `trustLockfile`,
@@ -200,20 +190,17 @@ commit `c7b46ae`).
    of the lockfile against the resolver policies on install,
   skipped only when `opts.trustLockfile` is set;
    `verifyLockfileResolutionsCache.ts` caches a passing lockfile by hash;
-  `pnpm11/workspace/state/src/validation.ts:428` has
-   `trustLockfile: false` as the default;
+  `pnpm11/workspace/state/src/validation.ts:428` has `trustLockfile: false` as the default;
   `pnpm11/installing/deps-installer/test/install/trustLockfile.ts:21-52` shows a frozen
    install rejecting a refused entry and `trustLockfile: true` skipping it.
   Here `trustLockfile` is a catalog setting (`package/dependency-catalog/core-native`,
   0.2.0,
-  and the TypeScript reader
-   `core-rust`),
+  and the TypeScript reader `core-rust`),
   true in `rust-catalog.toml`.
   True:
   only versions new since the base revision (`CARGO_SHADOW_TRUST_BASE`,
   `HEAD` by default;
-  CI sets the pushed range's previous
-   commit or the pull request's base),
+  CI sets the pushed range's previous commit or the pull request's base),
   checked for trust.
   False:
   every locked entry,
@@ -229,14 +216,33 @@ commit `c7b46ae`).
   no lock is taken;
   a restore replaces a lockfile only when it still holds what the run produced,
   by atomic rename,
-  and a journal
-   lets the next run finish a killed one (`journal.rs`).
+  and a journal lets the next run finish a killed one (`journal.rs`).
   `cargo -Zunstable-options update --lockfile-path` does not exist on the pinned nightly (`cargo update --help`,
   2026-11-03),
-  so
-   resolving into a private lockfile was not possible.
+  so resolving into a private lockfile was not possible.
 - The launcher test is bounded by a nesting counter in the environment and a 20-second deadline.
   With the spawn guard removed from `cargo_run.rs` it fails within seconds (GFP).
+
+From lines 49074 to 49078 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+"PnPM doesn't have the reconcile keyword.
+Our Rust catalog tooling should follow pnpm and shouldn't have that keyword too."
+(2026-11-03T04:30:37-05:00).
+These live on the unmerged cargo-shadow branch;
+`doc/decision/rust-dependency-catalog.md` records the catalog rules.
+
+From lines 49079 to 49085 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+- Workflows are editable like any file ("Who said you can't touch workflows?
+  No one said that.
+  Just do it.")
+  and "Workflows should never use mise at all."
+  (2026-11-03T05:31:50-05:00).
+  CI runs tasks through `task-run`.
 
 ## Review findings fixed (cross-vendor review of 2026-11-03T13:26:08Z)
 
@@ -346,8 +352,7 @@ What changed:
 ## Review findings of the third cross-vendor review (started 2026-11-03T17:33:52Z)
 
 The third review found the replace protocol and the journal still failing on the same schedules,
-so the protocol changed instead of
-getting another comparison.
+so the protocol changed instead of getting another comparison.
 Where an earlier section of this record says a finding was "fixed" and this section says otherwise,
 this section is current.
 
@@ -368,8 +373,7 @@ this section is current.
   The owner's rule "Use as few locks as possible."
   allows one per run;
   it replaces the process-id directory name,
-  the `/proc` start
-  time and the claim rename,
+  the `/proc` start time and the claim rename,
   which the review showed fail open (reuse,
   unreadable `/proc`,
   directory-name reuse,
@@ -382,8 +386,7 @@ this section is current.
   file data before it is relied on,
   each new directory with its parent,
   kept outputs before the journal goes,
-  a `.done`
-  marker before removal.
+  a `.done` marker before removal.
   There is still no fault-injection test,
   so no power-loss guarantee is claimed.
 - The owner's rule of 2026-11-03,
@@ -391,8 +394,7 @@ this section is current.
   is applied to every wait:
   locks are tried,
   child processes run under bounds that end in an error naming the call and the command to run again (cargo 30 minutes,
-  Git 60
-  seconds,
+  Git 60 seconds,
   `file-enforcer write` 5 minutes,
   a pause for HTTP 429 at most 2 minutes,
   the dump download an hour),
@@ -402,8 +404,7 @@ this section is current.
   and they are delegated picks open to veto.
   The one exemption is the user's own command after the checks.
 - An update verifies the lockfiles it leaves the way an install does (every locked version,
-  or every version the base did not hold
-  under `trustLockfile`);
+  or every version the base did not hold under `trustLockfile`);
   a rollback that cannot complete stops the command even when the policy report is the reason;
   the stand-in lockfile is kept before its name is removed;
   an owners lookup failure leaves a provisional finding unreported;
@@ -420,11 +421,9 @@ this section is current.
   a system configuration in a place no list knows of.
 - `cargo add` and `cargo remove` are an explicit exclusion:
   they run cargo first and only warn;
-  the policy is enforced by the install
-  step of the next command that resolves dependencies,
+  the policy is enforced by the install step of the next command that resolves dependencies,
   and only if that command goes through the shim.
-  Dispatch tests for the
-  whole table of verbs are not written (round 6:
+  Dispatch tests for the whole table of verbs are not written (round 6:
   open).
 
 ## Review findings of the fourth cross-vendor review (started 2026-11-03T18:56:11Z)
@@ -434,20 +433,17 @@ this section is current.
   "Use as few locks as possible.").
   A transaction and a recovery both take it without waiting,
   so a recovery cannot race a transaction that starts,
-  and a
-  transaction that finds it held stops with the holder's process id.
+  and a transaction that finds it held stops with the holder's process id.
   The lock is close-on-exec,
   because an inherited descriptor kept by a daemon that cargo starts would make the workspace
   unrecoverable indefinitely;
   the children of a killed wrapper are found by the process groups recorded in the journal instead.
 - Every child runs in its own process group;
   at a bound the group is killed and shown to be gone,
-  a normal exit kills what is left in
-  the group,
+  a normal exit kills what is left in the group,
   and output is returned only when complete.
 - Finishing a run forces its outputs to disk before the completion marker (the owner's durability answer "Force at leaving,
-  else
-  background");
+  else background");
   the background half (syncing what a command did not promise) is not built.
 - Kept files are never deleted or refused over by the tool (owner answer of round 6,
   "Warn past a count,
@@ -459,16 +455,13 @@ this section is current.
   the answer is reused only for a compiled program
   (round 6 replaced the wrapper-blind cache key).
 - Limits are measured or labeled unmeasured beside their values (repository rule LQM);
-  the numbers measured on 2026-11-04 are in
-  the README.
+  the numbers measured on 2026-11-04 are in the README.
 - pnpm oracle (pnpm 12.16.1,
   `minimumReleaseAge: 5256000`,
   a lockfile pinning `is-odd@3.0.1`,
-  whose dependency `is-number@6.0.0` is
-  also younger than the cutoff):
+  whose dependency `is-number@6.0.0` is also younger than the cutoff):
   `pnpm install --lockfile-only` fails with `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`;
-  `pnpm update`
-  fails the same way (and,
+  `pnpm update` fails the same way (and,
   when the policy is not strict,
   first adds the entries to `minimumReleaseAgeExclude`);
   `pnpm update
@@ -483,8 +476,7 @@ this section is current.
   which can be stricter),
   for ordinary,
   latest and precise selection,
-  for a version trusted at the
-  configured base,
+  for a version trusted at the configured base,
   or across unrelated workspace roots.
   Those cases are open,
   and the difference is a candidate for the owner's veto.
@@ -507,8 +499,7 @@ and none is veto-open any more.
 - A local run compares lockfiles with the upstream branch (`@{upstream}`,
   falling back to `origin/main`,
   `origin/master`,
-  `HEAD`)
-  under `trustLockfile = true`,
+  `HEAD`) under `trustLockfile = true`,
   so a committed but unpushed merge is new since the base and cases 1 and 2 fire locally.
   CI keeps its base (`HEAD`,
   or `CARGO_SHADOW_TRUST_BASE`,
@@ -518,20 +509,17 @@ and none is veto-open any more.
   The base is read from the repository's files (`git_refs.rs`,
   `git_config.rs`,
   `git_native.rs`) without starting git,
-  by the owner's rules
-  "Invoke real git as rarely as possible."
+  by the owner's rules "Invoke real git as rarely as possible."
   (2026-11-01T01:28:19-05:00,
   quoted in `package/git-policy/cli/SPEC.md`) and "embed instead of spawning";
   git is started once for an explicit base,
   a configuration include,
   reftable,
   a worktree configuration,
-  a `GIT_*` variable that moves the
-  repository,
+  a `GIT_*` variable that moves the repository,
   a negative refspec,
   a symbolic reference or a shadowed short name (each tested).
-  The first version of this pick spent a median of
-  7 ms on a git start per call;
+  The first version of this pick spent a median of 7 ms on a git start per call;
   the measured saving of the file reader is in the README.
   The in-repo code that reads these natively (`package/git-policy/cli`) is a binary-oriented crate with its own dependency tree;
   depending on it from this crate would be a new dependency,
@@ -547,11 +535,9 @@ and none is veto-open any more.
   and undoes the exchange
   when the file it displaced is not the expected one.
   `rustix` was added to `rust-catalog.toml` (`>=1.1.6`,
-  the version tempfile already
-  locks) and to the crate's `Cargo.toml`.
+  the version tempfile already locks) and to the crate's `Cargo.toml`.
   The installed `file-enforcer` 0.1.1 binary rejects `trustLockfile` in this catalog,
-  but the
-  repository's source (`package/file-enforcer/cli`,
+  but the repository's source (`package/file-enforcer/cli`,
   which depends on `monochromatic-dependency-catalog` 0.2.0) accepts it:
   built through `mise run //package/file-enforcer/cli:build:debug`,
   `file-enforcer write` regenerated the
@@ -559,8 +545,7 @@ and none is veto-open any more.
   and `check` is clean.
   The installed binary is stale,
   not the source.
-- A strict cutoff with exemptions keeps the approach recorded in the
-  Review findings fixed (second cross-vendor review,
+- A strict cutoff with exemptions keeps the approach recorded in the Review findings fixed (second cross-vendor review,
   started 2026-11-03T16:25:50.931Z) section:
   resolve without the cutoff,
   enforce it on the other crates.
@@ -568,8 +553,7 @@ and none is veto-open any more.
 - A killed `--breaking` run is recovered for the manifests,
   which are journaled with the lockfiles.
 - The trust-downgrade finding names the new publisher and the earlier release with its publisher (the account id,
-  or the
-  trusted-publishing repository) next to the trust levels;
+  or the trusted-publishing repository) next to the trust levels;
   the registry reports ids,
   not account names.
 
@@ -616,8 +600,7 @@ each with a red test committed before the fix:
   Not tested:
   a journal published between the listing and the lock (the order is by construction now).
 - A journal without a ready record is removed only when lockfiles,
-  manifest snapshots and unknown files are all accounted for and the
-  live files are durable;
+  manifest snapshots and unknown files are all accounted for and the live files are durable;
   the ready record names exactly the payload the indexes imply
   (`an_unready_journal_whose_manifest_differs_from_its_snapshot_is_kept`,
   `an_unready_journal_that_lost_its_index_but_holds_snapshots_is_kept`,
@@ -651,14 +634,11 @@ each with a red test committed before the fix:
 - Git reader:
   a fatal or signalled Git is an operational failure,
   not "not a commit";
-  system-configuration answers are reused only for a
-  compiled program,
+  system-configuration answers are reused only for a compiled program,
   keyed by its file identity and the variables that move the configuration,
-  and the Git on the search path is the
-  one `execvp` would run;
+  and the Git on the search path is the one `execvp` would run;
   a declined native attempt counts its starts;
-  object files are opened without waiting and inspected on the
-  descriptor;
+  object files are opened without waiting and inspected on the descriptor;
   a commit is confirmed only under its own name (SHA-1),
   with Git's exact length rules and no bytes after a loose stream.
 - The command named in errors is POSIX-quoted (`an_argument_with_a_space_is_quoted`).
@@ -687,8 +667,7 @@ so a later review does not read them as addressed:
 
 - Cancellable pipe I/O has no test that fails without it;
   the one test written for it passed before the change,
-  because the cancel path
-  only matters when containment fails,
+  because the cancel path only matters when containment fails,
   which a test cannot provoke.
 - Zombie handling under a PID 1 that does not reap is by design (the scan counts zombies as gone and reaps the adopted ones) and untested.
 - The hard-link fault matrix (`EMLINK`,
@@ -696,26 +675,22 @@ so a later review does not read them as addressed:
   `EXDEV`),
   a power-loss model,
   concurrent publication of a kept directory,
-  and the
-  three-writer undo.
+  and the three-writer undo.
 - The kept-folder notice counts the kept folder only;
   names kept beside their target and stranded temporaries are not counted.
 - A journal published between the listing and the lock,
   a wrapper killed while cargo writes,
   locks on network file systems,
-  old and
-  new binaries side by side,
+  old and new binaries side by side,
   and the `add_manifests` lifecycle.
 - The "else background" half of the durability answer;
   a test of the refused version already present in the initial lockfile.
 - An oracle run of pnpm for an unrelated refused package during a targeted update;
   network tests for trickling,
-  stalled and
-  oversized bodies;
+  stalled and oversized bodies;
   add and remove dispatch tests.
 - Per-line concept annotations of the new code (the tool that wrote them is a Python script,
-  which the repository's script rules
-  forbid,
+  which the repository's script rules forbid,
   and it was not ported).
 
 ## Round 7: control group probes (run 2026-11-04T03:40:00-05:00 to 2026-11-04T04:05:00-05:00)
@@ -724,22 +699,18 @@ The coordinator replaced the process group (round 5) and the subreaper with a `/
 group (cgroup v2):
 cargo and everything it starts run in a group cargo-shadow owns,
 stop is `cgroup.kill`,
-quiescence is
-`cgroup.events` reporting `populated 0`,
+quiescence is `cgroup.events` reporting `populated 0`,
 and a survivor after a crash is a membership query of the group the journal recorded.
 The `Probe 1` to `Probe 5` subsections ran on this host:
 Linux 7.2.15-ogc1.1.fc45.x86_64,
 systemd 262.1-1.fc45,
-cgroup2 mounted at `/sys/fs/cgroup`
-with `nsdelegate,memory_recursiveprot`,
+cgroup2 mounted at `/sys/fs/cgroup` with `nsdelegate,memory_recursiveprot`,
 uid 1000.
 Every probe ran inside `systemd-run --user --scope --property=CPUQuota=100% --property=MemoryMax=512M --property=TasksMax=200
 --property=IOWeight=10`.
 The scripts are scratch `.ts` files in `${HOME}/temp/agent/cargo-shadow-r7/` and passed cgroup paths as arguments,
-never
-interpolated into shell text (a path holds `\x2d` escapes that a shell ate on the first run,
-which made the first
-probe read an empty group).
+never interpolated into shell text (a path holds `\x2d` escapes that a shell ate on the first run,
+which made the first probe read an empty group).
 The same facts are asserted by tests of the package (`cgroup_probe_tests.rs`),
 each named after the probe number.
 
@@ -754,14 +725,12 @@ and when each applies:
   hierarchy `0::`) to be owned by the user.
   True here for everything the user manager starts:
   the interactive terminal shells (`app-odytty@....service`),
-  the harness
-  scope `claude-code-bash`,
+  the harness scope `claude-code-bash`,
   and any `systemd-run --user` scope.
   False for a login session:
   `session-3.scope` is `root:root` mode 755 and `mkdir` there fails with `EACCES`.
   A read of `/proc/self/cgroup` is namespace-relative,
-  so inside a container the path is relative to the container's cgroup
-  root,
+  so inside a container the path is relative to the container's cgroup root,
   and the same `mkdir` rule decides.
 - A transient scope through the user manager:
   `systemd-run --user --scope --quiet --property=Delegate=yes true` is accepted
@@ -769,16 +738,13 @@ and when each applies:
   Its start cost 7.0 ms median (6.2 ms minimum,
   14.3 ms maximum,
   15 runs) against 1.9 ms for a plain `true`,
-  so about 5 ms
-  is added;
+  so about 5 ms is added;
   it needs a running user manager (`XDG_RUNTIME_DIR`,
   a session bus),
-  which a login session usually has and a
-  plain container or CI runner does not.
+  which a login session usually has and a plain container or CI runner does not.
   Not built in round 7:
   it needs the scope's path before the command starts and a gate between the two,
-  and no P1 finding
-  needs it.
+  and no P1 finding needs it.
   It is the next step for login sessions and is listed under "queued for round 8".
 
 Result:
@@ -790,8 +756,7 @@ cargo-shadow takes the weaker path with a one-line notice (below).
 
 **systemd's own rule makes the built way unsupported where the own group is not delegated.**
 <https://systemd.io/CGROUP_DELEGATION/> (fetched 2026-11-04) says:
-"Never create your own cgroups below arbitrary cgroups systemd
-manages,
+"Never create your own cgroups below arbitrary cgroups systemd manages,
 i.e cgroups you haven't set `Delegate=` in",
 and "each cgroup only has a single writer,
 i.e. a single process managing it".
@@ -799,14 +764,12 @@ The group a shell,
 a terminal or a harness scope runs in is such a cgroup unless its unit has `Delegate=`,
 so the child group
 this tool makes there works on this host (every one of Probe 1 to Probe 5) but is not what systemd supports;
-what systemd does with an
-unknown child group of a non-delegated unit (a trim when the unit stops,
+what systemd does with an unknown child group of a non-delegated unit (a trim when the unit stops,
 a change of controllers) was not probed.
 The supported way is the second one:
 a transient scope with `Delegate=yes`,
 7.0 ms median to start,
-which is where the
-coordinator may want the default to move;
+which is where the coordinator may want the default to move;
 it is not built in round 7 because it needs the scope's path before the command starts
 (`--unit=<name>` gives a predictable one) and a gate between the scope and the command,
 and it needs the user manager.
@@ -827,19 +790,16 @@ and it needs the user manager.
   and so did `cgroup.kill` followed by `kill(2)`.
   The cause was not read in the kernel source;
   the guess is that `cgroup.kill` signals the listed leader task,
-  which has
-  exited,
+  which has exited,
   instead of the process,
   and only the measurement that `cgroup.kill` alone left `populated 1` is claimed.
   So the stop is `cgroup.kill`,
-  then `SIGKILL` to every process listed by `cgroup.procs` (through a pidfd that is checked
-  against the listing again),
+  then `SIGKILL` to every process listed by `cgroup.procs` (through a pidfd that is checked against the listing again),
   repeated until `populated 0` or the bound;
   this is built and tested.
 - A zombie that nobody reaped,
   alone in a group,
-  is not listed and `populated` is 0 (the kernel leaves the group when
-  the task exits),
+  is not listed and `populated` is 0 (the kernel leaves the group when the task exits),
   so reaping the direct child stays its own `waitpid` with its own bound.
 - Removing the group (`rmdir`) while a member lives fails with `EBUSY`.
 
@@ -862,16 +822,13 @@ So the group contains accidental and ordinary escapes (`setsid`,
 double forks,
 closed pipes,
 daemons),
-not a
-build script that deliberately moves itself out.
+not a build script that deliberately moves itself out.
 The probe has no reparenting handshake:
 it read `cgroup.procs` without first observing the grandchild's `ppid` change,
-so the membership is measured and the reparenting is read from the recorded parent process
-number only (sixth pass,
+so the membership is measured and the reparenting is read from the recorded parent process number only (sixth pass,
 group 1 wording).
 The known closer is a cgroup namespace with the `nsdelegate` boundary,
-which needs a user namespace and changes how cargo
-runs;
+which needs a user namespace and changes how cargo runs;
 it is not built and is the coordinator's to decide.
 
 ### Probe 4: does the group outlive cargo-shadow, and can its name be recorded and queried?
@@ -880,13 +837,11 @@ Yes,
 while the enclosing unit lives.
 A creator process made a group,
 moved a `sleep` into it,
-recorded the group's path and its directory inode (the cgroup id)
-in a file and exited without killing.
+recorded the group's path and its directory inode (the cgroup id) in a file and exited without killing.
 A fresh process resolved the path,
 found the same inode,
 read `populated 1` and the member in `cgroup.procs`,
-failed
-`rmdir` with `EBUSY`,
+failed `rmdir` with `EBUSY`,
 killed the group,
 saw `populated 0`,
 and removed it.
@@ -895,12 +850,10 @@ if the enclosing unit itself ends (the first run had the creator's own scope as 
 stops the unit and signals its whole tree,
 group included,
 so the group was gone with its members,
-which is also a safe
-answer.
+which is also a safe answer.
 A recorded group that is absent,
 or whose directory inode differs,
-has no member (`rmdir` needs an empty group and a
-new group gets a new id);
+has no member (`rmdir` needs an empty group and a new group gets a new id);
 a present group with `populated 1` is a survivor.
 
 ### Probe 5: does a child started inside the group inherit membership without a hook?
@@ -913,22 +866,19 @@ Placement of the first process without `pre_exec`:
 `CLONE_INTO_CGROUP` (grep of the installed sources found nothing).
 The spawning process can enter the group by writing `0` to the group's `cgroup.procs`,
 spawn,
-and write `0` to its own
-group's `cgroup.procs` again:
+and write `0` to its own group's `cgroup.procs` again:
 the child was in the group,
 the parent was back in its own group,
 and the group held the child
 and its background `sleep`.
 Measured in a node process with many threads:
-enter 7.7 ms (the first migration takes the kernel's per-process
-migration lock),
+enter 7.7 ms (the first migration takes the kernel's per-process migration lock),
 spawn 3.4 ms,
 leave 0.04 ms.
 This retires the `pre_exec` record path (6a R4,
 R10):
 the group is created and recorded before anything starts,
-so there is
-no per-run hook on the caller's `Command`.
+so there is no per-run hook on the caller's `Command`.
 The cost is that,
 for the span of one `spawn`,
 other threads of the wrapper that start a process would land in the group;
@@ -956,41 +906,37 @@ not the tree.
 ## Queued for round 8 (the P2 and P3 findings and the missing-test lists)
 
 Not worked on in round 7 unless a P1 fix needed it.
-Files are under `/var/home/user/temp/agent/reviews/`.
+Files are under `/var/home/user/temp/agent/reviews/`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here).
 
 - `cargo-shadow-sol-6a.txt`:
   R4 (blocking opens;
   the `pre_exec` half is retired by the control group,
-  the ELF probe open and
-  the FIFO program remain),
+  the ELF probe open and the FIFO program remain),
   R5 (worker cancellation on every iteration),
   R6 (incomplete stdin as success),
-  R7 (exit 1 with
-  output),
+  R7 (exit 1 with output),
   R8 (ELF header and the system-config cache),
   R9 (execute-bit test),
   R10 (retired by the control group),
-  R11 (limit
-  evidence for the runner constants),
+  R11 (limit evidence for the runner constants),
   R12 (the generic error names the journal),
   and the P2 and P3 missing-test lists.
 - `cargo-shadow-sol-6b.txt`:
   finding 2 (warning inventory outside the kept folder),
-  finding 3 (authorization of the attempt
-  limit),
+  finding 3 (authorization of the attempt limit),
   the hard-link and post-exchange fault matrix,
   reporting through actual callers,
   concurrency and ownership tests,
-  the
-  warning boundary test that creates one file instead of the count.
+  the warning boundary test that creates one file instead of the count.
 - `cargo-shadow-sol-6b2.txt`:
   findings 3 (ambiguous `*.tmp` in an unready journal),
-  4 (lossy path conversion in the unready
-  barrier),
+  4 (lossy path conversion in the unready barrier),
   6 (finish does not check surviving writers),
   7 (the advertised repair for an unreadable group record),
-  the
-  missing tests for scope ownership,
+  the missing tests for scope ownership,
   unready cleanup,
   integrity and deployment.
 - `cargo-shadow-sol-6c.txt`:
@@ -998,8 +944,7 @@ Files are under `/var/home/user/temp/agent/reviews/`.
   R4 (pnpm oracle for an unrelated refused dependency),
   R5 (non-UTF-8 arguments in the rerun text),
   the resource-limit assessment,
-  and the missing regression coverage (shim
-  dispatch,
+  and the missing regression coverage (shim dispatch,
   capture,
   policy,
   HTTP,
@@ -1015,8 +960,7 @@ Files are under `/var/home/user/temp/agent/reviews/`.
 Where an earlier section of this record says the process tree,
 the subreaper,
 the recorded process group,
-"one bounded run in
-flight in a process" or "the directory that holds the replaced file is the durable anchor",
+"one bounded run in flight in a process" or "the directory that holds the replaced file is the durable anchor",
 this section is current.
 Each P1 below was written first as the reviewer's own counterexample and failed on the round 6 code (the commit with the red
 tests is `939dcb31d1`:
@@ -1044,8 +988,7 @@ the green commit follows it.
   a recorded group with a member,
   an unreadable record,
   a lost record,
-  another namespace and a weaker-path group are all
-  survivors (`survivor_note`).
+  another namespace and a weaker-path group are all survivors (`survivor_note`).
 - 6a R3 (an ownership heuristic):
   `a_grandchild_adopted_during_the_run_that_the_run_did_not_start_survives` and
   `a_subprocess_another_thread_starts_during_the_run_survives`;
@@ -1058,16 +1001,12 @@ the green commit follows it.
   so it cannot end short,
   and a path that cannot be resolved fails the preservation.
   The walk stops at the mount root of the kept directory's file system (the first parent on another device),
-  because an entry above
-  it belongs to another file system (on this host the scratch root is on its own file system,
-  `/` is a read-only composefs overlay
-  on another device,
+  because an entry above it belongs to another file system (on this host the scratch root is on its own file system,
+  `/` is a read-only composefs overlay on another device,
   and both `/home/user` and `/var/home/user` are mode 750 and owned by the user);
-  an ancestor the user cannot
-  open for reading,
+  an ancestor the user cannot open for reading,
   such as a shared directory of mode 711,
-  fails the preservation as "kept but not made durable" and is a
-  limit of this design.
+  fails the preservation as "kept but not made durable" and is a limit of this design.
   Not tested:
   a relative kept directory (resolving it needs the process's working directory,
   which a test cannot change safely
@@ -1075,19 +1014,15 @@ the green commit follows it.
 - 6b2 1 (survivor discovery that fails open):
   `a_journal_listing_that_fails_stops_the_recovery` and
   `a_journal_listing_that_fails_stops_a_new_transaction` (a failpoint stands for an entry or metadata error;
-  `list_journals`
-  propagates both,
+  `list_journals` propagates both,
   `fs::metadata` replaces `Path::is_dir`).
 - 6b2 2 (missing group and ready records):
   `a_journal_that_lost_its_group_and_ready_records_is_a_possible_survivor`;
-  positive
-  counterparts `an_empty_journal_directory_is_no_survivor`,
-  `a_journal_with_an_empty_group_record_is_no_survivor` and
-  `a_recovery_removes_an_empty_journal_directory`.
+  positive counterparts `an_empty_journal_directory_is_no_survivor`,
+  `a_journal_with_an_empty_group_record_is_no_survivor` and `a_recovery_removes_an_empty_journal_directory`.
   The protocol that makes "no child started" distinguishable:
   the `groups` file is the first file of every journal,
-  and a record
-  is forced to disk before every child.
+  and a record is forced to disk before every child.
   The advertised repair for an unreadable record (6b2 7,
   a P2) now says to restore by hand and remove the journal directory;
   an acknowledgement procedure is queued.
@@ -1111,23 +1046,18 @@ written beside the code they govern (veto open):
   `weaker_notice`);
   a recovery of a weaker-path journal asks only the recorded process group.
   This is weaker than the review's "fail closed on a journal whose quiescence cannot be established" (6c R2):
-  a descendant that left
-  the process group of a killed wrapper's run is not found there.
+  a descendant that left the process group of a killed wrapper's run is not found there.
   The alternative the owner can pick instead is to refuse every recovery of such a journal until a person acknowledges it,
-  which
-  needs the acknowledgement procedure of 6b2 7.
+  which needs the acknowledgement procedure of 6b2 7.
 - "Force at leaving,
   else background" has no background carrier in a command that exits:
-  cargo-shadow forces what must be durable
-  at its exit barrier and syncs nothing else (`Transaction::finish_with`).
+  cargo-shadow forces what must be durable at its exit barrier and syncs nothing else (`Transaction::finish_with`).
 - Every shipped limit cites a measurement,
-  or the delegation record with the owner's quote (this round rewrote the comments of the
-  runner constants,
+  or the delegation record with the owner's quote (this round rewrote the comments of the runner constants,
   the HTTP and registry limits,
   the name searches,
   the set-aside rounds,
-  the guard hop count and the
-  dump ceilings).
+  the guard hop count and the dump ceilings).
 
 Picks of the agent,
 also open to veto:
@@ -1165,8 +1095,7 @@ so a later review does not read it as done:
 - Journal retention of `groups` lines grows by one line per run;
   the lines are removed with the journal.
 - The weaker path writes "pgroup starting" before the child starts and the process group after (an advisor finding of round 7:
-  the
-  first form recorded only after the start and left a window in which a killed wrapper's child had no record);
+  the first form recorded only after the start and left a window in which a killed wrapper's child had no record);
   a journal with the
   first line alone is a possible survivor (`a_started_child_whose_process_group_was_never_recorded_is_a_possible_survivor`).
 - The tests that need the thread-leader fixture compile a small C file with `cc`.
@@ -1175,59 +1104,50 @@ so a later review does not read it as done:
 
 The contract is `doc/planning/cargo-shadow-guarantees.md`;
 its acceptance list is the reviewer's finite checklist,
-and its coverage map
-says which test shows each row.
+and its coverage map says which test shows each row.
 Where the sections of rounds 5 to 7 say otherwise,
 the contract and this section are current:
 
 - The wrapper no longer enters a group around a spawn (7a F1,
   F2,
   F3 gone by construction);
-  the program is started through
-  `systemd-run --user --scope --property=Delegate=yes`,
-  and the child-of-the-own-group route is dropped (it needs `clone3` with
-  `CLONE_INTO_CGROUP`).
+  the program is started through `systemd-run --user --scope --property=Delegate=yes`,
+  and the child-of-the-own-group route is dropped (it needs `clone3` with `CLONE_INTO_CGROUP`).
 - The weaker path no longer lets a recovery go ahead on the disappearance of the recorded process group:
-  it waits for
-  `cargo-shadow acknowledge <journal directory>` (7c F1,
+  it waits for `cargo-shadow acknowledge <journal directory>` (7c F1,
   7a F4).
 - Recovery compares the mount id and inode of the journal and of the directory that held the recorded scope with what it sees,
-  and
-  refuses,
+  and refuses,
   naming the journal,
   when they differ (7a F6).
 - An entry-level `NotFound` while listing the journals stops a recovery and a new transaction (7b P1-2);
-  any failure on the
-  containment path after the program started is `NotQuiescent` (7a F3).
+  any failure on the containment path after the program started is `NotQuiescent` (7a F3).
 - The kept-directory walk stops at the first directory that existed before the transaction,
-  and goes through one this process knows
-  it left unsynchronized (assumption b).
+  and goes through one this process knows it left unsynchronized (assumption b).
 - The kept-files warning counts the names kept beside the lockfiles and the stranded temporaries too (row K1;
-  this was queued in
-  round 7).
+  this was queued in round 7).
 - The queue of round 7 stays queued except what a row of the list needed:
-  the K1 inventory above and the real completion rename and
-  sync tests.
+  the K1 inventory above and the real completion rename and sync tests.
 
 ## Round 9 (2026-11-04): the answers to the round 8 reviews
 
 Reviews answered:
-`cargo-shadow-sol-8a.txt` and `cargo-shadow-sol-8b.txt` (in `/var/home/user/temp/agent/reviews/`).
+`cargo-shadow-sol-8a.txt` and `cargo-shadow-sol-8b.txt` (in `/var/home/user/temp/agent/reviews/`;
+scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here).
 The contract (`doc/planning/cargo-shadow-guarantees.md`) keeps its sixteen acceptance rows;
 a counterexample reopened rows but added none.
-Where the sections from What `cargo update` does under the cargo shadow to
-Round 8 (2026-11-04):
+Where the sections from What `cargo update` does under the cargo shadow to Round 8 (2026-11-04):
 the contract first,
 then the code say otherwise,
 the contract and this section are current:
 
 - A run that recorded its end appends `settled <scope path>` to the journal;
-  an absent recorded scope is read as gone only for a
-  settled run,
+  an absent recorded scope is read as gone only for a settled run,
   and an unsettled one waits for `cargo-shadow acknowledge` (8a F1).
 - The journal's view record holds the machine id and the boot id;
-  the same machine with another boot discharges process liveness
-  only,
+  the same machine with another boot discharges process liveness only,
   and everything else (enumeration,
   snapshots,
   preservation,
@@ -1240,44 +1160,36 @@ the contract and this section are current:
   veto open.
 - The discovery of the manager's slice,
   the route cache and the registry of unsynchronized directories never wait:
-  the first reads and
-  reaps under deadlines,
+  the first reads and reaps under deadlines,
   the other two use `try_lock` and answer conservatively (8a F2,
   F3).
 - An acknowledgement counts only as the whole versioned record,
   made durable by the reader itself,
-  and its writer reports success
-  only after the barrier and the publication succeeded (8a F4).
+  and its writer reports success only after the barrier and the publication succeeded (8a F4).
 - A crate root or central folder that cannot be listed gives an "unknown" kept-files warning,
   never a refusal and never "small" (8a K1).
 - Tests:
   `src/round_nine_tests.rs` and the changes to the tests named in the coverage map;
-  the 8b test fixes (each orphan with its
-  own process id,
+  the 8b test fixes (each orphan with its own process id,
   the thread oracle by thread id with a control,
   ESRCH as gone,
   the completion-sync count,
-  a namespace test that
-  isolates the cgroup view,
+  a namespace test that isolates the cgroup view,
   an R2 message that names a surviving path,
-  a rollback test that asserts both faults) and the seven rows that
-  were "partly" are now shown.
+  a rollback test that asserts both faults) and the seven rows that were "partly" are now shown.
 - Result at tip `7699f5df6f` (2026-11-04T07:37-05:00):
   561 tests,
   561 passed,
   3 skipped (the `#[ignore]` helper entries),
-  debug and
-  release gate alike;
+  debug and release gate alike;
   clippy with warnings denied is clean.
   Logs are named in the coverage map's Counts paragraph.
 - Still the owner's to veto (kept):
   delegated transient scope as the default containment;
-  the weaker path's recovery waits for
-  `cargo-shadow acknowledge`;
+  the weaker path's recovery waits for `cargo-shadow acknowledge`;
   assumptions a to e;
   a verified-absent scope as proof of no members;
-  the same machine id with a
-  different boot id clears liveness only.
+  the same machine id with a different boot id clears liveness only.
 - First publication of the crate to crates.io needs the owner's explicit approval;
   nothing was published.
 
@@ -1285,27 +1197,25 @@ the contract and this section are current:
 
 Reviews answered:
 `cargo-shadow-sol-9a.txt` (production code and documents;
-"does not meet the list for this part") and
-`cargo-shadow-sol-9b.txt` (tests;
+"does not meet the list for this part") and `cargo-shadow-sol-9b.txt` (tests;
 "meets it after named fixes"),
-both in `/var/home/user/temp/agent/reviews/`.
+both in `/var/home/user/temp/agent/reviews/`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here).
 The contract (`doc/planning/cargo-shadow-guarantees.md`) keeps its sixteen acceptance rows;
 both reviews said that no row is added,
 and none is.
 Owner decisions that bind this round (kept,
 quoted):
-the delegated transient scope as the default containment with the weaker path
-waiting for `cargo-shadow acknowledge`;
+the delegated transient scope as the default containment with the weaker path waiting for `cargo-shadow acknowledge`;
 a verified-absent scope as proof of no members;
-a reboot of the same machine discharging
-liveness only;
+a reboot of the same machine discharging liveness only;
 assumptions a to e;
 forcing only at exit;
 "nothing should ever wait forever or indefinitely";
-"never discard user
-data".
-Where the sections from What `cargo update` does under the cargo shadow to
-Round 9 (2026-11-04):
+"never discard user data".
+Where the sections from What `cargo update` does under the cargo shadow to Round 9 (2026-11-04):
 the answers to the round 8 reviews say otherwise,
 the contract and this section are current.
 
@@ -1313,15 +1223,12 @@ the contract and this section are current.
 
 Defect:
 `assess` read an unsettled scope as a completed lifecycle when `open.exists()` was true at the end,
-so a scope whose control
-group the manager had made and not yet attached the launcher to (`populated 0`),
-or a scope that appeared between the query and the
-existence check,
+so a scope whose control group the manager had made and not yet attached the launcher to (`populated 0`),
+or a scope that appeared between the query and the existence check,
 let a recovery restore files while the payload could still start.
 Fix (`src/journal_unready.rs`):
 every scope without a `settled` line is uncertain whether it is absent,
-empty or appears during
-the check;
+empty or appears during the check;
 only a populated scope is `Live`,
 and no look at the scope upgrades an unsettled run.
 Red then green:
@@ -1335,11 +1242,9 @@ green at `a1c6ea1ae8`.
 The way out of the refusal,
 checked against "nothing should ever wait forever or indefinitely":
 the refusal names the journal and the command `cargo-shadow acknowledge <journal directory>`;
-the person's assertion overrides it (a
-scope with a member still blocks),
+the person's assertion overrides it (a scope with a member still blocks),
 the command tries the workspace lock and returns at once,
-and no part of the program waits for
-it.
+and no part of the program waits for it.
 The cost is real:
 a wrapper that is killed before it records the end of a run now leaves a journal that waits for that one command,
 also when the run's program ended long ago.
@@ -1354,8 +1259,7 @@ none of them is built):
   same process) the wrapper appends `launcher <pid> <start time> <pid
   namespace> <scope path>` without a sync (a lost line only means uncertainty,
   and a power loss is a reboot,
-  which the boot rule
-  covers).
+  which the boot rule covers).
   A recovery first checks that the process is gone (no such process,
   or another start time,
   in the same pid namespace),
@@ -1363,8 +1267,7 @@ none of them is built):
   then reads the scope:
   a launcher that is gone cannot attach itself later,
   so an absent or empty scope is final;
-  a launcher that is
-  alive blocks without an acknowledgement.
+  a launcher that is alive blocks without an acknowledgement.
   Pros:
   killed runs recover by themselves in all but the window between the spawn and the line;
   keeps A's safety.
@@ -1372,8 +1275,7 @@ none of them is built):
   a new record kind,
   a start-time parser of `/proc/<pid>/stat`,
   a pid-namespace comparison,
-  zombies and thread groups with a
-  dead leader to treat as not gone,
+  zombies and thread groups with a dead leader to treat as not gone,
   and a manager that attaches a dead pid after the check needs a measurement.
 - A,
   refuse and acknowledge (built).
@@ -1390,14 +1292,12 @@ none of them is built):
   Cons:
   the signal does not reach the program's descendants,
   it is asynchronous so a recovery cannot read it as a proof,
-  and a killed
-  wrapper would then kill cargo,
+  and a killed wrapper would then kill cargo,
   which changes the product.
 Ranking:
   B > A > C,
   because B keeps A's refusal and removes the person from all but a narrow window,
-  at the price of a protocol the
-reviewer must check;
+  at the price of a protocol the reviewer must check;
   A is complete and the smallest,
   but sends every killed run to a person;
   C proves nothing a recovery can read.
@@ -1411,24 +1311,20 @@ Built:
 
 Defect:
 `read_identity_text` and `current_identity` checked only that the ids were not empty,
-so a recorded `boot not-a-boot-id` beside
-the right machine id differed from the real boot id and read as a reboot,
+so a recorded `boot not-a-boot-id` beside the right machine id differed from the real boot id and read as a reboot,
 clearing a live process group.
 Fix (`src/control_group.rs`,
 `src/journal_unready.rs`):
 the boot id must be a lowercase `8-4-4-4-12` UUID and the machine id 32
 lowercase hexadecimal digits (the formats systemd reads,
 `ID128_FORMAT_UUID` in `src/libsystemd/sd-id128/sd-id128.c`),
-neither all
-zero;
+neither all zero;
 the view record is `view` then exactly one `boot` and one `machine` line,
-and a repeated field or an unknown line leaves the
-record without an identity;
+and a repeated field or an unknown line leaves the record without an identity;
 the comparison also requires the current identity to be well formed.
 Red then green:
 `a_malformed_recorded_identity_is_not_a_reboot` (eight malformed records beside a live group,
-and a well-formed record
-of another boot as the control that clears),
+and a well-formed record of another boot as the control that clears),
 `a_malformed_current_identity_is_not_a_reboot`,
 `the_current_identity_is_read_strictly_from_its_files`;
 red at `1318ffd101`,
@@ -1443,8 +1339,7 @@ Fix:
 `reap_within(child, deadline)` spends what is left of the discovery's own deadline (one non-blocking attempt even when it has
 passed),
 returns whether the child was reaped,
-and the failure text says "the killed program could not be reaped before the deadline"
-when it was not;
+and the failure text says "the killed program could not be reaped before the deadline" when it was not;
 `DISCOVERY_REAP` is removed.
 Red then green:
 `a_discovery_that_cannot_reap_its_child_returns_at_the_deadline_and_says_so` (the `ReapStuck` failpoint makes the
@@ -1459,8 +1354,7 @@ The reviewer:
 "Either enforce that authority or state the additional premise explicitly."
 What Linux offers,
 tried on 2026-11-04 in a disposable user and mount namespace (`unshare --user --map-root-user --mount`;
-the host's
-`/proc` was not touched;
+the host's `/proc` was not touched;
 scripts and logs `/var/home/user/temp/agent/cargo-shadow-r10/exp-boot.sh`,
 `exp-boot2.sh`,
 `logs/exp-boot.log`,
@@ -1471,8 +1365,7 @@ scripts and logs `/var/home/user/temp/agent/cargo-shadow-r10/exp-boot.sh`,
   `statfs` on the path then reports the file system of the replacement (btrfs for a file of this host),
   not procfs.
 - A bind mount of another procfs file (`/proc/sys/kernel/random/uuid`) keeps the procfs magic and a valid UUID,
-  but it changes on
-  every read;
+  but it changes on every read;
   `findmnt` shows a mount at the path,
   and `statx` reports `STATX_ATTR_MOUNT_ROOT` for it.
 - `stat --format=%m` does not help (it derives the mount point from the path and reported `/proc` every time).
@@ -1484,8 +1377,7 @@ scripts and logs `/var/home/user/temp/agent/cargo-shadow-r10/exp-boot.sh`,
   read on the default branch on 2026-11-04).
   So a container-local boot identity exists in practice.
 - A read-only bind of the directory that holds the file (container runtimes mask paths this way;
-  tried with
-  `/proc/sys/kernel/random`) leaves the file served by procfs and not a mount root.
+  tried with `/proc/sys/kernel/random`) leaves the file served by procfs and not a mount root.
   A bind of `/proc/sys` itself was refused by `mount` with exit status 32 in this namespace,
   so that form was not tried.
 
@@ -1497,22 +1389,19 @@ ranked:
   `boot_id_authority`:
   the file is served by procfs (`statfs`) and is not the root of a mount (`statx`,
   `STATX_ATTR_MOUNT_ROOT`;
-  a
-  kernel that does not report the attribute is an error);
+  a kernel that does not report the attribute is an error);
   an identity that fails is no identity.
   Pros:
   closes the reviewer's schedule (a replaced file on the same running machine),
   costs two syscalls per identity read,
-  fails
-  toward the acknowledgement,
+  fails toward the acknowledgement,
   and also covers the `systemd-nspawn` case.
   Cons:
   a container whose runtime replaces the boot id gets the acknowledgement after a restart where a reboot clearance would have
   been right;
   a user-space `/proc` emulation (gVisor,
   an interposer) that reports procfs is not detected,
-  and that residual premise is
-  written into assumption c.
+  and that residual premise is written into assumption c.
 - 2,
   state the premise only.
   Pros:
@@ -1528,8 +1417,7 @@ ranked:
   Cons:
   a clock step moves the instant in both directions,
   the check needs a tolerance with no measurement behind it,
-  and an
-  emulation can fake uptime too;
+  and an emulation can fake uptime too;
   it is evidence about time,
   not about the boot id file.
 - 4,
@@ -1539,29 +1427,23 @@ ranked:
   Cons:
   it removes the clearance for every process in a container,
   a toolbox or a user namespace,
-  and the shortcut was the owner's
-  pick for those cases too.
+  and the shortcut was the owner's pick for those cases too.
 Ranking:
   1 > 2 > 3 > 4,
   because 1 answers the schedule at the cost of two syscalls where 2 only writes it down;
-  2 is honest but
-leaves the schedule open;
+  2 is honest but leaves the schedule open;
   3 adds a weaker kind of evidence with a tolerance nobody measured;
-  4 is sound and removes the feature from
-the places it is used.
+  4 is sound and removes the feature from the places it is used.
 Built:
   1;
   assumption c now carries the residual premise (the kernel that serves the process is the one that ran the writers,
-  and its
-procfs is not an emulation),
+  and its procfs is not an emulation),
   and assumption e refers to it.
 Red then green:
   `a_boot_id_put_over_the_kernels_file_is_not_an_identity` (in a new user and mount namespace:
-  a bind of a regular
-file,
+  a bind of a regular file,
   of another procfs file and a tmpfs over the directory each give "no identity" and keep a live group blocking;
-  a read-only bind
-of the directory is read as the real boot id,
+  a read-only bind of the directory is read as the real boot id,
   and the baseline likewise);
   red with the check disabled (log `logs/d4-red.log`),
 green at `5d3466e2b1`.
@@ -1580,8 +1462,7 @@ and the V2 arm named below):
   fault.
 - 3.2:
   a reported preservation needs the `.displaced` copy beside the target and a successful barrier of that directory,
-  and the
-  branch must run for at least one failed barrier.
+  and the branch must run for at least one failed barrier.
 - 3.3:
   the new refused copy is read and must hold `output of {first}`.
 - 3.4:
@@ -1592,22 +1473,18 @@ and the V2 arm named below):
   the two escaped-writer tests assert the scope record of their run.
 - 3.6:
   the record-fault tests assert that the fault was consumed and that the refusal is the injected one;
-  the acknowledgement
-  reader's file sync and directory sync are failed on their own (two new failpoints),
+  the acknowledgement reader's file sync and directory sync are failed on their own (two new failpoints),
   each reached;
-  an interrupted publication is
-  built by hand from a real acknowledgement.
+  an interrupted publication is built by hand from a real acknowledgement.
 - 3.7:
   `is_running` treats only `ESRCH` as death,
   the thread fixture publishes a complete thread id by rename,
-  and the discovery
-  fixture records the descendant and the direct program and checks both at the return.
+  and the discovery fixture records the descendant and the direct program and checks both at the return.
 - 2.4:
   `a_bind_mount_over_the_directory_of_a_recorded_scope_is_refused_in_the_same_cgroup_namespace` (the helper first gives the
   journal the views of its namespace and the verdict clears;
   then it binds the parent directory of the slice over the slice,
-  and the
-  verdict refuses for the parent view).
+  and the verdict refuses for the parent view).
   The guard removed:
   the test failed (`logs/n24-red.log`).
 - One test needed a longer bound:
@@ -1625,8 +1502,7 @@ the failure reported and a control that settles it.
 
 Not done from 9b section 2,
 kept in the coverage map as "partly":
-the shim and a user-command sentinel behind the A2/R4 call-site
-test;
+the shim and a user-command sentinel behind the A2/R4 call-site test;
 cuts of a wrapper at the real boundaries of `begin` (V3/V4).
 Not done either:
 the writer's side of the acknowledgement has no independent fault for the file sync inside `atomic_write` (only
@@ -1640,15 +1516,13 @@ The coverage map of the contract carries the counts:
 571 passed,
 0 failed,
 5 skipped (the `#[ignore]` helper entries),
-for
-the debug run and the release gate;
+for the debug run and the release gate;
 `lint:clippy` with warnings denied is clean.
 Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
 `r10-debug3.log`,
 `r10-gate3.log`,
 `r10-clippy4.log`;
-the first gate
-run (`r10-gate1.log`) failed once on the bound named above and is kept as evidence.
+the first gate run (`r10-gate1.log`) failed once on the bound named above and is kept as evidence.
 Nothing was published and nothing was merged into main;
 the first publication needs the owner's explicit approval.
 
@@ -1657,24 +1531,20 @@ the first publication needs the owner's explicit approval.
 The owner's answers of 2026-11-04 (question tool),
 quoted:
 for the way out of 9a D1,
-"Record the launcher (Recommended)" (after
-starting the launcher,
+"Record the launcher (Recommended)" (after starting the launcher,
 cargo-shadow notes its process id,
 start time and namespace;
 recovery first checks that process is gone;
-if it
-is,
+if it is,
 it can never join the scope later,
 so recovery continues by itself;
 a launcher still alive keeps blocking);
-for the boot
-authority,
+for the boot authority,
 "Check and state premise (Recommended)",
 which is what round 10 built and is kept unchanged.
 Option B of "9a D1" is therefore built;
 options A (refuse and acknowledge) stays as the fallback for what B cannot prove,
-and C
-is not built.
+and C is not built.
 
 What was built:
 
@@ -1682,8 +1552,7 @@ What was built:
   spawned (`note_launcher` in `src/bounded_run.rs`).
   The process id and the start time come from `/proc/<pid>/stat` (field 22,
   counted after the last closing parenthesis,
-  because the
-  name field may hold spaces and brackets);
+  because the name field may hold spaces and brackets);
   the namespace is the inode of `/proc/self/ns/pid`.
 - Durability,
   as the owner asked ("if no sync is enough,
@@ -1695,8 +1564,7 @@ What was built:
   `a_killed_wrapper_recovers_by_itself_once_its_launcher_is_gone` kills a real wrapper and reads the line back.
   After a power loss the line may be lost or torn:
   a lost line means an unsettled scope without a launcher line,
-  which waits for an
-  acknowledgement like an older journal,
+  which waits for an acknowledgement like an older journal,
   and a torn line is not understood or names another namespace or path;
   `a_torn_launcher_line_never_reads_as_a_gone_launcher` cuts a valid line at every length and requires the journal to stay blocked
   each time,
@@ -1705,14 +1573,12 @@ What was built:
   and a reboot is decided first by the boot rule.
   So a sync would buy nothing a recovery can use and cost one more `fsync` on the start path of every run.
 - A recovery (`assess` in `src/journal_unready.rs`) reads the whole record first,
-  then for each scope without a `settled` line asks
-  `launcher_state` before it reads the scope:
+  then for each scope without a `settled` line asks `launcher_state` before it reads the scope:
   gone means this process is in the recorded process id namespace and no process with
   that id and start time exists;
   an unreaped zombie counts as existing;
   another namespace,
-  a process that exists but cannot be
-  inspected,
+  a process that exists but cannot be inspected,
   or a state that is not understood is unknown.
   Alive:
   blocks as live,
@@ -1725,19 +1591,16 @@ What was built:
   a line for a scope the journal does not list,
   or a line that is not understood:
   uncertain,
-  which
-  `cargo-shadow acknowledge` overrides.
+  which `cargo-shadow acknowledge` overrides.
 - What B cannot prove,
   and so still waits for a person (listed in the contract,
   A1):
   another process id namespace,
-  a journal with no
-  launcher line (an older version,
+  a journal with no launcher line (an older version,
   a failed append,
   a wrapper killed between the spawn and the append),
   a line for another scope,
-  a
-  torn or not understood line,
+  a torn or not understood line,
   a launcher that cannot be inspected.
 
 Red then green (red at `37c5524be1`,
@@ -1746,10 +1609,8 @@ green at `e6fab10dd4`):
 
 - A killed wrapper whose launcher ended long ago now recovers without acknowledgement:
   `a_killed_wrapper_recovers_by_itself_once_its_launcher_is_gone` (a real wrapper helper is killed while its program runs;
-  the
-  recovery blocks with "still running" while the program lives,
-  and settles the journal and restores the lockfile once the program
-  ended and the manager collected the scope),
+  the recovery blocks with "still running" while the program lives,
+  and settles the journal and restores the lockfile once the program ended and the manager collected the scope),
   and `a_gone_launcher_lets_the_recovery_read_the_scope_as_final` (planted journal:
   absent and empty scopes).
 - A launcher still alive is not read as gone:
@@ -1759,8 +1620,7 @@ green at `e6fab10dd4`):
   after an acknowledgement;
   the two round 10 D1 schedules stay refused while the launcher lives).
   A reused process id (another start time) reads as gone in `a_gone_launcher_lets_the_recovery_read_the_scope_as_final`,
-  and in
-  `the_launcher_question_tells_gone_from_alive_reused_other_namespace_and_zombie`;
+  and in `the_launcher_question_tells_gone_from_alive_reused_other_namespace_and_zombie`;
   another process id namespace is unknown there and
   in `what_the_launcher_record_cannot_prove_waits_for_an_acknowledgement`;
   an unreaped zombie is alive.
@@ -1800,7 +1660,10 @@ Reviews answered:
 `cargo-shadow-sol-11a.txt` (production,
 "does not meet the list for this part") and `cargo-shadow-sol-11b.txt` (tests,
 "meets it after named fixes"),
-in `/var/home/user/temp/agent/reviews/`;
+in `/var/home/user/temp/agent/reviews/`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here);
 both say no acceptance row is needed,
 and none is added.
 
@@ -1808,27 +1671,23 @@ and none is added.
 
 - The launcher check and the procfs of another namespace.
   `kill` and `/proc/<pid>/stat` read a process id in different namespaces when a child namespace keeps an ancestor's procfs,
-  and
-  `/proc/self/ns/pid` names only the caller's,
+  and `/proc/self/ns/pid` names only the caller's,
   so the check could read a live launcher as a reused id and say "gone".
   Fix (`start_of` in `src/control_group.rs`):
   `pidfd_open(pid)` names the process in the caller's namespace,
   and the `Pid:` line of
   `/proc/self/fdinfo/<fd>` (read through the procfs) gives the number this procfs has for that very process;
-  only when it equals the
-  id is `/proc/<pid>/stat` read,
+  only when it equals the id is `/proc/<pid>/stat` read,
   otherwise the answer is unknown.
   The same function reads the start time when the line is written.
   No process with that id in the caller's namespace is gone without any procfs.
   If the entry has vanished after the match,
-  a second look at the pidfd's number (it reads -1 for an ended process) separates "ended"
-  from "hidden".
+  a second look at the pidfd's number (it reads -1 for an ended process) separates "ended" from "hidden".
   Red then green:
   `a_procfs_of_another_pid_namespace_never_reads_as_a_gone_launcher` (a helper as the first process of a new user and
   pid namespace;
   with the ancestor's procfs the start time is not recorded and the question is unknown,
-  with a procfs of its own the
-  control moves:
+  with a procfs of its own the control moves:
   alive,
   a reused id and an ended launcher are gone).
   Red `301faaf776`,
@@ -1877,27 +1736,22 @@ and none is added.
   start time,
   namespace and scope are compared with it before the wrapper is killed;
   the kill waits for a whole launcher line;
-  the launcher's
-  disappearance and the scope's collection are awaited separately;
+  the launcher's disappearance and the scope's collection are awaited separately;
   the journal must be removed.
 - 2.4,
   `a_gone_launcher_does_not_clear_a_scope_with_a_member` (with an acknowledgement that does not override),
-  and the live launcher
-  with an empty scope is acknowledged too.
+  and the live launcher with an empty scope is acknowledged too.
 - 2.5,
   the reboot control must end with no journal.
 - 2.6,
   `a_torn_launcher_line_never_reads_as_a_gone_launcher` cuts the bytes production appends at every length,
-  including the text
-  without its line feed.
+  including the text without its line feed.
   That cut was red:
   a launcher line complete but for its line feed was read as a whole line.
   The production rule now is that a last launcher line without its line feed is not understood (commit `8ea7a0b63c`,
-  red log
-  `logs/r12-red2.log`).
+  red log `logs/r12-red2.log`).
   The writer's file sync is faulted (`an_acknowledgement_whose_file_cannot_be_synced_is_not_published`,
-  a new `PublicationFileSync`
-  failpoint in `create_exclusive`),
+  a new `PublicationFileSync` failpoint in `create_exclusive`),
   and a real publisher is killed between its finished temporary file and the rename
   (`a_publisher_killed_before_its_rename_leaves_the_journal_unacknowledged`,
   a test hook in `atomic_write`).
@@ -1905,8 +1759,7 @@ and none is added.
   the discovery fixture:
   an observer thread establishes,
   before the deadline,
-  that the descendant is ready and alive when the
-  direct program has exited.
+  that the descendant is ready and alive when the direct program has exited.
 
 Not done:
 nothing named in 11a or 11b is left open.
@@ -1934,7 +1787,10 @@ Reviews answered:
 `cargo-shadow-sol-12a.txt` (production,
 "does not meet the list for this part") and `cargo-shadow-sol-12b.txt` (tests,
 "meets it after named fixes"),
-in `/var/home/user/temp/agent/reviews/`;
+in `/var/home/user/temp/agent/reviews/`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here);
 neither adds a row,
 and none is added.
 The owner's decision,
@@ -1942,8 +1798,7 @@ quoted:
 "Out of scope,
 keep cheap guards (Recommended)":
 "Extend assumption a:
-no program running as you
-deliberately changes mounts or `/proc` while recovery runs.
+no program running as you deliberately changes mounts or `/proc` while recovery runs.
 Guards that cost little (the pinned `/proc` read,
 no-follow opens) stay;
 the review then judges against that premise."
@@ -1954,39 +1809,33 @@ the review then judges against that premise."
   no program running as the user deliberately changes mounts or `/proc` (bind mounts,
   overmounts,
   replacing a procfs view) while a run or a recovery is in progress,
-  alongside the premise that run writers do not
-  deliberately leave the containment.
+  alongside the premise that run writers do not deliberately leave the containment.
 - Classified as excluded by that assumption,
   not as defects:
-  the schedule of replacing `/proc` between the pidfd's fdinfo check and the
-  stat read (at recovery and at recording),
+  the schedule of replacing `/proc` between the pidfd's fdinfo check and the stat read (at recovery and at recording),
   and the overmount of `/proc/<pid>` with a native procfs directory of another process.
   Neither has a test,
   and the contract says so.
 - Kept as cheap guards and built:
   `open_proc_root` opens `/proc` once,
   requires a procfs (`fstatfs`),
-  a mount root (`statx`) and a
-  `self` link that names the caller's own pid;
+  a mount root (`statx`) and a `self` link that names the caller's own pid;
   `read_in_proc` reads every later file (`<own>/fdinfo/<pidfd>`,
-  `<pid>/stat`) with
-  `openat2` and `RESOLVE_BENEATH | RESOLVE_NO_XDEV | RESOLVE_NO_SYMLINKS` through that descriptor.
+  `<pid>/stat`) with `openat2` and `RESOLVE_BENEATH | RESOLVE_NO_XDEV | RESOLVE_NO_SYMLINKS` through that descriptor.
   Cost:
   a handful of system calls per question,
   asked only when a journal names an unsettled scope and once per launched program.
   Kernel floor:
   `openat2` is Linux 5.6;
   below it the lookup errors and the answer is unknown (never gone);
-  the strong path needs 5.14
-  anyway.
+  the strong path needs 5.14 anyway.
 - Fixed because it needs no tampering:
   after a failed stat lookup,
   a changed positive number is unknown.
   `missing_entry_verdict` returns gone only for `-1`,
   the number the kernel prints for an ended,
   reaped process;
-  measured by
-  `the_fdinfo_of_a_pidfd_says_minus_one_only_for_a_reaped_process` (an unreaped zombie keeps its number).
+  measured by `the_fdinfo_of_a_pidfd_says_minus_one_only_for_a_reaped_process` (an unreaped zombie keeps its number).
   Red `69be31fb74`,
   green `77e48d7c5e`:
   `only_the_ended_process_number_shows_a_gone_process`.
@@ -2011,29 +1860,23 @@ the review then judges against that premise."
   not only the lockfile restored.
 - The two admitted gaps are closed:
   `a_wrapper_killed_after_each_step_of_the_preparation_is_recovered_conservatively` (V3/V4:
-  a `cfg(test)` hook after each step of
-  `begin`;
+  a `cfg(test)` hook after each step of `begin`;
   a real wrapper is killed after the directory,
   the record,
   the view,
   the owner file,
   the snapshot,
-  the index and the ready
-  record;
+  the index and the ready record;
   before any snapshot the journal is removed and the lockfile untouched,
-  with a snapshot or an index and no ready record the
-  journal is kept and the lockfile untouched,
+  with a snapshot or an index and no ready record the journal is kept and the lockfile untouched,
   with the ready record the recovery restores and completes),
-  and
-  `a_run_that_cannot_show_quiescence_stops_the_shim_before_the_users_command` (A2/R4:
-  `run_shim` for `cargo check` in a helper
-  process,
+  and `a_run_that_cannot_show_quiescence_stops_the_shim_before_the_users_command` (A2/R4:
+  `run_shim` for `cargo check` in a helper process,
   a stale lock,
   a fake cargo whose user command creates a sentinel;
   the second run of the install step,
   the update,
-  cannot
-  be stopped;
+  cannot be stopped;
   the shim exits with the install-failed code,
   the sentinel is absent,
   the lock the update wrote is neither rolled back
@@ -2041,8 +1884,7 @@ the review then judges against that premise."
   the journal is kept).
   Both passed at their first run of the final form,
   so they are evidence for rows that had hand-built or lower-level tests,
-  not red
-  controls.
+  not red controls.
 
 ### Result
 
@@ -2050,13 +1892,11 @@ The coverage map of the contract carries the counts:
 588 tests,
 588 passed,
 0 failed,
-10 skipped (the `#[ignore]` helper
-entries),
+10 skipped (the `#[ignore]` helper entries),
 for the debug run and the release gate;
 `lint:clippy` with warnings denied is clean;
 16 rows,
-16 shown by the map's own
-criterion,
+16 shown by the map's own criterion,
 none certified.
 Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
 `r13-debug1.log`,
@@ -2070,15 +1910,17 @@ Review answered:
 `cargo-shadow-sol-13.txt` ("does not meet the list";
 every 12a finding closed or excluded by the amended assumption a,
 the 12b repairs closed;
-no row needed) in `/var/home/user/temp/agent/reviews/`.
+no row needed) in `/var/home/user/temp/agent/reviews/`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here).
 
 ### Section 3: the start time and the time namespace
 
 Superseded in round 15:
 the fix described here (a time namespace number in the launcher line,
 compared at recovery) is gone;
-a namespace
-number is recycled,
+a namespace number is recycled,
 so it proved nothing (see "Round 15").
 What stays from round 14 is the measurement,
 the discriminator test (tightened
@@ -2095,11 +1937,9 @@ the same process read 16018424 outside and 16738423 inside,
 a difference of 720000 ticks for two hours.
 Fix of round 14 (replaced in round 15):
 the launcher line carries the inode of the writer's time namespace (`launcher <pid> <start> <pid ns> <time ns> <path>`);
-the
-question compares it with the reader's and answers unknown on a difference,
+the question compares it with the reader's and answers unknown on a difference,
 when either side cannot be read,
-and for a line of an
-older version that has none (it still parses,
+and for a line of an older version that has none (it still parses,
 with no time namespace).
 Red then green:
 `a_recovery_in_another_time_namespace_never_reads_a_live_launcher_as_gone`:
@@ -2110,8 +1950,7 @@ prerequisite,
 asserted),
 and both the question and a recovery of a planted journal answer unknown,
 never gone;
-the same helper
-without the shift is the control (alive,
+the same helper without the shift is the control (alive,
 the start time equal).
 It was red with the time namespace recorded and ignored (`logs/r14-red.log`).
 The test needs `unshare` with permission for a user and time namespace;
@@ -2123,8 +1962,7 @@ none.
 The boot rule uses the boot id and machine id;
 the code reads no uptime,
 `btime` or `CLOCK_BOOTTIME`;
-the realtime clock used for the
-acknowledgement time is not namespaced.
+the realtime clock used for the acknowledgement time is not namespaced.
 Only field 22 depends on the reader's time namespace.
 
 ### Section 1: the shim test
@@ -2132,11 +1970,9 @@ Only field 22 depends on the reader's time namespace.
 `a_run_that_cannot_show_quiescence_stops_the_shim_before_the_users_command` now reads the helper's journal and requires a scope
 record,
 requires the absence of the weaker-path notice,
-requires that the armed `ContainmentStopStuck` was consumed (the helper
-writes whether it was),
+requires that the armed `ContainmentStopStuck` was consumed (the helper writes whether it was),
 and requires the refusal text of a run that could not be shown empty ("could not be stopped,
-so it may still
-write the lockfiles"),
+so it may still write the lockfiles"),
 besides the exit code,
 the absent sentinel,
 the kept lock and journal.
@@ -2149,13 +1985,11 @@ The coverage map of the contract carries the counts:
 590 tests,
 590 passed,
 0 failed,
-11 skipped (the `#[ignore]` helper
-entries),
+11 skipped (the `#[ignore]` helper entries),
 for the debug run and the release gate;
 `lint:clippy` with warnings denied is clean;
 16 rows,
-16 shown by the map's own
-criterion,
+16 shown by the map's own criterion,
 none certified.
 Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
 `r14-debug1.log`,
@@ -2167,8 +2001,10 @@ Nothing was published and nothing was merged into main.
 
 Review answered:
 `cargo-shadow-sol-14.txt` ("does not meet the list for the changes;
-not ready for the certification pass") in
-`/var/home/user/temp/agent/reviews/`.
+not ready for the certification pass") in `/var/home/user/temp/agent/reviews/`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here).
 Closed per the review:
 the original distinct-time-namespace schedule,
 and the shim route and fault evidence.
@@ -2177,21 +2013,17 @@ and the shim route and fault evidence.
 
 Defect:
 namespace inode numbers are eligible for recycling after the namespace's last reference is released,
-and a writer's current time namespace can differ from
-the one its launcher lives in,
+and a writer's current time namespace can differ from the one its launcher lives in,
 so the number recorded in round 14 can name a later,
 different namespace;
-a recovery there read a
-different start time and answered gone for a live launcher.
+a recovery there read a different start time and answered gone for a live launcher.
 Reproduced on this host,
 deterministically (`logs/r15-red.log`):
 `a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone`.
 A writer helper runs in a time namespace T0 (offset 3600 s) and starts its launcher in T1 (offset 7200 s);
-the processes in T0 are
-killed so that T0 has none;
+the processes in T0 are killed so that T0 has none;
 a helper joins the launcher's user namespace (`nsenter --preserve-credentials --user=...`,
-so that no new
-user namespace takes the freed number first) and creates T2,
+so that no new user namespace takes the freed number first) and creates T2,
 which gets T0's number.
 Asserted prerequisites:
 the launcher is alive,
@@ -2205,8 +2037,7 @@ Options considered:
   no kernel version,
   nothing recorded that can be recycled,
   nothing to retain after the wrapper dies;
-  an id that no process has
-  stays gone,
+  an id that no process has stays gone,
   which is the ordinary case of a launcher that ended.
   Cons:
   a reused id whose start time differs from the record (the pid counter wrapped since the launcher ended) waits for the
@@ -2218,11 +2049,9 @@ Options considered:
   Verified in `fs/pidfs.c` (read on the default branch and at v6.9,
   v6.12,
   v6.14 on 2026-11-04):
-  from 6.9 to 6.13 the inode number
-  comes from an `ida` and is reused;
+  from 6.9 to 6.13 the inode number comes from an `ida` and is reused;
   from 6.14 it comes from a 64-bit counter that is not reused,
-  and on a 32-bit kernel only its
-  lower 32 bits are the inode number.
+  and on a 32-bit kernel only its lower 32 bits are the inode number.
   Pros:
   would keep the reused-id case automatic on 6.14 and later on 64-bit.
   Cons:
@@ -2230,26 +2059,22 @@ Options considered:
   for a case that is rare.
 - 3,
   a reference process (the start time of the namespace's first process,
-  read by the writer and by the recovery) to prove a common
-  basis.
+  read by the writer and by the recovery) to prove a common basis.
   Pros:
   no kernel version.
   Cons:
   the offset is rounded to clock ticks,
   so equality of the reference does not prove equality of the launcher's rounding;
-  it
-  needs a tolerance and more tests.
+  it needs a tolerance and more tests.
 Ranking:
   1 > 2 > 3,
   because 1 is sound on every kernel with the least code and costs only a rare acknowledgement;
-  2 recovers that rare
-case on new kernels at the price of a gate;
+  2 recovers that rare case on new kernels at the price of a gate;
   3 adds a tolerance that has to be argued.
 Built: 1.
 What was removed:
   the time namespace number from the record (the format is the round 11 form again;
-  a line of round 14's form is
-not understood,
+  a line of round 14's form is not understood,
   so it waits for an acknowledgement),
   `time_namespace_id`,
   and the time namespace argument of the question.
@@ -2267,8 +2092,7 @@ not understood,
 
 The contract,
 the map and the update record no longer say that a time namespace number is compared;
-round 14's section is marked
-superseded;
+round 14's section is marked superseded;
 the contract states why the number proves nothing and what replaced it.
 
 ### Result
@@ -2299,8 +2123,7 @@ V6),
 `cargo-shadow-cert-sol-2.txt` (A1 A2,
 A1 V3,
 A2 R4,
-V3 V4) and
-`cargo-shadow-cert-sol-3.txt` (A3 A4,
+V3 V4) and `cargo-shadow-cert-sol-3.txt` (A3 A4,
 R1,
 R2,
 R3 R5,
@@ -2308,7 +2131,10 @@ K1,
 K2,
 V5,
 weaker path),
-in `/var/home/user/temp/agent/reviews/`.
+in `/var/home/user/temp/agent/reviews/`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here).
 Verdicts:
 not certified;
 no production defect established;
@@ -2324,15 +2150,12 @@ then back to shown with the fixes listed per row.
 
 Production seams added for the tests (`cfg(test)` only,
 no change of behavior):
-an ordered trace of the recording and launching in
-`bounded_run.rs`,
+an ordered trace of the recording and launching in `bounded_run.rs`,
 a hook after the program started that may fail the startup completion,
-a `ContainmentSurvivor` fault that makes the
-stop run its real loop to its deadline,
+a `ContainmentSurvivor` fault that makes the stop run its real loop to its deadline,
 a fail-closed `process_is_running`,
 the recovery's output-barrier and cleanup faults,
-and
-`QUIESCE_BOUND` visible to the tests.
+and `QUIESCE_BOUND` visible to the tests.
 
 What each group asked,
 and what was done (the contract's map lists the test names;
@@ -2341,36 +2164,29 @@ the planted regressions are in its red-first list):
 - Group 1.
   A1:
   the direct child is observed reaped by a checked `waitpid` (`ECHILD`) after a normal return and at the bound;
-  the zombie-leader
-  fixture is driven through the timeout.
+  the zombie-leader fixture is driven through the timeout.
   V2:
   a malformed-only record;
   a member in a scope (with a resolvable lifecycle) for recovery and admission,
   each with a control;
-  the
-  crash test classifies the launcher gone before it recovers and names the member;
-  the changed-view cases and the bind substitution
-  invoke the real recovery.
+  the crash test classifies the launcher gone before it recovers and names the member;
+  the changed-view cases and the bind substitution invoke the real recovery.
   V6:
   a stalled scope startup and an unsuccessful shutdown with a surviving member,
   each bounded in elapsed time;
-  the two lock
-  contenders answer in a window while the holder is held;
-  the bounded-run oracle fails closed through the pinned procfs and the
-  descendants tests record a delegated scope;
+  the two lock contenders answer in a window while the holder is held;
+  the bounded-run oracle fails closed through the pinned procfs and the descendants tests record a delegated scope;
   the timeout test asserts `TimedOut` and the payload's start.
 - Group 2.
   A1/V3:
   two launchers held at the launch boundary with an unrelated spawn between them,
   all in the wrapper's group,
-  with the planted
-  move as a control.
+  with the planted move as a control.
   A2/R4:
   a failed startup completion with a writer ready;
   every fault has a control,
   is consumed and has its ready marker;
-  the shim
-  fixture tracks arming apart from consumption.
+  the shim fixture tracks arming apart from consumption.
   V3/V4:
   the ordered trace of write,
   whole-record sync,
@@ -2396,14 +2212,12 @@ the planted regressions are in its red-first list):
   links and barriers in one log on the successful chain.
   V5:
   an active recovery's own finish with each failure and the cleanup-only case;
-  the unready and ready tests of
-  `journal_recover_tests.rs` are named in the map and included in the rebuilt bundle.
+  the unready and ready tests of `journal_recover_tests.rs` are named in the map and included in the rebuilt bundle.
   Weaker path:
   the kernel without `cgroup.kill`,
   a scope the manager refuses,
   recovery with one of two journals acknowledged,
-  the
-  contended lock,
+  the contended lock,
   the shutdown with a running writer and a `TimedOut` result.
   Shared:
   `journal_dirs` fails on every listing error but the initial absence.
@@ -2415,8 +2229,7 @@ the weaker-path and the rollback tests have no planted regression that turns an 
 red (the old tests did not exist or had no cheap plant);
 their evidence is the assertions and the controls.
 A real unsuccessful shutdown (a member in an uninterruptible wait) is not built:
-the surviving member is a fault that makes the real
-loop run to its deadline.
+the surviving member is a fault that makes the real loop run to its deadline.
 
 ### Result
 
@@ -2425,8 +2238,7 @@ The coverage map of the contract carries the counts:
 609 passed,
 0 failed,
 13 skipped,
-for the debug run and the release
-gate;
+for the debug run and the release gate;
 `lint:clippy` with warnings denied is clean;
 16 rows,
 16 shown by the map's own criterion,
@@ -2442,13 +2254,11 @@ Nothing was published and nothing was merged into main.
 
 Done:
 rounds 10 to 16 (the Round 10 (2026-11-04):
-the answers to the round 9 reviews section
-to the Round 16 (2026-11-04T11:17:02-05:00):
+the answers to the round 9 reviews section to the Round 16 (2026-11-04T11:17:02-05:00):
 the certification pass section).
 Open for the owner:
 the picks of rounds 8 to 13 stay veto-open as listed in their sections;
-the first publication needs the owner's
-explicit approval.
+the first publication needs the owner's explicit approval.
 
 Next:
 
@@ -2462,8 +2272,7 @@ Next:
   when PATH holds a launcher named `cargo` that has no `.launch` record and leads back to cargo-shadow,
   should the bounded fallback (up to six starts) stay,
   or should the second cargo-shadow exit 2 before doing any work,
-  as the Git
-  wrapper does (`package/git-policy/cli/SPEC.md`,
+  as the Git wrapper does (`package/git-policy/cli/SPEC.md`,
   section "The wrapper never starts itself as Git")?
   Answer:
   option A,
@@ -2474,15 +2283,13 @@ Next:
   but make the help message descriptive enough that even a monkey can understand and execute it."
   Built in `package/cargo-shadow/cli/src/arrival.rs` and `shim.rs`:
   the message says in one sentence what happened,
-  shows the chain
-  with full paths,
+  shows the chain with full paths,
   the PATH it saw and every `cargo` on it,
   why it stops,
   and two numbered fixes with lines that work as printed
   (an `export PATH=` line that puts the real cargo's folder first,
   and a `printf` line that writes the `.launch` record),
-  and how to
-  check (`cargo --version`).
+  and how to check (`cargo --version`).
   Tests:
   `tests/shim.rs`,
   `an_unrecorded_launcher_that_leads_back_stops_the_second_start_at_once_and_its_message_fixes_the_problem_when_copied`
@@ -2498,17 +2305,14 @@ Owner instruction,
 verbatim:
 "Don't discard work,
 but aside from layout + linting fixes,
-pause everything else - but let work already
-in flight run to their natural conclusions.
+pause everything else - but let work already in flight run to their natural conclusions.
 Layout + linting fixes are the biggest priority."
 Nothing was discarded;
-the branch is
-`feat/cargo-shadow-check-to-start-race` (worktree `.claude/worktrees/cargo-shadow-r21`),
+the branch is `feat/cargo-shadow-check-to-start-race` (worktree `.claude/worktrees/cargo-shadow-r21`),
 not merged,
 nothing published or released.
 Clippy (`mise run //package/cargo-shadow/cli:lint:clippy`) was clean at the last commit.
-The full release gate was not run in this
-round,
+The full release gate was not run in this round,
 and no packets were rebuilt.
 
 Done in round 21 (each with its test named in `cargo-shadow-guarantees.md`,
@@ -2524,24 +2328,19 @@ or in the commit message):
 - Sixth-pass group 2 and group 4 named fixes.
 - Production defects:
   a zero or impossible process id no longer counts as an acknowledgement (group 13);
-  the printed Fix B record is
-  built by the JSON serializer (group 14);
+  the printed Fix B record is built by the JSON serializer (group 14);
   a failed rollback keeps the failure the run already had (group 5);
-  the kept-files warning
-  is now announced by the fast path and by a frozen run (group 7).
+  the kept-files warning is now announced by the fast path and by a frozen run (group 7).
 - Evidence fixes:
   listing faults replace the results of the real operations and completed journals are examined (group 5);
-  record
-  sync and the journal's own barriers take injected failures through the real result handling (group 12);
-  reap tests compare the
-  program's id with the spawned direct child (group 1);
+  record sync and the journal's own barriers take injected failures through the real result handling (group 12);
+  reap tests compare the program's id with the spawned direct child (group 1);
   slow-start retry times its judged attempt (group 9);
   gone launcher with an
   existing empty scope and the launcher-uncertainty and time-namespace cases run through the real recovery and admission (groups 3 and
   10);
   collision-named refused copies count toward the warning (group 7);
-  tests that cannot build their schedule fail unless
-  `CARGO_SHADOW_ALLOW_SKIPS` is set.
+  tests that cannot build their schedule fail unless `CARGO_SHADOW_ALLOW_SKIPS` is set.
 
 Not done (resume here when the owner lifts the pause),
 in the order the sixth pass asked (production defects,
@@ -2549,17 +2348,14 @@ false greens,
 coverage):
 
 1.  Run the full release gate with the installed shadow first on PATH (`$HOME/temp/agent/gate-final.sh`,
-    already pointed at the r21
-    worktree),
+    already pointed at the r21 worktree),
     then rebuild the packets as cert7 under 250 KB each with the manifest,
     and fix group 6's packet,
-    which had no test
-    bodies assigned.
+    which had no test bodies assigned.
 2.  Group 5:
     manifest-specific output-barrier failure (path-targeted);
     refused output plus `CompletionSync` failure;
-    independent
-    syscall observation of the completion-parent barrier.
+    independent syscall observation of the completion-parent barrier.
 3.  Group 8:
     preferred-directory link failure followed by fallback-stage and barrier faults (R2,
     sibling fallback and stranded path);
@@ -2567,27 +2363,23 @@ coverage):
     post-exchange restore failure with the manifest;
     manifest unchanged on a damaged-ready rejection;
     update-caller continuation on a mandatory recovery failure;
-    counted swap
-    callbacks in the exchange tests.
+    counted swap callbacks in the exchange tests.
 4.  Group 9:
     K2 retry after a failed own-directory barrier and after a failed parent-entry barrier in the same process.
 5.  Groups 10 and 11:
     negative boot-identity and replaced-identity cases through recovery and admission;
     journal-view admission;
     replace the masked legacy cross-journal and malformed-record tests with discriminating bodies;
-    live-scope admission must assert the
-    journal and snapshots are retained after the first refusal;
+    live-scope admission must assert the journal and snapshots are retained after the first refusal;
     parent-view substitution through admission.
 6.  Group 12:
     pending-launcher preparation kill;
     delegated-case skip wording.
 7.  Group 13:
     weaker-route record write and sync failures with the weaker route forced (no payload starts,
-    append then barrier then
-    spawn);
+    append then barrier then spawn);
     acknowledgement barriers at the real operations and the reader's failures through recovery and admission;
-    the CLI
-    acknowledgement protocol (lock,
+    the CLI acknowledgement protocol (lock,
     durability,
     quoting);
     positive acknowledgement controls for the broader uncertainty classes.
@@ -2605,11 +2397,9 @@ coverage):
     the acknowledgement writer's ordering,
     the mandatory-finish refusal through a real shim run,
     the blocked-feeder handshake,
-    the
-    start-time line naming the namespace,
+    the start-time line naming the namespace,
     the `missing_entry_verdict` and `start_of` consumer wiring,
-    and the group 1 refusal when the
-    emptiness proof fails.
+    and the group 1 refusal when the emptiness proof fails.
 11. Contract:
     add suite counts to the round 21 block once the gate has run;
     map the new tests.
@@ -2619,13 +2409,11 @@ the K1 collision test,
 the listing faults,
 the record sync,
 the journal barriers,
-the
-empty-scope recovery,
+the empty-scope recovery,
 the launcher uncertainty cases and the slow-start judged duration were each turned red by a planted change and
 restored.
 The two time-namespace plants (ignoring a start-time note in recovery or admission) went red;
-the recovery-side plant failed
-in under a second,
+the recovery-side plant failed in under a second,
 so its exact assertion was not inspected.
 No cheap plant exists for the spawned-child id check (a launcher that
 forks instead of replacing itself is not built) and for the `assert_ran_in_recorded_scope` additions of group 2 and 4 beyond the
@@ -2647,8 +2435,7 @@ and the release gate ran for the first time on the round (the round 21 Resume po
   a filter that dropped `spawned` events was refused by the permission classifier as a loosened test,
   and the stricter form pins the event right after the launch.
 - The cross-vendor review (`~/temp/agent/reviews/cargo-shadow-r21-sol-1.txt`,
-  verdict "merge after named fixes") found one
-  production defect that no test had reached:
+  verdict "merge after named fixes") found one production defect that no test had reached:
   the exec site bound the vetted program as `_vetted` inside a match arm,
   which dropped the open file before `exec`,
   so a compiled real cargo (rustup's proxy is one) failed to start on the main path.
@@ -2768,8 +2555,7 @@ Done:
   Red when the recovery's lockfile `make_durable` loop is removed.
 - `assert_recovery_keeps_a_damaged_ready_journal` now asserts the manifest too,
   so a recovery that restores manifests before rejecting a damaged ready record is red;
-  it was shown red with such a
-  plant.
+  it was shown red with such a plant.
 - `an_update_stops_before_any_work_when_a_mandatory_recovery_finish_fails` covers the update call site:
   the journal (renamed `.done` by the successful rename,
   with the failed parent barrier) is kept,
@@ -2857,8 +2643,7 @@ Done:
   write,
   sync,
   launch in order.
-  The fsync itself is guarded by the existing
-  `the_record_sync_is_given_to_the_kernel_after_the_write`,
+  The fsync itself is guarded by the existing `the_record_sync_is_given_to_the_kernel_after_the_write`,
   which was shown red when the real `fsync` was replaced.
 - the acknowledgement writer and reader now take the real operations' results
   (`acknowledge`'s directory sync,

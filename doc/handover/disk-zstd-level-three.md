@@ -44,8 +44,7 @@ All work in this record is complete.
   Other kernel arguments were preserved.
 
 The configuration files are root-owned with mode `0644`.
-Original copies of the changed pre-existing files are retained in
-`/home/user/temp/agent/zstd-level3.5DYHCrEG/`.
+Original copies of the changed pre-existing files are retained in `/home/user/temp/agent/zstd-level3.5DYHCrEG/`.
 
 ## Future mounts and subvolumes
 
@@ -80,8 +79,7 @@ Disposable sparse disk images exercised these boundaries:
   which remained read-only.
 - The running Btrfs service corrected a new manual mount and a later remount.
   A newly created and separately mounted subvolume inherited level 3.
-- Direct F2FS reconciliation changed a compression-capable image from its default lz4 algorithm
-  to zstd level 3.
+- Direct F2FS reconciliation changed a compression-capable image from its default lz4 algorithm to zstd level 3.
   A newly created file received the compression attribute.
 - The running F2FS service corrected a new manual mount.
 - UDisks F2FS defaults passed with the F2FS reconciliation service stopped,
@@ -109,8 +107,7 @@ and `/var/mnt/encrypted`.
 
 ## Boot arguments and persistence
 
-The user chose "Wait for the check to finish"
-for their existing `rpm-ostree update check`,
+The user chose "Wait for the check to finish" for their existing `rpm-ostree update check`,
 then requested "Please query the boot-arg update automatically."
 
 The bounded `boot-args.ts` job waited for that process,
@@ -118,8 +115,7 @@ confirmed the daemon was available,
 changed the persistent arguments,
 and re-read them.
 It completed successfully at `2026-11-03T06:36:09.936Z`.
-The daemon journal records
-`Txn KernelArgs on /org/projectatomic/rpmostree1/default successful`.
+The daemon journal records `Txn KernelArgs on /org/projectatomic/rpmostree1/default successful`.
 The result is retained as `boot-args-result.json`.
 The temporary job has exited.
 
@@ -129,8 +125,7 @@ SteamOS defaults,
 both policy units,
 both enablement symlinks,
 and the SATA mount service.
-The installed `ostree-finalize-staged.service` invokes
-`ostree admin finalize-staged` through `ExecStop` at shutdown.
+The installed `ostree-finalize-staged.service` invokes `ostree admin finalize-staged` through `ExecStop` at shutdown.
 
 The repository's [OSTree configuration persistence record](../troubleshooting/rpm-ostree-inotify-persistence.md)
 documents the administrator `/etc` merge and the distinction between upgrades and rollback deployments.
@@ -169,8 +164,7 @@ or reboot was performed.
 
 The handover was rendered with the installed CommonMark renderer.
 The scoped Markdown lint and `git diff --check` passed.
-Implementation progress was recorded in commits
-`9f5acfb801`,
+Implementation progress was recorded in commits `9f5acfb801`,
 `99b09defa9`,
 `21d29590f0`,
 and `f34bfe56ee`.

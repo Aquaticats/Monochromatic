@@ -1,6 +1,7 @@
-// Pure rules that keep the transport deck and the top bar steady: the width the shuffle-folder segment takes, and how
-// many lines a heading may use at a given text size. Both depend on the screen and the text size only, never on the
-// folder or track name, so browsing never moves the deck or the folder pane's lower edge.
+// Pure rules that keep the transport deck steady: the width the shuffle-folder segment's label takes, whether the
+// row's leftover still holds the reference folder name, and how many lines a heading may use at a given text size.
+// They depend on the layout and the text size only, never on the folder name, so browsing never moves the deck or the
+// folder pane's lower edge.
 
 // What:     `package dev.monochromatic.musicplayer.core` places the rules beside the other pure layout helpers.
 // Why:      The rules take plain numbers only, so they share the core package and are unit-tested on the JVM.
@@ -47,21 +48,21 @@ internal fun headingLineBudget(fontScale: Float): Int = if (fontScale >= LARGE_T
 internal fun titleLineBudget(fontScale: Float): Int =
     headingLineBudget(fontScale) + if (fontScale >= LARGE_TEXT_FONT_SCALE) 1 else 0
 
-// What:     `internal fun shuffleFolderTextWidthPx(naturalPx, referencePx)` is the width of the folder name's text.
-// Why:      D1 caps the folder name at the rendered width of the reference name `Camellia` and cuts a longer name in
-//           the middle; a shorter name keeps its own width.
+// What:     `internal fun shuffleFolderTextWidthPx(naturalPx, roomPx)` is the width of the folder name's text.
+// Why:      The name takes whichever is narrower, its own width or the room its label leaves after the prefix, so a
+//           name that fits is shown whole and a wider one keeps its head and tail with a middle ellipsis (D1, D135).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const shuffleFolderTextWidthPx = (naturalPx, referencePx) => Math.min(naturalPx, referencePx);
+// const shuffleFolderTextWidthPx = (naturalPx, roomPx) => Math.min(naturalPx, roomPx);
 // ```
-/** Returns the width of the folder name text inside the shuffle segment, capped at the reference name's width. */
-internal fun shuffleFolderTextWidthPx(naturalPx: Int, referencePx: Int): Int = minOf(naturalPx, referencePx)
+/** Returns the width of the folder name text inside the shuffle segment, cut to the room its label leaves. */
+internal fun shuffleFolderTextWidthPx(naturalPx: Int, roomPx: Int): Int = minOf(naturalPx, roomPx)
 
-// What:     `internal fun shuffleLabelSlotWidthPx(prefixPx, referencePx)` is the width the whole label always takes.
-// Why:      The segment reserves the prefix plus the reference name's width whatever the folder is called, so the
-//           one-row, two-row and side-by-side decisions, which read this width, never change with the name, and the
-//           deck stays the same height when the user browses from a folder called `L` to a long one.
+// What:     `internal fun shuffleLabelSlotWidthPx(prefixPx, referencePx)` is the width the hugging label takes.
+// Why:      In the shared transport line the segment reserves the prefix plus the reference name's width whatever the
+//           folder is called, so the decision to put the mode control beside the transport buttons, which reads this
+//           width, never changes with the name (D1, D18).
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -69,3 +70,27 @@ internal fun shuffleFolderTextWidthPx(naturalPx: Int, referencePx: Int): Int = m
 // ```
 /** Returns the fixed width of the shuffle label: the prefix plus the reference name, independent of the folder. */
 internal fun shuffleLabelSlotWidthPx(prefixPx: Int, referencePx: Int): Int = prefixPx + referencePx
+
+// What:     `internal fun shuffleFolderRoomPx(labelRoomPx, prefixPx)` is the width left for the folder name.
+// Why:      A stacked cell gives the label its whole cell width and an own-row one row gives it the row's leftover, so
+//           both work from the room the label has less the prefix (D135, D136).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const shuffleFolderRoomPx = (labelRoomPx, prefixPx) => Math.max(0, labelRoomPx - prefixPx);
+// ```
+/** Returns the width the folder name may use: the label's room less the fixed prefix, never below zero. */
+internal fun shuffleFolderRoomPx(labelRoomPx: Int, prefixPx: Int): Int = (labelRoomPx - prefixPx).coerceAtLeast(0)
+
+// What:     `internal fun shuffleRoomHoldsReference(labelRoomPx, prefixPx, referencePx)` decides an own-row one row.
+// Why:      D136 chooses one row only when the four segments still fit with the Shuffle label at D1's reference name,
+//           and gives the extra width to the shuffle segment only after that choice.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const shuffleRoomHoldsReference = (labelRoomPx, prefixPx, referencePx) =>
+//   shuffleFolderRoomPx(labelRoomPx, prefixPx) >= referencePx;
+// ```
+/** Returns true when the shuffle label's room still holds the reference name's width. */
+internal fun shuffleRoomHoldsReference(labelRoomPx: Int, prefixPx: Int, referencePx: Int): Boolean =
+    shuffleFolderRoomPx(labelRoomPx = labelRoomPx, prefixPx = prefixPx) >= referencePx

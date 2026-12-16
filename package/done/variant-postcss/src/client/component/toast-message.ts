@@ -116,14 +116,14 @@ customElements.define(
 );
 
 /**
- Shows a toast notification that auto-dismisses after 3 seconds.
+ Shows an error-styled toast notification that auto-dismisses after 3 seconds.
  Removes any existing toast before showing the new one.
  
  @param message - Text to display in the toast
  
  @example
  ```ts
- showToast('Task created successfully');
+ showToast('Could not save task');
  ```
  */
 export function showToast(message: string,): void {

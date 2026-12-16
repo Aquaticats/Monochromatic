@@ -164,8 +164,7 @@ no other host.
 ### The full-review route is out of scope
 
 `SHADOW_REVIEW_ALLOW=1` starts `pi` as a child and sends the whole `AGENTS.md`,
-the diff file and the excerpt file to
-`openai/gpt-6.1-sol`.
+the diff file and the excerpt file to `openai/gpt-6.1-sol`.
 The port does not do this.
 `full_review_requested` reports that the variable is set so a caller can say the route is not available.
 The owner can ask for it separately;
@@ -251,8 +250,7 @@ use the `hyper` set of https libs.").
 The client is now `hyper` 1.x with `hyper-util`,
 `hyper-rustls` (rustls,
 embedded roots,
-nothing read from the system)
-and `http-body-util`,
+nothing read from the system) and `http-body-util`,
 on `tokio` as the wrapper's async runtime.
 The hard constraint "blocking and in-process (the wrapper has no async runtime ...)" and the rejection of `hyper` with
 `hyper-rustls` in the Ledger under the HTTP client choice heading were written before that ruling
@@ -613,8 +611,7 @@ so entries from the port and entries from the script are not comparable byte for
   including a case where an early insertion makes the old and new numbers differ.
   A file with no changed line to anchor on (a binary file,
   a mode change,
-  a pure rename) got a negative window in the
-  script (from the last 30 lines to line 31);
+  a pure rename) got a negative window in the script (from the last 30 lines to line 31);
   it now gets the head of the file,
   `HEAD_WINDOW` lines.
   A renamed file with edits is now excerpted around its edits;
@@ -710,8 +707,7 @@ that input to a file in the repository's Git directory.
 The landing sets the directory per request;
 the review handler did not.
 `service_review::review_item` now sets `common_dir` to the work item's Git directory,
-which `is_acceptable` has already
-checked against the wake's directory.
+which `is_acceptable` has already checked against the wake's directory.
 
 `cat-file` stays.
 The patch holds only the hunks,
@@ -721,16 +717,13 @@ so the new-side file texts come from the object store;
 the other way to avoid input is one `git show` start per file.
 The test that found it,
 `a_review_runs_through_the_real_handlers_in_a_service_context`,
-runs a pending review item
-through `run_round` and the real `GitHandlers` with a context that names no repository,
-a real fixture repository and
-the loopback gateway;
+runs a pending review item through `run_round` and the real `GitHandlers` with a context that names no repository,
+a real fixture repository and the loopback gateway;
 before the fix it failed with the message above.
 The unit tests had missed it because the shared test context names a repository.
 Other service handlers were checked for the same pattern:
 push uses only the Git path,
-the configuration read and the
-maintenance run start Git without input,
+the configuration read and the maintenance run start Git without input,
 and the landing sets the directory per request.
 
 ### Bounds
@@ -825,8 +818,7 @@ only append,
 one `O_APPEND` write of the whole entry (a cut-short write is continued with the rest of the same entry),
 and once per commit by the 12-character test.
 Concurrent appends from several instances are covered by `concurrent_appends_land_whole`,
-which failed when the entry
-was written line by line.
+which failed when the entry was written line by line.
 `SHADOW_REVIEW_LOG` still overrides the path;
 the entry format is unchanged.
 
@@ -871,21 +863,17 @@ Never in the on-disk work item,
 a unit file or the manager's environment.
 
 - The wrapper (`service_handoff::hand_over`) reads `SHADOW_REVIEW_LLMGATEWAY_API_KEY`,
-  else
-  `STOP_REMINDER_LLMGATEWAY_API_KEY` (an empty first value is no key,
-  as in the script) and sends it as the optional
-  `reviewKey` field of the `work` message (`service_client::wake`).
+  else `STOP_REMINDER_LLMGATEWAY_API_KEY` (an empty first value is no key,
+  as in the script) and sends it as the optional `reviewKey` field of the `work` message (`service_client::wake`).
   The records written before the message hold no key field.
 - `ReviewKey` (`service_review_key.rs`) prints as redacted in every `Debug` output,
-  so a log line or a failed assertion
-  cannot show it;
+  so a log line or a failed assertion cannot show it;
   only `expose` returns the text,
   and only the request header and the message encoder call it.
 - The service holds the key in `GitHandlers` per repository for the round that brought it (`service_work::run_round`),
   and forgets it when that repository has been drained.
   `review_variables` answers the two credential variable names from that key alone,
-  and never from the service's own
-  environment;
+  and never from the service's own environment;
   every other variable still comes from the environment.
 - A review that has no key records the plain `Luna failed: no ... API_KEY` outcome and contacts no one.
 - The audit file is the only place a review writes,
@@ -908,8 +896,7 @@ and forgotten after the round (`a_round_forgets_the_credentials_it_was_given`).
 Not covered:
 a real service socket and unit,
 and a request to the real gateway;
-the key reaches the review in tests
-through the loopback mock only.
+the key reaches the review in tests through the loopback mock only.
 
 ### Removed with the wiring
 
@@ -937,8 +924,7 @@ The runbook's full-review route (`SHADOW_REVIEW_ALLOW=1`,
   and the 24000-unit cut on a real repository text with a split surrogate pair.
 - Forwarded-command latency before and after (above).
 - The gateway key travels in the work message (heading `The review credential`);
-  a service restarted before the review
-  runs has none,
+  a service restarted before the review runs has none,
   and that one review records `Luna failed: no ... API_KEY`.
 - No end-to-end run through a real service socket and a real systemd unit:
   the handler,

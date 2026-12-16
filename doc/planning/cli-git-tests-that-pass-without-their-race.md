@@ -4,8 +4,7 @@
 
 This is the record of an audit of the native Git wrapper's tests for controls that prove nothing.
 It exists because a reviewer found one such control,
-the place control of
-`package/git-policy/cli/src/native/testing/parallel_test_support.rs`,
+the place control of `package/git-policy/cli/src/native/testing/parallel_test_support.rs`,
 which gave its place back after a fixed wait whether or not the work under test had tried to take one.
 The owner's requirement for this work is "Fix flaky tests properly.",
 and the rule that decides what counts as proof is `GFP` in `AGENTS.md`:
@@ -20,8 +19,7 @@ Nothing was changed by the audit itself.
 No production code and no existing test was different after it:
 every plant was removed again and `git status --short` was empty after each one.
 The findings were acted on afterwards,
-in
-"What became of each finding (2026-11-09T03:13:07-05:00)" below,
+in "What became of each finding (2026-11-09T03:13:07-05:00)" below,
 which quotes the failing output of every control that changed.
 
 ## What became of each finding (2026-11-09T03:13:07-05:00)
@@ -113,8 +111,7 @@ Commit `ec2ae30f16`.
 
 Four controls called `point.arrive()` and discarded the answer.
 `Rendezvous::arrive_at_the_bound` keeps it,
-so work that never brings that many of its jobs together inside the same work fails the control
-instead of passing it,
+so work that never brings that many of its jobs together inside the same work fails the control instead of passing it,
 and its patience is `PATIENCE`,
 whose own doc states its role:
 how long an arrival waits for the others when the control expects them to come.
@@ -170,8 +167,7 @@ the slowest in 0.34 s.
 
 Commit `710d99ae4a`.
 
-`a_wait_that_has_ended_is_announced_no_more`
-offered the watcher nothing but time after the wait ended,
+`a_wait_that_has_ended_is_announced_no_more` offered the watcher nothing but time after the wait ended,
 so a host slow enough to starve the watcher passed the control and would have passed it with the
 watcher still counting.
 It now offers the watcher turns after the end:
@@ -192,8 +188,7 @@ $ mise run //package/git-policy/cli:native:test:host -- a_wait_that_has_ended_is
 Four planted runs of four failed,
 at turn 1 or turn 2.
 
-`the_reporter_prints_nothing_inside_the_grace`
-had an hour of grace,
+`the_reporter_prints_nothing_inside_the_grace` had an hour of grace,
 so nothing it could do would make a notice due in its life.
 It now watches a grace of 500 ms pass:
 the polls timed from after the reporter started are inside half of it on any host,
@@ -710,8 +705,7 @@ because the plant for each is a change in a subsystem whose own controls
 - `package/git-policy/cli/src/native/service/wait_ceilings.rs`,
   the shipped ceilings:
   constants with their measurements beside them,
-  checked as plain arithmetic in
-  `wait_ceilings_tests.rs`.
+  checked as plain arithmetic in `wait_ceilings_tests.rs`.
   No clock is read.
 - `package/git-policy/cli/src/native/landing/service_index_claim_tests.rs:453`,
   `a_landing_waits_for_the_reclaimer_that_holds_a_claim`,
@@ -781,17 +775,14 @@ because the plant for each is a change in a subsystem whose own controls
   a retry loop with a bound and a run watchdog with a bound,
   neither of which is an assertion.
 - the end-to-end suite in `e2e/`:
-  its waits return a discriminated answer (`'record' | 'settled' | 'timeout'` in
-  `e2e/work-record-fixture.ts:117`,
-  `'marker' | 'settled' | 'timeout'` in `e2e/barrier-fixture.ts:120`)
-  and the scenarios turn a timeout into a failure
+  its waits return a discriminated answer (`'record' | 'settled' | 'timeout'` in `e2e/work-record-fixture.ts:117`,
+  `'marker' | 'settled' | 'timeout'` in `e2e/barrier-fixture.ts:120`) and the scenarios turn a timeout into a failure
   (`e2e/scenario-model-fixture.ts:413` throws on it,
   `e2e/scenario-baseline-editor-fixture.ts:220` requires `arrival !== 'timeout'`).
   Its sleeps are the workload and not the witness:
   `e2e/scenario-helper-fixture.ts:274` staggers concurrent commits,
   `e2e/scenario-lock-gc-fixture.ts:134` holds a foreign lock.
-  The one place a timeout is an observation and not a failure is
-  `e2e/scenario-service-kill-fixture.ts:239`,
+  The one place a timeout is an observation and not a failure is `e2e/scenario-service-kill-fixture.ts:239`,
   which records whether the service had claimed a record before the agent settled;
   the invariants are asserted elsewhere in the scenario.
 

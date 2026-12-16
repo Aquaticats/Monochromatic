@@ -59,8 +59,8 @@ only the documentation promises more.
 ## Root cause
 
 Source:
- Git `v2.55.0` (`e9019fcafe0040228b8631c30f97ae1adb61bcdc`,
- tagged 2026-06-29),
+Git `v2.55.0` (`e9019fcafe0040228b8631c30f97ae1adb61bcdc`,
+tagged 2026-06-29),
 cloned with `gh repo clone git/git -- --depth 1 --branch v2.55.0`.
 `hook.c` and `Documentation/config/hook.adoc` are byte-identical on `master` at `0f8e75ab` (2026-09-23).
 
@@ -192,15 +192,14 @@ The review suggestion that led to it
  2026-03-16,
  "Re:
  [PATCH v3 7/9] hook:
- add per-event jobs config")
-asked for "a master switch to prevents all hooks from firing for a particular event".
+ add per-event jobs config") asked for "a master switch to prevents all hooks from firing for a particular event".
 Neither message nor the adjacent review replies mention the hookdir hook.
 
 The tests only use configured hooks,
 and the first one cannot fail:
 `t/t1800-hook.sh:1110-1116` asserts that stdout is empty,
 but `git hook run` sends hook stdout to stderr (`hook.h:171-176`,
- `.stdout_to_stderr = 1`),
+`.stdout_to_stderr = 1`),
 so the assertion holds whether or not the hook ran:
 
 ```sh
@@ -233,8 +232,7 @@ const char *find_hook(struct repository *r, const char *name)
 so `list_hooks_add_default()` adds nothing,
 but `list_hooks_add_configured()` reads `hook.*` config
 (`hook.c:368`,
- `repo_config(r, hook_config_lookup_all, &cb_data)`)
-without consulting the hooks directory at all.
+`repo_config(r, hook_config_lookup_all, &cb_data)`) without consulting the hooks directory at all.
 The documentation predates config-based hooks,
 `Documentation/config/core.adoc:529-532`:
 
@@ -246,10 +244,10 @@ on a per-command basis using configuration parameters of the form
 ```
 
 That paragraph came from the 2025 "docs:
- document core.hooksPath=/dev/null" series
+document core.hooksPath=/dev/null" series
 ([gitgitgadget/git#1899][ggg-1899],
- Derrick Stolee,
- 2025-04-02),
+Derrick Stolee,
+2025-04-02),
 which replaced a proposed `--no-hooks` option.
 Config-based hooks arrived later,
 so the sentence became inaccurate rather than being wrong when written.
@@ -265,8 +263,7 @@ so `core.hooksPath=/dev/null` never made an untrusted `.git/config` safe.
 ## Verification
 
 Verified 2026-09-25 against Fedora `git-core-2.55.0-1.fc44.x86_64` (`/usr/bin/git`,
- `git version 2.55.0`)
-and against Git built from tag `v2.55.0` (`e9019fca`) in a container
+`git version 2.55.0`) and against Git built from tag `v2.55.0` (`e9019fca`) in a container
 (`make NO_RUST=1 NO_CURL=1 NO_EXPAT=1 NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 all`);
 both builds gave identical results.
 The `git` on this repo's `PATH` is a wrapper,
@@ -274,8 +271,8 @@ so host runs pinned `/usr/bin/git`,
 with `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`,
 in a disposable `mktemp --directory "${HOME}/temp/agent/..."` directory removed afterwards.
 The full driver was a Node TypeScript harness (cases A1 to A7,
- D1,
- D2);
+D1,
+D2);
 the shell snippet reproduces the same results by hand.
 
 ### Harness
@@ -373,8 +370,7 @@ when Git gains an event-level fix the extra `core.hooksPath` becomes redundant b
 
 The earlier probe
 (its phase 3 cases named `D1` and `D2`,
- unrelated to this document's D1 and D2)
-verified a `core.hooksPath` shim directory
+unrelated to this document's D1 and D2) verified a `core.hooksPath` shim directory
 combined with `hook.<event>.enabled=false` for every commit event:
 Git runs only the shim's hookdir scripts (Behavior A lets them through),
 and each shim re-enables its own event and calls
@@ -382,8 +378,7 @@ and each shim re-enables its own event and calls
 For each event the shim directory provides,
 configured hooks and the original hookdir hook then run exactly once,
 and a failing hook still fails the commit;
-an event the shim directory omits (the probe left out `post-commit` on purpose)
-runs no hooks from either source.
+an event the shim directory omits (the probe left out `post-commit` on purpose) runs no hooks from either source.
 Tradeoffs:
 it depends on Behavior A staying unfixed
 (after an upstream fix the shim itself would be event-disabled and nothing would run),
@@ -433,20 +428,20 @@ Duplicate search,
 Git tracks bugs on `git@vger.kernel.org`,
 not GitHub issues
 (`.github/CONTRIBUTING.md`:
- "we use a mailing list ... for code submissions,
- code reviews,
- and bug reports").
+"we use a mailing list ... for code submissions,
+code reviews,
+and bug reports").
 `gh search prs --repo git/git 'hook enabled'` and `'config-based hooks'` returned only unrelated PRs (#988,
- #1271);
+#1271);
 `gh search prs --repo gitgitgadget/git 'hook enabled'` returned #908 (project-configured hooks RFC) and #1899
 (the `core.hooksPath=/dev/null` docs),
 neither about this.
 `lore.kernel.org/git` blocked automated access (Anubis challenge,
- including a headless browser),
+including a headless browser),
 so the archive was searched through `ratatoskr.run` and `public-inbox.org` indexes
 for `hook.<event>.enabled`,
- "event-disabled",
- and hookdir terms;
+"event-disabled",
+and hookdir terms;
 the only hits were the patch series that introduced the feature
 and the "What's cooking" entries for `ar/parallel-hooks`,
 none reporting this behavior.
@@ -461,7 +456,7 @@ the commit message of `dcfb5af67e7d`,
 and the maintainer's design request all say "all hooks";
 the code applies the switch only to `HOOK_CONFIGURED` entries.
 This is a behavior bug,
- not wording.
+not wording.
 
 Behavior D:
 yes for the wording.
@@ -473,8 +468,8 @@ since config-based hooks it disables only hookdir hooks.
 Yes.
 Behavior A needs the hookdir entry to carry the event flag and the three consumers
 (`pick_next_hook()`,
- `hook_exists()`,
- `git hook list`) to honour it.
+`hook_exists()`,
+`git hook list`) to honour it.
 Behavior D needs a documentation sentence,
 or,
 if upstream prefers,
@@ -490,12 +485,12 @@ and `core.hooksPath=/dev/null` is a documented recipe.
 #### Constraint 4: would the repo welcome our contribution?
 
 Yes,
- with a condition.
+with a condition.
 Git accepts bug reports and patches from anyone on the list (`README.md:32-36`).
 `Documentation/SubmittingPatches:499-525` ("Use of Artificial Intelligence (AI)")
 does not ban AI assistance but says the project "will reject anything that looks AI generated,
 that sounds overly formal or bloated,
- ... or that senders don't understand or cannot explain",
+... or that senders don't understand or cannot explain",
 and doubts the Developer's Certificate of Origin can be satisfied
 for "significant amount of content that has been generated by AI tools".
 So the human sender must write the email in their own words,
@@ -510,8 +505,8 @@ not text to paste.
 
 Likely.
 The feature is recent (in `ar/parallel-hooks`,
- cooked April 2026,
- released in `v2.55.0`),
+cooked April 2026,
+released in `v2.55.0`),
 the author and reviewers are active on the hook code
 (12-patch "config-hook cleanups" series in March 2026),
 and the maintainer explicitly asked for a switch that "prevents all hooks from firing".
@@ -538,8 +533,7 @@ Built in a disposable clone
 origin `https://github.com/git/git.git`,
 `HEAD` `e9019fcafe0040228b8631c30f97ae1adb61bcdc` = `v2.55.0`,
 push URL set to `DISABLED`).
-The diff is [`git-hook-disable-switches.patch`](git-hook-disable-switches.patch)
-(apply with `git apply` on `v2.55.0`):
+The diff is [`git-hook-disable-switches.patch`](git-hook-disable-switches.patch) (apply with `git apply` on `v2.55.0`):
 
 - `hook.h`:
   move `event_disabled` out of the configured-only union member into `struct hook`,
@@ -563,11 +557,11 @@ The diff is [`git-hook-disable-switches.patch`](git-hook-disable-switches.patch)
 
 Verification ran in `podman run --memory=2g --cpus=2 --rm --network=none` on `node:22-bookworm`,
 with both source trees copied into the image (no mounts,
- no credentials),
+no credentials),
 building pristine and patched trees with the `make` line from "Verification".
 
 Before the patch (pristine `v2.55.0` build,
- with the patched `t/t1800-hook.sh` copied in):
+with the patched `t/t1800-hook.sh` copied in):
 
 ```text
 ### pristine: t1800-hook.sh (patched test file)

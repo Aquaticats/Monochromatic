@@ -3,35 +3,26 @@
 //! "True peak" (a.k.a.
 //!  inter-sample peak) is the highest level the analog waveform
 //! reaches AFTER a DAC reconstructs it between the stored samples;
-//!  it can sit above
-//! the largest stored sample.
+//!  it can sit above the largest stored sample.
 //!  This crate estimates it by oversampling each channel
-//! ~4x with a cubic (Catmull-Rom) interpolation and taking the largest magnitude
-//! seen,
+//! ~4x with a cubic (Catmull-Rom) interpolation and taking the largest magnitude seen,
 //!  then turns that estimate into one constant per-track gain that brings the
 //! track down to a -1 dBTP ceiling (never up),
-//!  so playback cannot overflow the
-//! converter.
+//!  so playback cannot overflow the converter.
 //!
 //! Both flavors used to carry their own copy of this logic,
-//!  with the Android copy
-//! adding an older windowing policy and a `1.26` safety factor that this crate does
-//! NOT ship.
+//!  with the Android copy adding an older windowing policy and a `1.26` safety factor that this crate does NOT ship.
 //!  The crate owns the meter,
 //!  the gain math,
-//!  the decoded-audio source
-//! contract,
+//!  the decoded-audio source contract,
 //!  the window-placement math,
-//!  and the versioned policy identity that keys
-//! the persistent decision cache.
-//!  Platform crates supply decoded audio through
-//! [`TruePeakSource`] and drive the policy;
+//!  and the versioned policy identity that keys the persistent decision cache.
+//!  Platform crates supply decoded audio through [`TruePeakSource`] and drive the policy;
 //!  the measurement and gain rules live here.
 //!
 //! The probe resolver,
 //!  the track fingerprint (feature `fingerprint`),
-//!  and the Turso decision cache (feature `service`)
-//! sit on top of that foundation.
+//!  and the Turso decision cache (feature `service`) sit on top of that foundation.
 //!  There is no classifier:
 //!  the shipped policy is classifier-free.
 
@@ -96,60 +87,108 @@ mod cache;
 mod service;
 
 /// Re-exports the meter type and its whole-buffer convenience function.
-pub use crate::meter::{TruePeakMeter, true_peak_interleaved};
+pub use crate::meter::{
+    TruePeakMeter,
+    true_peak_interleaved,
+};
 
 /// Re-exports the decoded-audio source contract and its stream descriptor.
-pub use crate::source::{AudioSpec, TruePeakSource};
+pub use crate::source::{
+    AudioSpec,
+    TruePeakSource,
+};
 
 /// Re-exports the fallible-source error type.
 pub use crate::error::TruePeakError;
 
 /// Re-exports the ceiling constant and the gain and dB functions.
-pub use crate::gain::{CEILING, normalization_gain, peak_dbtp, probe_estimated_peak};
+pub use crate::gain::{
+    CEILING,
+    normalization_gain,
+    peak_dbtp,
+    probe_estimated_peak,
+};
 
 /// Re-exports the window-placement helpers.
-pub use crate::window::{WindowPlacement, window_frame_starts};
+pub use crate::window::{
+    WindowPlacement,
+    window_frame_starts,
+};
 
 /// Re-exports the policy type,
 ///  its identity tuple,
 ///  the shipped default policy,
-///  and the
-/// decoder-stack id derivation.
-pub use crate::policy::{CacheIdentity, Policy, default_policy, stack_id};
+///  and the decoder-stack id derivation.
+pub use crate::policy::{
+    CacheIdentity,
+    Policy,
+    default_policy,
+    stack_id,
+};
 
 /// Re-exports the file-derived probe inputs (provenance and bones in one call).
-pub use crate::inputs::{probe_inputs_from_bytes, probe_inputs_from_file};
+pub use crate::inputs::{
+    probe_inputs_from_bytes,
+    probe_inputs_from_file,
+};
 
 /// Re-exports the per-provenance probe dials and the provenance signals.
-pub use crate::bucketpolicy::{BucketProbe, BucketTable, TrackProvenance};
+pub use crate::bucketpolicy::{
+    BucketProbe,
+    BucketTable,
+    TrackProvenance,
+};
 
 /// Re-exports the one owner of the probe's bin selection,
 ///  the measurement contract it asks,
 ///  and what one selection measured;
 ///  the bench sidecar replays its corpus through them.
-pub use crate::probe_selection::{ProbeBins, ProbeGrid, ProbeSelection, select_probe_bins};
+pub use crate::probe_selection::{
+    ProbeBins,
+    ProbeGrid,
+    ProbeSelection,
+    select_probe_bins,
+};
 
 /// Re-exports the lossless bones profiling helpers and their error.
-pub use crate::bones::{BonesError, bones_hot_bins, flac_bones_profile};
+pub use crate::bones::{
+    BonesError,
+    bones_hot_bins,
+    flac_bones_profile,
+};
 
 /// Re-exports the gain decision and its kind.
-pub use crate::decision::{Decision, DecisionKind, PeakKind};
+pub use crate::decision::{
+    Decision,
+    DecisionKind,
+    PeakKind,
+};
 
 /// Re-exports the policy resolver,
 ///  its provenance-aware form,
-///  and the always-exact
-/// full-scan resolver (warming upgrade).
-pub use crate::resolve::{resolve_decision, resolve_decision_for, resolve_full_scan};
+///  and the always-exact full-scan resolver (warming upgrade).
+pub use crate::resolve::{
+    resolve_decision,
+    resolve_decision_for,
+    resolve_full_scan,
+};
 
 /// Re-exports the track fingerprint function and its domain tag,
 ///  behind the `fingerprint` feature.
 #[cfg(feature = "fingerprint")]
-pub use crate::fingerprint::{FINGERPRINT_DOMAIN_TAG, track_fingerprint};
+pub use crate::fingerprint::{
+    FINGERPRINT_DOMAIN_TAG,
+    track_fingerprint,
+};
 
 /// Re-exports the decision cache and its error,
 ///  behind the `service` feature.
 #[cfg(feature = "service")]
-pub use crate::cache::{CacheError, DecisionCache, WRITE_BATCH_LIMIT};
+pub use crate::cache::{
+    CacheError,
+    DecisionCache,
+    WRITE_BATCH_LIMIT,
+};
 
 /// Re-exports the cache-aware resolve,
 ///  behind the `service` feature.

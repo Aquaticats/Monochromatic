@@ -1,0 +1,1598 @@
+MEASURE: 2026-12-01T20:50:47+00:00 starts, as ubuntu
+MEASURE: the one-pass tree is ready
+MEASURE: the every-entry tree is ready
+MEASURE: the two instrumented selection files differ in this:
+--- /home/ubuntu/git-policy-cli-rented/one-pass/package/git-policy/cli/src/native/index/index_reset_selection.rs	2026-12-01 20:50:47.672712746 +0000
++++ /home/ubuntu/git-policy-cli-rented/every-entry/package/git-policy/cli/src/native/index/index_reset_selection.rs	2026-12-01 20:50:48.140741528 +0000
+@@ -7,12 +7,9 @@
+ //! and the index holds one entry for every file of the checkout,
+ //! so a question asked of every name about every entry grows with the entries times the names:
+ //! issue 6744 counted 8,398,848 questions for a landing of 4,097 staged paths.
+-//!  Both lists are sorted by path,
+-//! so they can be read once:
+-//! the entries stand in the index file's own path order,
+-//! and this module puts the names in that order itself,
+-//! so a name that is behind an entry and not above it is behind every later entry too,
+-//! and is dropped once for the whole scan.
++//!  This module owns that question,
++//! so one function answers the reset's scan and a control can count it and compare its answer with the rule the
++//! selection replaces.
+ //!
+ //! In TS you'd write (pseudocode):
+ //! ```ts
+@@ -61,144 +58,69 @@
+ }
+ 
+ /// What:
+-///  How one name of a change list stands against one entry's path,
+-///  as one of three named answers.
+-///  The other ways to carry the three answers are a pair of booleans and an `Option<bool>`,
+-///  and both can hold a state this question cannot:
+-///  a pair of booleans can say "behind it" and "after it" at once,
+-///  and an `Option<bool>` cannot name which of the two "not taken" means.
+-/// Why:
+-///  The scan must tell a name it may drop for good from a name a later entry may take,
+-///  and naming the three answers keeps that difference in the type rather than in a comment.
++///  Whether the path is one a literal pathspec `name` selects:
++///  the name itself or anything below it.
++/// Why:
++///  This is the rule a landing's literal pathspecs follow,
++///  and it is what the controls below compare the selection against.
+ ///
+ /// In TS you'd write (pseudocode):
+ /// ```ts
+-/// type Placement = "takes" | "behind" | "after";
+-/// ```
+-enum Placement {
+-    /// The name is the path itself or a directory above it,
+-    /// so it takes this entry.
+-    Takes,
+-    /// The name is behind the path and above nothing below it,
+-    /// so it is behind every later entry of the index as well.
+-    Behind,
+-    /// The name is after the path,
+-    /// so it may take a later entry and takes nothing here.
+-    After,
++/// function selectedOneName(path: Uint8Array, name: Uint8Array): boolean
++/// ```
++fn selected_one_name(
++    path: &[u8],
++    name: &[u8],
++) -> bool {
++    // One name asked about this entry's path, which the controls count.
++    note_selection_question();
++    return path == name
++        || (path.starts_with(name) && path.get(name.len()) == Some(&b'/'));
+ }
+ 
+ /// What:
+-///  How one name of the change list stands against one entry's path,
+-///  asked as the one question the scan counts:
+-///  the name is the path itself,
+-///  a directory above it,
+-///  behind it and above nothing below it,
+-///  or after it.
++///  Whether the path is one some name of `names` selects.
+ /// Why:
+-///  A literal pathspec takes its own entry and everything below it as a directory,
+-///  and never a path that merely begins with the name,
+-///  which is Git's rule for the plain names a landing resets.
+-///  The three answers are what lets one pass over both lists know when a name is spent.
++///  The scan answers every entry of the index from the whole change list,
++///  and it is the shape this round measures.
+ ///
+ /// In TS you'd write (pseudocode):
+ /// ```ts
+-/// function placeOf(name: Uint8Array, path: Uint8Array): Placement
++/// const taken = (path: Uint8Array, names: Uint8Array[]) => names.some((name) => selectedOneName(path, name));
+ /// ```
+-fn place_of(
+-    name: &[u8],
++fn selected(
+     path: &[u8],
+-) -> Placement {
+-    // One name asked about this entry's path, which the controls count.
+-    note_selection_question();
+-    if path == name {
+-        return Placement::Takes;
+-    }
+-    if path.starts_with(name) && path.get(name.len()) == Some(&b'/') {
+-        return Placement::Takes;
+-    }
+-    if name < path {
+-        return Placement::Behind;
++    names: &[Vec<u8>],
++) -> bool {
++    for name in names {
++        if selected_one_name(path, name.as_slice()) {
++            return true;
++        }
+     }
+-    return Placement::After;
++    return false;
+ }
+ 
+ /// What:
+ ///  The paths of the entries of `entries` that a name of `names` takes,
+-///  in the order the entries stand in,
+-///  read in one pass over the two lists.
+-///  `entries` arrives in the index file's path order,
+-///  and `names` may be in any order:
+-///  it is put in that order here.
++///  in the order the entries stand in.
+ /// Why:
+ ///  The reset above needs exactly those paths,
+ ///  and one function owns the question so a control can count the scan and compare its answer with the rule it
+ ///  replaces.
+-///  What bounds the pass:
+-///  each turn of the inner loop either drops one name for good,
+-///  which happens at most once for each name,
+-///  or ends the entry's turn,
+-///  which happens at most once for each entry,
+-///  so the whole call asks at most one question per entry plus one per name however long the two lists are,
+-///  and it holds one borrowed slice per name rather than a copy of any list,
+-///  so the stack is constant and no list is rebuilt.
+-///  An entry's path is copied only when it is taken.
+-///  The order check before the pass reads the names once,
+-///  and the sort it may ask for costs names times the logarithm of names at worst:
+-///  a landing's own change list arrives already sorted,
+-///  because the walk that makes it sorts and drops the repeats,
+-///  so the landing's scan pays the check and no sort.
+ ///
+ /// In TS you'd write (pseudocode):
+ /// ```ts
+-/// function selectedPaths(entries: FullEntry[], names: Uint8Array[]): Uint8Array[] {
+-///   const ordered = [...names].sort(byBytes);
+-///   const taken: Uint8Array[] = [];
+-///   let at = 0;
+-///   for (const entry of entries) {
+-///     while (at < ordered.length) {
+-///       const place = placeOf(ordered[at], entry.path);
+-///       if (place === "behind") { at += 1; continue; }
+-///       if (place === "takes") { taken.push(entry.path); }
+-///       break;
+-///     }
+-///   }
+-///   return taken;
+-/// }
++/// function selectedPaths(entries: FullEntry[], names: Uint8Array[]): Uint8Array[]
+ /// ```
+ pub(crate) fn selected_paths(
+     entries: &[FullEntry],
+     names: &[Vec<u8>],
+ ) -> Vec<Vec<u8>> {
+-    // The names as borrowed slices, which the pass below reads in one order without copying a byte of them.
+-    let mut ordered: Vec<&[u8]> = Vec::with_capacity(names.len());
+-    for name in names {
+-        ordered.push(name.as_slice());
+-    }
+-    // Whether the names already stand in path order, which a caller's list need not and a landing's own does.
+-    if !ordered.is_sorted() {
+-        // An unsorted list pays one sort, which is what lets the pass below read both lists once.
+-        ordered.sort_unstable();
+-    }
+-    // The position of the first name that may still take an entry from here on, which only moves forward.
+-    let mut at: usize = 0;
+-    // The entries a name takes, in the order the entries stand in, which is the order the reset needs below.
++    // The entries one name of the change list takes, in path order, which is the order the reset needs below.
+     let mut taken: Vec<Vec<u8>> = Vec::new();
+     for entry in entries {
+-        // The path this entry's turn asks the current name about.
+-        let path: &[u8] = entry.path.as_slice();
+-        // The name at `at` is asked about this path,
+-        // and a name behind the path is dropped once for the whole scan:
+-        // a later entry stands after this path, so a name behind this path is behind it too,
+-        // unless the name is a directory above it, which `place_of` answers as taking it.
+-        while at < ordered.len() {
+-            match place_of(ordered[at], path) {
+-                Placement::Behind => at += 1,
+-                Placement::Takes => {
+-                    taken.push(entry.path.clone());
+-                    break;
+-                }
+-                Placement::After => break,
+-            }
++        if selected(entry.path.as_slice(), names) {
++            taken.push(entry.path.clone());
+         }
+     }
+     return taken;
+   Compiling unicode-ident v1.0.24
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling memchr v2.8.3
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling smallvec v1.16.6
+   Compiling regex-syntax v0.8.12
+   Compiling itoa v1.0.19
+   Compiling serde v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling allocator-api2 v0.2.21
+   Compiling stable_deref_trait v1.2.1
+   Compiling pin-project-lite v0.2.18
+   Compiling serde_core v1.0.229
+   Compiling shlex v2.0.1
+   Compiling aho-corasick v1.1.5
+   Compiling writeable v0.6.4
+   Compiling find-msvc-tools v0.1.16
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling cc v1.12.0
+   Compiling regex-automata v0.4.19
+   Compiling scopeguard v1.2.0
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling litemap v0.8.3
+   Compiling parking_lot_core v0.9.12
+   Compiling bitflags v2.13.2
+   Compiling icu_segmenter_data v2.4.0
+   Compiling thiserror v2.0.21
+   Compiling siphasher v1.0.4
+   Compiling getrandom v0.4.3
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling phf_shared v0.13.1
+   Compiling lock_api v0.4.14
+   Compiling rustc-hash v2.1.3
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling typenum v1.20.1
+   Compiling parking_lot v0.12.5
+   Compiling synstructure v0.14.0
+   Compiling bstr v1.14.0
+   Compiling hybrid-array v0.4.15
+   Compiling gix-error v0.5.3
+   Compiling fastrand v2.5.0
+   Compiling tinyvec v1.13.3
+   Compiling prodash v31.0.1
+   Compiling unicode-normalization v0.1.26
+   Compiling foldhash v0.2.0
+   Compiling smawk v0.3.3
+   Compiling crossbeam-utils v0.8.23
+   Compiling unicode-width v0.2.3
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling gix-utils v0.5.3
+   Compiling castaway v0.2.4
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling hashbrown v0.16.1
+   Compiling tracing-core v0.1.36
+   Compiling ryu v1.0.23
+   Compiling const-oid v0.10.3
+   Compiling static_assertions v1.1.0
+   Compiling oxc_data_structures v0.121.0
+   Compiling owo-colors v4.4.1
+   Compiling unicode-segmentation v1.13.3
+   Compiling oxc_allocator v0.121.0
+   Compiling phf_generator v0.13.1
+   Compiling compact_str v0.9.1
+   Compiling digest v0.11.3
+   Compiling phf v0.13.1
+   Compiling object v0.39.1
+   Compiling cpufeatures v0.3.1
+   Compiling oxc_estree v0.121.0
+   Compiling oxc_str v0.121.0
+   Compiling gix-validate v0.13.2
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling futures-core v0.3.34
+   Compiling bytes v1.12.2
+   Compiling cow-utils v0.1.3
+   Compiling dragonbox_ecma v0.1.12
+   Compiling parking_lot v0.13.0
+   Compiling sha2 v0.11.2
+   Compiling num-traits v0.2.19
+   Compiling jiff-core v1.0.2
+   Compiling crossbeam-epoch v0.9.21
+   Compiling percent-encoding v2.3.2
+   Compiling faster-hex v2.1.0
+   Compiling sha1dc v0.1.5
+   Compiling unicode-id-start v1.5.0
+   Compiling rustix v1.1.6
+   Compiling nonmax v0.5.5
+   Compiling jiff v1.0.3
+   Compiling ring v0.17.14
+   Compiling memmap2 v0.9.12
+   Compiling gix-trace v0.3.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling crossbeam-deque v0.8.8
+   Compiling ar_archive_writer v0.5.5
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling zmij v1.0.23
+   Compiling zeroize v1.9.2
+   Compiling either v1.19.0
+   Compiling log v0.4.35
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling psm v0.1.32
+   Compiling num-integer v0.1.47
+   Compiling gix-parallel v0.50.2
+   Compiling gix-path v0.14.2
+   Compiling http v1.5.0
+   Compiling stacker v0.1.25
+   Compiling gix-chunk v0.10.2
+   Compiling memoffset v0.9.1
+   Compiling getrandom v0.2.17
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling httparse v1.10.1
+   Compiling untrusted v0.9.0
+   Compiling serde_json v1.0.154
+   Compiling anstyle-query v1.1.5
+   Compiling nonempty v0.12.0
+   Compiling colorchoice v1.0.5
+   Compiling anstyle v1.0.14
+   Compiling tempfile v3.27.0
+   Compiling http-body v1.1.0
+   Compiling anstream v1.0.0
+   Compiling num-bigint v0.4.8
+   Compiling indexmap v2.14.2
+   Compiling rustls v0.23.46
+   Compiling unicode-properties v0.1.4
+   Compiling clap_lex v1.1.2
+   Compiling heck v0.5.0
+   Compiling filetime v0.2.30
+   Compiling strsim v0.11.1
+   Compiling winnow v1.0.5
+   Compiling rayon-core v1.13.0
+   Compiling same-file v1.0.6
+   Compiling try-lock v0.2.5
+   Compiling want v0.3.2
+   Compiling walkdir v2.5.1
+   Compiling tracing-attributes v0.1.31
+   Compiling oxc-miette-derive v2.7.1
+   Compiling oxc_ast_macros v0.121.0
+   Compiling phf_macros v0.13.1
+   Compiling clap_builder v4.6.10
+   Compiling rustls-webpki v0.103.17
+   Compiling ra-ap-rustc_lexer v0.165.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling serde_derive v1.0.229
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling thiserror-impl v2.0.21
+   Compiling gix-macros v0.2.2
+   Compiling tokio-macros v2.7.2
+   Compiling clap_derive v4.6.9
+   Compiling tracing v0.1.44
+   Compiling globset v0.4.22
+   Compiling itertools v0.14.0
+   Compiling gix-hash v0.29.0
+   Compiling zerofrom v0.1.8
+   Compiling gix-date v0.19.0
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling gix-actor v0.45.0
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling gix-hashtable v0.19.0
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling tokio v1.54.1
+   Compiling gix-object v0.67.0
+   Compiling oxc_index v4.1.0
+   Compiling bincode v1.3.3
+   Compiling gix-commitgraph v0.43.0
+   Compiling gix-fs v1.0.0
+   Compiling forbidden-regex v0.1.2 (/home/ubuntu/git-policy-cli-rented/one-pass/package/forbidden-strings/core)
+   Compiling icu_provider v2.4.0
+   Compiling gix-revwalk v0.39.0
+   Compiling gix-tempfile v27.0.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_segmenter v2.4.0
+   Compiling crossbeam-channel v0.5.17
+   Compiling satteri-arena v0.3.1
+   Compiling textwrap v0.16.4
+   Compiling subtle v2.6.1
+   Compiling countme v3.0.1
+   Compiling oxc-miette v2.7.1
+   Compiling satteri-pulldown-cmark v0.6.3
+   Compiling winnow v0.7.15
+   Compiling anyhow v1.0.105
+   Compiling oxc_span v0.121.0
+   Compiling oxc_diagnostics v0.121.0
+   Compiling oxc_regular_expression v0.121.0
+   Compiling oxc_syntax v0.121.0
+   Compiling ra_ap_edition v0.0.336
+   Compiling rustc-literal-escaper v0.0.7
+   Compiling futures-task v0.3.34
+   Compiling seq-macro v0.3.6
+   Compiling lazy_static v1.5.1
+   Compiling oxc_ast v0.121.0
+   Compiling hashbrown v0.14.5
+   Compiling atomic-waker v1.1.2
+   Compiling drop_bomb v0.1.5
+   Compiling satteri-property-info v0.2.1
+   Compiling rustc-hash v1.1.0
+   Compiling jod-thread v1.0.0
+   Compiling text-size v1.1.1
+   Compiling satteri-ast v0.5.3
+   Compiling ra_ap_stdx v0.0.336
+   Compiling ra_ap_parser v0.0.336
+   Compiling rowan v0.15.18
+   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/one-pass/package/forbidden-strings/cli)
+   Compiling hyper v1.13.0
+   Compiling sharded-slab v0.1.7
+   Compiling clap v4.6.10
+   Compiling futures-util v0.3.34
+   Compiling gix-lock v27.0.0
+   Compiling gix-traverse v0.65.0
+   Compiling zbus_utils v6.1.0
+   Compiling oxc_ecmascript v0.121.0
+   Compiling oxc_ast_visit v0.121.0
+   Compiling ignore v0.4.35
+   Compiling btf-rs-derive v2.0.1
+   Compiling oxc_parser v0.121.0
+   Compiling tracing-log v0.2.0
+   Compiling futures-channel v0.3.34
+   Compiling gix-bitmap v0.6.2
+   Compiling matchers v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling byteorder v1.5.0
+   Compiling fnv v1.0.7
+   Compiling nu-ansi-term v0.50.3
+   Compiling futures-io v0.3.34
+   Compiling fallible-iterator v0.3.0
+   Compiling tower-service v0.3.3
+   Compiling unicase v2.10.0
+   Compiling monochromatic-jsonc-edit v0.1.3 (/home/ubuntu/git-policy-cli-rented/one-pass/package/jsonc-edit/core-rust)
+   Compiling triomphe v0.1.17
+   Compiling smol_str v0.3.7
+   Compiling ra_ap_syntax v0.0.336
+   Compiling btf-rs v2.0.1
+   Compiling hyper-util v0.1.21
+   Compiling zruntime v0.2.4
+   Compiling tracing-subscriber v0.3.23
+   Compiling gix-index v0.59.0
+   Compiling zbus_macros v6.5.0
+   Compiling tokio-rustls v0.26.6
+   Compiling rayon v1.12.0
+   Compiling zcheapstr v1.4.0
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling uuid v1.29.3
+   Compiling endi v1.1.1
+   Compiling adler2 v2.0.1
+   Compiling hex v0.4.3
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/home/ubuntu/git-policy-cli-rented/one-pass/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/home/ubuntu/git-policy-cli-rented/one-pass/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/home/ubuntu/git-policy-cli-rented/one-pass/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/one-pass/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 3m 21s
+   Compiling unicode-ident v1.0.24
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling memchr v2.8.3
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling smallvec v1.16.6
+   Compiling regex-syntax v0.8.12
+   Compiling itoa v1.0.19
+   Compiling serde v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling allocator-api2 v0.2.21
+   Compiling stable_deref_trait v1.2.1
+   Compiling pin-project-lite v0.2.18
+   Compiling serde_core v1.0.229
+   Compiling shlex v2.0.1
+   Compiling writeable v0.6.4
+   Compiling aho-corasick v1.1.5
+   Compiling find-msvc-tools v0.1.16
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling cc v1.12.0
+   Compiling regex-automata v0.4.19
+   Compiling scopeguard v1.2.0
+   Compiling bitflags v2.13.2
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling litemap v0.8.3
+   Compiling parking_lot_core v0.9.12
+   Compiling getrandom v0.4.3
+   Compiling siphasher v1.0.4
+   Compiling utf_types v1.0.0
+   Compiling icu_segmenter_data v2.4.0
+   Compiling thiserror v2.0.21
+   Compiling utf8_iter v1.1.0
+   Compiling phf_shared v0.13.1
+   Compiling lock_api v0.4.14
+   Compiling rustc-hash v2.1.3
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling typenum v1.20.1
+   Compiling bstr v1.14.0
+   Compiling synstructure v0.14.0
+   Compiling gix-error v0.5.3
+   Compiling hybrid-array v0.4.15
+   Compiling parking_lot v0.12.5
+   Compiling tinyvec v1.13.3
+   Compiling fastrand v2.5.0
+   Compiling unicode-normalization v0.1.26
+   Compiling prodash v31.0.1
+   Compiling equivalent v1.0.3
+   Compiling foldhash v0.2.0
+   Compiling smawk v0.3.3
+   Compiling crossbeam-utils v0.8.23
+   Compiling unicode-width v0.2.3
+   Compiling gix-utils v0.5.3
+   Compiling hashbrown v0.17.2
+   Compiling castaway v0.2.4
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling hashbrown v0.16.1
+   Compiling tracing-core v0.1.36
+   Compiling ryu v1.0.23
+   Compiling const-oid v0.10.3
+   Compiling static_assertions v1.1.0
+   Compiling oxc_data_structures v0.121.0
+   Compiling owo-colors v4.4.1
+   Compiling unicode-segmentation v1.13.3
+   Compiling oxc_allocator v0.121.0
+   Compiling phf_generator v0.13.1
+   Compiling digest v0.11.3
+   Compiling compact_str v0.9.1
+   Compiling phf v0.13.1
+   Compiling oxc_estree v0.121.0
+   Compiling object v0.39.1
+   Compiling cpufeatures v0.3.1
+   Compiling oxc_str v0.121.0
+   Compiling gix-validate v0.13.2
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling dragonbox_ecma v0.1.12
+   Compiling futures-core v0.3.34
+   Compiling bytes v1.12.2
+   Compiling cow-utils v0.1.3
+   Compiling parking_lot v0.13.0
+   Compiling sha2 v0.11.2
+   Compiling num-traits v0.2.19
+   Compiling nonmax v0.5.5
+   Compiling jiff-core v1.0.2
+   Compiling percent-encoding v2.3.2
+   Compiling crossbeam-epoch v0.9.21
+   Compiling faster-hex v2.1.0
+   Compiling sha1dc v0.1.5
+   Compiling unicode-id-start v1.5.0
+   Compiling rustix v1.1.6
+   Compiling jiff v1.0.3
+   Compiling ring v0.17.14
+   Compiling memmap2 v0.9.12
+   Compiling linux-raw-sys v0.12.1
+   Compiling crossbeam-deque v0.8.8
+   Compiling gix-trace v0.3.2
+   Compiling ar_archive_writer v0.5.5
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling zeroize v1.9.2
+   Compiling either v1.19.0
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling psm v0.1.32
+   Compiling num-integer v0.1.47
+   Compiling gix-path v0.14.2
+   Compiling gix-parallel v0.50.2
+   Compiling http v1.5.0
+   Compiling stacker v0.1.25
+   Compiling gix-chunk v0.10.2
+   Compiling memoffset v0.9.1
+   Compiling getrandom v0.2.17
+   Compiling nonempty v0.12.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.14
+   Compiling anstyle-query v1.1.5
+   Compiling colorchoice v1.0.5
+   Compiling httparse v1.10.1
+   Compiling untrusted v0.9.0
+   Compiling serde_json v1.0.154
+   Compiling anstream v1.0.0
+   Compiling tempfile v3.27.0
+   Compiling http-body v1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling indexmap v2.14.2
+   Compiling clap_lex v1.1.2
+   Compiling same-file v1.0.6
+   Compiling heck v0.5.0
+   Compiling strsim v0.11.1
+   Compiling try-lock v0.2.5
+   Compiling rustls v0.23.46
+   Compiling unicode-properties v0.1.4
+   Compiling filetime v0.2.30
+   Compiling winnow v1.0.5
+   Compiling rayon-core v1.13.0
+   Compiling ra-ap-rustc_lexer v0.165.0
+   Compiling rustls-webpki v0.103.17
+   Compiling tracing-attributes v0.1.31
+   Compiling oxc-miette-derive v2.7.1
+   Compiling phf_macros v0.13.1
+   Compiling oxc_ast_macros v0.121.0
+   Compiling clap_builder v4.6.10
+   Compiling want v0.3.2
+   Compiling walkdir v2.5.1
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling thiserror-impl v2.0.21
+   Compiling gix-macros v0.2.2
+   Compiling tokio-macros v2.7.2
+   Compiling clap_derive v4.6.9
+   Compiling tracing v0.1.44
+   Compiling itertools v0.14.0
+   Compiling globset v0.4.22
+   Compiling crossbeam-channel v0.5.17
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling oxc_index v4.1.0
+   Compiling gix-hash v0.29.0
+   Compiling gix-date v0.19.0
+   Compiling gix-hashtable v0.19.0
+   Compiling gix-commitgraph v0.43.0
+   Compiling bincode v1.3.3
+   Compiling gix-actor v0.45.0
+   Compiling gix-fs v1.0.0
+   Compiling forbidden-regex v0.1.2 (/home/ubuntu/git-policy-cli-rented/every-entry/package/forbidden-strings/core)
+   Compiling tokio v1.54.1
+   Compiling icu_provider v2.4.0
+   Compiling gix-object v0.67.0
+   Compiling gix-tempfile v27.0.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_segmenter v2.4.0
+   Compiling gix-revwalk v0.39.0
+   Compiling satteri-arena v0.3.1
+   Compiling textwrap v0.16.4
+   Compiling oxc-miette v2.7.1
+   Compiling oxc_span v0.121.0
+   Compiling oxc_diagnostics v0.121.0
+   Compiling oxc_regular_expression v0.121.0
+   Compiling oxc_syntax v0.121.0
+   Compiling atomic-waker v1.1.2
+   Compiling drop_bomb v0.1.5
+   Compiling satteri-property-info v0.2.1
+   Compiling rustc-hash v1.1.0
+   Compiling oxc_ast v0.121.0
+   Compiling jod-thread v1.0.0
+   Compiling anyhow v1.0.105
+   Compiling text-size v1.1.1
+   Compiling subtle v2.6.1
+   Compiling countme v3.0.1
+   Compiling satteri-pulldown-cmark v0.6.3
+   Compiling winnow v0.7.15
+   Compiling ra_ap_edition v0.0.336
+   Compiling rustc-literal-escaper v0.0.7
+   Compiling futures-task v0.3.34
+   Compiling seq-macro v0.3.6
+   Compiling lazy_static v1.5.1
+   Compiling hashbrown v0.14.5
+   Compiling sharded-slab v0.1.7
+   Compiling rowan v0.15.18
+   Compiling futures-util v0.3.34
+   Compiling hyper v1.13.0
+   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/every-entry/package/forbidden-strings/cli)
+   Compiling ra_ap_parser v0.0.336
+   Compiling clap v4.6.10
+   Compiling ra_ap_stdx v0.0.336
+   Compiling satteri-ast v0.5.3
+   Compiling gix-traverse v0.65.0
+   Compiling gix-lock v27.0.0
+   Compiling oxc_ecmascript v0.121.0
+   Compiling oxc_ast_visit v0.121.0
+   Compiling zbus_utils v6.1.0
+   Compiling ignore v0.4.35
+   Compiling oxc_parser v0.121.0
+   Compiling btf-rs-derive v2.0.1
+   Compiling tracing-log v0.2.0
+   Compiling futures-channel v0.3.34
+   Compiling gix-bitmap v0.6.2
+   Compiling matchers v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling triomphe v0.1.17
+   Compiling smol_str v0.3.7
+   Compiling byteorder v1.5.0
+   Compiling fnv v1.0.7
+   Compiling nu-ansi-term v0.50.3
+   Compiling futures-io v0.3.34
+   Compiling fallible-iterator v0.3.0
+   Compiling tower-service v0.3.3
+   Compiling unicase v2.10.0
+   Compiling monochromatic-jsonc-edit v0.1.3 (/home/ubuntu/git-policy-cli-rented/every-entry/package/jsonc-edit/core-rust)
+   Compiling btf-rs v2.0.1
+   Compiling hyper-util v0.1.21
+   Compiling tracing-subscriber v0.3.23
+   Compiling zruntime v0.2.4
+   Compiling gix-index v0.59.0
+   Compiling ra_ap_syntax v0.0.336
+   Compiling zbus_macros v6.5.0
+   Compiling rayon v1.12.0
+   Compiling tokio-rustls v0.26.6
+   Compiling zcheapstr v1.4.0
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling uuid v1.29.3
+   Compiling adler2 v2.0.1
+   Compiling hex v0.4.3
+   Compiling endi v1.1.1
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/home/ubuntu/git-policy-cli-rented/every-entry/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/home/ubuntu/git-policy-cli-rented/every-entry/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/home/ubuntu/git-policy-cli-rented/every-entry/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/every-entry/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 3m 20s
+MEASURE: both builds made at 2026-12-01T20:57:30+00:00
+measure label=the-rule-that-asked-every-entry-twice one-pass=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli every-entry=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli
+measure shape=a arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/a/service-one-pass.log
+measure shape=a arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/a/service-every-entry.log
+measure shape=a arm=one-pass pass=0 side=direct ms=704.4
+measure shape=a arm=one-pass pass=0 side=wrapped ms=2014.6
+measure shape=a arm=one-pass pass=0 scan_ms=55.518 entries=4098 names=4096 questions=8398848 index_update_ms=103 lock_hold_ms=110
+
+measure shape=a arm=every-entry pass=0 side=direct ms=725.4
+measure shape=a arm=every-entry pass=0 side=wrapped ms=1868.9
+measure shape=a arm=every-entry pass=0 scan_ms=52.016 entries=4098 names=4096 questions=8398848 index_update_ms=86 lock_hold_ms=93
+
+measure shape=a arm=every-entry pass=1 side=wrapped ms=1967.9
+measure shape=a arm=every-entry pass=1 side=direct ms=633.1
+measure shape=a arm=every-entry pass=1 scan_ms=51.823 entries=4098 names=4096 questions=16797696 index_update_ms=84 lock_hold_ms=91
+
+measure shape=a arm=one-pass pass=1 side=wrapped ms=1962.9
+measure shape=a arm=one-pass pass=1 side=direct ms=748.2
+measure shape=a arm=one-pass pass=1 scan_ms=54.549 entries=4098 names=4096 questions=16797696 index_update_ms=89 lock_hold_ms=96
+
+measure shape=a arm=one-pass pass=2 side=direct ms=675.5
+measure shape=a arm=one-pass pass=2 side=wrapped ms=1971.7
+measure shape=a arm=one-pass pass=2 scan_ms=58.687 entries=4098 names=4096 questions=25196544 index_update_ms=95 lock_hold_ms=117
+
+measure shape=a arm=every-entry pass=2 side=direct ms=668.2
+measure shape=a arm=every-entry pass=2 side=wrapped ms=1898.6
+measure shape=a arm=every-entry pass=2 scan_ms=49.051 entries=4098 names=4096 questions=25196544 index_update_ms=87 lock_hold_ms=99
+
+{
+  "shape": "a",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    704.4,
+    748.2,
+    675.5
+  ],
+  "wrapped_ms": [
+    2014.6,
+    1962.9,
+    1971.7
+  ],
+  "delta_ms": [
+    1310.3,
+    1214.6,
+    1296.2
+  ],
+  "ratio": [
+    2.86,
+    2.623,
+    2.919
+  ],
+  "scan_ms": [
+    55.518,
+    54.549,
+    58.687
+  ],
+  "scan_ms_range": [
+    54.549,
+    58.687
+  ],
+  "questions": [
+    8398848,
+    16797696,
+    25196544
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4096
+  ]
+}
+{
+  "shape": "a",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    725.4,
+    633.1,
+    668.2
+  ],
+  "wrapped_ms": [
+    1868.9,
+    1967.9,
+    1898.6
+  ],
+  "delta_ms": [
+    1143.5,
+    1334.8,
+    1230.3
+  ],
+  "ratio": [
+    2.576,
+    3.108,
+    2.841
+  ],
+  "scan_ms": [
+    52.016,
+    51.823,
+    49.051
+  ],
+  "scan_ms_range": [
+    49.051,
+    52.016
+  ],
+  "questions": [
+    8398848,
+    16797696,
+    25196544
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4096
+  ]
+}
+measure shape=b arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/b/service-one-pass.log
+measure shape=b arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/b/service-every-entry.log
+measure shape=b arm=one-pass pass=0 side=direct ms=21.6
+measure shape=b arm=one-pass pass=0 side=wrapped ms=1105.5
+measure shape=b arm=one-pass pass=0 scan_ms=49.806 entries=4098 names=4097 questions=8398850 index_update_ms=72 lock_hold_ms=83
+
+measure shape=b arm=every-entry pass=0 side=direct ms=26.5
+measure shape=b arm=every-entry pass=0 side=wrapped ms=1174.1
+measure shape=b arm=every-entry pass=0 scan_ms=48.997 entries=4098 names=4097 questions=8398850 index_update_ms=70 lock_hold_ms=75
+
+measure shape=b arm=every-entry pass=1 side=wrapped ms=1200.4
+measure shape=b arm=every-entry pass=1 side=direct ms=22.1
+measure shape=b arm=every-entry pass=1 scan_ms=61.547 entries=4098 names=4097 questions=16797700 index_update_ms=88 lock_hold_ms=92
+
+measure shape=b arm=one-pass pass=1 side=wrapped ms=1160.6
+measure shape=b arm=one-pass pass=1 side=direct ms=26.9
+measure shape=b arm=one-pass pass=1 scan_ms=52.023 entries=4098 names=4097 questions=16797700 index_update_ms=72 lock_hold_ms=78
+
+measure shape=b arm=one-pass pass=2 side=direct ms=22.1
+measure shape=b arm=one-pass pass=2 side=wrapped ms=1185.7
+measure shape=b arm=one-pass pass=2 scan_ms=49.714 entries=4098 names=4097 questions=25196550 index_update_ms=70 lock_hold_ms=75
+
+measure shape=b arm=every-entry pass=2 side=direct ms=25.8
+measure shape=b arm=every-entry pass=2 side=wrapped ms=1150.9
+measure shape=b arm=every-entry pass=2 scan_ms=53.137 entries=4098 names=4097 questions=25196550 index_update_ms=74 lock_hold_ms=83
+
+{
+  "shape": "b",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    21.6,
+    26.9,
+    22.1
+  ],
+  "wrapped_ms": [
+    1105.5,
+    1160.6,
+    1185.7
+  ],
+  "delta_ms": [
+    1083.9,
+    1133.7,
+    1163.6
+  ],
+  "ratio": [
+    51.111,
+    43.068,
+    53.59
+  ],
+  "scan_ms": [
+    49.806,
+    52.023,
+    49.714
+  ],
+  "scan_ms_range": [
+    49.714,
+    52.023
+  ],
+  "questions": [
+    8398850,
+    16797700,
+    25196550
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4097
+  ]
+}
+{
+  "shape": "b",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    26.5,
+    22.1,
+    25.8
+  ],
+  "wrapped_ms": [
+    1174.1,
+    1200.4,
+    1150.9
+  ],
+  "delta_ms": [
+    1147.6,
+    1178.4,
+    1125.1
+  ],
+  "ratio": [
+    44.318,
+    54.388,
+    44.614
+  ],
+  "scan_ms": [
+    48.997,
+    61.547,
+    53.137
+  ],
+  "scan_ms_range": [
+    48.997,
+    61.547
+  ],
+  "questions": [
+    8398850,
+    16797700,
+    25196550
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4097
+  ]
+}
+measure shape=c arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/c/service-one-pass.log
+measure shape=c arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/c/service-every-entry.log
+measure shape=c arm=one-pass pass=0 side=direct ms=21.7
+measure shape=c arm=one-pass pass=0 side=wrapped ms=1262.7
+measure shape=c arm=one-pass pass=0 scan_ms=51.103 entries=4201 names=4200 questions=8830498 index_update_ms=70 lock_hold_ms=81
+
+measure shape=c arm=every-entry pass=0 side=direct ms=22.7
+measure shape=c arm=every-entry pass=0 side=wrapped ms=1306.5
+measure shape=c arm=every-entry pass=0 scan_ms=52.686 entries=4201 names=4200 questions=8830498 index_update_ms=73 lock_hold_ms=79
+
+measure shape=c arm=every-entry pass=1 side=wrapped ms=1206.5
+measure shape=c arm=every-entry pass=1 side=direct ms=28.3
+measure shape=c arm=every-entry pass=1 scan_ms=54.410 entries=4201 names=4200 questions=17660996 index_update_ms=74 lock_hold_ms=79
+
+measure shape=c arm=one-pass pass=1 side=wrapped ms=1195.9
+measure shape=c arm=one-pass pass=1 side=direct ms=22.0
+measure shape=c arm=one-pass pass=1 scan_ms=55.414 entries=4201 names=4200 questions=17660996 index_update_ms=74 lock_hold_ms=99
+
+measure shape=c arm=one-pass pass=2 side=direct ms=20.9
+measure shape=c arm=one-pass pass=2 side=wrapped ms=1180.3
+measure shape=c arm=one-pass pass=2 scan_ms=53.577 entries=4201 names=4200 questions=26491494 index_update_ms=73 lock_hold_ms=90
+
+measure shape=c arm=every-entry pass=2 side=direct ms=20.8
+measure shape=c arm=every-entry pass=2 side=wrapped ms=1312.7
+measure shape=c arm=every-entry pass=2 scan_ms=51.903 entries=4201 names=4200 questions=26491494 index_update_ms=70 lock_hold_ms=83
+
+{
+  "shape": "c",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    21.7,
+    22.0,
+    20.9
+  ],
+  "wrapped_ms": [
+    1262.7,
+    1195.9,
+    1180.3
+  ],
+  "delta_ms": [
+    1241.0,
+    1173.9,
+    1159.5
+  ],
+  "ratio": [
+    58.138,
+    54.42,
+    56.517
+  ],
+  "scan_ms": [
+    51.103,
+    55.414,
+    53.577
+  ],
+  "scan_ms_range": [
+    51.103,
+    55.414
+  ],
+  "questions": [
+    8830498,
+    17660996,
+    26491494
+  ],
+  "entries": [
+    4201
+  ],
+  "names": [
+    4200
+  ]
+}
+{
+  "shape": "c",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    22.7,
+    28.3,
+    20.8
+  ],
+  "wrapped_ms": [
+    1306.5,
+    1206.5,
+    1312.7
+  ],
+  "delta_ms": [
+    1283.8,
+    1178.2,
+    1291.9
+  ],
+  "ratio": [
+    57.559,
+    42.582,
+    63.162
+  ],
+  "scan_ms": [
+    52.686,
+    54.41,
+    51.903
+  ],
+  "scan_ms_range": [
+    51.903,
+    54.41
+  ],
+  "questions": [
+    8830498,
+    17660996,
+    26491494
+  ],
+  "entries": [
+    4201
+  ],
+  "names": [
+    4200
+  ]
+}
+measure shape=d arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/d/service-one-pass.log
+measure shape=d arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/d/service-every-entry.log
+measure shape=d arm=one-pass pass=0 side=direct ms=7258.7
+measure shape=d arm=one-pass pass=0 side=wrapped ms=74488.3
+measure shape=d arm=every-entry pass=0 side=direct ms=7454.4
+measure shape=d arm=every-entry pass=0 side=wrapped ms=74247.1
+measure shape=d arm=every-entry pass=1 side=wrapped ms=74980.3
+measure shape=d arm=every-entry pass=1 side=direct ms=7603.6
+measure shape=d arm=one-pass pass=1 side=wrapped ms=74496.5
+measure shape=d arm=one-pass pass=1 side=direct ms=7557.7
+measure shape=d arm=one-pass pass=2 side=direct ms=8061.2
+measure shape=d arm=one-pass pass=2 side=wrapped ms=74468.1
+measure shape=d arm=every-entry pass=2 side=direct ms=7580.6
+measure shape=d arm=every-entry pass=2 side=wrapped ms=75358.8
+{
+  "shape": "d",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    7258.7,
+    7557.7,
+    8061.2
+  ],
+  "wrapped_ms": [
+    74488.3,
+    74496.5,
+    74468.1
+  ],
+  "delta_ms": [
+    67229.6,
+    66938.7,
+    66406.8
+  ],
+  "ratio": [
+    10.262,
+    9.857,
+    9.238
+  ],
+  "scan_ms": [],
+  "scan_ms_range": null,
+  "questions": [],
+  "entries": [],
+  "names": []
+}
+{
+  "shape": "d",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    7454.4,
+    7603.6,
+    7580.6
+  ],
+  "wrapped_ms": [
+    74247.1,
+    74980.3,
+    75358.8
+  ],
+  "delta_ms": [
+    66792.7,
+    67376.8,
+    67778.2
+  ],
+  "ratio": [
+    9.96,
+    9.861,
+    9.941
+  ],
+  "scan_ms": [],
+  "scan_ms_range": null,
+  "questions": [],
+  "entries": [],
+  "names": []
+}
+MEASURE: the spread run ended at 2026-12-01T21:08:26+00:00
+measure label=two-builds one-pass=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli every-entry=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli
+measure shape=a arm=one-pass build=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/a/service-one-pass.log
+measure shape=a arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/a/service-every-entry.log
+measure shape=a arm=one-pass pass=0 side=direct ms=680.2
+measure shape=a arm=one-pass pass=0 side=wrapped ms=2094.7
+measure shape=a arm=one-pass pass=0 scan_ms=0.193 entries=4098 names=4096 questions=8193 index_update_ms=45 lock_hold_ms=53
+
+measure shape=a arm=every-entry pass=0 side=direct ms=756.9
+measure shape=a arm=every-entry pass=0 side=wrapped ms=2008.0
+measure shape=a arm=every-entry pass=0 scan_ms=49.231 entries=4098 names=4096 questions=8398848 index_update_ms=86 lock_hold_ms=94
+
+measure shape=a arm=every-entry pass=1 side=wrapped ms=2122.9
+measure shape=a arm=every-entry pass=1 side=direct ms=696.3
+measure shape=a arm=every-entry pass=1 scan_ms=48.729 entries=4098 names=4096 questions=16797696 index_update_ms=80 lock_hold_ms=87
+
+measure shape=a arm=one-pass pass=1 side=wrapped ms=1957.8
+measure shape=a arm=one-pass pass=1 side=direct ms=728.4
+measure shape=a arm=one-pass pass=1 scan_ms=0.172 entries=4098 names=4096 questions=16386 index_update_ms=31 lock_hold_ms=39
+
+measure shape=a arm=one-pass pass=2 side=direct ms=695.2
+measure shape=a arm=one-pass pass=2 side=wrapped ms=1982.9
+measure shape=a arm=one-pass pass=2 scan_ms=0.176 entries=4098 names=4096 questions=24579 index_update_ms=31 lock_hold_ms=55
+
+measure shape=a arm=every-entry pass=2 side=direct ms=744.4
+measure shape=a arm=every-entry pass=2 side=wrapped ms=1940.0
+measure shape=a arm=every-entry pass=2 scan_ms=49.778 entries=4098 names=4096 questions=25196544 index_update_ms=82 lock_hold_ms=94
+
+{
+  "shape": "a",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    680.2,
+    728.4,
+    695.2
+  ],
+  "wrapped_ms": [
+    2094.7,
+    1957.8,
+    1982.9
+  ],
+  "delta_ms": [
+    1414.5,
+    1229.4,
+    1287.8
+  ],
+  "ratio": [
+    3.08,
+    2.688,
+    2.852
+  ],
+  "scan_ms": [
+    0.193,
+    0.172,
+    0.176
+  ],
+  "scan_ms_range": [
+    0.172,
+    0.193
+  ],
+  "questions": [
+    8193,
+    16386,
+    24579
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4096
+  ]
+}
+{
+  "shape": "a",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    756.9,
+    696.3,
+    744.4
+  ],
+  "wrapped_ms": [
+    2008.0,
+    2122.9,
+    1940.0
+  ],
+  "delta_ms": [
+    1251.0,
+    1426.6,
+    1195.6
+  ],
+  "ratio": [
+    2.653,
+    3.049,
+    2.606
+  ],
+  "scan_ms": [
+    49.231,
+    48.729,
+    49.778
+  ],
+  "scan_ms_range": [
+    48.729,
+    49.778
+  ],
+  "questions": [
+    8398848,
+    16797696,
+    25196544
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4096
+  ]
+}
+measure shape=b arm=one-pass build=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/b/service-one-pass.log
+measure shape=b arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/b/service-every-entry.log
+measure shape=b arm=one-pass pass=0 side=direct ms=23.6
+measure shape=b arm=one-pass pass=0 side=wrapped ms=1114.3
+measure shape=b arm=one-pass pass=0 scan_ms=0.204 entries=4098 names=4097 questions=8194 index_update_ms=20 lock_hold_ms=25
+
+measure shape=b arm=every-entry pass=0 side=direct ms=24.5
+measure shape=b arm=every-entry pass=0 side=wrapped ms=1150.9
+measure shape=b arm=every-entry pass=0 scan_ms=48.778 entries=4098 names=4097 questions=8398850 index_update_ms=72 lock_hold_ms=78
+
+measure shape=b arm=every-entry pass=1 side=wrapped ms=1139.3
+measure shape=b arm=every-entry pass=1 side=direct ms=22.0
+measure shape=b arm=every-entry pass=1 scan_ms=50.869 entries=4098 names=4097 questions=16797700 index_update_ms=71 lock_hold_ms=86
+
+measure shape=b arm=one-pass pass=1 side=wrapped ms=1116.8
+measure shape=b arm=one-pass pass=1 side=direct ms=22.1
+measure shape=b arm=one-pass pass=1 scan_ms=0.287 entries=4098 names=4097 questions=16388 index_update_ms=20 lock_hold_ms=24
+
+measure shape=b arm=one-pass pass=2 side=direct ms=30.4
+measure shape=b arm=one-pass pass=2 side=wrapped ms=1083.3
+measure shape=b arm=one-pass pass=2 scan_ms=0.213 entries=4098 names=4097 questions=24582 index_update_ms=20 lock_hold_ms=40
+
+measure shape=b arm=every-entry pass=2 side=direct ms=22.0
+measure shape=b arm=every-entry pass=2 side=wrapped ms=1192.4
+measure shape=b arm=every-entry pass=2 scan_ms=52.176 entries=4098 names=4097 questions=25196550 index_update_ms=75 lock_hold_ms=79
+
+{
+  "shape": "b",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    23.6,
+    22.1,
+    30.4
+  ],
+  "wrapped_ms": [
+    1114.3,
+    1116.8,
+    1083.3
+  ],
+  "delta_ms": [
+    1090.7,
+    1094.7,
+    1052.9
+  ],
+  "ratio": [
+    47.176,
+    50.512,
+    35.61
+  ],
+  "scan_ms": [
+    0.204,
+    0.287,
+    0.213
+  ],
+  "scan_ms_range": [
+    0.204,
+    0.287
+  ],
+  "questions": [
+    8194,
+    16388,
+    24582
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4097
+  ]
+}
+{
+  "shape": "b",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    24.5,
+    22.0,
+    22.0
+  ],
+  "wrapped_ms": [
+    1150.9,
+    1139.3,
+    1192.4
+  ],
+  "delta_ms": [
+    1126.4,
+    1117.3,
+    1170.4
+  ],
+  "ratio": [
+    47.047,
+    51.721,
+    54.278
+  ],
+  "scan_ms": [
+    48.778,
+    50.869,
+    52.176
+  ],
+  "scan_ms_range": [
+    48.778,
+    52.176
+  ],
+  "questions": [
+    8398850,
+    16797700,
+    25196550
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4097
+  ]
+}
+measure shape=c arm=one-pass build=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/c/service-one-pass.log
+measure shape=c arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/c/service-every-entry.log
+measure shape=c arm=one-pass pass=0 side=direct ms=24.2
+measure shape=c arm=one-pass pass=0 side=wrapped ms=1172.3
+measure shape=c arm=one-pass pass=0 scan_ms=0.220 entries=4201 names=4200 questions=8400 index_update_ms=21 lock_hold_ms=29
+
+measure shape=c arm=every-entry pass=0 side=direct ms=33.8
+measure shape=c arm=every-entry pass=0 side=wrapped ms=1238.8
+measure shape=c arm=every-entry pass=0 scan_ms=55.931 entries=4201 names=4200 questions=8830498 index_update_ms=77 lock_hold_ms=81
+
+measure shape=c arm=every-entry pass=1 side=wrapped ms=1329.4
+measure shape=c arm=every-entry pass=1 side=direct ms=23.3
+measure shape=c arm=every-entry pass=1 scan_ms=54.710 entries=4201 names=4200 questions=17660996 index_update_ms=73 lock_hold_ms=106
+
+measure shape=c arm=one-pass pass=1 side=wrapped ms=1191.9
+measure shape=c arm=one-pass pass=1 side=direct ms=22.5
+measure shape=c arm=one-pass pass=1 scan_ms=0.182 entries=4201 names=4200 questions=16800 index_update_ms=18 lock_hold_ms=23
+
+measure shape=c arm=one-pass pass=2 side=direct ms=23.7
+measure shape=c arm=one-pass pass=2 side=wrapped ms=1206.8
+measure shape=c arm=one-pass pass=2 scan_ms=0.187 entries=4201 names=4200 questions=25200 index_update_ms=20 lock_hold_ms=25
+
+measure shape=c arm=every-entry pass=2 side=direct ms=21.7
+measure shape=c arm=every-entry pass=2 side=wrapped ms=1231.8
+measure shape=c arm=every-entry pass=2 scan_ms=56.937 entries=4201 names=4200 questions=26491494 index_update_ms=82 lock_hold_ms=86
+
+{
+  "shape": "c",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    24.2,
+    22.5,
+    23.7
+  ],
+  "wrapped_ms": [
+    1172.3,
+    1191.9,
+    1206.8
+  ],
+  "delta_ms": [
+    1148.1,
+    1169.3,
+    1183.1
+  ],
+  "ratio": [
+    48.491,
+    52.943,
+    50.878
+  ],
+  "scan_ms": [
+    0.22,
+    0.182,
+    0.187
+  ],
+  "scan_ms_range": [
+    0.182,
+    0.22
+  ],
+  "questions": [
+    8400,
+    16800,
+    25200
+  ],
+  "entries": [
+    4201
+  ],
+  "names": [
+    4200
+  ]
+}
+{
+  "shape": "c",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    33.8,
+    23.3,
+    21.7
+  ],
+  "wrapped_ms": [
+    1238.8,
+    1329.4,
+    1231.8
+  ],
+  "delta_ms": [
+    1205.0,
+    1306.1,
+    1210.1
+  ],
+  "ratio": [
+    36.612,
+    56.945,
+    56.76
+  ],
+  "scan_ms": [
+    55.931,
+    54.71,
+    56.937
+  ],
+  "scan_ms_range": [
+    54.71,
+    56.937
+  ],
+  "questions": [
+    8830498,
+    17660996,
+    26491494
+  ],
+  "entries": [
+    4201
+  ],
+  "names": [
+    4200
+  ]
+}
+measure shape=d arm=one-pass build=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/d/service-one-pass.log
+measure shape=d arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/d/service-every-entry.log
+measure shape=d arm=one-pass pass=0 side=direct ms=7840.8
+measure shape=d arm=one-pass pass=0 side=wrapped ms=73851.9
+measure shape=d arm=every-entry pass=0 side=direct ms=7429.0
+measure shape=d arm=every-entry pass=0 side=wrapped ms=74133.9
+measure shape=d arm=every-entry pass=1 side=wrapped ms=74956.6
+measure shape=d arm=every-entry pass=1 side=direct ms=7726.9
+measure shape=d arm=one-pass pass=1 side=wrapped ms=75486.6
+measure shape=d arm=one-pass pass=1 side=direct ms=7548.1
+measure shape=d arm=one-pass pass=2 side=direct ms=7602.0
+measure shape=d arm=one-pass pass=2 side=wrapped ms=73248.9
+measure shape=d arm=every-entry pass=2 side=direct ms=7896.2
+measure shape=d arm=every-entry pass=2 side=wrapped ms=73984.0
+{
+  "shape": "d",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    7840.8,
+    7548.1,
+    7602.0
+  ],
+  "wrapped_ms": [
+    73851.9,
+    75486.6,
+    73248.9
+  ],
+  "delta_ms": [
+    66011.1,
+    67938.6,
+    65646.9
+  ],
+  "ratio": [
+    9.419,
+    10.001,
+    9.635
+  ],
+  "scan_ms": [],
+  "scan_ms_range": null,
+  "questions": [],
+  "entries": [],
+  "names": []
+}
+{
+  "shape": "d",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    7429.0,
+    7726.9,
+    7896.2
+  ],
+  "wrapped_ms": [
+    74133.9,
+    74956.6,
+    73984.0
+  ],
+  "delta_ms": [
+    66704.8,
+    67229.7,
+    66087.7
+  ],
+  "ratio": [
+    9.979,
+    9.701,
+    9.37
+  ],
+  "scan_ms": [],
+  "scan_ms_range": null,
+  "questions": [],
+  "entries": [],
+  "names": []
+}
+MEASURE: 2026-12-01T21:19:22+00:00 ends

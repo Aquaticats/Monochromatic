@@ -34,13 +34,11 @@ and each a shape the corpus carries beyond the entry that showed it.
     four source pages double-quote theirs.
     The first BI4PBV pass read no pictures and logged nothing about it,
     fixed in `5e013d24b` and `4ff42e627`.
--   The semantic wrapper split a one-line `PhotoScroll` element before its `/>` on the shipped Hangmster
-    page;
+-   The semantic wrapper split a one-line `PhotoScroll` element before its `/>` on the shipped Hangmster page;
     sixteen source-page elements across eleven entries share the comma-and-space shape,
     fixed in `66345a092`,
     in markdown-lint.
--   OpenRouter's ModelRun endpoint timed out one MiniMax M3 call in five and the client called each a
-    cut-off reply;
+-   OpenRouter's ModelRun endpoint timed out one MiniMax M3 call in five and the client called each a cut-off reply;
     at least five voices were lost after the ladder's five attempts.
     `f17feba12` names the failure.
     The seat question is the owner's,

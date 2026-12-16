@@ -1,14 +1,11 @@
 //! What:
 //! Format-preserving edits that bring one crate manifest in line with the catalog:
-//! literal use sites
-//! become `workspace = true`,
+//! literal use sites become `workspace = true`,
 //! internal path dependencies get an exact `version`,
-//! and the generated
-//! `[workspace.dependencies]` table holds exactly the resolved entries.
+//! and the generated `[workspace.dependencies]` table holds exactly the resolved entries.
 //! Why:
 //! All edits go through the parsed `toml_edit::DocumentMut`,
-//! so every byte outside the edited entries is
-//! printed back unchanged.
+//! so every byte outside the edited entries is printed back unchanged.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,14 +16,31 @@
 //! ```
 
 /// Imports `toml_edit::{DocumentMut, InlineTable, Item, Key, RawString, Table, TableLike, Value}`.
-use toml_edit::{DocumentMut, InlineTable, Item, Key, RawString, Table, TableLike, Value};
+use toml_edit::{
+    DocumentMut,
+    InlineTable,
+    Item,
+    Key,
+    RawString,
+    Table,
+    TableLike,
+    Value,
+};
 
 /// Imports `crate::edit_catalog::{end_position, replace_string}`.
-use crate::edit_catalog::{end_position, replace_string, table_key_names};
+use crate::edit_catalog::{
+    end_position,
+    replace_string,
+    table_key_names,
+};
 /// Imports `crate::quote::quote`.
 use crate::quote::quote;
 /// Imports `crate::render::{GENERATED_TABLE_COMMENT, parse_value, render_generated_value}`.
-use crate::render::{GENERATED_TABLE_COMMENT, parse_value, render_generated_value};
+use crate::render::{
+    GENERATED_TABLE_COMMENT,
+    parse_value,
+    render_generated_value,
+};
 /// Imports `crate::site::GeneratedEntry`.
 use crate::site::GeneratedEntry;
 
@@ -34,8 +48,7 @@ use crate::site::GeneratedEntry;
 const MOVED_KEYS: [&str; 4] = ["git", "package", "rev", "version"];
 
 /// What:
-/// `pub fn item_mut<'a>(...)` walks a key path of tables and returns the entry named `name` in the last
-/// one,
+/// `pub fn item_mut<'a>(...)` walks a key path of tables and returns the entry named `name` in the last one,
 /// mutably.
 /// Why:
 /// Sites are recorded as `(table path, name)`,
@@ -45,7 +58,11 @@ const MOVED_KEYS: [&str; 4] = ["git", "package", "rev", "version"];
 /// ```ts
 /// table.reduce((current, segment) => current[segment], manifest)[name]
 /// ```
-pub fn item_mut<'a>(root: &'a mut dyn TableLike, table: &[String], name: &str) -> Option<&'a mut Item> {
+pub fn item_mut<'a>(
+    root: &'a mut dyn TableLike,
+    table: &[String],
+    name: &str,
+) -> Option<&'a mut Item> {
     let mut current: &'a mut dyn TableLike = root;
     for segment in table {
         current = current.get_mut(segment)?.as_table_like_mut()?;
@@ -55,7 +72,10 @@ pub fn item_mut<'a>(root: &'a mut dyn TableLike, table: &[String], name: &str) -
 
 /// Text of an inline-table member without its surrounding whitespace,
 /// for example `features = ["derive"]`.
-fn member_text(key: &Key, value: &Value) -> String {
+fn member_text(
+    key: &Key,
+    value: &Value,
+) -> String {
     let mut bare: Value = value.clone();
     bare.decor_mut().clear();
     return format!("{} = {}", key.display_repr(), bare);
@@ -71,8 +91,7 @@ fn member_text(key: &Key, value: &Value) -> String {
 /// The kept members (`features`,
 /// `optional`,
 /// `default-features`) are copied as text,
-/// so their own
-/// formatting survives.
+/// so their own formatting survives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,8 +112,7 @@ fn inherit_inline(table: &toml_edit::InlineTable) -> Value {
 
 /// Rewrites a section-form or dotted dependency:
 /// the first moved key becomes `workspace = true` in place,
-/// later
-/// moved keys are dropped.
+/// later moved keys are dropped.
 fn inherit_table(table: &mut Table) {
     let names: Vec<String> = table_key_names(table);
     let mut rebuilt: Vec<(Key, Item)> = Vec::new();
@@ -126,8 +144,7 @@ fn inherit_table(table: &mut Table) {
 
 /// What:
 /// `pub fn inherit_site(item: &mut Item)` turns a literal dependency into `workspace = true`,
-/// keeping its
-/// `features`,
+/// keeping its `features`,
 /// `optional` and `default-features`.
 /// Why:
 /// Once the version lives in the catalog,
@@ -170,7 +187,10 @@ pub fn inherit_site(item: &mut Item) {
 /// ```ts
 /// export function pathVersionSplices(args: { source; located; site; version }): Splice[]
 /// ```
-pub fn set_path_version(item: &mut Item, version: &str) -> bool {
+pub fn set_path_version(
+    item: &mut Item,
+    version: &str,
+) -> bool {
     let wanted: String = format!("={version}");
     let wanted_text: String = quote(&wanted);
     let Some(members) = item.as_table_like_mut() else {
@@ -204,14 +224,16 @@ pub fn set_path_version(item: &mut Item, version: &str) -> bool {
 /// Why:
 /// The last member's trailing space (before `}`) moves to the new value;
 /// without that,
-/// `toml_edit` would
-/// print a stray space before the comma.
+/// `toml_edit` would print a stray space before the comma.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// source.slice(0, last.range.end) + ', version = "=0.1.1"' + source.slice(last.range.end)
 /// ```
-fn append_inline_version(inline: &mut InlineTable, wanted_text: &str) {
+fn append_inline_version(
+    inline: &mut InlineTable,
+    wanted_text: &str,
+) {
     let mut last_name: Option<String> = None;
     for (name, _) in inline.iter() {
         last_name = Some(name.to_string());
@@ -235,7 +257,10 @@ fn append_inline_version(inline: &mut InlineTable, wanted_text: &str) {
 }
 
 /// Orders two generated entries by dependency name in byte order.
-fn compare_generated_names(left: &&(String, GeneratedEntry), right: &&(String, GeneratedEntry)) -> std::cmp::Ordering {
+fn compare_generated_names(
+    left: &&(String, GeneratedEntry),
+    right: &&(String, GeneratedEntry),
+) -> std::cmp::Ordering {
     return left.0.cmp(&right.0);
 }
 
@@ -245,7 +270,10 @@ fn generated_table(entries: &[(String, GeneratedEntry)]) -> Table {
     sorted.sort_by(compare_generated_names);
     let mut table: Table = Table::new();
     for (name, generated) in sorted {
-        table.insert(name, Item::Value(parse_value(&render_generated_value(generated))));
+        table.insert(
+            name,
+            Item::Value(parse_value(&render_generated_value(generated))),
+        );
     }
     return table;
 }
@@ -285,11 +313,9 @@ pub enum TableChange {
 }
 
 /// What:
-/// `pub fn sync_generated_table(...) -> TableChange` makes `[workspace.dependencies]` hold exactly
-/// `entries`,
+/// `pub fn sync_generated_table(...) -> TableChange` makes `[workspace.dependencies]` hold exactly `entries`,
 /// sorted by name.
-/// A table that already prints the same entries is left untouched (including a
-/// comment on its header line);
+/// A table that already prints the same entries is left untouched (including a comment on its header line);
 /// a new table gets the generated-by comment above it.
 /// Why:
 /// `source_ends_with_newline` decides the blank-line separator,
@@ -299,7 +325,10 @@ pub enum TableChange {
 /// ```ts
 /// export function generatedTableSplices(args: { source; located; entries }): Splice[]
 /// ```
-pub fn sync_generated_table(document: &mut DocumentMut, entries: &[(String, GeneratedEntry)]) -> TableChange {
+pub fn sync_generated_table(
+    document: &mut DocumentMut,
+    entries: &[(String, GeneratedEntry)],
+) -> TableChange {
     let wanted: Table = generated_table(entries);
     let end: isize = end_position(document);
     let root: &mut Table = document.as_table_mut();
@@ -317,7 +346,9 @@ pub fn sync_generated_table(document: &mut DocumentMut, entries: &[(String, Gene
         }
         let mut fresh: Table = wanted;
         fresh.set_position(Some(end));
-        fresh.decor_mut().set_prefix(format!("\n{GENERATED_TABLE_COMMENT}\n"));
+        fresh
+            .decor_mut()
+            .set_prefix(format!("\n{GENERATED_TABLE_COMMENT}\n"));
         if root.get("workspace").is_none() {
             let mut workspace: Table = Table::new();
             workspace.set_implicit(true);

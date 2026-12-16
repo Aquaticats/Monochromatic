@@ -1,7 +1,7 @@
 ## Recommendation
 
 **Ranking:
- B > D > A > C.**
+B > D > A > C.**
 
 ### 1. B: match the credential-bearing core
 
@@ -12,7 +12,7 @@ Use:
 ```
 
 This best matches the scanning objective.
- The secret-bearing evidence is the MongoDB scheme followed by bounded user information
+The secret-bearing evidence is the MongoDB scheme followed by bounded user information
 and an unambiguous `@` delimiter.
 
 - **Coverage:**
@@ -46,20 +46,16 @@ mongodb://alice:pw@" + mongoHost
 A complete-URI rule can miss both even though the credential has leaked.
 
 (Editorial reshape of the quoted answer:
- the examples originally carried a
-realistic-length password,
- which made this document itself match the live
-rule;
- the two-byte `pw` sits below the rule's three-byte password minimum,
- so
-the repository's own scan stays clean.
- Mentally restore a longer password to
-see the shapes the rule catches.)
+the examples originally carried a realistic-length password,
+which made this document itself match the live rule;
+the two-byte `pw` sits below the rule's three-byte password minimum,
+so the repository's own scan stays clean.
+Mentally restore a longer password to see the shapes the rule catches.)
 
 ### 2. D: require only a plausible literal host introducer
 
 If B produces unacceptable noise,
- use a minimal suffix check:
+use a minimal suffix check:
 
 ```regex
 \bmongodb(?:\+srv){0,1}://[!-9;-~]{3,50}:[!-?A-~]{3,88}@
@@ -73,14 +69,14 @@ This recognizes the start of:
 - percent-encoded host or Unix-socket forms
 
 It retains near-core state behavior and avoids all replica,
- port,
- path,
- and query counters.
+port,
+path,
+and query counters.
 
 I rank it below B because it misses interpolated,
- concatenated,
- or truncated hosts,
- while doing little about valid-looking placeholder examples.
+concatenated,
+or truncated hosts,
+while doing little about valid-looking placeholder examples.
 
 ### 3. A: context-appropriate bounds
 
@@ -99,12 +95,12 @@ Its disadvantages are substantive:
 - Bounds become policy constants requiring continuing justification.
 
 Measure and record the actual determinized state count.
- Smaller textual bounds do not alone establish adequate headroom in a derivative implementation.
+Smaller textual bounds do not alone establish adequate headroom in a derivative implementation.
 
 ### 4. C: split rules
 
 Splitting lowers the cap exposure per rule,
- but:
+but:
 
 - duplicates the credential-prefix automaton and documentation;
 - can produce overlapping findings;
@@ -115,24 +111,24 @@ Splitting lowers the cap exposure per rule,
    and interpolation gaps unless each rule is redesigned.
 
 If A still exceeds the measured cap,
- C becomes the fallback.
- If splitting,
- divide by actual grammar,
- such as SRV versus standard MongoDB,
- rather than merely single-host versus replica-set.
+C becomes the fallback.
+If splitting,
+divide by actual grammar,
+such as SRV versus standard MongoDB,
+rather than merely single-host versus replica-set.
 
 ## Additional simplification
 
 Assuming `\w` includes ASCII digits,
- this alternation is redundant:
+this alternation is redundant:
 
 ```regex
 (?:[a-zA-Z0-9][\w.-]+|\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})
 ```
 
 Every dotted-decimal branch match is already accepted by `[a-zA-Z0-9][\w.-]+`.
- Removing the IPv4 branch preserves the represented language while removing overlapping NFA paths.
- Apply this simplification if retaining A or C.
+Removing the IPv4 branch preserves the represented language while removing overlapping NFA paths.
+Apply this simplification if retaining A or C.
 
 ## Important coverage pitfalls
 
@@ -157,8 +153,8 @@ Test explicitly for:
    which the current byte classes exclude.
 
 Also verify downstream behavior when B ends at `@`.
- Match-based deduplication may merge the same credential used with different hosts,
- and match-only displays will omit host context.
+Match-based deduplication may merge the same credential used with different hosts,
+and match-only displays will omit host context.
 
 Document B as an intentional semantic port:
 

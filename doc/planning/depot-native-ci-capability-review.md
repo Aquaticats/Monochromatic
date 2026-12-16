@@ -14,10 +14,12 @@ without activating production workflows or changing subscriptions.
 The parent read 18 complete pages,
 verified their 156,769 captured bytes against individual SHA-256 identities,
 and recorded 95 claim-level findings.
-The [source review receipt](../audit/depot-native-ci-document-source-review-2026-10-18.evidence.json.gz)
+The source review receipt (`../audit/depot-native-ci-document-source-review-2026-10-18.evidence.json.gz`)
 joins those findings to the deployed source identities.
 The [platform ledger](depot-platform-surface-ledger.json)
 keeps retrieval separate from substantive review and preserves the independently reviewed split-tests guide.
+`depot-native-ci-document-source-review-2026-10-18.evidence.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 These are first-party descriptions of supported behavior,
 not demonstrations that every feature works for this repository.
@@ -50,22 +52,16 @@ Migration also copies supporting non-symlink files,
 so the destination needs source and consumer checks rather than a workflow-file count.
 
 Correction (2026-10-19):
-the earlier text said "Default-branch merging registers automatic
-native triggers."
+the earlier text said "Default-branch merging registers automatic native triggers."
 The deployed docs state three conditions:
-the file is under
-`.depot/workflows/` on the default branch,
+the file is under `.depot/workflows/` on the default branch,
 the trigger matches the event,
-and the GitHub
-connection exists.
+and the GitHub connection exists.
 They do not require a pull-request merge event,
-and the repository's native
-`pull_request` gate on a non-default base contradicts the sentence as a general rule.
-The
-original sentence is preserved in this note.
+and the repository's native `pull_request` gate on a non-default base contradicts the sentence as a general rule.
+The original sentence is preserved in this note.
 
-The [compatibility matrix](https://depot.dev/docs/ci/compatibility)
-qualifies the quickstart's migration claims.
+The [compatibility matrix](https://depot.dev/docs/ci/compatibility) qualifies the quickstart's migration claims.
 Nonstandard runner labels can become a default Linux label,
 unsupported permissions can be ignored,
 and cross-repository reusable workflows require supported immutable references and appropriate repository access.
@@ -84,8 +80,7 @@ Fail-fast cancellation and continue-on-error affect the resulting aggregate outc
 The parent's coherent graph runs inside one shell process,
 so it does not independently qualify every native parallel-step merge or cancellation rule.
 
-The [retry guide](https://depot.dev/docs/ci/how-to-guides/retry-steps)
-supports retrying `run` steps,
+The [retry guide](https://depot.dev/docs/ci/how-to-guides/retry-steps) supports retrying `run` steps,
 with additional attempts,
 backoff and per-attempt timeout behavior.
 Retries reuse job state and can accumulate environment,
@@ -93,8 +88,7 @@ output and filesystem changes.
 They must not hide reproducible frozen-source failures or be mistaken for fresh-input samples.
 The repeated graph deliberately retains failing owners and uses no automatic test retry.
 
-The [workflow-run guide](https://depot.dev/docs/ci/how-to-guides/manage-workflow-runs)
-distinguishes local patches,
+The [workflow-run guide](https://depot.dev/docs/ci/how-to-guides/manage-workflow-runs) distinguishes local patches,
 full reruns and failed-job retries that also reconsider downstream work.
 A native job's injected token cannot dispatch another workflow,
 and job OIDC is not a substitute for dispatch authorization.
@@ -134,8 +128,7 @@ which the compatibility matrix marks unsupported.
 The existing exact temporary-selector and deletion controls do not exercise every glob or precedence conflict.
 Bulk secret migration is unnecessary for this evaluation and would expand the credential scope.
 
-The [OIDC guide](https://depot.dev/docs/ci/oidc)
-uses Depot's issuer and subject format for external cloud federation,
+The [OIDC guide](https://depot.dev/docs/ci/oidc) uses Depot's issuer and subject format for external cloud federation,
 with explicit `id-token: write` and audience requirements.
 Its subject includes stable organization,
 repository and ref segments followed by a changing sandbox identity.
@@ -167,8 +160,7 @@ check outcome and actual merge-consumer evidence joined.
 The retained native job-level continue-on-error mismatch also prevents assuming that every green downstream job
 means a successful overall workflow.
 
-The [logs guide](https://depot.dev/docs/ci/observability/depot-ci-logs)
-supports job and attempt correlation,
+The [logs guide](https://depot.dev/docs/ci/observability/depot-ci-logs) supports job and attempt correlation,
 per-step retrieval and following logs.
 Raw Actions logs and signed artifact URLs remain private;
 public evidence retains safe selected diagnostics,

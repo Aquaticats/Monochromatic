@@ -11,8 +11,7 @@
 ///       test program as a module named `syntax_support`.
 /// Why:
 ///   Cargo builds each file in `tests/` as its own program,
-///  so shared helpers are
-///       included as a module rather than imported from a package.
+///  so shared helpers are included as a module rather than imported from a package.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,12 +25,10 @@ use syntax_support::assert_reads_as;
 
 /// What:
 ///  `#[test]` marks the function below as a test the harness runs;
-///  the function takes
-///       nothing and passes unless it panics.
+///  the function takes nothing and passes unless it panics.
 /// Why:
 ///   The comment grammar classifies issue references;
-///  the host language alone paints the
-///       whole comment with one role.
+///  the host language alone paints the whole comment with one role.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

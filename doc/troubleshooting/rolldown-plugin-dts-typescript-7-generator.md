@@ -76,8 +76,7 @@ commit `dd7e8fc6a88aba4107dd20975682233df5e5d3a5`.
     ```
 
 3.  The plugin reads the tsconfig only after choosing tsgo.
-    `src/options.ts:329` would normally select Oxc when the resolved compiler options enable
-    `isolatedDeclarations`,
+    `src/options.ts:329` would normally select Oxc when the resolved compiler options enable `isolatedDeclarations`,
     but its guard requires tsgo to be false:
 
     ```typescript
@@ -281,8 +280,7 @@ It does not replace package-build and external-consumer publication tests.
 
 ### Explicit-generator backend bench on raw rolldown (2026-07-15)
 
-A later disposable-worktree bench compared the `oxc` and `tsgo` backends
-selected explicitly through `generator`,
+A later disposable-worktree bench compared the `oxc` and `tsgo` backends selected explicitly through `generator`,
 driven by raw `rolldown` (no tsdown),
 ahead of the planned tsdown removal.
 TypeScript 6 and the `tsc` backend were excluded as deprecated for this repository.
@@ -300,8 +298,7 @@ Versions:
 - TypeScript `7.0.2`.
 
 The harness was one config factory per bench cell replicating the shared tsdown flavor settings:
-externals built from `package.json` `dependencies` plus `peerDependencies`
-minus `@monochromatic-dev/**` (kept inline),
+externals built from `package.json` `dependencies` plus `peerDependencies` minus `@monochromatic-dev/**` (kept inline),
 `transform.target` from the repository `browserslistTargets` helper,
 `minify: { compress: true, mangle: false, codegen: true }`,
 `entryFileNames: '[name].mjs'`,
@@ -356,8 +353,7 @@ the `oxc` and `tsgo` `index.d.mts` differ by 46 diff lines,
 all either string-literal quote style (`""` versus `''`)
 or file-level `@module` TSDoc blocks that `tsgo` preserves and `oxc` drops.
 No exported type surface differs.
-All three `oxc` declaration bundles pass
-`tsc --noEmit --strict --skipLibCheck --ignoreConfig` under TypeScript 7.0.2.
+All three `oxc` declaration bundles pass `tsc --noEmit --strict --skipLibCheck --ignoreConfig` under TypeScript 7.0.2.
 
 ### Passing catalog
 
@@ -375,8 +371,7 @@ All three `oxc` declaration bundles pass
   config-tsdown type lint and oxlint passed.
 - With the independent auto-mode TSDoc findings corrected in the disposable worktree,
   the original user-facing auto-mode oxlint task reported zero warnings and zero errors.
-- Config-oxlint's five JavaScript outputs still present in the main checkout matched the 0.27.4 Oxc rebuild by
-  SHA-256.
+- Config-oxlint's five JavaScript outputs still present in the main checkout matched the 0.27.4 Oxc rebuild by SHA-256.
   The failed 0.27.2 build had removed the five declaration outputs before throwing,
   so they had no remaining main-checkout byte baseline;
   the passing build restored all ten expected outputs.
@@ -446,8 +441,7 @@ and restored the original lint path after the independent TSDoc findings were co
 
 The exact release-age exception applies only to 0.27.4 and never exempts a future release.
 Removing it after 2026-07-10 08:52:56-04:00 is optional policy-file cleanup rather than a correctness change;
-the exact override remains necessary until tsdown's own dependency floor requires a plugin release with
-`generator`.
+the exact override remains necessary until tsdown's own dependency floor requires a plugin release with `generator`.
 
 ### Temporarily hold rolldown-plugin-dts 0.27.1
 
@@ -467,8 +461,7 @@ Tradeoffs:
   verified to fail with the plugin's TypeScript 7 tsgo-disabled error.
 - Keeping 0.27.2 and setting `tsgo: false`:
   reaches the same unconditional check in `src/options.ts:295`.
-- Using `packageExtensions` to set
-  `tsdown@0.22.4.dependencies.rolldown-plugin-dts: 0.27.4`:
+- Using `packageExtensions` to set `tsdown@0.22.4.dependencies.rolldown-plugin-dts: 0.27.4`:
   a clean pnpm 11.10.0 install retained rolldown-plugin-dts 0.27.2 because package extensions supplement package
   metadata rather than replacing this existing dependency edge.
   The aggregate build then reproduced all three missing declarations.
@@ -490,8 +483,7 @@ No `.out-of-scope/` entry matches rolldown-plugin-dts,
 tsdown,
 or this declaration-generator regression.
 
-Duplicate searches covered open and closed issues and pull requests for
-`tsgo declaration monorepo`,
+Duplicate searches covered open and closed issues and pull requests for `tsgo declaration monorepo`,
 `did not generate dts file`,
 and `generator option oxc TypeScript 7` in `sxzz/rolldown-plugin-dts`,
 plus TypeScript 7 tsgo declaration searches in `rolldown/tsdown`.
@@ -508,19 +500,14 @@ Release 0.27.4 already contains the generator-selection mechanism needed by this
 A local maintenance issue tracks eventual removal of the compatibility pin:
 [#359](https://github.com/Aquaticat/Monochromatic/issues/359).
 
-1.  **Upstream responsibility**
-    Yes for 0.27.2.
+1.  **Upstream responsibility** Yes for 0.27.2.
     Its new default selected tsgo before reading inherited `isolatedDeclarations`,
     changing a previously passing supported configuration.
-2.  **Upstream ability to fix**
-    Yes.
+2.  **Upstream ability to fix** Yes.
     Upstream added the generator selector in commit `4564ef53545456ce2a2e21029066db27ee99991a` and released it in 0.27.4.
-3.  **Supported use case**
-    Yes.
-    The 0.27.4 README documents `generator: 'oxc'` and automatic Oxc selection for
-    `isolatedDeclarations`.
-4.  **Contribution policy**
-    The repository welcomes contributions in general,
+3.  **Supported use case** Yes.
+    The 0.27.4 README documents `generator: 'oxc'` and automatic Oxc selection for `isolatedDeclarations`.
+4.  **Contribution policy** The repository welcomes contributions in general,
     but no contribution remains necessary here.
     The repository has issues enabled,
     its organization contribution guide asks for minimal reproductions and Conventional Commits,
@@ -528,12 +515,10 @@ A local maintenance issue tracks eventual removal of the compatibility pin:
     organization guide,
     issue workflow,
     or code-of-conduct text bans AI-assisted reports.
-5.  **Likelihood of a fix**
-    Already satisfied.
+5.  **Likelihood of a fix** Already satisfied.
     Releases 0.27.3 and 0.27.4 followed 0.27.2 on 2026-07-09,
     and 0.27.4 contains the verified solution.
-6.  **Compatible minimal prototype**
-    Verified at the consumer boundary.
+6.  **Compatible minimal prototype** Verified at the consumer boundary.
     The released `generator: 'oxc'` path was integrated into both shared declaration-emitting presets,
     exercised through Node and neutral tsdown builds,
     type-checked,

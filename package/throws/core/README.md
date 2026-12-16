@@ -21,7 +21,7 @@ const token = maybeToken ?? throws(new MissingTokenError(),);
 ```
 
 The return type is `never`,
- so TypeScript keeps the non-nullish branch type:
+so TypeScript keeps the non-nullish branch type:
 
 ```ts
 declare const maybeToken: string | undefined;
@@ -79,7 +79,7 @@ It does not log the error because error messages can contain secrets and callers
 
 Do not use this helper as a blanket replacement for statement `throw`.
 When a block can express the control flow clearly,
- use direct statements:
+use direct statements:
 
 ```ts
 if (token === undefined)

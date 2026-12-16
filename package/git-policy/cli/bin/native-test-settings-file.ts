@@ -2,7 +2,7 @@
  The name of the repository's own settings file, as the gate image receives it.
  */
 import { access, } from 'node:fs/promises';
-import { resolve, } from 'node:path';
+import { join, } from 'node:path';
 
 /**
  The settings file name of the current program.
@@ -41,7 +41,20 @@ async function fileExists(path: string,): Promise<boolean> {
 }
 
 /**
+ The repository root this package's tasks work in, which is where the settings file sits.
+ */
+const DEFAULT_ROOT = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
+
+/**
  Find the repository's settings file the way the wrapper does: the current name when it exists, else the earlier name.
+
+ @param root - the repository root to look in, which a caller states so the answer never depends on its working directory
 
  @returns the file name, relative to the repository root, that the gate image copies to its `/work`
 
@@ -50,14 +63,18 @@ async function fileExists(path: string,): Promise<boolean> {
  await repositorySettingsFileName(); // => 'monochromatic-git-policy-cli.config.jsonc' here, 'cli-git.config.jsonc' in a repository not renamed yet
  ```
  */
-export async function repositorySettingsFileName(): Promise<string> {
-  if (await fileExists(resolve(
-    '../../../',
+export async function repositorySettingsFileName({
+  root = DEFAULT_ROOT,
+}: {
+  readonly root?: string;
+} = {},): Promise<string> {
+  if (await fileExists(join(
+    root,
     CURRENT_SETTINGS_FILE,
   ),))
     return CURRENT_SETTINGS_FILE;
-  if (await fileExists(resolve(
-    '../../../',
+  if (await fileExists(join(
+    root,
     EARLIER_SETTINGS_FILE,
   ),))
     return EARLIER_SETTINGS_FILE;

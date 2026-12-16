@@ -1,0 +1,75 @@
+Running as unit: run-p2304017-i10669297.scope; invocation ID: <identifier>
+slot-wait-start 2026-11-30T03:32:15-05:00
+slot-acquired 2026-11-30T03:32:15-05:00
+CONTAINER-BUILD-ISSUED 2026-11-30T03:32:15-05:00
+HOST-LOAD 7.48 18.36 14.37 5/4693 2304027
+HOST-MEMAVAILABLE-KB 34768952
+CONTAINER-START 2026-11-30T08:32:15+00:00
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+/usr/sbin/cargo-zigbuild
+/usr/sbin/zig
+Compile a local package and all of its dependencies using zig as the linker
+
+0.17.1
+COMPILER-START 2026-11-30T08:32:15+00:00
+COMPILER-STATUS 0
+COMPILER-END 2026-11-30T08:38:37+00:00
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling uuid v1.29.3
+   Compiling adler2 v2.0.1
+   Compiling endi v1.1.1
+   Compiling hex v0.4.3
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/settling-command/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/settling-command/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/settling-command/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling zbus v6.5.0
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/settling-command/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 6m 21s
+== the executables cargo reported ==
+target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/613bd35dedfc762f/out/native_binary-613bd35dedfc762f
+target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/9d17e34430992a93/out/git_policy_cli-9d17e34430992a93
+target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/b7372aa9edb084d5/out/native_candidates-b7372aa9edb084d5
+target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c3352909ca3231a3/out/monochromatic_git_policy_cli-c3352909ca3231a3
+target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+== the container's own memory peak and bound ==
+10037391360
+10737418240
+== the tarball ==
+-rw-r--r-- 1 root root 75906474 Nov 30 08:38 /out/artifacts.tar.gz
+3f7db03838a3e836e9ca6bd0cdc1e98bcf5d286bf2e60b097f8fd0ef7253f97b  /out/artifacts.tar.gz
+target/release/build/async-trait/235e3bf43608ba7a/out/libasync_trait-235e3bf43608ba7a.so
+target/release/build/btf-rs-derive/c20f070d4e3b4154/out/libbtf_rs_derive-c20f070d4e3b4154.so
+target/release/build/clap_derive/cfdd683e6bdeac74/out/libclap_derive-cfdd683e6bdeac74.so
+target/release/build/displaydoc/bc4091af09b2ad7d/out/libdisplaydoc-bc4091af09b2ad7d.so
+target/release/build/gix-macros/c75f3d858dcb460f/out/libgix_macros-c75f3d858dcb460f.so
+target/release/build/oxc-miette-derive/7401648a90ed5b82/out/liboxc_miette_derive-7401648a90ed5b82.so
+target/release/build/oxc_ast_macros/d39c9f1e6848268f/out/liboxc_ast_macros-d39c9f1e6848268f.so
+target/release/build/phf_macros/802181f1fd56d58d/out/libphf_macros-802181f1fd56d58d.so
+target/release/build/rustversion/c02927517ab1d3d4/out/librustversion-c02927517ab1d3d4.so
+target/release/build/seq-macro/087a1909f7097976/out/libseq_macro-087a1909f7097976.so
+target/release/build/serde_derive/553b38df9fd31ed8/out/libserde_derive-553b38df9fd31ed8.so
+target/release/build/serde_repr/ade1420f396ac424/out/libserde_repr-ade1420f396ac424.so
+target/release/build/thiserror-impl/94a13ba9e977f41c/out/libthiserror_impl-94a13ba9e977f41c.so
+target/release/build/tokio-macros/b5dada4e4d2f87df/out/libtokio_macros-b5dada4e4d2f87df.so
+target/release/build/tracing-attributes/a970eb737a08e7d4/out/libtracing_attributes-a970eb737a08e7d4.so
+target/release/build/yoke-derive/8d111bffce0a067f/out/libyoke_derive-8d111bffce0a067f.so
+target/release/build/zbus_macros/0ae7a389d15ce7f9/out/libzbus_macros-0ae7a389d15ce7f9.so
+target/release/build/zerofrom-derive/6ec982b976a32feb/out/libzerofrom_derive-6ec982b976a32feb.so
+target/release/build/zerovec-derive/bcb2a8676040e842/out/libzerovec_derive-bcb2a8676040e842.so
+target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/613bd35dedfc762f/out/native_binary-613bd35dedfc762f
+CONTAINER-END 2026-11-30T08:38:44+00:00
+CONTAINER-BUILD-EXIT 0
+CONTAINER-BUILD-PEAK-BYTES 10037391360
+CONTAINER-BUILD-SCOPE-PEAK-BYTES 83210240
+-rw-r--r-- 1 user user 75906474 Nov 30 03:38 <round folder>/round/container-output/artifacts.tar.gz
+3f7db03838a3e836e9ca6bd0cdc1e98bcf5d286bf2e60b097f8fd0ef7253f97b  <round folder>/round/container-output/artifacts.tar.gz
+CONTAINER-BUILD-ENDED 2026-11-30T03:38:46-05:00

@@ -1,0 +1,566 @@
+diff --git a/package/git-policy/cli/src/native/push/child_watch.rs b/package/git-policy/cli/src/native/push/child_watch.rs
+index 90a069aef5..d3e90a3c5e 100644
+--- a/package/git-policy/cli/src/native/push/child_watch.rs
++++ b/package/git-policy/cli/src/native/push/child_watch.rs
+@@ -97,7 +97,6 @@ use crate::lazy_runtime::spawn_on_runtime;
+ /// kept for the timing records.
+ use crate::quiet_ledger;
+ /// The lock files a stopped step leaves.
+-use crate::stopped_git_locks::LockLedger;
+ /// The flag the watcher raises when a wait crossed the bound,
+ /// read by the waiting thread.
+ use std::sync::Arc;
+@@ -185,57 +184,40 @@ pub struct ChildWatch {
+ 
+ impl ChildWatch {
+     /// Start watching `pid`,
+-    /// a child that holds no Git lock:
+-    /// see `start_with_locks`.
++    /// a child that holds nothing to sweep once a stop has ended it:
++    /// see `start_under_stop`.
+     pub fn start(
+         waiting_for: &str,
+         pid: u32,
+         terms: WatchTerms,
+     ) -> Self {
+-        return Self::start_with_locks(waiting_for, pid, terms, LockLedger::none());
+-    }
+-
+-    /// Start watching `pid`:
+-    ///  waits marked with `begin` and `end` are announced as waiting for `waiting_for`,
+-    /// the child is ended when it shows no
+-    ///  sign of work for the terms' window,
+-    /// and the lock files the child leaves when it is ended are swept by `locks`.
+-    ///  A watch whose task cannot run (the runtime has no worker thread) watches nothing,
+-    /// and the waits it marks run unannounced and
+-    ///  unended.
+-    pub fn start_with_locks(
+-        waiting_for: &str,
+-        pid: u32,
+-        terms: WatchTerms,
+-        locks: LockLedger,
+-    ) -> Self {
+-        return Self::start_under_stop(waiting_for, pid, terms, locks, None);
++        return Self::start_under_stop(waiting_for, pid, terms, None, None);
+     }
+ 
+     /// What:
+-    ///  `start_with_locks`,
++    ///  `start`,
+     /// and the child is ended when the service's stop is told through `stop`.
+     /// Why:
+     ///  A step the service waits for must not outlive the service (the owner's pick for open choice 12);
+-    /// the watcher already knows how to end a child and sweep the locks it leaves,
++    /// the watcher already knows how to end a child and run what its caller asks once it is gone,
+     /// so the stop is one more reason for it to do that.
+     ///
+     /// In TS you'd write (pseudocode):
+     /// ```ts
+-    /// ChildWatch.startUnderStop(waitingFor, pid, terms, locks, work.takeArm())
++    /// ChildWatch.startUnderStop(waitingFor, pid, terms, after, work.takeArm())
+     /// ```
+     pub fn start_under_stop(
+         waiting_for: &str,
+         pid: u32,
+         terms: WatchTerms,
+-        locks: LockLedger,
++        after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
+         stop: Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
+     ) -> Self {
+         return Self::start_when_a_task_may_run(
+             waiting_for,
+             pid,
+             terms,
+-            locks,
++            after,
+             stop,
+             crate::lazy_runtime::tasks_can_run(),
+         );
+@@ -255,13 +237,13 @@ impl ChildWatch {
+     ///
+     /// In TS you'd write (pseudocode):
+     /// ```ts
+-    /// ChildWatch.startWhenATaskMayRun(waitingFor, pid, terms, locks, work.takeArm(), tasksCanRun())
++    /// ChildWatch.startWhenATaskMayRun(waitingFor, pid, terms, after, work.takeArm(), tasksCanRun())
+     /// ```
+     pub(crate) fn start_when_a_task_may_run(
+         waiting_for: &str,
+         pid: u32,
+         terms: WatchTerms,
+-        locks: LockLedger,
++        after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
+         stop: Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
+         a_task_may_run: bool,
+     ) -> Self {
+@@ -299,7 +281,7 @@ impl ChildWatch {
+         let spawned: Option<JoinHandle<()>> = if a_task_may_run {
+             spawn_on_runtime(async move {
+                 let _ends_with_the_task: std::sync::mpsc::Sender<()> = ended;
+-                watch_loop(incoming, flags, subject, pid, terms, locks, stop, root_pin).await;
++                watch_loop(incoming, flags, subject, pid, terms, after, stop, root_pin).await;
+             })
+         } else {
+             None
+diff --git a/package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs b/package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs
+index f41ddbf514..32c423d2d9 100644
+--- a/package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs
++++ b/package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs
+@@ -32,7 +32,6 @@ use crate::push_deadline_and_patience_settings::Patience;
+ use crate::push_deadline_and_patience_settings::STOP_GRACE;
+ use crate::push_progress::Clock;
+ use crate::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
+-use crate::stopped_git_locks::LockLedger;
+ use crate::wait_progress::{
+     Cadence,
+     Ticker,
+@@ -275,6 +274,25 @@ pub(crate) fn the_wait_after_the_kill(
+     return escalation_waits(elapsed, STOP_GRACE, tree) && tree.iter().any(still_running);
+ }
+ 
++/// What:
++///  What a step's caller wants done once the watch has ended its child and the processes below it,
++///  handed to the watch as a value.
++/// Why:
++///   The sweep of a stopped step's lock files runs inside the watch's task today,
++///  which is the one moment a caller cannot be in when it cancels its own wait;
++/// a value the watch runs keeps that moment without the watch naming the lock folder,
++/// which is in the program,
++/// above this library.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// interface AfterTheStop { afterTheStop(): void }
++/// ```
++pub trait AfterTheStop: Send + Sync {
++    /// Run after the child and the processes below it are gone.
++    fn after_the_stop(&self);
++}
++
+ /// What:
+ ///  Ends a process the way a watched wait does when it crosses its bound:
+ /// a catchable request first,
+@@ -302,12 +320,12 @@ pub(crate) fn the_wait_after_the_kill(
+ ///
+ /// In TS you'd write (pseudocode):
+ /// ```ts
+-/// process.kill(pid, 'SIGTERM'); await Promise.race([exited, delay(graceMs)]) || process.kill(pid, 'SIGKILL'); locks.sweep(tree.as_slice());
++/// process.kill(pid, 'SIGTERM'); await Promise.race([exited, delay(graceMs)]) || process.kill(pid, 'SIGKILL'); after?.afterTheStop();
+ /// ```
+ #[cfg(unix)]
+ pub(crate) async fn stop_process(
+     pid: u32,
+-    locks: &LockLedger,
++    after: Option<std::sync::Arc<dyn AfterTheStop>>,
+     incoming: &mut UnboundedReceiver<Mark>,
+     root_pin: &RootPin,
+ ) {
+@@ -343,7 +361,6 @@ pub(crate) async fn stop_process(
+     // signalled, and one line says so.
+     // Nothing is claimed before the signals: a number in a pid file does not say which PID namespace wrote it
+     //  (cross-vendor review of 2026-11-09, finding 1).
+-    let claiming: LockLedger = locks.clone();
+     let _asked_delivered: Delivered = send_to_the_root(root_pin, raw, libc::SIGTERM);
+     let _below_delivered: Vec<Delivered> = terminate_members(below.as_slice());
+     let asked: Instant = Instant::now();
+@@ -366,18 +383,21 @@ pub(crate) async fn stop_process(
+             break;
+         }
+     }
+-    // The sweep reads and removes files in the repository, which can wait on a disk, so it runs on the blocking pool; where no
+-    // thread can start it is not run (the owner, 2026-11-07, "Fail plainly": no inline run of a call that can wait on storage),
+-    // and the next Git command that meets such a lock names it.
+-    let sweeping: LockLedger = claiming;
++    // What the caller wanted done after the stop reads and removes files in the repository, which can wait on a disk, so it
++    // runs on the blocking pool; where no thread can start it is not run (the owner, 2026-11-07, "Fail plainly": no inline
++    // run of a call that can wait on storage), and the next Git command that meets such a lock names it.
++    let Some(after) = after else {
++        return;
++    };
+     if let Err(error) = crate::blocking_job::run_blocking_job(move || {
+-        sweeping.sweep();
++        after.after_the_stop();
+     })
+     .await
+     {
+         crate::diagnostic_log::debug(
+             "childWatch",
+-            format!("the lock files of the stopped step {pid} were not swept: {error}").as_str(),
++            format!("what the caller wanted done after the stop of step {pid} did not run: {error}")
++                .as_str(),
+         );
+     }
+ }
+@@ -388,7 +408,7 @@ pub(crate) async fn stop_process(
+ #[cfg(not(unix))]
+ pub(crate) async fn stop_process(
+     _pid: u32,
+-    _locks: &LockLedger,
++    _after: Option<std::sync::Arc<dyn AfterTheStop>>,
+     _incoming: &mut UnboundedReceiver<Mark>,
+     _root_pin: &RootPin,
+ ) {
+diff --git a/package/git-policy/cli/src/native/push/child_watch_drop_time_measurement_tests.rs b/package/git-policy/cli/src/native/push/child_watch_drop_time_measurement_tests.rs
+index d82196195d..27a42e96e1 100644
+--- a/package/git-policy/cli/src/native/push/child_watch_drop_time_measurement_tests.rs
++++ b/package/git-policy/cli/src/native/push/child_watch_drop_time_measurement_tests.rs
+@@ -11,6 +11,7 @@
+ 
+ use super::*;
+ use crate::child_watch_one_shot_run::output_watched;
++use crate::stopped_git_locks::LockLedger;
+ use crate::test_support::{
+     SharedSink,
+     fixture,
+diff --git a/package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs b/package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs
+index c79f157b8b..fd4b1661d8 100644
+--- a/package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs
++++ b/package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs
+@@ -53,7 +53,6 @@ use crate::stop_of_the_service_noticed_by_its_children::{
+     Unfinished,
+     begin_unfinished_work,
+ };
+-use crate::stopped_git_locks::LockLedger;
+ use crate::wait_ceilings::OBJECT_STEP_CEILING;
+ use std::process::{
+     Child,
+@@ -174,6 +173,7 @@ pub fn output_watched_within(
+         bound,
+         false,
+         None,
++        None,
+     );
+ }
+ 
+@@ -201,6 +201,7 @@ pub fn output_watched_within_for_a_stop(
+     stoppable: bool,
+     bound: StepBound,
+     a_stop_lets_it_finish: bool,
++    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
+     started_child: Option<&std::sync::Arc<std::sync::atomic::AtomicI32>>,
+ ) -> std::io::Result<Output> {
+     let ceiling: Option<Duration> = match bound {
+@@ -234,8 +235,6 @@ pub fn output_watched_within_for_a_stop(
+         Ok(counted) => counted,
+         Err(refusal) => return Err(refused_while_stopping(&refusal)),
+     };
+-    // Taken before the child starts, so a lock born earlier is never taken for the child's.
+-    let locks: LockLedger = LockLedger::before_start(command);
+     let spawned: std::io::Result<Child> = command.spawn_retrying();
+     // The command holds the write ends of the pipes until they are replaced, and the readers see no end of output while it does.
+     if pipes.is_some() {
+@@ -282,7 +281,7 @@ pub fn output_watched_within_for_a_stop(
+         unfinished.take_arm()
+     };
+     let started: ChildWatch =
+-        ChildWatch::start_under_stop(waiting_for, child.id(), terms, locks, arm)
++        ChildWatch::start_under_stop(waiting_for, child.id(), terms, after, arm)
+             .kept_as(ledger_step);
+     // A step with no ceiling is waited for as long as it lives: the watch starts without one.
+     let watch: ChildWatch = match ceiling {
+diff --git a/package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime.rs b/package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime.rs
+index 7ff5faa0e1..8fc920b37e 100644
+--- a/package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime.rs
++++ b/package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime.rs
+@@ -72,7 +72,6 @@ use crate::stop_of_the_service_noticed_by_its_children::{
+     begin_unfinished_work,
+ };
+ /// The lock files a stopped step leaves.
+-use crate::stopped_git_locks::LockLedger;
+ /// The child process types of the one-shot run.
+ use std::process::{
+     Child,
+@@ -207,6 +206,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
+     stoppable: bool,
+     bound: StepBound,
+     a_stop_lets_it_finish: bool,
++    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
+ ) -> std::io::Result<Output> {
+     let ceiling: Option<Duration> = match bound {
+         StepBound::EndAt(limit) => Some(limit),
+@@ -239,8 +239,6 @@ pub async fn output_watched_within_for_a_stop_awaiting(
+         Ok(counted) => counted,
+         Err(refusal) => return Err(refused_while_stopping(&refusal)),
+     };
+-    // Taken before the child starts, so a lock born earlier is never taken for the child's.
+-    let locks: LockLedger = LockLedger::before_start(command);
+     let spawned: std::io::Result<Child> = spawn_retrying_without_blocking(command).await;
+     // The command holds the write ends of the pipes until they are replaced, and the readers see no end of output while it does.
+     if pipes.is_some() {
+@@ -256,7 +254,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
+         unfinished.take_arm()
+     };
+     let started: ChildWatch =
+-        ChildWatch::start_under_stop(waiting_for, child.id(), terms, locks, arm)
++        ChildWatch::start_under_stop(waiting_for, child.id(), terms, after, arm)
+             .kept_as(ledger_step);
+     // A step that is not ended at a ceiling gives the watch none: a step that may not be run twice is only announced, and a
+     //  command that stops waiting for one leaves it running.
+diff --git a/package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime_tests.rs b/package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime_tests.rs
+index 88c197549e..202f5711ee 100644
+--- a/package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime_tests.rs
++++ b/package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime_tests.rs
+@@ -58,6 +58,7 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
+             true,
+             bound,
+             false,
++            None,
+         )
+         .await;
+     })
+@@ -102,6 +103,7 @@ fn the_synchronous_face_of_the_same_step_is_refused_from_inside_the_runtime() {
+             bound,
+             false,
+             None,
++            None,
+         );
+     })
+     .expect("the runtime");
+@@ -125,6 +127,7 @@ fn a_step_that_is_never_ended_is_awaited_to_its_own_end() {
+             false,
+             StepBound::Unbounded,
+             false,
++            None,
+         )
+         .await;
+     })
+@@ -159,6 +162,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
+                     true,
+                     bound,
+                     false,
++                    None,
+                 )
+                 .await;
+             })
+@@ -175,6 +179,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
+                         true,
+                         bound,
+                         false,
++                        None,
+                     )
+                     .await;
+                 })
+@@ -214,6 +219,7 @@ fn a_step_on_a_directory_of_its_own_runs_and_leaves_its_marker() {
+             true,
+             bound,
+             false,
++            None,
+         )
+         .await;
+     })
+@@ -263,6 +269,7 @@ async fn a_step_left_running_released_and_collected(
+         false,
+         bound,
+         false,
++        None,
+     )
+     .await
+     .expect_err("the command stopped waiting for the step");
+diff --git a/package/git-policy/cli/src/native/push/child_watch_task_loop_and_notice.rs b/package/git-policy/cli/src/native/push/child_watch_task_loop_and_notice.rs
+index c912e44932..c58f548520 100644
+--- a/package/git-policy/cli/src/native/push/child_watch_task_loop_and_notice.rs
++++ b/package/git-policy/cli/src/native/push/child_watch_task_loop_and_notice.rs
+@@ -27,7 +27,6 @@ use crate::push_progress::{
+ };
+ use crate::stop_cause_and_words::StopCause;
+ use crate::stop_of_the_service_noticed_by_its_children::StopArm;
+-use crate::stopped_git_locks::LockLedger;
+ use crate::wait_progress::{
+     ChildWaitFacts,
+     Ticker,
+@@ -73,7 +72,7 @@ pub(crate) async fn watch_loop(
+     waiting_for: String,
+     pid: u32,
+     terms: WatchTerms,
+-    locks: LockLedger,
++    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
+     mut stop: Option<StopArm>,
+     root_pin: crate::child_watch_clock_marks_and_stopping::RootPin,
+ ) {
+@@ -124,7 +123,7 @@ pub(crate) async fn watch_loop(
+                             &mut marks,
+                             flags.stopped.as_ref(),
+                             pid,
+-                            &locks,
++                            after.clone(),
+                             &mut incoming,
+                             &root_pin,
+                         )
+@@ -159,7 +158,7 @@ pub(crate) async fn watch_loop(
+             flags.ceiling_hit.store(true, Ordering::Release);
+             expired.store(true, Ordering::Release);
+             marks.end();
+-            stop_process(pid, &locks, &mut incoming, &root_pin).await;
++            stop_process(pid, after.clone(), &mut incoming, &root_pin).await;
+             continue;
+         }
+         let verdict: Option<StopCause> = marks.clock.as_mut().and_then(Clock::check);
+@@ -177,7 +176,7 @@ pub(crate) async fn watch_loop(
+             // Raised before the child is signalled, so the waiting thread that its end releases reads it as true.
+             expired.store(true, Ordering::Release);
+             marks.end();
+-            stop_process(pid, &locks, &mut incoming, &root_pin).await;
++            stop_process(pid, after.clone(), &mut incoming, &root_pin).await;
+             continue;
+         }
+         let until_notice: Duration = marks.ticker.next_in(since.elapsed());
+@@ -198,7 +197,7 @@ pub(crate) async fn watch_loop(
+                     &mut marks,
+                     flags.stopped.as_ref(),
+                     pid,
+-                    &locks,
++                    after.clone(),
+                     &mut incoming,
+                     &root_pin,
+                 )
+@@ -309,17 +308,17 @@ async fn or_the_stop<T>(
+ ///
+ /// In TS you'd write (pseudocode):
+ /// ```ts
+-/// stopped = true; since = undefined; await stopProcess(pid, locks, rootPin);
++/// stopped = true; since = undefined; await stopProcess(pid, after, rootPin);
+ /// ```
+ async fn end_for_the_stop(
+     marks: &mut Marks,
+     stopped: &AtomicBool,
+     pid: u32,
+-    locks: &LockLedger,
++    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
+     incoming: &mut UnboundedReceiver<Mark>,
+     root_pin: &crate::child_watch_clock_marks_and_stopping::RootPin,
+ ) {
+     stopped.store(true, Ordering::Release);
+     marks.end();
+-    stop_process(pid, locks, incoming, root_pin).await;
++    stop_process(pid, after, incoming, root_pin).await;
+ }
+diff --git a/package/git-policy/cli/src/native/push/child_watch_tests.rs b/package/git-policy/cli/src/native/push/child_watch_tests.rs
+index 195521f1bb..dd2de2cc1c 100644
+--- a/package/git-policy/cli/src/native/push/child_watch_tests.rs
++++ b/package/git-policy/cli/src/native/push/child_watch_tests.rs
+@@ -2259,7 +2259,7 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
+                 String::from("a step that already ended"),
+                 pid,
+                 terms,
+-                LockLedger::none(),
++                None,
+                 None,
+                 pin,
+             ));
+diff --git a/package/git-policy/cli/src/native/push/mod.rs b/package/git-policy/cli/src/native/push/mod.rs
+index 0b4b05e5fe..cab7b2d001 100644
+--- a/package/git-policy/cli/src/native/push/mod.rs
++++ b/package/git-policy/cli/src/native/push/mod.rs
+@@ -327,6 +327,10 @@
+ //!   with the one command that pushes the branch instead.
+ //! - `push_failure_notice.rs`:
+ //!   the record of a failed backup push and the rule for when a wrapper command shows it.
++//! - `sweeping_the_locks_a_stopped_step_left.rs`:
++//!   the lock files one watched Git step can leave,
++//!   taken before the step starts and swept once a stop has ended it,
++//!   as one value a caller outside this folder hands the watch.
+ //!
+ //! In TS you'd write (pseudocode):
+ //! ```ts
+@@ -759,3 +763,8 @@ pub mod push_deadline_advice;
+ /// The words a service push stops with when the transport settings of the command that asked for it are gone,
+ /// with the one command that pushes the branch instead.
+ pub mod push_without_its_transport;
++
++/// The lock files one watched Git step can leave,
++/// taken before the step starts and swept once a stop has ended it,
++/// as one value a caller outside this folder hands the watch.
++pub mod sweeping_the_locks_a_stopped_step_left;
+diff --git a/package/git-policy/cli/src/native/repo_read/git_metadata.rs b/package/git-policy/cli/src/native/repo_read/git_metadata.rs
+index 50d31aa5e3..fe0da6b27e 100644
+--- a/package/git-policy/cli/src/native/repo_read/git_metadata.rs
++++ b/package/git-policy/cli/src/native/repo_read/git_metadata.rs
+@@ -18,7 +18,7 @@ use crate::child_watch::{
+     StepBound,
+     WatchTerms,
+ };
+-use crate::child_watch_one_shot_run::output_watched_within;
++use crate::child_watch_one_shot_run::output_watched_within_for_a_stop;
+ /// Import the shared child-command builder.
+ use crate::forwarding::git_command;
+ /// Who a real-Git start runs for:
+@@ -440,13 +440,23 @@ fn run_a_metadata_read(
+     let read: std::io::Result<std::process::Output> = match ending {
+         ReadEnding::Watched => {
+             let terms: WatchTerms = WatchTerms::for_class(ChildClass::Plumbing);
+-            output_watched_within(
++            // What:     The ledger of this read, taken before its child exists, and the watch's own sweep once a stop ends it.
++            // Why:      This read was the one caller that passed no ledger; a stopped read leaves the same lock files a step does.
++            let after: Option<
++                std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
++            > = Some(std::sync::Arc::new(
++                crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(&command),
++            ));
++            output_watched_within_for_a_stop(
+                 &mut command,
+                 subject.as_str(),
+                 subject.as_str(),
+                 terms,
+                 true,
+                 StepBound::EndAt(ceiling),
++                false,
++                after,
++                None,
+             )
+         }
+         ReadEnding::Carried => output_of_a_read_within(&mut command, subject.as_str(), ceiling),
+diff --git a/package/git-policy/cli/src/native/transaction/transaction_git.rs b/package/git-policy/cli/src/native/transaction/transaction_git.rs
+index 29eeb0a6eb..e5e58e0f0e 100644
+--- a/package/git-policy/cli/src/native/transaction/transaction_git.rs
++++ b/package/git-policy/cli/src/native/transaction/transaction_git.rs
+@@ -383,6 +383,15 @@ fn run_git_watched(
+     // ```ts
+     // const watched = outputWatchedWithinForAStop(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish, request.startedChild);
+     // ```
++    // What:     `SweepTheLocks::before_start` takes the ledger of this step before its child exists, and the watch runs its
++    //           sweep inside its own task once a stop has ended the child.
++    // Why:      This face is on no runtime worker, and the value is built here so the caller names no lock folder.
++    let after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>> =
++        Some(std::sync::Arc::new(
++            crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
++                &step.command,
++            ),
++        ));
+     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
+         &mut step.command,
+         step.subject.as_str(),
+@@ -391,6 +400,7 @@ fn run_git_watched(
+         step.stoppable,
+         step.bound,
+         step.a_stop_lets_it_finish,
++        after,
+         request.started_child.as_ref(),
+     );
+     // What:     `step_finished(&step, request, watched?)` writes the step into the ledger and turns the child's output into
+diff --git a/package/git-policy/cli/src/native/transaction/transaction_git_awaiting.rs b/package/git-policy/cli/src/native/transaction/transaction_git_awaiting.rs
+index 3fc29b7acf..0ca2e06616 100644
+--- a/package/git-policy/cli/src/native/transaction/transaction_git_awaiting.rs
++++ b/package/git-policy/cli/src/native/transaction/transaction_git_awaiting.rs
+@@ -288,6 +288,15 @@ async fn run_git_watched_awaiting(
+     // ```ts
+     // const watched = await outputWatchedWithinForAStopAwaiting(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish);
+     // ```
++    // What:     `SweepTheLocks::before_start` takes the ledger of this step before its child exists, and the watch runs its
++    //           sweep inside its own task once a stop has ended the child.
++    // Why:      The sweep stays in the watch's task, so this face awaits the step and never the sweep.
++    let after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>> =
++        Some(std::sync::Arc::new(
++            crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
++                &step.command,
++            ),
++        ));
+     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop_awaiting(
+         &mut step.command,
+         step.subject.as_str(),
+@@ -296,6 +305,7 @@ async fn run_git_watched_awaiting(
+         step.stoppable,
+         step.bound,
+         step.a_stop_lets_it_finish,
++        after,
+     )
+     .await;
+     // What:     `step_finished(...)` writes the step into the ledger and turns the child's output into the answer a caller reads.

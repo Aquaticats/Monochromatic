@@ -21,8 +21,7 @@ by reading the live roster instead of the probe.
 The repair lane's rosters are a PARTITION of the six-model roster,
 not a selection from it.
 `RUN_MODELS` at `package/module/translation-repair/src/corpus-run/run-config.ts:192` (moved on 2026-10-18 to
-`package/translation-repair/run/src/corpus-run/run-config.ts`) seats
-three editors,
+`package/translation-repair/run/src/corpus-run/run-config.ts`) seats three editors,
 the same three as refiners,
 and the disjoint other three as checkers.
 Three writers plus three checkers is exactly six.
@@ -59,16 +58,14 @@ then the checker-side half becomes reachable
 and `#188` applies it.
 The arithmetic says `#188` comes FIRST:
 until the assertion permits overlap,
-there is no width at which four editors and a usable checker roster
-can coexist,
+there is no width at which four editors and a usable checker roster can coexist,
 so `#188` is a prerequisite of the owner's ruling rather than a consequence of it.
 
 WHAT THIS DOES NOT SETTLE,
 and what the probe is still for:
 whether widening buys better repairs at all.
 If the probe's move count lands inside its own null band,
-the answer is that the width does not decide
-anything measurable,
+the answer is that the width does not decide anything measurable,
 and the cheapest correct action is to stay narrow and record that,
 which spends nothing and leaves the assertion alone.
 The arithmetic above only says what widening COSTS if it is done;
@@ -79,8 +76,7 @@ it does not say it is worth doing.
 Recorded so a later session does not read the omission as an oversight.
 
 The harness instructs calling the `advisor` tool before committing to an approach,
-and this reframing of
-`#186` is exactly such a moment.
+and this reframing of `#186` is exactly such a moment.
 It was not called,
 for the same reason the sol advisor is barred:
 `advisor` forwards the whole transcript,
@@ -121,8 +117,7 @@ Excluding it therefore removed churn observations while removing no move observa
 so the band came out systematically too small and every reading tilted toward width mattering.
 
 Both counts now run over every row,
-with the trivial slices broken out in the report so a reader can
-still see how much of the draw was untouched.
+with the trivial slices broken out in the report so a reader can still see how much of the draw was untouched.
 The test that pinned the old behaviour was rewritten,
 and a new case covers the exact row the old filter dropped:
 `nothing-shipped` with the repeat disagreeing.
@@ -131,8 +126,7 @@ and a new case covers the exact row the old filter dropped:
 
 The probe split its sample in two and said so in its header comment,
 in its console output,
-and in the
-report's own advice about what to do with a result near the band.
+and in the report's own advice about what to do with a result near the band.
 Nothing could run the second half.
 `main` filtered the even positions into `drawA` and iterated exactly that,
 with no selector anywhere.
@@ -143,8 +137,7 @@ The draw is now named on the command line,
 defaults to A,
 is REFUSED when it is neither half rather
 than quietly spending draw A under another name,
-and the report is written per draw and says which
-one it describes.
+and the report is written per draw and says which one it describes.
 
 The general lesson is the one the corpus keeps teaching:
 a claim written in a comment is not a mechanism.
@@ -162,8 +155,7 @@ WHAT IT PROVED,
 at the user boundary:
 
 -   The positive control works and HELD.
-    The panel preferred intact text over the same text with a
-    sentence removed,
+    The panel preferred intact text over the same text with a sentence removed,
     on both control pairs,
     over both seating orders.
     The draw is therefore readable.
@@ -175,8 +167,7 @@ at the user boundary:
     report.
 -   The null band is real rather than an artifact.
     `runEditorStage` holds no cache,
-    and the slice cache
-    lives a level above where this probe calls in,
+    and the slice cache lives a level above where this probe calls in,
     so the narrow arm's repeat is a genuinely fresh run.
     The first draw slice confirmed it empirically by flipping.
 
@@ -184,8 +175,7 @@ THE ONE MEASURED NUMBER worth carrying forward:
 about FIFTEEN MINUTES PER SLICE.
 Draw A began at 08:48:35 and its first row landed at roughly 09:03:30.
 That is one gather plus three editor stages plus a two-order contest,
-run strictly sequentially so
-every arm meets the same provider conditions.
+run strictly sequentially so every arm meets the same provider conditions.
 
 Sizing follows from that number rather than from the eighteen written into the probe:
 
@@ -199,23 +189,18 @@ Twenty is the choice,
 from a sample of forty,
 leaving twenty untouched in draw B.
 The reasoning is that the headline comparison is PAIRED,
-one move bit and one churn bit off the same
-slice,
+one move bit and one churn bit off the same slice,
 so what decides it is the count of discordant slices rather than the raw draw size.
 Nine slices yields a handful of discordant pairs and cannot separate anything.
 Twenty is affordable in wall time with a week to the deadline,
-and leaves an equal held-back half so
-a result near the band has a second reading that was never looked at.
+and leaves an equal held-back half so a result near the band has a second reading that was never looked at.
 
 THE FIRST DRAW SLICE,
-recorded because it is the pattern to watch for and not because one slice
-decides anything:
+recorded because it is the pattern to watch for and not because one slice decides anything:
 the arms differed,
 the narrow arm run twice ALSO differed from itself,
-and the
-head-to-head came back `position-decided`,
-meaning the panel picked whichever candidate sat first in
-both orders.
+and the head-to-head came back `position-decided`,
+meaning the panel picked whichever candidate sat first in both orders.
 That is what a null result looks like.
 It is one slice.
 It is not the answer.
@@ -286,8 +271,7 @@ Runs dir is a throwaway under `~/temp/agent/186-width-draw-a`,
 never the real runs directory.
 At the measured fifteen minutes a slice it should finish in roughly five hours.
 The report is rewritten after every slice,
-so it can be read at any point and a killed run keeps
-everything it paid for.
+so it can be read at any point and a killed run keeps everything it paid for.
 
 READ IT AGAINST THE NULL BAND,
 never on its own,
@@ -324,8 +308,7 @@ which is MORE often than doubling the roster changed anything.
 The paired reading is the one that decides it,
 because both bits are measured on the same slice,
 and it is as null as a result can be:
-not one slice in sixteen shipped text under a doubled roster that the narrow roster would not have
-changed on its own.
+not one slice in sixteen shipped text under a doubled roster that the narrow roster would not have changed on its own.
 
 THE QUALITY READING IS SUGGESTIVE AND DOES NOT SETTLE.
 Of twelve contests,
@@ -343,21 +326,18 @@ NO SUPPRESSION APPEARED.
 Both arms shipped a repair on all sixteen rows.
 Nothing was suppressed and nothing was bought:
 the wide arm never split its vote into keeping the incumbent,
-which was the failure mode
-the one-sided ship counts were added to catch.
+which was the failure mode the one-sided ship counts were added to catch.
 
 A HONEST NOTE ABOUT THE CONTEST FIX.
 Because both arms shipped everywhere,
 the fallback collision had no case to fire on in this draw:
 with neither arm offering the untouched translation,
 the fallback text matched neither,
-and the old
-reader would have returned the same answers.
+and the old reader would have returned the same answers.
 The fix did not change these numbers.
 It was still required,
 because that could not be known before running,
-and it protects draw B and
-every later run,
+and it protects draw B and every later run,
 where a declining arm is not ruled out.
 
 WHY DRAW B IS BEING RUN rather than calling it here.
@@ -365,13 +345,11 @@ The change reading is settled and null.
 The quality reading is not settled,
 and it is the one `#186` actually asks about.
 Draw B is the untouched half of the same sample,
-so running it doubles the head-to-head without
-redrawing and without looking at the first half twice.
+so running it doubles the head-to-head without redrawing and without looking at the first half twice.
 If the wide lean survives it,
 there is something to act on;
 if it does not,
-width is answered null on
-both readings and `#188` closes unbuilt.
+width is answered null on both readings and `#188` closes unbuilt.
 
 ## Task 186 ANSWERED: the width does not decide it, on both readings
 
@@ -399,8 +377,7 @@ combined:
 -   neither:
     6
 
-One slice in thirty-one shipped text under a doubled roster that the narrow roster would not have
-changed on its own,
+One slice in thirty-one shipped text under a doubled roster that the narrow roster would not have changed on its own,
 against two that the narrow roster changed with no widening at all.
 That is not a small effect,
 it is no effect:
@@ -440,8 +417,7 @@ A SECOND THING THE TWO DRAWS DISAGREE ABOUT,
 worth carrying forward.
 Draw A decided 6 of 12 contests by seat;
 draw B decided 1 of 11 that way.
-The panel's ability to separate two serious repairs of one passage is NOT stable between runs
-hours apart,
+The panel's ability to separate two serious repairs of one passage is NOT stable between runs hours apart,
 on the same models and the same sheet.
 Any future measurement resting on this panel separating fine differences should measure that
 decisiveness first rather than assume it.
@@ -449,31 +425,25 @@ decisiveness first rather than assume it.
 NO SUPPRESSION IN EITHER DRAW.
 Both arms shipped a repair on all thirty-one rows.
 The wide arm never split its vote into keeping the incumbent,
-so the failure mode the one-sided ship
-counts were added to catch did not occur.
+so the failure mode the one-sided ship counts were added to catch did not occur.
 It also means the indecision-fallback collision had no case to fire on in either draw,
 so the contest fix changed neither draw's numbers.
 It was still required:
 that could not be known before running,
-and nothing guarantees the next run
-looks like these two.
+and nothing guarantees the next run looks like these two.
 
 ### What follows, and what is NOT mine to settle
 
 WHAT THE EVIDENCE SUPPORTS:
 the roster stays at three editors.
-Doubling it to six changed what ships
-no more often than re-running the same three did,
-and produced no quality difference this panel can
-see.
+Doubling it to six changed what ships no more often than re-running the same three did,
+and produced no quality difference this panel can see.
 Spending nothing is the measured answer,
 not a concession to the deadline.
 
 WHAT THIS COLLIDES WITH:
-the owner ruled "All producing roles to 4" in
-`doc/planning/translation-repair-open-decisions.md`,
-and said so while explicitly noting the four was
-not derived from evidence,
+the owner ruled "All producing roles to 4" in `doc/planning/translation-repair-open-decisions.md`,
+and said so while explicitly noting the four was not derived from evidence,
 having tried and got it wrong twice in one day.
 Two facts now bear on that ruling which were not available when it was made:
 
@@ -481,11 +451,9 @@ Two facts now bear on that ruling which were not available when it was made:
     between three and six,
     on both readings.
 2.  Four is UNREACHABLE without relaxing `assertCheckerIndependence`,
-    because the rosters partition a
-    six-model roster exactly.
+    because the rosters partition a six-model roster exactly.
     Four writers leaves at most two checkers,
-    and at two checkers one
-    `fixed` against one `not-fixed` resolves nothing.
+    and at two checkers one `fixed` against one `not-fixed` resolves nothing.
 
 So implementing the ruling costs checker independence and buys no measured quality.
 THE RECOMMENDATION IS TO STAY AT THREE AND LEAVE THE ASSERTION ALONE.

@@ -29,11 +29,9 @@ The full suite ends `unit exit 0` in `~/temp/agent/cluster-panel-final-unit-2026
 The built public stage reproduces thirty cached stock-window requests with zero misses
 and exactly twenty-one measured issue decisions:
 `~/temp/agent/cluster-panel-runtime-replay-20260910.out`.
-Ordinary no-context critic/panel prompts remain byte-identical in
-`~/temp/agent/panel-prompt-parity-20260910.out`.
+Ordinary no-context critic/panel prompts remain byte-identical in `~/temp/agent/panel-prompt-parity-20260910.out`.
 
-Task 23 threads same-entry source evidence from `repair-slice-settle.ts`
-through the cache key,
+Task 23 threads same-entry source evidence from `repair-slice-settle.ts` through the cache key,
 twin key,
 purchase,
 repair chunk,

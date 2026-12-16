@@ -57,8 +57,7 @@ and are outside this delegation's ownership.
 ## Method
 
 Each recorded mutant was mapped from its recorded diff
-(`mutants.out/diff/` in the campaign directory)
-to the source on this branch.
+(`mutants.out/diff/` in the campaign directory) to the source on this branch.
 Four dispositions are used.
 
 - Removed means the mutated expression no longer exists,
@@ -275,8 +274,7 @@ They are caught again in `mutation-BX2JYq` (`caught.txt` lines 173 to 175).
   table cells (line 1208),
   headings (lines 1631,
   3290,
-  3294 and 3315)
-  and directive labels (lines 642,
+  3294 and 3315) and directive labels (lines 642,
   1329 and 2399,
   not enabled).
   Headings and table cells are excluded kinds,
@@ -426,8 +424,7 @@ the one test function that holds every conformance case,
 failed under all five in `mutation-yE1SL2`;
 its log cannot say which case failed first.
 
-`holes_resolve_against_the_parameter_in_their_own_slot` in the new `rust_inferred_constants_tests.rs`
-is a second,
+`holes_resolve_against_the_parameter_in_their_own_slot` in the new `rust_inferred_constants_tests.rs` is a second,
 independent control.
 The conformance cases compare finding counts,
 and that one case covers one slot order.
@@ -495,8 +492,7 @@ so each one mutates the tested image instead of a rebuilt one.
 
 ### Constant-slot scope
 
-The command was
-`mise run --skip-deps //package/linter/monochromatic-lint:mutation:inferred-constants`.
+The command was `mise run --skip-deps //package/linter/monochromatic-lint:mutation:inferred-constants`.
 Evidence is `mutation-yE1SL2`,
 exit status 0:
 14 mutants,
@@ -515,8 +511,7 @@ and Cargo accepts one test name there.
 
 ### Parent-lookup scope
 
-The command was
-`mise run --skip-deps //package/linter/monochromatic-lint:mutation:markdown:parent`.
+The command was `mise run --skip-deps //package/linter/monochromatic-lint:mutation:markdown:parent`.
 Evidence is `mutation-BmlHMt`,
 exit status 0:
 4 mutants,
@@ -529,8 +524,7 @@ and failed `markdown_source::tests::parents_mirror_child_edges_and_stop_at_the_r
 
 ### Markdown scope
 
-The command was
-`mise run --skip-deps //package/linter/monochromatic-lint:mutation:markdown`.
+The command was `mise run --skip-deps //package/linter/monochromatic-lint:mutation:markdown`.
 Evidence is `mutation-BX2JYq`,
 exit status 3:
 424 mutants,
@@ -634,8 +628,7 @@ at the branch snapshot.
 `main` has moved since the branch was created.
 At `cba0702fe` it adds 20 `markdown_*` files
 (dispatch,
-LFS and rule-settings modules with their tests)
-that the `src/markdown_*.rs` glob will include after a cherry-pick.
+LFS and rule-settings modules with their tests) that the `src/markdown_*.rs` glob will include after a cherry-pick.
 None of them was mutated here.
 `git merge-tree --write-tree main` merged this branch into that commit without a conflict.
 

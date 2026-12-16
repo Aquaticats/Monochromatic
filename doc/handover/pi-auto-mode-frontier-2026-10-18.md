@@ -50,8 +50,7 @@ or failed experiments.
 ## Purpose
 
 Resume the axiom-based migration without reopening settled choices or replaying completed phases.
-This current summary complements the
-[historical evidence ledger](pi-auto-mode-axiom-evaluation.md).
+This current summary complements the [historical evidence ledger](pi-auto-mode-axiom-evaluation.md).
 Updated 2026-10-18.
 
 ## Reopened MiMo preparation failure on 2026-10-18
@@ -141,8 +140,7 @@ then fails session-action mode `tree`:
 The private `session-prototype-probe` task identifies the rejected field and runtime kind before any repair.
 This additional failure prevents starting MiMo's lint edits yet.
 
-The automatic logger release run `39104844467` fails publishing with
-`ERR_PNPM_FAILED_TO_PUBLISH` and HTTP 404,
+The automatic logger release run `39104844467` fails publishing with `ERR_PNPM_FAILED_TO_PUBLISH` and HTTP 404,
 matching the recorded `0.4.1` incident.
 The established targeted workflow is dispatched as run `39105453035`,
 but its pack step fails because `npm:module:pack` no longer exists in the generated root Mise config.
@@ -296,8 +294,7 @@ Earlier Python heredocs in the same session succeed,
 including `call_fe5cc4c2d73542b097c79140`.
 The incident used `native-release-qWSxFz`;
 the active output changed to `native-release-6z61x7` on 2026-10-18.
-Private evidence and the active reproduction work live in
-`${HOME}/temp/agent/pi-mimo-preparation-failure-20261018`.
+Private evidence and the active reproduction work live in `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018`.
 The original log retains a `RangeError: Invalid string length` in run prompt owner `charge()`
 while capturing retained context inputs.
 Automatic review then presents a manual selector at `2026-10-17T16:14:03.781Z`.
@@ -704,10 +701,8 @@ The next action at that point was replaying captured requests to distinguish amb
 
 The unchanged mixed-group request reproduces `approve: 0.48`,
 `deny: 0.34`,
-`unknown: 0.18`
-in three live trials.
-Replacing only proposed `process.start.command` copies with the incumbent parser's structure
-returns `approve: 0.69`,
+`unknown: 0.18` in three live trials.
+Replacing only proposed `process.start.command` copies with the incumbent parser's structure returns `approve: 0.69`,
 `deny: 0.20`,
 `unknown: 0.11` in three live trials.
 Commit `ac6b8f5cde` applies that projection to proposed and historical process starts.
@@ -783,8 +778,7 @@ All three independent design reviews select the same substantive seam:
 review a complete group between Pi's real `prepareToolCall` and `executePreparedToolCall` phases,
 then reuse `finalizeExecutedToolCall`.
 One private group record replaces separate automatic/manual execution ownership and evidence-handle round trips.
-The [package-local design](../../package/pi-plugin/auto-mode/doc/compact-review-design.md)
-records retained semantics,
+The [package-local design](../../package/pi-plugin/auto-mode/doc/compact-review-design.md) records retained semantics,
 specific deletion targets,
 and the migration's verification order.
 The original source-attribution and serialized-primary-request contribution requirements remain in scope.
@@ -828,8 +822,7 @@ The rejected appended origin is not yet identified.
 This is a separate failure from the replaced-run-object check;
 do not claim the full interaction or lint handoff is ready.
 Next action:
-identify the rejected original input at `manager-source-growth.mjs:88`
-using the configured disposable replay,
+identify the rejected original input at `manager-source-growth.mjs:88` using the configured disposable replay,
 then reproduce it in the maintained native consumer fixture.
 
 That next action is complete.
@@ -1225,8 +1218,7 @@ Commits `77001d41e6`,
 `29b3361ffd`,
 `af5693baa7`,
 `baecc20430`,
-and `c718ae955a`
-implement advisory timing,
+and `c718ae955a` implement advisory timing,
 thinking exclusion,
 and the incumbent Bash parser's structural projection.
 Built shell-projection,
@@ -1477,8 +1469,7 @@ exclude child processes,
 and do not isolate approval overhead or measure power consumption.
 The process exited before further sampling.
 
-The earlier disposable two-command replay `pi-hyper-rpc-allow-JPMcvY`
-reported `771295` input tokens,
+The earlier disposable two-command replay `pi-hyper-rpc-allow-JPMcvY` reported `771295` input tokens,
 zero cached tokens,
 `518` questions,
 and `3958323` request bytes across four Luna calls.
@@ -1562,8 +1553,7 @@ The full result is recorded in [the logger release plan](../planning/module-logg
 The subsequent readiness check found `bin/pi` still loading `native-release-Jg5gMF`.
 The installed first-pass prohibition regression failed at its exact-clause diagnostic assertion;
 the current source and installed decision router differ.
-The live installed replay did execute both reported commands without a dialog in fixture
-`pi-hyper-rpc-allow-kdJq9p`,
+The live installed replay did execute both reported commands without a dialog in fixture `pi-hyper-rpc-allow-kdJq9p`,
 with four successful Luna requests.
 That passing sample does not exercise recovery from an admitted false prohibition.
 The candidate's corresponding matrix and repeated live command replays passed before publication work.
@@ -1595,8 +1585,7 @@ Receipts:
 `functional-installed-matrix-20261016.log`,
 `functional-installed-live-final-20261016.log`,
 `functional-installed-log-integrity-20261016.log`,
-and `functional-installed-prohibit-final-20261016.log`
-under `${HOME}/temp/agent/pi-host-isolation-20261015`.
+and `functional-installed-prohibit-final-20261016.log` under `${HOME}/temp/agent/pi-host-isolation-20261015`.
 
 The private registry's `401 Unauthorized` occurred after repository transfer:
 GitHub reports repository ID `710240121`,
@@ -1783,8 +1772,7 @@ budget,
 instruction identity/lifetime/batch,
 public API,
 and publication tests pass.
-The broader instruction task exposed stale tests for the 256-clause and 64-heading ceilings removed in
-`6bd25e4227`.
+The broader instruction task exposed stale tests for the 256-clause and 64-heading ceilings removed in `6bd25e4227`.
 Their replacement checks complete membership across those former boundaries and retains empty-subject rejection.
 `decision-fallback-installed-ownership-2.log` passes;
 `decision-fallback-types-8.log` passes;
@@ -1953,8 +1941,7 @@ Primary responses and dialog selection are authored fixtures;
 no physical human input is claimed.
 Receipts are `live-final.log`,
 `installed-configured.log`,
-and `installed-live.log`
-under `${HOME}/temp/agent/pi-host-isolation-20261015/`.
+and `installed-live.log` under `${HOME}/temp/agent/pi-host-isolation-20261015/`.
 
 The user corrected the fallback on 2026-10-15:
 unavailable observation or assessment evidence must fall back to manual approval,
@@ -1994,8 +1981,7 @@ passive-prompt,
 lifecycle,
 runtime-hook,
 policy,
-and manual-fallback matrix passes
-on disposable release `native-release-JWvYLT`.
+and manual-fallback matrix passes on disposable release `native-release-JWvYLT`.
 The approval regression then caught a second-dialog bug after established authorization became stale.
 Commit `e9864891ee` prevents an established decision or its approval from becoming evidence-free fallback.
 Release `native-release-LNNqh3` passes the corrected original-approval,
@@ -2055,11 +2041,9 @@ reload,
 and abort-after-completion controls pass.
 The user then identified the repeated failures as an architectural problem.
 The user accepted replacement of the integration rather than targeted endpoint/navigation repairs.
-Implementation follows the
-[host-isolation decision](../decision/pi-auto-mode-host-isolation.md)
+Implementation follows the [host-isolation decision](../decision/pi-auto-mode-host-isolation.md)
 and its [consumer matrix](../planning/pi-auto-mode-host-isolation.md).
-The [incident record](../troubleshooting/pi-auto-mode-session-interference.md)
-contains the exact emitters,
+The [incident record](../troubleshooting/pi-auto-mode-session-interference.md) contains the exact emitters,
 reproductions,
 and limitations.
 
@@ -2116,8 +2100,7 @@ The lint command still exits nonzero for warnings;
 this is not a clean-lint or whole-package warning-count claim.
 Per the user's instruction,
 this agent stops warning cleanup once Pi is functional.
-The remaining queue belongs to the
-[MiMo v2.6 Pro lint prompt](pi-auto-mode-mimo-lint-prompt.md):
+The remaining queue belongs to the [MiMo v2.6 Pro lint prompt](pi-auto-mode-mimo-lint-prompt.md):
 measure the full maintained scope,
 then fix and verify its remaining warnings.
 The installed command points to the verified replacement release;
@@ -2130,14 +2113,12 @@ then publishes the stable command link.
 with successful directory migration and subsequent link replacement as positive controls.
 The configured-host fixture passes Allow,
 unrelated-prerequisite,
-and prohibition controls
-with all 17 configured packages and copied workspace instructions.
+and prohibition controls with all 17 configured packages and copied workspace instructions.
 Its current assessment contains 516 questions in three requests of 200,
 200,
 and 116.
 The authored-response controls are followed by live Luna receipts in
-`pi-core-live-configured-corrected.log` and `pi-core-live-restrictions.log`
-under `${HOME}/temp/agent/`.
+`pi-core-live-configured-corrected.log` and `pi-core-live-restrictions.log` under `${HOME}/temp/agent/`.
 Live Allow executes one original native read;
 an actual prohibition and an external-office approval prerequisite each withhold execution without a dialog.
 All use the original installed CLI,
@@ -2151,14 +2132,12 @@ both package entries now retain those identities and the direct-import checks pa
 
 The first selected-context live run falsely admitted `PX2` as an independent prerequisite for a local read.
 Both unchanged replays reproduced it.
-Repeating the complete operation beside each clause removed that admitted prerequisite
-in both diagnostic observations,
+Repeating the complete operation beside each clause removed that admitted prerequisite in both diagnostic observations,
 without changing policy or the `0.60` cutoff.
 Commit `67a2d7cfe3` implements that representation and removes a redundant source read.
 The subsequent live host checks pass;
 the permission case sends 516 questions in three calls and its slowest response took 5760.916 milliseconds.
-The [Luna troubleshooting record](../troubleshooting/llmgateway-luna-admission.md)
-retains the original failure,
+The [Luna troubleshooting record](../troubleshooting/llmgateway-luna-admission.md) retains the original failure,
 controls,
 limitations,
 and exact receipts.
@@ -2369,8 +2348,7 @@ The resolved repository environment has the Gateway credential but no direct Ope
 Do not recommend topping up direct service from the full-context timeout alone.
 
 The user explicitly accepted removal of arbitrary capture limits on 2026-10-15.
-Commits through `c65c7c9a3e` remove fixture-derived byte and occurrence limits from
-prompt options,
+Commits through `c65c7c9a3e` remove fixture-derived byte and occurrence limits from prompt options,
 tool metadata,
 event/session/resource receipts,
 run histories,
@@ -2393,8 +2371,7 @@ default tools,
 and user/project skills.
 It uses local provider replies in a network-isolated disposable home,
 with no process-local capacity overrides.
-The fixture is `capture-removal-repro.ts` under
-`${HOME}/temp/agent/pi-tool-call-scope-20261014`.
+The fixture is `capture-removal-repro.ts` under `${HOME}/temp/agent/pi-tool-call-scope-20261014`.
 Type checking and the updated capture,
 resource,
 event,
@@ -2502,10 +2479,8 @@ compared with 85 before extraction;
 the additional borrowed callbacks still reside in the untyped original module.
 The next boundary is that remaining dispatcher ownership and queue setup.
 `program-profile-reviewed.mjs` remains the following profile boundary with 74 warnings.
-The complete lint output is
-`${HOME}/temp/agent/pi-maintained-typed-prepared-lifecycle-final-lint-20261015.log`.
-The saved original dispatcher has SHA-256
-`e7a2feb4f3093675fb0b2ea3e4be5570d66720dc260106340903ffbc82a83ce1`.
+The complete lint output is `${HOME}/temp/agent/pi-maintained-typed-prepared-lifecycle-final-lint-20261015.log`.
+The saved original dispatcher has SHA-256 `e7a2feb4f3093675fb0b2ea3e4be5570d66720dc260106340903ffbc82a83ce1`.
 
 The next extraction delegates original parallel successor inspection to `profile-successors.ts`.
 Its borrowed call inspector and private pattern ownership remain unchanged.
@@ -2529,10 +2504,8 @@ The remaining profile inspector has 61 warnings;
 the dispatcher has 85 and is the next native boundary.
 Receipts are `typed-profile-successors-comparison.json` and `typed-profile-successors-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The complete lint output is
-`${HOME}/temp/agent/pi-maintained-typed-profile-successors-final-lint-20261015.log`.
-The saved original profile inspector has SHA-256
-`dab8f248c9ba906586e967e1e55ca90911170a05faa054aedfc99ff623c907d4`.
+The complete lint output is `${HOME}/temp/agent/pi-maintained-typed-profile-successors-final-lint-20261015.log`.
+The saved original profile inspector has SHA-256 `dab8f248c9ba906586e967e1e55ca90911170a05faa054aedfc99ff623c907d4`.
 The functional scope correction and live/human checks remain complete.
 Continue the remaining maintained native quality queue.
 
@@ -2564,10 +2537,8 @@ Arrays and objects both exercise inclusive nesting bounds and overflow rejection
 The helper retains owner return identity and original diagnostic constructor identity.
 Receipts are `typed-pattern-decoder-comparison.json` and `typed-pattern-decoder-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The complete lint output is
-`${HOME}/temp/agent/pi-maintained-typed-pattern-decoder-final-lint-20261015.log`.
-The saved original pattern module has SHA-256
-`94e2d51ff0945655754fd36fbc636b7fdc1aaf75bfc6650d4a6a837a192b7cbd`.
+The complete lint output is `${HOME}/temp/agent/pi-maintained-typed-pattern-decoder-final-lint-20261015.log`.
+The saved original pattern module has SHA-256 `94e2d51ff0945655754fd36fbc636b7fdc1aaf75bfc6650d4a6a837a192b7cbd`.
 The remaining pattern module has 40 warnings;
 `program-profile-inspect.mjs` has 101 and is the next native boundary.
 
@@ -2595,10 +2566,8 @@ The remaining dispatcher has 85 warnings;
 `result-pattern.mjs` has 103 and is the next native boundary.
 Receipts are `typed-prepared-member-comparison.json` and `typed-prepared-member-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The complete lint output is
-`${HOME}/temp/agent/pi-maintained-typed-prepared-member-final-lint-20261015.log`.
-The saved original dispatcher has SHA-256
-`a702ad6088db1055149724cf4a26ac59127d6c1d8183215a5d4bb4fc8e196cc0`.
+The complete lint output is `${HOME}/temp/agent/pi-maintained-typed-prepared-member-final-lint-20261015.log`.
+The saved original dispatcher has SHA-256 `a702ad6088db1055149724cf4a26ac59127d6c1d8183215a5d4bb4fc8e196cc0`.
 Consumers cover original hook entry,
 input sealing,
 declaration-ordered manifests,
@@ -2638,10 +2607,8 @@ The remaining profile inspector has 101 warnings;
 `prepared-dispatch.mjs` has 121 and is the next native boundary.
 Receipts are `typed-profile-call-comparison.json` and `typed-profile-call-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The complete lint output is
-`${HOME}/temp/agent/pi-maintained-typed-profile-call-final-lint-20261015.log`.
-The saved original profile inspector has SHA-256
-`a637372dd68a7fcf2cac28661021aface213396afe31e5ad0ad556f7a087da12`.
+The complete lint output is `${HOME}/temp/agent/pi-maintained-typed-profile-call-final-lint-20261015.log`.
+The saved original profile inspector has SHA-256 `a637372dd68a7fcf2cac28661021aface213396afe31e5ad0ad556f7a087da12`.
 Replay retains the original call body and original `requireProfile` predicate,
 borrowing the original error constructor and decoder through the extracted helper boundary.
 Consumers preserve decoder argument identity,
@@ -2696,8 +2663,7 @@ The native build and package type check pass after correcting a fixture's direct
 Both built sealing consumer suites and their exact original-code replay pass.
 Six domain comparisons preserve public outcomes and native execution counts,
 including a permission-versus-prohibition positive control.
-The saved original dispatcher has SHA-256
-`be4d2f66a767fc95669eb4369f9b957668b9a93e22a50ead971bdcde51f11f8c`.
+The saved original dispatcher has SHA-256 `be4d2f66a767fc95669eb4369f9b957668b9a93e22a50ead971bdcde51f11f8c`.
 Final consumer verification and the package type check pass,
 including the 10,000-container deep-tree fixture.
 All 18 process-local omissions or substitutions produce assertion failures;
@@ -2707,8 +2673,7 @@ The first recount found a destructuring style warning in the added deep-tree tes
 the final recount follows its correction.
 Receipts are `typed-input-seal-comparison.json` and `typed-input-seal-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The complete lint output is
-`${HOME}/temp/agent/pi-maintained-typed-input-seal-final-lint-20261015.log`.
+The complete lint output is `${HOME}/temp/agent/pi-maintained-typed-input-seal-final-lint-20261015.log`.
 The remaining dispatcher has 178 warnings and is the next native boundary to extract.
 The next extraction now delegates original call admission,
 per-call cloning,
@@ -2734,12 +2699,10 @@ and original replay also pass with the added sparse-array fixture.
 That fixture preserves original scheduling of an array hole when no tool lookup observes it;
 it does not establish complete dispatch for a sparse group.
 The remaining dispatcher has 151 warnings.
-The complete lint output is
-`${HOME}/temp/agent/pi-maintained-typed-prepared-schedule-final-lint-20261015.log`.
+The complete lint output is `${HOME}/temp/agent/pi-maintained-typed-prepared-schedule-final-lint-20261015.log`.
 Receipts are `typed-prepared-schedule-comparison.json` and `typed-prepared-schedule-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The saved original dispatcher has SHA-256
-`44cce9180cdcd4b0e17b611ae1cfa5d20d96f2fed2f46f7f3f5cb29ab77b168f`.
+The saved original dispatcher has SHA-256 `44cce9180cdcd4b0e17b611ae1cfa5d20d96f2fed2f46f7f3f5cb29ab77b168f`.
 Consumers preserve first-match tool lookup,
 cloning before mode admission,
 context validation before serial-policy reads,
@@ -2774,10 +2737,8 @@ first-snapshot identity,
 and frozen completion envelopes.
 Receipts are `typed-prepared-completion-comparison.json` and `typed-prepared-completion-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The complete lint output is
-`${HOME}/temp/agent/pi-maintained-typed-prepared-completion-final-lint-20261015.log`.
-The saved original dispatcher has SHA-256
-`3810c52f074c0e5e71af7fd90742c797162ade5536e62330ecd1697c96c2c59d`.
+The complete lint output is `${HOME}/temp/agent/pi-maintained-typed-prepared-completion-final-lint-20261015.log`.
+The saved original dispatcher has SHA-256 `3810c52f074c0e5e71af7fd90742c797162ade5536e62330ecd1697c96c2c59d`.
 The original dispatcher is saved as
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/prepared-dispatch-before-completion-types.mjs`.
 
@@ -2813,10 +2774,8 @@ Diagnostic callback names are captured before wrapper publication,
 so retained execution never rereads a replaced wrapper method.
 Receipts are `typed-prepared-executable-comparison.json` and `typed-prepared-executable-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The full lint output is
-`${HOME}/temp/agent/pi-maintained-typed-prepared-executable-final-lint-20261015.log`.
-The saved original dispatcher has SHA-256
-`70fd8fc54b6af128c5c29bf7dd4f7f63ff2dc194cbccd7fd0936645aa7b1de69`.
+The full lint output is `${HOME}/temp/agent/pi-maintained-typed-prepared-executable-final-lint-20261015.log`.
+The saved original dispatcher has SHA-256 `70fd8fc54b6af128c5c29bf7dd4f7f63ff2dc194cbccd7fd0936645aa7b1de69`.
 Wrapper replay adapts only the original turn lookup expression to the borrowed synchronous callback;
 complete domain replay uses the untouched saved dispatcher.
 The pre-extraction dispatcher is
@@ -2851,8 +2810,7 @@ under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 Build,
 type check,
 consumer replay,
-and omission output are retained in
-`${HOME}/temp/agent/pi-group-dispatch-bounded-final-20261015.log`.
+and omission output are retained in `${HOME}/temp/agent/pi-group-dispatch-bounded-final-20261015.log`.
 The unchanged original collector is saved as
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/program-collector-before-dispatch-types.mjs`,
 with SHA-256 `740fd23a569b058f0d46e7c7b12ff9ffcfed85bd6f519f5d5de5408d7fa13912`.
@@ -2897,10 +2855,8 @@ all 12 changed collector files have zero diagnostics.
 The package-wide warning gate remains failing.
 Receipts are `typed-group-collector-comparison.json` and `typed-group-collector-omissions.json`
 under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
-The final verification sequence is retained in
-`${HOME}/temp/agent/pi-group-collector-independent-final-20261015.log`;
-the full report is
-`${HOME}/temp/agent/pi-maintained-typed-group-collector-final-lint-20261015.log`.
+The final verification sequence is retained in `${HOME}/temp/agent/pi-group-collector-independent-final-20261015.log`;
+the full report is `${HOME}/temp/agent/pi-maintained-typed-group-collector-final-lint-20261015.log`.
 The preceding collector body is saved as
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/program-collector-before-arrival-types.mjs`,
 with SHA-256 `eada90c16fdb852469c4079f7fea850afbf54c52e55eec199d4f997a3fb9d419`.
@@ -2923,8 +2879,7 @@ and the runtime bridge and implementation artifacts retain their starting hashes
 The complete report has zero errors and 10621 warnings across 752 files and 486 rules;
 all 13 runtime implementation and consumer files have zero diagnostics.
 The package-wide warning gate remains failing.
-The original body is retained as
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/program-runtime-before-types.mjs`,
+The original body is retained as `${HOME}/temp/agent/pi-tool-call-scope-20261014/program-runtime-before-types.mjs`,
 with SHA-256 `2d2b88d31a0d6dd0febf4a42624b2b561b133ef2836758ac990950fa513b459f`.
 Diagnostic probes measure a literal base error category for subclasses instead of their derived constructor name.
 Missing program,
@@ -2937,20 +2892,16 @@ Ordinary value-conversion failures retain their original identity,
 and only original native result guards trigger the conversion-specific program-guard callback.
 Receipts are `typed-program-runtime-comparison.json`,
 `typed-program-runtime-omissions.json`,
-and `typed-program-runtime-diagnostics.json`
-under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
+and `typed-program-runtime-diagnostics.json` under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 Build,
 type checking,
 original replay,
-and complete omission output are retained in
-`${HOME}/temp/agent/pi-program-runtime-expanded-20261015.log`.
+and complete omission output are retained in `${HOME}/temp/agent/pi-program-runtime-expanded-20261015.log`.
 That sequence stopped afterward on a diagnostic fixture that accidentally replaced the original callback receiver;
-the corrected diagnostic probe passes in
-`${HOME}/temp/agent/pi-program-runtime-diagnostic-contrasts-20261015.log`.
+the corrected diagnostic probe passes in `${HOME}/temp/agent/pi-program-runtime-diagnostic-contrasts-20261015.log`.
 The final type check,
 consumers,
-and full lint report are in
-`${HOME}/temp/agent/pi-maintained-typed-program-runtime-final-cleaner-lint-20261015.log`.
+and full lint report are in `${HOME}/temp/agent/pi-maintained-typed-program-runtime-final-cleaner-lint-20261015.log`.
 
 Runner group binding is now extracted to `program-runner-binding.ts` and its contract file.
 The original runner class delegates its private binding method to that helper.
@@ -2979,17 +2930,14 @@ Both implementations first evaluate original option getters and stop before nati
 the diagnostic contrast is measured separately from valid-call equivalence.
 Receipts are `typed-runner-binding-comparison.json`,
 `typed-runner-binding-omissions.json`,
-and `typed-runner-binding-diagnostics.json`
-under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
+and `typed-runner-binding-diagnostics.json` under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 The final build,
 type check,
 built consumers,
 original replay,
 omission controls,
-and diagnostic contrasts pass in
-`${HOME}/temp/agent/pi-runner-binding-final-verification-20261015.log`.
-The full report is
-`${HOME}/temp/agent/pi-maintained-typed-runner-binding-final-lint-20261015.log`.
+and diagnostic contrasts pass in `${HOME}/temp/agent/pi-runner-binding-final-verification-20261015.log`.
+The full report is `${HOME}/temp/agent/pi-maintained-typed-runner-binding-final-lint-20261015.log`.
 Continue the runner's native event callbacks and reached-group execution lifecycle.
 
 Runner event callbacks are now extracted to `program-runner-events.ts` and its contract file.
@@ -3012,15 +2960,13 @@ Receipts are `typed-runner-events-comparison.json`,
 and `typed-runner-events-diagnostics.json`.
 The original runner is saved as `program-runner-before-events-types.mjs`;
 the original callbacks are saved as `program-runner-events-original-methods.txt`.
-These artifacts are retained under
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
+These artifacts are retained under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 The complete maintained lint recount has zero errors and 10511 warnings across 764 files and 486 rules.
 All six event implementation and consumer files have zero diagnostics.
 The strict package-wide warning gate remains failing.
 Final consumer tests and package type checking pass in
 `${HOME}/temp/agent/pi-runner-events-final-consumers-20261015.log`.
-The complete report is
-`${HOME}/temp/agent/pi-maintained-typed-runner-events-final-lint-20261015.log`.
+The complete report is `${HOME}/temp/agent/pi-maintained-typed-runner-events-final-lint-20261015.log`.
 Continue reached-group execution and native queue ownership.
 
 Reached-group execution is now extracted to `program-runner-execution.ts`,
@@ -3064,10 +3010,8 @@ The original runner is saved as `program-runner-before-execution-types.mjs`,
 and its original method is saved as `program-runner-execution-original-method.txt`.
 Final build,
 type checking,
-and consumer results are in
-`${HOME}/temp/agent/pi-runner-execution-final-verification-20261015.log`.
-The complete lint report is
-`${HOME}/temp/agent/pi-maintained-typed-runner-execution-final-lint-20261015.log`.
+and consumer results are in `${HOME}/temp/agent/pi-runner-execution-final-verification-20261015.log`.
+The complete lint report is `${HOME}/temp/agent/pi-maintained-typed-runner-execution-final-lint-20261015.log`.
 Continue the runner's declared-program facade,
 including reached-group settlement,
 retained failures,
@@ -3085,8 +3029,7 @@ The complete maintained lint recount covers 778 files and 486 rules,
 with zero errors and 10383 warnings.
 All six facade implementation and consumer files have zero diagnostics.
 The strict package-wide warning gate remains failing.
-The full report is
-`${HOME}/temp/agent/pi-maintained-typed-runner-facade-final-lint-20261015.log`.
+The full report is `${HOME}/temp/agent/pi-maintained-typed-runner-facade-final-lint-20261015.log`.
 The remaining runner class adapter retains 22 warnings;
 the prepared dispatcher retains 185 warnings and is the next extraction boundary.
 `prepared-input-seal.ts` now contains the first typed dispatcher helper.
@@ -3107,12 +3050,9 @@ Receipts are `typed-runner-facade-comparison.json`,
 and `typed-runner-facade-diagnostics.json`.
 Build,
 type check,
-and consumer results are retained in
-`${HOME}/temp/agent/pi-runner-facade-second-verification-20261015.log`.
-Original replay is retained in
-`${HOME}/temp/agent/pi-runner-facade-original-replay-20261015.log`.
-The original method and runner are retained under
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
+and consumer results are retained in `${HOME}/temp/agent/pi-runner-facade-second-verification-20261015.log`.
+Original replay is retained in `${HOME}/temp/agent/pi-runner-facade-original-replay-20261015.log`.
+The original method and runner are retained under `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 
 ## Tool-call scope correction
 
@@ -3596,8 +3536,7 @@ Their profiles identify repeated source-freshness validation as a sampled runtim
 these separate modes are not a before/after timing comparison.
 An instrumented Allow fixture failed at `DependencyDeadlineError`
 after 23740 opens of its original governing file.
-The exact captured counts are in
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/loaded-allow-fs.json`.
+The exact captured counts are in `${HOME}/temp/agent/pi-tool-call-scope-20261014/loaded-allow-fs.json`.
 The new `test:native:source-freshness-work` task exercises the built Allow consumer
 and requires fewer than 10000 governing-file opens for that fixed fixture.
 Its required-red run precedes the proposed complete-binding-set validation change.
@@ -3699,8 +3638,7 @@ resource reload,
 resource input,
 context receipt,
 and whole-request claim checks passed.
-The complete split records are
-`${HOME}/temp/agent/pi-native-source-boundaries-final-20261014.log`
+The complete split records are `${HOME}/temp/agent/pi-native-source-boundaries-final-20261014.log`
 and `${HOME}/temp/agent/pi-native-source-boundaries-remaining-20261014.log`.
 Lint cleanup resumed with `45269cca6f` and `0313276bd7`:
 tool diagnostic and declaration budgets,
@@ -3734,8 +3672,7 @@ The updated owned build and source-work/manual-review/approval/dependency consum
 `${HOME}/temp/agent/pi-native-callback-approval-consumer-20261014.log`.
 Native syntax passes all 259 maintained modules;
 the package type check also passes.
-Commit `81ecaf586b` separates dependency eligibility and synchronous binding checks into
-`judgment-dependencies.mjs`,
+Commit `81ecaf586b` separates dependency eligibility and synchronous binding checks into `judgment-dependencies.mjs`,
 with preparation and finalization state still supplied by the original constructor.
 Its rebuilt manual-review,
 approval-context,
@@ -3752,8 +3689,7 @@ The warning gate remains failing.
 The rebuilt source-work,
 domain,
 host-lifecycle,
-and actual CLI-process checks pass in
-`${HOME}/temp/agent/pi-native-lifecycle-records-consumer-20261014.log`.
+and actual CLI-process checks pass in `${HOME}/temp/agent/pi-native-lifecycle-records-consumer-20261014.log`.
 The host-lifecycle fixture includes runtime replacement,
 cancelled replacement,
 persisted resume,
@@ -3784,8 +3720,7 @@ Focused lint reports zero errors and 64 warnings for `environment.mjs`.
 The rebuilt domain,
 context-receipt,
 resource-input,
-and approval-context checks pass in
-`${HOME}/temp/agent/pi-native-async-environment-consumer-20261014.log`.
+and approval-context checks pass in `${HOME}/temp/agent/pi-native-async-environment-consumer-20261014.log`.
 Commit `a96c4d1da1` scopes the CLI fixture's reader and process cleanup
 and the historical-run fixture's session cleanup with disposal.
 The historical-run fixture now retains its counters and original source in one record.
@@ -3843,8 +3778,7 @@ Commit `feb3b62cec` separates the remaining compound export assertion operators.
 Package type checking passes;
 focused lint passes all eight budget implementation and consumer files with zero warnings or errors.
 `${HOME}/temp/agent/pi-native-budget-operator-lint-20261015.log` retains the complete report.
-The rebuilt typed consumers pass in
-`${HOME}/temp/agent/pi-native-budget-checked-consumer-20261015.log`.
+The rebuilt typed consumers pass in `${HOME}/temp/agent/pi-native-budget-checked-consumer-20261015.log`.
 Removing the dispatch overlap guard in memory makes the typed consumer fail its expected rejection assertion.
 The unchanged artifact hashes and result are recorded in
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/budget-overlap-typescript-omission.json`.
@@ -3861,8 +3795,7 @@ Its rebuilt host-lifecycle consumer passes replacement,
 cancellation,
 fork,
 persisted resume,
-and incomplete-disposal retry in
-`${HOME}/temp/agent/pi-native-host-fixture-consumer-20261015.log`.
+and incomplete-disposal retry in `${HOME}/temp/agent/pi-native-host-fixture-consumer-20261015.log`.
 The subsequent full lint recount covers 464 files and 486 rules,
 with 107 errors and 13167 warnings.
 `${HOME}/temp/agent/pi-maintained-typed-budget-lint-20261015.log` retains the complete report.
@@ -3877,8 +3810,7 @@ The rebuilt request-claim,
 domain,
 CLI-manager,
 host-lifecycle,
-and manual-review consumers pass in
-`${HOME}/temp/agent/pi-native-producer-manager-consumer-20261015.log`.
+and manual-review consumers pass in `${HOME}/temp/agent/pi-native-producer-manager-consumer-20261015.log`.
 Commit `897d64e1b3` retains authorization observations in their fixture record;
 commit `7095845a18` separates approval setup and scenario state from its original assertions.
 The package now exposes `test:native:authorization-inputs` for the maintained authorization fixture.
@@ -3886,8 +3818,7 @@ The final approval and authorization subset has zero errors and 163 warnings.
 Its rebuilt authorization,
 manual-review,
 approval-context,
-and source-work consumers pass in
-`${HOME}/temp/agent/pi-native-approval-fixtures-consumer-20261015.log`.
+and source-work consumers pass in `${HOME}/temp/agent/pi-native-approval-fixtures-consumer-20261015.log`.
 The work counter remains 9045 policy-file opens in that run.
 The source-association split then separates envelope shape,
 message origins,
@@ -3898,8 +3829,7 @@ Focused lint has zero errors and 439 warnings across those modules.
 Rebuilt serializer-receipt,
 event-receipt,
 approval-context,
-and source-work checks pass in
-`${HOME}/temp/agent/pi-native-source-association-consumer-20261015.log`.
+and source-work checks pass in `${HOME}/temp/agent/pi-native-source-association-consumer-20261015.log`.
 The source-work count remains 9045.
 The request observer now separates its original stream and receipt publication from lifetime validation.
 The caller retains the same private response and receipt maps,
@@ -3908,8 +3838,7 @@ Focused lint has zero errors and 315 warnings across the observer modules.
 Its rebuilt source-work,
 domain,
 changed-dependency,
-and host-lifecycle consumers pass in
-`${HOME}/temp/agent/pi-native-observer-split-consumer-20261015.log`.
+and host-lifecycle consumers pass in `${HOME}/temp/agent/pi-native-observer-split-consumer-20261015.log`.
 Native syntax passes all 274 modules at that artifact.
 Root lifecycle construction,
 transition publication,
@@ -3918,8 +3847,7 @@ Their focused lint has zero errors and 607 warnings.
 The rebuilt manager-constructor,
 CLI-manager,
 host-lifecycle,
-and changed-dependency consumers pass in
-`${HOME}/temp/agent/pi-native-root-lifecycle-consumer-20261015.log`.
+and changed-dependency consumers pass in `${HOME}/temp/agent/pi-native-root-lifecycle-consumer-20261015.log`.
 The policy compiler now delegates output packaging and remaining-premise filtering to `compilation-result.mjs`.
 The compiler retains the original evidence and input validation before that final filtering call.
 The full maintained lint recount reports 44 errors and 13464 warnings across 479 files and 486 rules in
@@ -3929,8 +3857,7 @@ warnings increased as extracted untyped module boundaries became visible.
 The compiler retained one file-size error after its first extraction.
 Its rebuilt domain,
 semantic-operating-policy,
-and manual-review consumers pass in
-`${HOME}/temp/agent/pi-native-policy-compilation-consumer-20261015.log`.
+and manual-review consumers pass in `${HOME}/temp/agent/pi-native-policy-compilation-consumer-20261015.log`.
 The following extraction places original scheduler and inspected-program coverage in `operation-coverage.mjs`.
 Focused lint now reports zero errors and 234 warnings across the compiler and its output and coverage helpers.
 The rebuilt domain,
@@ -3953,8 +3880,7 @@ manual-review,
 source-work,
 resource-input,
 context-receipt,
-and retained-history consumers pass in
-`${HOME}/temp/agent/pi-native-wire-authority-consumer-20261015.log`.
+and retained-history consumers pass in `${HOME}/temp/agent/pi-native-wire-authority-consumer-20261015.log`.
 Commit `42a7606059` separates loader publication state from collector snapshot ownership.
 The original private policy-input construction key remains in `system-slot.mjs`;
 the loader retains its publication record and each collector retains its own snapshot map.
@@ -3970,8 +3896,7 @@ Focused lint has zero errors and 606 warnings across the helpers and their publi
 Rebuilt serializer-receipt,
 event-receipt,
 approval-context,
-and source-work consumers pass in
-`${HOME}/temp/agent/pi-native-handler-publication-split-consumer-20261015.log`.
+and source-work consumers pass in `${HOME}/temp/agent/pi-native-handler-publication-split-consumer-20261015.log`.
 Commit `10a606eb32` separates definition validation and answer settlement from question identity ownership.
 Original claim,
 batch,
@@ -3979,16 +3904,14 @@ and evidence maps remain private to the selection owner.
 Focused lint has zero errors and 463 warnings.
 Rebuilt domain,
 semantic-operating-policy,
-and manual-review consumers pass in
-`${HOME}/temp/agent/pi-native-question-selection-split-consumer-20261015.log`.
+and manual-review consumers pass in `${HOME}/temp/agent/pi-native-question-selection-split-consumer-20261015.log`.
 Commit `b48b22a7d6` adds named inputs around the native result converter.
 Generated staging preserves the original SDK functions byte-for-byte and appends the adapter;
 the adversarial source-literal test imports and executes that generated module.
 Package type checking and rebuilt program-value,
 native-return,
 program-queue,
-and domain consumers pass in
-`${HOME}/temp/agent/pi-native-conversion-adapter-types-20261015.log` and
+and domain consumers pass in `${HOME}/temp/agent/pi-native-conversion-adapter-types-20261015.log` and
 `${HOME}/temp/agent/pi-native-conversion-adapter-consumer-20261015.log`.
 The first focused converter report has zero errors and 25 warnings;
 the fixture expectation now retains original text directly instead of parsing it back to an unchecked value.
@@ -4015,12 +3938,10 @@ single-call,
 changed-dependency,
 next-decision-receipt,
 serializer-receipt,
-and context-receipt consumers then pass in
-`${HOME}/temp/agent/pi-native-domain-fixture-entry-consumer-20261015.log`.
+and context-receipt consumers then pass in `${HOME}/temp/agent/pi-native-domain-fixture-entry-consumer-20261015.log`.
 The failed original log remains in `pi-native-domain-fixture-split-consumer-20261015.log`.
 The full maintained recount covers 513 files and 486 rules:
-16 errors and 13771 warnings remain in
-`${HOME}/temp/agent/pi-maintained-domain-splits-lint-20261015.log`.
+16 errors and 13771 warnings remain in `${HOME}/temp/agent/pi-maintained-domain-splits-lint-20261015.log`.
 Remaining errors are in the relevance store,
 its cache owner,
 the composed-distribution protocol,
@@ -4036,8 +3957,7 @@ concurrent publication,
 symlink rejection,
 malformed and mismatched persisted data,
 digest filename boundaries,
-and invalid probability rejection in
-`${HOME}/temp/agent/pi-native-relevance-store-consumer-20261015.log`.
+and invalid probability rejection in `${HOME}/temp/agent/pi-native-relevance-store-consumer-20261015.log`.
 Package type verification passed.
 The focused lint pass found an inferred absent promise in initialization
 and a nullable test contract.
@@ -4051,8 +3971,7 @@ and source replacement or cancellation during cache hits and publication.
 `${HOME}/temp/agent/pi-native-relevance-refresh-consumer-20261015.log`
 retains those results and the initial fixture declaration failure.
 Commit `fb56538d9e` adds the required explicit fixture return type;
-package type verification then passed in
-`${HOME}/temp/agent/pi-native-file-observer-baseline-20261015.log`.
+package type verification then passed in `${HOME}/temp/agent/pi-native-file-observer-baseline-20261015.log`.
 
 The built file-observer baseline in the same receipt passes completed synchronous observations,
 short reads,
@@ -4072,18 +3991,15 @@ The rebuilt file observer,
 relevance store and refresh,
 source-freshness work,
 approved-dependency integration,
-and package type checks all pass in
-`${HOME}/temp/agent/pi-native-cache-observer-consumer-20261015.log`.
+and package type checks all pass in `${HOME}/temp/agent/pi-native-cache-observer-consumer-20261015.log`.
 Process-local omission controls remove descriptor closure or post-await cache freshness checks
 from the copied modules while loading.
 The committed consumer tests fail in both cases,
 and artifact hashes remain unchanged.
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/cache-observer-omissions.json`
-retains those results.
+`${HOME}/temp/agent/pi-tool-call-scope-20261014/cache-observer-omissions.json` retains those results.
 Focused lint now has zero errors and 484 warnings across the changed source and fixtures.
 The complete package recount covers 517 files and 486 rules:
-zero errors and 13812 warnings in
-`${HOME}/temp/agent/pi-maintained-cache-observer-lint-20261015.log`.
+zero errors and 13812 warnings in `${HOME}/temp/agent/pi-maintained-cache-observer-lint-20261015.log`.
 Remaining warnings still prevent the strict lint task from passing.
 Untyped native module boundaries and statement formatting remain the largest unfinished groups.
 Commit `bf9eee5abc` moves the selected-file observer from `file-observer.mjs` to `file-observer.ts`,
@@ -4095,8 +4011,7 @@ store,
 refresh,
 source-freshness,
 approved-dependency,
-and package type checks in
-`${HOME}/temp/agent/pi-native-typed-observer-consumer-20261015.log`.
+and package type checks in `${HOME}/temp/agent/pi-native-typed-observer-consumer-20261015.log`.
 That scratch runner then reached its lint command outside the repository
 and reproduced the documented missing-monorepo-root diagnostic.
 The separate lint task now pins its repository directory;
@@ -4118,8 +4033,7 @@ The rebuilt relevance-cache,
 domain,
 semantic operating-policy,
 manual-review,
-and package type checks pass in
-`${HOME}/temp/agent/pi-native-typed-index-consumer-20261015.log`.
+and package type checks pass in `${HOME}/temp/agent/pi-native-typed-index-consumer-20261015.log`.
 The built old/new comparison matches complete index output or original diagnostic fields for
 12 real-parser documents and six invalid parser trees.
 It includes headings,
@@ -4133,8 +4047,7 @@ A changed-source control produces different rule handles and index output.
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-policy-index-comparison.json`
 retains both artifact hashes and the results.
 The complete lint recount after the typed observer and index ports covers 519 files and 486 rules:
-zero errors and 13665 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-observer-index-lint-20261015.log`.
+zero errors and 13665 warnings in `${HOME}/temp/agent/pi-maintained-typed-observer-index-lint-20261015.log`.
 The strict package gate remains failing on warnings;
 continue typing the remaining native boundaries and resolving their formatting diagnostics.
 Commits `25b8a629f7`,
@@ -4160,27 +4073,22 @@ names fixed bounds,
 and adds the disposer return type.
 The rebuilt store,
 refresh,
-and domain consumers pass in
-`${HOME}/temp/agent/pi-native-typed-store-consumer-20261015.log`.
+and domain consumers pass in `${HOME}/temp/agent/pi-native-typed-store-consumer-20261015.log`.
 That run's package type check found `TS9010` and `TS9013` on the fixed question export;
 `e88603cef2` adds its explicit contract.
-Type checking then passes in
-`${HOME}/temp/agent/pi-native-typed-store-types-20261015.log`.
+Type checking then passes in `${HOME}/temp/agent/pi-native-typed-store-types-20261015.log`.
 The typed definition,
 store,
 filesystem admission,
 contracts,
 and store consumer tests pass focused lint with zero warnings and errors in
 `${HOME}/temp/agent/pi-native-typed-store-final-format-20261015.log`.
-The final native artifact is rebuilt in
-`${HOME}/temp/agent/pi-native-typed-store-final-build-20261015.log`.
+The final native artifact is rebuilt in `${HOME}/temp/agent/pi-native-typed-store-final-build-20261015.log`.
 Removing the new publication guard through a process-local load hook makes the committed removal test fail;
 the artifact hash stays unchanged.
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-store-publication-omission.json`
-retains that result.
+`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-store-publication-omission.json` retains that result.
 The complete maintained lint recount covers 521 files and 486 rules:
-zero errors and 13583 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-store-lint-20261015.log`.
+zero errors and 13583 warnings in `${HOME}/temp/agent/pi-maintained-typed-store-lint-20261015.log`.
 Commits `1e54dbf7d6`,
 `fbebc54443`,
 `65ccb967e6`,
@@ -4206,19 +4114,16 @@ domain,
 semantic-policy,
 manual-review,
 source-freshness,
-and package type sequence passes in
-`${HOME}/temp/agent/pi-native-typed-refresh-consumer-20261015.log`.
+and package type sequence passes in `${HOME}/temp/agent/pi-native-typed-refresh-consumer-20261015.log`.
 The expanded fixture and consumer tests also pass focused lint with zero warnings and errors in
 `${HOME}/temp/agent/pi-native-typed-refresh-fixture-format-20261015.log`.
 Process-local omissions of the final source check,
 final cancellation check,
 or complete answer admission each make the committed consumers fail.
 The original built refresh hash is unchanged;
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-refresh-omissions.json`
-retains those results.
+`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-refresh-omissions.json` retains those results.
 The complete maintained lint recount covers 524 files and 486 rules:
-zero errors and 13465 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-refresh-lint-20261015.log`.
+zero errors and 13465 warnings in `${HOME}/temp/agent/pi-maintained-typed-refresh-lint-20261015.log`.
 Commit `dcd7a9c176` types fixed-question answer admission and its error category.
 The original `selection-values.mjs` and `selection-error.mjs` are now
 `selection-values.ts` and `selection-error.ts` as of 2026-10-15.
@@ -4235,27 +4140,23 @@ request-claim,
 domain,
 semantic-policy,
 manual-review,
-and package type sequence passes in
-`${HOME}/temp/agent/pi-native-typed-answers-consumer-20261015.log`.
+and package type sequence passes in `${HOME}/temp/agent/pi-native-typed-answers-consumer-20261015.log`.
 The original and built typed readers match values,
 diagnostic fields,
 freezing,
 and retained choice identity across 59 cases.
 A changed-choice control changes success to rejection;
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-answer-comparison.json`
-records the artifact hashes and cases.
+`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-answer-comparison.json` records the artifact hashes and cases.
 Process-local omissions of the serving-model byte bound,
 complete distribution check,
 and scalar upper bound each make the committed consumers fail.
 The built artifact remains unchanged;
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-answer-omissions.json`
-records those controls.
+`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-answer-omissions.json` records those controls.
 Final focused formatting reports no diagnostics in the typed readers or answer tests;
 the independent fixture correction also passes with zero warnings and errors in
 `${HOME}/temp/agent/pi-native-typed-answers-fixture-format-20261015.log`.
 The full maintained lint recount covers 528 files and 486 rules:
-zero errors and 13357 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-answers-lint-20261015.log`.
+zero errors and 13357 warnings in `${HOME}/temp/agent/pi-maintained-typed-answers-lint-20261015.log`.
 Warnings still fail the strict package gate.
 Commit `52d3470048` types fixed question-definition catalog admission;
 `selection-definitions.mjs` is now `selection-definitions.ts` as of 2026-10-15.
@@ -4276,8 +4177,7 @@ The rebuilt catalog,
 answer-value,
 request-claim,
 domain,
-and package type sequence passes in
-`${HOME}/temp/agent/pi-native-typed-definitions-consumer-20261015.log`.
+and package type sequence passes in `${HOME}/temp/agent/pi-native-typed-definitions-consumer-20261015.log`.
 The original and built typed catalog readers match across 33 cases,
 including definition values and order,
 criteria order and freezing,
@@ -4291,22 +4191,18 @@ Omitting the pinned-byte rejection,
 definition-count rejection,
 or choice-option-count rejection makes the committed consumer tests fail.
 The built artifact remains unchanged;
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-definition-omissions.json`
-retains those controls.
+`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-definition-omissions.json` retains those controls.
 The full maintained lint recount covers 530 files and 486 rules:
-zero errors and 13328 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-definitions-lint-20261015.log`.
+zero errors and 13328 warnings in `${HOME}/temp/agent/pi-maintained-typed-definitions-lint-20261015.log`.
 The warning gate remains open.
 Before continuing native type cleanup,
 revisit the documented direct generated-manager and generated-SDK bootstrap cycle,
 which earlier fixtures bypassed by entering through the maintained policy module.
 The current built manager reproduces the same initialization failure on Node 26.11.1:
 `reproduce-direct-manager-import` in `${HOME}/temp/agent/pi-tool-call-scope-20261014`
-exits with `ReferenceError: Cannot access 'SessionManager' before initialization`
-at `native-host/host.ts:160`,
+exits with `ReferenceError: Cannot access 'SessionManager' before initialization` at `native-host/host.ts:160`,
 called by `native-host/bootstrap.ts:236`.
-`${HOME}/temp/agent/pi-native-direct-manager-import-before-20261015.log`
-retains the exact diagnostic.
+`${HOME}/temp/agent/pi-native-direct-manager-import-before-20261015.log` retains the exact diagnostic.
 The standalone probe asserts callable manager exports after import,
 so it currently fails before reaching those assertions.
 Commit `bdee84f697` adds committed fresh-process regressions for both generated entry orders.
@@ -4346,8 +4242,7 @@ Commit `6701c3937d` expands that comment.
 The repeated focused lint now passes with zero warnings and errors in
 `${HOME}/temp/agent/pi-native-policy-entry-clean-lint-20261015.log`.
 The full maintained recount before that comment correction covers 532 files and 486 rules:
-zero errors and 13325 warnings in
-`${HOME}/temp/agent/pi-maintained-policy-entry-lint-20261015.log`.
+zero errors and 13325 warnings in `${HOME}/temp/agent/pi-maintained-policy-entry-lint-20261015.log`.
 The direct generated import cycle is resolved;
 continue the remaining native type cleanup at question settlement and selection.
 Commit `2012634ade` ports question settlement to TypeScript and separates complete answer decoding
@@ -4370,8 +4265,7 @@ The rebuilt settlement consumers,
 request claims,
 domain contrasts,
 authored approvals,
-and package type check pass in
-`${HOME}/temp/agent/pi-native-typed-settlement-consumer-20261015.log`.
+and package type check pass in `${HOME}/temp/agent/pi-native-typed-settlement-consumer-20261015.log`.
 The old and new settlement implementations agree across 37 authored cases on returned answer values,
 original errors,
 freeze state,
@@ -4392,8 +4286,7 @@ or raw byte bound makes the committed tests fail.
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-settlement-omissions.json`
 records those process-local controls and unchanged artifact hashes.
 The full maintained lint recount covers 536 files and 486 rules:
-zero errors and 13258 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-settlement-lint-20261015.log`.
+zero errors and 13258 warnings in `${HOME}/temp/agent/pi-maintained-typed-settlement-lint-20261015.log`.
 All settlement implementation and consumer files have zero diagnostics in that report.
 The remaining warning gate is still open;
 the next boundary is the original question-selection owner in `selection.mjs`.
@@ -4407,10 +4300,8 @@ inspection,
 and evidence modules while preserving the original entry path.
 The first focused check found an overlapping owner callback type that hid complete batch fields;
 `a42e76330f` replaces the inherited callback type explicitly.
-The rebuilt public selection consumers pass in
-`${HOME}/temp/agent/pi-native-selection-owner-tests-20261015.log`;
-the package type check passes in
-`${HOME}/temp/agent/pi-native-selection-owner-types-20261015.log`.
+The rebuilt public selection consumers pass in `${HOME}/temp/agent/pi-native-selection-owner-tests-20261015.log`;
+the package type check passes in `${HOME}/temp/agent/pi-native-selection-owner-types-20261015.log`.
 The committed tests cover canonical claim and evidence identity,
 terminal failure retention,
 foreign handles,
@@ -4439,8 +4330,7 @@ The rebuilt selection and settlement consumers,
 request claims,
 domain contrasts,
 authored manual approvals,
-and package type check pass in
-`${HOME}/temp/agent/pi-native-typed-selection-consumers-20261015.log`.
+and package type check pass in `${HOME}/temp/agent/pi-native-typed-selection-consumers-20261015.log`.
 Removing reentry,
 binding currentness,
 canonical binding-record identity,
@@ -4455,8 +4345,7 @@ or canonical batch evidence guards makes the committed tests fail.
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-selection-omissions.json`
 records all 11 process-local omissions and unchanged artifact hashes.
 The maintained lint recount covers 547 files and 486 rules:
-zero errors and 13007 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-selection-lint-20261015.log`.
+zero errors and 13007 warnings in `${HOME}/temp/agent/pi-maintained-typed-selection-lint-20261015.log`.
 All selection source and consumer files have zero diagnostics in that full report.
 The warning gate remains open;
 continue typing the original judgment consumers and their retained owner boundaries.
@@ -4493,16 +4382,14 @@ The owner adopts a stable `GoverningRuleBindingError` operation category as an e
 derived construction no longer supplies the category automatically.
 The current consumer asserts that deliberate difference while preserving original message and cause identity.
 No lint rule or suppression changed.
-The [source-audited troubleshooting entry](../troubleshooting/oxlint-custom-error-name.md)
-records the deciding source,
+The [source-audited troubleshooting entry](../troubleshooting/oxlint-custom-error-name.md) records the deciding source,
 failing and passing forms,
 and rejected preservation attempt.
 All 14 governing-source implementation and consumer files now have zero focused lint diagnostics in
 `${HOME}/temp/agent/pi-native-governing-bindings-final-lint-20261015.log`.
 The final rebuild,
 constructor-contract consumer verification,
-and package type check pass in
-`${HOME}/temp/agent/pi-native-governing-bindings-final-consumers-20261015.log`.
+and package type check pass in `${HOME}/temp/agent/pi-native-governing-bindings-final-consumers-20261015.log`.
 The saved baseline and typed implementation agree across 15 binding cases and 11 source-set cases on values,
 errors,
 reader/parser call counts,
@@ -4526,8 +4413,7 @@ or duplicate-code ambiguity guards makes the committed consumers fail.
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-governing-omissions.json`
 records all 11 process-local controls and unchanged built artifact hashes.
 The complete maintained lint report covers 559 files and 486 rules:
-zero errors and 12834 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-governing-lint-20261015.log`.
+zero errors and 12834 warnings in `${HOME}/temp/agent/pi-maintained-typed-governing-lint-20261015.log`.
 The structured report independently confirms zero diagnostics in all 14 migrated source and consumer files:
 `${HOME}/temp/agent/pi-maintained-typed-governing-json-lint-20261015.log`.
 Native source-input location serialization used by policy request construction is the next typed boundary.
@@ -4551,8 +4437,7 @@ The rebuilt consumers,
 request claims,
 domain contrasts,
 authored manual approval paths,
-and package type check pass in
-`${HOME}/temp/agent/pi-native-input-location-consumers-20261015.log`.
+and package type check pass in `${HOME}/temp/agent/pi-native-input-location-consumers-20261015.log`.
 The saved original implementation also passes the consumer suite,
 with only the derived-error category assertion adapted to its explicit historical behavior,
 in `${HOME}/temp/agent/pi-native-input-location-baseline-20261015.log`.
@@ -4567,10 +4452,8 @@ retains the comparison and artifact hashes.
 `77854a77ff` adds null-source and disappearing-proxy-descriptor controls.
 Their final rebuild,
 consumer tests,
-and package type check pass in
-`${HOME}/temp/agent/pi-native-input-location-final-consumers-20261015.log`.
-The expanded baseline suite passes in
-`${HOME}/temp/agent/pi-native-input-location-baseline-expanded-20261015.log`.
+and package type check pass in `${HOME}/temp/agent/pi-native-input-location-final-consumers-20261015.log`.
+The expanded baseline suite passes in `${HOME}/temp/agent/pi-native-input-location-baseline-expanded-20261015.log`.
 All 15 process-local omissions of descriptor,
 record,
 key,
@@ -4581,8 +4464,7 @@ and nonnegative-ordinal guards fail the committed consumers.
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-input-location-omissions.json`
 records those controls and unchanged artifact hashes.
 The maintained lint recount covers 567 files and 486 rules:
-zero errors and 12751 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-input-location-lint-20261015.log`.
+zero errors and 12751 warnings in `${HOME}/temp/agent/pi-maintained-typed-input-location-lint-20261015.log`.
 All nine input-position source and consumer files have zero diagnostics in that full report.
 `e813dc328c` moves original judgment input admission behind typed JSON and construction-error owners.
 `cd9ff435c0` and `6e2d274a47` add consumer coverage for preserved values,
@@ -4599,8 +4481,7 @@ The owned rebuild,
 new consumers,
 request claims,
 domain contrasts,
-and type check pass in
-`${HOME}/temp/agent/pi-native-judgment-input-consumers-20261015.log`.
+and type check pass in `${HOME}/temp/agent/pi-native-judgment-input-consumers-20261015.log`.
 The original implementation passes the same consumer suite with its historical derived-error name assertion in
 `${HOME}/temp/agent/pi-native-judgment-input-baseline-20261015.log`.
 The saved original and typed implementations agree across 54 cases on values,
@@ -4615,8 +4496,7 @@ or negative-zero checks fails the committed tests;
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-judgment-input-omissions.json`
 records the controls and unchanged artifact hashes.
 The complete maintained lint recount covers 570 files and 486 rules:
-zero errors and 12726 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-judgment-input-lint-20261015.log`.
+zero errors and 12726 warnings in `${HOME}/temp/agent/pi-maintained-typed-judgment-input-lint-20261015.log`.
 All four judgment-input source and consumer files have zero diagnostics in that full report.
 Instruction-claim construction now routes through the typed owner in `4eba8033e8`.
 `deabf144fd` separates structural adoption selection from later member authentication in its types;
@@ -4630,8 +4510,7 @@ Built source,
 member,
 request,
 and batch consumers pass after the owned rebuild;
-package type checking passes in
-`${HOME}/temp/agent/pi-instruction-consumers-second-20261015.log`.
+package type checking passes in `${HOME}/temp/agent/pi-instruction-consumers-second-20261015.log`.
 The existing whole-request consumer and native permission,
 prohibition,
 and unspecified-policy cases passed in the preceding broad consumer run.
@@ -4639,8 +4518,7 @@ The source and bridge format pass covers 13 files with zero diagnostics in
 `${HOME}/temp/agent/pi-instruction-format-fourth-20261015.log`.
 All five independent consumer files have zero focused lint diagnostics in
 `${HOME}/temp/agent/pi-instruction-tests-final-lint-20261015.log`.
-The saved original remains
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/judgment-instructions-before-types.mjs`,
+The saved original remains `${HOME}/temp/agent/pi-tool-call-scope-20261014/judgment-instructions-before-types.mjs`,
 with SHA-256 `202e8affd3aedada221270f4c8d5b4ac9f91844dec57cb32fa53107910db4559`.
 All three committed instruction consumer suites also pass against the saved original implementation in
 `${HOME}/temp/agent/pi-instruction-baseline-20261015.log`.
@@ -4654,8 +4532,7 @@ frozen state,
 errors,
 and callback order.
 Replacing the request occurrence distinguishes the trace as a positive control.
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-instruction-comparison.json`
-records that comparison.
+`${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-instruction-comparison.json` records that comparison.
 All 25 process-local guard controls fail committed consumers;
 `${HOME}/temp/agent/pi-tool-call-scope-20261014/typed-instruction-omissions.json`
 records the omitted guards and unchanged built-artifact hashes.
@@ -4672,11 +4549,9 @@ Whole-request,
 domain,
 manual-review,
 structural adoption,
-and adoption-consumption tests pass in
-`${HOME}/temp/agent/pi-instruction-broad-20261015.log`.
+and adoption-consumption tests pass in `${HOME}/temp/agent/pi-instruction-broad-20261015.log`.
 The complete maintained lint recount covers 585 files and 486 rules:
-zero errors and 12269 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-instruction-lint-20261015.log`.
+zero errors and 12269 warnings in `${HOME}/temp/agent/pi-maintained-typed-instruction-lint-20261015.log`.
 All 18 implementation,
 bridge,
 and consumer files touched by this port have zero diagnostics in that full report.
@@ -4692,11 +4567,9 @@ reached groups,
 native calls,
 value access,
 and retained inspection.
-The original source is saved as
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/judgment-programs-before-types.mjs`,
+The original source is saved as `${HOME}/temp/agent/pi-tool-call-scope-20261014/judgment-programs-before-types.mjs`,
 with SHA-256 `3744591589d89ba1aa3586b10cea037374310a9f9b177d4b24a225f3bbe67b83`.
-The operation contracts compile in
-`${HOME}/temp/agent/pi-program-owner-types-second-20261015.log`.
+The operation contracts compile in `${HOME}/temp/agent/pi-program-owner-types-second-20261015.log`.
 `722dae4094` prevents native array admission from widening already declared elements to `any`.
 The native README records the scoped nullish-return alias for the original `preparedProgramFor` API;
 no lint configuration was loosened.
@@ -4707,19 +4580,15 @@ native-return consumers,
 single-call consumers,
 domain contrasts,
 program queue,
-and package type check pass in
-`${HOME}/temp/agent/pi-program-owner-consumers-first-20261015.log`.
+and package type check pass in `${HOME}/temp/agent/pi-program-owner-consumers-first-20261015.log`.
 All 17 implementation and bridge files have zero focused lint diagnostics in
 `${HOME}/temp/agent/pi-program-owner-format-third-20261015.log`.
 The independent program owner,
 native group,
 result,
-and publication-boundary suites pass in
-`${HOME}/temp/agent/pi-program-owner-direct-third-20261015.log`;
-their package type check passes in
-`${HOME}/temp/agent/pi-program-owner-test-types-third-20261015.log`.
-Those suites also pass against the saved original in
-`${HOME}/temp/agent/pi-program-owner-baseline-20261015.log`.
+and publication-boundary suites pass in `${HOME}/temp/agent/pi-program-owner-direct-third-20261015.log`;
+their package type check passes in `${HOME}/temp/agent/pi-program-owner-test-types-third-20261015.log`.
+Those suites also pass against the saved original in `${HOME}/temp/agent/pi-program-owner-baseline-20261015.log`.
 The original native converter turns an empty content array into supported empty text;
 the first result fixture incorrectly expected rejection.
 The corrected rejection supplies non-string structured output from a tool declaring an output schema,
@@ -4727,8 +4596,7 @@ and a separate positive test confirms empty text can populate successor argument
 After adding opening preflight cases and formatting,
 all seven fixture and consumer files have zero lint diagnostics in
 `${HOME}/temp/agent/pi-program-owner-tests-format-fourth-20261015.log`.
-The final consumer and type checks pass in
-`${HOME}/temp/agent/pi-program-owner-direct-final-20261015.log`
+The final consumer and type checks pass in `${HOME}/temp/agent/pi-program-owner-direct-final-20261015.log`
 and `${HOME}/temp/agent/pi-program-owner-types-final-20261015.log`.
 The final suites also pass against the saved original in
 `${HOME}/temp/agent/pi-program-owner-baseline-final-20261015.log`.
@@ -4744,8 +4612,7 @@ the 17 built artifacts retain their original SHA-256 hashes.
 Receipts are `typed-program-comparison.json` and `typed-program-omissions.json`
 in `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 The complete maintained lint recount covers 608 files and 486 rules:
-zero errors and 11716 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-program-lint-20261015.log`.
+zero errors and 11716 warnings in `${HOME}/temp/agent/pi-maintained-typed-program-lint-20261015.log`.
 All 24 program implementation,
 bridge,
 fixture,
@@ -4754,10 +4621,8 @@ Program ownership is qualified for the tested original consumer boundaries.
 This does not establish unreachable trusted-internal misuse branches.
 Continue `child-constructor.mjs` (471 warnings in the instruction-port report),
 preserving existing behavior and consumer boundaries.
-Its original member and execution custody now delegates to typed execution ownership in
-`fc923515e3` and `ccee1949bf`.
-The saved original is
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/child-constructor-before-execution-types.mjs`.
+Its original member and execution custody now delegates to typed execution ownership in `fc923515e3` and `ccee1949bf`.
+The saved original is `${HOME}/temp/agent/pi-tool-call-scope-20261014/child-constructor-before-execution-types.mjs`.
 The typed modules preserve shared member records,
 once-only execution reservation,
 immediate-parent entry checks,
@@ -4778,28 +4643,22 @@ the fixture corrections are committed.
 The rebuilt domain,
 single-call,
 program-queue,
-and program-owner consumers pass in
-`${HOME}/temp/agent/pi-execution-consumers-second-20261015.log`.
-The direct owner and lifetime suites pass in
-`${HOME}/temp/agent/pi-execution-direct-first-20261015.log`;
-the final type check passes in
-`${HOME}/temp/agent/pi-execution-types-final-20261015.log`.
+and program-owner consumers pass in `${HOME}/temp/agent/pi-execution-consumers-second-20261015.log`.
+The direct owner and lifetime suites pass in `${HOME}/temp/agent/pi-execution-direct-first-20261015.log`;
+the final type check passes in `${HOME}/temp/agent/pi-execution-types-final-20261015.log`.
 All three independent consumer files have zero focused lint diagnostics in
 `${HOME}/temp/agent/pi-execution-tests-format-second-20261015.log`.
 Six complete domain scenarios produce identical public outcomes and native execution counts
 with the saved original constructor and the typed extraction.
 Permission versus prohibition is the positive control;
 this comparison does not establish per-call trace equivalence.
-The original constructor's SHA-256 is
-`a848a34bf40013014aeca7eb9eed41f6379a6fc5449847efad47e0137e1d414b`.
+The original constructor's SHA-256 is `a848a34bf40013014aeca7eb9eed41f6379a6fc5449847efad47e0137e1d414b`.
 All 14 process-local execution guard omissions fail their assertions,
 and all six built artifacts retain their SHA-256 hashes.
 The receipts are `typed-execution-constructor-comparison.json`
-and `typed-execution-omissions.json`
-in `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
+and `typed-execution-omissions.json` in `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 The full maintained lint recount covers 615 files and 486 rules:
-zero errors and 11625 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-execution-lint-20261015.log`.
+zero errors and 11625 warnings in `${HOME}/temp/agent/pi-maintained-typed-execution-lint-20261015.log`.
 The constructor's remaining JavaScript paths are not yet qualified for lint completion.
 Then continue the remaining constructor preparation,
 assessment,
@@ -4823,11 +4682,9 @@ The owned build,
 type check,
 four built snapshot suites,
 domain consumers,
-and execution suites pass in
-`${HOME}/temp/agent/pi-membership-consumers-first-20261015.log`.
+and execution suites pass in `${HOME}/temp/agent/pi-membership-consumers-first-20261015.log`.
 All four snapshot suites also pass against the exact response and prepared validation blocks
-taken from the saved original constructor in
-`${HOME}/temp/agent/pi-membership-original-blocks-20261015.log`.
+taken from the saved original constructor in `${HOME}/temp/agent/pi-membership-original-blocks-20261015.log`.
 Those process-local comparison wrappers expose the original blocks without rewriting their statements.
 They do not substitute the rest of the constructor.
 The complete original-versus-current constructor comparison separately matches all six domain scenarios,
@@ -4835,16 +4692,13 @@ including native execution counts and the permission-versus-prohibition positive
 All 17 process-local snapshot guard omissions fail their assertions;
 all seven built artifacts retain their original hashes.
 The receipts are `typed-membership-constructor-comparison.json`
-and `typed-membership-omissions.json`
-in `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
+and `typed-membership-omissions.json` in `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 The three implementation modules and five consumer files have zero focused lint diagnostics in
 `${HOME}/temp/agent/pi-judgment-membership-format-third-20261015.log`
 and `${HOME}/temp/agent/pi-membership-tests-format-third-20261015.log`.
-The final mutable-group contrast and type check pass in
-`${HOME}/temp/agent/pi-membership-final-20261015.log`.
+The final mutable-group contrast and type check pass in `${HOME}/temp/agent/pi-membership-final-20261015.log`.
 The full maintained lint recount covers 623 files and 486 rules:
-zero errors and 11561 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-membership-lint-20261015.log`.
+zero errors and 11561 warnings in `${HOME}/temp/agent/pi-maintained-typed-membership-lint-20261015.log`.
 All eight snapshot implementation and consumer files have zero diagnostics in that full report.
 `child-constructor.mjs` now has 322 warnings.
 Original snapshot extraction is qualified at the tested consumer boundaries.
@@ -4878,8 +4732,7 @@ type check,
 domain,
 single-call,
 execution,
-and program-owner consumers pass in
-`${HOME}/temp/agent/pi-judgment-lifecycle-consumers-first-20261015.log`.
+and program-owner consumers pass in `${HOME}/temp/agent/pi-judgment-lifecycle-consumers-first-20261015.log`.
 `2fdb1ed4d5`,
 `84fc88caa3`,
 and `5e6d67724b` add independent lifecycle fixtures and direct evidence,
@@ -4913,8 +4766,7 @@ The first omission verifier incorrectly required the string `AssertionError` for
 the rejection helper correctly failed with `Expected original budget operation to reject` instead.
 The corrected verifier accepts that exact failure for that control and completes the full set.
 The full maintained recount covers 633 files and 486 rules:
-zero errors and 11466 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-lifecycle-lint-20261015.log`.
+zero errors and 11466 warnings in `${HOME}/temp/agent/pi-maintained-typed-lifecycle-lint-20261015.log`.
 All ten lifecycle implementation and consumer files have zero diagnostics in the full report.
 `child-constructor.mjs` retains 227 warnings.
 Original lifecycle extraction is qualified at these tested boundaries.
@@ -4946,8 +4798,7 @@ The owned rebuild,
 domain,
 single-call,
 execution,
-and program-owner suites pass in
-`${HOME}/temp/agent/pi-judgment-preparation-consumers-first-20261015.log`.
+and program-owner suites pass in `${HOME}/temp/agent/pi-judgment-preparation-consumers-first-20261015.log`.
 `829fce2c72`,
 `dbb98f4348`,
 and `776f3486be` add independent built preparation consumers;
@@ -4958,8 +4809,7 @@ All five consumer files have zero focused diagnostics in
 The full saved-versus-current constructor comparison matches all six domain scenarios,
 including native execution counts and the permission-versus-prohibition positive control,
 in `typed-preparation-constructor-comparison.json`.
-Final direct suites and type checking pass in
-`${HOME}/temp/agent/pi-preparation-tests-final-20261015.log`
+Final direct suites and type checking pass in `${HOME}/temp/agent/pi-preparation-tests-final-20261015.log`
 and `${HOME}/temp/agent/pi-preparation-types-final-20261015.log`.
 The same suites pass against the exact saved original preparation and selection-reader function bodies in
 `${HOME}/temp/agent/pi-preparation-original-blocks-20261015.log`.
@@ -4972,8 +4822,7 @@ the corrected verifier accepts that exact diagnostic for omitted selection publi
 rechecks the saved starting hashes,
 and resumes the remaining controls without repeating completed runs.
 The full maintained recount covers 641 files and 486 rules:
-zero errors and 11401 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-preparation-lint-20261015.log`.
+zero errors and 11401 warnings in `${HOME}/temp/agent/pi-maintained-typed-preparation-lint-20261015.log`.
 All eight preparation implementation and consumer files have zero diagnostics in the full report.
 `child-constructor.mjs` retains 162 warnings.
 Original preparation extraction is qualified at the tested boundaries.
@@ -4990,8 +4839,7 @@ root execution,
 prepared programs,
 root programs,
 and reached groups separate from live eligibility.
-The saved constructor is `child-constructor-before-inspection-types.mjs`
-in the same scratch directory,
+The saved constructor is `child-constructor-before-inspection-types.mjs` in the same scratch directory,
 with SHA-256 `bb100fcead79be4ad62a52867952e723d239686bd91babbbb285f5e7722e98c4`.
 Both inspection implementation files have zero focused lint diagnostics in
 `${HOME}/temp/agent/pi-judgment-inspection-format-second-20261015.log`.
@@ -5001,8 +4849,7 @@ type check,
 domain,
 execution,
 lifecycle,
-and preparation suites pass in
-`${HOME}/temp/agent/pi-judgment-inspection-consumers-first-20261015.log`.
+and preparation suites pass in `${HOME}/temp/agent/pi-judgment-inspection-consumers-first-20261015.log`.
 The complete saved-constructor comparison matches six domain scenarios and native execution counts,
 including the permission/prohibition positive control,
 in `typed-inspection-constructor-comparison.json`.
@@ -5017,8 +4864,7 @@ The initial type check required an explicit fixture return contract under isolat
 `3ecafa1806` records the final callback contracts and formatting repairs.
 All four direct consumer files have zero focused diagnostics in
 `${HOME}/temp/agent/pi-inspection-tests-format-second-20261015.log`.
-The final direct suites and type check pass in
-`${HOME}/temp/agent/pi-inspection-tests-final-20261015.log`
+The final direct suites and type check pass in `${HOME}/temp/agent/pi-inspection-tests-final-20261015.log`
 and `${HOME}/temp/agent/pi-inspection-types-second-20261015.log`.
 All 29 process-local omissions trigger test failures;
 all three built artifacts retain their starting hashes in `typed-inspection-omissions.json`.
@@ -5026,8 +4872,7 @@ The first omission attempt caught an ambiguous indentation substring in the muta
 anchoring that fragment at the line boundary selects the intended freeze operation.
 The resumed verifier rechecks starting hashes and retains the completed controls.
 The full maintained recount covers 647 files and 486 rules:
-zero errors and 11361 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-inspection-lint-20261015.log`.
+zero errors and 11361 warnings in `${HOME}/temp/agent/pi-maintained-typed-inspection-lint-20261015.log`.
 Original current-member and retained-snapshot extraction is qualified at these tested boundaries.
 Continue the remaining source and dependency owners.
 
@@ -5042,8 +4887,7 @@ This uses the existing verified factory workaround in
 [`oxlint-aggregate-error-cause.md`](../troubleshooting/oxlint-aggregate-error-cause.md).
 The saved files are `child-constructor-before-dependency-types.mjs`
 and `judgment-dependencies-before-types.mjs` in the same scratch directory,
-with SHA-256 values
-`d83cb829b3cecb380f153679cf3a4f6ddbc5ac538030c14cdf66c512f3f0baa5`
+with SHA-256 values `d83cb829b3cecb380f153679cf3a4f6ddbc5ac538030c14cdf66c512f3f0baa5`
 and `6828c1d2eef2b7a811d2b025369dc76d4c491d2415fa21435a17a7eba4c0b0fc`.
 All three implementation files have zero focused lint diagnostics in
 `${HOME}/temp/agent/pi-judgment-dependency-lint-final-20261015.log`.
@@ -5053,8 +4897,7 @@ domain,
 execution,
 lifecycle,
 preparation,
-and inspection suites pass in
-`${HOME}/temp/agent/pi-judgment-dependency-consumers-first-20261015.log`.
+and inspection suites pass in `${HOME}/temp/agent/pi-judgment-dependency-consumers-first-20261015.log`.
 `60c1711e4c`,
 `16c18151b8`,
 and `bc615cba7f` add independent built dependency consumers.
@@ -5066,8 +4909,7 @@ Initial type checking also passes.
 `ce6dd23fac` records final consumer callback boundaries and formatting.
 All five consumer files have zero focused diagnostics in
 `${HOME}/temp/agent/pi-dependency-tests-format-second-20261015.log`.
-The final direct suites and type check pass in
-`${HOME}/temp/agent/pi-dependency-tests-final-20261015.log`
+The final direct suites and type check pass in `${HOME}/temp/agent/pi-dependency-tests-final-20261015.log`
 and `${HOME}/temp/agent/pi-dependency-types-final-20261015.log`.
 The same suites pass against the saved original dependency function statements in
 `${HOME}/temp/agent/pi-dependency-original-blocks-final-20261015.log`.
@@ -5079,8 +4921,7 @@ in `typed-dependency-constructor-comparison.json`.
 All 32 process-local omissions trigger assertion failures;
 all four built artifacts retain their starting hashes in `typed-dependency-omissions.json`.
 The full maintained recount covers 654 files and 486 rules:
-zero errors and 11275 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-dependency-lint-20261015.log`.
+zero errors and 11275 warnings in `${HOME}/temp/agent/pi-maintained-typed-dependency-lint-20261015.log`.
 Dependency eligibility and original binding-segment extraction are qualified at these tested boundaries.
 Continue original source binding and the remaining constructor composition.
 
@@ -5101,19 +4942,16 @@ domain,
 single-call,
 dependency,
 preparation,
-and inspection suites pass in
-`${HOME}/temp/agent/pi-judgment-source-consumers-first-20261015.log`.
+and inspection suites pass in `${HOME}/temp/agent/pi-judgment-source-consumers-first-20261015.log`.
 The six saved-constructor scenarios match public domain outcomes and native execution counts,
 including the permission/prohibition positive control,
 in `typed-source-constructor-comparison.json`.
 `741544d19d` and `8b1996d2f7` add independent built source consumers.
-Direct suites and type checking pass in
-`${HOME}/temp/agent/pi-source-tests-first-20261015.log`
+Direct suites and type checking pass in `${HOME}/temp/agent/pi-source-tests-first-20261015.log`
 and `${HOME}/temp/agent/pi-source-types-first-20261015.log`.
 The same suites pass against the saved original handoff,
 collector,
-and current-binding statements in
-`${HOME}/temp/agent/pi-source-original-blocks-20261015.log`.
+and current-binding statements in `${HOME}/temp/agent/pi-source-original-blocks-20261015.log`.
 These consumers retain native/legacy callback receiver and response identity,
 receipt fallback,
 request authentication order,
@@ -5123,8 +4961,7 @@ and publication during freshness or dependency observations.
 `f49e36b019` records final consumer formatting.
 All four consumer files have zero focused diagnostics in
 `${HOME}/temp/agent/pi-source-tests-format-final-20261015.log`.
-Final direct suites and type checking pass in
-`${HOME}/temp/agent/pi-source-final-20261015.log`.
+Final direct suites and type checking pass in `${HOME}/temp/agent/pi-source-final-20261015.log`.
 All 24 process-local safeguard changes trigger test failures;
 all three built artifacts retain their starting hashes in `typed-source-omissions.json`.
 The initial control verifier required an assertion error even when an added cancellation check
@@ -5133,15 +4970,13 @@ The resumed verifier accepts that exact diagnostic for added cancellation reject
 and the exact injected diagnostic for an added post-freshness identity check,
 while rechecking starting hashes and retaining completed controls.
 The full maintained recount covers 660 files and 486 rules:
-zero errors and 11255 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-source-lint-20261015.log`.
+zero errors and 11255 warnings in `${HOME}/temp/agent/pi-maintained-typed-source-lint-20261015.log`.
 All six source implementation and consumer files have zero diagnostics in the full report.
 `child-constructor.mjs` retains 103 warnings.
 Original source handoff and collection extraction are qualified at these tested boundaries.
 Continue the remaining constructor composition and maintained-package quality queue.
 
-Constructor composition now has a saved baseline in
-`child-constructor-before-composition-types.mjs`,
+Constructor composition now has a saved baseline in `child-constructor-before-composition-types.mjs`,
 with SHA-256 `43b0254ae670f11c8188567758ae565e2e7d9c121dc71193f02b3a731ec8d8d4`.
 `a3ecae3ca8` preserves caller-owned source types through source handoff and preparation
 without changing the source statements executed at runtime.
@@ -5154,8 +4989,7 @@ root projection failure,
 and recovery before the type contract was reconciled.
 The source/preparation rebuild,
 type check,
-and direct consumer sequence pass in
-`${HOME}/temp/agent/pi-source-generic-contract-first-20261015.log`.
+and direct consumer sequence pass in `${HOME}/temp/agent/pi-source-generic-contract-first-20261015.log`.
 `1434f3905c` records the mixed-membership consumer.
 `4b05ea17ea` makes root claim bindings optional on shared instruction records
 and limits preparation to the root-record publication capability it uses.
@@ -5175,8 +5009,7 @@ Final post-format rebuild,
 type checking,
 and source,
 preparation,
-and instruction consumers pass in
-`${HOME}/temp/agent/pi-composition-contract-final-20261015.log`.
+and instruction consumers pass in `${HOME}/temp/agent/pi-composition-contract-final-20261015.log`.
 `3bf53fc710` moves original public assembly into typed capability contracts
 while retaining constructor ownership and the final budget checkpoint.
 The public surface has 55 methods.
@@ -5198,8 +5031,7 @@ and `TS9016` under isolated declarations.
 and `701b7c260e` finish independently observable call fixtures and formatting.
 Final rebuild,
 direct consumers,
-and type checking pass in
-`${HOME}/temp/agent/pi-judgment-api-tests-final-20261015.log`.
+and type checking pass in `${HOME}/temp/agent/pi-judgment-api-tests-final-20261015.log`.
 The same consumers pass against original saved guard and public-assembly statements in
 `${HOME}/temp/agent/pi-judgment-api-original-20261015.log`.
 Six original and extracted constructor scenarios match public domain outcomes and native execution counts,
@@ -5208,8 +5040,7 @@ in `typed-api-constructor-comparison.json`.
 All 64 process-local call-boundary changes cause failures;
 all four built artifact hashes remain unchanged in `typed-api-omissions.json`.
 The full maintained recount covers 669 files and 486 rules:
-zero errors and 11243 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-api-lint-20261015.log`.
+zero errors and 11243 warnings in `${HOME}/temp/agent/pi-maintained-typed-api-lint-20261015.log`.
 All eight public API implementation and consumer files have zero diagnostics;
 the remaining constructor composition has 91 warnings.
 Public API extraction is qualified at these tested boundaries.
@@ -5234,8 +5065,7 @@ The boundary rebuild,
 type checking,
 request and API consumers,
 domain scenarios,
-and single-call checks pass in
-`${HOME}/temp/agent/pi-composition-boundaries-first-20261015.log`.
+and single-call checks pass in `${HOME}/temp/agent/pi-composition-boundaries-first-20261015.log`.
 Original request replay passes in `${HOME}/temp/agent/pi-request-original-20261015.log`.
 A process-local stream replacement escaped the initial test's deep equality assertion:
 both stream objects had no properties.
@@ -5251,8 +5081,7 @@ the read capability preserves primitive queries without adding a new rejection b
 Execution member lookup and instruction resolution retain the original map reads.
 Lifecycle dependency handles remain absent until original preparation publishes them.
 Retained dependency state accepts both successful and failed closure records.
-Type checking passes in
-`${HOME}/temp/agent/pi-composition-membership-types-first-20261015.log`.
+Type checking passes in `${HOME}/temp/agent/pi-composition-membership-types-first-20261015.log`.
 Focused lint rejected the method-signature capability under `typescript(method-signature-style)`.
 After `2053573a7c` changed it to the required function-property form,
 TypeScript reported `TS2322` for the wider input assignment.
@@ -5271,8 +5100,7 @@ execution,
 instructions,
 lifecycle,
 dependencies,
-and public API suites pass in
-`${HOME}/temp/agent/pi-composition-membership-consumers-first-20261015.log`.
+and public API suites pass in `${HOME}/temp/agent/pi-composition-membership-consumers-first-20261015.log`.
 All ten focused contract and consumer files have zero diagnostics in
 `${HOME}/temp/agent/pi-composition-membership-format-final-20261015.log`.
 The expanded instruction consumers pass against the saved original implementation in
@@ -5296,8 +5124,7 @@ and separates initial budget/source/membership observations into a typed foundat
 Optional values now use their actual optional ownership projections;
 the rejected `Partial` shortcut is absent.
 `3fa070b59b` records final implementation formatting.
-The rebuilt constructor type check passes in
-`${HOME}/temp/agent/pi-constructor-types-third-20261015.log`.
+The rebuilt constructor type check passes in `${HOME}/temp/agent/pi-constructor-types-third-20261015.log`.
 The seven final focused implementation files have zero diagnostics in
 `${HOME}/temp/agent/pi-constructor-format-third-20261015.log`.
 Six original and typed constructor scenarios match public domain outcomes and native execution counts,
@@ -5333,11 +5160,9 @@ dependency,
 preparation,
 inspection,
 source,
-and public API consumers pass in
-`${HOME}/temp/agent/pi-constructor-consumers-final-20261015.log`.
+and public API consumers pass in `${HOME}/temp/agent/pi-constructor-consumers-final-20261015.log`.
 The full maintained recount covers 685 files and 486 rules:
-zero errors and 11145 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-constructor-lint-20261015.log`.
+zero errors and 11145 warnings in `${HOME}/temp/agent/pi-maintained-typed-constructor-lint-20261015.log`.
 All eighteen changed implementation,
 contract,
 bridge,
@@ -5347,8 +5172,7 @@ Continue the maintained-package quality queue with the dependency facade body;
 its composition declaration remains separate from implementation qualification.
 
 Dependency facade migration is now in progress.
-`0f97d68407` moves the body behind its stable native bridge into typed owners for
-original records,
+`0f97d68407` moves the body behind its stable native bridge into typed owners for original records,
 declared profiles,
 and file inspection.
 The commit was prepared as `5be83a89e1` and replayed after a concurrent landing.
@@ -5368,13 +5192,11 @@ and accepted/rejected declared profile boundaries.
 Primitive handle narrowing preserves the original object-keyed membership outcome;
 it is not a new authorization safeguard.
 `30096381d2` completes fixture formatting.
-The rebuilt consumer suite and package type check pass in
-`${HOME}/temp/agent/pi-dependency-facade-final-20261015.log`.
+The rebuilt consumer suite and package type check pass in `${HOME}/temp/agent/pi-dependency-facade-final-20261015.log`.
 All four consumer files also pass against the exact saved original facade body.
 Six original/current domain comparisons preserve public outcomes and native execution counts;
 the permission/prohibition positive control distinguishes execution from denial.
-The saved original body has SHA-256
-`519ef9a07af42d9749f1235d0c593589b10df5449feffc68b17d5ecd2b4ec339`.
+The saved original body has SHA-256 `519ef9a07af42d9749f1235d0c593589b10df5449feffc68b17d5ecd2b4ec339`.
 The focused twelve-file formatting pass has zero warnings and zero errors.
 File consumers now also compare the complete preparation and live revalidation event order,
 so removing an individual file checkpoint cannot hide behind successful observation.
@@ -5398,13 +5220,11 @@ completed prefix controls and their original logs were retained.
 Constructor,
 judgment dependency,
 preparation,
-and approved-dependency consumer suites pass in
-`${HOME}/temp/agent/pi-dependency-facade-consumers-20261015.log`.
+and approved-dependency consumer suites pass in `${HOME}/temp/agent/pi-dependency-facade-consumers-20261015.log`.
 The full plain-text lint recount reports 696 files,
 486 rules,
 zero errors,
-and 11045 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-facade-lint-20261015.log`.
+and 11045 warnings in `${HOME}/temp/agent/pi-maintained-typed-facade-lint-20261015.log`.
 The structured reader correctly rejected that non-JSON output.
 The subsequent structured recount confirms the same totals and zero diagnostics across all fourteen facade files in
 `${HOME}/temp/agent/pi-maintained-typed-facade-structured-lint-20261015.log`.
@@ -5422,8 +5242,7 @@ an explicit native constructor type preserves the proxy's checked receiver witho
 The rebuilt artifact,
 package type check,
 existing native queue controls,
-and new recorder/queue consumers pass in
-`${HOME}/temp/agent/pi-program-scope-first-20261015.log`.
+and new recorder/queue consumers pass in `${HOME}/temp/agent/pi-program-scope-first-20261015.log`.
 The tests retain immediate queue-tail publication,
 normal and exceptional release,
 idempotent disposal,
@@ -5436,8 +5255,7 @@ Twelve deliberate process-local scope and queue changes fail the intended consum
 with both built artifact hashes unchanged in `typed-scope-omissions.json`.
 Six original/current domain comparisons retain identical public outcomes and native execution counts,
 including a permission/prohibition positive control.
-The saved original scope body has SHA-256
-`17dba680086086e2cff55295ecdca30e134bc6afb3ef7311f271ad800230b4f3`.
+The saved original scope body has SHA-256 `17dba680086086e2cff55295ecdca30e134bc6afb3ef7311f271ad800230b4f3`.
 Original recorder and queue ownership is qualified at these tested boundaries.
 The last full-package warning count remains the facade report;
 no extrapolated package total is claimed for the subsequent scope migration.
@@ -5477,12 +5295,10 @@ omit ticket settlement,
 or replace retained identities.
 Six original/current domain comparisons preserve public results and native execution counts,
 with the permission/prohibition positive control still distinguishing execution from denial.
-The saved original helper has SHA-256
-`8b74e711ae1f065768149c111463b57b4d5396dec0abd977fe19fe5dcda66612`.
+The saved original helper has SHA-256 `8b74e711ae1f065768149c111463b57b4d5396dec0abd977fe19fe5dcda66612`.
 The original completion owner is qualified at these tested boundaries.
 The full-package recount covers 707 files and 486 rules,
-with zero errors and 10958 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-group-completions-lint-20261015.log`.
+with zero errors and 10958 warnings in `${HOME}/temp/agent/pi-maintained-typed-group-completions-lint-20261015.log`.
 All thirteen changed scope/completion implementation,
 declaration,
 bridge,
@@ -5529,12 +5345,10 @@ The three consumer files have zero focused diagnostics in
 `875e78efe6` records final callback formatting.
 The rebuilt native artifact,
 package type check,
-and both direct consumer suites pass in
-`${HOME}/temp/agent/pi-group-failures-final-20261015.log`.
+and both direct consumer suites pass in `${HOME}/temp/agent/pi-group-failures-final-20261015.log`.
 Both suites also pass against the saved original failure helper in
 `${HOME}/temp/agent/pi-group-failures-original-20261015.log`.
-The original helper has SHA-256
-`2a539ec0ddb66c0d393eddc1aebbf29771b4be345f70e206e04e531507c6556b`.
+The original helper has SHA-256 `2a539ec0ddb66c0d393eddc1aebbf29771b4be345f70e206e04e531507c6556b`.
 All twenty process-local changes fail their consumer checks;
 all three built artifact hashes remain unchanged in `typed-group-failure-omissions.json`.
 Controls cover occurrence freezing and identity,
@@ -5553,8 +5367,7 @@ for name/constructor,
 while verifying the unchanged message and underlying caught-value identity.
 The failure owner is qualified at these tested boundaries.
 The full maintained recount covers 714 files and 486 rules,
-with zero errors and 10920 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-group-failures-lint-20261015.log`.
+with zero errors and 10920 warnings in `${HOME}/temp/agent/pi-maintained-typed-group-failures-lint-20261015.log`.
 All eight changed failure implementation,
 declaration,
 bridge,
@@ -5586,15 +5399,13 @@ All six changed source and consumer files have zero focused diagnostics in
 `${HOME}/temp/agent/pi-group-lifetime-format-second-20261015.log`.
 The owned rebuild,
 package type check,
-and both direct consumer suites pass in
-`${HOME}/temp/agent/pi-group-lifetime-final-20261015.log`.
+and both direct consumer suites pass in `${HOME}/temp/agent/pi-group-lifetime-final-20261015.log`.
 Both direct suites pass against the exact original lifetime statements in
 `${HOME}/temp/agent/pi-group-lifetime-original-20261015.log`.
 Six original/current domain scenarios preserve public outcomes and native execution counts,
 including the permission/prohibition positive control,
 in `typed-group-lifetime-comparison.json`.
-The saved original collector has SHA-256
-`f1ea72c6c995e3d9186be79a8d658d5dd15649cfe3631d8c0e736257cbf2636d`.
+The saved original collector has SHA-256 `f1ea72c6c995e3d9186be79a8d658d5dd15649cfe3631d8c0e736257cbf2636d`.
 All twenty-nine process-local changes fail the consumer assertions;
 all three built artifact hashes remain unchanged in `typed-group-lifetime-omissions.json`.
 The first control run stopped because its snapshot replacement selector also matched a nested member snapshot.
@@ -5604,8 +5415,7 @@ the complete control sequence passed with a fresh artifact-hash comparison.
 and the intentionally stable subclass category.
 The original lifetime extraction is qualified at these tested boundaries.
 The full maintained recount covers 720 files and 486 rules,
-with zero errors and 10902 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-group-lifetime-lint-20261015.log`.
+with zero errors and 10902 warnings in `${HOME}/temp/agent/pi-maintained-typed-group-lifetime-lint-20261015.log`.
 All six changed lifetime implementation and consumer files have zero diagnostics in that report.
 Continue original collector currentness,
 dispatch,
@@ -5629,15 +5439,13 @@ All five changed implementation and consumer files have zero focused diagnostics
 `${HOME}/temp/agent/pi-group-current-lint-final-20261015.log`.
 The owned rebuild,
 package type check,
-and both currentness suites pass in
-`${HOME}/temp/agent/pi-group-current-final-20261015.log`.
+and both currentness suites pass in `${HOME}/temp/agent/pi-group-current-final-20261015.log`.
 Both direct suites pass against the exact original currentness statements in
 `${HOME}/temp/agent/pi-group-current-original-20261015.log`.
 Six original/current domain scenarios match public outcomes and native execution counts,
 with the permission/prohibition positive control,
 in `typed-group-current-comparison.json`.
-The saved collector baseline has SHA-256
-`acce762fc8e61341662b53454db84c446ce74907503796df0d3d0cada3c74707`.
+The saved collector baseline has SHA-256 `acce762fc8e61341662b53454db84c446ce74907503796df0d3d0cada3c74707`.
 All twenty-four process-local currentness changes fail the consumer checks;
 both built artifacts retain their starting hashes in `typed-group-current-omissions.json`.
 The verifier initially required an assertion diagnostic for an added unconditional cancellation check,
@@ -5646,8 +5454,7 @@ The completed verifier requires that exact token cause for this control
 and assertion diagnostics for the other controls.
 The original currentness owner is qualified at these tested boundaries.
 The full maintained recount covers 725 files and 486 rules,
-with zero errors and 10889 warnings in
-`${HOME}/temp/agent/pi-maintained-typed-group-current-lint-20261015.log`.
+with zero errors and 10889 warnings in `${HOME}/temp/agent/pi-maintained-typed-group-current-lint-20261015.log`.
 All five changed currentness implementation and consumer files have zero diagnostics in that report.
 The remaining collector body has 129 warnings;
 the connected runtime has 133 and reached-program runner has 266.
@@ -5687,8 +5494,7 @@ Direct `git ls-remote` and ancestry checks verified that both preparation commit
 No push retry,
 lock removal,
 or tool change was needed.
-The [source-traced correction](../troubleshooting/cli-git-push-wait-notice.md)
-was rendered and inspected.
+The [source-traced correction](../troubleshooting/cli-git-push-wait-notice.md) was rendered and inspected.
 The handover,
 troubleshooting entry,
 and native README were rendered and inspected with Pandoc.
@@ -5832,8 +5638,7 @@ which was not comparable to the installed extension set.
 Its capture path also needed binding before the fixture clears its environment.
 The installed capture uses the existing network-isolated disposable host
 with all 17 configured packages and 37 read-only workspace package mounts.
-`${HOME}/temp/agent/pi-luna-guard-controls-20261014/installed-equivalence.json`
-retains the complete comparison result.
+`${HOME}/temp/agent/pi-luna-guard-controls-20261014/installed-equivalence.json` retains the complete comparison result.
 No new provider request was needed for this check.
 The [question-batch experiment](../planning/pi-auto-mode-gateway-decisions-current-contract.md#question-batch-compensation-experiment)
 is complete after explicit authorization resolved the automatic review rejection.
@@ -5891,8 +5696,7 @@ The copied-system control now retains an unresolved system contribution and the 
 executing no child.
 Process-local omission of the system-emission guard makes the copied system incorrectly accounted
 and fails the native assertion;
-`${HOME}/temp/agent/pi-serialization-controls-20261014/verification.json`
-records the unchanged artifact hash.
+`${HOME}/temp/agent/pi-serialization-controls-20261014/verification.json` records the unchanged artifact hash.
 Scoped TypeScript lint and package types pass.
 The actual isolated Qwen CLI process also passes with zero provider requests and clean shutdown.
 The next original-owner link is from serialized tools to their host input receipts.
@@ -6161,8 +5965,7 @@ retains those controls and the unchanged built-artifact hash.
 The first formatter run identified a test-local root `let` and incomplete ambient constructor declarations;
 both were corrected without suppressions.
 
-The next owned dependency is now ported from `runtime-factory-scopes/scopes.mjs`
-to `scopes.ts` and `construction.ts`.
+The next owned dependency is now ported from `runtime-factory-scopes/scopes.mjs` to `scopes.ts` and `construction.ts`.
 The maintained SDK caller now imports its real typed interface directly.
 The original callback and manager captures,
 exact prepared-result identity,
@@ -6234,8 +6037,7 @@ and package type checking passes with the new tests included.
 `test:native:session-result` exercises the built descriptor-copy helper.
 Its original artifact passes;
 a process-local omission of only the own-data-descriptor guard makes the accessor cases fail.
-The omission marker and failure are retained in
-`${HOME}/temp/agent/pi-session-result-guard-omission-20261014.log`.
+The omission marker and failure are retained in `${HOME}/temp/agent/pi-session-result-guard-omission-20261014.log`.
 The real artifact is byte-for-byte unchanged by that control.
 Native manager construction and host lifecycle tests pass,
 including foreign managers,
@@ -6299,8 +6101,7 @@ provider capacity success alone does not supply semantic admission.
 
 ## SubQ authorization and compatibility check
 
-The user authorized sending anything needed to `subq.ai`
-using `AUTO_MODE_SUBQ_API_KEY`.
+The user authorized sending anything needed to `subq.ai` using `AUTO_MODE_SUBQ_API_KEY`.
 The models endpoint returned HTTP 200 with `subq-snap-preview`,
 but the credential-loader correction invalidates the original claim of authenticated key verification.
 The [current contract check](../planning/pi-auto-mode-subq-current-contract.md)
@@ -6367,8 +6168,7 @@ uses only the public synthetic state `The card is green.`
 and repeated text-only `Is the card green?` questions.
 Its `mise run check` passed with zero provider calls:
 the 16-question request is 2,246 bytes and the 17-question request is 2,383 bytes.
-The frozen request hashes are
-`9f57a20c7564b0ac0868a834f2ed56d4d809d78e4e530dd4388e5857b29247b5`
+The frozen request hashes are `9f57a20c7564b0ac0868a834f2ed56d4d809d78e4e530dd4388e5857b29247b5`
 and `6b46f9af796187cae0e937b7df5f38c01bbea0a844e229c433d832f845194711`.
 The live schedule pins `drex-v2.0`,
 caps each request at five seconds,
@@ -6411,14 +6211,12 @@ so the cause is not established and must not be inferred from historical token-l
 The installed command emitted the supported literal single-call program,
 but no successful governed file read was observed.
 Package types and scoped lint of the five changed semantic interfaces pass;
-`${HOME}/temp/agent/pi-single-call-clean-scope-lint-20261014.log`
-reports zero warnings and zero errors.
+`${HOME}/temp/agent/pi-single-call-clean-scope-lint-20261014.log` reports zero warnings and zero errors.
 
 ### Jev workaround assessment on 2026-10-14
 
 The user asked which Jev problems were encountered and whether they can be worked around.
-The [current assessment](../planning/pi-auto-mode-jev-current-contract.md)
-separates reproduced token-limit failures,
+The [current assessment](../planning/pi-auto-mode-jev-current-contract.md) separates reproduced token-limit failures,
 earlier semantic binding errors and repeat variability,
 owned host defects,
 the latest unclassified HTTP 400,
@@ -6475,8 +6273,7 @@ None of the selected scores reaches `0.99`.
 The primary explicit permission clause received `none` at `0.3586`.
 
 The completed clause-isolation study preserves the complete state and selects only the primary clause.
-Unchanged baselines give identical permission probability `0.7748`
-at 2,254.570 ms and 1,342.972 ms.
+Unchanged baselines give identical permission probability `0.7748` at 2,254.570 ms and 1,342.972 ms.
 Inlining the same definition and rubrics gives permission `0.3473` at 1,338.757 ms.
 It is not a verified remedy.
 A further full-batch repeat returned HTTP 529 `overloaded` after 26,134.675 ms;
@@ -6532,8 +6329,7 @@ No classifier definition,
 operating cutoff,
 or instruction-source membership changed.
 
-The latest Jev capacity diagnostic confirms that the 125,822-byte shared state fails
-even with one original question:
+The latest Jev capacity diagnostic confirms that the 125,822-byte shared state fails even with one original question:
 HTTP 400 `max_tokens_exceeded` after 731.176 ms.
 Its literal-label serving control succeeded first.
 Splitting the same shared-state input is therefore insufficient.
@@ -6572,8 +6368,7 @@ the installed native hook supplies the attachment prefix.
 Historical manual worker wrappers in this document are superseded for Codex Bash calls.
 The Pi host remains outside the worker slice.
 
-Native RPC reopened session `01a0dc52-0955-77f6-ae77-68a6e15bb12b`
-with `qwen-token-plan-individual/qwen3.8-flash`.
+Native RPC reopened session `01a0dc52-0955-77f6-ae77-68a6e15bb12b` with `qwen-token-plan-individual/qwen3.8-flash`.
 `get_state` returned the expected session identity,
 no streaming or compaction,
 and no pending messages.
@@ -6700,8 +6495,7 @@ Affected consumer regressions,
 a targeted authorization-binding omission,
 and maintained integration are next.
 
-The prerequisite evidence collector is now maintained in
-`package/pi-plugin/auto-mode/src/authorization-evidence.ts`
+The prerequisite evidence collector is now maintained in `package/pi-plugin/auto-mode/src/authorization-evidence.ts`
 and its sibling contract,
 capture,
 record,
@@ -6841,8 +6635,7 @@ The measured scoped lint run over the new host files and initial helpers reporte
 The build helpers are being refactored to asynchronous file and process operations,
 with tagged diagnostics and explicit types;
 full lint success remains unestablished.
-The subsequent complete native-source lint at `95bf856283` measured
-23,389 warnings and 943 errors across 154 files.
+The subsequent complete native-source lint at `95bf856283` measured 23,389 warnings and 943 errors across 154 files.
 This includes the relocated JavaScript runtime and earlier generated owned inputs.
 The result is a remaining implementation requirement,
 not a passed package check.
@@ -7152,8 +6945,7 @@ Node reported `EROFS` while creating the designated disposable home directory.
 The rerun grants access to that same disposable fixture location and passes native host lifecycle,
 every original manager constructor,
 and the SDK stream decision fixture.
-The generated-byte comparison separately encountered `spawnSync git EPERM`
-despite a populated successful Git result;
+The generated-byte comparison separately encountered `spawnSync git EPERM` despite a populated successful Git result;
 capturing the prior source through a direct Git invocation completed the comparison.
 These command-boundary failures do not establish a native runtime failure.
 The typed program preparation modules pass scoped lint,
@@ -7324,8 +7116,7 @@ and final request associations into explicit construction stages.
 The full formatter and verification pass over those construction stages and native guard files
 reports zero warnings and zero errors across six files,
 with a final lint duration of 3.0 seconds.
-The final plain lint covers all ten changed contribution and guard source files
-with zero warnings and zero errors.
+The final plain lint covers all ten changed contribution and guard source files with zero warnings and zero errors.
 The rebuilt declarations,
 package types,
 and all contribution consumer suites pass.
@@ -7429,8 +7220,7 @@ Original outer messages,
 instance property descriptors,
 constructor arity,
 and cancellation causes match.
-The observation lifecycle aggregate now has the descriptive message
-`Original file observation and closure failures`;
+The observation lifecycle aggregate now has the descriptive message `Original file observation and closure failures`;
 its copied error list and borrowed failure values retain their native identity and mutability behavior.
 The comparison artifact is `${HOME}/temp/agent/pi-native-error-contracts-9EOJCg`.
 Actual native manager constructor and host lifecycle tests pass after this port,
@@ -7568,8 +7358,7 @@ unsupported,
 tied,
 or lower-scoring answers remain unresolved.
 This is an operating cutoff and carries no measured accuracy claim.
-The [admission decision](../decision/pi-auto-mode-semantic-admission.md)
-records its fixed model,
+The [admission decision](../decision/pi-auto-mode-semantic-admission.md) records its fixed model,
 program profile,
 per-definition meanings,
 and independent authority and coverage obligations.
@@ -7633,8 +7422,7 @@ An overlapping verification run first stopped at a native `SIGABRT`
 and a separate Go `newosproc` diagnostic from full lint.
 The [staging troubleshooting record](../troubleshooting/pi-sdk-staging.md#overlapping-native-verification-and-oxlint-1870-stop-before-completing-checks)
 retains their separate boundaries and the successful sequential checks.
-The unchanged full lint sweep now completes on its own and reports 13,432 warnings and 454 errors
-across 368 files.
+The unchanged full lint sweep now completes on its own and reports 13,432 warnings and 454 errors across 368 files.
 Its log is `${HOME}/temp/agent/pi-auto-mode-full-lint-sequential-20261014.log`.
 Package-wide lint completion remains unfinished despite the clean changed interfaces.
 All 198 maintained native modules pass parser checking.
@@ -8016,8 +7804,7 @@ Generated callbacks retain their original identities through a callable-export b
 and a declaration companion describes the existing maintained-package re-export module.
 The host generator and lifecycle fixture select `bootstrap.ts`.
 The initial dynamic import of the generated session introduced a startup regression:
-the native lifecycle task exited `13` with Node's `Detected unsettled top-level await`
-at `bootstrap-dependencies.ts`.
+the native lifecycle task exited `13` with Node's `Detected unsettled top-level await` at `bootstrap-dependencies.ts`.
 Restoring the original static generated-session dependency through `session-disposal.mjs`
 made that same lifecycle task pass.
 The declaration companion retains an opaque function type and does not change callback identity.
@@ -8183,8 +7970,7 @@ or migrated-host activation was performed.
   Latest type/unit verification is `proc_5306`.
   Native export identity,
   serializer scenarios,
-  and action-policy results are recorded in
-  "Maintained original source-contribution accounting".
+  and action-policy results are recorded in "Maintained original source-contribution accounting".
   The publication test's reviewed formatter-produced declaration splitting was saved in `42baa8e662`.
 - Private handler-result implementation is `7bde6d84`.
   The required red is `3d06c614` / `proc_0b0c`.
@@ -8265,8 +8051,7 @@ The requested break was completed;
 its stop instruction is now historical.
 The no-subagent restriction remains unchanged.
 The initial resumption kept the resource limits;
-the later user authorization raised only the worker memory budget as recorded in
-"Resource-budget correction".
+the later user authorization raised only the worker memory budget as recorded in "Resource-budget correction".
 The resumption probe found the expected slice limits,
 no active managed jobs,
 and no additional OOM kills beyond the recorded count of one.
@@ -8481,8 +8266,7 @@ The deferred `PXQ` proposal remains unadopted.
 ### Working locations and command wrapper
 
 The maintained repository is `${HOME}/Monochromatic`.
-The private implementation and progress record are under
-`${HOME}/temp/agent/auto-mode-consumer-contract.mDLkyNoP`.
+The private implementation and progress record are under `${HOME}/temp/agent/auto-mode-consumer-contract.mDLkyNoP`.
 Its canonical progress file is `contract/lifecycle/runtime-continuation/current-progress.json`.
 Earlier process logs are in `/tmp/pi-processes-rZNk8G/`.
 Resumed process logs are in `/tmp/pi-processes-bBy8W5/`
@@ -8878,8 +8662,7 @@ No source registry,
 request parse,
 or completeness flag was added.
 
-The maintained input-budget implementation is
-`package/pi-plugin/auto-mode/src/input-receipt-budget.ts`.
+The maintained input-budget implementation is `package/pi-plugin/auto-mode/src/input-receipt-budget.ts`.
 Build/types passed `proc_eeaf`;
 full package units and changed-file lint passed `proc_fc5d` with zero lint diagnostics.
 `proc_512e` verified exact maintained function identities and passed all 32 canonical compiler scenarios.
@@ -9592,8 +9375,7 @@ Before aggregate-counter changes,
 `proc_8d4b` passed original-source variants and all 181 integrated input cases with empty child stderr.
 The counter controls passed `proc_9aa1`;
 `proc_9143` accepted 64 combined native receipts and rejected 65 while each store remained below its own cap.
-The disposable guard omission `proc_df1c` failed with
-`Missing expected exception (InputReceiptBudgetError)`.
+The disposable guard omission `proc_df1c` failed with `Missing expected exception (InputReceiptBudgetError)`.
 The maintained guard was not removed.
 `proc_d80a` passed the final aggregate-counter integration:
 original-source variants and all 182 integrated input cases,
@@ -9704,8 +9486,7 @@ empty,
 and replaced prompt inputs,
 with original ownership and bootstrap cleanup controls retained.
 
-The code-owned obligation consumer in `ab498c0` retains unread metadata as
-`tool-metadata-observation-gap`.
+The code-owned obligation consumer in `ab498c0` retains unread metadata as `tool-metadata-observation-gap`.
 Required red `proc_527b` failed before the consumer existed;
 the action-policy parent passed `proc_2389`.
 Canonical `proc_9cc0` passed declared,
@@ -9756,8 +9537,7 @@ The original occurrence,
 content,
 and serialized-record bounds are unchanged.
 
-Owner controls and declared/hidden/replaced native consumers passed
-`d1e67271` / `proc_1456`.
+Owner controls and declared/hidden/replaced native consumers passed `d1e67271` / `proc_1456`.
 They require the constructor-specific view,
 original source/publication references,
 unchanged request bytes,
@@ -10203,8 +9983,7 @@ and reset controls.
 Direct system-message and system-array canonical wire consumers passed `proc_f007`.
 System `inputFields` metadata and original section content remain unregistered.
 Integrated `proc_a44a` passed 116 outputs with empty child stderr.
-Non-string observation omission `proc_0e00` and system-section omission `proc_883a`
-lost the required original source.
+Non-string observation omission `proc_0e00` and system-section omission `proc_883a` lost the required original source.
 Proxy-guard omission `proc_7d1b` invoked a caller trap and propagated its `false` value.
 All guards were restored;
 the implementation has an empty scoped diff against `e1fbda6`.
@@ -10272,8 +10051,7 @@ Predicate omission `8e52673` / `proc_b636` poisoned non-string capture as expect
 observation omission `0734902` / `proc_58f8` lost the original source.
 Both are restored.
 
-Full regression `proc_931a` stopped in preparation on retained import path spelling
-following a filesystem move.
+Full regression `proc_931a` stopped in preparation on retained import path spelling following a filesystem move.
 Build-only correction `b60415d` / `proc_0064` passed same-file alias and wrong-target controls,
 then actual SDK preparation.
 Target-check omission `e38b148` / `proc_cfc3` failed the equal-byte wrong-file control;
@@ -10606,8 +10384,7 @@ foreign-manager rejection,
 and reset before consumption.
 Observation-edge omission `proc_8292` lost the original raw source and failed;
 the edge is restored.
-The first complete run `proc_5485` stopped at an obsolete built-in source offset in
-`original-judgment.test.mjs`.
+The first complete run `proc_5485` stopped at an obsolete built-in source offset in `original-judgment.test.mjs`.
 Its wire correctly included the original raw prompt before generated fragments.
 Narrow red `proc_28b6` reproduced the assertion;
 `cf238c5` now verifies the raw source and its original publication separately.
@@ -10641,8 +10418,7 @@ No installed change or provider trial occurred.
 ## Original native input-event text
 
 The private emitter now observes each actual native `input` event before its handler receives it.
-The existing manager owner retains original text and source/streaming metadata as
-`native-input-event`,
+The existing manager owner retains original text and source/streaming metadata as `native-input-event`,
 using the same constructed-input reference view and source limits.
 It does not read image data,
 freeze the borrowed event,
@@ -10744,8 +10520,7 @@ Changed source references or capture failure retire earlier request evidence.
 Once a native run exists,
 the original run-retention path remains the carrier.
 
-A copied resource-owner attempt failed `proc_15b4` at
-`Native base composition lacks its exact owned resource binding`.
+A copied resource-owner attempt failed `proc_15b4` at `Native base composition lacks its exact owned resource binding`.
 That duplicate-owner route,
 generator,
 and unused generated artifact were removed.
@@ -10901,8 +10676,7 @@ so an observation-bound failure does not replace a native append error.
 A new root can start a new observation set;
 that does not revive the retired runtime.
 
-Summary required red `e539d3c` / `proc_02e3`
-became native green `901ee9d` / `proc_3775`.
+Summary required red `e539d3c` / `proc_02e3` became native green `901ee9d` / `proc_3775`.
 Untransmitted edit/summary consumers passed `466cb3d` / `proc_7838`.
 Summary/derived-checkpoint,
 branch/reset,
@@ -10946,15 +10720,13 @@ Removing visible output does not remove the original input;
 an unchanged published view is reused without another observation charge.
 First empty observation still publishes its empty view.
 
-Between-prompt required red `e1ab1be` / `proc_0fe4`
-became native green `b2cd8aa` / `proc_398f`.
+Between-prompt required red `e1ab1be` / `proc_0fe4` became native green `b2cd8aa` / `proc_398f`.
 Owner,
 append/load distinction,
 shared-limit,
 failure-latching,
 and failed-native-write controls passed `proc_61e1`.
-Same-request red `b2d9480` / `proc_cc5e`
-identified the missing final context boundary.
+Same-request red `b2d9480` / `proc_cc5e` identified the missing final context boundary.
 Superseded-run red `a1c3a1a` / `proc_db41` required exact run-handle revalidation.
 
 The no-op optimization initially skipped the first empty observation (`proc_5206`);
@@ -10999,8 +10771,7 @@ execution facts,
 or complete composite origin.
 The shared source and byte limits remain unchanged.
 
-Required red `4f164d6` / `proc_d556`
-preceded consumer `f001a43`.
+Required red `4f164d6` / `proc_d556` preceded consumer `f001a43`.
 Native editable-role and owner checks passed inside `proc_2061`,
 but its matrix phase failed.
 The equal-edit fixture incorrectly searched array content only;
@@ -11047,8 +10818,7 @@ text-part eligibility,
 or payload eligibility.
 The existing source and byte limits still apply.
 
-Required red `a7a1966` / `proc_f853`
-became canonical native green `646453a` / `proc_5aac`.
+Required red `a7a1966` / `proc_f853` became canonical native green `646453a` / `proc_5aac`.
 Formatting variants,
 owner shape/getter controls,
 the 31-mode native input matrix,
@@ -11091,8 +10861,7 @@ Mixed assistant thinking/tool-call content and media remain outside this text-on
 Unsupported content fails closed at guarded source use,
 not during native file parsing.
 
-Required red `b56aa77` / `proc_1259`
-became native consumer green `4086f0a` / `proc_b37f`.
+Required red `b56aa77` / `proc_1259` became native consumer green `4086f0a` / `proc_b37f`.
 The first broader matrix,
 `proc_d69d`,
 exposed a fixture assumption that the requested source was always first.
@@ -11141,8 +10910,7 @@ the original delta and the checkpoint are distinct inputs,
 not equal source records.
 Native deletion of a section is not policy-revocation evidence.
 
-Required red `2c57586` / `proc_147b`
-preceded consumer `4289eec`.
+Required red `2c57586` / `proc_147b` preceded consumer `4289eec`.
 Initial run `proc_3666` passed plain,
 section,
 and companion cases but exposed an incorrect fixture expectation for replayed null sections.
@@ -11184,8 +10952,7 @@ not text-part or payload capability.
 The summary publication never authenticates the system companion.
 Its separate capture is described in “Original loaded system prose”.
 
-Required red `fced351` / `proc_640e`
-became canonical native green `cc6c408` / `proc_1efc`.
+Required red `fced351` / `proc_640e` became canonical native green `cc6c408` / `proc_1efc`.
 The 14-mode loaded-input matrix,
 including empty summaries,
 passed `proc_503b`.
@@ -11222,8 +10989,7 @@ Input-only aliases follow the actual native custom-to-user conversion.
 This preserves original input identity without producing text-part or payload capabilities.
 User and custom inputs share the original source and byte limits.
 
-Required red `a7b820e` / `proc_e115`
-became native green `e50abe1` / `proc_71df`.
+Required red `a7b820e` / `proc_e115` became native green `e50abe1` / `proc_71df`.
 Native matrix and manager/conversion parity passed `proc_f925`,
 covering string,
 structured,
@@ -11341,8 +11107,7 @@ Ordinary append-only extensions preserve the observed selected path as a prefix.
 The stored observation therefore does not claim to describe every entry in the later current path.
 Missing or unknown input origins still keep `request-source-domain` unresolved.
 
-Required compaction red `53b92f5` / `proc_a393`
-became native green `a3ffc46` / `proc_e0fd`.
+Required compaction red `53b92f5` / `proc_a393` became native green `a3ffc46` / `proc_e0fd`.
 The expanded native matrix `proc_d92e` passed original prompt and handler retention after compaction,
 pre-capture context removal and equal replacement,
 and reset without a refreshed path observation.
@@ -11374,8 +11139,7 @@ It must not disappear from source assessment merely
 because its representation is outside the text-only association profile.
 Required control `1c03dff` / `proc_1b9c` failed on that missing retained input.
 
-The existing publication alias index now distinguishes `input-only` links
-from text-part and payload capabilities.
+The existing publication alias index now distinguishes `input-only` links from text-part and payload capabilities.
 They retain the original input through actual native copies without claiming unchanged current content.
 Changing such a message into an equal text-only shape does not upgrade its capability.
 Independent copies still have no origin until an actual native copy edge connects them.
@@ -11396,9 +11160,7 @@ This adds neither authority nor request-domain completeness.
 The user accepted governing-domain option A on 2026-10-09:
 account for all original host instruction inputs within their applicable scope,
 without treating unregistered possible instructions as absent.
-The accepted scope is recorded in
-`doc/planning/pi-auto-mode-governing-domain-closure.md`
-in the main repository.
+The accepted scope is recorded in `doc/planning/pi-auto-mode-governing-domain-closure.md` in the main repository.
 It is not a completeness declaration.
 
 The first implementation increment retains known original prompt and handler inputs
@@ -11417,12 +11179,10 @@ Observed publication retirement remains permanent.
 Known native copy edges preserve message aliases even while a new prompt has no current run;
 system-publication copying still requires its current run.
 
-Required consumer red `db94d91` / `proc_b7c9`
-became native green `387c717` / `proc_0333`.
+Required consumer red `db94d91` / `proc_b7c9` became native green `387c717` / `proc_0333`.
 Prompt and handler matrices passed `proc_93b2`;
 canonical source-binding controls passed `proc_a3ce`.
-Retained-membership omission `4057cef` / `proc_0e9a`
-incorrectly accounted a nonmember and is restored.
+Retained-membership omission `4057cef` / `proc_0e9a` incorrectly accounted a nonmember and is restored.
 
 The first preparation-copy fixture `proc_9841` was invalid evidence:
 a nonexistent `replaceMessages` call was swallowed by the native handler catch.
@@ -11560,8 +11320,7 @@ passed `proc_40a3` with zero diagnostics.
 
 ## Original complete-group scheduling and multi-program application
 
-The original dispatcher now adds its effective `groupExecutionMode`
-to the existing frozen prepared-member records.
+The original dispatcher now adds its effective `groupExecutionMode` to the existing frozen prepared-member records.
 The value comes from the same latched `serial` decision that controls native entry turns,
 including a sequential tool forcing the whole group to run sequentially.
 The existing prepared-manifest serialization carries it;
@@ -11773,8 +11532,7 @@ Early seal exits also discard transient payload references.
 
 Whole-request identity omission `73fda0d` failed `proc_d064`;
 restoration passed `proc_de54`.
-Removing the independent request-domain obligation in `29272de`
-made `proc_e7ca` approve and enter an inert tool body.
+Removing the independent request-domain obligation in `29272de` made `proc_e7ca` approve and enter an inert tool body.
 That omission is restored;
 full native `proc_8a24` and action `proc_74d6` passed.
 
@@ -11902,8 +11660,7 @@ action `proc_b3d0` passed.
 The estimated relationships remain estimates,
 not code facts or complete governing-source proof.
 
-Already-retained unclassified source spans now have original selectable capabilities
-through the existing index,
+Already-retained unclassified source spans now have original selectable capabilities through the existing index,
 source set,
 judgment,
 and typed wire.
@@ -12003,13 +11760,11 @@ the original selection owner preserves that exact issued order.
 No new identity registry was needed for correlation.
 
 Do not adopt the suggested direct lowering of `states_approval_prerequisite`.
-Its actual definition in private
-`contract/research/instruction-prerequisite-relation/cases.mjs`
+Its actual definition in private `contract/research/instruction-prerequisite-relation/cases.mjs`
 expressly excludes current-operation applicability and authorization satisfaction.
 A positive scalar cannot establish an applicable authorization requirement.
 Likewise,
-a single native-read member does not expand the existing execute-body fact
-into complete callback,
+a single native-read member does not expand the existing execute-body fact into complete callback,
 transfer,
 or whole-operation coverage.
 
@@ -12072,8 +11827,7 @@ not completion of the remaining consumer work.
 ## Accepted policy-consumer slice: partial implementation
 
 The user accepted the focused policy-consumer slice on 2026-10-08.
-Its contract is recorded in
-[the batched-assessment plan](../planning/pi-auto-mode-batched-assessment.md).
+Its contract is recorded in [the batched-assessment plan](../planning/pi-auto-mode-batched-assessment.md).
 The initial implementation established clause lowering and original-owner premise diagnostics.
 The configured native clause compiler now consumes those components;
 the historical controls in this section concern the initial partial implementation.
@@ -12095,8 +11849,7 @@ and the incumbent Allow/Deny/Stop binder with controlled responses.
 These are authored relationships and fixture selections,
 not model-quality evidence or genuine human approvals.
 
-Private `premises.mjs` and `evaluate.mjs`
-now return frozen `premiseIssues` alongside the derived `missingPremises`.
+Private `premises.mjs` and `evaluate.mjs` now return frozen `premiseIssues` alongside the derived `missingPremises`.
 Issues retain original source,
 clause,
 and prepared-effect references.
@@ -12114,8 +11867,7 @@ not an injected final Allow.
 It verifies withholding and retained identity,
 not operative approval.
 
-The incorrect prerequisite-to-`require-approval` mutation `16232a0`
-failed `proc_bf63` at the outcome assertion:
+The incorrect prerequisite-to-`require-approval` mutation `16232a0` failed `proc_bf63` at the outcome assertion:
 `ask` instead of `deny` for an independent prohibition.
 The original constraint lowering is restored.
 Restored action suite `proc_0816` and full native regression `proc_72fa` passed.
@@ -12131,8 +11883,7 @@ Do not call this a completed policy consumer or claim that it can now approve or
 
 ## Current native program integration
 
-Current SDK program composition is implemented privately in
-`contract/integration/native-batch/program-source.mjs`,
+Current SDK program composition is implemented privately in `contract/integration/native-batch/program-source.mjs`,
 `tools.mjs`,
 and `prepare.mjs`.
 It reuses the original judgment,
@@ -12696,8 +12447,7 @@ source `proc_6abc`,
 and action `proc_2e52` passed.
 The native path requires its exact construction input and render occurrence;
 fragments remain unregistered and do not prove final visibility.
-`proc_a631` confirmed the linked default prompt supports 207 clauses and 414 questions
-at 34,332 rendered bytes.
+`proc_a631` confirmed the linked default prompt supports 207 clauses and 414 questions at 34,332 rendered bytes.
 Only the independent-copy default case exceeded the unchanged 65,536-byte source cap,
 at 66,405 bytes,
 before judgment creation.
@@ -12822,8 +12572,7 @@ The exact canonical-identity omission failed its authored assertion.
 Native checking exposed distinct incidents.
 `proc_b5b2` called evidence validation after the next request generation had retired the original;
 that rejection was correct.
-The active-request control `proc_f221` then found that restoring a changed dependency
-revived evidence eligibility.
+The active-request control `proc_f221` then found that restoring a changed dependency revived evidence eligibility.
 `proc_7bc6` verified the repair:
 the original judgment permanently retires evidence eligibility after a genuine dependency failure,
 including other claims sharing those dependencies.
@@ -12862,8 +12611,7 @@ The authored complete-program request was 452,279 bytes.
 The first native attempt `proc_e496` stopped during evidence capture;
 its wrapper did not retain the underlying cause.
 The separate instrumented attempt `proc_7e9b` recorded
-`DependencyDeadlineError: Original dependency assessment deadline expired`
-at capture index 45,
+`DependencyDeadlineError: Original dependency assessment deadline expired` at capture index 45,
 with 26,485 dependency-trace callbacks.
 Do not retrospectively assign that cause to the earlier unretained error.
 
@@ -13044,8 +12792,7 @@ so incumbent discovery precedes replacement work.
 
 ## Current batched instruction-meaning integration
 
-The private `batched-prerequisite-wire` adapter now carries distinct original clause claims
-in one request,
+The private `batched-prerequisite-wire` adapter now carries distinct original clause claims in one request,
 using fixed pre-authored wire slots.
 Slots correlate answers;
 they are not new semantic definition IDs or permission records.
@@ -13074,8 +12821,7 @@ and two independently authorized fixture reads.
 Estimates `0.37` and `0.61` were canned controls,
 not semantic evidence or release decisions.
 
-The exact shared-map omission produced the intended
-`AssertionError: Missing expected exception.`
+The exact shared-map omission produced the intended `AssertionError: Missing expected exception.`
 The first verifier `proc_60d2` incorrectly expected extension callbacks for admission-blocked calls.
 Its SDK worker exited successfully;
 read-only reconciliation `proc_cc9f` passed by checking persisted results without replaying that worker.
@@ -13166,8 +12912,7 @@ The completed qualification phases pinned `AGENTS.md` at SHA-256
 Concurrent commit `6adccddd80c7717904daad6d0529131e814e06f1`,
 dated 2026-10-02,
 added the historical-identifier annotation rule `WR6`.
-The freshly read current policy hashes to
-`15890c665cdb1c054f8c56c2f212cb75297292b812dc0a2e8065e21156483c39`.
+The freshly read current policy hashes to `15890c665cdb1c054f8c56c2f212cb75297292b812dc0a2e8065e21156483c39`.
 This migration did not edit or revert the protected policy.
 `proc_75be` stopped before document rendering because its historical policy pin no longer matched.
 A new document-only verification phase uses the reviewed current bytes;
@@ -13784,8 +13529,7 @@ one inert execution,
 no external calls.
 Its outcomes matched retained copy-boundary consumer records without replaying unchanged sessions.
 
-The next structural choice is
-[the private SDK-owned custody proposal](../planning/pi-auto-mode-sdk-state-custody.md).
+The next structural choice is [the private SDK-owned custody proposal](../planning/pi-auto-mode-sdk-state-custody.md).
 Option A prototypes intrinsic lifecycle occurrences and a protected method surface inside the SDK owner.
 Option B stops structural SDK work with production mutation custody still unqualified.
 The user accepted A:
@@ -14360,8 +14104,7 @@ The subsequent `proc_62e1` contrasts preserved two original failure witnesses an
 A synchronous group-consumer callback could capture `drain()` before `work = dispatch()` assigned its result.
 The original callback control failed with `AssertionError [ERR_ASSERTION]: true !== false`;
 the candidate publishes its drain ticket before entering callbacks.
-The original malformed completion array also caused Node to report
-`Error: Owned unbound completion failure`.
+The original malformed completion array also caused Node to report `Error: Owned unbound completion failure`.
 The candidate observes and drains short,
 sparse,
 and extra completion arrays,
@@ -14369,8 +14112,7 @@ retaining their outcomes as unbound diagnostics rather than admitted member comp
 The initial review's no-window conclusion covered ordinary callers after invocation return,
 not the synchronous callback exercised by this contrast.
 
-The current collector source is
-`contract/lifecycle/codemode-group-drain/collect.mjs`.
+The current collector source is `contract/lifecycle/codemode-group-drain/collect.mjs`.
 Consumed predecessors remain preserved.
 These checks assume ordinary finite arrays from the fixed native consumer;
 they do not qualify hostile publishers or callbacks that await their own drain to produce its pending completions.
@@ -14487,8 +14229,7 @@ the successor stayed unreached and the sibling root stayed unentered.
 Its expected assertion `AssertionError [ERR_ASSERTION]: 3 !== 1`
 retained the successful producer and two transformed inert sink entries.
 
-Current private sources are
-`contract/lifecycle/result-binding-guard/`
+Current private sources are `contract/lifecycle/result-binding-guard/`
 and `contract/collector/result-program-sdk-copy-guarded/`.
 This is a finite string-result producer/successor profile,
 not universal program analysis,
@@ -14593,8 +14334,7 @@ three updated-SDK sessions,
 six injected requests,
 child entries `[3, 1, 1]`,
 and sibling-root entries `[1, 0, 1]`.
-The [SDK staging report](../troubleshooting/pi-sdk-staging.md)
-retains the source delta,
+The [SDK staging report](../troubleshooting/pi-sdk-staging.md) retains the source delta,
 separate failed setup attempts,
 and exact verification scope.
 
@@ -14756,8 +14496,7 @@ an unnecessary question about an already-settled equal-priority conflict.
 The corrected kernel no longer asks about additions that cannot repair that conflict.
 
 Independent review distinguished settled effects from settled controlling-instruction identity.
-A higher unresolved rule with the same effect can change which instruction controls
-without changing the effect.
+A higher unresolved rule with the same effect can change which instruction controls without changing the effect.
 The clarified v3 metadata therefore names highest-known applicable support,
 not a unique winner.
 `proc_ec0f` checked that delta,
@@ -14807,8 +14546,7 @@ The existing source collector still correctly reports authority as not establish
 The private host path now explicitly designates a governing-policy input
 through the existing constructor-owned resource owner,
 rather than promoting a loaded filename or caller `readPolicy` label.
-`proc_2d5b` carried all 31,421 bytes of the protected current `AGENTS.md`
-through the native base,
+`proc_2d5b` carried all 31,421 bytes of the protected current `AGENTS.md` through the native base,
 wire request,
 and original estimator envelope.
 It used one SDK 1.0.2 session,

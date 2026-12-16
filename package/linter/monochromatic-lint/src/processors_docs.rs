@@ -9,16 +9,28 @@
 //! ```
 
 /// Retain original physical lines and mapping records.
-use crate::processors_lines::{copy_line, physical_lines};
+use crate::processors_lines::{
+    copy_line,
+    physical_lines,
+};
 /// Keep extraction failures explicit and snapshots immutable.
-use crate::processors_model::{Guard, Mapping, ProcessorError, ProcessorLanguage};
+use crate::processors_model::{
+    Guard,
+    Mapping,
+    ProcessorError,
+    ProcessorLanguage,
+};
 /// Import the parsed Rust context and authored comment token interface.
 use crate::rust_source::RustSource;
 /// Comment classification distinguishes /// from //// and /** from /***.
 use ra_ap_syntax::ast::Comment;
 /// AstToken casts only real comment tokens,
 ///  not comment-looking strings.
-use ra_ap_syntax::{AstToken, NodeOrToken, SyntaxKind};
+use ra_ap_syntax::{
+    AstToken,
+    NodeOrToken,
+    SyntaxKind,
+};
 /// Share the parent snapshot between documented items.
 use std::sync::Arc;
 
@@ -63,7 +75,10 @@ fn tokens(parent: &Mapping) -> Vec<DocToken> {
 }
 
 /// Borrow the physical start containing a comment token.
-fn line_start(source: &str, offset: usize) -> usize {
+fn line_start(
+    source: &str,
+    offset: usize,
+) -> usize {
     // A backward search is bounded to the current physical line.
     if let Some(index) = source[..offset].rfind(['\r', '\n']) {
         return index + 1;
@@ -71,10 +86,44 @@ fn line_start(source: &str, offset: usize) -> usize {
     return 0;
 }
 
+/// What:
+///  The first byte of a physical line that the file's own code owns,
+///  which is past a byte-order mark where the file starts with one.
+/// Why:
+///  A byte-order mark is no code and no token any Rust rule reads,
+///  so the mark must neither refuse a doc comment that starts the file
+///  nor be carried into a line a fix inserts or deleted with the line it marks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function codeStart(source: string, physical: number): number;
+/// ```
+fn code_start(
+    source: &str,
+    physical: usize,
+) -> usize {
+    // Only the file's own first line can carry the mark.
+    if physical != 0 {
+        return physical;
+    }
+    let mark: &str = "\u{feff}";
+    if !source.starts_with(mark) {
+        return physical;
+    }
+    return mark.len();
+}
+
 /// Copy a line-doc token,
 ///  excluding conventional spacing and its run's common margin.
-fn line_doc(child: &mut Mapping, source: &str, token: &DocToken, margin: usize) {
+fn line_doc(
+    child: &mut Mapping,
+    source: &str,
+    token: &DocToken,
+    margin: usize,
+) {
     let physical: usize = line_start(source, token.start);
+    // The mark a file starts with is no code, so the line's own bytes begin after it.
+    let code: usize = code_start(source, physical);
     let mut payload: usize = token.start + 3;
     if source[payload..token.end].starts_with(' ') {
         payload += 1;
@@ -87,13 +136,16 @@ fn line_doc(child: &mut Mapping, source: &str, token: &DocToken, margin: usize) 
     if source[end..].starts_with('\n') {
         end += 1;
     }
-    // Preserve indentation and the exact outer/inner prefix spelling.
-    let prefix: String = String::from(&source[physical..payload]);
-    copy_line(child, source, physical, payload, end, prefix);
+    // Preserve indentation and the exact outer/inner prefix spelling, and never the mark.
+    let prefix: String = String::from(&source[code..payload]);
+    copy_line(child, source, code, payload, end, prefix);
 }
 
 /// Compute the common indentation of nonempty authored line-doc bodies.
-fn run_margin(source: &str, comments: &[DocToken]) -> usize {
+fn run_margin(
+    source: &str,
+    comments: &[DocToken],
+) -> usize {
     let mut margin: usize = usize::MAX;
     for comment in comments {
         let mut body: &str = &source[comment.start + 3..comment.end];
@@ -135,7 +187,11 @@ fn block_margin(body: &str) -> (usize, bool) {
 }
 
 /// Copy a block-doc body while preserving delimiters outside editable envelopes.
-fn block_doc(child: &mut Mapping, source: &str, token: &DocToken) -> Result<(), ProcessorError> {
+fn block_doc(
+    child: &mut Mapping,
+    source: &str,
+    token: &DocToken,
+) -> Result<(), ProcessorError> {
     if !source[token.start..token.end].ends_with("*/") {
         return Err(child.error("Authored Rustdoc block is unterminated; its closing delimiter cannot be projected safely."));
     }
@@ -183,8 +239,7 @@ fn block_doc(child: &mut Mapping, source: &str, token: &DocToken) -> Result<(), 
 /// Why:
 ///  A run is one virtual Markdown file,
 ///  so the same prefix,
-///  a whitespace-only gap and exactly one
-/// line ending must all hold;
+///  a whitespace-only gap and exactly one line ending must all hold;
 ///  block comments never join anything,
 ///  because each block is its own file.
 ///
@@ -192,7 +247,11 @@ fn block_doc(child: &mut Mapping, source: &str, token: &DocToken) -> Result<(), 
 /// ```ts
 /// function joinsRun(source: string, previous: DocToken, next: DocToken): boolean;
 /// ```
-fn joins_run(source: &str, previous: &DocToken, next: &DocToken) -> bool {
+fn joins_run(
+    source: &str,
+    previous: &DocToken,
+    next: &DocToken,
+) -> bool {
     // A block's prefix starts with `/*`; equal prefixes then also rule out a block before a line comment.
     if next.prefix.starts_with("/*") || next.prefix != previous.prefix {
         return false;
@@ -227,7 +286,10 @@ fn joins_run(source: &str, previous: &DocToken, next: &DocToken) -> bool {
 /// ```ts
 /// function units(source: string, comments: DocToken[]): DocToken[][];
 /// ```
-fn units<'tokens>(source: &str, comments: &'tokens [DocToken]) -> Vec<&'tokens [DocToken]> {
+fn units<'tokens>(
+    source: &str,
+    comments: &'tokens [DocToken],
+) -> Vec<&'tokens [DocToken]> {
     // Owned list of borrowed slices; `&[DocToken]` is a view into `comments`, unlike an owned `Vec<DocToken>` copy.
     let mut result: Vec<&'tokens [DocToken]> = Vec::new();
     let mut unit_start: usize = 0;
@@ -265,14 +327,17 @@ pub(crate) fn docs(parent: &Arc<Mapping>) -> Result<Vec<Mapping>, ProcessorError
             parent,
             name,
             ProcessorLanguage::Markdown,
-            Guard::Docs { anchor },
+            Guard::Docs {
+                anchor,
+            },
             anchor,
         );
         if block {
             block_doc(&mut child, parent.text.as_str(), token)?;
         } else {
             // Only the run's first comment can follow code: later members follow a newline-only gap.
-            let before: &str = &parent.text[anchor..token.start];
+            // The mark a file starts with is no code, so it stands before no comment of its own.
+            let before: &str = &parent.text[code_start(parent.text.as_str(), anchor)..token.start];
             if !before.trim_matches([' ', '\t']).is_empty() {
                 return Err(parent.error("A Rustdoc line comment following code on the same physical line has no safe reusable container prefix."));
             }
@@ -293,7 +358,9 @@ pub(crate) fn doc_text(
 ) -> Result<Option<String>, ProcessorError> {
     for mapping in docs(parent)? {
         // The let-chain retains a matching variant only when its authored anchor also matches.
-        if let Guard::Docs { anchor: candidate } = mapping.guard
+        if let Guard::Docs {
+            anchor: candidate,
+        } = mapping.guard
             && candidate == anchor
         {
             return Ok(Some(mapping.text));

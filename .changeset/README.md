@@ -1,7 +1,7 @@
 # Changesets
 
 Release tooling for the npm packages in this workspace,
- decided in `doc/decision/npm-publishing.md`.
+decided in `doc/decision/npm-publishing.md`.
 
 - Add a changeset for a user-visible change:
    `mise run changeset:add`,
@@ -14,12 +14,12 @@ Release tooling for the npm packages in this workspace,
    `doc/runbook/publish-npm-package-first-time.md`.
 
 `format` is `false`:
- changesets would otherwise auto-detect dprint and run it through `pnpm exec`,
- but this workspace removes the npm dprint package and provides dprint through mise,
- so the detected command fails on a runner.
+changesets would otherwise auto-detect dprint and run it through `pnpm exec`,
+but this workspace removes the npm dprint package and provides dprint through mise,
+so the detected command fails on a runner.
 Write changeset summaries one sentence per line;
- the repository markdown lint checks generated changelogs like any other Markdown.
+the repository markdown lint checks generated changelogs like any other Markdown.
 
 `ignore` in `config.json` lists every public package that is not yet cleared for release.
 Remove a package from that list when it is ready to ship;
- private packages need no entry.
+private packages need no entry.

@@ -1,15 +1,16 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/dsh-plugin-neuralwatt",
   "description": "NeuralWatt provider for DSH: owns the neuralwatt pi-ai route over the shipped llm-pi-ai adapter, with the model list fetched live from the NeuralWatt API carrying accurate context windows and thinking levels, and a checked-in snapshot standing in while the API is unreachable",
   "type": "module",
   "private": true,
   "version": "0.0.1",
   "engines": {
-    "dsh": "0.2.2-rc.1"
+    "dsh": "0.2.2-rc.3"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/dsh-plugin/neuralwatt"
   },
   "exports": {
@@ -58,10 +59,12 @@
     "@deepseek-ai/cordis": "catalog:",
     "@deepseek-ai/dsh-llm-pi-ai": "catalog:",
     "@deepseek-ai/dsh-settings": "catalog:",
+    "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/dsh-plugin/neuralwatt"
 }

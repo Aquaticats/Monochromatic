@@ -138,8 +138,8 @@ function blocksFor(
   const env = {
     ...Object.fromEntries(Object.entries(process.env,)
       .filter(([key,],) => key !== 'MONOCHROMATIC_STOP_AUTO_CONTINUE'),),
-    // These cases pin the state-based releases, which are what remains when the Luna
-    // check is off or unavailable; the Luna path has its own suite and must never reach
+    // These cases pin the state-based releases, which are what remains when the model
+    // check is deliberately off; the model path has its own suite and must never reach
     // the gateway from here, whatever credential the ambient environment holds.
     MONOCHROMATIC_STOP_LUNA: 'off',
     ...(optedIn
@@ -171,7 +171,119 @@ function blocksFor(
 }
 
 /**
- Runs the built hook with the Luna check on but no way to reach the gateway.
+ Eval number of the Code Mode script that asks a question in the open-question cases.
+ */
+const QUESTION_EVAL = 7;
+
+/**
+ `tool_use_id` of the `REPL` call whose script asks that question.
+ */
+const QUESTION_HOST = 'toolu_question_host';
+
+/**
+ Transcript lines of that script, shaped as Claude Code writes them: its receipt, then its call to the question tool.
+ */
+const QUESTION_ASKED = [
+  JSON.stringify({
+    type: 'user',
+    message: { content: [{ type: 'tool_result', tool_use_id: QUESTION_HOST, content: `(dispatched #${String(QUESTION_EVAL,)})`, },], },
+  },),
+  JSON.stringify({
+    type: 'data-flow-records',
+    records: [{ tool_name: 'AskUserQuestion', tool_use_id: QUESTION_HOST, inner_call_index: 0, },],
+  },),
+] as const;
+
+/**
+ Transcript line queuing the end of that script, the form most ends take.
+ */
+const QUESTION_SCRIPT_ENDED = JSON.stringify({
+  type: 'queue-operation',
+  operation: 'enqueue',
+  content: `<event kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="1" status="settled"></event>`,
+},);
+
+/**
+ Transcript line delivering the end of that script at its wall-clock limit while its question waited, as Claude Code
+ 2.1.336 wrote it on 2026-12-05.
+ */
+const QUESTION_TIMED_OUT = JSON.stringify({
+  type: 'attachment',
+  attachment: {
+    type: 'poll_events',
+    envelopes: [
+      `<event nonce="n" kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="7200160" status="settled">\n`
+        + '<error>Error: REPL execution exceeded its wall-clock limit of 2h while its AskUserQuestion call was waiting to run.'
+        + '</error>\n</event>',
+    ],
+  },
+},);
+
+/**
+ Final message ending in a question, which the trailing-question detector reminds about.
+ */
+const ASKING_MESSAGE = 'The plan is ready. Which of the three options do you want?';
+
+/**
+ Runs the built hook on a first stop with forced continuation off, so any block comes from the wording detectors.
+
+ @param name - case name, used for the transcript file
+
+ @param lines - transcript lines, oldest first
+
+ @param backgroundTasks - `background_tasks` for the synthetic `Stop` payload
+
+ @param message - final assistant message
+
+ @returns parsed hook output
+
+ @example
+ ```ts
+ firstStopOutput({ name: 'asked', lines: [HUMAN], backgroundTasks: [], message: ASKING_MESSAGE });
+ ```
+ */
+function firstStopOutput(
+  {
+    name,
+    lines,
+    backgroundTasks,
+    message,
+  }: {
+    readonly name: string;
+    readonly lines: readonly string[];
+    readonly backgroundTasks: readonly Record<string, string>[];
+    readonly message: string;
+  },
+): { readonly decision?: string; readonly reason?: string } {
+  /**
+   Transcript path handed to the hook through the synthetic payload.
+   */
+  const transcript = join(SCRATCH, `${name}.jsonl`,);
+
+  writeFileSync(transcript, `${lines.join('\n',)}\n`,);
+
+  return JSON.parse(execFileSync('node', [BUNDLE,], {
+    input: JSON.stringify({
+      session_id: 's',
+      transcript_path: transcript,
+      cwd: SCRATCH,
+      permission_mode: 'default',
+      hook_event_name: 'Stop',
+      stop_hook_active: false,
+      last_assistant_message: message,
+      background_tasks: backgroundTasks,
+    },),
+    encoding: 'utf8',
+    env: {
+      ...Object.fromEntries(Object.entries(process.env,)
+        .filter(([key,],) => key !== 'MONOCHROMATIC_STOP_AUTO_CONTINUE'),),
+      MONOCHROMATIC_STOP_LUNA: 'off',
+    },
+  },),) as { readonly decision?: string; readonly reason?: string };
+}
+
+/**
+ Runs the built hook with the model check on but no way to reach the gateway.
 
  The credential is removed from the environment and the session directory has
  no mise project, so the check is unavailable; the output shows what a user
@@ -181,18 +293,18 @@ function blocksFor(
 
  @example
  ```ts
- unavailableLunaOutput();
+ unavailableJudgeOutput();
  ```
  */
-function unavailableLunaOutput(): { readonly decision?: string; readonly systemMessage?: string } {
+function unavailableJudgeOutput(): { readonly decision?: string; readonly systemMessage?: string } {
   /**
    Transcript with a tool call after the human turn, so state allows continuation.
    */
-  const transcript = join(SCRATCH, 'luna-unavailable.jsonl',);
+  const transcript = join(SCRATCH, 'judge-unavailable.jsonl',);
 
   writeFileSync(transcript, `${[HUMAN, TOOL,].join('\n',)}\n`,);
 
-  return JSON.parse(execFileSync('node', [BUNDLE,], {
+  return JSON.parse(execFileSync(process.execPath, [BUNDLE,], {
     input: JSON.stringify({
       session_id: 's',
       transcript_path: transcript,
@@ -200,13 +312,14 @@ function unavailableLunaOutput(): { readonly decision?: string; readonly systemM
       permission_mode: 'default',
       hook_event_name: 'Stop',
       stop_hook_active: true,
-      last_assistant_message: 'Next: run the tests.',
+      last_assistant_message: 'I ran the test. It passed.',
       background_tasks: [],
     },),
     encoding: 'utf8',
     env: {
-      ...Object.fromEntries(Object.entries(process.env,)
-        .filter(([key,],) => (key !== 'STOP_REMINDER_LLMGATEWAY_API_KEY') && (key !== 'MONOCHROMATIC_STOP_LUNA'),),),
+      HOME: SCRATCH,
+      PATH: SCRATCH,
+      DBUS_SESSION_BUS_ADDRESS: `unix:path=${join(SCRATCH, 'no-bus',)}`,
       MONOCHROMATIC_STOP_AUTO_CONTINUE: 'on',
       MONOCHROMATIC_STOP_VERDICT_LOG: join(SCRATCH, 'verdicts.jsonl',),
     },
@@ -217,12 +330,12 @@ await describe({
   name: 'stop-reminder release conditions, against the built bundle',
   children: [
     it({
-      name: 'falls back to the state-based block and warns when the Luna check is unavailable',
+      name: 'lets a completed reply pass quietly without a key or task list',
       fn: async () => {
-        const output = unavailableLunaOutput();
+        const output = unavailableJudgeOutput();
 
-        expect(output.decision,).toBe('block',);
-        expect(output.systemMessage,).toContain('Luna check was unavailable',);
+        expect(output.decision,).toBeUndefined();
+        expect(output.systemMessage,).toBeUndefined();
       },
       timeout: 30_000,
     },),
@@ -293,6 +406,50 @@ await describe({
           backgroundTasks: [],
           optedIn: true,
         },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'leaves a trailing question alone while a Code Mode script holds the question tool open',
+      fn: async () => {
+        expect(firstStopOutput({
+          name: 'question-open',
+          lines: [HUMAN, ...QUESTION_ASKED,],
+          backgroundTasks: [{ id: 'code-1', type: 'code', status: 'running', },],
+          message: ASKING_MESSAGE,
+        },).decision,).toBe(undefined,);
+      },
+    },),
+    it({
+      name: 'leaves a trailing question alone after the limit of the script that asked closed the question tool call',
+      fn: async () => {
+        expect(firstStopOutput({
+          name: 'question-timed-out',
+          lines: [HUMAN, ...QUESTION_ASKED, QUESTION_TIMED_OUT,],
+          backgroundTasks: [],
+          message: ASKING_MESSAGE,
+        },).decision,).toBe(undefined,);
+      },
+    },),
+    it({
+      name: 'reminds about a trailing question once the user typed a turn after the limit closed the question tool call',
+      fn: async () => {
+        expect(firstStopOutput({
+          name: 'question-timed-out-then-human',
+          lines: [...QUESTION_ASKED, QUESTION_TIMED_OUT, HUMAN,],
+          backgroundTasks: [],
+          message: ASKING_MESSAGE,
+        },).decision,).toBe('block',);
+      },
+    },),
+    it({
+      name: 'reminds about a trailing question once the script that asked has ended',
+      fn: async () => {
+        expect(firstStopOutput({
+          name: 'question-ended',
+          lines: [HUMAN, ...QUESTION_ASKED, QUESTION_SCRIPT_ENDED,],
+          backgroundTasks: [{ id: 'code-1', type: 'code', status: 'running', },],
+          message: ASKING_MESSAGE,
+        },).decision,).toBe('block',);
       },
     },),
   ],

@@ -2,395 +2,106 @@
 //! Finds the real `cargo` on PATH while skipping the shadow itself.
 //! Why:
 //! The shadow is first on PATH under the name `cargo`,
-//! so a plain PATH search would find the shadow again and run
-//! itself forever.
+//! so a plain PATH search would find the shadow again and run itself forever.
 //! Every candidate that resolves to this executable is skipped,
 //! not only the first,
-//! because a
-//! repository directory and a global directory can both hold a link to it.
+//! because a repository directory and a global directory can both hold a link to it.
+//! The list itself is read as operating-system text and split at this platform's separator,
+//! so an entry whose bytes are not valid UTF-8 is an entry like any other
+//! and never costs the rest of the list (issue 6802).
+//!
+//! The start's own check is not here:
+//! the chosen program is opened and judged by `crate::shadow_identity::vet`
+//! (`src/shadow_identity/vetted_program.rs`),
+//! the check Cargo,
+//! pnpm and search keep byte for byte equal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // real-binary.ts
-//! export function findInPath(name: string, pathVariable: string, skip: string): string | undefined { ... }
+//! export function findInPath(name: string, pathVariable: Buffer, skip: string): string | undefined { ... }
 //! ```
 
-/// Error text built only on failure,
-/// from a `format_args!` value.
-use crate::lazy_error_text::ExplainedError;
+/// What:
+/// `use crate::constants::{PATH_VARIABLE, SHADOWED_NAME};` imports two fixed values of this crate:
+/// the name of the environment variable that holds the list of folders to search,
+/// and the name the shadow is started under.
+/// Why:
+/// The read of the list and the sentence about a list with no real tool in it name both,
+/// and one spelling each keeps the variable's name and the tool's name in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PATH_VARIABLE, SHADOWED_NAME } from 'crate/constants';
+/// ```
+use crate::constants::{
+    PATH_VARIABLE,
+    SHADOWED_NAME,
+};
+/// Imports the owned form of operating-system text:
+/// a value whose bytes need not be valid UTF-8.
+/// The sibling a reader might expect is `String`,
+/// which holds valid text only.
+/// Why:
+/// A variable this file reads is taken in that shape and never converted to `String`:
+/// the conversion is what refused a list holding bytes that are not text (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: a Node string is UTF-16 text, and the byte form is a Buffer.
+/// ```
+use std::ffi::OsString;
 /// Imports the file-system module (resolves symlinks,
 /// reads permissions).
 use std::fs;
 
-/// What:
-/// `use std::os::unix::fs::PermissionsExt;` imports a trait (a named bundle of methods that types opt into,
-/// like a
-/// TS interface) that makes `.mode()` available on file permissions.
-/// Why:
-/// The execute bits live in the Unix mode number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No equivalent: in TS `stats.mode` is always available.
-/// ```
-use std::os::unix::fs::PermissionsExt;
-
 /// Imports the borrowed and owned path types.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
-/// `const EXECUTE_BITS: u32 = 0o111;` is an unsigned 32-bit integer (siblings:
-/// `i32`,
-/// `u64`).
-/// The `0o` prefix writes
-/// it in base 8:
-/// the owner,
-/// group and other execute bits.
+/// What:
+/// `mod find_in_path;` declares the search of `PATH` for the real tool,
+/// in `src/real_binary/find_in_path.rs`.
 /// Why:
-/// A file is runnable when any of those bits is set;
-/// `u32` because `.mode()` returns that type.
+/// The search is one subject and the check of what it found is another,
+/// and splitting them keeps this file under the code-line limit while leaving every caller's
+/// `crate::real_binary::find_in_path` the path it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const EXECUTE_BITS = 0o111;
+/// // export * from './real_binary/find_in_path.ts';
 /// ```
-const EXECUTE_BITS: u32 = 0o111;
-
-/// What:
-/// `fn is_executable_file(path: &Path) -> bool` is a private function over a borrowed path.
-/// Why:
-/// The search must ignore directories,
-/// missing files and files without an execute bit.
+mod find_in_path;
+/// The search and the run of it that is given the running image's identity,
+/// re-exported so every caller keeps naming them through this module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isExecutableFile(path: string): boolean { return statSync(path, { throwIfNoEntry: false })?.isFile() === true && (statSync(path).mode & 0o111) !== 0; }
+/// // export { findInPath, findInPathWithImage } from './real_binary/find_in_path.ts';
 /// ```
-fn is_executable_file(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
-    }
-    // `fs::metadata(path)` returns a `Result`; `if let Ok(metadata)` runs the block only on success.
-    if let Ok(metadata) = fs::metadata(path) {
-        return (metadata.permissions().mode() & EXECUTE_BITS) != 0;
-    }
-    return false;
-}
+pub use self::find_in_path::{
+    find_in_path,
+    find_in_path_with_image,
+};
 
-/// What:
-/// `pub fn find_in_path(name: &str, path_variable: &str, skip: &[PathBuf]) -> Option<PathBuf>` takes three borrowed
-/// inputs and returns `Some(path)` when found,
-/// `None` when not.
-/// `Option` is Rust's "value or nothing" (a TS
-/// `T | undefined`).
-/// `&[PathBuf]` is a borrowed view of a list of owned paths (siblings:
-/// `Vec<PathBuf>`,
-/// the owned list).
-/// Why:
-/// `skip` holds resolved paths the loop must never return:
-/// the shadow's own executable,
-/// and every candidate an earlier
-/// shadow instance already picked (`guard.rs`),
-/// because a launcher or other link that leads back to the shadow resolves to
-/// a path that is not the shadow's own.
-/// `PathBuf` (owned) and not `&Path` (borrowed) because the result outlives the
-/// borrowed inputs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function findInPath(name: string, pathVariable: string, skip: string[]): string | undefined
-/// ```
-pub fn find_in_path(name: &str, path_variable: &str, skip: &[PathBuf]) -> Option<PathBuf> {
-    return find_in_path_with_image(name, path_variable, skip, running_image_identity());
-}
-
-/// What:
-/// `pub fn find_in_path_with_image(name, path_variable, skip, image) -> Option<PathBuf>` is `find_in_path` with the identity of the
-/// running executable image given.
-/// Why:
-/// The identity of the image that is running comes from the open image,
-/// not from a pathname:
-/// an installer may replace the installed
-/// path while the shadow runs,
-/// after which the path names another file (or reads with a ` (deleted)` suffix) and a hard link of the
-/// image still on PATH would not be recognized.
-/// A test gives the identity it took before such a replacement.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function findInPathWithImage(name: string, pathVariable: string, skip: string[], image: [bigint, bigint] | undefined): string | undefined
-/// ```
-pub fn find_in_path_with_image(name: &str, path_variable: &str, skip: &[PathBuf], image: Option<(u64, u64)>) -> Option<PathBuf> {
-    // The skipped executables by file identity: a hard link to the shadow resolves to another pathname than the shadow's own and is
-    // still the same file, so the pathname alone cannot tell it (certification, third pass); the running image is one of them.
-    let mut skipped: Vec<(u64, u64)> = Vec::new();
-    for path in skip {
-        if let Some(found) = identity_of(path) {
-            skipped.push(found);
-        }
-    }
-    skipped.extend(image);
-    for directory in path_variable.split(':') {
-        // An empty PATH entry means the current directory in a shell; the shadow ignores it on purpose.
-        if directory.is_empty() {
-            continue;
-        }
-        let candidate: PathBuf = Path::new(directory).join(name);
-        if !is_executable_file(&candidate) {
-            continue;
-        }
-
-        // `fs::canonicalize(&candidate)` resolves every symlink to the final path, so every link to the shadow
-        // resolves to the one executable and is recognized under whatever name it was found. The `&&` joins two
-        // conditions inside one `if let`.
-        if has_skipped_identity(&candidate, &skipped) {
-            continue;
-        }
-        if let Ok(resolved) = fs::canonicalize(&candidate)
-            && (skip.contains(&resolved) || leads_back_to(&resolved, skip, &skipped))
-        {
-            continue;
-        }
-
-        // A candidate that is a shadow of any version, or a launcher that leads to one, is skipped without being started:
-        // what a file is does not depend on its path or its version (`shadow_identity.rs`).
-        if crate::shadow_identity::shadow_behind(&candidate).is_some() {
-            continue;
-        }
-
-        // `Some(candidate)` wraps the found path in the present case of `Option`: the first real cargo in PATH order wins.
-        return Some(candidate);
-    }
-    return None;
-}
-
-/// The suffix of the record that the toolchain writes beside a launcher (`mpm-shadow`,
-/// `package/mpm-shadow/cli/README.md`,
+/// The suffix of the record that the toolchain writes beside a launcher (`chromapm`,
+/// `package/chromapm/cli/README.md`,
 /// section "The launcher").
 pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 
 /// How many launchers in a row are followed before the chain is taken as one that never reaches a program:
-/// a record chain longer than
-/// this is a loop,
+/// a record chain longer than this is a loop,
 /// and a loop leads back.
 const MAX_LAUNCHER_HOPS: usize = 8;
-
-/// What:
-/// `pub fn refuse_if_ourselves(program: &Path) -> Result<(), String>` fails when the file a chosen program names is now the running image
-/// (or a recorded launcher that leads to it).
-/// Why:
-/// The choice of the real cargo and its start are two steps,
-/// and a path can be made to name the shadow between them (an ordinary
-/// installation swapping a link).
-/// The check is repeated right before each start,
-/// so the window shrinks to the instants between this
-/// check and the start itself;
-/// the shadow no longer starts itself for a path that already named it when the start was made
-/// (fifth certification pass).
-/// Round 21 closes the window for a compiled program:
-/// `vet` opens the file once and `Vetted::command`
-/// starts it through that descriptor.
-/// A script,
-/// and the cargo of an install step (started by the scope's launcher from its own
-/// process),
-/// keep the pathname and this repeated check;
-/// their remaining window ends at the arrival stop of the second cargo-shadow.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function refuseIfOurselves(program: string): void  // throws the reason
-/// ```
-pub fn refuse_if_ourselves(program: &Path) -> Result<(), String> {
-    let Some(image) = running_image_identity() else {
-        return Ok(());
-    };
-    let named_us: bool = identity_of(program) == Some(image) || leads_back_through(program, image);
-    if named_us {
-        return Err(format!("{} names this program itself at the moment of the start, so it was not started", program.display()));
-    }
-    return Ok(());
-}
-
-/// `O_PATH` (`open(2)`):
-/// the open file names the inode and is never read or written;
-/// the same value on every Linux architecture the
-/// shadow is built for (x86-64 and aarch64 use the generic `0o10000000`).
-const OPEN_BY_PATH_ONLY: i32 = 0o10_000_000;
-
-/// A program chosen as the real cargo,
-/// opened once:
-/// the identity checks ran on the open file,
-/// and a readable compiled (ELF) program is
-/// started through it (the launcher-record check reads pathnames).
-pub struct Vetted {
-    /// The open file (close-on-exec).
-    /// It keeps the inode that was checked alive until the start.
-    file: fs::File,
-    /// The path the program was chosen under,
-    /// kept as the program's own name (`argv[0]`),
-    /// so a proxy such as rustup's still picks the
-    /// tool by the name it was started under.
-    spelled: PathBuf,
-    /// Whether the file is a compiled (ELF) program,
-    /// which can be started through the open file.
-    compiled: bool,
-}
-
-// A test swaps what the chosen path names between the check and the start, right where a swap would hurt.
-#[cfg(test)]
-thread_local! {
-    static AFTER_CHECK: std::cell::RefCell<Option<std::rc::Rc<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
-}
-
-/// What:
-/// `pub fn after_check_for_test(hook: Option<Rc<dyn Fn()>>)` sets the hook that runs between the check and the start of a chosen program.
-/// Why:
-/// The race of the fifth certification pass (group 15,
-/// b) is a path made to name the shadow after it was checked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function afterCheckForTest(hook?: () => void): void
-/// ```
-#[cfg(test)]
-pub fn after_check_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
-    AFTER_CHECK.with(|slot| { *slot.borrow_mut() = hook; });
-}
-
-/// What:
-/// `pub fn vet(program: &Path) -> Result<Vetted, String>` opens the chosen program and checks the open file:
-/// it must not be the running
-/// image,
-/// nor a recorded launcher that leads to it.
-/// Why:
-/// The check and the start used to be two uses of a pathname,
-/// and a path can be made to name the shadow in between:
-/// the shadow would
-/// start itself (owner rule:
-/// "We should never invoke ourselves recursively.").
-/// A compiled program is now started through the file that
-/// was checked,
-/// so the swap cannot reach it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function vet(program: string): Vetted  // throws the reason
-/// ```
-pub fn vet(program: &Path) -> Result<Vetted, String> {
-    /// Reads the first bytes of the file to see whether it is a script or a compiled program.
-    use std::io::Read;
-    /// The raw descriptor number that names the opened file in `/proc/self/fd`.
-    use std::os::fd::AsRawFd;
-    /// The device and inode numbers that identify the file whatever its name.
-    use std::os::unix::fs::MetadataExt;
-    // Executing a program needs no read permission, and the PATH search accepts an execute-only file, so a refused read is not a refusal
-    // to start: the file is opened by `O_PATH` instead (an identity for the checks, no reading). What cannot be read cannot be told from
-    // a script (the kernel reads an interpreter line itself, and an interpreter such as `echo` never opens the script), and a script must
-    // be given its own pathname, so it is started by path with the check repeated, like every program that is not known to be compiled.
-    let (file, readable): (fs::File, bool) = match fs::File::open(program) {
-        Ok(opened) => (opened, true),
-        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
-            /// The raw open flag `O_PATH`,
-            /// which opens a file only as an identity when its content cannot be read.
-            use std::os::unix::fs::OpenOptionsExt;
-            let by_path: fs::File = match fs::OpenOptions::new().read(true).custom_flags(OPEN_BY_PATH_ONLY).open(program) {
-                Ok(opened) => opened,
-                Err(second) => return Err(format!("{} cannot be opened ({error}; by path only: {second})", program.display())),
-            };
-            (by_path, false)
-        }
-        Err(error) => return Err(format!("{} cannot be opened ({error})", program.display())),
-    };
-    let metadata: fs::Metadata = file.metadata().explained(format_args!("{} cannot be examined", program.display()))?;
-    let image: Option<(u64, u64)> = running_image_identity();
-    let named_us: bool = image == Some((metadata.dev(), metadata.ino()))
-        || match image {
-            Some(found) => leads_back_through(Path::new(&format!("/proc/self/fd/{}", file.as_raw_fd())), found),
-            None => false,
-        };
-    if named_us {
-        return Err(format!("{} names this program itself at the moment of the start, so it was not started", program.display()));
-    }
-    // Any other shadow, of any version, or a launcher that leads to one (`shadow_identity.rs`): judged on the open file when no launcher
-    // record stands beside it, and by where the record leads when one does (a launcher is a copy of mpm-shadow, which carries the identity).
-    if let Some(identity) = crate::shadow_identity::identity_of_open_file_unless_launcher(&file, program) {
-        return Err(format!("{} is {identity}, a shadow, so it was not started", program.display()));
-    }
-    let mut magic: [u8; 4] = [0; 4];
-    let looks_compiled: bool = readable && (&file).read_exact(&mut magic).is_ok() && magic == *b"\x7fELF";
-    let compiled: bool = looks_compiled && Path::new("/proc/self/fd").is_dir();
-    return Ok(Vetted { file, spelled: program.to_path_buf(), compiled });
-}
-
-/// The methods of the type above.
-impl Vetted {
-    /// What:
-    /// `pub fn command(&self) -> Result<Command, String>` is the command that starts the vetted program.
-    /// Why:
-    /// A compiled program is started through the open file (`/proc/self/fd/<n>` names the inode that was checked,
-    /// wherever the path
-    /// points now),
-    /// with its own name as `argv[0]`.
-    /// A script cannot be:
-    /// an interpreter opens the path it is given after the descriptor
-    /// is closed,
-    /// so a script keeps its pathname,
-    /// checked again right here;
-    /// the instants between this check and the start remain for
-    /// scripts,
-    /// and a hit ends at the arrival stop of the second cargo-shadow (exit 2,
-    /// nothing runs twice).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// command(): Command  // throws the reason
-    /// ```
-    pub fn command(&self) -> Result<std::process::Command, String> {
-        /// The raw descriptor number the vetted file is started through.
-        use std::os::fd::AsRawFd;
-        /// The exec call that replaces the current process image with the vetted program.
-        use std::os::unix::process::CommandExt;
-        #[cfg(test)]
-        if let Some(hook) = AFTER_CHECK.with(|slot| { return slot.borrow().clone(); }) {
-            hook();
-        }
-        if self.compiled {
-            let mut command: std::process::Command = std::process::Command::new(format!("/proc/self/fd/{}", self.file.as_raw_fd()));
-            command.arg0(&self.spelled);
-            return Ok(command);
-        }
-        return self.command_by_path();
-    }
-
-    /// What:
-    /// `pub fn command_by_path(&self) -> Result<Command, String>` is the command that starts the program by the path it was chosen
-    /// under,
-    /// after the check is repeated.
-    /// Why:
-    /// A program started by another process (a scope's launcher takes its path as an argument and starts it itself) cannot be named
-    /// by a descriptor of this one,
-    /// and a script cannot be started through a descriptor at all.
-    /// The instants between the repeated
-    /// check and the start remain for these starts;
-    /// a hit there reaches the arrival stop of the second cargo-shadow (exit status 2),
-    /// so nothing runs twice.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// commandByPath(): Command  // throws the reason
-    /// ```
-    pub fn command_by_path(&self) -> Result<std::process::Command, String> {
-        refuse_if_ourselves(&self.spelled)?;
-        return Ok(std::process::Command::new(&self.spelled));
-    }
-}
 
 /// What:
 /// `pub fn running_image_identity() -> Option<(u64, u64)>` is the device and inode of the executable image this process runs.
 /// Why:
 /// `/proc/self/exe` opened as a file names the open image even when its installed path was replaced or removed;
-/// `None` where it
-/// cannot be opened,
+/// `None` where it cannot be opened,
 /// in which case only the pathname-based skips apply.
 ///
 /// In TS you'd write (pseudocode):
@@ -410,15 +121,14 @@ pub fn running_image_identity() -> Option<(u64, u64)> {
 /// through links.
 /// Why:
 /// Two names of one executable (hard links) have different resolved pathnames and one identity;
-/// `None` for a path that cannot be
-/// examined,
+/// `None` for a path that cannot be examined,
 /// which then matches nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function identityOf(path: string): [bigint, bigint] | undefined { const s = statSync(path, { bigint: true, throwIfNoEntry: false }); return s && [s.dev, s.ino]; }
 /// ```
-fn identity_of(path: &Path) -> Option<(u64, u64)> {
+pub(super) fn identity_of(path: &Path) -> Option<(u64, u64)> {
     /// The device and inode numbers that identify an executable whatever its name.
     use std::os::unix::fs::MetadataExt;
     let found: fs::Metadata = fs::metadata(path).ok()?;
@@ -429,23 +139,13 @@ fn identity_of(path: &Path) -> Option<(u64, u64)> {
 /// `fn has_skipped_identity(path: &Path, skipped: &[(u64, u64)]) -> bool` says whether the file a path names is one of the skipped files.
 /// Why:
 /// A function replaces the closure that compared the identity with the skipped list.
-fn has_skipped_identity(path: &Path, skipped: &[(u64, u64)]) -> bool {
+pub(super) fn has_skipped_identity(
+    path: &Path,
+    skipped: &[(u64, u64)],
+) -> bool {
     return match identity_of(path) {
         Some(found) => skipped.contains(&found),
         None => false,
-    };
-}
-
-/// What:
-/// `fn leads_back_through(path: &Path, image: (u64, u64)) -> bool` says whether a path,
-/// once resolved,
-/// is a launcher whose record leads back to the running image.
-/// Why:
-/// A function replaces the closure that `is_ok_and` ran after the resolution.
-fn leads_back_through(path: &Path, image: (u64, u64)) -> bool {
-    return match fs::canonicalize(path) {
-        Ok(resolved) => leads_back_to(&resolved, &[], &[image]),
-        Err(_) => false,
     };
 }
 
@@ -465,12 +165,10 @@ fn real_path_of_record(text: &str) -> Option<PathBuf> {
 /// Why:
 /// The toolchain puts a launcher between the link on PATH and the shadow:
 /// the launcher is a file of its own,
-/// so its resolved path is
-/// not the shadow's,
+/// so its resolved path is not the shadow's,
 /// yet starting it starts the shadow again.
 /// The record beside the launcher (`<launcher>.launch`,
-/// a JSON object
-/// with the `real` binary) names the program it starts,
+/// a JSON object with the `real` binary) names the program it starts,
 /// and reading it starts nothing,
 /// so the candidate is skipped before it is run
 /// and no second instance of the shadow exists.
@@ -480,7 +178,11 @@ fn real_path_of_record(text: &str) -> Option<PathBuf> {
 /// ```ts
 /// function leadsBackTo(resolved: string, skip: string[]): boolean
 /// ```
-fn leads_back_to(resolved: &Path, skip: &[PathBuf], skipped: &[(u64, u64)]) -> bool {
+pub(super) fn leads_back_to(
+    resolved: &Path,
+    skip: &[PathBuf],
+    skipped: &[(u64, u64)],
+) -> bool {
     let mut current: PathBuf = resolved.to_path_buf();
     for _hop in 0..MAX_LAUNCHER_HOPS {
         let mut record_name: std::ffi::OsString = current.as_os_str().to_os_string();
@@ -504,8 +206,7 @@ fn leads_back_to(resolved: &Path, skip: &[PathBuf], skipped: &[(u64, u64)]) -> b
 
 /// What:
 /// `pub fn own_real_path() -> PathBuf` is the shadow's own resolved executable path,
-/// or an empty path when the system cannot
-/// say.
+/// or an empty path when the system cannot say.
 /// Why:
 /// The PATH search skips every entry that resolves to it;
 /// an empty path matches nothing.
@@ -525,21 +226,135 @@ pub fn own_real_path() -> PathBuf {
 }
 
 /// What:
+/// `pub fn path_variable() -> Option<OsString>` is the list of folders this program searches,
+/// as the operating system holds it:
+/// `Some(value)` when the variable is set,
+/// whatever bytes the value holds,
+/// and `None` when it is not set at all.
+/// Why:
+/// This is the one read of the variable in the crate's shipped code,
+/// so every other place takes the list from here and the guard `src/path_read_as_text_guard_tests.rs` has one subject.
+/// `std::env::var` answers the same error for a value that is not valid text as for an absent variable,
+/// so a read through it cannot tell the two apart and reads a list that is not text as an empty list (issue 6802).
+/// `OsString` (sibling:
+/// `String`,
+/// which holds valid text only) because an entry need not be text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function pathVariable(): Buffer | undefined { return process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH); }
+/// ```
+pub fn path_variable() -> Option<OsString> {
+    // What: `std::env::var_os(PATH_VARIABLE)` reads the variable as operating-system text and answers `Option`:
+    // `Some(value)` when it is there, whatever its bytes, and `None` when it is not there at all.
+    // Why: `Some("")` and `None` are different states: an empty value is one empty entry,
+    // while `None` is no list at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH);
+    // ```
+    return std::env::var_os(PATH_VARIABLE);
+}
+
+/// What:
+/// `pub fn no_real_cargo_line(purpose: &str) -> String` is the one sentence the shadow prints when the list it read holds no real
+/// `cargo`,
+/// and the different sentence it prints when there is no list at all.
+/// `purpose` is the phrase that says what needed the tool,
+/// with the space that separates it from the sentence before it (`""` for the shadow's own run,
+/// `" for the install step"` for the step).
+/// Why:
+/// A person whose search found nothing has to be told which state they are in:
+/// a list that was read and holds no real tool,
+/// or no list at all.
+/// Asking them to fix a `PATH` that is not there sends them to a variable that does not exist,
+/// and the sentence about a readable list stays true for every list the shadow can read,
+/// including one whose entries are not text (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function noRealCargoLine(purpose: string): string {
+///   if (pathVariable() === undefined) return `cargo-shadow: PATH is not set, so there is no list of folders to search for the real cargo${purpose}, and the shadow keeps no default path of its own; set PATH and run the command again`;
+///   return `cargo-shadow: no real cargo found on PATH${purpose}`;
+/// }
+/// ```
+pub fn no_real_cargo_line(purpose: &str) -> String {
+    // What: `format!(...)` builds an owned `String` from a template (a TS template literal), and `{PATH_VARIABLE}` and
+    // `{SHADOWED_NAME}` paste the two constants in.
+    // Why: The sentence names the variable and the tool, and both names are typed once in `constants.rs`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `cargo-shadow: PATH is not set, ...`;
+    // ```
+    if path_variable().is_none() {
+        // What: `format!(...)` fills three named arguments into the template: `variable` is the variable's name,
+        // `tool` is the name the shadow is started under, and `purpose` is the phrase the caller passes.
+        // Why: `concat!` pastes the pieces into one literal, and a template a macro expanded captures no variable by its name,
+        // so every filled value is named here; the pieces stay short enough that no line of this file is a long one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return format('cargo-shadow: {variable} is not set, ...', { variable: PATH_VARIABLE, tool: SHADOWED_NAME, purpose });
+        // ```
+        return format!(
+            concat!(
+                "cargo-shadow: {variable} is not set, so there is no list of folders to search for the real ",
+                "{tool}{purpose}, and the shadow keeps no default path of its own; set {variable} ",
+                "and run the command again"
+            ),
+            variable = PATH_VARIABLE,
+            tool = SHADOWED_NAME,
+            purpose = purpose
+        );
+    }
+    return format!("cargo-shadow: no real {SHADOWED_NAME} found on {PATH_VARIABLE}{purpose}");
+}
+
+/// What:
 /// `pub fn find_real_cargo() -> Option<PathBuf>` is the first `cargo` on PATH that is not this binary.
 /// Why:
 /// The install step and the catalog commands run cargo themselves,
 /// and they must never run the shadow again.
-/// The result keeps
-/// the PATH entry's own name (not its resolved path):
-/// `~/.cargo/bin/cargo` is a rustup proxy that picks the toolchain from
-/// the name it was started under,
+/// The result keeps the PATH entry's own name (not its resolved path):
+/// `~/.cargo/bin/cargo` is a rustup proxy that picks the toolchain from the name it was started under,
 /// so only the skip test uses resolved paths.
+/// `None` answers both states that give no program,
+/// and the caller tells them apart with `no_real_cargo_line`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function findRealCargo(): string | undefined { return findInPath('cargo', process.env.PATH ?? '', [ownRealPath()]); }
+/// export function findRealCargo(): string | undefined { const list = pathVariable(); return list === undefined ? undefined : findInPath('cargo', list, [ownRealPath()]); }
 /// ```
 pub fn find_real_cargo() -> Option<PathBuf> {
-    let path_variable: String = std::env::var("PATH").unwrap_or_default();
-    return find_in_path(crate::constants::SHADOWED_NAME, &path_variable, &[own_real_path()]);
+    // What: `path_variable()` is this crate's one read of the list, as operating-system text.
+    // Why: A value that is not valid text is a list like any other,
+    // so the search below reads it instead of an empty text.
+    let list: Option<OsString> = path_variable();
+    // What: `list.as_deref()` lends the owned value as a borrowed `&OsStr`,
+    // and `and_then(...)` answers `None` at once when the variable is not set,
+    // so no folder is searched then.
+    // Why: With no list there is no search, and the shadow keeps no default path of its own.
+    return list.as_deref().and_then(|value| {
+        return find_in_path(SHADOWED_NAME, value, &[own_real_path()]);
+    });
 }
+
+/// What:
+/// `#[cfg(test)] mod real_binary_tests;` declares the tests in `src/real_binary_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the PATH lookup:"
+/// so the behavior of `real_binary` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // real_binary_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "real_binary_tests.rs"]
+mod real_binary_tests;

@@ -3,17 +3,9 @@
 Source-only workspace package that owns the runtime,
 per-plugin handler modules,
 and CLI used by every Claude Code plugin in the `package/claude-code-plugin/` cluster.
-The per-plugin packages
-(`guardrail`,
- `bash-output-filter`,
- `terminal-title`,
- `claude-spawn`,
-`stop-reminders`,
- `session-start-housekeeping`,
- `prompt-time`,
- `correction-reminder`)
-are thin shims that import a handler trio from here and call the runtime;
-the cluster-level README documents that shim pattern and the migration history.
+The per-plugin packages under `package/claude-code-plugin/` build on this package:
+the hook shims import a handler trio from here and call the runtime;
+the cluster-level README lists the cluster directories and documents that shim pattern and the migration history.
 
 ## Layout
 
@@ -30,21 +22,26 @@ src/
 `handler-runtime.ts` exports `runHookPlugin`,
 the async shell each plugin entry script calls once at top level.
 It reads stdin to EOF,
- runs the parser,
- awaits the handler,
+runs the parser,
+awaits the handler,
 and writes the writer's serialised result to stdout (no trailing newline).
-It also exports `parseHookJson` (the trusted-JSON cast used by every plugin parser)
+It also exports `makeHookInputParser` (the trusted-JSON parser used by every hook plugin),
+`makeOwnedFileParser`,
+`makeJsonWriter`,
+`NO_STDOUT`,
 and the `HookHandler`,
- `Parser`,
- `Writer` types.
+`JsonWriter`,
+`OwnedFileParser`,
+`Parser`,
+`Writer`,
+`WriterOutput` types.
 
 ### handler/
 
 One handler module per plugin.
-Each module exports three named functions following the convention
-`{plugin}Handler`,
- `{plugin}Parser`,
- `{plugin}Writer`:
+Each module exports three named functions following the convention `{plugin}Handler`,
+`{plugin}Parser`,
+`{plugin}Writer`:
 
 - `Parser` turns the raw stdin string into the typed hook event.
 - `Handler` (sync or async) maps the event to the response payload.
@@ -86,17 +83,16 @@ await runHookPlugin({
 },);
 ```
 
-The standard tsdown build inlines the source-package contents into the shim
-via `alwaysBundle: [/^@monochromatic-dev\//]`,
+The standard rolldown build inlines the source-package contents into the shim
+via the shared config's `alwaysBundle` glob patterns (`'@monochromatic-dev/**'`),
 producing a self-contained `bundle/node/index.mjs`
 (committed;
- see `doc/decision/gitignore-negations.md`)
-that Claude Code's marketplace install can execute directly.
+see `doc/decision/gitignore-negations.md`) that Claude Code's marketplace install can execute directly.
 
 ## Running the CLI
 
 After `pnpm install`,
- the `spawn-claude` bin is hoisted to `node_modules/.bin/spawn-claude`:
+the `spawn-claude` bin is hoisted to `node_modules/.bin/spawn-claude`:
 
 ```sh
 spawn-claude "implement feature X"
@@ -117,7 +113,7 @@ The `exports` map in `package.json` is the package's full public surface:
 - `./handler/{plugin}`:
    the per-plugin handler trio for every cluster plugin.
 - `./handler/bash-output-filter/filter`:
-   the standalone filter function used by the `ccbof-filter` pipe target.
+   the standalone filter module called by the `bash-output-filter` plugin's filter shim.
 - `./cli/spawn-claude`:
    the CLI module (also exposed as the `spawn-claude` bin).
 

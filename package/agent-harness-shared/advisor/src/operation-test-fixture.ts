@@ -243,7 +243,16 @@ export function operationFixture({
       at: started + plan.after,
       run: function deliverResponse(): void { pending.resolve(response(plan,),); },
     },);
-    return await pending.promise;
+    /**
+     Terminal answer this request received.
+     */
+    const answered = await pending.promise;
+    input.onRequestSettled({
+      stopReason: answered.stopReason,
+      ...(answered.errorMessage === undefined ? {} : { diagnostic: answered.errorMessage, }),
+      usage: answered.usage,
+    },);
+    return answered;
   }
 
   /**
@@ -310,6 +319,10 @@ export function operationFixture({
               contextChars: 20,
               estimatedInputTokens: 5,
               truncated: false,
+              // The stand-in client is handed each request's reasoning level
+              // rather than reading a model record, so this endpoint is
+              // modelled as one advertising a level below the fixture's.
+              lowerReasoningAvailable: true,
             };
           },),
         startedAtMs: 0,

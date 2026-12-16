@@ -17,8 +17,17 @@
 //! Round 8 (contract `doc/planning/cargo-shadow-guarantees.md`,
 //! "The spawn route"):
 //! no thread of this program writes a `cgroup.procs` file.
-//! The program is started as `systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect -- <program>`,
-//! and the manager moves it into the scope before it runs.
+//! The program is started as `systemd-run --user --scope --quiet --collect --property=Delegate=yes`,
+//! then one `--property=` argument for each limit the caller's own group imposes
+//! (`InheritedLimits::properties`),
+//! then `--property=RuntimeMaxSec=<the call's bound and the two waits of its end>`,
+//! `--unit=<name>`,
+//! `--slice=<the route's slice>`,
+//! `--`,
+//! and the program,
+//! and the manager moves it into the scope before it runs
+//! (`ControlGroup::launcher`,
+//! which is the one place those words are written).
 //! Round 7's self-move (the wrapper entering the group around a `spawn`) captured other threads' children and could kill the wrapper
 //! itself (7a F1,
 //! F2,
@@ -40,85 +49,126 @@
 //! export function query(record: ScopeRecord): 'gone' | 'alive' | { unknown: string }
 //! ```
 
-
 /// Imports `std::fs` for this file.
 use std::fs;
 
 /// Imports `std::io` for this file.
 use std::io;
 
-/// Imports `std::io::{Read, Write}` for this file.
-use std::io::{Read, Write};
-
-/// Imports `std::os::fd::OwnedFd` for this file.
-use std::os::fd::OwnedFd;
-
-/// Imports `std::os::unix::fs::{FileExt, MetadataExt}` for this file.
-use std::os::unix::fs::{FileExt};
+/// Imports `std::io::Read` for this file.
+use std::io::Read;
 
 /// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
-
-
-/// Imports `std::process::{Command, Stdio}` for this file.
-use std::process::{Command};
-
-/// Imports `std::time::{Duration, Instant}` for this file.
-use std::time::{Duration, Instant};
-
-
-/// Imports `rustix::event::{PollFd, PollFlags, Timespec, poll}` for this file.
-use rustix::event::{PollFd, PollFlags, Timespec, poll};
-
+/// Imports `std::process::Command` for this file.
+use std::process::Command;
 
 /// Imports `rustix::io::Errno` for this file.
 use rustix::io::Errno;
 
-/// Imports `rustix::process::{Pid, PidfdFlags, Signal, pidfd_open, pidfd_send_signal}` for this file.
-use rustix::process::{Pid, PidfdFlags, Signal, pidfd_open, pidfd_send_signal};
-
 /// The items that only the tests of the control group use.
 #[cfg(test)]
-pub(crate) use crate::control_group_machine_identity::{BOOT_ID_PATH, read_current_identity};
+pub(crate) use crate::control_group_machine_identity::{
+    BOOT_ID_PATH,
+    read_current_identity,
+};
 /// The process identity items that only the tests of the control group use.
 #[cfg(test)]
-pub(crate) use crate::control_group_process_identity::{StartOf, missing_entry_verdict, nspid_shows_own_namespace};
+pub(crate) use crate::control_group_process_identity::{
+    StartOf,
+    missing_entry_verdict,
+    nspid_shows_own_namespace,
+};
 /// The route discovery item that only the tests of the control group use.
 #[cfg(test)]
-pub(crate) use crate::control_group_route_discovery::{RouteSettings, detect_route, kill_file_present};
+pub(crate) use crate::control_group_route_discovery::{
+    RouteSettings,
+    detect_route,
+    kill_file_present,
+};
 
-/// The boot and machine identity that a journal record of a mount view is checked against (split out of the control group module).
-pub(crate) use crate::control_group_machine_identity::{Identity, read_identity_text, current_identity};
 /// The test-only items of the same module.
 #[cfg(test)]
-pub(crate) use crate::control_group_machine_identity::{use_identity_for_test};
+pub(crate) use crate::control_group_machine_identity::JournalMachine;
+/// The boot and machine identity that a journal record of a mount view is checked against (split out of the control group module).
+pub(crate) use crate::control_group_machine_identity::{
+    Identity,
+    current_identity,
+    read_identity_text,
+};
 
 /// Process identity reads of `/proc` for the containment of a run (split out of the control group module).
-pub(crate) use crate::control_group_process_identity::{LauncherState, pid_namespace_id, process_start, launcher_state};
+pub(crate) use crate::control_group_process_identity::{
+    LauncherState,
+    launcher_state,
+    pid_namespace_id,
+    process_start,
+};
 /// The test-only items of the same module.
 #[cfg(test)]
-pub(crate) use crate::control_group_process_identity::{procfs_matches_namespace, names_an_absent_process, process_is_running};
+pub(crate) use crate::control_group_process_identity::{
+    names_an_absent_process,
+    process_is_running,
+    procfs_matches_namespace,
+};
 
 /// Discovery of the route to a delegated control group (split out of the control group module).
-pub(crate) use crate::control_group_route_discovery::{CGROUP_ROOT, STRAGGLER_INTERVAL, TOKEN_BYTES, GroupUnavailable, View, view_of, Route, is_cgroup2, namespace_id, is_executable_file, unavailable};
+pub(crate) use crate::control_group_route_discovery::{
+    CGROUP_ROOT,
+    GroupUnavailable,
+    Route,
+    TOKEN_BYTES,
+    View,
+    is_cgroup2,
+    is_executable_file,
+    namespace_id,
+    view_of,
+};
 
 /// The records of a scope and the membership verdict (split out of the control group module).
-pub(crate) use crate::control_group_records::{Record, Membership, parse_record, query};
+pub(crate) use crate::control_group_records::{
+    Membership,
+    Record,
+    ScopeState,
+    parse_record,
+    query,
+    recorded_scope_state,
+};
+
+/// The end of a run's scope unit after its control group is shown empty (split out of this module).
+#[path = "control_group_retire.rs"]
+pub(crate) mod retire;
+
+/// The sweep that stops the empty scope units an earlier run of this account left,
+/// made before a run asks for a scope of its own (split out of this module).
+#[path = "control_group_sweep.rs"]
+pub(crate) mod sweep;
+
+/// The reads of `cgroup.events` and `pids.peak` for the stop of a scope and for the end of its run (split out of the control
+/// group module).
+pub(crate) use crate::control_group_stop::{
+    pids_peak_at,
+    populated_at,
+};
 
 /// The scope of one run.
+/// The fields are `pub(crate)` because the stop of a scope lives in `control_group_stop.rs`.
 #[derive(Debug)]
 pub(crate) struct ControlGroup {
     /// The unit name without the `.scope` suffix.
     name: String,
     /// The directory the scope has once it runs.
-    directory: PathBuf,
+    pub(crate) directory: PathBuf,
     /// The directory that holds it.
-    parent: PathBuf,
+    pub(crate) parent: PathBuf,
     /// How that directory was seen when the scope was planned.
-    parent_view: View,
+    pub(crate) parent_view: View,
     /// The inode of this process's cgroup namespace.
-    namespace: u64,
+    pub(crate) namespace: u64,
 }
 
 /// What:
@@ -147,8 +197,7 @@ fn random_token() -> io::Result<String> {
 /// `systemd-run` reads the command it is given like the command line of a unit:
 /// it turns two dollar signs into one and replaces a braced variable name by the value of the variable (probed on 2026-11-04),
 /// so an argument is encoded for that grammar at the point where it is handed over (STB),
-/// and the program receives the bytes it was
-/// given.
+/// and the program receives the bytes it was given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,7 +206,10 @@ fn random_token() -> io::Result<String> {
 fn escaped(argument: &std::ffi::OsStr) -> std::ffi::OsString {
     /// The byte views of an operating-system string,
     /// so escaping never assumes the argument is UTF-8.
-    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    use std::os::unix::ffi::{
+        OsStrExt,
+        OsStringExt,
+    };
     let mut bytes: Vec<u8> = Vec::with_capacity(argument.len());
     for byte in argument.as_bytes() {
         bytes.push(*byte);
@@ -166,6 +218,101 @@ fn escaped(argument: &std::ffi::OsStr) -> std::ffi::OsString {
         }
     }
     return std::ffi::OsString::from_vec(bytes);
+}
+
+/// The largest deadline the manager's own parser holds for `RuntimeMaxSec=`,
+/// as microseconds.
+/// Why:
+/// The property is text on a command line,
+/// and the manager refuses a span it cannot hold
+/// (probed here on 2026-11-30,
+/// systemd 262.2-1-arch,
+/// with `systemd-run --user --scope --property=RuntimeMaxSec=<value>` and no other change):
+/// `9223372036854775807us` was accepted and `9223372036854775808us` answered
+/// `Failed to parse RuntimeMaxSec= value '9223372036854775808us': Numerical result out of range`,
+/// and `18446744073709s` was refused the same way.
+/// So the ceiling is the largest `i64` count of microseconds,
+/// and a call whose bound plus the stop's wait does not fit is clamped to it here
+/// rather than failing every start it takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LARGEST_RUNTIME_MAX_MICROSECONDS = 9223372036854775807;  // the manager's own parser ceiling
+/// ```
+const LARGEST_RUNTIME_MAX: std::time::Duration = std::time::Duration::from_micros(i64::MAX as u64);
+
+/// What:
+/// `pub(crate) const THE_DEADLINE_PROPERTY: &str = "RuntimeMaxSec";` is the name of the one scope option that carries a
+/// call's deadline:
+/// the name alone,
+/// without the `=` or the value.
+/// Why:
+/// The launcher builds the argument from it,
+/// and the reading of a manager's refusal of that argument builds the sentence the launcher answers from it
+/// (`bounded_run_deadline_refusal`),
+/// so a host that renames the setting moves both at once instead of leaving a reading that no longer matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theDeadlineProperty = 'RuntimeMaxSec'
+/// ```
+pub(crate) const THE_DEADLINE_PROPERTY: &str = "RuntimeMaxSec";
+
+/// What:
+/// `pub(crate) fn runtime_max_property(runtime_max: std::time::Duration) -> String` is the launcher's
+/// `--property=` argument that gives the manager this scope's deadline.
+/// Why:
+/// `RuntimeMaxSec=` is the one scope option that ends a scope the manager would otherwise keep for ever,
+/// and it is armed when the scope starts,
+/// so it reaches a unit whose empty notification was lost as well as one that never held a process.
+/// The text is a span with a unit:
+/// whole seconds as `<n>s`,
+/// and microseconds as the fraction (`1810.500000s`),
+/// both of which this manager's parser took in the probes above (`1810s`,
+/// `1810.000000s`,
+/// `500000us`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runtimeMaxProperty(milliseconds: number): string
+/// ```
+pub(crate) fn runtime_max_property(runtime_max: std::time::Duration) -> String {
+    // What:     `.min(LARGEST_RUNTIME_MAX)` takes the smaller of the wanted deadline and the manager's ceiling.
+    // Why:      A span past the ceiling is refused by the manager, and every start would fail.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = Math.min(runtimeMax, LARGEST_RUNTIME_MAX);
+    // ```
+    let parsed: std::time::Duration = runtime_max.min(LARGEST_RUNTIME_MAX);
+    // What:     `as_secs()` and `subsec_micros()` split the span into whole seconds and the rest.
+    // Why:      The two halves are written differently below, and the split keeps every microsecond.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Math.floor(parsed / 1000);
+    // const micros = (parsed % 1000) * 1000;
+    // ```
+    let seconds: u64 = parsed.as_secs();
+    let micros: u32 = parsed.subsec_micros();
+    if micros == 0 {
+        // What:     `format!("--property=RuntimeMaxSec={seconds}s")` is the argument for a whole number of seconds.
+        // Why:      Nearly every bound is whole seconds, and `1810s` is what a reader expects in a process listing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `--property=${theDeadlineProperty}=${seconds}s`;
+        // ```
+        return format!("--property={THE_DEADLINE_PROPERTY}={seconds}s");
+    }
+    // What:     `{micros:06}` pads the fraction to six digits, and the whole is the tail expression.
+    // Why:      `1.5s` and `1.000005s` must not be confused, so the fraction is always six digits wide.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `--property=${theDeadlineProperty}=${seconds}.${String(micros).padStart(6, '0')}s`;
+    // ```
+    return format!("--property={THE_DEADLINE_PROPERTY}={seconds}.{micros:06}s");
 }
 
 /// The methods of the type above.
@@ -183,7 +330,61 @@ impl ControlGroup {
     pub(crate) fn plan(route: &Route) -> io::Result<ControlGroup> {
         let name: String = format!("cargo-shadow-{}", random_token()?);
         let directory: PathBuf = route.slice_dir.join(format!("{name}.scope"));
-        return Ok(ControlGroup { name, directory, parent: route.slice_dir.clone(), parent_view: route.slice_view, namespace: route.namespace });
+        return Ok(ControlGroup {
+            name,
+            directory,
+            parent: route.slice_dir.clone(),
+            parent_view: route.slice_view,
+            namespace: route.namespace,
+        });
+    }
+
+    /// What:
+    /// `#[cfg(test)] pub(crate) fn made_in(parent: PathBuf, name: String) -> io::Result<ControlGroup>` is a scope whose
+    /// directory a control made and filled itself.
+    /// Why:
+    /// What the files of a group answer while the group is removed,
+    /// and what a write into its `cgroup.kill` answers then,
+    /// cannot be staged inside a real scope:
+    /// the manager removes a group's directory the moment its last member leaves,
+    /// and no path of this host answers the error a removed group's own control file answers
+    /// (`doc/what-enodev-on-a-control-group-file-says-and-whether-descriptor-200-survives-a-scope-start-2026-12-01.md`,
+    /// "Fresh opens raced against removals").
+    /// The view and the namespace are this process's own,
+    /// so the check that makes an absence readable as emptiness answers for a made directory as it does for a planned scope.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static madeIn(parent: string, name: string): ControlGroup
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn made_in(
+        parent: PathBuf,
+        name: String,
+    ) -> io::Result<ControlGroup> {
+        // What:     `view_of(&parent)?` asks the kernel for the mount id and inode of the directory the scope sits in.
+        // Why:      The absence check compares that view with the one the scope was planned in, and a control's directory is
+        //           planned here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const parentView = viewOf(parent)
+        // ```
+        let parent_view: View = view_of(&parent)?;
+        // What:     `Ok(ControlGroup { ... })` builds the scope, with the directory the manager would have made under that name.
+        // Why:      The stop reads and writes the files of `directory`, so a control points it at the directory it filled.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { name, directory: `${parent}/${name}.scope`, parent, parentView, namespace: namespaceId() }
+        // ```
+        return Ok(ControlGroup {
+            directory: parent.join(format!("{name}.scope")),
+            name,
+            parent,
+            parent_view,
+            namespace: namespace_id()?,
+        });
     }
 
     /// What:
@@ -200,6 +401,21 @@ impl ControlGroup {
     }
 
     /// What:
+    /// `pub(crate) fn unit(&self) -> String` is the scope's unit name as the manager knows it:
+    /// the token and the `.scope` suffix.
+    /// Why:
+    /// The stop of a unit after its run ended names it to `systemctl`,
+    /// and only this type holds the name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// unit(): string
+    /// ```
+    pub(crate) fn unit(&self) -> String {
+        return format!("{}.scope", self.name);
+    }
+
+    /// What:
     /// `pub(crate) fn record(&self) -> Record` is what a journal keeps of this scope.
     /// Why:
     /// The journal line is written and forced to disk before the program starts.
@@ -209,34 +425,66 @@ impl ControlGroup {
     /// record(): Record
     /// ```
     pub(crate) fn record(&self) -> Record {
-        return Record::Scope { namespace: self.namespace, parent_view: self.parent_view, path: self.directory.clone() };
+        return Record::Scope {
+            namespace: self.namespace,
+            parent_view: self.parent_view,
+            path: self.directory.clone(),
+        };
     }
 
     /// What:
-    /// `pub(crate) fn launcher(&self, route: &Route, original: &Command, clean_environment: bool) -> Command` is the command that
+    /// `pub(crate) fn launcher(&self, route: &Route, original: &Command, clean_environment: bool, runtime_max: Duration) -> Command` is the command that
     /// starts `original` in this scope.
     /// Why:
     /// `systemd-run --scope` asks the manager to move its own process into the scope and then becomes the program,
     /// so the program runs in the scope from its first instruction and no thread of this program touches a `cgroup.procs`.
     /// The working directory and the variables of the original are given to the launcher;
-    /// a command that clears the environment runs through `env --ignore-environment`,
-    /// so the manager is still reachable by the launcher and the program sees only the variables it was given.
+    /// a command that clears the environment runs through `env --ignore-environment`.
+    /// So the manager is still reachable by the launcher,
+    /// and the program sees only the variables it was given.
     /// The scope carries the limits of the caller's control group that the route read (`inherited_limits.rs`):
-    /// the manager makes the
-    /// scope under its own slice,
+    /// the manager makes the scope under its own slice,
     /// so without them a capped caller would get an uncapped run.
+    /// It also carries `runtime_max` as `RuntimeMaxSec=`,
+    /// the deadline the manager itself enforces on the scope (`runtime_max_property`),
+    /// because a scope whose last process exits is ended by a notification the manager can lose,
+    /// and one whose launcher never became a member is never ended at all.
+    /// What else it carries:
+    /// the marker program,
+    /// when the caller made a channel for the start's mark
+    /// (`crate::scope_start_mark`),
+    /// so the launcher starts the marker first and the marker starts the program:
+    /// the byte that mark is comes before the program's own first instruction,
+    /// and the program never holds the descriptor it is written on.
+    /// The launcher is given the descriptor's number as a character string,
+    /// since that is what a program reads off its command line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// launcher(route: Route, original: Command, cleanEnvironment: boolean): Command
+    /// launcher(route: Route, original: Command, cleanEnvironment: boolean, runtimeMaxMs: number, scopeStartMark?: number): Command
     /// ```
-    pub(crate) fn launcher(&self, route: &Route, original: &Command, clean_environment: bool) -> Command {
+    pub(crate) fn launcher(
+        &self,
+        route: &Route,
+        original: &Command,
+        clean_environment: bool,
+        runtime_max: std::time::Duration,
+        scope_start_mark: Option<std::os::fd::RawFd>,
+    ) -> Command {
         let mut launch: Command = Command::new(&route.systemd_run);
-        launch.args(["--user", "--scope", "--quiet", "--collect", "--property=Delegate=yes"]);
-        // The scope sits under the manager's slice, so the caller's own limits would not reach it: it carries them (absent stay absent).
+        launch.args([
+            "--user",
+            "--scope",
+            "--quiet",
+            "--collect",
+            "--property=Delegate=yes",
+        ]);
+        // The manager's own end for this scope, so an empty unit no notification reached cannot stay active for ever.
+        // It stands after the caller's limits because it is the scope's own property and not one of them.
         for property in route.limits.properties() {
             launch.arg(format!("--property={property}"));
         }
+        launch.arg(runtime_max_property(runtime_max));
         launch.arg(format!("--unit={}", self.name));
         launch.arg(format!("--slice={}", route.slice));
         launch.arg("--");
@@ -260,6 +508,26 @@ impl ControlGroup {
                     None => launch.env_remove(name),
                 };
             }
+        }
+        // What:     `if let Some(descriptor)` puts the marker of the start in front of the program, and the program and its
+        //           arguments follow as the shell's own arguments, so nothing of them is quoted into a script.
+        // Why:      The mark has to be written before the program's first instruction and on a descriptor the program does not
+        //           hold, and only a program in between can do both.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (scopeStartMark !== undefined) launch.args(['/bin/sh', '-c', theMarkerScript(scopeStartMark), 'sh'])
+        // ```
+        if let Some(descriptor) = scope_start_mark {
+            launch.arg(escaped(std::ffi::OsStr::new(
+                crate::scope_start_mark::THE_MARKERS_PROGRAM,
+            )));
+            launch.arg(escaped(std::ffi::OsStr::new("-c")));
+            launch.arg(escaped(std::ffi::OsStr::new(
+                &crate::scope_start_mark::the_marker_script(descriptor),
+            )));
+            // The name the shell gives itself: what `$0` holds and nothing else.
+            launch.arg(escaped(std::ffi::OsStr::new("sh")));
         }
         launch.arg(escaped(original.get_program()));
         for argument in original.get_args() {
@@ -285,14 +553,24 @@ impl ControlGroup {
         let text: String = match fs::read_to_string(self.directory.join("cgroup.procs")) {
             Ok(found) => found,
             // A scope that was removed has no members; `ENODEV` is what a read of a removed group's file says.
-            Err(error) if error.kind() == io::ErrorKind::NotFound || error.raw_os_error() == Some(Errno::NODEV.raw_os_error()) => return Ok(Vec::new()),
+            Err(error)
+                if error.kind() == io::ErrorKind::NotFound
+                    || error.raw_os_error() == Some(Errno::NODEV.raw_os_error()) =>
+            {
+                return Ok(Vec::new());
+            }
             Err(error) => return Err(error),
         };
         let mut found: Vec<i32> = Vec::new();
         for line in text.lines() {
             match line.trim().parse::<i32>() {
                 Ok(number) => found.push(number),
-                Err(error) => return Err(io::Error::new(io::ErrorKind::InvalidData, format!("cgroup.procs holds {line:?} ({error})"))),
+                Err(error) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        format!("cgroup.procs holds {line:?} ({error})"),
+                    ));
+                }
             }
         }
         return Ok(found);
@@ -311,205 +589,4 @@ impl ControlGroup {
     pub(crate) fn populated(&self) -> io::Result<bool> {
         return populated_at(&self.directory);
     }
-
-    /// What:
-    /// `fn signal_members(&self) -> io::Result<()>` sends `SIGKILL` to every listed process through a pidfd that was checked
-    /// against the listing a second time.
-    /// Why:
-    /// `cgroup.kill` leaves a thread group alive when its leader already exited (measured on Linux 7.2.15),
-    /// and a signal to the process ends it.
-    /// A process id read from a list can be reused,
-    /// so the pidfd is opened first and the process must still be listed after that.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// signalMembers(): void
-    /// ```
-    fn signal_members(&self) -> io::Result<()> {
-        let mut held: Vec<(i32, OwnedFd)> = Vec::new();
-        for pid in self.members()? {
-            let Some(found) = Pid::from_raw(pid) else {
-                continue;
-            };
-            // A process that ended between the listing and now is simply not signalled.
-            if let Ok(descriptor) = pidfd_open(found, PidfdFlags::empty()) {
-                held.push((pid, descriptor));
-            }
-        }
-        let still_listed: Vec<i32> = self.members()?;
-        for (pid, descriptor) in &held {
-            if still_listed.contains(pid) {
-                let _ = pidfd_send_signal(descriptor, Signal::KILL);
-            }
-        }
-        return Ok(());
-    }
-
-    /// What:
-    /// `fn absence_is_verified(&self) -> io::Result<()>` checks that the absence of the scope can be read as emptiness.
-    /// Why:
-    /// The manager removes a scope only when it is empty or after stopping its members (probed),
-    /// so a scope that is absent from the directory that held it had no member.
-    /// That holds only when the directory is seen as it was when the scope was planned (contract assumption c).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// absenceIsVerified(): void  // throws when the view differs
-    /// ```
-    fn absence_is_verified(&self) -> io::Result<()> {
-        let namespace: u64 = namespace_id()?;
-        if namespace != self.namespace {
-            return Err(io::Error::other("this process is in another cgroup namespace than the one the scope was made in"));
-        }
-        let seen: View = view_of(&self.parent)?;
-        if seen != self.parent_view {
-            return Err(io::Error::other(format!("{} is seen as {seen} now and was {} when the scope was planned", self.parent.display(), self.parent_view)));
-        }
-        return Ok(());
-    }
-
-    /// What:
-    /// `pub(crate) fn stop(&self, bound: Duration) -> io::Result<bool>` kills every member and returns `true` once the kernel
-    /// reports the scope unpopulated or its absence is verified,
-    /// or `false` when `bound` passes first.
-    /// Why:
-    /// `cgroup.kill` is recursive and asynchronous,
-    /// so the answer is the wait for `populated 0`,
-    /// which can only be earned.
-    /// A member in an uninterruptible wait cannot be killed and that is `false`.
-    /// Every other failure is an error,
-    /// and the caller reads both as "not quiescent".
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// stop(boundMs: number): boolean
-    /// ```
-    pub(crate) fn stop(&self, bound: Duration) -> io::Result<bool> {
-        #[cfg(test)]
-        {
-            if crate::failpoints::fires(crate::failpoints::Point::ContainmentStopError) {
-                return Err(io::Error::other("injected failure to stop the scope"));
-            }
-            if crate::failpoints::fires(crate::failpoints::Point::ContainmentStopStuck) {
-                return Ok(false);
-            }
-        }
-        let deadline: Instant = Instant::now() + bound;
-        // A test makes a member survive every signal, so the loop below runs to its deadline as it would for a member in an
-        // uninterruptible wait (round 16, V6: an unsuccessful shutdown has a deadline).
-        #[cfg(test)]
-        let survivor: bool = crate::failpoints::fires(crate::failpoints::Point::ContainmentSurvivor);
-        #[cfg(not(test))]
-        let survivor: bool = false;
-        match write_text(&self.directory.join("cgroup.kill"), "1") {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                self.absence_is_verified()?;
-                #[cfg(test)]
-                crate::bounded_run::trace(format_args!("scope proved absent"));
-                return Ok(true);
-            }
-            // The signal pass below does the stopping when the kill file cannot be written.
-            Err(error) => eprintln!("cargo-shadow: warning: cgroup.kill of {} could not be written ({error}); signalling the members one by one", self.directory.display()),
-        }
-        let events = match fs::File::open(self.directory.join("cgroup.events")) {
-            Ok(found) => found,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                self.absence_is_verified()?;
-                #[cfg(test)]
-                crate::bounded_run::trace(format_args!("scope proved absent"));
-                return Ok(true);
-            }
-            Err(error) => return Err(error),
-        };
-        loop {
-            if !populated_through(&events)? && !survivor {
-                // The authoritative proof: the kernel reports the scope unpopulated after the kill (a test build traces it, so a
-                // test sees that a successful stop went through this check and not through a snapshot of the members).
-                #[cfg(test)]
-                crate::bounded_run::trace(format_args!("scope proved empty"));
-                return Ok(true);
-            }
-            self.signal_members()?;
-            let now: Instant = Instant::now();
-            if now >= deadline {
-                return Ok(false);
-            }
-            let wait: Duration = STRAGGLER_INTERVAL.min(deadline - now);
-            let timeout: Timespec = Timespec { tv_sec: i64::try_from(wait.as_secs()).unwrap_or(0), tv_nsec: i64::from(wait.subsec_nanos()) };
-            let mut watched = [PollFd::new(&events, PollFlags::PRI)];
-            match poll(&mut watched, Some(&timeout)) {
-                Ok(_) | Err(Errno::INTR) => {}
-                Err(error) => return Err(io::Error::from(error)),
-            }
-        }
-    }
-}
-
-/// What:
-/// `fn write_text(path: &Path, text: &str) -> io::Result<()>` writes `text` to a control file in one `write`.
-/// Why:
-/// The kernel reads a control file's command from a single write.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeText(path: string, text: string): void
-/// ```
-fn write_text(path: &Path, text: &str) -> io::Result<()> {
-    let mut file = fs::OpenOptions::new().write(true).open(path)?;
-    return file.write_all(text.as_bytes());
-}
-
-/// What:
-/// `fn parse_populated(text: &str) -> io::Result<bool>` reads the `populated` line of `cgroup.events`.
-/// Why:
-/// Anything but `populated 0` or `populated 1` is an error,
-/// never "empty".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parsePopulated(text: string): boolean
-/// ```
-fn parse_populated(text: &str) -> io::Result<bool> {
-    for line in text.lines() {
-        match line.trim() {
-            "populated 1" => return Ok(true),
-            "populated 0" => return Ok(false),
-            _ => {}
-        }
-    }
-    return Err(io::Error::new(io::ErrorKind::InvalidData, format!("cgroup.events has no populated line: {text:?}")));
-}
-
-/// What:
-/// `fn populated_through(events: &fs::File) -> io::Result<bool>` re-reads an open `cgroup.events` from its start.
-/// Why:
-/// The read also arms the file so that a later `poll` wakes on the next change.
-/// A removed group reads as unpopulated (`ENODEV`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function populatedThrough(events: FileHandle): boolean
-/// ```
-fn populated_through(events: &fs::File) -> io::Result<bool> {
-    let mut buffer: [u8; 128] = [0; 128];
-    let count: usize = match events.read_at(&mut buffer, 0) {
-        Ok(found) => found,
-        Err(error) if error.raw_os_error() == Some(Errno::NODEV.raw_os_error()) => return Ok(false),
-        Err(error) => return Err(error),
-    };
-    return parse_populated(&String::from_utf8_lossy(&buffer[..count]));
-}
-
-/// What:
-/// `fn populated_at(directory: &Path) -> io::Result<bool>` reads `cgroup.events` of a group directory once.
-/// Why:
-/// A recovery has no open file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function populatedAt(directory: string): boolean
-/// ```
-pub(crate) fn populated_at(directory: &Path) -> io::Result<bool> {
-    return parse_populated(&fs::read_to_string(directory.join("cgroup.events"))?);
 }

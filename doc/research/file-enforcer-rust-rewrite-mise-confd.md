@@ -26,11 +26,9 @@ I an inference.
 
 Note 2026-10-30:
 `package/forbidden-strings/cli/bin/container-snapshot.mjs` and `verify-evidence.mjs`,
-whose line
-numbers this document cites,
+whose line numbers this document cites,
 are TypeScript files now (`container-snapshot.ts` and `verify-evidence.ts`,
-with their
-helpers split into sibling modules);
+with their helpers split into sibling modules);
 the cited lines no longer exist at those numbers.
 
 
@@ -229,8 +227,7 @@ so also the config root.
 The context's `config_root` is set at `env_directive/mod.rs:546` from the same function.
 
 **F** Fixture `s2.ts` (candidates that differ):
-`.config/mise/conf.d/env.toml` with
-`CR="{{config_root}}"`,
+`.config/mise/conf.d/env.toml` with `CR="{{config_root}}"`,
 `_.file=[".env.plain.json", {path=".env.local.json", redact=true}]`,
 `_.path=["rel-bin","./dot-bin","{{config_root}}/tpl-bin"]`.
 Decoys:
@@ -302,8 +299,7 @@ So the split works only if `.cache/*` and `node_modules/.bin` live in the file t
 and the machine-specific package bins in the file that sorts EARLIER.
 `bin.local.toml` < `env.toml` satisfies that.
 Numeric prefixes make the dependency explicit;
-fixture `s11.ts` with `20-env.toml` + `10-bin.local.toml` gave
-`.cache/search-shadow-bin`,
+fixture `s11.ts` with `20-env.toml` + `10-bin.local.toml` gave `.cache/search-shadow-bin`,
 `node_modules/.bin`,
 `package/a/b/node_modules/.bin`,
 `package/c/d/node_modules/.bin`,

@@ -1,12 +1,12 @@
 /**
- Consistency of the scenario table: every check id the scenario files declare belongs to a session that the filter
- reaches, ids are unique, and the suite keeps its published size (the checks that pass, and the ones that cannot be
- injected).
+ Consistency of the scenario table: every check id the table reads belongs to a session that the filter reaches, ids
+ are unique, and the suite keeps its published size (the checks that pass, and the ones that cannot be injected).
  
- The ids are read from the scenario sources, because the checks are declared where they run. The scenario sources
- themselves are the source files that declare ids, read from the source directory, so a scenario file added there is
- covered even before it is registered: the registration test below fails with its name until the session attribution
- table names it, and with the name of a table entry that declares no id.
+ Literal ids (`id: 'group/name'`) are read from the scenario sources, because those checks are declared where they
+ run; the visual ids are built from `VISUAL_VARIANTS` here because their files declare them as template literals. The
+ scenario sources themselves are the source files that declare literal ids, read from the source directory, so a
+ scenario file added there is covered even before it is registered: the registration test below fails with its name
+ until the session attribution table names it, and with the name of a table entry that declares no literal id.
  
  @module
  */
@@ -33,8 +33,8 @@ import { SEEK_STEPS, } from './wide-seek.ts';
 const SOURCE_DIR = import.meta.dirname;
 
 /**
- Declares whether a source's text declares a check id: one of its lines, after leading blanks, starts the declaration
- `id: 'group/name'`, the way the scenario sources declare their checks.
+ Declares whether a source's text declares a literal check id: one of its lines, after leading blanks, starts the
+ declaration `id: 'group/name'`, the way the scenario sources declare their literal checks.
  
  @param text - the source file text
  
@@ -153,7 +153,8 @@ async function declaredIn(file: string, session: SessionName,): Promise<readonly
 }
 
 /**
- Reads every declared id of the suite, with the visual ids built from their variants (the focus ring check and the ring-only check of each).
+ Reads every declared id of the suite, with the visual ids built from their variants (the focus ring and badges check,
+ the ring-only check and the menu check of each).
  
  @returns all declarations
  */

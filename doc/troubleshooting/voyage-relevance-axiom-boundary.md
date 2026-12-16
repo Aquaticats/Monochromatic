@@ -76,8 +76,7 @@ or training defect.
 
 ## Verification
 
-The private first-party harness is
-`~/temp/agent/voyage-axiom-features-2026-09-26`.
+The private first-party harness is `~/temp/agent/voyage-axiom-features-2026-09-26`.
 Scratch commit `c19da8b` froze the client before inference.
 Commit `6d31b0d` retains the result.
 No fixture command was executed.
@@ -94,8 +93,7 @@ mise --no-env --no-hooks run test:boundaries
 
 It passed request-construction checks and malformed-response checks.
 Removing the already committed repeated-index guard caused Node's
-`AssertionError [ERR_ASSERTION]: Missing expected exception (RerankResponseError).`
-Restoring it passed.
+`AssertionError [ERR_ASSERTION]: Missing expected exception (RerankResponseError).` Restoring it passed.
 The test also verifies that finite raw scores outside the unit interval are not rejected as malformed probabilities.
 This tests decoder semantics,
 not a claim that the live model emits every schema-admitted number.
@@ -240,8 +238,7 @@ All four singleton scores matched their exact query/document counterparts in the
 A changed-value control verified the comparison's ability to show a difference;
 this does not establish general batch invariance.
 
-Raw result `26445eb` has SHA-256
-`831346d1146d8b906274aea4ce7b87f1bd23ae9d18359634e184c22f0277fc6e`.
+Raw result `26445eb` has SHA-256 `831346d1146d8b906274aea4ce7b87f1bd23ae9d18359634e184c22f0277fc6e`.
 Verifier `8fa44fa` completed as `proc_83da` with current policy,
 frozen sources,
 request/document bytes,
@@ -430,8 +427,7 @@ The separately authorized paired-score local heads were fitted and evaluated,
 but did not qualify the declared all-role confidence profiles.
 Embeddings plus a classifier remain a different possible composed design,
 not an evaluated adapter in this record.
-Voyage's official
-[classification instructions](https://github.com/voyage-ai/voyage-large-2-instruct)
+Voyage's official [classification instructions](https://github.com/voyage-ai/voyage-large-2-instruct)
 describe an embedding model with classification-oriented prompts.
 The response remains an embedding rather than a native arbitrary-claim probability.
 Existing fitting authorization covers local heads and preprocessing on public/synthetic Voyage features,
@@ -451,8 +447,7 @@ An auxiliary retrieval role must not drop mandatory policy or authorization evid
 - Treating the initial failed `voyage-ai/voyage-openapi` clone as absence of source:
   official organization enumeration found the actual `voyage-ai/openapi` repository.
 
-The [fit record](../planning/pi-auto-mode-voyage-fit.md)
-separates current API categories,
+The [fit record](../planning/pi-auto-mode-voyage-fit.md) separates current API categories,
 Atlas limits,
 legacy-route observations,
 and remaining account data-use evidence.
@@ -491,8 +486,7 @@ The filing gate fails on the absence of an established upstream defect.
 Repository issue and pull-request searches for `relevance` returned no matches.
 The broader all-state listing returned one issue about a bearer-authentication schema
 and no pull requests within the requested limit of 100.
-[Issue 1](https://github.com/voyage-ai/openapi/issues/1)
-was read with its empty comment list;
+[Issue 1](https://github.com/voyage-ai/openapi/issues/1) was read with its empty comment list;
 it is unrelated to the observed relevance/truth distinction.
 No duplicate or additive comment was identified for this finding.
 There is nothing to file as an upstream bug on the current evidence.

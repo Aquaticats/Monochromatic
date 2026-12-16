@@ -71,8 +71,7 @@ it is the wrong provider being asked a question it cannot answer.
 
 Quorum is five voices of ten,
 and it is met on the nose.
-`package/translation-repair/stage/src/stage-quorum.ts:167` sets
-`quorumNeeded = Math.ceil(modelIds.length / 2)`,
+`package/translation-repair/stage/src/stage-quorum.ts:167` sets `quorumNeeded = Math.ceil(modelIds.length / 2)`,
 and line 327 tests `voices.length >= quorumNeeded`.
 Ten models need five,
 and five is exactly what survives,
@@ -88,8 +87,7 @@ and this defect would have announced itself on the first round instead of hiding
 This is the multi-provider resilience from `#199` working as designed.
 It was built so a provider going away could not stop a run,
 and it does not stop one.
-What it was not built to do is notice that the loss is total and permanent
-rather than momentary,
+What it was not built to do is notice that the loss is total and permanent rather than momentary,
 and say so.
 
 The result is a run that is completely well-formed and quietly worthless:
@@ -135,8 +133,7 @@ and this defect shows as a clean hundred percent on some seats and zero on the r
 
 ## The cause, located
 
-`createRunClient` in `package/translation-repair/run/src/corpus-run/run-config.ts`
-read the second provider's key and,
+`createRunClient` in `package/translation-repair/run/src/corpus-run/run-config.ts` read the second provider's key and,
 when it was empty,
 warned once and returned the Synthetic client alone.
 That single-provider client then received every roster id,

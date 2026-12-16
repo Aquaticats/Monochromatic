@@ -96,8 +96,8 @@ export function clamp({
 
 /**
  Builds a {@link Size} from a raw byte count, attaching the human string via
- the shared IEC formatter. Negative or fractional inputs are floored to a
- non-negative integer first.
+ the shared IEC formatter. Negative inputs are clamped to 0 and fractional
+ inputs are rounded to the nearest integer.
  
  @param bytes - raw byte count
  

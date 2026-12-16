@@ -57,8 +57,7 @@ THAT COUNT IS A FLOOR,
 not the extent.
 It was produced by scanning for Chinese characters,
 and the English side of the corpus is in English.
-`doc/planning/the-third-rendering.md` carries whole English sentences of one entry's
-memorial text,
+`doc/planning/the-third-rendering.md` carries whole English sentences of one entry's memorial text,
 standing and shipped renderings side by side,
 under the entry's own id.
 A scan keyed on script cannot see those,
@@ -67,8 +66,7 @@ and no scan keyed on anything else has been run.
 ## Why this matters more than a licence question
 
 The repository is public.
-An unauthenticated request to `https://api.github.com/repos/Aquaticat/Monochromatic`
-answers 200,
+An unauthenticated request to `https://api.github.com/repos/Aquaticat/Monochromatic` answers 200,
 which a private repository would not.
 
 The commits are pushed.
@@ -84,6 +82,12 @@ That is the one piece of good news,
 and it is what makes remediation cheap:
 the exposure is a working branch that has never been merged,
 so rewriting it destroys no shared history.
+
+Note 2026-12-15T18:12:59-05:00:
+all fifteen listed files are tracked on `origin/main` today
+(verified with `git cat-file -e origin/main:<path>` for each),
+so the exposure is on main and not confined to a working branch;
+the owner's decision of 2026-08-25 that nothing is removed still stands.
 
 ## Measured again by content rather than by script, 2026-08-25
 
@@ -148,8 +152,7 @@ it was applied to commits.
 
 ## What is not remediation
 
-Deleting the text from the working tree and committing forward
-removes it from the tip and from nothing else.
+Deleting the text from the working tree and committing forward removes it from the tip and from nothing else.
 Every affected commit remains reachable and readable on the public remote.
 A reader who wants the text is not inconvenienced by a later commit that lacks it.
 

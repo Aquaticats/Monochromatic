@@ -1,89 +1,79 @@
-# Package management aggregator: pnpm 9.x blocklist mechanism, 24 transitive bans, vlt 0.x semver-build-metadata manifest fetch failure, per-package override audits
+# Package management aggregator: pnpm 9.x blocklist mechanism, 24 pre-emptive transitive bans, vlt 0.x semver-build-metadata manifest fetch failure, per-package override audits
 
 The vlt entry below is the only entry in this file that follows the
 troubleshooting-doc shape (it is a real external-tool bug).
- The
-remaining sections are workspace audit trails for dependency
-substitution decisions;
- they document the "why we substituted /
-removed / kept" rationale and explicitly do not file upstream because
+The remaining sections are workspace audit trails for dependency substitution decisions;
+they document the "why we substituted / removed / kept" rationale and explicitly do not file upstream because
 the upstream packages are not defective,
- only unsuitable for this
-workspace's policy.
+only unsuitable for this workspace's policy.
 
 Note 2026-11-09:
 four citations in this record no longer resolve.
-`package/dependency-catalog/cli-cube/src/scripts/controller.ts` has no `src/scripts/` folder
-in that package today,
+`package/dependency-catalog/cli-cube/src/scripts/controller.ts` has no `src/scripts/` folder in that package today,
 `package/pnpm-override/shim-ms/` is not in the tree,
 `.github/ISSUE_TEMPLATE/bug-report.yml` is not in the tree,
 and `doc/troubleshooting/stryker-container-runtime.md` was never written.
 `package/pi-plugin/terminal-title:test` names a task,
 not a path.
- See "Why we do not file the policy entries
-upstream" at the bottom of this file for the 5-constraint walk.
+See "Why we do not file the policy entries upstream" at the bottom of this file for the 5-constraint walk.
 
 ## Global blocklist (substitution vs removal)
 
 For "this package is banned globally;
- warn and substitute or remove during install,
-"
-see `doc/dependency-blocklist.md`.
+warn and substitute or remove during install,
+" see `doc/dependency-blocklist.md`.
 That doc covers the two-home mechanism:
 `.pnpmfile.mjs` at the repo root for substitution stubs (`action: 'throw'` or `action: 'silent'`),
 `pnpm-workspace.yaml`'s `overrides` block for removal (pnpm's native `"name": "-"` primitive).
 
 The parent-scoped overrides documented in this file
 (`jspdf>canvg`,
- `@earendil-works/pi-ai>@google/genai`,
- the rest of the `pi-*` audit below)
-are surgical removals for specific dependents.
+`@earendil-works/pi-ai>@google/genai`,
+the rest of the `pi-*` audit below) are surgical removals for specific dependents.
 They sit alongside the global mechanisms,
- not inside them,
- and stay in `pnpm-workspace.yaml`.
+not inside them,
+and stay in `pnpm-workspace.yaml`.
 
 ## Pre-emptive bans on poorly-maintained transitive utilities
 
-`.pnpmfile.mjs` declares 24 transitive utilities as blocked with `action: 'throw'`
-as of 2026-05-12.
-None were in the resolved graph at the time the entries were added
+`.pnpmfile.policies.json` declares 26 throwing entries.
+Of these,
+24 transitive utilities were blocked as pre-emptive bans on 2026-05-12.
+None of the 24 were in the resolved graph when the entries were added
 (verified:
- zero matches in `pnpm-lock.yaml`).
-One has since entered the graph:
- `convert-source-map`,
- pulled transitively by
-StrykerJS via `@babel/core`.
- See its deep-dive under "Package Management Warnings"
-below for why the throwing stub is never loaded at runtime.
-A second throwing-stub substitution,
- `js-yaml`,
- was added later as a deliberate
-in-graph substitution rather than a forward-looking canary:
- it was already in the
-graph via `stylelint > cosmiconfig`
- (stylelint removed 2026-10-04,
- see `doc/decision/remove-stylelint.md`),
- and the policy strips the real package.
- It is
-not one of the 24 pre-emptive bans;
- see its own deep-dive below.
+zero matches in `pnpm-lock.yaml`).
+`convert-source-map`,
+one of the 24,
+entered the graph through StrykerJS via `@babel/core`;
+commit `0f61846fed` deleted the Stryker package on 2026-07-05,
+so `pnpm-lock.yaml` now has no `convert-source-map`,
+`@babel/core`,
+or `@stryker-mutator/*` entry.
+See its historical deep-dive under "Package Management Warnings" below.
+Two further throwing-stub substitutions were added on purpose after the 24:
+`js-yaml` was a deliberate in-graph substitution rather than a forward-looking canary:
+it was already in the graph via `stylelint > cosmiconfig`
+(stylelint removed 2026-10-04,
+see `doc/decision/remove-stylelint.md`),
+and the policy strips the real package;
+`exa-js` replaced a deprecated search SDK
+(Exa AI search SDK deprecated in favor of linkup.so).
+Neither is one of the 24 pre-emptive bans;
+see the `js-yaml` deep-dive below.
 The policy is a forward-looking canary:
 if a future manifest declares one of these as a dependency,
 `pnpm install` emits a stderr `[blocked-dep]` line naming the consumer,
-and any runtime `require` on the package throws an error referencing
-`doc/dependency-blocklist.md`.
+and any runtime `require` on the package throws an error referencing `doc/dependency-blocklist.md`.
 
-The decision criterion is the same across all 24:
+The decision criterion is the same across the 24 pre-emptive bans:
 each package is either abandoned (no commits in 3+ years on upstream),
 a polyfill rendered obsolete by every supported runtime (Node 22+,
- Bun),
+Bun),
 or a piece of the express 4.
-x micro-utility family that the workspace has chosen
-not to take a dependency on (h3 replaces express;
- elysia was audited but
-not adopted,
- see `AUDIT.md`).
-Per-package rationale is the `reason` field in `.pnpmfile.mjs`,
+x micro-utility family that the workspace has chosen not to take a dependency on (h3 replaces express;
+elysia was audited but not adopted,
+see `AUDIT.md`).
+Per-package rationale is the `reason` field in `.pnpmfile.policies.json`,
 which surfaces verbatim in the install-time warning.
 
 The 24 split into four groups:
@@ -115,12 +105,16 @@ The 24 split into four groups:
 - Source-map / browser-data / JSON utilities replaced by bundler built-ins
   or catalog deps (4):
   `caniuse-lite` (blocked except `browserslist` itself,
-   which resolves
-  `.browserslistrc` for file-enforcer and config-tsdown),
-  `convert-source-map` (now in the graph via StrykerJS;
+   which resolves `.browserslistrc` for file-enforcer and config-tsdown),
+  `convert-source-map` (entered the graph via StrykerJS in 2026 and left it when Stryker was deleted;
    see its deep-dive below),
   `fast-json-stable-stringify`,
    `source-map-resolve`.
+
+Outside those four groups,
+the policy also carries the `js-yaml` substitution
+(see its deep-dive below) and the `exa-js` substitution
+(Exa AI search SDK deprecated in favor of linkup.so).
 
 ### Conditions for revisiting
 
@@ -129,27 +123,23 @@ Remove or relax an entry when:
 - A workspace package gains a legitimate need for one of the listed packages
   (e.g. a deliberate adoption of express,
    an SDK that pins old ajv).
-- A previously-abandoned package returns to active maintenance and the
-  rationale recorded here no longer applies.
+- A previously-abandoned package returns to active maintenance and the rationale recorded here no longer applies.
 
 In both cases,
- update the entry's `reason` (or delete it) and record the
-change here so future readers see the audit trail.
+update the entry's `reason` (or delete it) and record the change here so future readers see the audit trail.
 
 ### Verification
 
 After editing the POLICY block,
- run `mise run prepare:pnpm:install`.
+run `mise run prepare:pnpm:install`.
 pnpm rewrites the `pnpmfileChecksum` line in `pnpm-lock.yaml`
 and re-runs resolution.
 Allowed exceptions do not print warnings;
- currently `browserslist` is allowed
+currently `browserslist` is allowed
 for `caniuse-lite` so file-enforcer and config-tsdown can resolve real browser data.
 For every non-allowed dependent,
- no substitutions should occur and no `[blocked-dep]`
-lines should print.
- The checksum line in `pnpm-lock.yaml` is committed alongside
-the `.pnpmfile.mjs` change.
+no substitutions should occur and no `[blocked-dep]` lines should print.
+The checksum line in `pnpm-lock.yaml` is committed alongside the `.pnpmfile.mjs` change.
 
 ## vlt 0.x fails to fetch manifest when dependency spec includes semver build metadata `+<hash>` suffix
 
@@ -170,32 +160,30 @@ Error: failed to fetch manifest
 Restoring the lockfile does not help.
 Graph modifiers (`"modifiers"` in `vlt.json`) do not help either;
 the failing code path runs during node extraction,
- which bypasses modifier logic.
+which bypasses modifier logic.
 
 ### Root cause
 
 Two independent issues combine to produce the failure:
 
 **1.
- Upstream publisher ships build metadata in dependency specs.
+Upstream publisher ships build metadata in dependency specs.
 **
 
 `@optique/run@1.0.0-dev.1692` declares `"@optique/core": "1.0.0-dev.1692+5c265bd4"`.
 Both tarballs also contain `"version": "1.0.0-dev.1692+5c265bd4"` in their `package.json`.
 The npm registry strips `+<build>` from the **version key** at publish time
 (`npm publish` has done this since 2014,
- per npm/npm#6379),
+per npm/npm#6379),
 but dependency **specifier strings** pass through unmodified.
 
 This is extremely rare:
- npm stripping `+` from versions means the public registry
-has zero packages with build metadata in version keys.
- The `@optique` project
-is an outlier because its toolchain writes `+<git-sha>` into both the version field
+npm stripping `+` from versions means the public registry has zero packages with build metadata in version keys.
+The `@optique` project is an outlier because its toolchain writes `+<git-sha>` into both the version field
 and cross-package dependency pinning before publish.
 
 **2.
- vlt passes build metadata verbatim into registry manifest URLs.
+vlt passes build metadata verbatim into registry manifest URLs.
 **
 
 The npm registry returns 404 for version URLs containing `+`:
@@ -215,19 +203,19 @@ before constructing the per-version manifest URL.
 All paths in this section are relative to the **vltpkg/vltpkg** monorepo.
 
 **Entry point:
- dependency spec parsing:
+dependency spec parsing:
 **
 
 `src/spec/src/browser.ts:644` sets `registrySpec = bareSpec` verbatim,
 preserving the `+5c265bd4` suffix from the dependency declaration.
 
 **Trigger:
- single-version fast path:
+single-version fast path:
 **
 
 `src/package-info/src/index.ts:714-716` (rc.
 29;
- was `:601-603` at rc.
+was `:601-603` at rc.
 24):
 
 ```ts
@@ -238,15 +226,15 @@ const mani = spec.range?.isSingle
 
 A version with build metadata parses as `isSingle === true` (the `+` part is metadata,
 not a range operator),
- so vlt takes the fast path instead of fetching the full packument.
+so vlt takes the fast path instead of fetching the full packument.
 
 **Failure:
- URL construction:
+URL construction:
 **
 
 `src/package-info/src/index.ts:476-478` (rc.
 29;
- was `:405-407` at rc.
+was `:405-407` at rc.
 24):
 
 ```ts
@@ -256,12 +244,12 @@ const pakuURL = new URL(`${name}/${version}`, registry,);
 
 `version` becomes `"1.0.0-dev.1692+5c265bd4"`.
 In URL semantics,
- `+` is not a path-safe character;
+`+` is not a path-safe character;
 `new URL()` preserves it literally rather than encoding it,
 and the npm registry does not recognize the resulting path.
 
 **Second trigger:
- extraction bypass of modifiers:
+extraction bypass of modifiers:
 **
 
 `src/graph/src/reify/extract-node.ts:57` hydrates the spec from the node's DepID:
@@ -274,47 +262,42 @@ The DepID is built from `mani.version` (`src/dep-id/src/browser.ts:537-542`,
 verified intact at rc.
 29).
 When the manifest comes from the npm registry packument,
- `mani.version` is
-`"1.0.0-dev.1692"` (no build metadata),
- so the hydrated spec is clean.
+`mani.version` is `"1.0.0-dev.1692"` (no build metadata),
+so the hydrated spec is clean.
 But when the manifest comes from a dependency declaration that includes build metadata
 (e.g. `@optique/run`'s dep on `@optique/core@1.0.0-dev.1692+5c265bd4`),
 the spec flows through `fetchManifestsForDeps`
 (`Spec.parse` call at `src/graph/src/ideal/append-nodes.ts:590`)
 where `Spec.parse(name, bareSpec, options)` preserves the `+` suffix.
-Graph modifiers apply at `src/graph/src/ideal/append-nodes.ts:269-288`
-of the same file but are scoped
+Graph modifiers apply at `src/graph/src/ideal/append-nodes.ts:269-288` of the same file but are scoped
 to the graph-building phase;
- the extraction code path at `extract-node.ts`
-creates specs independently and does not consult modifiers.
+the extraction code path at `extract-node.ts` creates specs independently and does not consult modifiers.
 
 ### Why this was never reported before
 
 npm has stripped `+<build>` from version strings at publish time since 2014.
 Across thousands of checked packages (semver,
- typescript,
- react,
- electron,
- webpack,
+typescript,
+react,
+electron,
+webpack,
 lodash,
- express,
- next,
- vue,
- angular,
- prettier,
- rollup,
- esbuild,
- etc.),
+express,
+next,
+vue,
+angular,
+prettier,
+rollup,
+esbuild,
+etc.),
 zero have build metadata in any version key or dependency specifier on the public registry.
 The vlt issue tracker (vltpkg/vltpkg) has no reports matching this pattern;
 existing "failed to fetch manifest" issues (#1534,
- #1263,
- #260) all have different causes.
+#1263,
+#260) all have different causes.
 
-The trigger requires a package that pins a dependency to an **exact version
-with build metadata** (not a range).
- This is functionally unreachable
-through normal npm publishing workflows.
+The trigger requires a package that pins a dependency to an **exact version with build metadata** (not a range).
+This is functionally unreachable through normal npm publishing workflows.
 
 ### Verification
 
@@ -325,50 +308,38 @@ and have been annotated with the current rc.
 29 lines where they shifted).
 Re-verified at vlt `1.0.0-rc.29-1` (commit `8ece488d`,
 `v1.0.0-rc.29-1-g8ece488d`,
- fetched 2026-05-17).
- File paths in this
-document are relative to that monorepo's `src/` tree.
+fetched 2026-05-17).
+File paths in this document are relative to that monorepo's `src/` tree.
 
 Trigger package:
- `@optique/run@1.0.0-dev.1692` declaring
-`"@optique/core": "1.0.0-dev.1692+5c265bd4"`.
+`@optique/run@1.0.0-dev.1692` declaring `"@optique/core": "1.0.0-dev.1692+5c265bd4"`.
 
 Catalogues:
 
 - Works:
    `npm install`,
    `pnpm install`,
-   `yarn install` against the
-  same trigger package.
-   All three strip `+<build>` from the version
-  string before constructing the registry URL.
+   `yarn install` against the same trigger package.
+   All three strip `+<build>` from the version string before constructing the registry URL.
 - Works:
-   registry URL `GET /@optique/core/1.0.0-dev.1692` (without
-  build metadata) returns 200 OK.
+   registry URL `GET /@optique/core/1.0.0-dev.1692` (without build metadata) returns 200 OK.
 - Fails:
    `vlt install` with the trigger package.
-   URL
-  `GET /@optique/core/1.0.0-dev.1692+5c265bd4` returns 404,
-   and the
-  percent-encoded variant `%2B5c265bd4` also returns 404.
+   URL `GET /@optique/core/1.0.0-dev.1692+5c265bd4` returns 404,
+   and the percent-encoded variant `%2B5c265bd4` also returns 404.
 - Fails (no recovery):
-   `vlt install` with `vlt.json` graph
-  modifiers (`"#@optique/core": ">=1.0.0-dev.0"`,
+   `vlt install` with `vlt.json` graph modifiers (`"#@optique/core": ">=1.0.0-dev.0"`,
   `"#@optique/run": ">=1.0.0-dev.0"`).
-   Both run with
-  `overridden: false` because the failure is in the extraction path
+   Both run with `overridden: false` because the failure is in the extraction path
   (`src/graph/src/reify/extract-node.ts:57`),
-   which is downstream of
-  modifier application (`src/graph/src/ideal/append-nodes.ts:269-288`).
+   which is downstream of modifier application (`src/graph/src/ideal/append-nodes.ts:269-288`).
 - Fails (no recovery):
    lockfile restoration.
-   vlt re-resolves
-  specs during install.
+   vlt re-resolves specs during install.
 - Fails (no recovery):
    cache clearing
   (`rm -rf ~/.cache/vlt/{package-info,registry-client}`).
-   Build
-  metadata originates from the upstream manifest,
+   Build metadata originates from the upstream manifest,
    not stale cache.
 
 ### Workaround
@@ -377,8 +348,7 @@ No reliable workaround exists within vlt's configuration:
 
 - **Graph modifiers** (`"modifiers"` in `vlt.json`) override specs during
   ideal graph building but do not apply during node extraction.
-  Tested with `"#@optique/core": ">=1.0.0-dev.0"` and
-  `"#@optique/run": ">=1.0.0-dev.0"`:
+  Tested with `"#@optique/core": ">=1.0.0-dev.0"` and `"#@optique/run": ">=1.0.0-dev.0"`:
    both failed,
    error shows `overridden: false`.
 - **Lockfile restoration** does not help because vlt re-resolves specs during install.
@@ -394,8 +364,7 @@ Viable alternatives until vlt is patched:
    pnpm,
    yarn) for installs;
   all three strip build metadata before making registry requests
-- **Ask the `@optique` maintainer** to stop publishing dependency specs
-  with build metadata suffixes
+- **Ask the `@optique` maintainer** to stop publishing dependency specs with build metadata suffixes
 
 ### Suggested fix
 
@@ -412,8 +381,7 @@ const pakuURL = new URL(`${name}/${versionClean}`, registry,);
 A more comprehensive fix would strip build metadata in the `Spec` parser
 (`src/spec/src/browser.ts:644`) so all downstream consumers see clean versions.
 This aligns with SemVer 2.0.0 items 10-11,
- which state build metadata
-**MUST** be ignored when determining version precedence.
+which state build metadata **MUST** be ignored when determining version precedence.
 
 ### Why we would file this upstream (5 constraints)
 
@@ -421,52 +389,35 @@ Walked against the 5-constraint upstream-filing check.
 
 1.  **Upstream's fault?
     ** Yes.
-     SemVer 2.0.0 items 10-11 state build
-    metadata MUST be ignored when determining version precedence;
-     vlt's
-    single-version fast path violates this by treating `+<build>` as
-    part of the addressable version.
-     The npm registry follows the spec
-    by stripping `+` from version keys at publish time
+     SemVer 2.0.0 items 10-11 state build metadata MUST be ignored when determining version precedence;
+     vlt's single-version fast path violates this by treating `+<build>` as part of the addressable version.
+     The npm registry follows the spec by stripping `+` from version keys at publish time
     (npm/npm#6379,
      2014);
      vlt's URL construction does not.
 2.  **Can upstream fix it?
     ** Yes;
-     one-line fix in
-    `src/package-info/src/index.ts:476-478` (rc.
-    29) to strip `+.*$` before URL
-    construction,
-     or a broader fix in `src/spec/src/browser.ts:644` so
-    all downstream consumers see clean versions.
-     Both are tractable
-    given the cited code.
+     one-line fix in `src/package-info/src/index.ts:476-478` (rc.
+    29) to strip `+.*$` before URL construction,
+     or a broader fix in `src/spec/src/browser.ts:644` so all downstream consumers see clean versions.
+     Both are tractable given the cited code.
 3.  **Supporting this use case?
-    ** vlt is positioned as a general-purpose
-    npm-compatible package manager;
-     SemVer-compliant version handling
-    is in scope.
+    ** vlt is positioned as a general-purpose npm-compatible package manager;
+     SemVer-compliant version handling is in scope.
 4.  **Will they fix it?
     ** Plausible.
      vlt is actively developed;
-     the
-    change is small.
-     The issue tracker has no existing report for this
-    pattern (issues #260,
+     the change is small.
+     The issue tracker has no existing report for this pattern (issues #260,
      #1263,
-     #1534 are all different "failed to
-    fetch manifest" causes).
+     #1534 are all different "failed to fetch manifest" causes).
      Acceptance is likely but not guaranteed.
 5.  **Minimal-fix prototype?
     ** Yes.
-     Cloned `vltpkg/vltpkg` at commit
-    `8ece488d` (tag `v1.0.0-rc.29-1`) into a fresh `mktemp -d`
-    workspace,
+     Cloned `vltpkg/vltpkg` at commit `8ece488d` (tag `v1.0.0-rc.29-1`) into a fresh `mktemp -d` workspace,
      ran `vlt install` (via the bootstrap published rc.
-    29) to
-    resolve the workspace,
-     then exercised the source-tree
-    `scripts/bins/vlt` against a one-line `package.json` declaring
+    29) to resolve the workspace,
+     then exercised the source-tree `scripts/bins/vlt` against a one-line `package.json` declaring
     `"@optique/run": "1.0.0-dev.1692"`.
 
     Pre-patch (verbatim):
@@ -496,48 +447,33 @@ Walked against the 5-constraint upstream-filing check.
     ```
 
     Post-patch `vlt install` succeeded with exit 0,
-     adding both
-    `@optique/run@1.0.0-dev.1692` and `@optique/core@1.0.0-dev.1692`
+     adding both `@optique/run@1.0.0-dev.1692` and `@optique/core@1.0.0-dev.1692`
     (the build-metadata suffix is stripped only from the URL;
-     the
-    fetched tarball's `package.json` still records
-    `"version": "1.0.0-dev.1692+5c265bd4"`,
+     the fetched tarball's `package.json` still records `"version": "1.0.0-dev.1692+5c265bd4"`,
      which the registry tolerates).
     The fix did not require touching `conventionalRegistryTarball`:
-     the
-    manifest fetch returns the registry-stripped `dist.tarball`,
-     so the
-    guessed-URL fallback is not exercised on the success path.
+     the manifest fetch returns the registry-stripped `dist.tarball`,
+     so the guessed-URL fallback is not exercised on the success path.
 
     `src/package-info` test suite under Node v26.1.0:
-     141 of 148 pass
-    post-patch.
-     The 7 failures (`cache hit - manifest returned from
-    cache` and 6 sibling subtests) are pre-existing at HEAD and
+     141 of 148 pass post-patch.
+     The 7 failures (`cache hit - manifest returned from cache` and 6 sibling subtests) are pre-existing at HEAD and
     identical pre- and post-patch;
-     they fail with
-    `The property 'options.recursive' is no longer supported. Received true`,
-    which is the Node v26 removal of the `recursive` option from
-    `fs.cp` / `fs.cpSync`,
+     they fail with `The property 'options.recursive' is no longer supported. Received true`,
+    which is the Node v26 removal of the `recursive` option from `fs.cp` / `fs.cpSync`,
      unrelated to manifest URL construction.
     The existing leading-prefix-strip test
     (`src/package-info/test/index.ts:661`,
-     "manifest strips leading
-    semver characters") exercises the same URL-construction block this
+     "manifest strips leading semver characters") exercises the same URL-construction block this
     patch extends and remains green;
-     the new `+`-strip slots in
-    immediately after the existing `=/^/~/v` strip.
+     the new `+`-strip slots in immediately after the existing `=/^/~/v` strip.
 
 **Decision:
- file upstream.
-** All five constraints hold with verified
-evidence.
- A draft bug report is kept at
-`BUG-REPORT.vlt-build-metadata.md` (referenced below);
- the verified
-diff and verification commands above can be carried into the upstream
-issue as-is.
- Re-validate line numbers against the then-current vlt HEAD
+file upstream.
+** All five constraints hold with verified evidence.
+The draft bug report is the in-line draft below;
+the verified diff and verification commands above can be carried into the upstream issue as-is.
+Re-validate line numbers against the then-current vlt HEAD
 before filing if more than a few weeks have passed.
 
 ### Draft upstream issue (do not file as-is; re-validate against current vltpkg/vltpkg HEAD before filing)
@@ -625,16 +561,13 @@ versions.
 
 ### Status
 
-No upstream issue filed yet as of 2026-04-04.
- Constraint-5 prototype
-re-verified at vlt commit `8ece488d` (`v1.0.0-rc.29-1`) on 2026-05-17;
-patch verified end-to-end on a fresh clone (pre-patch 404,
- post-patch
-exit 0).
- See `BUG-REPORT.vlt-build-metadata.md` and the in-line draft
-above;
- both now carry the rc.
+No upstream filing is recorded as of the latest verification on 2026-05-17,
+when the constraint-5 prototype was re-verified at vlt commit `8ece488d` (`v1.0.0-rc.29-1`);
+the patch was verified end-to-end on a fresh clone (pre-patch 404,
+post-patch exit 0).
+The in-line draft above carries the rc.
 29 line numbers.
+`BUG-REPORT.vlt-build-metadata.md` was folded into `doc/troubleshooting/vlt-jsr.md` by commit `0a16d0fed4` on 2026-05-24.
 
 ## Package Management Warnings
 
@@ -646,16 +579,15 @@ It will turn `>=` in `package.json` into exact versions.
 
 `pnpm install` previously emitted `[WARN] 1 deprecated subdependencies found: node-domexception@1.0.0`.
 Install-time only;
- runtime was unaffected.
+runtime was unaffected.
 The override `'node-domexception': 'link:package/pnpm-override/shim-node-domexception'` in `pnpm-workspace.yaml`
 now substitutes the deprecated upstream package with a workspace shim whose `index.cjs` is the
 single line `module.exports = globalThis.DOMException`.
- The warning is gone;
- consumers
+The warning is gone;
+consumers
 (fetch-blob,
- node-fetch,
- the libsql and gaxios subtrees) see the native `DOMException`
-constructor exactly as before.
+node-fetch,
+the libsql and gaxios subtrees) see the native `DOMException` constructor exactly as before.
 
 #### Dependency chain
 
@@ -679,297 +611,227 @@ node-domexception@1.0.0
 `fetch-blob@3.2.0/from.js:3` does `import DOMException from 'node-domexception'`
 and `from.js:86` calls `throw new DOMException(...)`.
 
-`node-fetch@3.3.2/src/index.js` and `src/utils/multipart-parser.js` both import
-from `fetch-blob/from.js`,
- so the import path executes at runtime whenever
-node-fetch is loaded.
+`node-fetch@3.3.2/src/index.js` and `src/utils/multipart-parser.js` both import from `fetch-blob/from.js`,
+so the import path executes at runtime whenever node-fetch is loaded.
 
 A `'fetch-blob>node-domexception': '-'` override removes the package from the
 install but leaves the static import in `fetch-blob/from.js`:
- node-fetch
-crashes at module load.
+node-fetch crashes at module load.
 
 #### Why upgrading does not help
 
 - `node-fetch@3.3.2` is the latest published v3;
-   v4 is in beta and still
-  depends on `fetch-blob@^3.1.4`.
+   v4 is in beta and still depends on `fetch-blob@^3.1.4`.
 - `fetch-blob@4.0.0` (latest) still declares `node-domexception: ^1.0.0`.
 - `formdata-polyfill@4.0.10` (latest) declares `fetch-blob: ^3.1.2`,
-   pinning
-  the v3 line.
-- `@libsql/hrana-client@0.10.0` (latest) and `gaxios@7.1.4` (latest) both still
-  depend on `node-fetch@^3.3.2`.
-   Native `fetch` migration is upstream work that
-  has not happened.
+   pinning the v3 line.
+- `@libsql/hrana-client@0.10.0` (latest) and `gaxios@7.1.4` (latest) both still depend on `node-fetch@^3.3.2`.
+   Native `fetch` migration is upstream work that has not happened.
 
 #### Why overriding to v2 does not help
 
-`node-domexception@2.0.2` is also deprecated ("Use your platform's native
-DOMException instead").
- Critically,
- v2 changed the API:
+`node-domexception@2.0.2` is also deprecated ("Use your platform's native DOMException instead").
+Critically,
+v2 changed the API:
 
 - v1 `index.js`:
-   `module.exports = globalThis.DOMException` (default export is
-  the constructor).
+   `module.exports = globalThis.DOMException` (default export is the constructor).
 - v2 `index.js`:
    side-effect-only;
-   sets `globalThis.DOMException ??= ...` and
-  exports nothing.
+   sets `globalThis.DOMException ??= ...` and exports nothing.
 
 v2 never assigns `module.exports`,
- so it stays at the CJS default `{}`.
- Under
-Node ESM,
- `import DOMException from 'node-domexception'` resolves to
-`module.exports`,
- i.e. `{}`.
- `throw new DOMException(...)` then throws
-`TypeError: DOMException is not a constructor` at runtime.
+so it stays at the CJS default `{}`.
+Under Node ESM,
+`import DOMException from 'node-domexception'` resolves to `module.exports`,
+i.e. `{}`.
+`throw new DOMException(...)` then throws `TypeError: DOMException is not a constructor` at runtime.
 
 #### Why runtime is fine
 
 v1's `index.js` ends with `module.exports = globalThis.DOMException`.
- On Node
-17+ and Bun,
- `globalThis.DOMException` is the native class,
- so the import
-yields the platform constructor.
- The deprecated package is a no-op shim at
-runtime;
- the deprecation message is purely an npm-registry-level annotation
-read by pnpm at install time.
+On Node 17+ and Bun,
+`globalThis.DOMException` is the native class,
+so the import yields the platform constructor.
+The deprecated package is a no-op shim at runtime;
+the deprecation message is purely an npm-registry-level annotation read by pnpm at install time.
 
 #### Workaround applied
 
 `package/pnpm-override/shim-node-domexception/` is the workspace shim package.
 Files:
- `package.json` (private,
- name `@monochromatic-dev/pnpm-override-shim-node-domexception`,
+`package.json` (private,
+name `@monochromatic-dev/pnpm-override-shim-node-domexception`,
 CJS,
- exports `./index.cjs` and `./index.d.cts`),
- `index.cjs`
+exports `./index.cjs` and `./index.d.cts`),
+`index.cjs`
 (`'use strict'; module.exports = globalThis.DOMException;`),
- `index.d.cts`
+`index.d.cts`
 (`declare const _: new (message?: string, name?: string) => Error; export = _;`),
 plus `mise.toml` and `README.md`.
 
 `pnpm-workspace.yaml`'s `overrides` block wires it in with
 `'node-domexception': 'link:package/pnpm-override/shim-node-domexception'`.
- pnpm rewrites
-every transitive `node-domexception` edge to point at the workspace path;
- the
-real npm package is no longer installed under `node_modules/.pnpm/`.
+pnpm rewrites every transitive `node-domexception` edge to point at the workspace path;
+the real npm package is no longer installed under `node_modules/.pnpm/`.
 
 The shim mechanism is API-identical-by-construction to `node-domexception@1.0.0`,
 so every consumer of the package keeps the same observable behaviour at runtime.
 The drop-in nature is what justifies the global (not parent-scoped) override.
 
 See `doc/dependency-blocklist.md` for the mechanism reference,
- the decision
-rule (throw / silent / remove / shim),
- and the worked example.
+the decision rule (throw / silent / remove / shim),
+and the worked example.
 
 ### `@google/genai` (suppressed via pnpm override)
 
 The override line `'@earendil-works/pi-ai>@google/genai': '-'` in
 `pnpm-workspace.yaml` removes `@google/genai` (and its `protobufjs`,
 `google-auth-library`,
- `gcp-metadata`,
- `gaxios` subtree) from
-`@earendil-works/pi-ai`'s resolved dependencies.
- After a clean
-reinstall (`rm -rf node_modules && pnpm install`),
- the package is
-genuinely absent from `node_modules/.pnpm/`.
- A non-clean `pnpm install`
-or `pnpm install --force` can preserve orphan symlinks from a previous
-install state;
- if those need clearing,
- `pnpm prune` removes them.
+`gcp-metadata`,
+`gaxios` subtree) from `@earendil-works/pi-ai`'s resolved dependencies.
+After a clean reinstall (`rm -rf node_modules && pnpm install`),
+the package is genuinely absent from `node_modules/.pnpm/`.
+A non-clean `pnpm install`
+or `pnpm install --force` can preserve orphan symlinks from a previous install state;
+if those need clearing,
+`pnpm prune` removes them.
 
 #### Why suppression is safe at the runtime layer
 
-`@earendil-works/pi-ai` reaches `@google/genai` only through dynamic
-`import()`,
- so pi-ai does not crash at module load when the package is
-absent:
+`@earendil-works/pi-ai` reaches `@google/genai` only through dynamic `import()`,
+so pi-ai does not crash at module load when the package is absent:
 
 - `dist/providers/register-builtins.js:48-63` defines `createLazyStream`,
-  whose returned closure invokes `loadModule()` only when the stream is
-  called.
-   The wrapper has a `.catch` that converts a module-resolution
-  failure into a stream-error event.
+  whose returned closure invokes `loadModule()` only when the stream is called.
+   The wrapper has a `.catch` that converts a module-resolution failure into a stream-error event.
 - `dist/providers/register-builtins.js:100-118` defines
   `loadGoogleProviderModule` and `loadGoogleVertexProviderModule`,
-   which
-  call `import("./google.js")` and `import("./google-vertex.js")` lazily.
+   which call `import("./google.js")` and `import("./google-vertex.js")` lazily.
 - The static `import "@google/genai"` lines live in `dist/providers/google.js:1`,
   `dist/providers/google-vertex.js:1`,
    and `dist/providers/google-shared.js:4`.
   All three modules are reached only via the lazy chain above;
-   no `.js` file
-  outside that chain static-imports any of them.
+   no `.js` file outside that chain static-imports any of them.
 
 #### What stops working
 
 Nothing in normal operation.
- `package/pi-plugin/auto-mode` only references the
-Google APIs by string identifier in `src/judge-tool.ts:83`
-(`toolChoiceForApi`) and the matching unit tests,
- which never touch
-`@google/genai`.
- If a Google model were ever routed through `streamSimple`,
-pi-ai's `createLazyStream` catches the resolution error and emits a
-stream-error event.
+No first-party module references `@google/genai` directly.
+`package/pi-shared/model-review/src/provider-streams.ts:19-20` loads the Google providers through pi-ai's lazy modules,
+and `package/pi-shared/model-review/src/tool-choice.ts:46` (`toolChoiceForApi`) works from API name strings;
+the matching unit tests name `google-generative-ai` and `google-vertex` as strings and never touch `@google/genai`.
+If a Google model were ever routed through `streamSimple`,
+pi-ai's `createLazyStream` catches the resolution error and emits a stream-error event.
 
 #### Note on `partial-json`
 
-`@earendil-works/pi-ai>partial-json` was previously in the same override
-block but cannot be suppressed:
- `pi-ai/dist/utils/json-parse.js:1`
-statically imports `partial-json`,
- and that module is re-exported from
-pi-ai's entry (`dist/index.js:12: export * from "./utils/json-parse.js"`).
+`@earendil-works/pi-ai>partial-json` was previously in the same override block but cannot be suppressed:
+`pi-ai/dist/utils/json-parse.js:1` statically imports `partial-json`,
+and that module is re-exported from pi-ai's entry (`dist/index.js:12: export * from "./utils/json-parse.js"`).
 Any consumer importing pi-ai (including `package/pi-plugin/auto-mode`) crashes
 at module load when `partial-json` is absent.
- The override was removed
-to restore the runtime contract.
- The remaining `@earendil-works/pi-ai>*`
-overrides target packages that pi-ai either does not import
+The override was removed to restore the runtime contract.
+The remaining `@earendil-works/pi-ai>*` overrides target packages that pi-ai either does not import
 (`chalk`,
- `undici`,
- `zod-to-json-schema`) or imports only inside lazy
-provider modules (`@aws-sdk/client-bedrock-runtime`,
- `@google/genai`,
+`undici`,
+`zod-to-json-schema`) or imports only inside lazy provider modules (`@aws-sdk/client-bedrock-runtime`,
+`@google/genai`,
 `@mistralai/mistralai`,
- `proxy-agent`).
+`proxy-agent`).
 
-`@earendil-works/pi-coding-agent>*` and `@earendil-works/pi-tui>*`
-received the same audit.
- Every dep that pi-coding-agent's `dist/index.js`
-re-exports through a module with a static import was removed from the
+`@earendil-works/pi-coding-agent>*` and `@earendil-works/pi-tui>*` received the same audit.
+Every dep that pi-coding-agent's `dist/index.js` re-exports through a module with a static import was removed from the
 override list:
- `chalk`,
- `cli-highlight`,
- `diff`,
- `extract-zip`,
+`chalk`,
+`cli-highlight`,
+`diff`,
+`extract-zip`,
 `file-type`,
- `glob`,
- `hosted-git-info`,
- `ignore`,
- `jiti` (imported as
-`jiti/static`),
- `minimatch`,
- `proper-lockfile`,
- `strip-ansi`,
- `uuid`,
+`glob`,
+`hosted-git-info`,
+`ignore`,
+`jiti` (imported as `jiti/static`),
+`minimatch`,
+`proper-lockfile`,
+`strip-ansi`,
+`uuid`,
 `yaml`.
- The same applies to pi-tui's `get-east-asian-width` (`utils.js`)
-and `marked` (`markdown.js`).
+The same applies to pi-tui's `get-east-asian-width` (`utils.js`) and `marked` (`markdown.js`).
 
 `@earendil-works/pi-tui>koffi` is removed.
- The package declares `koffi`
+The package declares `koffi`
 as an optional dependency,
- and `dist/terminal.js` only reaches it inside
-`enableWindowsVTInput()`:
- the method returns immediately unless
-`process.platform === "win32"`,
- then wraps `cjsRequire("koffi")` in
-`try`/`catch`.
- If the require fails,
- pi-tui degrades Windows VT input
-support so Shift+Tab is not distinguishable from Tab;
- Linux and macOS
-never reach the import.
- Parent-scoped removal is therefore the lightest
-blocklist mechanism:
- no native FFI package reaches `node_modules`,
- and
-pi-tui's documented fallback path remains intact.
+and `dist/terminal.js` only reaches it inside `enableWindowsVTInput()`:
+the method returns immediately unless `process.platform === "win32"`,
+then wraps `cjsRequire("koffi")` in `try`/`catch`.
+If the require fails,
+pi-tui degrades Windows VT input support so Shift+Tab is not distinguishable from Tab;
+Linux and macOS never reach the import.
+Parent-scoped removal is therefore the lightest blocklist mechanism:
+no native FFI package reaches `node_modules`,
+and pi-tui's documented fallback path remains intact.
 
 The overrides retained for pi-coding-agent are:
 
 - `@mariozechner/clipboard`:
-   `utils/clipboard-native.js` wraps
-  `require("@mariozechner/clipboard")` in `try`/`catch`,
-   so the missing
-  package falls back to `clipboard = null`.
+   `utils/clipboard-native.js` wraps `require("@mariozechner/clipboard")` in `try`/`catch`,
+   so the missing package falls back to `clipboard = null`.
 - `marked`:
    pi-coding-agent vendors `core/export-html/vendor/marked.min.js`
   and does not statically import the npm `marked` package.
 
-`undici` was previously retained as a removal override on the assumption that
-"library consumers never load it.
+`undici` was previously retained as a removal override on the assumption that "library consumers never load it.
 " That audit missed the `bin` entry:
 `package.json` maps `"pi": "dist/cli.js"`,
- and `dist/cli.js:8` statically
-imports `undici` (it installs an `EnvHttpProxyAgent` with disabled body /
+and `dist/cli.js:8` statically imports `undici` (it installs an `EnvHttpProxyAgent` with disabled body /
 header timeouts).
- The workspace ships a `commit` shell alias that resolves
-to `pi 'commit all'`,
- so the `pi` binary is a first-class consumer of this
-workspace.
- Run-the-binary,
- not just import-the-library,
- is part of the
-"reachable from each pi-* package's entry" audit.
- Removal is still rejected.
+The workspace ships a `commit` shell alias that resolves to `pi 'commit all'`,
+so the `pi` binary is a first-class consumer of this workspace.
+Run-the-binary,
+not just import-the-library,
+is part of the "reachable from each pi-* package's entry" audit.
+Removal is still rejected.
 
 As of 2026-06-19,
- `pnpm audit --json` and GitHub Dependabot alerts #57,
- #58,
+`pnpm audit --json` and GitHub Dependabot alerts #57,
+#58,
 and #59 reported three advisories against `undici@8.3.0`:
 GHSA-38rv-x7px-6hhq / CVE-2026-9675,
 GHSA-pr7r-676h-xcf6 / CVE-2026-9678,
 and GHSA-vmh5-mc38-953g / CVE-2026-9697.
- The vulnerable range is
-`>=8.0.0 <8.5.0`,
- and the patched floor is `8.5.0`.
- Every audit path reached
-`undici` through `@earendil-works/pi-coding-agent`,
- and
-`@earendil-works/pi-coding-agent@0.79.7` still pins `undici: 8.3.0`,
- so a
-normal pi package bump does not clear the advisory.
+The vulnerable range is `>=8.0.0 <8.5.0`,
+and the patched floor is `8.5.0`.
+Every audit path reached `undici` through `@earendil-works/pi-coding-agent`,
+and `@earendil-works/pi-coding-agent@0.79.7` still pins `undici: 8.3.0`,
+so a normal pi package bump does not clear the advisory.
 
 `pnpm-workspace.yaml` now carries a global version override,
 `'undici': '>=8.5.0'`.
- This is not a blocklist/removal override:
- it keeps
-`undici` installed for the reachable pi CLI path while forcing any present or
+This is not a blocklist/removal override:
+it keeps `undici` installed for the reachable pi CLI path while forcing any present or
 future workspace consumer onto the patched security floor.
- Regenerating the
-lockfile with `pnpm install --lockfile-only --ignore-scripts` resolves
-`undici@8.5.0`,
- and `pnpm audit --json` returns zero advisories.
+Regenerating the lockfile with `pnpm install --lockfile-only --ignore-scripts` resolves `undici@8.5.0`,
+and `pnpm audit --json` returns zero advisories.
 
 The overrides retained for pi-tui are `chalk` and `mime-types`,
- neither
-of which the dist statically imports.
- `koffi` is removed for the optional
-Windows-only fallback described above.
+neither of which the dist statically imports.
+`koffi` is removed for the optional Windows-only fallback described above.
 
 After this cleanup,
- `mise run //package/pi-plugin/{auto-mode,morph-compact}:test:unit`
-both pass.
- `package/pi-plugin/terminal-title:test:unit` fails on unrelated string
-assertions (`expected '✳ X' to equal 'π X'`) that predate the override
-work;
- those are test-fixture issues to fix separately.
+`mise run //package/pi-plugin/{auto-mode,morph-compact}:test:unit` both pass.
+`package/pi-plugin/terminal-title:test:unit` fails on unrelated string
+assertions (`expected '✳ X' to equal 'π X'`) that predate the override work;
+those are test-fixture issues to fix separately.
 
 ### `image-size` (removed through an `@loaders.gl/textures` override)
 
 #### Symptom
 
 On 2026-08-12,
-Dependabot alerts
-[#77](https://github.com/Aquaticat/Monochromatic/security/dependabot/77) and
-[#78](https://github.com/Aquaticat/Monochromatic/security/dependabot/78)
-reported `image-size@0.7.5` for
-GHSA-5p2g-fcmc-qvqq / CVE-2025-71329 and
-GHSA-w3rx-r6r6-pgpr / CVE-2025-71330.
+Dependabot alerts [#77](https://github.com/Aquaticat/Monochromatic/security/dependabot/77) and
+[#78](https://github.com/Aquaticat/Monochromatic/security/dependabot/78) reported `image-size@0.7.5` for
+GHSA-5p2g-fcmc-qvqq / CVE-2025-71329 and GHSA-w3rx-r6r6-pgpr / CVE-2025-71330.
 Both advisories cover every published `image-size` version through `2.0.2`,
 and both list no patched version.
 
@@ -988,11 +850,9 @@ The pre-remediation dependency chain was:
 
 #### Root cause
 
-The npm package `@loaders.gl/textures@4.4.4` was inspected at its registry
-`gitHead`,
+The npm package `@loaders.gl/textures@4.4.4` was inspected at its registry `gitHead`,
 `visgl/loaders.gl@44e7a4e978a63fad0ee257fedb688826f5f279e5`.
-`modules/textures/package.json:77-85` declares `texture-compressor`
-unconditionally:
+`modules/textures/package.json:77-85` declares `texture-compressor` unconditionally:
 
 ```json
 "dependencies": {
@@ -1012,8 +872,7 @@ At the same commit,
 a documentation link,
 a comment,
 and the CLI argument.
-`modules/textures/src/lib/encoders/encode-texture.ts:17-30` invokes the name
-through `npx`:
+`modules/textures/src/lib/encoders/encode-texture.ts:17-30` invokes the name through `npx`:
 
 ```ts
 const args = [
@@ -1039,17 +898,13 @@ The workspace never names that writer or its encoder.
 Its only `@deck.gl/mesh-layers` imports are `SimpleMeshLayer` in
 `package/dependency-catalog/cli-cube/src/deck-layers.ts:33` and
 `package/dependency-catalog/cli-cube/src/deck-scatter.ts:31`.
-A repository-wide search found no first-party
-`CompressedTextureWriter`,
+A repository-wide search found no first-party `CompressedTextureWriter`,
 `encodeImageURLToCompressedTextureURL`,
 or direct `@loaders.gl/textures` reference.
 
 The upstream diagnosis matches this source trace.
-[visgl/loaders.gl#3552](https://github.com/visgl/loaders.gl/issues/3552)
-documented the unconditional vulnerable chain,
-and
-[visgl/loaders.gl#3553](https://github.com/visgl/loaders.gl/pull/3553)
-removed it on 2026-08-12 at merge commit
+[visgl/loaders.gl#3552](https://github.com/visgl/loaders.gl/issues/3552) documented the unconditional vulnerable chain,
+and [visgl/loaders.gl#3553](https://github.com/visgl/loaders.gl/pull/3553) removed it on 2026-08-12 at merge commit
 `ce8b32afcd24c5d59b96321424f2bc9c8f83e1f5`.
 That commit's `docs/upgrade-guide.md:149-152` says the CLI was only used by
 `CompressedTextureWriter` and all other texture loaders and writers are unaffected.
@@ -1069,17 +924,14 @@ This matches the dependency removal already merged upstream without replacing
 `@deck.gl/mesh-layers` or changing the dependency-audit visualization.
 The scope matters:
 if another package deliberately adopts `CompressedTextureWriter`,
-it must install and audit a compressor itself rather than inheriting this removal
-silently.
+it must install and audit a compressor itself rather than inheriting this removal silently.
 
 Tradeoff:
-the installed 4.4.4 writer still runs `npx texture-compressor` without
-`--no`,
+the installed 4.4.4 writer still runs `npx texture-compressor` without `--no`,
 so invoking that unused writer could ask npm to download the missing CLI.
 The workspace does not expose or invoke the writer.
 Upstream merge commit `ce8b32a` adds `npx --no -- texture-compressor` so its
-unreleased writer rejects instead of downloading when the application does not
-supply the CLI.
+unreleased writer rejects instead of downloading when the application does not supply the CLI.
 
 #### Verification
 
@@ -1087,19 +939,15 @@ The remediation was tested with pnpm 11.21.0 on 2026-08-12.
 
 Vulnerable catalog before the override:
 
-- `pnpm why image-size --recursive` reported the single chain through
-  `texture-compressor@1.0.2`.
-- `pnpm-lock.yaml` contained resolution and snapshot entries for
-  `texture-compressor@1.0.2` and `image-size@0.7.5`.
+- `pnpm why image-size --recursive` reported the single chain through `texture-compressor@1.0.2`.
+- `pnpm-lock.yaml` contained resolution and snapshot entries for `texture-compressor@1.0.2` and `image-size@0.7.5`.
 - GitHub reported alerts #77 and #78 as open against `pnpm-lock.yaml`.
 
 Clean catalog after the override:
 
 - `mise run prepare:pnpm:install` completed successfully and removed both packages.
-- `pnpm why image-size --recursive` and
-  `pnpm why texture-compressor --recursive` produced no dependency paths.
-- An uncapped search of `pnpm-lock.yaml` found no `image-size` or
-  `texture-compressor` resolution,
+- `pnpm why image-size --recursive` and `pnpm why texture-compressor --recursive` produced no dependency paths.
+- An uncapped search of `pnpm-lock.yaml` found no `image-size` or `texture-compressor` resolution,
   snapshot,
   or dependency edge.
 - `pnpm audit --json` reported no advisories:
@@ -1113,18 +961,14 @@ Clean catalog after the override:
 
 `mise run //package/dependency-catalog/cli-cube:lint:oxlint` remains red on 50 errors
 and 445 warnings in untouched package source.
-The security commits contain no change under
-`package/dependency-catalog/cli-cube/src`,
-and the lockfile already resolved the same
-`oxlint@1.78.0` before this remediation,
+The security commits contain no change under `package/dependency-catalog/cli-cube/src`,
+and the lockfile already resolved the same `oxlint@1.78.0` before this remediation,
 so that baseline is not evidence against the dependency removal.
 
 A disposable built-CLI fixture advanced through package loading and the npm probe,
 then hit an existing entry-path mismatch:
-`render-html` requests
-`package/dependency-catalog/cli-cube/src/scripts/controller.ts`,
-while the tracked file is
-`package/dependency-catalog/cli-cube/src/script/controller.ts`.
+`render-html` requests `package/dependency-catalog/cli-cube/src/scripts/controller.ts`,
+while the tracked file is `package/dependency-catalog/cli-cube/src/script/controller.ts`.
 The failed boundary probe does not exercise `texture-compressor` or `image-size`;
 build,
 unit,
@@ -1135,30 +979,23 @@ and audit checks are the evidence for this scoped dependency change.
 `package/dependency-catalog/cli-cube/src/scripts/controller.ts` is not in the working tree and no
 commit in this repository carries it.
 
-The generated lockfile also synchronized stale catalog specifier metadata already
-present in `pnpm-workspace.yaml`.
+The generated lockfile also synchronized stale catalog specifier metadata already present in `pnpm-workspace.yaml`.
 Those entries retained their existing resolved versions;
-the only removed package resolutions were `texture-compressor@1.0.2` and
-`image-size@0.7.5`.
+the only removed package resolutions were `texture-compressor@1.0.2` and `image-size@0.7.5`.
 
 #### What does not work
 
-- Upgrading `@deck.gl/mesh-layers` from 9.3.9 to the current 9.3.10 does not
-  remove the chain.
+- Upgrading `@deck.gl/mesh-layers` from 9.3.9 to the current 9.3.10 does not remove the chain.
   Its published manifest still requests `@loaders.gl/gltf@^4.4.3`,
-  and the latest stable `@loaders.gl/textures@4.4.4` still declares
-  `texture-compressor`.
+  and the latest stable `@loaders.gl/textures@4.4.4` still declares `texture-compressor`.
 - Overriding `image-size` to another npm release cannot patch the advisories.
-  GitHub marks every release through the latest `2.0.2` vulnerable and lists no
-  patched version.
-- Patching `image-size@0.7.5` locally would retain a version that Dependabot
-  identifies as vulnerable,
+  GitHub marks every release through the latest `2.0.2` vulnerable and lists no patched version.
+- Patching `image-size@0.7.5` locally would retain a version that Dependabot identifies as vulnerable,
   and it would maintain dead code that no workspace path uses.
 - Dismissing the alerts as unused would leave the vulnerable package installed.
   Removing the unreachable CLI edge produces a clean dependency graph instead.
 - Removing `@deck.gl/mesh-layers` would remove the vulnerable chain,
-  but it would also remove the `SimpleMeshLayer` geometry used for every scatter
-  glyph and axis arrowhead.
+  but it would also remove the `SimpleMeshLayer` geometry used for every scatter glyph and axis arrowhead.
 
 #### Upstream filing decision
 
@@ -1183,13 +1020,11 @@ The filing constraints resolve as follows:
     source code only launches it for one experimental writer.
 2.  **Can upstream fix it?**
     Yes.
-    PR #3553 removed the manifest edge while preserving the application-supplied
-    CLI path.
+    PR #3553 removed the manifest edge while preserving the application-supplied CLI path.
 3.  **Does upstream support the use case?**
     Yes.
     `@loaders.gl/textures` documents `CompressedTextureWriter`,
-    and package installation without an unused vulnerable tool is part of that
-    published surface.
+    and package installation without an unused vulnerable tool is part of that published surface.
 4.  **Would upstream welcome the contribution?**
     Yes.
     `CONTRIBUTING.md:1-13` welcomes contributions,
@@ -1202,8 +1037,7 @@ The filing constraints resolve as follows:
     already fixed on `master` by merge commit `ce8b32a`.
 6.  **Was a minimal compatible fix prototyped?**
     Yes.
-    The candidate fix was absent from installed 4.4.4 and present on current
-    `master`.
+    The candidate fix was absent from installed 4.4.4 and present on current `master`.
     The workspace applied the same dependency removal at its consumer boundary,
     regenerated the lockfile,
     and verified the clean graph and zero-advisory audit.
@@ -1211,31 +1045,27 @@ The filing constraints resolve as follows:
 **Decision:
 post nothing upstream.**
 The exact issue is closed by a merged fix,
-and this section is the workspace audit trail until a stable loaders.gl release
-carries it.
+and this section is the workspace audit trail until a stable loaders.gl release carries it.
 
 ### ms (kept intentionally; no override)
 
 `pnpm install` emits no warning for `ms`;
- the package is not deprecated and
-carries no security advisory as of 2026-05-12,
- and `pnpm view ms@2.1.3 deprecated` still printed an empty field on
- 2026-11-08.
+the package is not deprecated and carries no security advisory as of 2026-05-12,
+and `pnpm view ms@2.1.3 deprecated` still printed an empty field on 2026-11-08.
 The upstream source is 3024 bytes across 162 lines,
- MIT-licensed,
- with zero
-runtime dependencies.
+MIT-licensed,
+with zero runtime dependencies.
 The investigation below records why the blocklist mechanism was considered
 and rejected,
- so future reviewers do not repeat the analysis.
+so future reviewers do not repeat the analysis.
 
 #### Dependency chain
 
 Measured on 2026-11-08 with `pnpm why ms --lockfile-only`:
- one version,
- `ms@2.1.3`,
- reached through one consumer,
- `debug@4.4.3`.
+one version,
+`ms@2.1.3`,
+reached through one consumer,
+`debug@4.4.3`.
 Three roots reach that `debug`:
 
 - Electron tooling:
@@ -1249,17 +1079,14 @@ Three roots reach that `debug`:
   `flora-colossus`,
   `galactus`,
    and `sumchecker`.
-   The workspace packages at those leaves are
-  `@monochromatic-dev/electron-infra-app-counter`,
+   The workspace packages at those leaves are `@monochromatic-dev/electron-infra-app-counter`,
   `@monochromatic-dev/electron-infra-core`,
    and `@monochromatic-dev/file-manager-variant-electron`.
 - `@earendil-works/pi-ai`,
    through `http-proxy-agent` and `https-proxy-agent`.
-   Its leaves are
-  `@monochromatic-dev/dsh-plugin-neuralwatt`
+   Its leaves are `@monochromatic-dev/dsh-plugin-neuralwatt`
    (via `@deepseek-ai/dsh-llm-pi-ai`),
-   the workspace packages that depend on
-  `@earendil-works/pi-coding-agent`
+   the workspace packages that depend on `@earendil-works/pi-coding-agent`
    (`agent-harness-shared-advisor`,
    `agent-harness-shared-truncate`,
    `pi-plugin-advisor`,
@@ -1287,33 +1114,29 @@ Three roots reach that `debug`:
    through `mdast-util-from-markdown` and the mdast,
   remark,
    and MDX stack.
-   Its leaves are
-  `@monochromatic-dev/ssg-aquati.cat`,
+   Its leaves are `@monochromatic-dev/ssg-aquati.cat`,
   `@monochromatic-dev/translation-repair-document-structure`,
-   and
-  `@monochromatic-dev/pnpm-override-shim-katex`.
+   and `@monochromatic-dev/pnpm-override-shim-katex`.
 
 `pnpm why ms` reproduces this on demand.
 No workspace package imports `ms` directly;
- the only declared consumer is `debug@4.4.3`.
+the only declared consumer is `debug@4.4.3`.
 With one consumer and one version,
- every path into `ms` passes through `debug`,
- so `Why each blocklist action was rejected` reasons about `debug`.
+every path into `ms` passes through `debug`,
+so `Why each blocklist action was rejected` reasons about `debug`.
 
 The first measurement of this section,
- on 2026-05-12,
- recorded a second consumer and other roots.
- Those names keep their original spelling here,
- with what each is now:
+on 2026-05-12,
+recorded a second consumer and other roots.
+Those names keep their original spelling here,
+with what each is now:
 
 - `logform@2.7.0`,
-   and the `winston` and `winston-transport` path to
-  `@monochromatic-dev/mcp-nvim`:
+   and the `winston` and `winston-transport` path to `@monochromatic-dev/mcp-nvim`:
    `logform` left the lockfile on 2026-06-22
   (commit `7f9975db4d`,
   `2026-06-22T18:23:20-04:00`),
-   and `@monochromatic-dev/mcp-nvim` now sits at
-  `package-deprecated/mcp/nvim`,
+   and `@monochromatic-dev/mcp-nvim` now sits at `package-deprecated/mcp/nvim`,
    outside the `package/*/*` workspace glob.
 - `stylelint`,
   `@monochromatic-dev/config-stylelint`,
@@ -1324,19 +1147,16 @@ The first measurement of this section,
 - `@tokenizer/inflate`:
    no longer in the lockfile;
    matched on 2026-05-17 (commit `79019aa86d`),
-  except for
-  `@electron-internal/extract-zip`,
+  except for `@electron-internal/extract-zip`,
    which is a different package and does not depend on `ms`.
 - `extract-zip`:
    now `@electron-internal/extract-zip`.
 - `@monochromatic-dev/pi-{auto-mode,morph-compact,terminal-title}`:
    the family took its `pi-plugin-` prefix on 2026-07-15
   (commit `f8cf0ab9aa`),
-   and `morph-compact` moved to
-  `package-paused/pi-plugin/morph-compact` on 2026-10-29
+   and `morph-compact` moved to `package-paused/pi-plugin/morph-compact` on 2026-10-29
   (commit `64046360d2`),
-   so those three are now
-  `@monochromatic-dev/pi-plugin-auto-mode`,
+   so those three are now `@monochromatic-dev/pi-plugin-auto-mode`,
   `@monochromatic-dev/pi-plugin-morph-compact`,
    and `@monochromatic-dev/pi-plugin-terminal-title`.
 - `@monochromatic-dev/dev-script-inference-canary-viewer`
@@ -1346,32 +1166,26 @@ The first measurement of this section,
 
 #### API surface used
 
-`debug@4.4.3` calls `ms(number)` for the short-form duration humaniser and
-nothing else:
- `debug/src/common.js:14` assigns
-`createDebug.humanize = require('ms')`,
- and `debug/src/node.js:176` appends
-`'+' + module.exports.humanize(this.diff)` to the arguments,
- producing log prefixes such as `+2m`.
-That path uses neither the string-parser overload (`ms('2 days')`) nor the
-`{ long: true }` formatter option.
+`debug@4.4.3` calls `ms(number)` for the short-form duration humaniser and nothing else:
+`debug/src/common.js:14` assigns `createDebug.humanize = require('ms')`,
+and `debug/src/node.js:176` appends `'+' + module.exports.humanize(this.diff)` to the arguments,
+producing log prefixes such as `+2m`.
+That path uses neither the string-parser overload (`ms('2 days')`) nor the `{ long: true }` formatter option.
 
 Neither the 2026-05-12 measurement nor today's graph showed such a use.
 The retired second consumer,
- `logform@2.7.0`,
- was observed the same way:
- `logform/ms.js:4` imported `ms`,
- and `logform/ms.js:15` wrote `info.ms` as a template literal prepending `+`
- to `ms(this.diff)`.
+`logform@2.7.0`,
+was observed the same way:
+`logform/ms.js:4` imported `ms`,
+and `logform/ms.js:15` wrote `info.ms` as a template literal prepending `+` to `ms(this.diff)`.
 That observation stays here because the silent-stub argument below rests on
- the template-literal coercion pattern it documented.
+the template-literal coercion pattern it documented.
 
 #### Why each blocklist action was rejected
 
 - Removal (`'ms': '-'` in `pnpm-workspace.yaml`):
   `debug/src/common.js:14` hard-requires `ms` at module load.
-  A missing module crashes every code path that loads `debug` with
-  `MODULE_NOT_FOUND`,
+  A missing module crashes every code path that loads `debug` with `MODULE_NOT_FOUND`,
    which transitively breaks micromark,
   `@earendil-works/pi-coding-agent`,
    the Electron tooling,
@@ -1380,43 +1194,32 @@ That observation stays here because the silent-stub argument below rests on
   loading the workspace stub throws at the same import site.
   Same crash as removal,
    with a custom error message;
-   not a viable
-  replacement.
+   not a viable replacement.
 - Silent stub (`POLICY` entry with `action: 'silent'` in `.pnpmfile.mjs`):
-  the call returns the callable Proxy defined in
-  `package/pnpm-override/stub-silent/index.cjs:3-19`.
+  the call returns the callable Proxy defined in `package/pnpm-override/stub-silent/index.cjs:3-19`.
   Embedding the result in a template literal or concatenating it
-  (the consumer pattern at
-  `debug/src/node.js:176`,
-   and previously at
-  `logform/ms.js:15`) triggers primitive coercion.
+  (the consumer pattern at `debug/src/node.js:176`,
+   and previously at `logform/ms.js:15`) triggers primitive coercion.
   Every Proxy `get` returns the Proxy itself,
    including `Symbol.toPrimitive`,
-  so coercion fails with
-  `TypeError: Cannot convert object to primitive value`.
+  so coercion fails with `TypeError: Cannot convert object to primitive value`.
   The build does not stay green.
-- API-compatible shim (`package/pnpm-override/shim-ms/` wired via a `link:` override in
-  `pnpm-workspace.yaml`):
+- API-compatible shim (`package/pnpm-override/shim-ms/` wired via a `link:` override in `pnpm-workspace.yaml`):
   the pattern works technically;
-   the precedent is
-  `package/pnpm-override/shim-node-domexception/`.
+   the precedent is `package/pnpm-override/shim-node-domexception/`.
   The cost is one new workspace package (implementation,
    type declaration,
   tests,
    README,
    `mise.toml`) plus this audit-trail entry,
-   set against no
-  current trigger.
+   set against no current trigger.
   The upstream package is not deprecated,
    has no advisory,
-   and emits no
-  install warning.
+   and emits no install warning.
   A reimplementation must reproduce upstream behaviour exactly:
-   rounding
-  boundaries,
+   rounding boundaries,
    the 1.5x plural threshold for the long form,
-   the 100-character
-  parse cap,
+   the 100-character parse cap,
    and `NaN` / non-finite handling.
   The downstream `debug` output is read by tooling across the ecosystem;
   subtle deviation regresses log fixtures.
@@ -1433,22 +1236,17 @@ Reopen the question when any of the following occurs:
 - A security advisory is filed against any maintained `ms` release.
 - The package's license changes from MIT.
 - A workspace package gains a direct `import 'ms'`,
-   making first-party
-  code subject to the policy.
-- A workspace-wide policy is adopted that bans unjustified external
-  transitive dependencies regardless of pain point.
+   making first-party code subject to the policy.
+- A workspace-wide policy is adopted that bans unjustified external transitive dependencies regardless of pain point.
 
 The `@types/ms@2.1.0` types-only package,
- pulled in via
-`micromark → @types/debug → @types/ms`,
- is left in place for the same
-reason:
- no runtime impact,
- no install warning,
- no advisory.
+pulled in via `micromark → @types/debug → @types/ms`,
+is left in place for the same reason:
+no runtime impact,
+no install warning,
+no advisory.
 If a shim is ever introduced,
- override `@types/ms` to `'-'` so the
-workspace shim's own `index.d.cts` owns the types.
+override `@types/ms` to `'-'` so the workspace shim's own `index.d.cts` owns the types.
 
 See `doc/dependency-blocklist.md` for the decision rule
 (throw / silent / remove / shim) and the `node-domexception` entry above
@@ -1457,33 +1255,27 @@ for the worked example of the API-compatible shim path.
 ### `proper-lockfile` (substituted via workspace shim)
 
 The upstream `proper-lockfile@4.1.2` (moxystudio/node-proper-lockfile,
- last
-commit 2021-01) is abandoned.
- It enters the resolved graph as a transitive
-of `@earendil-works/pi-coding-agent@0.74.0`:
+last commit 2021-01) is abandoned.
+It enters the resolved graph as a transitive of `@earendil-works/pi-coding-agent@0.74.0`:
 `proper-lockfile@4.1.2 → @earendil-works/pi-coding-agent → @monochromatic-dev/pi-plugin-auto-mode`.
 `pnpm why proper-lockfile` reproduces the chain.
 
 The override `'proper-lockfile': 'link:package/pnpm-override/shim-proper-lockfile'` in
 `pnpm-workspace.yaml` substitutes the abandoned upstream with a workspace shim
 whose `index.cjs` implements `lockSync(path, options)` and
-`lock(path, options)` via `node:fs.mkdirSync` on a sibling `.<basename>.lock`
-directory.
- The shim is decoupled from the silent stub's thenable trap (see
-below),
- so both the sync withLock and async withLockAsync paths in
-pi-coding-agent work unchanged.
+`lock(path, options)` via `node:fs.mkdirSync` on a sibling `.<basename>.lock` directory.
+The shim is decoupled from the silent stub's thenable trap (see below),
+so both the sync withLock and async withLockAsync paths in pi-coding-agent work unchanged.
 
 Note 2026-11-10:
 the silent stub now reads `then` as `undefined`,
- so awaiting it settles.
+so awaiting it settles.
 The shim still owns the lock semantics,
- which a stub answering every call with itself cannot provide.
+which a stub answering every call with itself cannot provide.
 
 #### Why it cannot be removed
 
-The two consumer modules inside pi-coding-agent both hard-import the package
-at module scope:
+The two consumer modules inside pi-coding-agent both hard-import the package at module scope:
 
 - `dist/core/auth-storage.js:12`:
    `import lockfile from "proper-lockfile";`
@@ -1506,86 +1298,69 @@ with `Cannot find package 'proper-lockfile'` before any first-party code runs.
 
 Note 2026-11-10:
 the silent stub now reads `then`,
- `catch`,
- and `finally` as `undefined`,
- and answers `Symbol.toPrimitive` with the text `[stub-silent]`,
- so `await stub` settles and a primitive coercion returns that text instead of hanging or throwing.
+`catch`,
+and `finally` as `undefined`,
+and answers `Symbol.toPrimitive` with the text `[stub-silent]`,
+so `await stub` settles and a primitive coercion returns that text instead of hanging or throwing.
 The paragraph and the consequence list that follow record the stub as it was when this shim was chosen.
 The shim decision stands:
 the silent stub answers `lockSync` and `lock` with itself,
- so no lock is ever taken and the release function releases nothing,
- which is the reason an API-compatible shim was needed.
+so no lock is ever taken and the release function releases nothing,
+which is the reason an API-compatible shim was needed.
 
 `package/pnpm-override/stub-silent/index.cjs` is a `Proxy` over a no-op function whose
 `get` trap returns `module.exports` for every property.
- That makes the stub
-a thenable:
- `await stub` enters the Promise-resolution machinery,
- calls
-`stub.then(resolve, reject)`,
- the `apply` trap returns the stub (neither
-callback is invoked),
- and the await never settles.
+That makes the stub a thenable:
+`await stub` enters the Promise-resolution machinery,
+calls `stub.then(resolve, reject)`,
+the `apply` trap returns the stub (neither callback is invoked),
+and the await never settles.
 
 Consequence:
 
 - Sync path (`SettingsManager` startup load,
-   `settings-manager.js:69` only
-  acquires the lock when the settings file already exists;
-   sync release
-  returns the Proxy itself,
+   `settings-manager.js:69` only acquires the lock when the settings file already exists;
+   sync release returns the Proxy itself,
    the `release()` call is harmless):
    works.
 - Async path (`AuthStorage.getApiKey` during model resolution,
-   reachable
-  from `core/model-registry.js:519` and `:585`):
-   `release = await lockfile.lock(...)`
-  hangs on the thenable trap.
+   reachable from `core/model-registry.js:519` and `:585`):
+   `release = await lockfile.lock(...)` hangs on the thenable trap.
    The pi CLI hangs on startup model lookup.
 
 A `then` carve-out in the silent stub would fix this,
- but the workspace
-silent stub does not currently have one,
- and editing the stub to add it
-weakens the contract for every other policy entry.
+but the workspace silent stub does not currently have one,
+and editing the stub to add it weakens the contract for every other policy entry.
 
 #### Why upgrading does not help
 
-`proper-lockfile@4.1.2` is the latest published version (the repo's last
-commit is from 2021-01).
- Upstream is unmaintained;
- there is no upgrade path.
+`proper-lockfile@4.1.2` is the latest published version (the repo's last commit is from 2021-01).
+Upstream is unmaintained;
+there is no upgrade path.
 
 #### Runtime call sites exercised by the shim
 
 Every pi invocation reaches one or both of these paths:
 
 - `dist/main.js:377`:
-   `SettingsManager.create(cwd, agentDir)` runs at
-  startup.
+   `SettingsManager.create(cwd, agentDir)` runs at startup.
    `FileSettingsStorage` only calls `lockfile.lockSync` when the
   settings file already exists (`settings-manager.js:69`);
-   on a fresh
-  machine,
+   on a fresh machine,
    the sync lock is skipped until the file is created.
 - `dist/main.js:408`:
    `AuthStorage.create()` runs at startup.
 - `dist/core/sdk.js:90,92`,
    `dist/core/agent-session-services.js:56,57`,
   `dist/core/resource-loader.js:121`,
-   `dist/package-manager-cli.js:304,358`
-  ;
+   `dist/package-manager-cli.js:304,358` ;
    defaulted SDK construction;
    same call shape.
 - `dist/core/model-registry.js:519`:
-   `await this.authStorage.getApiKey(model.provider, ...)`
-  runs during model resolution.
-   `FileAuthStorageBackend.getApiKey` goes through
-  `withLockAsync`,
-   which does `release = await lockfile.lock(...)` and
-  `await release()`.
-   Both ends of the async lock contract must execute
-  correctly for `pi` to start.
+   `await this.authStorage.getApiKey(model.provider, ...)` runs during model resolution.
+   `FileAuthStorageBackend.getApiKey` goes through `withLockAsync`,
+   which does `release = await lockfile.lock(...)` and `await release()`.
+   Both ends of the async lock contract must execute correctly for `pi` to start.
 
 #### Shim contract and known simplifications
 
@@ -1593,88 +1368,78 @@ Implemented:
 
 - `lockSync(path, options)`:
    synchronous,
-   atomic `mkdirSync` of `.<basename>.lock`
-  in the target's parent directory.
-   Throws an `Error` with `code === 'ELOCKED'`
-  on `EEXIST`.
+   atomic `mkdirSync` of `.<basename>.lock` in the target's parent directory.
+   Throws an `Error` with `code === 'ELOCKED'` on `EEXIST`.
    Callers handle retries themselves (`auth-storage.js:32-54`
   and `settings-manager.js:38-60` both wrap the call in a 10-attempt sync
   retry loop with a 20ms busy-wait between attempts).
 - `lock(path, options)`:
    async with internal retry per `options.retries`
   (number or object).
-   Backoff is exponential by `factor` starting at
-  `minTimeout`,
+   Backoff is exponential by `factor` starting at `minTimeout`,
    capped by `maxTimeout`.
-   The return value is a callable
-  release function;
-   `await release()` works because `await undefined`
-  resolves immediately.
+   The return value is a callable release function;
+   `await release()` works because `await undefined` resolves immediately.
 
 Omitted (relative to upstream):
 
 - No `fs.realpath` resolution.
-   Both pi-coding-agent callsites always pass
-  `{ realpath: false }` (`auth-storage.js:38`,
+   Both pi-coding-agent callsites always pass `{ realpath: false }` (`auth-storage.js:38`,
    `settings-manager.js:44`),
   so the shim treats every target as already-resolved.
 - No stale-lock detection.
    If pi crashes while holding the lock,
-   the next
-  invocation throws ELOCKED until the user removes
+   the next invocation throws ELOCKED until the user removes
   `<agentDir>/.auth.json.lock` or `<agentDir>/.settings.json.lock` manually.
 - No `onCompromised` callback.
    The option is accepted but never invoked;
   pi-coding-agent's `lockCompromised` flag stays false,
-   so its
-  `throwIfCompromised()` checks are no-ops.
+   so its `throwIfCompromised()` checks are no-ops.
 - No `retries.randomize` jitter.
    Backoff is deterministic.
 
 The workspace does not run concurrent pi instances,
- so the omissions are
-acceptable.
- A `pi` crash recovery would require manual `rmdir` on the lock
-directory.
+so the omissions are acceptable.
+A `pi` crash recovery would require manual `rmdir` on the lock directory.
 
 #### Verification caveat
 
-The plan's verification step that runs
-`node -e "import('@earendil-works/pi-coding-agent').then(...)"` only proves
+The plan's verification step that runs `node -e "import('@earendil-works/pi-coding-agent').then(...)"` only proves
 the module loads through the shim resolution.
- It does not exercise
-`withLockAsync` under a real `getApiKey` call.
- The earlier steps
+It does not exercise `withLockAsync` under a real `getApiKey` call.
+The earlier steps
 (direct shim probes for sync acquire,
- async acquire,
- ELOCKED throw)
-cover the shim contract;
- the end-to-end `pi --help` step covers `SettingsManager.create`
+async acquire,
+ELOCKED throw) cover the shim contract;
+the end-to-end `pi --help` step covers `SettingsManager.create`
 but only reaches the sync lock acquisition when `<agentDir>/settings.json`
 already exists (see `settings-manager.js:69`).
- To exercise the async lock
-path during verification on a fresh host,
- run `pi` once interactively or
-seed `<agentDir>/settings.json` with `{}` before re-running `pi --help`.
+To exercise the async lock path during verification on a fresh host,
+run `pi` once interactively or seed `<agentDir>/settings.json` with `{}` before re-running `pi --help`.
 
 See `doc/decision/proper-lockfile-removal.md` for the decision rationale
-(why a shim was preferred over silent stub or pure removal) and
-`doc/dependency-blocklist.md` for the policy reference.
+(why a shim was preferred over silent stub or pure removal) and `doc/dependency-blocklist.md` for the policy reference.
 
-### `convert-source-map` (throwing stub; never loaded by Stryker)
+### `convert-source-map` (throwing stub; historical Stryker entry, no longer in the graph)
 
-This is the one pre-emptive ban that has since entered the resolved graph.
-`@monochromatic-dev/dev-script-mutation-test` runs StrykerJS 9.6.1,
- which pulls
-`convert-source-map` transitively.
- The `action: 'throw'` policy substitutes it with
-`@monochromatic-dev/pnpm-override-stub-throwing`,
- so the canary in "Pre-emptive bans" above has
-fired for this one package.
- Mutation testing is unaffected:
- Stryker never loads the
-package at runtime,
- so the throwing stub is never imported.
+Note 2026-12-15T17:54:59-05:00:
+This section records the 2026-06-06 audit,
+when `@monochromatic-dev/dev-script-mutation-test` ran StrykerJS 9.6.1;
+commit `0f61846fed` on 2026-07-05 deleted that package and purged Stryker.
+`pnpm-lock.yaml` now has no `convert-source-map`,
+`@babel/core`,
+or `@stryker-mutator/*` entry,
+so the chain and `pnpm-lock.yaml:6129` pointer below describe that past graph;
+the `.pnpmfile.policies.json` throwing entry remains.
+
+This is the one pre-emptive ban that had entered the resolved graph at that time.
+`@monochromatic-dev/dev-script-mutation-test` ran StrykerJS 9.6.1,
+which pulled `convert-source-map` transitively.
+The `action: 'throw'` policy substitutes it with `@monochromatic-dev/pnpm-override-stub-throwing`,
+so the canary in "Pre-emptive bans" above has fired for this one package.
+Mutation testing is unaffected:
+Stryker never loads the package at runtime,
+so the throwing stub is never imported.
 
 #### Dependency chain
 
@@ -1688,125 +1453,102 @@ package at runtime,
 
 `@babel/core@7.29.7` is the sole consumer (`pnpm-lock.yaml:6129`,
 `convert-source-map: link:package/pnpm-override/stub-throwing`).
- No workspace package depends on
-`@babel/core` directly;
- it arrives only through the Stryker instrumenter.
+No workspace package depends on `@babel/core` directly;
+it arrives only through the Stryker instrumenter.
 
 #### Why runtime is fine
 
 Stryker's instrumenter is parse-only.
- For each source file it calls
-`babel.parseAsync` (`@stryker-mutator/instrumenter/dist/src/parsers/ts-parser.js`,
+For each source file it calls `babel.parseAsync` (`@stryker-mutator/instrumenter/dist/src/parsers/ts-parser.js`,
 `js-parser.js`),
- wraps the AST in `new File(...)`
+wraps the AST in `new File(...)`
 (`transformers/babel-transformer.js`),
- traverses it manually,
- and prints with
-`@babel/generator` (`printers/ts-printer.js`,
- `mutant.js`,
+traverses it manually,
+and prints with `@babel/generator` (`printers/ts-printer.js`,
+`mutant.js`,
 `generate(..., { sourceMaps: false })`).
- None of these enter Babel's `transform`
-pipeline.
+None of these enter Babel's `transform` pipeline.
 
-Every `convert-source-map` call site in `@babel/core` lives in that transform
-pipeline and is a lazy,
- memoized `require`:
+Every `convert-source-map` call site in `@babel/core` lives in that transform pipeline and is a lazy,
+memoized `require`:
 `lib/transformation/normalize-file.js:21-27,56,62`,
- `lib/transformation/file/generate.js`,
+`lib/transformation/file/generate.js`,
 `lib/transformation/read-input-source-map-file.js`.
- In `normalize-file.js` the require
-fires only when `options.inputSourceMap !== false` and the source carries an
+In `normalize-file.js` the require fires only when `options.inputSourceMap !== false` and the source carries an
 inline-sourcemap object or a `//# sourceMappingURL` comment (lines 54-81).
- Hand-written
-`.ts` source has neither,
- and `babel.parseAsync` routes through `lib/parse.js` ->
-`parser/index.js`,
- never `normalize-file.js`.
+Hand-written `.ts` source has neither,
+and `babel.parseAsync` routes through `lib/parse.js` -> `parser/index.js`,
+never `normalize-file.js`.
 
 A sweep of every `@stryker-mutator/*` dist (core,
- instrumenter,
- typescript-checker,
+instrumenter,
+typescript-checker,
 util,
- api) found zero `transformSync` / `transformAsync` / `transformFromAst`,
- zero
-direct `convert-source-map` import,
- and zero `istanbul-lib-source-maps`.
- The
-typescript-checker uses the TypeScript compiler API,
- not Babel.
- The mutation config
-sets `coverageAnalysis: 'off'` and uses the `command` test runner,
- so no
-coverage or source-map path runs either.
+api) found zero `transformSync` / `transformAsync` / `transformFromAst`,
+zero direct `convert-source-map` import,
+and zero `istanbul-lib-source-maps`.
+The typescript-checker uses the TypeScript compiler API,
+not Babel.
+The mutation config sets `coverageAnalysis: 'off'` and uses the `command` test runner,
+so no coverage or source-map path runs either.
 
 Verified empirically (read-only probe,
- 2026-06-06):
- instrumenting a sample `.ts`
-string through the real `Instrumenter` produced 16 mutants and instrumented output
+2026-06-06):
+instrumenting a sample `.ts` string through the real `Instrumenter` produced 16 mutants and instrumented output
 while a `Module._load` interceptor recorded zero requests for `convert-source-map`.
 As a positive control,
- a direct `require('convert-source-map')` resolved from
-`@babel/core`'s location flipped the same interceptor and threw the stub's
-`[blocked-dep]` error,
- confirming both that the interceptor catches real requests and
+a direct `require('convert-source-map')` resolved from
+`@babel/core`'s location flipped the same interceptor and threw the stub's `[blocked-dep]` error,
+confirming both that the interceptor catches real requests and
 that the installed module is the throwing stub.
 
 #### Why the throw action is correct
 
 Babel's `require("convert-source-map")` is a hard require with no `try/catch` guard,
 so `throw` (a loud,
- doc-pointing failure at the import site) is the right substitution
+doc-pointing failure at the import site) is the right substitution
 per the decision rule in "Global blocklist (substitution vs removal)" above.
- It stays
-inert only because Stryker never exercises the transform pipeline that would trigger it.
+It stays inert only because Stryker never exercises the transform pipeline that would trigger it.
 
 #### Why removal was not used
 
 A parent-scoped override `'@babel/core>convert-source-map': '-'` in `pnpm-workspace.yaml`
 would also work and is functionally equivalent for this graph.
- The throwing stub was
-kept instead because its message points at `doc/dependency-blocklist.md`,
- which is more
-useful than a bare `Cannot find module 'convert-source-map'` if a future change ever
+The throwing stub was kept instead because its message points at `doc/dependency-blocklist.md`,
+which is more useful than a bare `Cannot find module 'convert-source-map'` if a future change ever
 reaches the transform pipeline.
- Revisit and switch to removal (or a functional shim) if:
+Revisit and switch to removal (or a functional shim) if:
 a Stryker upgrade starts calling `babel.transform*`,
- `coverageAnalysis` is enabled,
- or a
-plugin or reporter is added that transforms code.
+`coverageAnalysis` is enabled,
+or a plugin or reporter is added that transforms code.
 
 #### Verification
 
-`grep convert-source-map pnpm-lock.yaml` shows only the `@babel/core` edge.
- A real
-mutation run (for example `mise run //package/file-enforcer/core:test:mutation`)
-completes and reports killed and survived mutants without any `convert-source-map`
-error.
+`grep convert-source-map pnpm-lock.yaml` showed only the `@babel/core` edge in that past graph;
+the same command now prints nothing.
+A real mutation run (for example `mise run //package/file-enforcer/core:test:mutation`)
+completes and reports killed and survived mutants without any `convert-source-map` error.
 That address no longer resolves:
 commit `e7b5130459` (2026-10-31) deleted the TypeScript file-enforcer and its `mise.toml`.
 The Rust crate in `package/file-enforcer/core-rust` declares `test`,
 which runs the crate's own tests,
 and no mutation task.
- See `doc/troubleshooting/stryker-container-runtime.md` for the Stryker runtime
+See `doc/troubleshooting/stryker-container-runtime.md` for the Stryker runtime
 notes and `doc/dependency-blocklist.md` for the policy reference.
 
 ### `js-yaml` (throwing stub; never loaded by cosmiconfig)
 
 `js-yaml` is not a pre-emptive ban;
- it was already in the resolved graph,
- pulled
-transitively by `stylelint@17.6.0` through `cosmiconfig@9.0.1`.
- The workspace does
-not consume it:
- all YAML parsing uses the `yaml` package
+it was already in the resolved graph,
+pulled transitively by `stylelint@17.6.0` through `cosmiconfig@9.0.1`.
+The workspace does not consume it:
+all YAML parsing uses the `yaml` package
 (`package/dependency-catalog/cli-cube/src/catalog.ts`,
 `package/ssg/aquati.cat/src/lib/content.ts`).
- The `action: 'throw'` policy
-substitutes it with `@monochromatic-dev/pnpm-override-stub-throwing`,
- removing the real js-yaml
-package,
- and the `argparse` edge it carried,
- from `node_modules`.
+The `action: 'throw'` policy substitutes it with `@monochromatic-dev/pnpm-override-stub-throwing`,
+removing the real js-yaml package,
+and the `argparse` edge it carried,
+from `node_modules`.
 
 #### Dependency chain
 
@@ -1818,15 +1560,13 @@ stylelint@17.6.0
 
 `cosmiconfig` is the sole consumer of js-yaml in the tree (verified against every
 workspace `package.json` and `pnpm-lock.yaml`).
- No workspace package depends on
-cosmiconfig directly;
- it arrives only through stylelint.
+No workspace package depends on cosmiconfig directly;
+it arrives only through stylelint.
 
 #### Why runtime is fine
 
 cosmiconfig references js-yaml in exactly one place,
- a lazy require inside
-`loadYaml` (`dist/loaders.js`):
+a lazy require inside `loadYaml` (`dist/loaders.js`):
 
 ```js
 let yaml;
@@ -1837,89 +1577,68 @@ function loadYaml(filepath, content) {
 ```
 
 `loadYaml` is registered (`dist/defaults.js:92-94`) only for the `.yaml`,
- `.yml`,
+`.yml`,
 and extensionless (`noExt`) config formats;
- `.mjs`/`.cjs`/`.js` route to `loadJs`,
+`.mjs`/`.cjs`/`.js` route to `loadJs`,
 `.ts` to `loadTs`,
- and `.json` to `loadJson`,
- none of which touch js-yaml.
- The
-repo's only stylelint config is `stylelint.config.mjs`,
- so cosmiconfig uses
-`loadJs`,
- never `loadYaml`.
- There is no extensionless `.stylelintrc`,
- no
-`.stylelintrc.yaml`/`.yml`,
- and no `"stylelint"` key in any `package.json`,
- so the
-YAML loader is unreachable and `require('js-yaml')` never executes.
- No eager
-js-yaml require exists in cosmiconfig outside `loaders.js`.
+and `.json` to `loadJson`,
+none of which touch js-yaml.
+The repo's only stylelint config is `stylelint.config.mjs`,
+so cosmiconfig uses `loadJs`,
+never `loadYaml`.
+There is no extensionless `.stylelintrc`,
+no `.stylelintrc.yaml`/`.yml`,
+and no `"stylelint"` key in any `package.json`,
+so the YAML loader is unreachable and `require('js-yaml')` never executes.
+No eager js-yaml require exists in cosmiconfig outside `loaders.js`.
 
 Verified empirically:
- `mise run lint:stylelint` loads `stylelint.config.mjs` and
-completes with zero `[blocked-dep]` throws.
- As a positive control,
- requiring
-js-yaml from cosmiconfig's resolution location throws the stub's `[blocked-dep]`
-error,
- confirming the installed module is the throwing stub.
+`mise run lint:stylelint` loads `stylelint.config.mjs` and completes with zero `[blocked-dep]` throws.
+As a positive control,
+requiring js-yaml from cosmiconfig's resolution location throws the stub's `[blocked-dep]` error,
+confirming the installed module is the throwing stub.
 
 #### Why the throw action is correct
 
 cosmiconfig's `require('js-yaml')` is a hard require with no `try/catch` guard,
- so
-`throw` (a loud,
- doc-pointing failure at the import site) is the right substitution
+so `throw` (a loud,
+doc-pointing failure at the import site) is the right substitution
 per the decision rule in "Global blocklist (substitution vs removal)" above.
- It
-stays inert because the YAML loader is never reached.
+It stays inert because the YAML loader is never reached.
 
 #### Why removal was not used
 
 A removal (`'js-yaml': '-'`,
- or the parent-scoped `'cosmiconfig>js-yaml': '-'`,
- in
-`pnpm-workspace.yaml`) would also keep the build green today and matches the
-argparse precedent.
- The throwing stub was kept instead because its message points
-at `doc/dependency-blocklist.md`,
- which is more useful than a bare
-`MODULE_NOT_FOUND` if a future change ever adds a YAML stylelint config and reaches
+or the parent-scoped `'cosmiconfig>js-yaml': '-'`,
+in `pnpm-workspace.yaml`) would also keep the build green today and matches the argparse precedent.
+The throwing stub was kept instead because its message points at `doc/dependency-blocklist.md`,
+which is more useful than a bare `MODULE_NOT_FOUND` if a future change ever adds a YAML stylelint config and reaches
 `loadYaml`.
- Revisit and switch to removal (or a functional shim backed by the
+Revisit and switch to removal (or a functional shim backed by the
 `yaml` package) if a deliberate YAML stylelint config is introduced.
 
 #### Verification
 
-`rg js-yaml pnpm-lock.yaml` shows only the `link:package/pnpm-override/stub-throwing` redirect
-under cosmiconfig,
- with no `js-yaml@4.1.1` resolution block.
- The argparse edge
-js-yaml previously carried is gone;
- argparse remains removed for wawoff2 via the
-`'argparse': '-'` override.
- See `doc/dependency-blocklist.md` for the policy
-reference.
+`rg js-yaml pnpm-lock.yaml` shows only the `link:package/pnpm-override/stub-throwing` redirect under cosmiconfig,
+with no `js-yaml@4.1.1` resolution block.
+The argparse edge js-yaml previously carried is gone;
+argparse remains removed for wawoff2 via the `'argparse': '-'` override.
+See `doc/dependency-blocklist.md` for the policy reference.
 
 ### `@homebridge/dbus-native` (replaces `dbus-next` in kwin-key-helper)
 
 `dbus-next@0.10.2` (last published 2022-04-28,
- effectively unmaintained) was the
-sole source of a burst of Dependabot advisories reached only through
+effectively unmaintained) was the sole source of a burst of Dependabot advisories reached only through
 `package/kwin/key-helper`.
- It was first mitigated with two `pnpm.overrides` (commit 516980e19) and then
+It was first mitigated with two `pnpm.overrides` (commit 516980e19) and then
 retired for good by migrating the daemon to `@homebridge/dbus-native` (#369),
- which removes the vulnerable chain at its root.
- The interim overrides (`'dbus-next>usocket': '-'`,
- `'dbus-next>xml2js': '>=0.5.0'`) and the `allowBuilds: usocket: false` entry are
-gone with `dbus-next` itself.
+which removes the vulnerable chain at its root.
+The interim overrides (`'dbus-next>usocket': '-'`,
+`'dbus-next>xml2js': '>=0.5.0'`) and the `allowBuilds: usocket: false` entry are gone with `dbus-next` itself.
 
 #### Original dependency chain (historical)
 
-Thirteen of the advisories sat under `dbus-next`'s single optional native
-dependency `usocket`:
+Thirteen of the advisories sat under `dbus-next`'s single optional native dependency `usocket`:
 
 ```txt
 kwin-key-helper
@@ -1936,58 +1655,47 @@ kwin-key-helper
 ```
 
 `request@2.88.2` was the last release that package will ever ship,
- so its SSRF advisory has no patched version;
- the only remediation is removing `request` from the tree,
- which the migration
-does by construction.
+so its SSRF advisory has no patched version;
+the only remediation is removing `request` from the tree,
+which the migration does by construction.
 
 #### Why `@homebridge/dbus-native` is clean
 
-`@homebridge/dbus-native@0.7.7` is actively maintained (published 2026-07-08)
-and its tree carries no `request`,
- `node-gyp`,
- `usocket`,
- or `tar`.
- Its transitive deps are `event-stream@4.0.1` (post-incident line,
- no advisory),
+`@homebridge/dbus-native@0.7.7` is actively maintained (published 2026-07-08) and its tree carries no `request`,
+`node-gyp`,
+`usocket`,
+or `tar`.
+Its transitive deps are `event-stream@4.0.1` (post-incident line,
+no advisory),
 `minimist@1.2.8` (past the prototype-pollution fix),
- and `xml2js@0.6.2` (already
-past GHSA-776f-qx25-q3cc).
- The swap reported `+8 -9` at install.
+and `xml2js@0.6.2` (already past GHSA-776f-qx25-q3cc).
+The swap reported `+8 -9` at install.
 
 The server-only `sax` situation persists and the `sax-stub` alias stays:
 `@homebridge/dbus-native/lib/bus.js` statically requires `./introspect`,
- which
-loads `xml2js`,
- whose parser does `require('sax')` at module load.
- That path is client-only (parsing a remote object's introspection XML);
- key-helper is a D-Bus service and answers Introspect from `lib/stdifaces.js`
-without `xml2js`,
- so `sax.parser()` is never reached at runtime.
- The shipped `index.d.ts` types only the client path,
- so the server surface used
-here (`sessionBus`,
- `MessageBus.exportInterface`,
- `MessageBus.requestName`) is
-declared locally in `package/kwin/key-helper/src/dbus-native.d.ts`.
+which loads `xml2js`,
+whose parser does `require('sax')` at module load.
+That path is client-only (parsing a remote object's introspection XML);
+key-helper is a D-Bus service and answers Introspect from `lib/stdifaces.js` without `xml2js`,
+so `sax.parser()` is never reached at runtime.
+The shipped `index.d.ts` types only the client path,
+so the server surface used here (`sessionBus`,
+`MessageBus.exportInterface`,
+`MessageBus.requestName`) is declared locally in `package/kwin/key-helper/src/dbus-native.d.ts`.
 
 #### Verification
 
 `grep -c dbus-next pnpm-lock.yaml` is zero and `pnpm why request node-gyp usocket
 tar -r` finds none under `@homebridge/dbus-native`.
- `mise run //package/kwin/key-helper:lint:types`,
- `:lint:oxlint`,
+`mise run //package/kwin/key-helper:lint:types`,
+`:lint:oxlint`,
 `:build:js:node`,
- and `:test:unit` all pass.
- The rebuilt SEA binary was run against the live KDE session bus:
- it registered
-`org.monochromatic.KeyHelper`,
- `gdbus introspect` listed all five methods with
-correct signatures,
- and `gdbus call ... SetActiveWindow "verifytestclass"`
-returned an empty success reply,
- confirming method dispatch through
-`@homebridge/dbus-native`.
+and `:test:unit` all pass.
+The rebuilt SEA binary was run against the live KDE session bus:
+it registered `org.monochromatic.KeyHelper`,
+`gdbus introspect` listed all five methods with correct signatures,
+and `gdbus call ... SetActiveWindow "verifytestclass"` returned an empty success reply,
+confirming method dispatch through `@homebridge/dbus-native`.
 
 ### `katex` (dropped for GHSA-238p-pmpm-9mq7; substituted via a throwing workspace shim)
 
@@ -2086,67 +1794,48 @@ See `package/pnpm-override/shim-katex/README.md`.
 
 ## Why we do not file the policy entries upstream
 
-Walked the 5-constraint upstream-filing check once for the whole policy
-category (pre-emptive bans,
- node-domexception,
- @google/genai,
- ms,
+Walked the 5-constraint upstream-filing check once for the whole policy category (pre-emptive bans,
+node-domexception,
+@google/genai,
+ms,
 proper-lockfile,
- and the global blocklist mechanism).
- The conclusion is
-the same across all of them;
- doing the audit once at the category
-level is correct since the constraints do not differ per-entry.
+and the global blocklist mechanism).
+The conclusion is the same across all of them;
+doing the audit once at the category level is correct since the constraints do not differ per-entry.
 
 1.  **Upstream's fault?
-    ** No. Each upstream package functions as
-    documented;
-     the substitution / removal / ban is a workspace policy
-    decision about runtime profile (Node 22+ / Bun),
-     maintenance
-    posture (3+ years abandoned),
-     API surface (single-method
-    utilities replaced by platform primitives),
-     or licensing /
-    provenance posture.
+    ** No. Each upstream package functions as documented;
+     the substitution / removal / ban is a workspace policy decision about runtime profile (Node 22+ / Bun),
+     maintenance posture (3+ years abandoned),
+     API surface (single-method utilities replaced by platform primitives),
+     or licensing / provenance posture.
      The packages are not defective;
-     they are
-    unsuitable for this workspace's policy.
+     they are unsuitable for this workspace's policy.
 2.  **Can upstream fix it?
     ** Not applicable.
-     Upstream would have to
-    un-abandon,
+     Upstream would have to un-abandon,
      re-license,
      or merge with a platform primitive.
-     The
-    policy decision is upstream-independent.
+     The policy decision is upstream-independent.
 3.  **Supporting this use case?
     ** Not applicable.
      The use case
     ("don't pull this package into this workspace") is workspace-local.
 4.  **Will they fix it?
     ** Not applicable.
-     Several packages are
-    abandoned (no commits in 3+ years);
-     some are deprecated by their
-    maintainer's own README ("Use your platform's native DOMException
-    instead").
+     Several packages are abandoned (no commits in 3+ years);
+     some are deprecated by their maintainer's own README ("Use your platform's native DOMException instead").
      The policy already takes upstream signals into account
     when making the decision.
 5.  **Minimal-fix prototype?
     ** Not applicable.
 
 **Decision:
- no upstream report for any policy entry.
-** Each entry's
-documentation in this file is the workspace-internal audit trail
-justifying the decision.
- The "Conditions for revisiting" subsections
-spell out the trigger that would re-open the entry,
- so a future
-reviewer can validate the decision without re-deriving the analysis.
+no upstream report for any policy entry.
+** Each entry's documentation in this file is the workspace-internal audit trail justifying the decision.
+The "Conditions for revisiting" subsections spell out the trigger that would re-open the entry,
+so a future reviewer can validate the decision without re-deriving the analysis.
 
 The `vlt` section above is the only entry in this file that gets a
-separate "Why we would file this upstream" walk because vlt's bug is
-a genuine spec violation on their side,
- not a workspace policy choice.
+separate "Why we would file this upstream" walk because vlt's bug is a genuine spec violation on their side,
+not a workspace policy choice.

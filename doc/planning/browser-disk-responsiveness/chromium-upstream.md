@@ -16,8 +16,7 @@ or browser configuration change was made.
 
 ### Establish an upstream regression case for the observed metrics write fault
 
-Start with a sanitized reproduction and regression test for the confirmed
-`BrowserMetrics` mapped-write stall.
+Start with a sanitized reproduction and regression test for the confirmed `BrowserMetrics` mapped-write stall.
 Retain the decisive relationship:
 browser-main instruction pointer plus write-fault address inside `.pma`,
 and a matching `btrfs_page_mkwrite`/writeback stack.

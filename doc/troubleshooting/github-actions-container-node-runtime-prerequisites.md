@@ -3,8 +3,7 @@
 ## Symptom
 
 The isolated service-container research profile exposed separate checkout and runtime prerequisites.
-The [primary context receipt](../audit/depot-container-prerequisites-2026-10-18.evidence.json)
-retains source captures,
+The [primary context receipt](../audit/depot-container-prerequisites-2026-10-18.evidence.json) retains source captures,
 selected diagnostic lines and full returned-log hashes.
 
 GitHub run `39109462308`,
@@ -36,8 +35,7 @@ The image's existing Node `24.22.0` health check did not exercise that executabl
 
 ### Checkout's Git initialization and fallback selection
 
-The exercised checkout source is `actions/checkout` commit
-`de0fac2e4500dabe0009e67214ff5f5447ce83dd`.
+The exercised checkout source is `actions/checkout` commit `de0fac2e4500dabe0009e67214ff5f5447ce83dd`.
 A shallow source clone matches every API-captured deciding file byte for byte.
 `src/git-command-manager.ts:670` resolves a required Git executable:
 
@@ -94,8 +92,7 @@ GitHub run `39113547458` has six successful jobs.
 
 The published receipt binds the runnable historical research tasks and original ten ZIPs.
 It preserves all container/runtime identities and cleanup outcomes.
-The image digest is
-`sha256:853b99050d5420698a02d7cb10978be8824dc0999c9ace08ec453706da54ec31`.
+The image digest is `sha256:853b99050d5420698a02d7cb10978be8824dc0999c9ace08ec453706da54ec31`.
 The solely owned registry project and temporary pull-secret variants were removed after their consumers;
 retained OCI graphs support offline image inspection.
 
@@ -104,7 +101,7 @@ retained OCI graphs support offline image inspection.
 Build the job-container image with the exercised Git and runtime packages through the existing image owner.
 The derived image provides Git `2.39.5` and the measured `libatomic1` package.
 The exact tested recipes are retained in the
-[BuildKit source archive](../audit/depot-buildkit-platform-campaign-2026-10-18.sources.json.gz):
+BuildKit source archive (`../audit/depot-buildkit-platform-campaign-2026-10-18.sources.json.gz`):
 select `.sources[]` by commit and its `.files[]` by path,
 then read `.body`.
 The first Git-capable recipe is commit `0b471538cd549cb2181088803c1e0a6d542d791e`,
@@ -115,6 +112,9 @@ path `ci-node26-context/Dockerfile`,
 SHA256 `f282c0f6bb0ae4c13f80a715ecdfa6526b0f22da68f05562b431c46c4a0191d3`.
 Its existing Bake target is `ci-node26`.
 The measured package-install delta executes inside that derived image's Node build layer:
+`depot-buildkit-platform-campaign-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
+Its cited records are in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json`.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ```javascript
 // .depot/probe/platform-buildkit/ci-node26-context/Dockerfile, Node RUN program excerpt

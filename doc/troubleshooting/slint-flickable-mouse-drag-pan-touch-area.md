@@ -9,8 +9,7 @@ does not behave like a text view:
 - The press reaches the `TouchArea` late.
   In `package/ide/app`,
   removing `mouse-drag-pan-enabled: false` from the source `Flickable` in a disposable copy
-  made the headless test `drag_selects_text_by_characters_and_by_words_without_panning`
-  fail on its first check,
+  made the headless test `drag_selects_text_by_characters_and_by_words_without_panning` fail on its first check,
   immediately after the press was dispatched:
   `assertion left == right failed: coordinate control`,
   left `(0, 0)`,
@@ -23,8 +22,7 @@ does not behave like a text view:
   The guard run in "Verification" stopped at the press check,
   so its later assertions
   (`a quick drag of four lines must extend the selection, not be swallowed`
-  and `a mouse drag panned the source view`)
-  did not run against the unfixed markup.
+  and `a mouse drag panned the source view`) did not run against the unfixed markup.
   The panning half is established by the source in "Root cause",
   not by a measurement made for this document.
 
@@ -209,8 +207,7 @@ Tradeoffs:
   "Pointer selection").
 - The 100 ms press delay disappears for mouse input,
   because the filter returns `ForwardAndIgnore` before the delay path.
-  That is also the mouse half of open issue
-  [slint-ui/slint#9521](https://github.com/slint-ui/slint/issues/9521)
+  That is also the mouse half of open issue [slint-ui/slint#9521](https://github.com/slint-ui/slint/issues/9521)
   ("Flickable (and ScrollView):
   Add a property to prevent delaying press events").
 - Touch input still pans and still gets the delay,
@@ -260,14 +257,11 @@ Searches on 2026-10-05:
 and the same terms with `gh search prs`.
 Related threads,
 none reporting this as a defect:
-[slint-ui/slint#4352](https://github.com/slint-ui/slint/issues/4352)
-(closed,
+[slint-ui/slint#4352](https://github.com/slint-ui/slint/issues/4352) (closed,
 "Distinguish between touch and mouse to pan the Flickable"),
-[slint-ui/slint#9521](https://github.com/slint-ui/slint/issues/9521)
-(open,
+[slint-ui/slint#9521](https://github.com/slint-ui/slint/issues/9521) (open,
 the press delay),
-and [slint-ui/slint#13117](https://github.com/slint-ui/slint/pull/13117)
-(merged 2026-09-01,
+and [slint-ui/slint#13117](https://github.com/slint-ui/slint/pull/13117) (merged 2026-09-01,
 "Flickable:
 forward a press to elements underneath when it can't pan",
 the `can_pan` check that limits this to scrollable content;

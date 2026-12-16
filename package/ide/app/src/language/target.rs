@@ -25,19 +25,20 @@ use helix_lsp::lsp;
 /// ```
 use std::{
     fmt,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// What:
 ///  An `enum` with data in a variant is a tagged union.
-///  `#[derive(...)]` asks the compiler
-///       to generate copying,
+///  `#[derive(...)]` asks the compiler to generate copying,
 ///  debug printing,
 ///  and equality for it.
 /// Why:
 ///  A target is refused for exactly one of these reasons,
-///  and the reader must be able to
-///      say which instead of showing "no result".
+///  and the reader must be able to say which instead of showing "no result".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,7 +74,10 @@ pub enum TargetRefusal {
 impl fmt::Display for TargetRefusal {
     /// Write the user-facing reason;
     ///  `&mut fmt::Formatter` is the output sink being appended to.
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return match self {
             Self::UnsupportedScheme(scheme) => write!(
                 formatter,
@@ -119,12 +123,10 @@ pub enum Classified {
 
 /// What:
 ///  Classify one address against the canonical project root.
-///  `&lsp::Url` and `&Path` lend
-///       the inputs read-only.
+///  `&lsp::Url` and `&Path` lend the inputs read-only.
 /// Why:
 ///  Containment is judged on the resolved location,
-///  so a link inside the project that
-///      leads elsewhere counts as outside,
+///  so a link inside the project that leads elsewhere counts as outside,
 ///  and two spellings of one path compare equal.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,7 +139,10 @@ pub enum Classified {
 ///   return real.startsWith(root + sep) ? inside(real) : outside(real);
 /// }
 /// ```
-pub fn classify(uri: &lsp::Url, root: &Path) -> Classified {
+pub fn classify(
+    uri: &lsp::Url,
+    root: &Path,
+) -> Classified {
     if uri.scheme() != "file" {
         // What: `to_string` copies the borrowed scheme text into an owned `String`.
         // Why: The verdict outlives the address it was read from.
@@ -196,7 +201,9 @@ pub fn classify(uri: &lsp::Url, root: &Path) -> Classified {
 
 /// Real directories,
 ///  links,
-///  and encoded addresses exercise every verdict.
+///  encoded addresses,
+///  and missing paths exercise every verdict except `TargetRefusal::NotALocalPath`,
+///  which no fixture produces.
 #[cfg(test)]
 #[path = "target_tests.rs"]
 mod tests;

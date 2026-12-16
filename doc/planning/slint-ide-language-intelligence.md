@@ -59,8 +59,7 @@ Decisions that are not mine to make are collected in "Decisions for the coordina
 - rust-analyzer `1.100.0-nightly (1303417 2026-09-21)` through the rustup proxy at `~/.cargo/bin/rust-analyzer`,
   selected by `RUSTUP_TOOLCHAIN=nightly-2026-09-22`,
   with `rust-src` installed.
-- `typescript-language-server` 6.0.0 at
-  `~/.local/share/mise/installs/npm-typescript-language-server/6.0.0/bin/`.
+- `typescript-language-server` 6.0.0 at `~/.local/share/mise/installs/npm-typescript-language-server/6.0.0/bin/`.
   Its `package.json` lists `typescript` only under `devDependencies`,
   and the pnpm install beside it contains only `vscode-jsonrpc` and `vscode-languageserver-protocol`.
   Its lookup order is user `tsserver.path`,
@@ -118,8 +117,7 @@ Decisions that are not mine to make are collected in "Decisions for the coordina
 - Per-document LSP identity:
   URL,
   `language_id`,
-  an `i32` version that starts at zero and
-  increments per change (`helix-view/src/document.rs:1895`,
+  an `i32` version that starts at zero and increments per change (`helix-view/src/document.rs:1895`,
   `:1925`,
   `:1481`,
   `:2064`,
@@ -176,8 +174,7 @@ Decisions that are not mine to make are collected in "Decisions for the coordina
   which the design never calls.
 - A current-thread runtime with `enable_all()` on one dedicated thread is sufficient.
   All real-server cases ran that way;
-  case `fake-multi-thread` repeated the scripted session
-  on the multi-thread runtime with identical results.
+  case `fake-multi-thread` repeated the scripted session on the multi-thread runtime with identical results.
 - The `tokio` features already declared in `package/ide/app/Cargo.toml` suffice;
   `helix-lsp` itself enables the rest (`helix-lsp/Cargo.toml`).
 
@@ -240,8 +237,7 @@ Design consequences:
   read `Client::workspace_folders()` (`client.rs:433`) once the server is initialized.
   If a folder is not inside the project root,
   stop that server (`Registry::stop`,
-  `lib.rs:690`)
-  and report a distinct state;
+  `lib.rs:690`) and report a distinct state;
   do not silently analyze the enclosing tree.
   This case is reachable for any language with no root marker in a project nested in a repository.
 
@@ -266,8 +262,7 @@ Design consequences:
   `publishDiagnostics.versionSupport`,
   pull diagnostics,
   inlay hints with no resolve support,
-  and position encodings in the order
-  utf-8,
+  and position encodings in the order utf-8,
   utf-32,
   utf-16 (`client.rs:593`,
   `:607`,
@@ -445,8 +440,7 @@ Design consequences:
   rust-analyzer and TypeScript native chose utf-8;
   the scripted server exercised utf-16 and utf-32.
   In the scripted file,
-  character offset 14 on a line with `é` and an emoji before it was sent as
-  column 18 in utf-8,
+  character offset 14 on a line with `é` and an emoji before it was sent as column 18 in utf-8,
   15 in utf-16,
   and 14 in utf-32,
   and the server reported the expected character each time.
@@ -485,8 +479,7 @@ Design consequences:
 - `Client::text_document_hover(identifier, position, None)`
   returns `Option<impl Future<Output = Result<Option<lsp::Hover>>>>` (`client.rs:1313`).
 - Helix asks for Markdown (`client.rs:660`);
-  both servers returned `MarkupContent` of kind `markdown`
-  with fenced code and a `range`.
+  both servers returned `MarkupContent` of kind `markdown` with fenced code and a `range`.
   On a blank line both returned `null`.
 
 ### Inlay hints
@@ -556,8 +549,7 @@ Measured behavior with Helix's client capabilities:
 - TypeScript native advertises `diagnosticProvider` (`identifier: "typescript"`).
   - Pull returned `2322 Type 'string' is not assignable to type 'number'`,
     source `ts`,
-    as a `full` report
-    with no `resultId`.
+    as a `full` report with no `resultId`.
   - Its only push was an unversioned empty set for `tsconfig.json`.
 - Neither real server pushed unversioned diagnostics for the displayed file.
   The scripted server did,
@@ -788,8 +780,7 @@ Each state occurred in the spike and is observable as follows.
   `:1088`,
   `:1319`,
   `:1481`,
-  `:1576`)
-  and panicked when called in this state (event `probe`,
+  `:1576`) and panicked when called in this state (event `probe`,
   `panicked: true`).
   The application must gate every call on `is_initialized()`.
 - Failed start,
@@ -910,8 +901,7 @@ Each state occurred in the spike and is observable as follows.
 ## Launch hook for write confinement
 
 - The hook is the configuration value before `Loader::new` freezes it:
-  `Configuration::language_server` is a public map of `LanguageServerConfiguration`
-  with public `command`,
+  `Configuration::language_server` is a public map of `LanguageServerConfiguration` with public `command`,
   `args`,
   `environment`,
   `config`,
@@ -939,8 +929,7 @@ Each state occurred in the spike and is observable as follows.
 
 ## Dependency delta
 
-- `helix-lsp` is declared in `package/ide/app/Cargo.toml` and locked in `Cargo.lock`
-  with `arc-swap`,
+- `helix-lsp` is declared in `package/ide/app/Cargo.toml` and locked in `Cargo.lock` with `arc-swap`,
   `futures-executor`,
   `futures-util`,
   `globset`,
@@ -1194,8 +1183,7 @@ no server:
   in a disposable copy.
 
 Integration tests with a scripted server (a small test binary speaking LSP over stdio,
-configured by environment
-like the spike's `fake-server.mjs`;
+configured by environment like the spike's `fake-server.mjs`;
 adopting `node` for tests is not required):
 
 - Start states:

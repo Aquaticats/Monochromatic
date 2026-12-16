@@ -1,0 +1,4 @@
+[info] [2026-11-30T05:48:13.743Z] [mvm] [ovhDestroy] destroying ye-inside-b3-16-flex-1 (id <uuid>)
+[info] [2026-11-30T05:48:13.954Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of ye-inside-b3-16-flex-1; waiting for the project's listing to let it go
+[info] [2026-11-30T05:48:19.985Z] [mvm] [waitUntilDeleted] instance ye-inside-b3-16-flex-1 is DELETING
+[info] [2026-11-30T05:48:27.390Z] [mvm] [ovhDestroy] VM ye-inside-b3-16-flex-1 destroyed and gone from the project's listing

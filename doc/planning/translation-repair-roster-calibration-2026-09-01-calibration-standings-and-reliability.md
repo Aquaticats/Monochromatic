@@ -129,8 +129,7 @@ zheermao101 chunk 8) carried nothing eligible and bought no round;
 the other four (Everythings99 chunk 6,
 lxyddice chunk 2,
 shihai4h chunk 12,
-donotexist_A chunk 1)
-bought 14 editor rounds and 4 refiner rounds.
+donotexist_A chunk 1) bought 14 editor rounds and 4 refiner rounds.
 
 EDITOR standing over 14 judged rounds,
 from 4 of 6 slices:
@@ -244,25 +243,20 @@ and that is where the `glm-5.3` numbers come from:
     19 percent.
     Read per role:
     4 of 40 translate asks (10 percent) as a writer,
-    11 of 38 select asks (29 percent) as a judge
-    over a slate of up to ten candidates.
+    11 of 38 select asks (29 percent) as a judge over a slate of up to ten candidates.
     Each cut stream had delivered about 2 M raw SSE characters,
-    zero content characters and tens of thousands
-    of reasoning characters:
+    zero content characters and tens of thousands of reasoning characters:
     the model reasons past the window and never reaches its answer.
 -   Under the 300000 ms calibration window (editor calibration) it lost 1 of 54,
-    a panel stream cut after 3.45 M
-    raw characters.
+    a panel stream cut after 3.45 M raw characters.
 -   The corpus pass runs under the 180000 ms window (`corpus-pass.ts` resolves `STRAGGLER_GRACE_MS`),
     so the 19 percent figure is the one that describes production.
     A lost judge voice thins a nine-judge panel rather than biasing it,
-    and the stage had already reached quorum
-    every time;
+    and the stage had already reached quorum every time;
     the cost is metered output.
 -   `GLM-5.3-Flash` lost 6 streams the same way in the producer run (3 select,
     2 translate,
-    one transport cut
-    retried) and none in the editor run.
+    one transport cut retried) and none in the editor run.
 
 Cut streams emit no `SPEND` line:
 `reportSpend` in `hyper-client.ts` and `synthetic-client.ts` runs after
@@ -270,8 +264,7 @@ Cut streams emit no `SPEND` line:
 and a stream abandoned at the window never reaches it.
 `spend-report` therefore understates `glm-5.3`.
 Summing the reasoning characters the cut streams delivered (954109 in the producer run,
-121962 in the editor run)
-at four characters per token gives about 238657 and 30491 output tokens,
+121962 in the editor run) at four characters per token gives about 238657 and 30491 output tokens,
 which at the 95.8144 credits per million output rate is about 22.9 and 2.9 credits unbilled in the logs.
 
 ## Meters and spend

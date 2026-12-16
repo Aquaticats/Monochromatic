@@ -12,7 +12,7 @@
 ## Purpose
 
 Evaluate open-source Pi extensions and a minimal custom design for subagent orchestration,
- prioritizing clarity and human auditability for both the parent agent and the user.
+prioritizing clarity and human auditability for both the parent agent and the user.
 
 ## Locked context
 
@@ -84,8 +84,7 @@ Meaningful open-source candidates found through GitHub and npm searches:
 - `nicobailon/pi-subagents`,
    npm `0.34.0`,
    package.json declares MIT,
-   cloned at
-  `/tmp/agent/nicobailon-pi-subagents-20260709`.
+   cloned at `/tmp/agent/nicobailon-pi-subagents-20260709`.
 - `mjakl/pi-subagent`,
    npm `2.1.0`,
    MIT,
@@ -97,13 +96,11 @@ Meaningful open-source candidates found through GitHub and npm searches:
 - `@e9n/pi-subagent` from `espennilsen/pi`,
    npm `0.1.0`,
    MIT,
-   cloned at
-  `/tmp/agent/espennilsen-pi-20260709`.
+   cloned at `/tmp/agent/espennilsen-pi-20260709`.
 - `@the-forge-flow/sub-agents-pi`,
    npm `0.2.4`,
    MIT,
-   cloned at
-  `/tmp/agent/monsieurbarti-sub-agents-pi-20260709`.
+   cloned at `/tmp/agent/monsieurbarti-sub-agents-pi-20260709`.
 - `pi-multiagent`,
    npm `0.9.8`,
    MIT,
@@ -114,8 +111,7 @@ Meaningful open-source candidates found through GitHub and npm searches:
    cloned at `/tmp/agent/baphuongna-pi-crew-20260709`.
 - `cmf/pi-subagent` was screened out from finalist depth:
    its repository has two commits,
-   no
-  release,
+   no release,
    no stars,
    and no declared license in the GitHub metadata.
 
@@ -123,45 +119,33 @@ Meaningful open-source candidates found through GitHub and npm searches:
 
 - `nicobailon/pi-subagents` has explicit TUI rendering,
    child tool-call progress,
-   transcript
-  views,
+   transcript views,
    fleet status,
    interrupt and stop actions,
-   and per-run `timeoutMs` in
-  `src/extension/schemas.ts`,
+   and per-run `timeoutMs` in `src/extension/schemas.ts`,
    `src/extension/tool-description.ts`,
-   and
-  `src/runs/background/async-execution.ts`.
-   Its parallel task schema currently exposes no
-  per-task timeout field,
-   so this remains a possible mismatch with the per-subagent timeout
-  requirement.
+   and `src/runs/background/async-execution.ts`.
+   Its parallel task schema currently exposes no per-task timeout field,
+   so this remains a possible mismatch with the per-subagent timeout requirement.
 - `jwu/pi-subagents` renders live tool calls in `extensions/subagent-render.ts` and aborts the
   child on the parent signal in `extensions/subagent-executor.ts`,
-   but the inspected tool schema
-  has no subagent timeout or user-facing control action.
+   but the inspected tool schema has no subagent timeout or user-facing control action.
 - `@e9n/pi-subagent` captures full child messages and has abort-aware one-shot execution plus
   pool kill operations in `extensions/pi-subagent/src/runner.ts`,
    `rpc-agent.ts`,
    `pool.ts`,
-   and
-  `tool.ts`.
+   and `tool.ts`.
    Its timeout is a settings-level value,
-   not yet verified as a parent-set per-child
-  value.
+   not yet verified as a parent-set per-child value.
 - `pi-multiagent` has an operator widget,
    raw event inspection,
    cancel control,
-   per-step
-  `timeoutSecondsPerStep`,
+   per-step `timeoutSecondsPerStep`,
    and detailed child event handling.
-   Its own skill says normal live
-  assistant and tool activity is not all parent-visible by default,
-   so it needs careful testing
-  against the complete-observability requirement.
+   Its own skill says normal live assistant and tool activity is not all parent-visible by default,
+   so it needs careful testing against the complete-observability requirement.
 - `@the-forge-flow/sub-agents-pi` explicitly advertises live tool-call streaming,
-   full transcript
-  expansion,
+   full transcript expansion,
    an interruptible TUI panel,
    and per-call tool allowlists in its README and source.
   Its current package surface does not show a parent-set timeout parameter.
@@ -169,10 +153,8 @@ Meaningful open-source candidates found through GitHub and npm searches:
    transcript viewer,
    cancellation,
    and a large test suite,
-   but
-  its README states that the project is mostly AI-developed and not hardened.
-   The cloned source
-  is also materially larger than the other candidates and its timeout controls need to be
+   but its README states that the project is mostly AI-developed and not hardened.
+   The cloned source is also materially larger than the other candidates and its timeout controls need to be
   separated from global run,
    no-output,
    and workflow-step settings.
@@ -180,27 +162,22 @@ Meaningful open-source candidates found through GitHub and npm searches:
 ## Validation probes
 
 Host verification measured Pi `0.80.6` and Node `v26.5.0`.
- Real Pi RPC smoke runs loaded
-`@the-forge-flow/sub-agents-pi`,
- `nicobailon/pi-subagents`,
- `pi-crew`,
- and `pi-multiagent` from
-cloned source paths.
- Each returned a successful `get_state` response;
- Forge,
- Nico,
- Pi Crew,
- and
-Multiagent also emitted extension UI requests.
- Pi Crew emitted status and widget registrations,
+Real Pi RPC smoke runs loaded `@the-forge-flow/sub-agents-pi`,
+`nicobailon/pi-subagents`,
+`pi-crew`,
+and `pi-multiagent` from cloned source paths.
+Each returned a successful `get_state` response;
+Forge,
+Nico,
+Pi Crew,
+and Multiagent also emitted extension UI requests.
+Pi Crew emitted status and widget registrations,
 Forge and Nico emitted widget registrations,
- and Multiagent emitted its live widget.
- This proves
-host loading and registration,
- not complete child execution,
- complete live history,
- or interactive
-control.
+and Multiagent emitted its live widget.
+This proves host loading and registration,
+not complete child execution,
+complete live history,
+or interactive control.
 
 All containerized validation runs used a 2 GB memory cap and 2 CPU cap.
 
@@ -208,52 +185,41 @@ All containerized validation runs used a 2 GB memory cap and 2 CPU cap.
    `npm install --no-package-lock && npm test` passed all 37 tests.
   Its test suite does not cover the missing UI control or timeout features.
 - `@the-forge-flow/sub-agents-pi`:
-   `npm install --no-package-lock && npm test` passed 136 tests
-  across 12 files.
+   `npm install --no-package-lock && npm test` passed 136 tests across 12 files.
    `npm run test:coverage` fails because `@vitest/coverage-v8` is not declared.
   Installation reported six dependency vulnerabilities and deprecated `@mariozechner` Pi peers.
 - `nicobailon/pi-subagents`:
    with Git available,
    1081 of 1082 tests passed.
-   The repeated failure is
-  `test/unit/watchdog-lsp-diagnostics.test.ts`,
+   The repeated failure is `test/unit/watchdog-lsp-diagnostics.test.ts`,
    malformed language-server JSON,
-   with `write EPIPE`
-  from `src/watchdog/lsp-diagnostics.ts:318`.
-   A first run without Git had 30 environment-driven
-  failures;
+   with `write EPIPE` from `src/watchdog/lsp-diagnostics.ts:318`.
+   A first run without Git had 30 environment-driven failures;
    those disappeared after Git was installed in the disposable container.
 - `@e9n/pi-subagent`:
    typecheck passed and its `node --test` command found zero tests.
-   Installation
-  reported one high-severity vulnerability.
+   Installation reported one high-severity vulnerability.
 - `pi-multiagent`:
    install without a frozen lockfile added 110 packages,
-   then stopped because pnpm
-  ignored build scripts for `@google/genai`,
+   then stopped because pnpm ignored build scripts for `@google/genai`,
    `koffi`,
    and `protobufjs` pending approval.
-   The clone
-  has no `pnpm-lock.yaml`,
-   so the repository's frozen-lockfile validation path is not runnable as
-  checked out.
+   The clone has no `pnpm-lock.yaml`,
+   so the repository's frozen-lockfile validation path is not runnable as checked out.
 - `pi-crew`:
    the full test command reached 5991 tests,
    with 5987 passing,
    3 skipped,
-   and one
-  failure in `test/unit/settings-store-cov.test.ts` where a root container could write a path the
+   and one failure in `test/unit/settings-store-cov.test.ts` where a root container could write a path the
   test expected to reject.
    Re-running that file as the mapped non-root user passed all 13 tests;
   the full root-container command was still not green.
 - `jwu/pi-subagents`:
    using the fully qualified Bun image,
-   `bun run lint && bun test` passed
-  formatting,
+   `bun run lint && bun test` passed formatting,
    typecheck,
    and 111 tests across 7 files.
-   Bun reported two blocked postinstall
-  scripts requiring trust approval.
+   Bun reported two blocked postinstall scripts requiring trust approval.
 
 ## Evidence rules
 
@@ -281,7 +247,7 @@ All containerized validation runs used a 2 GB memory cap and 2 CPU cap.
 ## Maintenance signals
 
 GitHub API snapshots used repository metadata and issue or pull-request activity for the 12 months ending 2026-07-09.
- The issue query used a 100-item page cap.
+The issue query used a 100-item page cap.
 
 - `nicobailon/pi-subagents`:
    2,478 stars,
@@ -332,7 +298,7 @@ GitHub API snapshots used repository metadata and issue or pull-request activity
 ## Custom extension size and effort estimate
 
 The estimate uses Tokei code lines so comments and blank lines do not distort comparisons.
- Measured baselines are:
+Measured baselines are:
 
 - Official Pi subagent example:
    995 production code lines.
@@ -340,31 +306,23 @@ The estimate uses Tokei code lines so comments and blank lines do not distort co
   not a hard-filter-complete operator experience.
 - `@the-forge-flow/sub-agents-pi`:
    1,421 production and 1,773 test code lines.
-   It lacks
-  per-child timeout and complete live history.
+   It lacks per-child timeout and complete live history.
 - `jwu/pi-subagents`:
    1,800 production and 2,311 test code lines.
-   It lacks targeted operator
-  interruption and per-child timeout.
+   It lacks targeted operator interruption and per-child timeout.
 - Existing local `package/pi-plugin/spawn`:
    1,659 production and 1,236 test code lines.
   Its documentation-heavy project style occupies 3,424 physical production lines,
-   which is a
-  useful warning that physical line count will be materially higher than code-only count.
+   which is a useful warning that physical line count will be materially higher than code-only count.
 - Local `package/cli/mutation-test` plus its fixture:
-   4,718 current code lines excluding
-  licenses.
-   Its initial implementation series added 9,603 physical lines across 63 files in 18
-  commits on 2026-07-05.
+   4,718 current code lines excluding licenses.
+   Its initial implementation series added 9,603 physical lines across 63 files in 18 commits on 2026-07-05.
    The commits span 17:43:39 to 19:57:40,
-   although commit timestamps do not
-  measure the full work interval.
-   The user reports completing the framework in under 16 hours
-  with AI assistance.
+   although commit timestamps do not measure the full work interval.
+   The user reports completing the framework in under 16 hours with AI assistance.
    That establishes local observed throughput above 295 code lines or 600
   physical lines per hour for a framework that includes parser operators,
-   container
-  orchestration,
+   container orchestration,
    timeout handling,
    taint-aware retries,
    CLI behavior,
@@ -372,7 +330,7 @@ The estimate uses Tokei code lines so comments and blank lines do not distort co
    and fixtures.
 
 This is a planning estimate for a hard-filter-complete implementation,
- not an observed size.
+not an observed size.
 Production is estimated at 2,800 to 4,000 code lines:
 
 - Public tool schema,
@@ -389,8 +347,7 @@ Production is estimated at 2,800 to 4,000 code lines:
    parallel,
    and background lifecycle state,
    individual deadlines,
-   process-tree
-  cancellation,
+   process-tree cancellation,
    escalation,
    reaping,
    and race handling:
@@ -410,43 +367,36 @@ Production is estimated at 2,800 to 4,000 code lines:
    200 to 250.
 
 Tests and fixtures are estimated at 3,500 to 5,500 code lines.
- This includes unit tests for every
-exported branch plus a PTY or fake-Pi harness and real Pi boundary tests for complete event
-ordering,
- independent deadlines,
- selected-child interruption,
- descendant cleanup,
- background
-jobs,
- malformed JSONL,
- read-only profiles,
- repeated interruption,
- and spawn or exit races.
- Package
-configuration,
- README content,
- and operator documentation add roughly 300 to 600 physical lines.
+This includes unit tests for every
+exported branch plus a PTY or fake-Pi harness and real Pi boundary tests for complete event ordering,
+independent deadlines,
+selected-child interruption,
+descendant cleanup,
+background jobs,
+malformed JSONL,
+read-only profiles,
+repeated interruption,
+and spawn or exit races.
+Package configuration,
+README content,
+and operator documentation add roughly 300 to 600 physical lines.
 
 The resulting adoption-ready package is estimated at 6,300 to 9,500 code lines,
- or approximately
-10,000 to 15,000 physical lines after this repository's required TSDoc,
- logging,
- spacing,
- and test
-fixtures.
- A thin demonstration could be smaller,
- but it would not prove the hard filters and is
-not the relevant adoption estimate.
+or approximately 10,000 to 15,000 physical lines after this repository's required TSDoc,
+logging,
+spacing,
+and test fixtures.
+A thin demonstration could be smaller,
+but it would not prove the hard filters and is not the relevant adoption estimate.
 
 The previous conventional estimate of 18 to 28 engineer-days is rejected as inconsistent with
 this repository's measured AI-assisted delivery rate.
- Scaling the projected 6,300 to 9,500 code
+Scaling the projected 6,300 to 9,500 code
 lines from the under-16-hour mutation-framework anchor gives a straight-line upper estimate of
 approximately 21 to 33 hours.
- The planning range is 24 to 40 focused AI-assisted hours,
- with a
-32-hour point estimate.
- This is 3 to 5 focused 8-hour days and retains margin for interactive TUI
+The planning range is 24 to 40 focused AI-assisted hours,
+with a 32-hour point estimate.
+This is 3 to 5 focused 8-hour days and retains margin for interactive TUI
 and child-process integration risk:
 
 - Contract,
@@ -474,37 +424,31 @@ and child-process integration risk:
    4 to 9 hours.
 
 The estimate assumes the same engineer,
- AI-assisted workflow,
- repository familiarity,
- and quality
-bar demonstrated by the mutation framework.
- It also assumes Linux process-group cleanup,
- Pi
-`0.80.6`,
- Node,
- no inherited child extensions by default,
- and read-only defined as an explicit
-tool allowlist with ambient extensions
-disabled.
- Cross-platform descendant cleanup,
- an operating-system sandbox,
- persistent transcript
-search,
- or upstream compatibility across multiple Pi versions are outside the range.
- Reusing
-local spawn-plugin code may reduce effort,
- but no reduction is credited until its interfaces are
+AI-assisted workflow,
+repository familiarity,
+and quality bar demonstrated by the mutation framework.
+It also assumes Linux process-group cleanup,
+Pi `0.80.6`,
+Node,
+no inherited child extensions by default,
+and read-only defined as an explicit tool allowlist with ambient extensions disabled.
+Cross-platform descendant cleanup,
+an operating-system sandbox,
+persistent transcript search,
+or upstream compatibility across multiple Pi versions are outside the range.
+Reusing local spawn-plugin code may reduce effort,
+but no reduction is credited until its interfaces are
 shown to fit strict JSONL event capture and interactive lifecycle control.
 
 ## Synthesis
 
 No existing candidate is a clean pass on all hard requirements.
- The most important unresolved integration gap is a real interactive Pi `0.80.6` run
- proving complete live event visibility,
- selected-child interruption,
- independent per-child deadlines,
- descendant cleanup,
- and read-only enforcement against ambient extensions.
+The most important unresolved integration gap is a real interactive Pi `0.80.6` run
+proving complete live event visibility,
+selected-child interruption,
+independent per-child deadlines,
+descendant cleanup,
+and read-only enforcement against ambient extensions.
 
 Personal ranking by fit for the stated requirements and auditability:
 
@@ -554,8 +498,8 @@ Personal ranking by fit for the stated requirements and auditability:
 
 Do not create a decision document until the user selects whether to patch
 an existing extension or implement the custom design.
- If the user selects one,
- write the rejected alternatives and exact pinned source version under `doc/decision/`.
+If the user selects one,
+write the rejected alternatives and exact pinned source version under `doc/decision/`.
 
 ## Continuation checklist
 

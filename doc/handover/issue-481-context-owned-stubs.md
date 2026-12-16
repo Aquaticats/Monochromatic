@@ -12,8 +12,7 @@
 
 ## Authority and state
 
-The user accepted implementation with
-"Okay,
+The user accepted implementation with "Okay,
 do it."
 Implement and resolve Aquaticat/Monochromatic#481 through existing `ctx.sinon` syntax,
 not suite restructuring or an exclusivity option.
@@ -116,8 +115,7 @@ The worktree path was `/home/user/temp/agent/issue-481-routing.thixd4dI`.
 
 ### Logger consumer
 
-`42de970c5` removes only breadcrumb-wrapper serialization in
-`package/module/logger/src/create-logger.unit.test.ts`.
+`42de970c5` removes only breadcrumb-wrapper serialization in `package/module/logger/src/create-logger.unit.test.ts`.
 `proc_511c` passed rebuilt logger unit tests and types.
 `proc_81bb` passed logger Oxlint and the combined real-browser process-shim cases.
 The console-sink tests retain serialization because they also change `process.env` and `process.argv`.
@@ -183,8 +181,7 @@ The console-sink tests retain serialization because they also change `process.en
 ## Documentation and closure verification
 
 File-enforcer regenerated the canonical testing skill's mirrors and manifests.
-Canonical and generated copies share SHA-256 digest
-`0706fcd84c0c96ac8df583eaf62a25fd48479f340768e7eb2a6cbdb37102db17`.
+Canonical and generated copies share SHA-256 digest `0706fcd84c0c96ac8df583eaf62a25fd48479f340768e7eb2a6cbdb37102db17`.
 Both manifests record it.
 Mirrors are ignored local outputs,
 confirmed with `git check-ignore` and `git ls-files`;

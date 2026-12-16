@@ -1,0 +1,5 @@
+guest script step19-build-clock.sh sha256 875d283c81a4b5572842b617506e810c42e05175d93d4de67213ee119bd714e4
+pushed /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/guest/step19-build-clock.sh -> /mnt/shared/step19-build-clock.sh in VM yp-z19-i1
+STEP19-CLOCK now=2026-11-30T06:46:45+00:00
+STEP19-CLOCK /root/step19-release-build.log born=2026-11-30 06:22:01.259670965 +0000 written=2026-11-30 06:34:26.686848369 +0000
+STEP19-CLOCK /root/step19-test-build.log born=2026-11-30 06:34:26.748848059 +0000 written=2026-11-30 06:46:00.205381427 +0000

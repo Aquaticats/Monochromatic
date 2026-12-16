@@ -1,7 +1,7 @@
 # Plan: tool-free Pi goal completion
 
 Status:
- implemented and verified on 2026-08-26 after two grilling rounds.
+implemented and verified on 2026-08-26 after two grilling rounds.
 
 This plan supersedes the primary-model `goal_complete` interface and completion sections in
 `doc/planning/pi-goal-stop-hook.md`.
@@ -62,8 +62,7 @@ It received earlier denials,
 an advisor's elliptic-curve proposal,
 and an unexplained `points 0` probe instead.
 
-The durable diagnosis is
-`doc/troubleshooting/pi-goal-pending-completion-message-omission.md`.
+The durable diagnosis is `doc/troubleshooting/pi-goal-pending-completion-message-omission.md`.
 
 ## Visibility seam
 
@@ -172,8 +171,7 @@ clears the footer,
 and ends without a primary-model tool result or another model turn.
 A TUI notification may report approval without replacing the assistant's answer.
 
-`continue` appends the private verdict audit and injects one task-level continuation
-containing only `remaining_work`.
+`continue` appends the private verdict audit and injects one task-level continuation containing only `remaining_work`.
 The exact settlement identity prevents duplicate review or duplicate continuation.
 There is no arbitrary consecutive-denial cap.
 The active run continues until approval,

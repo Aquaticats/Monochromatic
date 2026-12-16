@@ -57,21 +57,18 @@ with the class each already names:
 
 ## Why it matters here specifically, in two ways
 
-A MESSAGE ASSERTION PASSES ON THE WRONG ERROR whenever some other failure carries the
-same words.
+A MESSAGE ASSERTION PASSES ON THE WRONG ERROR whenever some other failure carries the same words.
 That is the ordinary argument,
 and it matters most at guards,
 where `GFP` already requires that a guard be shown to fail before it is trusted:
 a guard test that would also pass on an unrelated error proves less than it appears to.
 
 THE SECOND REASON IS LOCAL TO THIS REPOSITORY and is the stronger one.
-`DGT` requires user-facing diagnostics to name the affected input and every remediation
-path,
+`DGT` requires user-facing diagnostics to name the affected input and every remediation path,
 and says their length is unconstrained.
 `DNL` requires neutral wording.
 Both invite rewriting messages as they are improved.
-Every rewrite that touches an asserted substring breaks a test that was not testing the
-thing that changed,
+Every rewrite that touches an asserted substring breaks a test that was not testing the thing that changed,
 so the current style puts a standing tax on obeying `DGT`.
 Pinning the class and a short stable phrase leaves the prose free to improve.
 
@@ -94,8 +91,7 @@ and not about a defect demonstrated in a specific test.
 ## Recommendation, scoped deliberately
 
 Add the class to the 88 assertions whose file already names one,
-keeping the message check
-beside it.
+keeping the message check beside it.
 Leave the other 73 alone unless a class is introduced for them on their own merits.
 Do not sweep all 161:
 the remaining ones would need new imports for modest gain,
@@ -103,5 +99,4 @@ and churn across a test suite is its own risk this close to a release.
 
 Not urgent,
 and it touches package source,
-so it lands after the running verification
-rather than beside it.
+so it lands after the running verification rather than beside it.

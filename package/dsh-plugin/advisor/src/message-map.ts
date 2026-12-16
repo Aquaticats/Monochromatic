@@ -188,9 +188,10 @@ function attachmentPlaceholderText(
 /**
  Map DSH content blocks to visible pi-ai text content.
 
- Attachment, tool-call, and reasoning blocks project to placeholder text so
- review context keeps a truthful account of what the model saw; pi-ai image
- content requires inline bytes the derived history does not carry.
+ Attachment and tool-call blocks project to placeholder text so review
+ context keeps a truthful account of what the model saw; reasoning blocks
+ are dropped. pi-ai image content requires inline bytes the derived history
+ does not carry.
 
  @param blocks - DSH message content blocks
 

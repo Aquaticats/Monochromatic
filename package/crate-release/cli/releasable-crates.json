@@ -25,15 +25,16 @@
   "monochromatic-git-policy-cli": {
     "crateDir": "package/git-policy/cli",
     "scope": "git-policy/cli",
+    "dispatchGate": ["node", "bin/native-release-host-controls.ts"],
     "pinFiles": ["package/git-policy/cli.fuzz/Cargo.toml"],
     "checkBins": ["monochromatic-git-policy-cli"],
     "lockDirs": ["package/git-policy/cli.fuzz"]
   },
-  "monochromatic-mpm-shadow": {
-    "crateDir": "package/mpm-shadow/cli",
-    "scope": "mpm-shadow/cli",
+  "monochromatic-chromapm": {
+    "crateDir": "package/chromapm/cli",
+    "scope": "chromapm/cli",
     "pinFiles": [],
-    "checkBins": ["mpm-shadow"],
+    "checkBins": ["chromapm"],
     "lockDirs": []
   },
   "monochromatic-jsonc-edit": {
@@ -41,17 +42,19 @@
     "scope": "jsonc-edit/core-rust",
     "pinFiles": [
       "package/catalog-specifier/core-rust/Cargo.toml",
+      "package/dependent-version-bump-check/core-rust/Cargo.toml",
       "package/file-enforcer/core-rust/Cargo.toml",
       "package/git-policy/cli/Cargo.toml",
       "package/git-policy/cli.fuzz/Cargo.toml",
       "package/jsonc-edit/core-rust.fuzz/Cargo.toml",
       "package/linter/monochromatic-lint/Cargo.toml",
       "package/linter/monochromatic-lint.fuzz/Cargo.toml",
-      "package/mpm-shadow/cli/Cargo.toml"
+      "package/chromapm/cli/Cargo.toml"
     ],
     "checkBins": [],
     "lockDirs": [
       "package/catalog-specifier/core-rust",
+      "package/dependent-version-bump-check/core-rust",
       "package/file-enforcer/cli",
       "package/file-enforcer/core-rust",
       "package/git-policy/cli",
@@ -59,7 +62,7 @@
       "package/jsonc-edit/core-rust.fuzz",
       "package/linter/monochromatic-lint",
       "package/linter/monochromatic-lint.fuzz",
-      "package/mpm-shadow/cli",
+      "package/chromapm/cli",
       "package/pnpm-shadow/cli"
     ]
   },
@@ -177,5 +180,16 @@
     "pinFiles": [],
     "checkBins": ["file-enforcer"],
     "lockDirs": []
+  },
+  "monochromatic-zfs-request-to-openzfs-kernel-device": {
+    "crateDir": "package/zfs/request-to-openzfs-kernel-device",
+    "scope": "zfs/request-to-openzfs-kernel-device",
+    "pinFiles": ["package/zfs/request-to-openzfs-kernel-device.fuzz/Cargo.toml", "package/git-policy/cli/Cargo.toml"],
+    "checkBins": [],
+    "lockDirs": [
+      "package/zfs/request-to-openzfs-kernel-device.fuzz",
+      "package/git-policy/cli",
+      "package/git-policy/cli.fuzz"
+    ]
   }
 }

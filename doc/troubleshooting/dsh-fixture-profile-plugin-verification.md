@@ -3,12 +3,10 @@
 ## Symptom
 
 Booting a disposable fixture profile
-(`dsh --profile <fixture> --from-default-profile headless`)
-to verify a plugin bundle fails in two independent ways.
+(`dsh --profile <fixture> --from-default-profile headless`) to verify a plugin bundle fails in two independent ways.
 
 1.  Silent tool-surface gap:
-    `cordis_inspect_list` and `cordis_inspect_query` are absent
-    from the fixture session's tool surface.
+    `cordis_inspect_list` and `cordis_inspect_query` are absent from the fixture session's tool surface.
     No error is raised;
     the checklist steps that call them cannot start,
     and the fixture agent reports the tools as missing.
@@ -32,8 +30,7 @@ for custom providers that only a patch declares.
 
 ### Inspect tools need one host row and one preset row
 
-`@deepseek-ai/dsh-tool-cordis/README.md:28`
-states the mounting rule outright:
+`@deepseek-ai/dsh-tool-cordis/README.md:28` states the mounting rule outright:
 
 > Creator mode includes this toolset.
 > Other compositions mount `@deepseek-ai/dsh-tool-cordis/host`
@@ -43,8 +40,7 @@ states the mounting rule outright:
 > in each agent preset that exposes the tools;
 > a preset row alone registers no Host providers.
 
-`@deepseek-ai/dsh-tool-cordis/README.md:38`
-adds the registration constraint:
+`@deepseek-ai/dsh-tool-cordis/README.md:38` adds the registration constraint:
 
 > the host entry owns the Host provider registrations
 > and the preset row owns the two tools,
@@ -54,8 +50,7 @@ adds the registration constraint:
 > rather than per preset.
 
 The `headless` template composes neither row.
-`dsh --profile advisor-fixture-minimal --dump-config`
-contains no `cordis-host-runner`,
+`dsh --profile advisor-fixture-minimal --dump-config` contains no `cordis-host-runner`,
 no `cordis-inspect-providers`,
 and no `tool-cordis` row,
 while the live `web` profile wires all three:
@@ -66,32 +61,26 @@ and `tool-cordis` nested in its `preset-cordis` plugins list
 
 ### Route credentials resolve per composition, not per machine
 
-The `headless` template's `agent-default-model` row
-names `provider: deepseek-official`,
+The `headless` template's `agent-default-model` row names `provider: deepseek-official`,
 `model: deepseek-flash`.
-The `MISSING_CREDENTIAL` diagnostics
-describe the resolution order:
+The `MISSING_CREDENTIAL` diagnostics describe the resolution order:
 the launching environment first,
 then the credentials service,
-with pi-ai's own environment discovery
-only when a provider omits `apiKeyEnv`.
+with pi-ai's own environment discovery only when a provider omits `apiKeyEnv`.
 
 Measured facts behind the failures:
 
 - Tool shells do not inherit the harness process environment.
-  The harness PID's `/proc/<pid>/environ` carries
-  `DEEPSEEK_API_KEY` and `LLMGATEWAY_DEVPASS_API_KEY`;
+  The harness PID's `/proc/<pid>/environ` carries `DEEPSEEK_API_KEY` and `LLMGATEWAY_DEVPASS_API_KEY`;
   the same names are absent from the tool shell environment.
 - A fixture does not resolve the live profile's route keys.
   The fixture mounts the identical `dsh-credentials-local` row
   and still reports `MISSING_CREDENTIAL` for `opencode-go`.
-- `OPENCODE_GO_API_KEY` is named only
-  in `/home/user/.dsh/profiles/web/cordis.patch.yml`.
+- `OPENCODE_GO_API_KEY` is named only in `/home/user/.dsh/profiles/web/cordis.patch.yml`.
   Its value is absent from the harness process environment,
   and no on-disk store under `~/.dsh` names it,
   so the exact store the live profile uses stays unknown.
-- Removing `apiKeyEnv` from a patch-declared custom provider
-  routes resolution into pi-ai discovery,
+- Removing `apiKeyEnv` from a patch-declared custom provider routes resolution into pi-ai discovery,
   which rejects the provider with `PI_AI_ERROR`
   because only the patch declares it.
 
@@ -106,8 +95,7 @@ disproves it.
 ## Verification
 
 Version under test:
-`dsh --version` prints `0.2.1-alpha.4`
-from the mise npm install `npm-deepseek-ai-dsh` alpha v11.
+`dsh --version` prints `0.2.1-alpha.4` from the mise npm install `npm-deepseek-ai-dsh` alpha v11.
 
 Run the harness from a shell with full file access.
 The workspace-only sandbox cannot run `--dump-config`
@@ -126,20 +114,15 @@ dsh --profile advisor-fixture-minimal --patch "${HOME}/temp/agent/advisor-fixtur
 Catalog that works cleanly:
 
 - With the overlay's three inserted rows,
-  `cordis_inspect_list` and `cordis_inspect_query` are callable
-  inside the fixture session.
-- `Tool.listTools` reports the plugin's `advisor` tool
-  with its parameter schema.
+  `cordis_inspect_list` and `cordis_inspect_query` are callable inside the fixture session.
+- `Tool.listTools` reports the plugin's `advisor` tool with its parameter schema.
   Filtered and paged inspect queries fail separately
   in [dsh-cordis-inspect-query-input-coerced-to-string](dsh-cordis-inspect-query-input-coerced-to-string.md).
-- The `Config.listConfigs` entry check for the plugin row
-  is blocked by that defect
+- The `Config.listConfigs` entry check for the plugin row is blocked by that defect
   (unfiltered calls return only the first page);
-  the composed `--dump-config` tree
-  shows `id: advisor` with `config: {}`
+  the composed `--dump-config` tree shows `id: advisor` with `config: {}`
   as the composition-level evidence.
-- The fixture agent boots and answers a task
-  on `llmgateway-devpass`/`mimo-v2.6-pro`.
+- The fixture agent boots and answers a task on `llmgateway-devpass`/`mimo-v2.6-pro`.
 
 Catalog that fails,
 by variant:
@@ -147,14 +130,12 @@ by variant:
 1.  Boot without exported route keys
     and without an overlay:
     `MISSING_CREDENTIAL` for `deepseek-official`.
-2.  Overlay declaring `apiKeyEnv: OPENCODE_GO_API_KEY`
-    without exporting it:
+2.  Overlay declaring `apiKeyEnv: OPENCODE_GO_API_KEY` without exporting it:
     `MISSING_CREDENTIAL` for `opencode-go`.
 3.  The same overlay with `apiKeyEnv` removed:
     `PI_AI_ERROR: Provider is not configured: opencode-go`.
 4.  Any boot without the three inserted rows:
-    the inspect tools are silently absent
-    from the session tool surface.
+    the inspect tools are silently absent from the session tool surface.
 
 ## Verified workarounds
 
@@ -203,29 +184,23 @@ keeping values out of command output.
 Tradeoffs:
 the value passes through the fixture process environment,
 and the export must be repeated per launch.
-Storing the key through the web Models page
-does not help fixture profiles,
+Storing the key through the web Models page does not help fixture profiles,
 which do not resolve the live profile's store.
 
 ## What does not work
 
-- Relying on fixture inheritance of the live profile's
-  stored route credentials.
+- Relying on fixture inheritance of the live profile's stored route credentials.
   The identical `credentials` row is mounted
   and the lookup still fails.
 - Declaring `apiKeyEnv` for a key that is neither exported
   nor stored in the fixture's reachable store.
-- Removing `apiKeyEnv`
-  to fall back to pi-ai discovery
+- Removing `apiKeyEnv` to fall back to pi-ai discovery
   for a custom provider that only a patch declares.
   pi-ai reports `Provider is not configured`.
-- Expecting `cordis_inspect_*`
-  in a headless-template session
-  without the host and preset rows.
+- Expecting `cordis_inspect_*` in a headless-template session without the host and preset rows.
   The tools are simply not registered;
   there is no error to catch.
-- Running `dsh --dump-config`
-  inside the fixture session's own workspace-only sandbox.
+- Running `dsh --dump-config` inside the fixture session's own workspace-only sandbox.
   Profile preparation writes `cordis.yml` and hits `EROFS`.
 
 ## Upstream filing decision
@@ -238,19 +213,16 @@ and the other listed exemptions).
 1.  Is it really upstream's fault?
     No.
     Both behaviors are documented design:
-    the mounting rule is explicit
-    in `@deepseek-ai/dsh-tool-cordis/README.md:28`,
+    the mounting rule is explicit in `@deepseek-ai/dsh-tool-cordis/README.md:28`,
     and the credential diagnostics state their resolution order.
-    The friction came from our fixture plan
-    assuming inspect tools and shared credentials.
+    The friction came from our fixture plan assuming inspect tools and shared credentials.
 2.  Can upstream fix it?
     Not applicable.
     There is no defect,
     only documentation we misread.
 3.  Are they supporting this use case?
     Yes.
-    The plugin-development and composition skills
-    describe fixture and bundle verification,
+    The plugin-development and composition skills describe fixture and bundle verification,
     and the READMEs above describe the row requirements.
 4.  Would the repo welcome our contribution?
     Not applicable while no defect is filed.
@@ -258,8 +230,7 @@ and the other listed exemptions).
     Not applicable.
 6.  Have we prototyped a minimal fix?
     Not applicable;
-    the consumer-side workaround above
-    is the complete fix on our side.
+    the consumer-side workaround above is the complete fix on our side.
 
 Outcome:
 do not file.

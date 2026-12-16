@@ -2,8 +2,7 @@
 
 ## What this proves
 
-This runbook distinguishes an Escape key left pressed on the `ydotoold` virtual input device
-from physical-keyboard,
+This runbook distinguishes an Escape key left pressed on the `ydotoold` virtual input device from physical-keyboard,
 KDE,
 Firefox,
 and Ghostty handling failures.

@@ -33,23 +33,29 @@ use super::*;
 fn pending_commit(state: &ScreenState) -> Option<(Option<String>, Option<String>, TemplateKind)> {
     let editor = state.editor.as_ref()?;
     return Some((
-        applied_text(editor, TemplateKind::TrackRows, state.track_rows_template.as_deref()),
-        applied_text(editor, TemplateKind::PlayingTrack, state.playing_template.as_deref()),
+        applied_text(
+            editor,
+            TemplateKind::TrackRows,
+            state.track_rows_template.as_deref(),
+        ),
+        applied_text(
+            editor,
+            TemplateKind::PlayingTrack,
+            state.playing_template.as_deref(),
+        ),
         editor.kind(),
     ));
 }
 
 /// What:
 /// `commit_templates` applies the editor's valid drafts to the track rows and the deck,
-/// saves them when they
-/// changed,
+/// saves them when they changed,
 /// and rebuilds the editor on the applied texts.
 /// Why:
 /// both forms leave a template the same way:
 /// the editor page's Back,
 /// a new selection in the right pane,
-/// and closing
-/// Settings.
+/// and closing Settings.
 /// Rebuilding keeps the open template unchanged except that its draft equals what is applied.
 pub(super) fn commit_templates() {
     let saved = pending_commit(&read_screen());
@@ -61,10 +67,14 @@ pub(super) fn commit_templates() {
     // A template the user never changed is stored as None and applied as its default text, which is the same template.
     let changed = {
         let state = read_screen();
-        effective_text(TemplateKind::TrackRows, state.track_rows_template.as_deref())
-            != effective_text(TemplateKind::TrackRows, track_rows.as_deref())
-            || effective_text(TemplateKind::PlayingTrack, state.playing_template.as_deref())
-                != effective_text(TemplateKind::PlayingTrack, playing.as_deref())
+        effective_text(
+            TemplateKind::TrackRows,
+            state.track_rows_template.as_deref(),
+        ) != effective_text(TemplateKind::TrackRows, track_rows.as_deref())
+            || effective_text(
+                TemplateKind::PlayingTrack,
+                state.playing_template.as_deref(),
+            ) != effective_text(TemplateKind::PlayingTrack, playing.as_deref())
     };
     if changed {
         tracing::info!("saving the applied template texts");
@@ -87,8 +97,7 @@ pub(super) fn commit_templates() {
 /// and forgets the rest.
 /// Why:
 /// the editor is rebuilt from the applied texts when it is left,
-/// so a draft that does not apply would otherwise vanish
-/// without a word;
+/// so a draft that does not apply would otherwise vanish without a word;
 /// a draft that does apply is the applied text and needs no keeping.
 fn remember_drafts_that_do_not_apply() {
     let kept = {
@@ -96,7 +105,11 @@ fn remember_drafts_that_do_not_apply() {
         state.editor.as_ref().map(drafts_not_applying)
     };
     if let Some(drafts) = kept {
-        tracing::debug!(track_rows = drafts.0.is_some(), playing = drafts.1.is_some(), "drafts that do not apply are kept");
+        tracing::debug!(
+            track_rows = drafts.0.is_some(),
+            playing = drafts.1.is_some(),
+            "drafts that do not apply are kept"
+        );
         KEPT_DRAFTS.set(drafts);
     }
 }
@@ -112,9 +125,16 @@ fn remember_drafts_that_do_not_apply() {
 /// ```ts
 /// const draftNotApplying = (editor: Editor, kind: TemplateKind): string | null => { ... };
 /// ```
-fn draft_not_applying(editor: &TemplateEditorState, kind: TemplateKind) -> Option<String> {
+fn draft_not_applying(
+    editor: &TemplateEditorState,
+    kind: TemplateKind,
+) -> Option<String> {
     let opened = editor.open(kind);
-    return if opened.is_valid() { None } else { Some(opened.text().to_string()) };
+    return if opened.is_valid() {
+        None
+    } else {
+        Some(opened.text().to_string())
+    };
 }
 
 /// What:
@@ -128,7 +148,10 @@ fn draft_not_applying(editor: &TemplateEditorState, kind: TemplateKind) -> Optio
 /// const draftsNotApplying = (editor: Editor): [string | null, string | null] => [draftNotApplying(editor, "trackRows"), draftNotApplying(editor, "playing")];
 /// ```
 fn drafts_not_applying(editor: &TemplateEditorState) -> (Option<String>, Option<String>) {
-    return (draft_not_applying(editor, TemplateKind::TrackRows), draft_not_applying(editor, TemplateKind::PlayingTrack));
+    return (
+        draft_not_applying(editor, TemplateKind::TrackRows),
+        draft_not_applying(editor, TemplateKind::PlayingTrack),
+    );
 }
 
 /// What:
@@ -138,7 +161,10 @@ fn drafts_not_applying(editor: &TemplateEditorState) -> (Option<String>, Option<
 /// Why:
 /// saved None and saved default text are the same template,
 /// so comparing them must not report a change.
-fn effective_text(kind: TemplateKind, saved: Option<&str>) -> String {
+fn effective_text(
+    kind: TemplateKind,
+    saved: Option<&str>,
+) -> String {
     return match saved {
         Some(text) => text.to_string(),
         None => kind.default_template().to_string(),
@@ -148,18 +174,24 @@ fn effective_text(kind: TemplateKind, saved: Option<&str>) -> String {
 /// What:
 /// `applied_text` gives the draft of `kind` when it applies,
 /// or the previously applied text otherwise;
-/// a text equal
-/// to the template's default is given as None.
+/// a text equal to the template's default is given as None.
 /// Why:
 /// only texts that apply reach the track rows and the saved session,
-/// and a template that reads as its default is
-/// stored as no text,
+/// and a template that reads as its default is stored as no text,
 /// so it keeps following the default.
-fn applied_text(editor: &TemplateEditorState, kind: TemplateKind, previous: Option<&str>) -> Option<String> {
+fn applied_text(
+    editor: &TemplateEditorState,
+    kind: TemplateKind,
+    previous: Option<&str>,
+) -> Option<String> {
     let opened = editor.open(kind);
     if opened.is_valid() {
         let text = opened.text();
-        return if text == kind.default_template() { None } else { Some(text.to_string()) };
+        return if text == kind.default_template() {
+            None
+        } else {
+            Some(text.to_string())
+        };
     }
     return previous.map(str::to_string);
 }
@@ -222,7 +254,9 @@ pub(crate) fn project_pages(window: &AppWindow) {
     crate::ui_text_size::project_sizes(window);
     let auto_play_on_select = read_screen().auto_play_on_select;
     window.set_auto_play_on_select(auto_play_on_select);
-    window.set_auto_play_on_select_text(auto_play_on_select_supporting_text(auto_play_on_select).into());
+    window.set_auto_play_on_select_text(
+        auto_play_on_select_supporting_text(auto_play_on_select).into(),
+    );
     let selected = match read_screen().editor.as_ref() {
         Some(editor) => index_of_kind(editor.kind()),
         None => 0,

@@ -170,8 +170,7 @@ The quota stream line before it
   A case-insensitive search for `allowance is blocked`,
   `AllowanceError`,
   `out of energy`,
-  `covered models` and `free daily`
-  matches only the closing line and two judge reasons,
+  `covered models` and `free daily` matches only the closing line and two judge reasons,
   none of them a refusal.
   Every `METERS` line says `neuralwatt=wet` and `neuralwattKeyAllowance=none`.
   So no NeuralWatt stop fired.

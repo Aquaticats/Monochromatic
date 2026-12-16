@@ -1,30 +1,28 @@
 //! UI-side progress debounce bridge.
 //!
-//! This module sits in the binary crate because it talks to generated Slint
-//! types.
+//! This module sits in the binary crate because it talks to generated Slint types.
 //!  The pure timing rule lives in `music_player::progress`;
-//!  this file
-//! wires that rule to the on-screen seek bar and KDE taskbar progress.
+//!  this file wires that rule to the on-screen seek bar and KDE taskbar progress.
 
 /// What:
 ///      `use std::sync::{LazyLock, Mutex};`.
 ///  `LazyLock` is a value built on first use (the UI clock start below).
-///  A standard-library lock that lets one thread mutate
-///           a value at a time.
+///  A standard-library lock that lets one thread mutate a value at a time.
 ///  Sibling:
 ///  `RwLock`,
-///  which has separate read and write
-///           locking.
+///  which has separate read and write locking.
 /// Why:
 ///       The update callback crosses from the engine thread to the UI thread,
-///  so the
-///           debounce state is shared behind a lock.
+///  so the debounce state is shared behind a lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Mutex<T> ~ a shared value you must lock() before touching
 /// ```
-use std::sync::{LazyLock, Mutex};
+use std::sync::{
+    LazyLock,
+    Mutex,
+};
 
 /// What:
 /// `use std::cell::RefCell;`.
@@ -47,7 +45,10 @@ use std::cell::RefCell;
 /// ```ts
 /// type Duration = number; // milliseconds
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///      `use music_player::command::Update;`.
@@ -65,8 +66,7 @@ use music_player::command::Update;
 
 /// What:
 ///      `use music_player::launcher::Launcher;`.
-///  The KDE taskbar-progress signal
-///           helper.
+///  The KDE taskbar-progress signal helper.
 /// Why:
 ///       Decided taskbar values are delivered through it.
 ///
@@ -78,42 +78,44 @@ use music_player::launcher::Launcher;
 
 /// What:
 /// `use music_player::launcher::taskbar_state::{TaskbarInput, TaskbarProgress, TaskbarUpdate};`.
-/// The taskbar
-/// state machine and its input and output types.
+/// The taskbar state machine and its input and output types.
 /// Why:
 /// this module feeds every engine message to the machine and delivers what it decides.
-use music_player::launcher::taskbar_state::{TaskbarInput, TaskbarProgress, TaskbarUpdate};
+use music_player::launcher::taskbar_state::{
+    TaskbarInput,
+    TaskbarProgress,
+    TaskbarUpdate,
+};
 
 /// What:
 ///      `use music_player::progress::{ProgressDebouncer, ProgressUpdateKind};`.
-///  The
-///           pure debounce state and update-kind enum.
+///  The pure debounce state and update-kind enum.
 /// Why:
-///       Keep timing policy tested in the library while this module handles UI
-///           plumbing.
+///       Keep timing policy tested in the library while this module handles UI plumbing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ProgressDebouncer, ProgressUpdateKind } from "music-player/progress";
 /// ```
-use music_player::progress::{ProgressDebouncer, ProgressUpdateKind};
+use music_player::progress::{
+    ProgressDebouncer,
+    ProgressUpdateKind,
+};
 
+/// Imports the window that shows the progress.
+use crate::AppWindow;
 /// What:
 ///      `use crate::{apply_update, AppWindow};`.
-///  Import the parent binary module's
-///           generated Slint window type and existing update applier.
+///  Import the parent binary module's generated Slint window type and existing update applier.
 /// Why:
 ///       The generated `AppWindow` type only exists in this binary crate,
-///  not in the
-///           library crate.
+///  not in the library crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { applyUpdate, AppWindow } from "./main";
 /// ```
 use crate::ui_screen::apply_update;
-/// Imports the window that shows the progress.
-use crate::AppWindow;
 
 // What: `thread_local! { static TASKBAR_STATE: RefCell<TaskbarProgress> = ... }`. The one state machine behind the
 // taskbar bar, kept on the UI thread (`thread_local!` gives each thread its own copy; `RefCell` allows mutation through
@@ -129,24 +131,30 @@ thread_local! {
 /// The moment this module first handled an update.
 /// Why:
 /// the taskbar rate limit runs on the time an update is handled on the UI thread,
-/// not on the time the engine
-/// sent it;
+/// not on the time the engine sent it;
 /// after a UI stall the backlog is replayed at once,
 /// and engine time would let every queued tick through.
 static UI_CLOCK_START: LazyLock<Instant> = LazyLock::new(Instant::now);
 
 /// What:
 /// `fn send_taskbar_update(app: &AppWindow, launcher: &Launcher, update: TaskbarUpdate)`.
-/// Push one decided value
-/// to the KDE LauncherEntry signal and,
+/// Push one decided value to the KDE LauncherEntry signal and,
 /// on Windows,
 /// to the native taskbar.
 /// Why:
 /// the decision is already made by the state machine;
 /// this only delivers it.
-fn send_taskbar_update(app: &AppWindow, launcher: &Launcher, update: TaskbarUpdate) {
+fn send_taskbar_update(
+    app: &AppWindow,
+    launcher: &Launcher,
+    update: TaskbarUpdate,
+) {
     let fraction = update.fraction();
-    tracing::debug!(percent = update.percent, visible = update.visible, "taskbar progress delivered to the launcher");
+    tracing::debug!(
+        percent = update.percent,
+        visible = update.visible,
+        "taskbar progress delivered to the launcher"
+    );
     launcher.set_progress(fraction, update.visible);
     // The Windows taskbar takes the same fraction and visibility.
     #[cfg(windows)]
@@ -158,17 +166,19 @@ fn send_taskbar_update(app: &AppWindow, launcher: &Launcher, update: TaskbarUpda
 
 /// What:
 /// `fn drive_taskbar(app: &AppWindow, launcher: &Launcher, update: &Update) -> bool`.
-/// Feed one
-/// engine message to the taskbar state machine,
+/// Feed one engine message to the taskbar state machine,
 /// deliver what it decides,
 /// and say whether the message was a seek.
 /// Why:
 /// the taskbar sees every message,
 /// before and independent of the seek bar's rate limit,
-/// so a track change and
-/// its position reset can never be dropped from the taskbar;
+/// so a track change and its position reset can never be dropped from the taskbar;
 /// the seek flag lets the caller keep the seek bar in step.
-fn drive_taskbar(app: &AppWindow, launcher: &Launcher, update: &Update) -> bool {
+fn drive_taskbar(
+    app: &AppWindow,
+    launcher: &Launcher,
+    update: &Update,
+) -> bool {
     let handled_at = UI_CLOCK_START.elapsed();
     let (input, decided) = {
         let mut state = TASKBAR_STATE.with(Clone::clone).borrow_mut();
@@ -196,19 +206,17 @@ fn should_surface_progress(
     let mut debouncer = progress_debouncer
         .lock()
         .expect("progress debouncer lock should not be poisoned");
-    return debouncer.should_surface(elapsed, kind)
+    return debouncer.should_surface(elapsed, kind);
 }
 
 /// What:
 ///      `pub(crate) fn apply_update_with_progress_debounce(app: &AppWindow, launcher: &Launcher, progress_debouncer: &Mutex<ProgressDebouncer>, elapsed: Duration, update: Update)`.
 ///           Apply one engine update to the window,
 /// rate-limit the seek bar through `ProgressDebouncer`,
-/// and drive the
-///           taskbar through its own state machine.
+/// and drive the taskbar through its own state machine.
 /// Why:
 ///       The taskbar value is decided from the engine's messages alone (see `launcher::taskbar_state`),
-/// so the seek
-///           bar's gate cannot drop a value the taskbar needs,
+/// so the seek bar's gate cannot drop a value the taskbar needs,
 /// and the seek bar still updates at a human-visible cadence.
 pub(crate) fn apply_update_with_progress_debounce(
     app: &AppWindow,
@@ -235,13 +243,17 @@ pub(crate) fn apply_update_with_progress_debounce(
         }
         // A new track resets the seek bar together with the new duration. The engine's own `Position(0)` follows, but
         // the gate may drop it, which would leave the old position drawn against the new duration.
-        Update::NowPlaying { .. } => {
-            let _ = should_surface_progress(progress_debouncer, elapsed, ProgressUpdateKind::Immediate);
+        Update::NowPlaying {
+            ..
+        } => {
+            let _ =
+                should_surface_progress(progress_debouncer, elapsed, ProgressUpdateKind::Immediate);
             apply_update(app, &update);
             apply_update(app, &Update::Position(0.0));
         }
         Update::Playing(_) => {
-            let _ = should_surface_progress(progress_debouncer, elapsed, ProgressUpdateKind::Immediate);
+            let _ =
+                should_surface_progress(progress_debouncer, elapsed, ProgressUpdateKind::Immediate);
             apply_update(app, &update);
         }
         _ => apply_update(app, &update),
@@ -257,8 +269,7 @@ pub(crate) fn apply_update_with_progress_debounce(
 
 /// What:
 ///      `use windows::Win32::Foundation::HWND;`.
-///  The Win32 window-handle type (a
-///           newtype around a raw pointer to the window).
+///  The Win32 window-handle type (a newtype around a raw pointer to the window).
 /// Why:
 ///       ITaskbarList3's methods take the target window's `HWND`.
 ///
@@ -274,10 +285,8 @@ use windows::Win32::Foundation::HWND;
 ///           COM bootstrap items:
 ///  `CoInitializeEx` initializes COM on the thread;
 ///           `CoCreateInstance` builds a COM object by class id;
-///  `CLSCTX_INPROC_SERVER`
-///           asks for an in-process implementation;
-///  `COINIT_APARTMENTTHREADED` is the
-///           single-threaded-apartment mode winit's window thread already uses.
+///  `CLSCTX_INPROC_SERVER` asks for an in-process implementation;
+///  `COINIT_APARTMENTTHREADED` is the single-threaded-apartment mode winit's window thread already uses.
 /// Why:
 ///       Needed to construct the taskbar COM object on the UI thread.
 ///
@@ -287,16 +296,17 @@ use windows::Win32::Foundation::HWND;
 /// ```
 #[cfg(windows)]
 use windows::Win32::System::Com::{
-    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+    CLSCTX_INPROC_SERVER,
+    COINIT_APARTMENTTHREADED,
+    CoCreateInstance,
+    CoInitializeEx,
 };
 
 /// What:
 ///      `use windows::Win32::UI::Shell::{ITaskbarList3, TBPF_NOPROGRESS, TBPF_NORMAL, TaskbarList};`.
 ///           `ITaskbarList3` is the COM INTERFACE (a fat pointer to vtable methods);
-///           `TaskbarList` is the CLASS ID (`GUID`) of the concrete shell object that
-///           implements it;
-///  `TBPF_NORMAL`/`TBPF_NOPROGRESS` are progress-state flags (show
-///           a normal bar / hide the bar).
+///           `TaskbarList` is the CLASS ID (`GUID`) of the concrete shell object that implements it;
+///  `TBPF_NORMAL`/`TBPF_NOPROGRESS` are progress-state flags (show a normal bar / hide the bar).
 /// Why:
 ///       These drive the taskbar progress bar.
 ///
@@ -305,7 +315,12 @@ use windows::Win32::System::Com::{
 /// import { ITaskbarList3, TaskbarList, TBPF_NORMAL, TBPF_NOPROGRESS } from "windows-shell";
 /// ```
 #[cfg(windows)]
-use windows::Win32::UI::Shell::{ITaskbarList3, TBPF_NOPROGRESS, TBPF_NORMAL, TaskbarList};
+use windows::Win32::UI::Shell::{
+    ITaskbarList3,
+    TBPF_NOPROGRESS,
+    TBPF_NORMAL,
+    TaskbarList,
+};
 
 // What:     `thread_local! { static TASKBAR: RefCell<Option<ITaskbarList3>> = const { RefCell::new(None) }; }`.
 //           A per-thread static holding the cached COM interface, or `None` until first
@@ -326,16 +341,13 @@ thread_local! {
 
 /// What:
 ///      `fn window_hwnd(app: &AppWindow) -> Option<HWND>`.
-///  Resolve the running
-///           window's Win32 handle,
-///  or `None` if it is not yet realized or not a
-///           winit/Win32 window.
+///  Resolve the running window's Win32 handle,
+///  or `None` if it is not yet realized or not a winit/Win32 window.
 ///  Module-private,
 ///  Windows-only.
 /// Why:
 ///       The handle exists only once the event loop has created the window,
-///  which is
-///           why this is resolved lazily on each progress tick rather than at startup.
+///  which is why this is resolved lazily on each progress tick rather than at startup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,21 +356,8 @@ thread_local! {
 #[cfg(windows)]
 fn window_hwnd(app: &AppWindow) -> Option<HWND> {
     /// What:
-    ///      `use slint::ComponentHandle;`.
-    ///  Brings the `.window()` accessor into scope
-    ///           (a trait method is callable only when its trait is imported).
-    /// Why:
-    ///       `app.window()` returns the `slint::Window` the next call needs.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// import { ComponentHandle } from "slint";
-    /// ```
-    use slint::ComponentHandle;
-    /// What:
     ///      `use i_slint_backend_winit::WinitWindowAccessor;`.
-    ///  The extension trait
-    ///           adding `.with_winit_window(...)` to `slint::Window` on the winit backend.
+    ///  The extension trait adding `.with_winit_window(...)` to `slint::Window` on the winit backend.
     /// Why:
     ///       It exposes the underlying winit window,
     ///  from which the raw handle comes.
@@ -371,8 +370,7 @@ fn window_hwnd(app: &AppWindow) -> Option<HWND> {
     /// What:
     ///      `use i_slint_backend_winit::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};`.
     ///           `HasWindowHandle` provides `.window_handle()`;
-    ///  `RawWindowHandle` is the
-    ///           per-platform handle enum.
+    ///  `RawWindowHandle` is the per-platform handle enum.
     ///  Imported through winit's OWN re-export so the
     ///           `raw-window-handle` version matches winit's exactly (no separate dep).
     /// Why:
@@ -382,7 +380,22 @@ fn window_hwnd(app: &AppWindow) -> Option<HWND> {
     /// ```ts
     /// import { HasWindowHandle, RawWindowHandle } from "winit/raw-window-handle";
     /// ```
-    use i_slint_backend_winit::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use i_slint_backend_winit::winit::raw_window_handle::{
+        HasWindowHandle,
+        RawWindowHandle,
+    };
+    /// What:
+    ///      `use slint::ComponentHandle;`.
+    ///  Brings the `.window()` accessor into scope
+    ///           (a trait method is callable only when its trait is imported).
+    /// Why:
+    ///       `app.window()` returns the `slint::Window` the next call needs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { ComponentHandle } from "slint";
+    /// ```
+    use slint::ComponentHandle;
     // What:     `app.window().with_winit_window(|w| { ... }).flatten()`. `with_winit_window`
     //           runs the closure with the live winit `Window`, returning
     //           `Some(closure_result)` or `None` if there is no winit window. The closure
@@ -437,15 +450,13 @@ fn window_hwnd(app: &AppWindow) -> Option<HWND> {
 
 /// What:
 ///      `fn create_taskbar_list() -> Option<ITaskbarList3>`.
-///  Initialize COM on this
-///           thread and build the taskbar COM object,
+///  Initialize COM on this thread and build the taskbar COM object,
 ///  or `None` on any failure.
 ///           Module-private,
 ///  Windows-only.
 /// Why:
 ///       Done once and cached;
-///  pulled into its own function so `set_..._progress` reads
-///           cleanly.
+///  pulled into its own function so `set_..._progress` reads cleanly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -520,15 +531,18 @@ fn create_taskbar_list() -> Option<ITaskbarList3> {
 ///  Runs on the UI thread.
 /// Why:
 ///       The Windows counterpart to the Linux `Launcher::set_progress`;
-///  called from
-///           `emit_launcher_progress` under `#[cfg(windows)]`.
+///  called from `emit_launcher_progress` under `#[cfg(windows)]`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function setWindowsTaskbarProgress(app, fraction, visible): void { ... }
 /// ```
 #[cfg(windows)]
-fn set_windows_taskbar_progress(app: &AppWindow, fraction: f64, visible: bool) {
+fn set_windows_taskbar_progress(
+    app: &AppWindow,
+    fraction: f64,
+    visible: bool,
+) {
     // What:     `let hwnd = match window_hwnd(app) { Some(h) => h, None => return };`.
     //           Resolve the window handle, or bail out silently if it is not ready.
     // Why:      Without a handle there is nothing to drive; best-effort like the Linux path

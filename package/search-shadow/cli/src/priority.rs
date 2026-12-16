@@ -4,8 +4,13 @@
 //! Why:
 //! The real tool inherits the priority through the process replacement,
 //! so a broad search yields the disk to the desktop.
-//! Keeping the single `unsafe` call in this one tiny function means nothing else in the crate
-//! ever needs to think about it.
+//! Keeping this `unsafe` call in one tiny function means nothing else in the crate has to think about it;
+//! the crate's other `unsafe` calls ask whether this user may execute a candidate program,
+//! in `real_binary.rs`,
+//! replace this process with the program,
+//! in `exec_directly.rs`,
+//! and carry a stop signal to the tool the cap started,
+//! in `output_cap/carrying_a_stop_signal.rs`.
 //! Gotcha:
 //! This is FFI (calling a C function from Rust).
 //! TypeScript has no analogue:
@@ -73,7 +78,8 @@ pub fn lower_disk_priority() -> bool {
     // ```ts
     // const priorityValue = (IOPRIO_CLASS_BEST_EFFORT << IOPRIO_CLASS_SHIFT) | LOWEST_BEST_EFFORT_LEVEL;
     // ```
-    let priority_value: libc::c_long = (IOPRIO_CLASS_BEST_EFFORT << IOPRIO_CLASS_SHIFT) | LOWEST_BEST_EFFORT_LEVEL;
+    let priority_value: libc::c_long =
+        (IOPRIO_CLASS_BEST_EFFORT << IOPRIO_CLASS_SHIFT) | LOWEST_BEST_EFFORT_LEVEL;
 
     // What:     `unsafe { ... }` is a block inside which the compiler stops checking memory safety for the calls it
     // contains, because it cannot see inside C code. `libc::syscall(libc::SYS_ioprio_set, a, b, c)` asks the
@@ -90,7 +96,12 @@ pub fn lower_disk_priority() -> bool {
     // const result = nativeSyscall('ioprio_set', IOPRIO_WHO_PROCESS, THIS_PROCESS, priorityValue);
     // ```
     let result: libc::c_long = unsafe {
-        libc::syscall(libc::SYS_ioprio_set, IOPRIO_WHO_PROCESS, THIS_PROCESS, priority_value)
+        libc::syscall(
+            libc::SYS_ioprio_set,
+            IOPRIO_WHO_PROCESS,
+            THIS_PROCESS,
+            priority_value,
+        )
     };
 
     // What:     `result == 0` is true when the kernel accepted the new priority.

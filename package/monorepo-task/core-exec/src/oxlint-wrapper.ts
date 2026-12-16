@@ -86,6 +86,10 @@ const oxlintArgs = [
       threadOverride,
     ]
     : []),
+  // Prune Rust crate `uses/` symlink folders at oxlint's directory-walker layer before descending;
+  // `oxlint.config.ts` `ignorePatterns` does not prevent oxlint 1.97.0 from opening `uses/` symlink chains.
+  '--ignore-pattern',
+  '**/uses',
   ...(hasExplicitFormat ? [] : ['--format=default',]),
   ...process.argv
     .slice(2,),

@@ -1,0 +1,170 @@
+A capture of the three arms' merged files for one cell: find -type f over the small fixture tree, round 10 of the order measurement, taken 2026-11-30 at about 21:16 of the clock.
+Each block is one file, whole, with the line numbers of cat -n.
+
+=== direct: the real tool, both streams on one file
+     1	/usr/bin/find: ‘./d20’: Permission denied
+     2	./d12/one.txt
+     3	./d12/two.txt
+     4	./d18/one.txt
+     5	./d18/two.txt
+     6	./d01/one.txt
+     7	./d01/two.txt
+     8	./d06/two.txt
+     9	./d06/one.txt
+    10	/usr/bin/find: ‘./d15’: Permission denied
+    11	./d27/one.txt
+    12	./d27/two.txt
+    13	./d29/one.txt
+    14	./d29/two.txt
+    15	./d23/one.txt
+    16	./d23/two.txt
+    17	./d11/one.txt
+    18	./d11/two.txt
+    19	./d02/one.txt
+    20	./d02/two.txt
+    21	./d08/two.txt
+    22	./d08/one.txt
+    23	/usr/bin/find: ‘./d05’: Permission denied
+    24	./d16/two.txt
+    25	./d16/one.txt
+    26	./d24/one.txt
+    27	./d24/two.txt
+    28	./d14/two.txt
+    29	./d14/one.txt
+    30	./d26/one.txt
+    31	./d26/two.txt
+    32	./d07/one.txt
+    33	./d07/two.txt
+    34	/usr/bin/find: ‘./d00’: Permission denied
+    35	./d21/one.txt
+    36	./d21/two.txt
+    37	./d19/two.txt
+    38	./d19/one.txt
+    39	./d13/two.txt
+    40	./d13/one.txt
+    41	./d17/two.txt
+    42	./d17/one.txt
+    43	/usr/bin/find: ‘./d25’: Permission denied
+    44	./d04/two.txt
+    45	./d04/one.txt
+    46	./d09/two.txt
+    47	./d09/one.txt
+    48	./d03/two.txt
+    49	./d03/one.txt
+    50	./d22/one.txt
+    51	./d22/two.txt
+    52	./d28/one.txt
+    53	./d28/two.txt
+    54	/usr/bin/find: ‘./d10’: Permission denied
+
+=== both: the forwarder --both, both streams on one file
+     1	/usr/bin/find: ‘./d20’: Permission denied
+     2	./d12/one.txt
+     3	./d12/two.txt
+     4	./d18/one.txt
+     5	./d18/two.txt
+     6	./d01/one.txt
+     7	./d01/two.txt
+     8	./d06/two.txt
+     9	./d06/one.txt
+    10	/usr/bin/find: ‘./d15’: Permission denied
+    11	./d27/one.txt
+    12	./d27/two.txt
+    13	./d29/one.txt
+    14	./d29/two.txt
+    15	./d23/one.txt
+    16	./d23/two.txt
+    17	./d11/one.txt
+    18	./d11/two.txt
+    19	./d02/one.txt
+    20	./d02/two.txt
+    21	./d08/two.txt
+    22	./d08/one.txt
+    23	/usr/bin/find: ‘./d05’: Permission denied
+    24	./d16/two.txt
+    25	./d16/one.txt
+    26	./d24/one.txt
+    27	./d24/two.txt
+    28	./d14/two.txt
+    29	./d14/one.txt
+    30	./d26/one.txt
+    31	./d26/two.txt
+    32	./d07/one.txt
+    33	./d07/two.txt
+    34	/usr/bin/find: ‘./d00’: Permission denied
+    35	./d21/one.txt
+    36	./d21/two.txt
+    37	./d19/two.txt
+    38	./d19/one.txt
+    39	./d13/two.txt
+    40	./d13/one.txt
+    41	./d17/two.txt
+    42	./d17/one.txt
+    43	/usr/bin/find: ‘./d25’: Permission denied
+    44	./d04/two.txt
+    45	./d04/one.txt
+    46	./d09/two.txt
+    47	./d09/one.txt
+    48	./d03/two.txt
+    49	./d03/one.txt
+    50	./d22/one.txt
+    51	./d22/two.txt
+    52	./d28/one.txt
+    53	./d28/two.txt
+    54	/usr/bin/find: ‘./d10’: Permission denied
+
+=== stdout-only: the forwarder --stdout-only, the shipped shape, both streams on one file
+     1	/usr/bin/find: ‘./d20’: Permission denied
+     2	/usr/bin/find: ./d12/one.txt
+     3	./d12/two.txt
+     4	./d18/one.txt
+     5	./d18/two.txt
+     6	./d01/one.txt
+     7	./d01/two.txt
+     8	./d06/two.txt
+     9	./d06/one.txt
+    10	‘./d15’: Permission denied
+    11	/usr/bin/find: ./d27/one.txt
+    12	./d27/two.txt
+    13	./d29/one.txt
+    14	./d29/two.txt
+    15	./d23/one.txt
+    16	./d23/two.txt
+    17	./d11/one.txt
+    18	./d11/two.txt
+    19	./d02/one.txt
+    20	./d02/two.txt
+    21	./d08/two.txt
+    22	./d08/one.txt
+    23	‘./d05’: Permission denied
+    24	/usr/bin/find: ./d16/two.txt
+    25	./d16/one.txt
+    26	./d24/one.txt
+    27	./d24/two.txt
+    28	./d14/two.txt
+    29	./d14/one.txt
+    30	./d26/one.txt
+    31	./d26/two.txt
+    32	./d07/one.txt
+    33	./d07/two.txt
+    34	‘./d00’: Permission denied
+    35	/usr/bin/find: ./d21/one.txt
+    36	./d21/two.txt
+    37	./d19/two.txt
+    38	./d19/one.txt
+    39	./d13/two.txt
+    40	./d13/one.txt
+    41	./d17/two.txt
+    42	./d17/one.txt
+    43	‘./d25’: Permission denied
+    44	/usr/bin/find: ./d04/two.txt
+    45	./d04/one.txt
+    46	./d09/two.txt
+    47	./d09/one.txt
+    48	./d03/two.txt
+    49	./d03/one.txt
+    50	./d22/one.txt
+    51	./d22/two.txt
+    52	./d28/one.txt
+    53	./d28/two.txt
+    54	‘./d10’: Permission denied

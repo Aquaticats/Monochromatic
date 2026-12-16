@@ -9,17 +9,16 @@
 Use `portable-pty` for `package/terminal/app` PTY process management.
 
 The package needs to spawn the user's shell inside a pseudoterminal,
- read child output on a worker thread,
- write user
-keystrokes back to the PTY,
- and resize the PTY when the Slint viewport changes.
+read child output on a worker thread,
+write user keystrokes back to the PTY,
+and resize the PTY when the Slint viewport changes.
 `portable-pty` supplies those operations through safe trait APIs:
 `PtySize`,
- `PtySystem::openpty`,
- `SlavePty::spawn_command`,
- `MasterPty::try_clone_reader`,
+`PtySystem::openpty`,
+`SlavePty::spawn_command`,
+`MasterPty::try_clone_reader`,
 `MasterPty::take_writer`,
- and `MasterPty::resize`.
+and `MasterPty::resize`.
 The source checked for this decision is `/tmp/agent/wezterm-portable-pty-20260602/pty/src/lib.rs`.
 
 ## Rejected alternatives
@@ -34,13 +33,11 @@ The source checked for this decision is `/tmp/agent/wezterm-portable-pty-2026060
    and resize abstraction.
 - `pty-process`:
    rejected because the ready-made API is useful,
-   but `portable-pty` is maintained as part of WezTerm and
-  directly matches terminal-emulator PTY needs.
+   but `portable-pty` is maintained as part of WezTerm and directly matches terminal-emulator PTY needs.
 
 ## Consequence
 
 The terminal remains a Linux desktop prototype for this package,
- but the PTY abstraction does not bake raw `forkpty` or
-`ioctl` calls into the app.
- Future work can keep terminal ownership on the Slint UI thread while the PTY reader thread
+but the PTY abstraction does not bake raw `forkpty` or `ioctl` calls into the app.
+Future work can keep terminal ownership on the Slint UI thread while the PTY reader thread
 only forwards byte chunks into the event loop.

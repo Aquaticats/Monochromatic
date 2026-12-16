@@ -1,0 +1,140 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/recentsyncedtabs/RecentSyncedTabFeature.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/recentsyncedtabs/RecentSyncedTabFeature.kt
+index 4ed5804..59a94fd 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/recentsyncedtabs/RecentSyncedTabFeature.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/recentsyncedtabs/RecentSyncedTabFeature.kt
+@@ -28,8 +28,6 @@ import mozilla.components.service.fxa.store.SyncStore
+ import mozilla.components.service.fxa.sync.SyncReason
+ import mozilla.components.support.base.feature.LifecycleAwareFeature
+ import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
+-import mozilla.telemetry.glean.GleanTimerId
+-import org.mozilla.fenix.GleanMetrics.RecentSyncedTabs
+ import org.mozilla.fenix.components.AppStore
+ import org.mozilla.fenix.components.appstate.AppAction
+ 
+@@ -58,7 +56,6 @@ class RecentSyncedTabFeature(
+     private val currentTimeMillis: () -> Long = { System.currentTimeMillis() },
+ ) : LifecycleAwareFeature {
+ 
+-    private var syncStartId: GleanTimerId? = null
+     private var lastSyncedTabs: List<RecentSyncedTab>? = null
+ 
+     override fun start() {
+@@ -109,8 +106,6 @@ class RecentSyncedTabFeature(
+     }
+ 
+     private fun dispatchLoading() {
+-        syncStartId?.let { RecentSyncedTabs.recentSyncedTabTimeToLoad.cancel(it) }
+-        syncStartId = RecentSyncedTabs.recentSyncedTabTimeToLoad.start()
+         if (appStore.state.recentSyncedTabState == RecentSyncedTabState.None) {
+             appStore.dispatch(AppAction.RecentSyncedTabStateChange(RecentSyncedTabState.Loading))
+         }
+@@ -171,7 +166,6 @@ class RecentSyncedTabFeature(
+         if (syncedTabs.isEmpty()) {
+             appStore.dispatch(AppAction.RecentSyncedTabStateChange(RecentSyncedTabState.None))
+         } else {
+-            recordMetrics(syncedTabs.first(), lastSyncedTabs?.first())
+             appStore.dispatch(AppAction.RecentSyncedTabStateChange(RecentSyncedTabState.Success(syncedTabs)))
+             lastSyncedTabs = syncedTabs
+         }
+@@ -183,20 +177,6 @@ class RecentSyncedTabFeature(
+         }
+     }
+ 
+-    private fun recordMetrics(
+-        tab: RecentSyncedTab,
+-        lastSyncedTab: RecentSyncedTab?,
+-    ) {
+-        RecentSyncedTabs.recentSyncedTabShown[tab.deviceType.name.lowercase()].add()
+-        syncStartId?.let {
+-            RecentSyncedTabs.recentSyncedTabTimeToLoad.stopAndAccumulate(it)
+-            syncStartId = null
+-        }
+-        if (tab == lastSyncedTab) {
+-            RecentSyncedTabs.latestSyncedTabIsStale.add()
+-        }
+-    }
+-
+     private suspend fun isSyncedTabsEngineEnabled(): Boolean =
+         withContext(ioDispatcher) {
+             SyncEnginesStorage(context).getStatus()[SyncEngine.Tabs] ?: true
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/perf/StorageStatsMetrics.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/perf/StorageStatsMetrics.kt
+index efaf345..9e262ab 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/perf/StorageStatsMetrics.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/perf/StorageStatsMetrics.kt
+@@ -15,20 +15,20 @@ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.launch
+ import mozilla.components.support.base.log.logger.Logger
+-import org.mozilla.fenix.GleanMetrics.StorageStats as Metrics
+ 
+ /**
+  * A collection of functions related to measuring the [StorageStats] of the application such as data dir size.
+  *
+- * Unfortunately, this API is only available on API 26+ so the data will only be reported for those platforms.
++ * Unfortunately, this API is only available on API 26+.
+  */
+ object StorageStatsMetrics {
+ 
+     private val logger = Logger("StorageStatsMetrics")
+ 
+     /**
+-     * Asynchronously reports storage statistics (app, data, and cache sizes) to Glean.
++     * Asynchronously queries storage statistics (app, data, and cache sizes).
+      *
++     * IronFox carries no telemetry, so the query only logs a failure and reports nothing.
+      * This function launches a coroutine on [Dispatchers.IO] to perform the potentially slow storage queries without
+      * blocking the calling thread.
+      *
+@@ -49,41 +49,18 @@ object StorageStatsMetrics {
+         // I don't expect this to ever be null so we don't report if so.
+         context.getSystemService<StorageStatsManager>()?.let { storageStatsManager ->
+             val appInfo = context.applicationInfo
+-            val storageStats =
+-                Metrics.queryStatsDuration.measure {
+-                    // The docs say queryStatsForPackage may be slower if the app uses
+-                    // android:sharedUserId so we the suggested alternative.
+-                    //
+-                    // The docs say this may be slow:
+-                    // > This method may take several seconds to complete, so it should only be called
+-                    // > from a worker thread.
+-                    //
+-                    // So we call from a worker thread and measure the duration to make sure it's not
+-                    // too slow.
+ 
+-                    // Bug 2008785/2061436 - we are getting unusual crashes that seem to be related to the
+-                    // sharedUserId causing a RuntimeException/IOException when querying storage stats.
+-                    // We catch and swallow the exception since this information is used only for telemetry
+-                    // and not used for anything functional, we should not crash if we get into that situation.
+-                    // That unfortunately means we have to try-catch generic exception types.
+-                    @Suppress("TooGenericExceptionCaught")
+-                    try {
+-                        storageStatsManager.queryStatsForUid(appInfo.storageUuid, appInfo.uid)
+-                    } catch (exception: RuntimeException) {
+-                        logger.error("Failed to query storage stats", exception)
+-                        null
+-                    } catch (exception: java.io.IOException) {
+-                        logger.error("Failed to query storage stats", exception)
+-                        null
+-                    }
+-                } ?: return@let
+-
+-            // dataBytes includes the cache so we subtract it.
+-            val justDataDirBytes = storageStats.dataBytes - storageStats.cacheBytes
+-
+-            Metrics.dataDirBytes.accumulate(justDataDirBytes)
+-            Metrics.appBytes.accumulate(storageStats.appBytes)
+-            Metrics.cacheBytes.accumulate(storageStats.cacheBytes)
++            // Bug 2008785/2061436 - we are getting unusual crashes that seem to be related to the
++            // sharedUserId causing a RuntimeException/IOException when querying storage stats.
++            // That unfortunately means we have to try-catch generic exception types.
++            @Suppress("TooGenericExceptionCaught")
++            try {
++                storageStatsManager.queryStatsForUid(appInfo.storageUuid, appInfo.uid)
++            } catch (exception: RuntimeException) {
++                logger.error("Failed to query storage stats", exception)
++            } catch (exception: java.io.IOException) {
++                logger.error("Failed to query storage stats", exception)
++            }
+         }
+     }
+ }

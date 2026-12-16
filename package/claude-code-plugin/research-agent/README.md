@@ -2,17 +2,17 @@
 
 Provides a Claude Code native `research` subagent with anti-hallucination guardrails
 for investigating external projects,
- GitHub discussions,
- and technical questions.
+GitHub discussions,
+and technical questions.
 
 ## Motivation
 
 The built-in Claude Code native Explore subagent uses Haiku,
- which confidently fabricates content
+which confidently fabricates content
 when source data fails to load (e.g. JavaScript-rendered GitHub pages returning error states).
 This agent replaces Explore for external research tasks by:
 
-- Inheriting the parent session's model instead of defaulting to Haiku
+- Running on Sonnet instead of defaulting to Haiku
 - Requiring `gh api` for GitHub content instead of web fetch
 - Mandating explicit source failure reporting instead of gap-filling
 - Structuring output with verified/unverified distinction
@@ -20,9 +20,9 @@ This agent replaces Explore for external research tasks by:
 ## When it triggers
 
 The agent activates for questions about external project decisions,
- GitHub discussions,
+GitHub discussions,
 library capabilities,
- and other research where factual accuracy matters.
+and other research where factual accuracy matters.
 It does **not** replace Explore for local codebase searches:
 use Grep/Glob directly for those.
 

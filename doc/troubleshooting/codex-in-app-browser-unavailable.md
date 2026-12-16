@@ -3,8 +3,7 @@
 ## Disabled by user request at 2026-11-03T09:41:51+00:00
 
 During the Chromium upstream contribution task,
-`agent.browsers.getForUrl('https://issues.chromium.org/')` returned
-`No browser is available`,
+`agent.browsers.getForUrl('https://issues.chromium.org/')` returned `No browser is available`,
 and the documented discovery check returned `[]`.
 This was a failure of the bundled Browser plugin's discovery path,
 not evidence that browser automation was unavailable.
@@ -33,8 +32,7 @@ Other entries in both sections were retained.
 `codex plugin list --marketplace openai-bundled --json` returned empty installed and available arrays;
 that CLI result does not verify the current desktop session's already-loaded skill catalog.
 No desktop restart or fresh model session was performed during this change.
-A fresh local app-server inspection at `2026-11-03T10:07:18.877Z`
-resolved both disable settings through `config/read`.
+A fresh local app-server inspection at `2026-11-03T10:07:18.877Z` resolved both disable settings through `config/read`.
 Its uncached `skills/list` returned `40` skills,
 no Browser plugin skills,
 and zero catalog errors.
@@ -157,6 +155,18 @@ The exemption in [Codex harness scope](../../.out-of-scope/codex-harness.md)
 places Codex-specific harness bugs and integration work out of scope.
 The investigation therefore ends at the installed runtime evidence.
 No upstream tracker search or source clone was performed.
+
+Note 2026-12-15T17:54:59-05:00:
+[Codex harness scope](../../.out-of-scope/codex-harness.md) describes a maintenance commitment,
+not a prohibition on Codex use,
+configuration,
+investigation,
+fixes,
+integration work,
+or issue tracking.
+This investigation ended at the installed runtime evidence because it established no upstream defect;
+no upstream tracker search or source clone was performed,
+and items 4 and 5 record that no search was run rather than a policy bar.
 
 1.  Upstream fault:
     unknown;

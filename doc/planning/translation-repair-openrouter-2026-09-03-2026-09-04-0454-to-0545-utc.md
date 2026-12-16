@@ -70,8 +70,7 @@ two of them carrying text).
     the offline `mise run displacement-probe` instrument that asks no model and whose output no lane reads,
     so no live pass was affected;
     the probe's relocation count for those four entries was the thing at risk.
-    No other rule in the package
-    keys on the single mark (`rg` over `src` for `startsWith('\'')` and quote comparisons:
+    No other rule in the package keys on the single mark (`rg` over `src` for `startsWith('\'')` and quote comparisons:
     the four remaining hits are typography and refusal readers,
     not path readers).
 - The undercount was invisible from the run log,
@@ -181,8 +180,7 @@ two of them carrying text).
     Venice served 5,
     all with content.
 - **Reproduced directly** (`~/temp/agent/modelrun-probe.mjs`,
-  six trivial calls with `provider.only:
-    ['ModelRun']`):
+  six trivial calls with `provider.only: ['ModelRun']`):
     the fourth answered HTTP 200 in 10,463 ms with one chunk carrying
     `error: { code: 504, message: "error code: 504", metadata: { error_type: "timeout" } }` and no `[DONE]`.
     The gateway had already sent its success status when the upstream timed out,
@@ -357,8 +355,7 @@ logs `~/temp/agent/luxuanwen3-shapes-20260904.log` and `mtf_0615-shapes-20260904
     the archive-shaped front matter is `invalid` ("must keep name and info.alias as same visible identity"),
     the two candidates with `alias: Nini` are `valid`.
 - The translate lane's standing text was the archive-shaped front matter;
-  consolidation logged `slice 0:
-    consolidation standing text fails publication eligibility and remains retryable`,
+  consolidation logged `slice 0: consolidation standing text fails publication eligibility and remains retryable`,
     the judges endorsed the standing over the slate ("matches the declared translated identity",
     three ballots),
     and the single attempt "kept it (slate-endorsed-standing);

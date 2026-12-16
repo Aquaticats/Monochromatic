@@ -24,8 +24,7 @@ The complete replay corpus passes behavioral verification on `native-release-mma
 later native input repairs are built as `native-release-EWv4wy`.
 See the [current frontier](pi-auto-mode-current-frontier.md) for the active incident and evidence location.
 
-The 2026-10-18 full Oxlint run reports **83 errors and 13,834 warnings**
-across **818 files and 486 rules**,
+The 2026-10-18 full Oxlint run reports **83 errors and 13,834 warnings** across **818 files and 486 rules**,
 using one thread.
 This is the measured pre-control-regression snapshot,
 so run full lint again after the assigned checkpoint before selecting remaining clusters.

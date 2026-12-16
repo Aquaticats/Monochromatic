@@ -4,7 +4,12 @@
  @module
  */
 
+import type {
+  CompactionAfterARefusal,
+} from './asking-a-session-to-go-on-after-a-refusal.ts';
+import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
 import type { ModelErrorKind, } from './retries-of-a-model-error.ts';
+import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
 
 /**
  One JSON object of Pi's RPC protocol, in either direction.
@@ -28,21 +33,54 @@ export type PiExit = {
 /**
  Why a run ended. `idle` and `stop-file` are the ends a run chooses; the others fail the driver.
 
- `model-error` means Pi settled on a last assistant message that ended in an error nothing recovered from, `pi-not-stopped`
- means Pi was still alive when every bound on ending it ran out, `compaction-failed` means a compaction Pi reported failing left
- it silent instead of taking the prompt, and `driver-failed` covers the driver's own failures.
+ `idle` means the agent ended its turn with nothing of its own still running: a run whose work is still going when the agent
+ settles is kept, and ends on its wall clock instead if the work outlasts it. `empty-answer` is the same turn with a last assistant
+ message that held no words, or that ends in a tool call written out as text, which is a call that was not made: the agent said
+ nothing about its task, or said something and then wrote its call as characters, so nothing in the run says its task was done, and it
+ is no run that came back. A last message that ends in such a call is first answered by one line that asks for the call again as a
+ call, and the run ends `empty-answer` when it answers that line the same way again. `model-error` means Pi settled on a last assistant message that ended in an error nothing recovered
+ from, `pi-not-stopped` means Pi was still alive when every bound on ending it ran out, `compaction-failed` means a compaction Pi
+ reported failing left it silent instead of taking the prompt, and `driver-failed` covers the driver's own failures.
+
+ `pi-exited` is Pi leaving a run that had taken its prompt, so work may have been done. `pi-exited-before-prompt` is Pi leaving
+ every start the driver made before any of them took the prompt: nothing of the run's work happened, and the summary names what Pi
+ printed instead.
  */
 export type EndReason =
   | 'idle'
+    | 'empty-answer'
     | 'stop-file'
     | 'prompt-rejected'
     | 'compaction-failed'
     | 'pi-exited'
+    | 'pi-exited-before-prompt'
     | 'turn-cap'
     | 'wall-clock'
     | 'driver-failed'
     | 'model-error'
-    | 'pi-not-stopped';
+    | 'pi-not-stopped'
+    | 'masking-not-armed'
+    | 'session-unmasked';
+
+/**
+ Every reason a run can end with, so a reader of summaries can ask about all of them without naming any twice.
+ */
+export const END_REASONS: readonly EndReason[] = [
+  'idle',
+  'empty-answer',
+  'stop-file',
+  'prompt-rejected',
+  'compaction-failed',
+  'pi-exited',
+  'pi-exited-before-prompt',
+  'turn-cap',
+  'wall-clock',
+  'driver-failed',
+  'model-error',
+  'pi-not-stopped',
+  'masking-not-armed',
+  'session-unmasked',
+];
 
 /**
  Where a run stands: over for a reason, or still going.
@@ -124,9 +162,93 @@ export type RunFailure =
     };
 
 /**
+ What Pi's own automatic retry reported when it stopped retrying the model error the run stands on, or that it reported nothing
+ of one. A retry that is turned off in Pi's settings, and an error Pi does not retry, both report nothing.
+ */
+export type PiRetryGaveUp =
+  | { readonly gaveUp: false }
+    | {
+      readonly gaveUp: true;
+
+    /**
+     How many attempts Pi's retry made at the error, as its `auto_retry_end` reported them.
+     */
+      readonly attempts: number;
+
+    /**
+     What Pi said when it stopped, which is that event's `finalError`: the error's own text, or Pi's word for a retry it
+     cancelled.
+     */
+      readonly problem: string;
+    };
+
+/**
+ Why a run started Pi no more times: the starts it allows were spent, the sequence of them reached the time one start-up may take,
+ or the run's own wall clock was too near to start another Pi inside it.
+ */
+export type NoFurtherStart =
+  | 'tries-spent'
+    | 'start-sequence-spent'
+    | 'wall-clock-too-near';
+
+/**
+ One start that ended before its Pi took the prompt, as the summary carries it, so a reader counts the starts a run needed and
+ reads what Pi printed on the one that ran out.
+ */
+export type PiStartFailure = {
+  /**
+   Which start this was, counting from one.
+   */
+  readonly attempt: number;
+
+  /**
+   How Pi ended, which is an exit rather than a refusal to start: a Pi the operating system would not start is never started
+   again, because nothing about the machine changes between two such tries.
+   */
+  readonly exit: PiExit;
+
+  /**
+   Milliseconds the driver waited after this start before it started Pi again, and zero when this start was the run's last.
+   */
+  readonly pauseMilliseconds: number;
+
+  /**
+   The last lines Pi wrote to its standard error on this start, so the cause is in the summary and no reader needs the log.
+   */
+  readonly standardErrorLines: readonly string[];
+
+  /**
+   Why Pi would not go on, in its own words, taken from those lines; absent when they name no reason.
+   */
+  readonly reason?: string;
+};
+
+/**
+ One ask to go on after a refusal for size, as the summary carries it: what the member refused, and what Pi made of the transcript
+ after that.
+ */
+export type AskToGoOn = {
+  /**
+   What the model said when its message ended in the refusal this ask answers.
+   */
+  readonly problem: string;
+
+  /**
+   Why Pi began the compaction that finished after that refusal, as `compaction_start` reported it.
+   */
+  readonly compactionReason: string;
+};
+
+/**
  What `summary.json` holds.
  */
 export type RunSummary = {
+  /**
+   What a start that ended without a run has to say: the waits that ended it, the bound each is given, how long each had waited,
+   and what to do next. It is here only for a run that never took a prompt, so a reader of a summary never has to infer from the
+   end reason which ask or which exit ended the start.
+   */
+  readonly startThatEndedWithoutARun?: StartThatEndedWithoutARun;
   readonly endReason: EndReason;
 
   /**
@@ -154,9 +276,24 @@ export type RunSummary = {
 
   /**
    How many attempts the run made at its last model error: one attempt and each retry after it. It is here only when the run ended
-   on that error, and a run whose attempts ran out names them all here.
+   on that error, and a run whose attempts ran out names them all here. A run that asked its session to go on after a refusal for
+   size counts that going-on too, so a run that met the same refusal again reads as two.
    */
   readonly modelErrorAttempts?: number;
+
+  /**
+   The asks to go on after a refusal for size the driver made, one entry per ask, in the order they happened.
+
+   It is here for a run that went on and finished as well as for one that ended after it: a run that came back after a refusal
+   reads as `idle` with no `modelError`, so this is where a reader of a summary finds the refusal it met and the ask it took.
+   */
+  readonly asksToGoOn?: readonly AskToGoOn[];
+
+  /**
+   Why a run that asked its session to go on after a refusal for size ended anyway: the refusal, the compaction Pi finished after
+   it, and the ask. It is here only when the refusal that ask answered is the one the run ended on.
+   */
+  readonly askToGoOnProblem?: string;
 
   /**
    How many attempts after a model error the run made, so a run that needed one reads apart from a run that did not. It is zero
@@ -171,6 +308,22 @@ export type RunSummary = {
   readonly rateLimitErrors: number;
 
   /**
+   What Pi reported of its own automatic retry when it gave up on the model error the run ended with, so a coordinator sees that
+   the error was Pi's retry's to answer, that Pi answered it and stopped, and how many attempts it made. It is here only when a
+   model error stands and Pi said it gave up on it; a 429 left to Pi is the case it was added for.
+   */
+  readonly piRetryGaveUp?: {
+    readonly attempts: number;
+    readonly problem: string;
+  };
+
+  /**
+   Why the session the run leaves behind still holds a value, when it does: the run did not finish clean, and this says where the
+   value is.
+   */
+  readonly sessionAtRest?: string;
+
+  /**
    Why the feed is incomplete, when writing it failed.
    */
   readonly feedProblem?: string;
@@ -181,10 +334,37 @@ export type RunSummary = {
   readonly driverError?: string;
 
   /**
+   What the driver failed to read when it asked what the run left running, which is why it cannot say whether anything of the
+   run's still runs. A failure one look brings does not decide the end: the read is asked again on every look, and the run ends as
+   the run it was once a read answers. It is this end that a failure lasting `UNREADABLE_WORK_MILLISECONDS` has instead, where the
+   summary names the work the driver knew of in `driverError` and the run ends `driver-failed`.
+   */
+  readonly workProblem?: string;
+
+  /**
    What Pi reported of the compaction it could not finish while the run waited for its prompt: the failure, or the compaction
    still running when the run's own bound ended it. Absent when the run never waited on a compaction.
    */
   readonly compactionProblem?: string;
+
+  /**
+   How many times the driver started Pi in this run: one for a run Pi went on with, and more when a start ended before the prompt
+   was taken and the driver started Pi again. Every run says, so a reader counts over a runs folder how often this happens.
+   */
+  readonly piStartAttempts: number;
+
+  /**
+   Every start that ended before its Pi took the prompt, in the order they happened. A run that ended as
+   `pi-exited-before-prompt` has one per start; a run that went on after a later start has the ones it rode out, and its own
+   `endReason` is the one it earned.
+   */
+  readonly piStartFailures?: readonly PiStartFailure[];
+
+  /**
+   Why no further start followed the last of those, which is present only when the run ended as `pi-exited-before-prompt`. It
+   tells a caller whether every start the driver allows failed or whether the time one start-up may take was already spent.
+   */
+  readonly piStartStoppedBy?: NoFurtherStart;
 };
 
 /**
@@ -194,6 +374,14 @@ export type DriverOptions = {
   readonly runFolder: string;
   readonly workingFolder: string;
   readonly promptFile: string;
+
+  /**
+   The scratch folder the launcher made for this run, whose path the driver says above the first prompt's own text.
+
+   Absent for a driver started by hand, whose brief names the folder it writes in as every brief did before: the launcher that
+   clears a folder is the process that can say which folder that is.
+   */
+  readonly scratchFolder?: string;
   readonly provider: string;
   readonly model: string;
 
@@ -220,6 +408,11 @@ export type DriverOptions = {
    Seconds before the first attempt after a model error, doubling with each attempt.
    */
   readonly retryBaseSeconds: number;
+
+  /**
+   Seconds the driver waits before it starts Pi again after a start ended before it took the prompt.
+   */
+  readonly startPauseSeconds: number;
 };
 
 /**
@@ -238,6 +431,33 @@ export type RunEnding = {
   readonly piExit: PiExit;
   readonly piHasExited: boolean;
   readonly sessionStats: unknown;
+
+  /**
+   How many times the driver started Pi, which is one unless a start ended before its Pi took the prompt.
+   */
+  readonly piStartAttempts?: number;
+
+  /**
+   The starts that ended before their Pi took the prompt.
+   */
+  readonly piStartFailures?: readonly PiStartFailure[];
+
+  /**
+   Why no further start followed the last of them, when that is why the run ended as it did.
+   */
+  readonly piStartStoppedBy?: NoFurtherStart;
+
+  /**
+   Why the session the run leaves behind still holds a value, when it does: the run did not finish clean, and this says where the
+   value is.
+   */
+  readonly sessionAtRest?: string;
+
+  /**
+   What a start that ended without a run has to say, when this run's end is one: the waits, their bounds, how long they had waited,
+   and what to do next.
+   */
+  readonly startThatEndedWithoutARun?: StartThatEndedWithoutARun;
 };
 
 /**
@@ -274,6 +494,12 @@ export type RetryTaken = {
    arrived while its command was being answered rather than to the ones after it.
    */
   readonly answersBefore: number;
+
+  /**
+   What Pi reported of the compaction that finished after the refusal this attempt answers, when this attempt is the driver's ask
+   to go on after a refusal for size. Absent for every other attempt, whose wait is the whole difference it makes.
+   */
+  readonly compactionAfterTheRefusal?: { readonly reason: string };
 };
 
 /**
@@ -287,6 +513,43 @@ export type RecordOfPiRun = {
   readonly isRunning: () => boolean;
   readonly settledCount: () => number;
   readonly turnCount: () => number;
+
+  /**
+   Whether the run's last assistant message said nothing, which is what tells a run that answered with no words from one that came
+   back: the text a summary keeps is the last message that held any, so an empty last message cannot be read from it.
+   */
+  readonly lastAnswerWasEmpty: () => boolean;
+
+  /**
+   Whether the run's last assistant message ended in a tool call written out as text: it held no call of its own, and its text ended
+   in call markup, whatever words stood before it. A call that was not made, which no earlier message can answer and
+   `lastAssistantText` cannot show, because it keeps the text of the last message that held any.
+   */
+  readonly lastAnswerEndedInACallWrittenAsText: () => boolean;
+
+  /**
+   How many times the run has been sent the line that asks for a call written as text to be made again as a call, which bounds how
+   many such lines it may be sent.
+   */
+  readonly continuationsAfterACallWrittenAsText: () => number;
+
+  /**
+   Counts the line that asks for a call written as text to be made again as a call, once it has been sent and Pi was not already in
+   a turn that took it.
+   */
+  readonly countContinuationAfterACallWrittenAsText: () => void;
+
+  /**
+   How long the run has lasted, on the clock the feed records each tool call's start with, which is what the age of an open call
+   is read from.
+   */
+  readonly millisecondsSoFar: () => number;
+
+  /**
+   The tool calls Pi started and has not ended, oldest first: the call a reader waits on, and the one a run names when it passes the
+   limit the finished runs give.
+   */
+  readonly openCalls: () => readonly OpenToolCall[];
 
   /**
    How long nothing has been heard or noted.
@@ -304,9 +567,26 @@ export type RecordOfPiRun = {
   readonly countHandledPrompt: () => void;
 
   /**
+   Counts that Pi took the run's first prompt, which is the point after which work may have begun: a Pi that leaves after it is
+   never started again.
+   */
+  readonly countPromptTaken: () => void;
+
+  /**
+   Whether Pi took the run's first prompt.
+   */
+  readonly promptTaken: () => boolean;
+
+  /**
    Keeps what went wrong in the driver itself, for the summary.
    */
   readonly noteDriverFailure: (failure: string,) => void;
+
+  /**
+   Keeps what the driver failed to read when it asked what the run left running, which the feed notes under its own name and the
+   summary carries beside the end reason, or in place of one once those reads have failed for the span the driver allows them.
+   */
+  readonly noteWorkProblem: (failure: string,) => void;
 
   /**
    Why the feed is incomplete, when writing it failed. A run whose feed failed did not end clean.
@@ -322,6 +602,16 @@ export type RecordOfPiRun = {
    How many attempts after a model error the run has made, which bounds the retries it may still take.
    */
   readonly retriesTaken: () => number;
+
+  /**
+   How many times the run has asked its session to go on after a refusal for size, which bounds how many such asks it may make.
+   */
+  readonly asksToGoOnTaken: () => number;
+
+  /**
+   What Pi reported of a compaction that finished after the refusal the run's standing model error names, or that none came.
+   */
+  readonly compactionAfterTheRefusal: () => CompactionAfterARefusal;
 
   /**
    How many assistant messages have replied without an error, which tells an attempt sent before a reply from one sent after it.

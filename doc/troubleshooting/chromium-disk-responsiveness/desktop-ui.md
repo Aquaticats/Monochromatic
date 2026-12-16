@@ -63,8 +63,7 @@ at `ui/gtk/select_file_dialog_linux_gtk.cc:472`,
 `628`,
 and `656`.
 
-GTK 3 preview updates add a raw synchronous `stat` in
-`ui/gtk/select_file_dialog_linux_gtk.cc:686-729`:
+GTK 3 preview updates add a raw synchronous `stat` in `ui/gtk/select_file_dialog_linux_gtk.cc:686-729`:
 
 ```cpp
 // ui/gtk/select_file_dialog_linux_gtk.cc
@@ -158,8 +157,7 @@ Sources:
 
 ### macOS drag-out creates files before returning to native UI
 
-`content/browser/web_contents/web_contents_view_mac.mm:639-667`
-handles `DragPromisedFileTo` on the UI thread.
+`content/browser/web_contents/web_contents_view_mac.mm:639-667` handles `DragPromisedFileTo` on the UI thread.
 Its comment explicitly says the filesystem must be queried before returning,
 which blocks the UI thread.
 It calls `CreateFileForDrop` and then changes file permissions:
@@ -246,8 +244,7 @@ Source:
 
 ### Theme packs and theme migration read files on the UI thread
 
-`chrome/browser/themes/browser_theme_pack.cc:726-750`
-asserts `BrowserThread::UI`,
+`chrome/browser/themes/browser_theme_pack.cc:726-750` asserts `BrowserThread::UI`,
 permits blocking,
 and calls `ui::DataPack::LoadFromPath`:
 
@@ -282,8 +279,7 @@ Sources:
 
 ### Extension manifest reload during profile startup reads on UI
 
-`chrome/browser/extensions/installed_loader.cc:351-385`
-asserts the UI thread,
+`chrome/browser/extensions/installed_loader.cc:351-385` asserts the UI thread,
 then calls `file_util::LoadExtension` synchronously if `ShouldReloadExtensionManifest` returns true:
 
 ```cpp
@@ -307,8 +303,7 @@ Source:
 
 ### Clean-exit beacon performs synchronous diagnostic file I/O
 
-`components/metrics/clean_exit_beacon.cc:229-239`
-reads the beacon during initialization via `MaybeGetFileContents`.
+`components/metrics/clean_exit_beacon.cc:229-239` reads the beacon during initialization via `MaybeGetFileContents`.
 `WriteBeaconValue` invokes `WriteBeaconFile` for supported profiles at `clean_exit_beacon.cc:297-317`.
 `WriteBeaconFile` serializes JSON and performs this direct write at `clean_exit_beacon.cc:432-446`:
 
@@ -323,8 +318,7 @@ Startup invokes it via `MaybeExtendVariationsSafeMode`,
 Desktop shutdown invokes it through `MetricsService::LogCleanShutdown`,
 `components/metrics/metrics_service.cc:731-734`,
 called by `BrowserProcessImpl::EndSession` at `chrome/browser/browser_process_impl.cc:888-891`.
-Android/iOS foreground and background transitions also call the beacon through
-`metrics_service.cc:640` and `692`.
+Android/iOS foreground and background transitions also call the beacon through `metrics_service.cc:640` and `692`.
 This is an additional diagnostic-write path beyond persistent histogram memory mappings.
 It is not evidence of a periodic desktop UI `fsync`:
 the periodic live-timestamp task only changes preferences in memory,
@@ -337,8 +331,7 @@ Sources:
 
 ### Debug logging opens files synchronously when the network service is created
 
-`content/browser/network_service_instance_impl.cc:605-621`
-defines a deliberately blocking file-open helper.
+`content/browser/network_service_instance_impl.cc:605-621` defines a deliberately blocking file-open helper.
 `GetNetworkService` calls it for `--log-net-log` at `network_service_instance_impl.cc:713-714`
 and for `--ssl-key-log-file` or `SSLKEYLOGFILE` at `752-754`.
 
@@ -391,8 +384,7 @@ and capability lookup permit blocking at `81`,
 and `148`.
 `PrinterQuery::UpdatePrintableArea`,
 `UpdatePrintSettings`,
-and `UseDefaultSettings` assert UI and permit driver blocking at
-`chrome/browser/printing/printer_query.cc:268-287`,
+and `UseDefaultSettings` assert UI and permit driver blocking at `chrome/browser/printing/printer_query.cc:268-287`,
 `332-371`,
 and `447-459`.
 Out-of-process printing bypasses some in-process calls,

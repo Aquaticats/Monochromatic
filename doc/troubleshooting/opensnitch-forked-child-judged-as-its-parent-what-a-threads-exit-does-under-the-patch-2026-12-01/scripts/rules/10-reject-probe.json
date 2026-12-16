@@ -1,0 +1,18 @@
+{
+ "created": "2026-12-01T00:00:00-05:00",
+ "updated": "2026-12-01T00:00:00-05:00",
+ "name": "10-reject-probe",
+ "description": "Rejects every connection the daemon judges as this probe's own program, so a connection judged as the program itself ends at once and one judged as something else does not.",
+ "action": "reject",
+ "duration": "always",
+ "operator": {
+  "type": "simple",
+  "operand": "process.path",
+  "data": "/tmp/threadexit/bin/a-thread-exits",
+  "sensitive": false,
+  "list": []
+ },
+ "enabled": true,
+ "precedence": false,
+ "nolog": false
+}

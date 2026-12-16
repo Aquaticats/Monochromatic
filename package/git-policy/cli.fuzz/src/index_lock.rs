@@ -1,11 +1,9 @@
 //! What:
-//! Generated Git PID file text and `/proc/<pid>/stat` lines for the index-lock evidence
-//!       readers,
+//! Generated Git PID file text and `/proc/<pid>/stat` lines for the index-lock evidence readers,
 //! with the invariants of their parsers.
 //! Why:
 //! A PID file that names a live process makes a native wrapper wait without limit,
-//! and a
-//!      start tick read from a misparsed stat line decides whether that process owns the lock.
+//! and a start tick read from a misparsed stat line decides whether that process owns the lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,13 +13,13 @@
 /// The generator cursor shared with the owner records.
 use super::owners::Cursor;
 /// The PID file text reader under test.
-use git_policy_cli::index_lock_evidence::parse_pid_file_text;
+use git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::parse_pid_file_text;
 /// The JavaScript `trimEnd` the incumbent applies before reading a PID file.
-use git_policy_cli::js_text::trim_javascript_end;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript_end;
 /// The safe-integer bound both readers apply.
-use git_policy_cli::json_record::MAX_SAFE_INTEGER;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::MAX_SAFE_INTEGER;
 /// The stat-line reader under test.
-use git_policy_cli::process_start::parse_linux_stat;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::parse_linux_stat;
 
 /// Prefixes a PID file may start with:
 /// the exact one,
@@ -80,8 +78,7 @@ pub fn generated_pid_text(data: &[u8]) -> (String, Option<i64>) {
 ///  Valid,
 /// zero,
 /// a leading-zero spelling,
-/// a value past the safe range and non-digits are
-///       the cases the reader must split between accepting and refusing.
+/// a value past the safe range and non-digits are the cases the reader must split between accepting and refusing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,8 +128,7 @@ pub fn check_pid_file_text(data: &[u8]) {
 
 /// What:
 /// One generated `/proc/<pid>/stat` line and the state and start ticks it must read as,
-/// or
-///       nothing.
+/// or nothing.
 /// Why:
 ///  The command name may hold spaces and parentheses;
 /// the last `)` ends it.
@@ -186,8 +182,7 @@ fn generated_ticks(cursor: &mut Cursor<'_>) -> (String, Option<i64>) {
 /// The stat reader on generated lines and on raw bytes read as text.
 /// Why:
 ///  A command name may hold any byte the process chose;
-/// the reader must still find the
-///       state and ticks after the last `)`,
+/// the reader must still find the state and ticks after the last `)`,
 /// and never return a state with a space in it.
 ///
 /// In TS you'd write (pseudocode):

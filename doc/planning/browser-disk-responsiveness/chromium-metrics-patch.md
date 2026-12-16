@@ -25,8 +25,7 @@ each matched between revisions.
 
 The [retained reproduction](../../troubleshooting/chromium-disk-responsiveness/live-histogram-reproduction.md)
 establishes browser-main writes through a live regular-file-backed `BrowserMetrics` mapping.
-The faulting instruction is `lock xadd %r12d,(%rax)`
-in `base::SampleVectorBase::Accumulate(int, int)`,
+The faulting instruction is `lock xadd %r12d,(%rax)` in `base::SampleVectorBase::Accumulate(int, int)`,
 at ELF virtual address `0xce44e00` in that binary.
 The candidate must remove that storage dependency from live recording,
 not merely move explicit flush calls.
@@ -72,8 +71,7 @@ or a branded user who revokes consent after the allocator exists.
 
 ### Startup policy exceptions
 
-`metrics::IsMetricsReportingForceEnabled()`
-is an [early command-line check][reporting-switches],
+`metrics::IsMetricsReportingForceEnabled()` is an [early command-line check][reporting-switches],
 so preserving that path does not require field-trial initialization.
 Do not exercise forced reporting against real servers in a test.
 
@@ -269,8 +267,7 @@ and sampled-out cases test retention/removal of non-PMA files.
 They explicitly ignore `.pma` files and do not prove the active-mapping property.
 Add an assertion that exercises that missing boundary.
 
-[`FileMetricsProviderTest`][provider-tests] includes
-`MetricsDisabledRegisterAtomicFile`,
+[`FileMetricsProviderTest`][provider-tests] includes `MetricsDisabledRegisterAtomicFile`,
 `MetricsDisabledRegisterAtomicDir`,
 and `MetricsDisabledRegisterActiveFile`.
 The active-file case deliberately keeps its file,
@@ -281,8 +278,7 @@ the relevant native executables are `chrome/test:unit_tests` and `chrome/test:br
 Chrome metrics supplies dedicated unit/browser source sets.
 If the implementation changes the allocator or persistence helper,
 also use `base:base_unittests` and the metrics source set linked into `components_unittests`.
-The [build definitions][base-test-target] contain
-`PersistentHistogramAllocatorTest`,
+The [build definitions][base-test-target] contain `PersistentHistogramAllocatorTest`,
 `PersistentHistogramStorageTest`,
 and `HistogramThreadsafeTest` sources.
 Useful existing cases include `FileReadonlyRecovery`,
@@ -293,8 +289,7 @@ and `SnapshotDeltaThreadsafe`.
 These targets and cases were located in source;
 they have not been built or executed in this research pass.
 
-A new asynchronous persistence design additionally needs fault-injection coverage for
-snapshot publication,
+A new asynchronous persistence design additionally needs fault-injection coverage for snapshot publication,
 duplicate accounting,
 ordinary/sparse concurrent updates,
 allocation failure,
@@ -321,8 +316,7 @@ Broader coverage needs agreement on crash-loss and collector behavior before tre
 
 ## Verification at 2026-11-03T11:35:27+00:00
 
-All `31` pinned source selections passed the `agent-browser` check
-at `2026-11-03T11:27:25.866Z`.
+All `31` pinned source selections passed the `agent-browser` check at `2026-11-03T11:27:25.866Z`.
 The selected GitHub lines matched freshly fetched source and were highlighted.
 The owned browser closed successfully,
 and its systemd scope is inactive.

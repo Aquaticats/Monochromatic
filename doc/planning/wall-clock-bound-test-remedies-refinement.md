@@ -6,11 +6,8 @@ Proposal for review.
 The owner paused implementation and asked for written findings before deciding
 whether to continue.
 Nothing here is authorized to land.
-This document refines
-[the approved remediation plan](wall-clock-bound-test-remedies.md)
-using
-[the plan review](wall-clock-bound-test-remedies-review.md)
-and
+This document refines [the approved remediation plan](wall-clock-bound-test-remedies.md) using
+[the plan review](wall-clock-bound-test-remedies-review.md) and
 [the execution architecture proposal](test-harness-execution-architecture.md).
 
 The execution architecture is now the structural part of the remedy.
@@ -41,10 +38,10 @@ which no harness clock can virtualize.
     the harness now removes it.
 5.  The runner gains a per-file wall-clock budget and process-group kill,
     so a hung file fails as a bounded hang instead of occupying a worker.
-6.  Item 5 (mvm) drops the bound for a marker observation.
+6.  The approved plan's item 5 (mvm) drops the bound for a marker observation.
     The lingering child prints a marker at the end of its hold;
     the test asserts the marker is absent from captured stdout.
-7.  Item 6 (wg-quicker) is not documentation-only.
+7.  The approved plan's item 6 (wg-quicker) is not documentation-only.
     The measured 250 ms ceiling at 4000 prefixes is regression-blind.
     The refined plan prefers a test-only operation counter
     and falls back to an audited real-time bound with a positive control.
@@ -53,8 +50,7 @@ which no harness clock can virtualize.
     (`package/pi-plugin/bash-poke/src/job-runner.unit.test.ts:337`).
     Assert the signalled outcome shape instead of elapsed time.
 9.  A repo-owned check enforces the invariant mechanically.
-    New default-run real-elapsed upper bounds fail the check unless the
-    allowlist names them with a reason.
+    New default-run real-elapsed upper bounds fail the check unless the allowlist names them with a reason.
 10. The acceptance is amended on the issue itself,
     not only restated in a comment.
 
@@ -80,28 +76,24 @@ From the owner's corrections in this session:
 
 ## Reviewed findings that remain valid
 
-These from [the plan review](wall-clock-bound-test-remedies-review.md) are
-unchanged by the architecture:
+These from [the plan review](wall-clock-bound-test-remedies-review.md) are unchanged by the architecture:
 
 - The inventory has seven default-run real-elapsed upper bounds in six files,
   not five.
   The missed site is bash-poke's cancellation test.
 - The `withTimeout` domain-paired clear is right,
-  and the fix belongs in
-  `module-async-time`,
+  and the fix belongs in `module-async-time`,
   not the logger wrapper.
 - gh-process should assert the cancellation diagnostic and drop the bound.
 - The issue's written acceptance still requires a quarantine for kept bounds,
   so the record must be amended.
 - The appendix's no-flag deadlock does not reproduce;
   the guard test asserts the thrown `FakeTimers` error.
-- The review's item 6 measurement:
-  the per-prefix split model costs
-  203 ms at 4000 prefixes,
+- The review's measurement of the approved plan's item 6 (wg-quicker):
+  the per-prefix split model costs 203 ms at 4000 prefixes,
   under the 250 ms bound,
-  while at 16000 it costs 3.1 s
-  against a 0.116 ms linear parse.
-- The review's item 5 finding:
+  while at 16000 it costs 3.1 s against a 0.116 ms linear parse.
+- The review's finding on the approved plan's item 5 (mvm):
   a marker observation exists,
   so the mvm bound can go.
 - The review's citation corrections (`mise.toml:663` and `:683`,
@@ -151,8 +143,7 @@ none.
 
 Files:
 `mise.toml` `run_test_files`,
-the root `test:unit` family and
-`buildAndTest`.
+the root `test:unit` family and `buildAndTest`.
 
 Acceptance:
 a hanging fixture is killed at the budget and reported as a hang;
@@ -175,15 +166,14 @@ Acceptance:
 optional clock and signal parameters;
 default behavior unchanged;
 `withTimeout` captures schedule and clear from one clock;
-guard test installed fake timers without `shouldClearNativeTimers` and
-is proven failing before the fix,
+guard test installed fake timers without `shouldClearNativeTimers` and is proven failing before the fix,
 per GFP;
 the reverse direction (schedule under fake,
 clear after restore) is covered.
 
 Dependencies:
-item 1 for the harness clock;
-item 3 can land first with its own fixture.
+none;
+item 3 needs no earlier item and can land first with its own fixture.
 
 ### 4. Logger deadline tests on the scope clock
 
@@ -201,8 +191,7 @@ no sinon fake timers,
 no `concurrency: 1`,
 no `shouldClearNativeTimers`;
 the file runs concurrently;
-the second test's `wait(1)` is translated and its breadcrumb and
-unhandled-rejection assertions still hold;
+the second test's `wait(1)` is translated and its breadcrumb and unhandled-rejection assertions still hold;
 the lower-bound deadline tests stay on real time.
 
 Dependencies:
@@ -264,8 +253,7 @@ the lingering child prints a marker at hold end;
 the test asserts the marker is absent from `spawn`'s returned stdout;
 the `30_000` bound and the 60 s interpolation constant are gone;
 the kill remains as cleanup;
-a positive control (a runner that reads after stream close) would capture
-the marker.
+a positive control (a runner that reads after stream close) would capture the marker.
 
 Dependencies:
 none.
@@ -296,14 +284,12 @@ can the parser expose a test-only operation count
 If yes,
 assert linear work instead of elapsed time.
 If no,
-keep an audited real-time bound at 16000 prefixes with a positive
-control that proves a synthetic regression trips it,
+keep an audited real-time bound at 16000 prefixes with a positive control that proves a synthetic regression trips it,
 and allowlist it.
 
 Acceptance:
 either a work-count assertion,
-or elapsed at 16000 prefixes with a measured
-positive control and allowlist entry;
+or elapsed at 16000 prefixes with a measured positive control and allowlist entry;
 the 4000-prefix blind spot is documented if the bound stays.
 
 Dependencies:
@@ -313,8 +299,7 @@ item 11 enforcement for the allowlist path.
 ### 11. Repo enforcement check
 
 Files:
-root task (new `test:time-bounds` or a unit test in
-`package/test-harness/core`),
+root task (new `test:time-bounds` or a unit test in `package/test-harness/core`),
 an allowlist file,
 fixtures.
 
@@ -397,8 +382,7 @@ Items 1,
     `mise run buildAndTest -- <test file>` green,
     plus `lint:types` after TypeScript edits.
 2.  Positive controls (GFP/QPC):
-    each new observation is shown failing against a deliberately wrong
-    implementation before it is trusted.
+    each new observation is shown failing against a deliberately wrong implementation before it is trusted.
 3.  Scope probes from the architecture document:
     logger virtual flush,
     describe overlap,
@@ -409,8 +393,7 @@ Items 1,
     seam compatibility,
     enforcement fixtures.
 4.  Contention:
-    batches at the runner's full width including the six subject
-    files and the bash-poke file.
+    batches at the runner's full width including the six subject files and the bash-poke file.
 5.  Full default suite once:
     `mise run test:unit`.
 6.  Docs:

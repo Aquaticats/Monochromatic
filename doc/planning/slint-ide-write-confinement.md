@@ -14,6 +14,13 @@ It proposes one launch shape and ranks the alternatives.
 Nothing under `package/` was changed.
 The proposal is not adopted until the coordinator accepts it.
 
+Note added 2026-12-15T18:25:01-05:00:
+the coordinating session adopted the bubblewrap launch shape on 2026-10-05,
+as recorded under `Adopted on 2026-10-05` in this document,
+and confined language-server launches became the default on `main` in commit `efce8567df` (2026-10-05);
+`package/ide/app/src/language/confine.rs` builds that launch.
+The status sentences about a proposal not yet adopted describe the state before that adoption.
+
 What to inspect:
 "Ranking",
 "Recommended launch shape",
@@ -26,8 +33,7 @@ and answer the network question under "Open decisions for the coordinator".
 ## Recommendation in short
 
 - Wrap every language server in `/usr/bin/bwrap` (bubblewrap 0.12.0,
-   already installed)
-  with the whole file system read-only,
+   already installed) with the whole file system read-only,
   one private state directory and a private `/tmp` writable,
   `/run` hidden,
   and,
@@ -62,8 +68,7 @@ and answer the network question under "Open decisions for the coordinator".
    systemd 259.9.
    podman 5.8.7.
 - Landlock is in `/sys/kernel/security/lsm`;
-   `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)`
-  returns ABI 10.
+   `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)` returns ABI 10.
 - `/home` is a symlink to `var/home`.
    The home directory is on btrfs,
    `/tmp` is tmpfs.
@@ -154,45 +159,45 @@ No server was pointed at the repository.
 ### Session driver
 
 `session.mjs` copies a fixture,
- snapshots the project tree,
- starts the server the way `helix-lsp` does
+snapshots the project tree,
+starts the server the way `helix-lsp` does
 (resolved command,
- arguments,
- added environment,
- working directory set to the root,
- piped streams),
+arguments,
+added environment,
+working directory set to the root,
+piped streams),
 then runs `initialize`,
- `initialized`,
- `didOpen`,
- hover until the expected text appears,
+`initialized`,
+`didOpen`,
+hover until the expected text appears,
 one definition request,
- `shutdown`,
- and `exit`.
+`shutdown`,
+and `exit`.
 It then waits,
- lists surviving processes by a marker variable,
- snapshots again,
- and diffs.
+lists surviving processes by a marker variable,
+snapshots again,
+and diffs.
 
 The snapshot covers every path with type,
- size,
- mode,
- modification time,
- change time,
- link count,
+size,
+mode,
+modification time,
+change time,
+link count,
 inode,
- SHA-256 for files,
- and the target for symbolic links.
+SHA-256 for files,
+and the target for symbolic links.
 
 The inherited environment is an allowlist (`PATH`,
- `HOME`,
- `USER`,
- `LOGNAME`,
- `LANG`,
- `SHELL`,
+`HOME`,
+`USER`,
+`LOGNAME`,
+`LANG`,
+`SHELL`,
 `XDG_RUNTIME_DIR`,
- `DBUS_SESSION_BUS_ADDRESS`,
- `WAYLAND_DISPLAY`,
- `DISPLAY`),
+`DBUS_SESSION_BUS_ADDRESS`,
+`WAYLAND_DISPLAY`,
+`DISPLAY`),
 so shell-only variables such as `RUSTUP_TOOLCHAIN` did not influence the servers.
 
 ### In-tree probes
@@ -210,34 +215,34 @@ Write attempts come from inside the server's own process tree:
 - the project-supplied TypeScript 7 launcher.
 
 The Rust probes try the project,
- private state,
- an unrelated directory,
- and `/tmp`,
- and record the raw error number.
+private state,
+an unrelated directory,
+and `/tmp`,
+and record the raw error number.
 The Node probe (`probe.cjs`) additionally tries:
 append,
- truncate,
- rename,
- unlink,
- mkdir,
- chmod,
- utimes,
- and setxattr on project files;
+truncate,
+rename,
+unlink,
+mkdir,
+chmod,
+utimes,
+and setxattr on project files;
 a symbolic link from state into the project and a write through it;
 a symbolic link created inside the project;
 hard links in both directions;
 rename of a state file over a project file and of a project file out;
 the aliases `/proc/self/root/...`,
- `/proc/self/cwd/...`,
- `/proc/<application pid>/root/...`,
+`/proc/self/cwd/...`,
+`/proc/<application pid>/root/...`,
 the other spelling of the home path,
- and reopening a read-only descriptor through `/proc/self/fd`;
+and reopening a read-only descriptor through `/proc/self/fd`;
 a read-write remount from a nested user namespace;
 `systemd-run --user` asked to touch a project file;
 connections to the session bus,
- the Wayland socket,
- the system bus,
- the abstract X11 socket,
+the Wayland socket,
+the system bus,
+the abstract X11 socket,
 and a loopback TCP listener opened by the driver;
 signal 0 to the driver process;
 and a double-forked child in its own session that writes after a delay.
@@ -255,8 +260,7 @@ and a double-forked child in its own session that writes after a delay.
   The first runs used an enumeration mode
   (bubblewrap with a discarded tmpfs overlay on the home directory,
    the project writable,
-   `strace` inside)
-  to learn every default write.
+   `strace` inside) to learn every default write.
   The unconfined baselines then ran with a private cargo home holding a copy of the host `config.toml`,
   private `TMPDIR`,
    `XDG_CACHE_HOME`,
@@ -266,7 +270,7 @@ and a double-forked child in its own session that writes after a delay.
 ## What the servers write by default
 
 Measured in enumeration mode,
- with no redirect at all.
+with no redirect at all.
 
 ### rust-analyzer
 
@@ -324,7 +328,7 @@ Measured in enumeration mode,
 ### Project code that runs inside the servers
 
 These are not server defaults,
- but they decide what confinement must withstand:
+but they decide what confinement must withstand:
 
 - `build.rs` and proc macros run with the user's identity (measured writing everywhere in `base-rust`).
 - A plugin from the project's `node_modules`,
@@ -340,14 +344,14 @@ Results per probe are under "Cross-candidate results".
 ### Bubblewrap wrapper
 
 One `bwrap` argument list:
- recursive read-only bind of `/`,
- private `/dev` and `/proc`,
- tmpfs on `/run`,
+recursive read-only bind of `/`,
+private `/dev` and `/proc`,
+tmpfs on `/run`,
 private state bound read-write,
- a state subdirectory bound at `/tmp`,
- new namespaces,
+a state subdirectory bound at `/tmp`,
+new namespaces,
 `--die-with-parent`,
- `--new-session`.
+`--new-session`.
 
 - Pros:
   - Already installed;
@@ -375,10 +379,10 @@ private state bound read-write,
 
 `unshare --user --map-root-user --mount --pid --fork --kill-child` running an inline shell program
 that binds state,
- remounts everything read-only with `mount --options remount,bind,ro=recursive /`,
+remounts everything read-only with `mount --options remount,bind,ro=recursive /`,
 remounts state read-write,
- mounts fresh `/proc` and a tmpfs on `/run`,
- binds the private `/tmp`,
+mounts fresh `/proc` and a tmpfs on `/run`,
+binds the private `/tmp`,
 then drops into a nested user namespace mapped back to the real user.
 
 - Pros:
@@ -401,9 +405,9 @@ then drops into a nested user namespace mapped back to the real user.
 
 `systemd-run --user --pipe --wait --collect --quiet --same-dir` with `ProtectSystem=strict`,
 `ProtectHome=read-only`,
- `ReadWritePaths=`,
- `PrivateTmp=yes`,
- `NoNewPrivileges=yes`.
+`ReadWritePaths=`,
+`PrivateTmp=yes`,
+`NoNewPrivileges=yes`.
 
 - Pros:
   - Already running;
@@ -433,8 +437,8 @@ then drops into a nested user namespace mapped back to the real user.
 
 `podman run --rm --interactive --read-only --network=host --security-opt label=disable`
 with the home directory mounted read-only at its host path,
- state read-write,
- and the private `/tmp`,
+state read-write,
+and the private `/tmp`,
 using the repository's `localhost/monochromatic/ide` image.
 
 - Pros:
@@ -468,7 +472,7 @@ using the repository's `localhost/monochromatic/ide` image.
 with `--landlock-rule path-beneath:<rights>:STATE` and `path-beneath:write-file:/dev/null`,
 plus `TMPDIR` pointed into state.
 No new crate or helper binary is needed for this shape:
- `setpriv` is part of util-linux.
+`setpriv` is part of util-linux.
 
 - Pros:
   - Smallest overhead (3 ms at best,
@@ -513,7 +517,7 @@ No new crate or helper binary is needed for this shape:
 
 The bubblewrap recipe wrapping `setpriv` with the Landlock rules.
 Both servers worked and the tree stayed identical (`combo-rust`,
- `combo-ts`).
+`combo-ts`).
 It adds a second argument block and blocks nothing the read-only mounts do not already block,
 so it is not part of the recommendation.
 
@@ -547,7 +551,7 @@ so it is not part of the recommendation.
 
 Labels are run directories under `runs/` in the scratch directory.
 Rust runs use the build-script child probe;
- TypeScript runs use the plugin or launcher probe.
+TypeScript runs use the plugin or launcher probe.
 
 ### Server function and tree identity
 
@@ -680,8 +684,7 @@ Error numbers as reported inside the process tree.
    40 are read-only.
   The writable ones are the private state,
    `/tmp` (a state subdirectory),
-   the private `/dev` tmpfs and its
-  device nodes,
+   the private `/dev` tmpfs and its device nodes,
    `/dev/pts`,
    the fresh `/proc`,
    the `/run` tmpfs,
@@ -718,7 +721,7 @@ Error numbers as reported inside the process tree.
 ### Kill behavior
 
 `kill.mjs` starts a payload with one ordinary child and one double-forked child,
- then sends SIGKILL to the wrapper,
+then sends SIGKILL to the wrapper,
 which is all `kill_on_drop` does.
 
 - No wrapper:
@@ -785,11 +788,11 @@ With real servers:
 ### Launch overhead
 
 `overhead.mjs` times `<wrapper> /usr/bin/true`,
- interleaved round-robin,
- with two bare series for spread.
+interleaved round-robin,
+with two bare series for spread.
 Two runs,
- 20 and 15 rounds,
- under the load stated in "Host facts".
+20 and 15 rounds,
+under the load stated in "Host facts".
 
 - Bare `/usr/bin/true`:
    minimum 1.6 to 1.8 ms;
@@ -822,7 +825,7 @@ and in 4 to 29 s for rust-analyzer.
 ### Failure when the mechanism is unavailable
 
 From `unavailable.mjs`;
- each case has a positive control showing the inner command runs when the mechanism works.
+each case has a positive control showing the inner command runs when the mechanism works.
 In every case the inner command did not run.
 
 - Wrapper executable missing:
@@ -853,7 +856,7 @@ In every case the inner command did not run.
 ## Ranking
 
 Ranking:
- bubblewrap > `unshare` script > systemd transient user unit > podman > Landlock through `setpriv`.
+bubblewrap > `unshare` script > systemd transient user unit > podman > Landlock through `setpriv`.
 
 - Bubblewrap over the `unshare` script:
   both gave the same measured protection,
@@ -884,8 +887,8 @@ Ranking:
 ### Private state directories
 
 One directory per project and server,
- outside the project,
- created by the application before launch:
+outside the project,
+created by the application before launch:
 
 - `STATE`,
    for example `${XDG_CACHE_HOME:-$HOME/.cache}/monochromatic-ide/language/<project id>/<server>`;
@@ -898,14 +901,14 @@ One directory per project and server,
 `STATE` must be neither inside the project nor an ancestor of it:
 with the parent of the project as state,
 a write into the project succeeded (`extra-results.json`,
- `stateContainsProject`).
+`stateContainsProject`).
 Compare canonical paths.
 
 ### Wrapper arguments
 
 `command` is `/usr/bin/bwrap`.
- `args` is this list,
- then the server's own arguments:
+`args` is this list,
+then the server's own arguments:
 
 ```text
 # Helix language-server `args`; STATE and SERVER are absolute paths filled in by the application
@@ -1011,7 +1014,7 @@ In the Helix `environment` map:
 #### `typescript-language-server` 6.0.0
 
 Measured as a second Node server;
- the language-intelligence plan does not use it.
+the language-intelligence plan does not use it.
 
 - Argument list without `--unshare-pid`.
 - `disableAutomaticTypingAcquisition: true` in the initialization options when there is no network.
@@ -1095,7 +1098,7 @@ Each line states what the tool wanted and what the confined run showed.
 ### Network access for confined servers
 
 This is a policy question;
- the measurements only show the consequences.
+the measurements only show the consequences.
 
 - Option A:
    no network (`--unshare-net`).
@@ -1230,7 +1233,7 @@ All three choices were reported to the user as open to veto.
 ## Acceptance tests the application must carry
 
 All on disposable fixtures and a disposable home,
- through the application's real start path.
+through the application's real start path.
 
 - Configuration shape:
    for each server,
@@ -1309,8 +1312,8 @@ All on disposable fixtures and a disposable home,
 ## Evidence and reproduction
 
 Scratch directory:
- `~/temp/agent/ide-confine.JNN2oC` (it can vanish;
- the key excerpts are inlined here).
+`~/temp/agent/ide-confine.JNN2oC` (it can vanish;
+the key excerpts are inlined here).
 
 ### Files
 
@@ -1394,7 +1397,7 @@ node matrix.mjs base-rust bwrap-rust-final bwrap-rust landlock-rust systemd-rust
 ```
 
 `make-fixtures.mjs` recreates `template/`,
- so the variant scripts run after it.
+so the variant scripts run after it.
 `template/rs-dep/Cargo.lock` was copied from the enumeration run `enum-rust-dep`.
 The podman run needs `RUSTUP_HOME` and `CARGO_HOME` passed through `extraEnv`.
 The runs `landlock-ts7`,

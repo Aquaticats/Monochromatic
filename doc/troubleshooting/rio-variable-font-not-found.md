@@ -26,8 +26,7 @@ Its debug log selects `JetBrainsMono-Variable.ttf` with index `458752`.
 The other styles select static files with index `0` and load successfully.
 
 Fontconfig encodes both a collection face and a named variable-font instance in its index.
-[`src/fcfreetype.c:2223-2225`][fontconfig-index]
-separates them:
+[`src/fcfreetype.c:2223-2225`][fontconfig-index] separates them:
 
 ```c
 /* Fontconfig, src/fcfreetype.c:2223-2225 */
@@ -62,20 +61,16 @@ Err(err_message) => {
 ```
 
 Thus the visible warning conflates an installed font's parsing failure with a missing family.
-This is a separate incident from
-[the Ghostty Fontconfig language-type crash](ghostty-fontconfig-language-type.md).
+This is a separate incident from [the Ghostty Fontconfig language-type crash](ghostty-fontconfig-language-type.md).
 No common cause was established.
 
 ## Verification
 
 The installed binary reports `rioterm 0.5.29`.
-The matching upstream tag `v0.5.29` resolves to
-`6dc89d10ead6d8662212c4bce513c4c8b247ca5e`.
-The Fontconfig source inspected is
-`0f236723a3c26bd9745e32ba2b3ee21e5f809295`.
+The matching upstream tag `v0.5.29` resolves to `6dc89d10ead6d8662212c4bce513c4c8b247ca5e`.
+The Fontconfig source inspected is `0f236723a3c26bd9745e32ba2b3ee21e5f809295`.
 
-The reproduction used a disposable copy of the user's configuration in
-`${HOME}/temp/agent/rio-font-probe-20261101`.
+The reproduction used a disposable copy of the user's configuration in `${HOME}/temp/agent/rio-font-probe-20261101`.
 The original configuration was preserved as `config-before-static.toml` in that directory.
 Run the same font lookup in a nested window:
 

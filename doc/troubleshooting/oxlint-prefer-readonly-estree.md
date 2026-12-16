@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Oxlint's former native `typescript/prefer-readonly-parameter-types` rule reported parameters typed as
-`ESTree.Node`,
+Oxlint's former native `typescript/prefer-readonly-parameter-types` rule reported parameters typed as `ESTree.Node`,
 `ESTree.Function`,
 and related `@oxlint/plugins` declarations even when their surface names appeared in the configured package allowlist.
 
@@ -42,8 +41,7 @@ no commit in this repository carries it.
 tree and no commit in this repository carries it.
 
 Both files are absent in the current tree.
-The replacement rule is
-`prefer-readonly-parameter-type/prefer-readonly-parameter-types` in
+The replacement rule is `prefer-readonly-parameter-type/prefer-readonly-parameter-types` in
 `package/oxlint-plugin/prefer-readonly-parameter-type`.
 
 Oxlint visitor nodes are foreign-owned values supplied by the plugin host.

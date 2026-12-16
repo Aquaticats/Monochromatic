@@ -1,0 +1,19 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yf-l2 -- sudo --non-interactive -- sh /mnt/shared/facts.sh
+== hostname
+mvm-yf-l2
+== release
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+VERSION_ID="24.04"
+== kernel
+6.8.0-136-generic
+== cpus and memory
+4
+MemTotal:       15989964 kB
+MemAvailable:   15452768 kB
+== processor
+model name	: AMD EPYC-Milan Processor
+== openzfs module
+no openzfs module on this machine yet
+== openzfs userspace
+no openzfs userspace on this machine yet
+FACTS-OK

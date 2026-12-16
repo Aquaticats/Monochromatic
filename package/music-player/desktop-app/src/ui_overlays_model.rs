@@ -8,10 +8,17 @@
 //! and the window only places the values.
 
 /// Imports the feedback kind and queue that the rows come from.
-use music_player::feedback::{FeedbackKind, FeedbackQueue};
+use music_player::feedback::{
+    FeedbackKind,
+    FeedbackQueue,
+};
 /// Imports the first-run state,
 /// its copy and the analysis explanation.
-use music_player::first_run::{ANALYSIS_EXPLANATION, FirstRunState, first_run_copy};
+use music_player::first_run::{
+    ANALYSIS_EXPLANATION,
+    FirstRunState,
+    first_run_copy,
+};
 
 /// Imports the screen state that decides whether the first-run pane shows.
 use crate::ui_screen_view::ScreenState;
@@ -62,14 +69,17 @@ fn secondary_labels(actions: &[&str]) -> Vec<String> {
 }
 
 /// What:
-/// `first_run_view` returns the first-run pane once the library has loaded and holds no tracks.
+/// `first_run_view` returns the first-run pane while a folder is being read,
+/// once the engine reports no folder open,
+/// or once the library has loaded and holds no tracks.
 /// Why:
-/// an empty library is the only first-run case on desktop;
-/// the pane replaces the track area until a folder has audio.
+/// a library with no audio, a reading folder and no open folder are the first-run cases on desktop;
+/// the pane replaces the track area until the opened folder's audio has loaded,
+/// and a folder being read shows the reading copy over whatever list is still loaded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const firstRunView = (s: ScreenState): FirstRunView | null => s.loaded && s.names.length === 0 ? copy : null;
+/// const firstRunView = (s: ScreenState): FirstRunView | null => s.names.length > 0 && !s.reading ? null : copy;
 /// ```
 pub fn first_run_view(state: &ScreenState) -> Option<FirstRunView> {
     if !state.names.is_empty() && !state.reading {
@@ -83,7 +93,11 @@ pub fn first_run_view(state: &ScreenState) -> Option<FirstRunView> {
         body: copy.body,
         primary_label: copy.primary_action.unwrap_or("").to_string(),
         secondary_labels: secondary_labels(&copy.secondary_actions),
-        explanation: if copy.explains_analysis { ANALYSIS_EXPLANATION.to_string() } else { String::new() },
+        explanation: if copy.explains_analysis {
+            ANALYSIS_EXPLANATION.to_string()
+        } else {
+            String::new()
+        },
     });
 }
 
@@ -112,8 +126,7 @@ fn first_run_kind(state: &ScreenState) -> Option<FirstRunState> {
 /// What:
 /// `Hold` is how long a kind of message is meant to stay:
 /// a short confirmation,
-/// or a message the user acts on or reads
-/// in full.
+/// or a message the user acts on or reads in full.
 /// Why:
 /// one fixed 4 s cut off the File details path and left too little time to press Undo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,15 +144,17 @@ pub enum Hold {
 /// in milliseconds.
 /// Why:
 /// the time is the larger of the floor of its `Hold` and a reading allowance of 2 s plus 60 ms per character,
-/// so a long
-/// message stays long enough to read,
+/// so a long message stays long enough to read,
 /// and no message stays longer than 15 s.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const visibleTimeMs = (text: string, hold: Hold) => Math.min(15_000, Math.max(hold === "long" ? 8_000 : 4_000, 2_000 + 60 * [...text].length));
 /// ```
-pub fn visible_time_ms(text: &str, hold: Hold) -> i64 {
+pub fn visible_time_ms(
+    text: &str,
+    hold: Hold,
+) -> i64 {
     let floor: i64 = match hold {
         Hold::Brief => 4_000,
         Hold::Long => 8_000,

@@ -9,12 +9,13 @@ use gtk4::gdk::Display;
 /// What:
 ///  imports the CSS provider,
 ///  the application priority constant,
-///  and the display-attach
-///       helper.
+///  and the display-attach helper.
 /// Why:
 ///  a provider at application priority overrides the theme's background across the app.
 use gtk4::{
-    CssProvider, STYLE_PROVIDER_PRIORITY_APPLICATION, style_context_add_provider_for_display,
+    CssProvider,
+    STYLE_PROVIDER_PRIORITY_APPLICATION,
+    style_context_add_provider_for_display,
 };
 
 /// What:
@@ -50,8 +51,7 @@ const DEBUG_CSS: &str = "
 
 /// What:
 ///  load the app stylesheet onto the default display,
-///  plus the debug tint when its env is
-///       set.
+///  plus the debug tint when its env is set.
 /// Why:
 ///  installed once at startup;
 ///  a missing display is logged and skipped rather than panicking.
@@ -62,7 +62,11 @@ pub(crate) fn install() {
     };
     let provider = CssProvider::new();
     provider.load_from_string(APP_CSS);
-    style_context_add_provider_for_display(&display, &provider, STYLE_PROVIDER_PRIORITY_APPLICATION);
+    style_context_add_provider_for_display(
+        &display,
+        &provider,
+        STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
     if std::env::var_os(DEBUG_TINT_ENV).is_some() {
         let debug = CssProvider::new();
         debug.load_from_string(DEBUG_CSS);

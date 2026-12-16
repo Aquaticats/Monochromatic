@@ -6,8 +6,7 @@ Evidence record for the seating step of the owner's R3 order
 calibration seats the roster,
 four-entry pass,
 reading").
-Both calibration instruments ran on the nine-model roster at build `48799e6d1`
-in the `translation-repair` worktree.
+Both calibration instruments ran on the nine-model roster at build `48799e6d1` in the `translation-repair` worktree.
 The seating decision itself is recorded separately once the seating-grade editor run lands;
 this document carries the numbers that decision cites and the seating rules written before those numbers arrived.
 
@@ -139,10 +138,8 @@ named for that subject and listed here.
     and `~/temp/agent/editor-calibrate-6-20260901.log`.
 -   Landed at `03a58d2ca` on the owner's role-drop authorization:
     `RUN_TRANSLATORS` (seven,
-    without
-    `gpt-oss-120b` and `deepseek-v4-flash-0731`) and `RUN_JUDGES` (eight,
-    without `glm-5.3`) in
-    `src/corpus-run/run-config.ts`;
+    without `gpt-oss-120b` and `deepseek-v4-flash-0731`) and `RUN_JUDGES` (eight,
+    without `glm-5.3`) in `src/corpus-run/run-config.ts`;
     read back from the built chunk `pass-entry` imports:
     roster 9,
     translators 7,
@@ -155,8 +152,7 @@ named for that subject and listed here.
 ## Decisions waiting on the owner
 
 Collected here so a reader of the last section has the whole list;
-each item's evidence lives in the
-section or issue it names.
+each item's evidence lives in the section or issue it names.
 
 - Issue #473:
   recovery rounds for unreadable answers are served from the prompt-uniqueness cache in
@@ -166,11 +162,9 @@ section or issue it names.
 - Issue #474:
   an HTTP 429 (a concurrency limit on Synthetic) is read as a budget refusal and holds the
   provider dry for five minutes whatever its meter says;
-  two holds at once end the pass and fail every
-  remaining entry in under a second.
+  two holds at once end the pass and fail every remaining entry in under a second.
   Re-read the meter on 429 and back off briefly,
-  or wait out the
-  shorter hold,
+  or wait out the shorter hold,
   or at least state measured facts in the message.
   The fixed minimum vote weight of 2
   (`MIN_SELECTION_WEIGHT`),
@@ -181,77 +175,56 @@ section or issue it names.
   `doc/decision/translation-repair-front-matter-guard.md`).
   The owner's answer to the veto question was to
   its premise ("why are we caring about metadata being different vs Chinese source at all?"):
-  the
-  2026-08-28 trigger was a proxy for nothing,
-  so the incumbent-fallback refusal and the night's standing
-  machinery (daaf0ffa0,
+  the 2026-08-28 trigger was a proxy for nothing,
+  so the incumbent-fallback refusal and the night's standing machinery (daaf0ffa0,
   6f70a2085,
   1160ebb4c) are gone;
-  the directory-id refusal now fires on the
-  assembled page whether or not it equals the archive,
+  the directory-id refusal now fires on the assembled page whether or not it equals the archive,
   narrowed by `6d85b619a` to pages whose source
   names the person differently (the census under "Advisor review at 09:30 UTC").
 - DECIDED at the same time:
   unseat GLM-5.3-Flash from every judge role,
-  keep its editor seat (commit
-  `9a7d48354`,
+  keep its editor seat (commit `9a7d48354`,
   addendum in the seating decision doc);
-  #473 is fixed by varying the recovery prompt with
-  the complaint (commit `6323f05d8`,
+  #473 is fixed by varying the recovery prompt with the complaint (commit `6323f05d8`,
   `RECOVERY_NUDGE` appended to the recovery round's messages);
-  the
-  slice 9 pronoun is a judge defect,
+  the slice 9 pronoun is a judge defect,
   not a policy (the source uses 她 sixteen times;
-  commit `21757b86c`
-  adds a `pronoun` line to the identity context and reads the house rule off the whole original);
+  commit `21757b86c` adds a `pronoun` line to the identity context and reads the house rule off the whole original);
   #474 options 1 and 2 are both implemented (commit `83e8dfa90`:
-  a refusal
-  re-reads the meter and holds a wet provider for 30 s rather than 300 s;
-  a both-dry reading with a hold
-  behind it waits out the shorter hold before ending the run).
+  a refusal re-reads the meter and holds a wet provider for 30 s rather than 300 s;
+  a both-dry reading with a hold behind it waits out the shorter hold before ending the run).
 - keyword233 is in the chain again (378 source characters in 9 blocks,
   the smallest of the four).
-  XIEPT2
-  is not:
+  XIEPT2 is not:
   7365 source characters in 191 blocks against Toka_ls's 1532 in 62,
-  about five times the
-  source,
-  and the publish test records its earlier attempt at four hours forty-eight minutes with no page
-  kept.
+  about five times the source,
+  and the publish test records its earlier attempt at four hours forty-eight minutes with no page kept.
   Under `FIT` (size runs to end within about an hour) that is the owner's call:
-  a run of several
-  hours,
+  a run of several hours,
   a different overlap,
   or a fresh week.
   Not a design decision,
   so no question is pending;
-  the
-  measurement is here for the veto.
+  the measurement is here for the veto.
 - LANDED 2026-09-03 04:14 UTC:
   XIEPT2 at overlap 4 on Hyper alone in 129 minutes,
-  paced at 1,000
-  requests an hour,
+  paced at 1,000 requests an hour,
   outside `FIT`;
   the pacer is the cost of one provider,
-  and a run within the hour on
-  Hyper alone needs either Synthetic's week back or a smaller shape (owner's call,
+  and a run within the hour on Hyper alone needs either Synthetic's week back or a smaller shape (owner's call,
   veto invited).
 - Reading findings on XIEPT2 (`doc/planning/translation-repair-xiept2-reading-2026-09-03.md`),
-  each a
-  policy or placement reading for the owner:
-  the postscript's "took medication and breathed in gas"
-  where the obituary block dropped both;
+  each a policy or placement reading for the owner:
+  the postscript's "took medication and breathed in gas" where the obituary block dropped both;
   the archive stub's `(To-Do)` placeholder kept as the page's
   first paragraph (fix the pass to drop placeholder-only archive paragraphs,
   or edit the stub);
-  glosses
-  from the archive's comments inserted inline (大证,
+  glosses from the archive's comments inserted inline (大证,
   WER) rather than as footnotes;
-  semantic wrap applied
-  per slice so the page alternates shapes.
+  semantic wrap applied per slice so the page alternates shapes.
 - Provider-aware judge seat (task #33):
   Qwen3.8-27B is unseated from every judge round on Hyper's cut
   record but answered 25 of 28 select rounds on Synthetic;
-  Kimi-K3 is the next candidate under the same
-  rule (majority of select and contest rounds cut on Hyper,
+  Kimi-K3 is the next candidate under the same rule (majority of select and contest rounds cut on Hyper,
   under half in critic and panel).

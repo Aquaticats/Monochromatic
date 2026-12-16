@@ -1,26 +1,23 @@
 # What the translate lane costs, measured
 
 Date:
- 2026-08-15
+2026-08-15
 
 Answers the measurement half of task `#92`,
-which asks for the budget numbers a
-long corpus run needs before it starts.
+which asks for the budget numbers a long corpus run needs before it starts.
 Every number here comes from calls already bought by the roster-width bench,
-so
-this cost no further quota.
+so this cost no further quota.
 
 ## Evidence
 
 Source:
- `~/temp/agent/roster-bench-2026-08-15/roster-bench/rows.json`,
- 60 slice runs over ten stratified slices at widths two through six,
- with width four run twice.
+`~/temp/agent/roster-bench-2026-08-15/roster-bench/rows.json`,
+60 slice runs over ten stratified slices at widths two through six,
+with width four run twice.
 Each row carries every exchange the slice made,
 with its schema,
 model,
-wall
-time,
+wall time,
 server-reported token total,
 and outcome.
 
@@ -30,13 +27,11 @@ run locally with no model calls.
 
 Two limits on what follows.
 The bench recorded the server's TOTAL token count per exchange,
-so the input and
-completion split `#92` asks for is not recoverable from it;
+so the input and completion split `#92` asks for is not recoverable from it;
 recording both halves is a small change to `bench-record.ts` for the next run.
 And the projections apply one per-slice wall time to every slice of an entry,
 while a slice's cost plainly varies with its size,
-so treat entry hours as an
-order of magnitude rather than a schedule.
+so treat entry hours as an order of magnitude rather than a schedule.
 
 ## What one exchange costs
 
@@ -67,15 +62,13 @@ Over 602 exchanges:
 
 So the judge stage is not cheaper than the translator stage per call.
 Every candidate becomes input to every judge,
-which is why a slate of seven
-costs what it does.
+which is why a slate of seven costs what it does.
 
 ## Failures
 
 594 of 602 exchanges returned `ok`.
 The other 8 were `AbortError`,
-all of them the bench's own straggler cut after
-quorum,
+all of them the bench's own straggler cut after quorum,
 and all on the two GLM models:
 
 -   `hf:zai-org/GLM-4.7-Flash` 4 of 135 (3.0%)
@@ -89,33 +82,27 @@ and all on the two GLM models:
 No truncation,
 no schema-invalid reply,
 no timeout other than that cut,
-across
-the whole bench.
+across the whole bench.
 The one 6-minute timeout and one schema-invalid reply recorded in `#92` came
 from an earlier probe on a 4641-character section,
-and nothing that size appears
-here.
+and nothing that size appears here.
 
 That last sentence is a limit on the evidence,
 not a reassurance,
-and
-`mise run //package/module/translation-repair:slice-census` (moved on 2026-10-18 to
-`//package/translation-repair/slice-cache:slice-census`) says how big a
-limit.
+and `mise run //package/module/translation-repair:slice-census` (moved on 2026-10-18 to
+`//package/translation-repair/slice-cache:slice-census`) says how big a limit.
 Incumbent chars per slice over all 1260:
- p50 299,
- p90 486,
- p99 1512,
- max 10959.
+p50 299,
+p90 486,
+p99 1512,
+max 10959.
 The bench's ten slices spanned 94 to 497 incumbent chars,
-so they sample the
-corpus up to about its 90th percentile and nothing above it.
+so they sample the corpus up to about its 90th percentile and nothing above it.
 One slice of 1260 exceeds the 4641 characters that produced the known timeout,
 and it is more than twice that size:
- `shihai4h` carries 10959 characters in a single slice.
+`shihai4h` carries 10959 characters in a single slice.
 So a clean tail here is evidence about ordinary slices,
-and says nothing about
-the handful that are an order of magnitude larger.
+and says nothing about the handful that are an order of magnitude larger.
 
 Latency by model,
 which is what the straggler cut is really measuring:
@@ -140,8 +127,7 @@ which is what the straggler cut is really measuring:
 
 The spread is a factor of seven at the median.
 The 60-second straggler grace sits between the GLM p50 and p95,
-which is exactly
-why those two are the models it cuts.
+which is exactly why those two are the models it cuts.
 
 ## What one slice costs
 
@@ -177,15 +163,13 @@ by producing-roster width:
     p50 101.8 s,
     p90 115.8 s.
 
-Width 6 costing less than width 5 on both wall time and tokens is the
-run-to-run band showing itself,
+Width 6 costing less than width 5 on both wall time and tokens is the run-to-run band showing itself,
 not an economy of scale.
 
 ## Where a width's tokens go
 
 Added 2026-08-15,
-computed from the same rows by grouping each exchange by the
-response schema it asked for,
+computed from the same rows by grouping each exchange by the response schema it asked for,
 so it costs nothing new.
 Per slice,
 tokens then calls:
@@ -215,68 +199,53 @@ Three things this says that the totals could not.
 
 The JUDGE ROUND IS FLAT IN CALLS and NOT flat in tokens.
 Its call count is 5.4 per slice at every width from 3 up,
-because the judge
-roster does not widen when the producing one does.
+because the judge roster does not widen when the producing one does.
 Its token cost rises 58% from width 2 to width 6.
 WHICH HALF of a ballot grows is NOT measured here and cannot be:
-these rows
-carry one total per exchange.
+these rows carry one total per exchange.
 The prompt repeats every candidate to every judge,
-and a ballot may also write a
-verdict per candidate,
+and a ballot may also write a verdict per candidate,
 so both halves have a reason to grow with the slate.
-The first bench run after `95b93ff9b` records the halves separately and settles
-it.
-An earlier reading of this bench said the judge round "is the same size at every
-width",
+The first bench run after `95b93ff9b` records the halves separately and settles it.
+An earlier reading of this bench said the judge round "is the same size at every width",
 which is true of its calls and false of its tokens;
-the corrected
-statement is that widening buys more candidates at a discount,
+the corrected statement is that widening buys more candidates at a discount,
 not for free.
 
 THE JUDGE ROUND STILL DOMINATES,
-at 60% of a slice's tokens at width 2 and 52%
-at width 6,
-so a cheaper decision procedure is worth more than a narrower
-producing roster.
+at 60% of a slice's tokens at width 2 and 52% at width 6,
+so a cheaper decision procedure is worth more than a narrower producing roster.
 
 PRODUCER CALLS TRACK WIDTH EXACTLY,
 2.0 through 6.0 per slice,
-which is the one
-place the bench behaves exactly as designed and is worth stating because it
+which is the one place the bench behaves exactly as designed and is worth stating because it
 means no retries dominate that stage.
 
 READ THE ADJACENT PAIRS WITH THE BAND IN MIND:
 ten slices per width,
-one run
-each,
+one run each,
 and the totals already show width 6 landing under width 5.
 The ballot-token trend is monotone across all five widths,
-which is why it is
-reported as a trend;
+which is why it is reported as a trend;
 no single adjacent pair here resolves anything.
 
 Two more things the same grouping shows.
 
 THE BALLOT ROUND GETS SLOWER PER SLICE AS THE SLATE WIDENS,
-and it is the
-largest stage by time at every width:
+and it is the largest stage by time at every width:
 summed model seconds per slice run 83.2,
 108.1,
 127.1,
 136.8 and 142.8 from width 2 to width 6,
-a 72% rise over a call
-count that does not move.
+a 72% rise over a call count that does not move.
 These are SUMMED over calls rather than wall time,
-so they overstate what a
-slice waits when calls overlap;
+so they overstate what a slice waits when calls overlap;
 the wall figures are in "What one slice costs".
 The direction agrees with the tokens,
 which is the point of reporting it.
 
 FAILURES DO NOT SCALE WITH WIDTH.
-Exactly two exchanges throw at every width
-from three up,
+Exactly two exchanges throw at every width from three up,
 and none at width 2,
 out of 72 to 201 calls per width.
 That is the straggler cut,
@@ -290,8 +259,7 @@ largest 12119 tokens,
 p95 8052.
 The largest slate the bench built was 7 candidates.
 So the selector prompt is nowhere near a context limit on this corpus,
-and the
-`#92` worry about it is answered for slices of this size.
+and the `#92` worry about it is answered for slices of this size.
 
 ## What the corpus costs
 
@@ -300,41 +268,35 @@ which is what today's shape costs.
 It is not the whole corpus.
 
 Two entries carry sections the aligner refuses to pair,
-and a refused section
-becomes no pair and therefore no slice:
- 11 source sections and 10 target sections across `XIEPT2` and `XingZ60`,
- holding 13147 source characters and 1297 target characters that no lane sees.
+and a refused section becomes no pair and therefore no slice:
+11 source sections and 10 target sections across `XIEPT2` and `XingZ60`,
+holding 13147 source characters and 1297 target characters that no lane sees.
 Sliced at the corpus median source size of 101 characters,
-that source text
-would add on the order of 130 slices,
-about a tenth of a pass on top of the
-figures here.
+that source text would add on the order of 130 slices,
+about a tenth of a pass on top of the figures here.
 So `#90` landing raises the cost rather than redistributing it.
 
-A separate asymmetry sits INSIDE the paired sections and is already paid for
-here:
- 132 blocks across 39 entries,
+A separate asymmetry sits INSIDE the paired sections and is already paid for here:
+132 blocks across 39 entries,
 44731 characters,
 that the translation carries
- and the original does not.
+and the original does not.
 `#90` decides how a slice is sized around those,
 not whether they are bought.
 
 An earlier version of this section said no population sat outside the slices,
 reading a census counter that walked the pairs.
 Only a forced pairing becomes a pair,
-so a refused section is absent from the
-pairs rather than present with an empty side,
-and that counter could only ever
-report zero.
+so a refused section is absent from the pairs rather than present with an empty side,
+and that counter could only ever report zero.
 The census now counts sections against pairs instead
 (`mise run //package/module/translation-repair:slice-census` (moved on 2026-10-18 to
 `//package/translation-repair/slice-cache:slice-census`)).
 Slices per entry:
- p50 8,
- p90 25,
- p95 44,
- max 83.
+p50 8,
+p90 25,
+p95 44,
+max 83.
 The ten largest are `XingZ60` 83,
 `aiyysk` 80,
 `hulicaijia` 71,
@@ -386,25 +348,21 @@ and they resume rather than restart.
 -   Input against completion tokens,
     since the bench recorded only the total.
 -   Whether a slice's cost scales with its size,
-    which needs the per-slice sizes
-    joined to per-slice times over more than ten slices.
+    which needs the per-slice sizes joined to per-slice times over more than ten slices.
     The sizes are now known (p50 299 incumbent chars,
     max 10959);
     what is missing is a timed run over the large end.
 -   What the largest slices do at all,
-    since the bench sampled none above 497
-    incumbent characters and the one slice over 4641 is the size that timed out
+    since the bench sampled none above 497 incumbent characters and the one slice over 4641 is the size that timed out
     before.
 -   Anything about the repair lane under the new shape,
-    which is a separate
-    budget and is not measured here.
+    which is a separate budget and is not measured here.
 
 ## What drives a slice's cost, answered by a third possibility
 
 The open question was whether cost scales with slice SIZE or is a fixed per-slice OVERHEAD.
 The first entry priced under the two-lane pipeline answers neither,
-because it refutes the
-premise both share.
+because it refutes the premise both share.
 
 Twelve cost lines from `wangzihao980`,
 both lanes,
@@ -425,11 +383,9 @@ translate  chunk 3  102 chars    1.61 min
 
 THE LARGEST SLICE IS THE CHEAPEST,
 in both lanes,
-by a factor of 48 against a slice
-two thirds its size.
+by a factor of 48 against a slice two thirds its size.
 Size does not drive this and neither does a per-slice constant,
-since a constant cannot
-produce a 48-fold spread among slices of one order of magnitude.
+since a constant cannot produce a 48-fold spread among slices of one order of magnitude.
 
 WHAT DOES DRIVE IT is legible in the run's own log:
 
@@ -442,16 +398,14 @@ Chunk 1 paid for its critic stage and stopped there.
 With no claims there is nothing for the editor,
 the panel,
 the judge,
-the checker or the
-refiner to do,
+the checker or the refiner to do,
 so the slice costs one round instead of many.
 The slices that cost minutes raised 10,
 11,
 15 and 16 claims.
 
 So the cost of a slice is set by HOW MUCH IT TURNS OUT TO NEED,
-which is a property of the
-translation's quality rather than of the pipeline's configuration or the slicing.
+which is a property of the translation's quality rather than of the pipeline's configuration or the slicing.
 Neither remedy the original question offered follows:
 slicing differently changes nothing,
 and "ask fewer times" is not a free parameter either,
@@ -474,8 +428,7 @@ SPREAD, WHICH THE BANDS AVERAGE AWAY
   ratio     48.3x
 ```
 
-A reader who sees the dearest slice is SMALLER than the cheapest cannot take the bands
-at face value,
+A reader who sees the dearest slice is SMALLER than the cheapest cannot take the bands at face value,
 which is the point.
 Bands average away the variable that actually moves,
 and at small counts they invent a shape.
@@ -488,6 +441,5 @@ translate  6 slices   24.4 min
 ```
 
 Translate costs 69 percent of repair on this entry,
-consistent with the 67 to 75 percent
-`#114` measured for repair's share,
+consistent with the 67 to 75 percent `#114` measured for repair's share,
 and the first direct pricing of the translate lane.

@@ -12,10 +12,11 @@ import {
   TYPESCRIPT_CHECK_PARALLEL,
 } from './daily-update-check-bounds.ts';
 import {
-  firstErrorOf,
+  causeOf,
   NO_ERROR_IN_OUTPUT,
 } from './daily-update-first-error.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
+import { reproduceCombinedCommand, } from './daily-update-package-check-discovery.ts';
 import type {
   CheckEffects,
   CheckKind,
@@ -82,21 +83,53 @@ export async function runOneCheck({
      */
     const outcome = await effects.runCheck(check,);
     /**
-     Status the outcome stands for.
+     The build this check ran first, absent when its package's check reads no built file.
      */
-    const status = outcome.timedOut ? 'timed-out' : outcome.exitCode === 0 ? 'passed' : 'failed';
+    const built = outcome.build;
     /**
-     First error of a failed check, or the sentinel when it printed none.
+     Status the outcome stands for: a build that did not finish stops the check from meaning anything about the
+     package, and a build that ran past the bound says nothing about it either.
      */
-    const found = status === 'failed' ? firstErrorOf(outcome.outputHead,) : NO_ERROR_IN_OUTPUT;
+    const status = (built !== undefined) && (built.outcome === 'failed')
+      ? 'build-failed'
+      : outcome.timedOut ? 'timed-out' : outcome.exitCode === 0 ? 'passed' : 'failed';
+    /**
+     First error the check printed, or the sentinel when it printed none. A check stopped at its time bound keeps the
+     error it saw before the stop: that line is often the only thing that says what it was waiting on.
+     */
+    const found = status === 'passed' ? NO_ERROR_IN_OUTPUT : outcome.firstError ?? NO_ERROR_IN_OUTPUT;
     log(`check ${status} in ${outcome.seconds} s: ${check.package} ${check.task}${
       found === NO_ERROR_IN_OUTPUT ? '' : ` (${found.code === '' ? found.message : found.code})`
     }`,);
+    // A build is named on a line of its own, so a red that is the build's is never read as the package's type error.
+    if (built !== undefined) {
+      /**
+       The build's own first error as text, empty when it printed none.
+       */
+      const buildError = built.firstError === undefined
+        ? ''
+        : ` (${causeOf(built.firstError,)})`;
+      log(`the build ${built.outcome} in ${built.seconds} s: ${built.command}${buildError}`,);
+    }
+    // The one command a package's own combined task runs is named with it, because that command and not the check's
+    // task is what a person reproduces, and because one exit status cannot say which of its two steps failed.
+    /**
+     The build this check runs, absent when its package's check reads no built file.
+     */
+    const { build, } = check;
+    if (build?.combinedTask !== undefined) {
+      log(`the combined task ${
+        outcome.timedOut ? 'timed out' : outcome.exitCode === 0 ? 'passed' : 'failed'
+      } in ${outcome.seconds} s: ${reproduceCombinedCommand(check,)}${
+        found === NO_ERROR_IN_OUTPUT ? '' : ` (${causeOf(found,)})`
+      }`,);
+    }
     return {
       check,
       status,
       seconds: outcome.seconds,
       ...found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, },
+      ...built === undefined ? {} : { build: built, },
     };
   }
   catch (error) {
@@ -181,6 +214,8 @@ export async function runPool({
 /**
  Runs every check in two pools, one per kind, side by side.
 
+ @param prepareRust - populate the cache after the update while TypeScript checks start
+
  @param effects - the outside world
 
  @param checks - the checks
@@ -197,6 +232,7 @@ export async function runPool({
  ```
  */
 export async function runChecks({
+  prepareRust,
   effects,
   checks,
   deadlineAt,
@@ -206,13 +242,16 @@ export async function runChecks({
   readonly checks: readonly PackageCheck[];
   readonly deadlineAt: number;
   readonly log: (line: string,) => void;
+  readonly prepareRust?: () => Promise<void>;
 },): Promise<readonly CheckResult[]> {
   // The kinds have their own pools and do not depend on each other, so they run side by side.
   /**
    Results per kind.
    */
-  const perKind = await Promise.all(CHECK_KINDS.map(function runKind(kind,) {
-    return runPool({
+  const perKind = await Promise.all(CHECK_KINDS.map(async function runKind(kind,) {
+    if ((kind === 'rust') && (prepareRust !== undefined))
+      await prepareRust();
+    return await runPool({
       effects,
       checks: checks.filter(function isKind(check,) {
         return check.kind === kind;

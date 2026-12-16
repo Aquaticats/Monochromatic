@@ -1,0 +1,8 @@
+# The git wrapper's files that use each other today, one line per use.
+# What: the uses of a file loop that the allow list of rust/file-order-in-folder tolerates until a round untangles them.
+# Why: the crate switched the layout rules on with the loops it has on 2026-11-25
+#      (doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md).
+# How: a line is `file-uses <folder> <file> -> <file>`, the folder relative to package/git-policy/cli.
+#      A line matches only while the use is still made and its two files are still in one loop.
+#      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
+index-item src/main.rs function-end_after_the_log

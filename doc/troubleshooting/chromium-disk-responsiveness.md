@@ -10,8 +10,7 @@ An asynchronous writer does not make a synchronous reader or waiting caller nonb
 
 The baseline is Chromium `156.0.8078.73`,
 commit `2f9a11097447f226133bc1a31c787291a5eeab98`,
-matching the installed version recorded in
-[`helium-window-freezes.md`](helium-window-freezes.md).
+matching the installed version recorded in [`helium-window-freezes.md`](helium-window-freezes.md).
 The tag was verified through GitHub's ref API and the checkout through `git rev-parse HEAD`.
 This is a source audit,
 not a fresh runtime responsiveness comparison.
@@ -24,7 +23,9 @@ The supporting evidence is split by the affected execution path:
 - [Renderer storage, mobile UI, and lifecycle paths](chromium-disk-responsiveness/mobile-renderer-lifecycle.md).
 - [Runtime dependencies and their Chromium callers](chromium-disk-responsiveness/dependencies.md).
 - [Machine-readable scan results](chromium-disk-responsiveness/scan-summary.json)
-  and [candidate inventory](chromium-disk-responsiveness/candidates.jsonl.gz).
+  and candidate inventory (`chromium-disk-responsiveness/candidates.jsonl.gz`).
+  `candidates.jsonl.gz` left the tree on 2026-11-13.
+  `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 The complete-tree searches are finished;
 the inventory is not an exhaustive proof of every reachable operation in every Chromium dependency.
@@ -65,8 +66,7 @@ not every storage dependency.
 ### GPU persistent-cache misses synchronously read SQLite-backed files
 
 This is a rendering-path risk rather than direct proof of browser-UI-thread I/O.
-[`SharedContextState::InitializeSkia`][gpu-install]
-installs the cache into Skia and the current GL context:
+[`SharedContextState::InitializeSkia`][gpu-install] installs the cache into Skia and the current GL context:
 
 ```cpp
 // gpu/command_buffer/service/shared_context_state.cc:529-532,564
@@ -74,8 +74,7 @@ options.fPersistentCache = persistent_cache_.get();
 BindCacheToCurrentOpenGLContext(persistent_cache_.get());
 ```
 
-[`GpuPersistentCache::LoadImpl`][gpu-load]
-returns memory hits immediately,
+[`GpuPersistentCache::LoadImpl`][gpu-load] returns memory hits immediately,
 but a miss with an initialized disk cache calls its disk loader inline:
 
 ```cpp
@@ -84,8 +83,7 @@ CacheLoadResult disk_load_result =
     disk_cache_->Load(key, wrapped_buffer_provider);
 ```
 
-[`DiskCache::Load`][gpu-find]
-first waits for other cache use,
+[`DiskCache::Load`][gpu-find] first waits for other cache use,
 then calls the persistent backend synchronously:
 
 ```cpp
@@ -102,8 +100,7 @@ The [constant is `20 ms`][gpu-timeout],
 despite a nearby comment saying `10 ms`.
 That timeout bounds waiting for another operation,
 not `Find()` or the underlying storage read.
-[`SqliteBackendImpl::FindImpl`][gpu-sql]
-steps a SQL query and reads the selected blob.
+[`SqliteBackendImpl::FindImpl`][gpu-sql] steps a SQL query and reads the selected blob.
 The [SQLite VFS][gpu-vfs] performs the file read:
 
 ```cpp
@@ -157,10 +154,8 @@ upstream PDFium file helpers alone do not establish disk reads during normal doc
 
 ### Parked strings and images are synchronously read back from disk
 
-[`ParkableStringImpl::ToString`][park-string-access]
-unparks on demand.
-[`UnparkInternal`][park-string-read]
-reads the stored compressed bytes before decompressing them:
+[`ParkableStringImpl::ToString`][park-string-access] unparks on demand.
+[`UnparkInternal`][park-string-read] reads the stored compressed bytes before decompressing them:
 
 ```cpp
 // third_party/blink/renderer/platform/bindings/parkable_string.cc:677-685
@@ -297,8 +292,7 @@ hidden and ignored source files were included.
 Ripgrep's binary-file detection remained active;
 this is a text-source search rather than an exhaustive search of binary assets.
 
-The [search patterns](chromium-disk-responsiveness/patterns.txt)
-cover explicit blocking allowances,
+The [search patterns](chromium-disk-responsiveness/patterns.txt) cover explicit blocking allowances,
 POSIX and Chromium file APIs,
 managed-language file access,
 memory maps,
@@ -317,8 +311,7 @@ tools,
 comments,
 and declarations remain in the full inventory for inspection.
 
-A [supplementary pass](chromium-disk-responsiveness/supplemental-raw.jsonl.gz)
-adds `base::File` construction,
+A supplementary pass (`chromium-disk-responsiveness/supplemental-raw.jsonl.gz`) adds `base::File` construction,
 object `Read`/`Write`/`Flush` calls,
 and managed metadata or commit calls.
 It processed the same `505,073` files,
@@ -328,8 +321,10 @@ These passes overlap;
 their counts must not be summed as distinct operations or defects.
 The [supplementary summary](chromium-disk-responsiveness/supplemental-summary.json)
 and [patterns](chromium-disk-responsiveness/supplemental-patterns.txt) are retained.
+`supplemental-raw.jsonl.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
-A [native-library-loader pass](chromium-disk-responsiveness/loader-raw.jsonl.gz)
+A native-library-loader pass (`chromium-disk-responsiveness/loader-raw.jsonl.gz`)
 searched the same core files and found `371` matching lines in `226` files.
 Its [patterns](chromium-disk-responsiveness/loader-patterns.txt)
 and [summary](chromium-disk-responsiveness/loader-summary.json) are retained separately.
@@ -337,6 +332,8 @@ The [inventory verification](chromium-disk-responsiveness/scan-verification.json
 recounts the compressed primary artifact,
 checks its distinct-file total,
 and confirms named source positive controls plus a non-matching declaration control.
+`loader-raw.jsonl.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 The first primary-scan attempt rejected ripgrep's base64 representation for a non-UTF-8 text line.
 That parser was corrected and the complete scan rerun successfully.
@@ -375,24 +372,23 @@ generated output,
 private Chrome code,
 OS implementations,
 and proprietary graphics or printer drivers are outside the inspected source corpus.
-The [top-level gitlink manifest](chromium-disk-responsiveness/gitlinks.json)
-retains their exact paths and revisions.
+The [top-level gitlink manifest](chromium-disk-responsiveness/gitlinks.json) retains their exact paths and revisions.
 The [dependency manifest](chromium-disk-responsiveness/dependencies/summary.json)
-and [combined dependency candidates](chromium-disk-responsiveness/dependencies/dependencies-candidates.jsonl.gz)
+and combined dependency candidates (`chromium-disk-responsiveness/dependencies/dependencies-candidates.jsonl.gz`)
 retain the selected repositories' results.
 The core and selected dependency scans together cover `649,500` files.
 This scope is broader than a Chromium-directory keyword search,
 but it is not a complete audit of the transitive dependency universe.
+`dependencies-candidates.jsonl.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ### Browser-validation resource limit
 
 The first disposable citation browser ran with `TasksMax=128`.
 Its cgroup recorded `pids.events` value `max 100`,
 while its memory limit and OOM counters remained zero.
-`agent-browser 0.41.0` reported
-`Operation timed out. The page may still be loading or the element may not exist.`
-and a later probe reported
-`Failed to read: Resource temporarily unavailable (os error 11)`.
+`agent-browser 0.41.0` reported `Operation timed out. The page may still be loading or the element may not exist.`
+and a later probe reported `Failed to read: Resource temporarily unavailable (os error 11)`.
 No failed navigation was counted as a verified citation.
 
 Closing that owned session and relaunching the same browser with `TasksMax=512`
@@ -431,8 +427,7 @@ The JSON records expose path,
 line,
 and matched text.
 The committed compressed inventory adds categories and a filename-based triage label.
-Rendering is reproducible with `mise run verify:markdown`
-from `doc/troubleshooting/chromium-disk-responsiveness`.
+Rendering is reproducible with `mise run verify:markdown` from `doc/troubleshooting/chromium-disk-responsiveness`.
 
 All `131` external source-selection URLs in the overview and evidence documents
 were opened in disposable browser sessions.

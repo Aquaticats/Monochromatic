@@ -1,4 +1,4 @@
-# module-pnpm-workspace-catalog
+# @monochromatic-dev/dependency-catalog-core-pnpm
 
 Safe parsing and discovery for `pnpm-workspace.yaml` catalog blocks.
 

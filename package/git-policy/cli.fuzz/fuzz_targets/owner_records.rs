@@ -1,13 +1,11 @@
 //! What:
 //! Raw bytes and generated owners through the copy owner token,
 //! the journal and temporary file name,
-//! transaction owner and
-//!       `/proc/<pid>/stat` readers.
+//! transaction owner and `/proc/<pid>/stat` readers.
 //! Why:
 //! A copy's owner is written into file names,
 //! owner records are files any process can write,
-//! and a stat line carries a command name
-//!      the process chose;
+//! and a stat line carries a command name the process chose;
 //! liveness decisions come from all of them.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,7 +16,10 @@
 
 /// Import the libFuzzer entry macro and the sidecar's shared generators and checks.
 use git_policy_cli_fuzz::owners::{
-    check_copy_owner_token, check_generated_copy_owner_token, check_owner_file_names, check_stat,
+    check_copy_owner_token,
+    check_generated_copy_owner_token,
+    check_owner_file_names,
+    check_stat,
     check_transaction_owner,
 };
 use libfuzzer_sys::fuzz_target;

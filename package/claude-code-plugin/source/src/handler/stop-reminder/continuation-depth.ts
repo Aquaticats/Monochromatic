@@ -19,9 +19,7 @@
 
 import type { TranscriptRecord, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 
-import { createReadStream, } from 'node:fs';
-import { stat, } from 'node:fs/promises';
-import { buffer, } from 'node:stream/consumers';
+import { transcriptBatches, } from './transcript-batches.ts';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -64,18 +62,9 @@ const MAX_DEPTH_ENV = 'MONOCHROMATIC_STOP_AUTO_CONTINUE_MAX' as const;
 const DEFAULT_MAX_DEPTH = 25;
 
 /**
- Transcript bytes read from the end of the file when counting depth.
- 
- Depth only ever spans the records since the last human turn, so the whole
- transcript never needs parsing. Sized to hold far more than one turn's worth
- of records even when tool results are large; a live 3.4 MB session transcript
- read identically whole and tailed.
- 
- When a turn does exceed this, the scan reaches the start of the buffer without
- meeting a human turn and returns everything it counted, which includes blocks
- from earlier turns. That overcounts, so the limit is reached sooner and the
- stop is allowed sooner. Failing toward stopping is the safe direction for an
- unbounded-by-default mechanism.
+ Size of one read, originally measured against a 3.4 MB session transcript.
+ The owner chose to keep reading across windows until the current turn starts.
+ A hard cutoff lost a previous block behind a large tool result.
  */
 const TAIL_BYTES = 4_000_000;
 
@@ -106,6 +95,25 @@ function maxContinuationDepth(rawSetting: string,): number {
 }
 
 /**
+ A user-role transcript entry is feedback only if it is the host's feedback envelope.
+
+ @param record - one decoded Claude Code row
+
+ @returns whether the row can be used as retry evidence
+ */
+function isFeedback(record: TranscriptRecord,): boolean {
+  /**
+   Hook feedback is a string. A tool result may quote that string but has its own envelope.
+   */
+  const content = record.message
+    ?.content;
+  return (record.type === 'user') && (record.isSidechain !== true)
+    && (record.toolUseResult === undefined)
+    && ((typeof content) === 'string')
+    && content.startsWith(FEEDBACK_PREFIX,);
+}
+
+/**
  Reports whether a record is one of this hook's own forced-continuation blocks.
  
  Claude Code delivers the block reason as a user record whose whole content is
@@ -130,15 +138,12 @@ function isForcedContinuationRecord(record: TranscriptRecord,): boolean {
     .message
     ?.content;
 
-  return (record.type === 'user')
-    && (record.toolUseResult === undefined)
-    && ((typeof content) === 'string')
-    && (content.startsWith(FEEDBACK_PREFIX,))
-    && (content.includes(CONTINUATION_MARKER,));
+  return isFeedback(record,) && ((typeof content) === 'string')
+    && content.includes(CONTINUATION_MARKER,);
 }
 
 /**
- Reports whether a record is a genuine turn typed by the user.
+ Reports a prompt that starts a new turn or human input received while one runs.
  
  Tool results also carry `type: 'user'`, and subagent branches repeat the
  origin marker, so both are excluded explicitly.
@@ -153,17 +158,45 @@ function isForcedContinuationRecord(record: TranscriptRecord,): boolean {
  ```
  */
 function isHumanTurnRecord(record: TranscriptRecord,): boolean {
-  /**
-   Origin marker, present only on records Claude Code attributes to a speaker.
-   */
-  const originKind = record
-    .origin
-    ?.kind;
+  if ((record.isSidechain === true) || (record.toolUseResult !== undefined))
+    return false;
+  if (record.type === 'attachment') {
+    return (record.attachment
+      ?.type
+      === 'queued_command')
+      && (record.attachment
+        .origin
+        ?.kind
+        === 'human');
+  }
+  if (record.type !== 'user')
+    return false;
+  // Claude Code 2.1.346 in print mode marks the local SDK prompt with both IDs.
+  // Hook feedback shares the prompt ID but has no turnPromptId and its rowSource is hook.
+  return (record.origin
+    ?.kind
+    === 'human')
+    || (('rowSource' in record) && (record.rowSource === 'local')
+      && ('turnPromptId' in record)
+      && ((typeof record.turnPromptId) === 'string')
+      && ('promptId' in record)
+      && (record.turnPromptId === record.promptId));
+}
 
-  return (record.type === 'user')
-    && (originKind === 'human')
-    && (record.isSidechain !== true)
-    && (record.toolUseResult === undefined);
+/**
+ Pre-filter for all turn scans, including human commands queued during an active turn.
+
+ @param line - raw transcript row to check before parsing
+
+ @returns whether the record needs a human-input check
+
+ @example
+ ```ts
+ mentionsTurnBoundary('{"origin":{"kind":"human"}}');
+ ```
+ */
+export function mentionsTurnBoundary(line: string,): boolean {
+  return line.includes('"human"',) || line.includes('"turnPromptId"',);
 }
 
 /**
@@ -180,7 +213,12 @@ function isHumanTurnRecord(record: TranscriptRecord,): boolean {
  */
 function parseRecord(line: string,): TranscriptRecord | typeof UNPARSABLE {
   try {
-    return parseTranscriptRecord(line,);
+    /**
+     Syntactically valid JSON may still be a scalar or null, which cannot be a transcript record.
+     */
+    const record = parseTranscriptRecord(line,);
+    return ((typeof record) === 'object') && (record !== null)
+      && (!Array.isArray(record,)) ? record : UNPARSABLE;
   }
   catch (error: unknown) {
     // A truncated final line is normal while a session is live, so this is not a
@@ -306,7 +344,7 @@ function scanTranscriptNewestFirst<TVerdict,>(
  */
 function mentionsCountableMarker(line: string,): boolean {
   return line.includes(CONTINUATION_MARKER,)
-    || line.includes('"kind":"human"',);
+    || mentionsTurnBoundary(line,);
 }
 
 /**
@@ -378,13 +416,7 @@ async function continuationDepthAt(transcriptPath: string,): Promise<number> {
 }
 
 /**
- Tail of a transcript plus whether it starts mid-file.
- 
- Truncation matters to callers differently. Depth overcounts when truncated,
- which releases sooner and is safe. Task state under-counts, because a task
- created before the window and never updated inside it is invisible, so a list
- with open work can look finished. Callers that would release on an absence
- must therefore refuse to conclude anything from a truncated tail.
+ The session tail plus evidence for the entire active turn.
  */
 type TranscriptTail = {
   /**
@@ -396,47 +428,40 @@ type TranscriptTail = {
    `true` when earlier bytes were skipped or the file could not be read.
    */
   readonly truncated: boolean;
+  /**
+   A failed read cannot authorize another retry.
+   */
+  readonly unavailable?: boolean;
+  /**
+   Only a recognized user turn or a genuine feedback row anchors a retry.
+   */
+  readonly retryEvidence?: boolean;
 };
 
 /**
- Builds a tail result from the bytes the transcript stream delivered.
- 
- Split from {@link readTranscriptTail} so the accounting is exercised without a
- filesystem that must shrink a file between two syscalls.
- 
- @param tailBytes - bytes the stream delivered, decoded as transcript text
- 
- @param expectedBytes - bytes the size lookup promised, which a transcript
-   truncated after the lookup undercuts
- 
- @param skippedEarlierBytes - whether the read began after the start of the file
- 
- @returns tail lines oldest first plus whether the tail is incomplete
- 
+ A real tool result absorbs the pending queue. A quotation cannot reset it.
+
+ @param record - parsed Claude Code transcript record
+
+ @returns whether a tool result reached the agent
+
  @example
  ```ts
- const tail = buildTranscriptTail({ tailBytes: Buffer.from('{"a":1}\n'), expectedBytes: 8, skippedEarlierBytes: false });
+ isToolResultRecord({ type: 'user', message: { content: [{ type: 'tool_result' }] } });
  ```
  */
-function buildTranscriptTail(
-  {
-    tailBytes,
-    expectedBytes,
-    skippedEarlierBytes,
-  }: {
-    readonly tailBytes: Buffer;
-    readonly expectedBytes: number;
-    readonly skippedEarlierBytes: boolean;
-  },
-): TranscriptTail {
-  return {
-    lines: tailBytes.toString('utf8',)
-      .split('\n',),
-    // Fewer bytes than the size promised means the file shrank after the
-    // lookup: bytes this reader expected are missing, so callers must treat
-    // the tail like any other that does not start at the beginning.
-    truncated: skippedEarlierBytes || (tailBytes.length < expectedBytes),
-  };
+export function isToolResultRecord(record: TranscriptRecord,): boolean {
+  /**
+   The tool result is a block in a user-role message.
+   */
+  const content = record.message
+    ?.content;
+  if ((record.type !== 'user') || (content === undefined)
+    || ((typeof content) === 'string'))
+    return false;
+  return content.some(function isToolResult(block,) {
+    return block.type === 'tool_result';
+  },);
 }
 
 /**
@@ -445,10 +470,8 @@ function buildTranscriptTail(
  Separated from the counters so one stop reads the file once and answers both
  the depth question and the progress question from the same bytes.
  
- Failure to read yields no lines rather than propagating: a hook that throws
- produces no stdout, which Claude Code reads as permission to stop, and
- silently disabling the response-quality detectors would be worse than
- treating one stop as if it opened a fresh turn.
+ A failed read is distinct from an empty file. A retry with either kind of
+ missing history cannot assume this is the first attempt.
  
  @param transcriptPath - filesystem path from the `Stop` event
  
@@ -462,39 +485,84 @@ function buildTranscriptTail(
 async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTail> {
   try {
     /**
-     Byte length of the transcript, used to read only its tail.
+     Keep the ordinary session tail for task replay and any older evidence of this turn.
      */
-    const { size, } = await stat(transcriptPath,);
+    const newestFirst: string[] = [];
     /**
-     Offset of the first byte read; clamped so small transcripts read whole.
+     Records outside the session tail need only supply current-turn evidence.
      */
-    const start = Math.max(
-      0,
-      size - TAIL_BYTES,
-    );
+    let truncated = false;
     /**
-     Every tail byte, consumed to the end of the file. A stream consumer reads
-     until the file ends and joins the chunks, so a partial read cannot leave
-     an unfilled buffer behind: there is no buffer to leave unfilled.
+     Empty or unrelated rows give no evidence that the retry counter can be reconstructed.
      */
-    const tailBytes = await buffer(createReadStream(
-      transcriptPath,
-      { start, },
-    ),);
-    return buildTranscriptTail({
-      tailBytes,
-      expectedBytes: size
-        - start,
-      skippedEarlierBytes: start > 0,
-    },);
+    let retryEvidence = false;
+    /**
+     Only the latest result can invalidate an older queued notification. Never retain every tool output.
+     */
+    let keptQueueReset = false;
+    for await (const batch of transcriptBatches({
+      path: transcriptPath,
+      chunkBytes: TAIL_BYTES,
+    },)) {
+      /**
+       Stop reading older batches as soon as this one contains the boundary.
+       */
+      let reachedStart = false;
+      for (const line of batch.newestFirst) {
+        if (mentionsTurnBoundary(line,) || line.includes(FEEDBACK_PREFIX,)) {
+          /**
+           A quoted marker inside tool output cannot identify a new user turn.
+           */
+          const record = parseRecord(line,);
+          if (record !== UNPARSABLE) {
+            reachedStart ||= isHumanTurnRecord(record,);
+            retryEvidence ||= reachedStart || isFeedback(record,);
+          }
+        }
+        if (truncated && (!keptQueueReset)
+          && line.includes('"tool_result"',)) {
+          /**
+           Retain the first real result outside the session window, not a tool name quoted in prose.
+           */
+          const record = parseRecord(line,);
+          if ((record !== UNPARSABLE) && isToolResultRecord(record,)) {
+            keptQueueReset = true;
+            newestFirst.push(line,);
+            continue;
+          }
+        }
+        if ((!truncated) || reachedStart
+          || line.includes('"queue-operation"',)
+          || line.includes('"task-notification"',)
+          || line.includes(FEEDBACK_PREFIX,)
+          || line.includes('"tool_use"',)
+          || line.includes('"task"',)
+          || line.includes('"AskUserQuestion"',)
+          || line.includes('"sections"',)
+          || line.includes('repl-eval',)
+          || line.includes('(dispatched #',))
+          newestFirst.push(line,);
+        if (truncated && reachedStart)
+          break;
+      }
+      truncated ||= batch.hasEarlierBytes;
+      if (reachedStart)
+        break;
+    }
+    return {
+      lines: newestFirst.toReversed(),
+      truncated,
+      retryEvidence,
+    };
   }
   catch (error) {
     // stderr is safe here: stdout carries the hook protocol and must stay clean.
     process.stderr
-      .write(`stop-reminder: transcript unreadable, treating turn as fresh: ${String(error,)}\n`,);
+      .write(`stop-reminder: transcript unavailable for retry checks: ${String(error,)}\n`,);
     return {
       lines: [],
       truncated: true,
+      unavailable: true,
     };
   }
 }
@@ -502,7 +570,6 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
 export type { TranscriptTail, };
 
 export {
-  buildTranscriptTail,
   CONTINUATION_MARKER,
   continuationDepth,
   continuationDepthAt,

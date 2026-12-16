@@ -217,8 +217,7 @@ with registry `gitHead` matching the inspected release commit.
 `index.js` SHA-256 is `a2e36462757588bfbdc6aae926dbc967bc91718fa2d8dbadb688c95faac2b745`.
 The generated probe IIFE measured 22,084 bytes.
 
-`proc_6e5e` passed Chromium but Firefox failed before executing the library with
-`Could not find profile folder.`
+`proc_6e5e` passed Chromium but Firefox failed before executing the library with `Could not find profile folder.`
 Providing a private writable HOME/cache under the container's bounded `/tmp`
 resolved that environment failure without making the root filesystem writable.
 `proc_506a` passed both browser engines in 3 seconds.
@@ -427,8 +426,7 @@ and bounded text checks remain in place.
 reopened exports,
 and representative PDF rendering in 324 seconds.
 The full stdout log was inspected.
-`proc_5be7` then passed the final artifact's value views and retained regression in Firefox ESR 140.15.0
-in 25 seconds.
+`proc_5be7` then passed the final artifact's value views and retained regression in Firefox ESR 140.15.0 in 25 seconds.
 No visible-window completion gate applies.
 
 ## Verified artifact and cleanup

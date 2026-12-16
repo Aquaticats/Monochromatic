@@ -1,0 +1,17 @@
+recorded: 2026-11-29T19:55:02-05:00
+GIT_TRACE=1 on a read-only git call, so the format a build script would print is on record
+$ GIT_TRACE=1 git -C <scratch>/clippy-clone-probe rev-parse HEAD
+19:55:03.101821 git.c:506               trace: built-in: git rev-parse HEAD
+a7c663e56904313689262e451eaf81a0ba369470
+--- how many `trace:` lines the arm logs hold, all of them started with GIT_TRACE=1 ---
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-driver-build-offline-2026-11-28.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-released-2026-11-16.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-released-2026-11-29.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-released-2026-11-29-with-linting-patch.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-upstream-2026-11-29.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-upstream-2026-11-29-with-linting-patch-cold-cache.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-upstream-2026-11-29-with-linting-patch-cold-cache-no-network.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-upstream-2026-11-29-with-linting-patch.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-upstream-2026-11-29-with-linting-patch-second-run.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-upstream-2026-11-29-with-linting-patch-warm-cache.log:0
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/logs/arm-upstream-head-2026-11-29-with-linting-patch.log:0

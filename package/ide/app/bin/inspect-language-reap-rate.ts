@@ -2,8 +2,9 @@
 // Measure how often a Language lifetime test finds a server process left behind (running or as a zombie)
 // after the worker handle was dropped, with the worker's reaping step and with the fixed pause it replaced.
 // Everything runs in a disposable package copy. Each measurement starts RUNS test processes, PARALLEL at a
-// time, inside one container bounded to 2 GiB, 2 CPUs, and 512 processes with no network; the parallel
-// processes share the two CPUs, which is the contention that makes a killed process slow to end.
+// time, inside one container bounded by bin/container-bounds.ts's shared computed share of the host (or the
+// caller's IDE_CONTAINER_* values) with no network; the parallel processes share the container's CPUs, which
+// is the contention that makes a killed process slow to end.
 // The two variants alternate for ROUNDS rounds, so a change in machine load during the task reaches both.
 // Compare rounds with each other before comparing variants: on a machine whose disk stalls, one round
 // differed from the next by more than the variants did.
@@ -45,7 +46,7 @@ const bounded = ({ volumes, command }: { volumes: string[]; command: string[] })
   'localhost/monochromatic/ide', ...command,
 ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 // The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
-const tests = ['lifecycle::dropping_the_worker_leaves_no_child_process', 'lifecycle::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'];
+const tests = ['lifecycle::shutdown::dropping_the_worker_leaves_no_child_process', 'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'];
 interface ReapResult { label: string; test: string; runs: number; parallel: number; zombie: number; running: number; other: number; ioPressure: string }
 const results: ReapResult[] = [];
 const measure = (label: string): void => {

@@ -48,8 +48,7 @@ The generated trait impl is a sibling item of the annotated block,
 so a lint level on the block does not reach it.
 Observed:
 all nine errors remained with that attribute on each block,
-in the container lint run with the root
-`clippy.toml` mounted.
+in the container lint run with the root `clippy.toml` mounted.
 
 ## Verified workaround
 
@@ -81,8 +80,7 @@ and a planted `Result::unwrap` elsewhere in `src/lib.rs` still fails,
 so the allow does not widen beyond its block.
 
 A file-level `#![allow(clippy::disallowed_methods)]` was not tried,
-because it would silence the ban for the
-hand-written code in the same file.
+because it would silence the ban for the hand-written code in the same file.
 
 ## Upstream filing decision
 
@@ -90,5 +88,4 @@ Not filed.
 `zbus` unwraps a `fmt::Write` into a string buffer on purpose,
 and the lint behaves as documented;
 the collision is a local-policy interaction,
-the same shape as
-`doc/troubleshooting/serde-json-macro-clippy-disallowed-unwrap.md`.
+the same shape as `doc/troubleshooting/serde-json-macro-clippy-disallowed-unwrap.md`.

@@ -25,7 +25,7 @@ export type CatalanVerbEntry = {
    */
   readonly infinitive: string;
   /**
-   Imperative surface; defaults to second-person singular present finite when unset.
+   Imperative surface; falls back to the infinitive when unset.
    */
   readonly imperative?: string;
   /**

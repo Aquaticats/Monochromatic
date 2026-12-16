@@ -1,0 +1,39 @@
+Running as unit: run-p2376327-i65191582.scope; invocation ID: <masked 32-hex>
+[//package/git-policy/cli:native:rented:check] $ node bin/native-rented-machine.ts check de-r1
+git-policy rented machine: 'de-r1' is listed already, so this call uses it
+git-policy rented machine: preparing 'de-r1', whose log of this call is /mnt/shared/rented-prepare-<masked 32-hex>.log
+RENTED-MACHINE: the packages this crate needs are installed
+git version 2.56.1
+git version 2.56.1
+git-lfs/3.8.1 (GitHub; linux amd64; go 1.27.3; git a662a6db)
+12.26.0
+OpenSSH_10.6p2, OpenSSL 3.0.13 30 Jan 2024
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.18, OpenSSL 3.0.13 30 Jan 2024
+info: syncing channel updates for nightly-2026-12-06-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-06 for version 1.102.0-nightly (522d96a57 2026-12-05)
+info: component clippy is up to date
+
+  nightly-2026-12-06-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (522d96a57 2026-12-05)
+
+info: using existing install for nightly-2026-12-06-x86_64-unknown-linux-gnu
+info: default toolchain set to nightly-2026-12-06-x86_64-unknown-linux-gnu
+
+  nightly-2026-12-06-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (522d96a57 2026-12-05)
+
+cargo 1.102.0-nightly (39eba940b 2026-11-27)
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+release: 0.9.152
+commit-hash: 26ebeda79b9ae1d008cf64ddb01984bcaa6e1239
+commit-date: 2026-11-13
+host: x86_64-unknown-linux-gnu
+RENTED-MACHINE: prepared
+git-policy rented machine: pushing the worktree's snapshot
+git-policy rented machine: running check on 'de-r1', whose log of this call is /mnt/shared/rented-action-check-<masked 32-hex>.log
+RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/worktree/worktree_removal_the_names_that_die_with_the_worktree.rs,package/git-policy/cli/src/native/worktree/mod.rs package/git-policy/cli/src/native/worktree/worktree_removal_keeps_git_work.rs,package/git-policy/cli/src/native/worktree/worktree_removal_the_entries_gits_own_expiry_keeps.rs package/git-policy/cli/src/native/worktree/worktree_removal_the_lines_of_a_reflog.rs,package/git-policy/cli/src/native/worktree/worktree_removal_what_no_surviving_name_reaches.rs package/git-policy/cli/src/native/worktree/worktree_removal_the_names_that_survive_it.rs,package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs package/git-policy/cli/src/native/worktree_copying/mod.rs,package/git-policy/cli/src/native/worktree_copying/worktree_copy_forward_the_removal_a_command_serves.rs package/git-policy/cli/src/native/worktree_copying/worktree_copy_forward.rs,package/git-policy/cli/src/native/service/service_server_start_by_the_wrapper.rs package/git-policy/cli/src/native/source_guard/test_children_not_yet_owned.txt (given the time of this unpack)
+    Checking monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 30.18s
+    Checking monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Checking git-policy-cli-fuzz v0.0.0 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli.fuzz)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 10.20s
+git-policy rented machine: 'de-r1' had 4556 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
+git-policy rented machine: 'de-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy de-r1

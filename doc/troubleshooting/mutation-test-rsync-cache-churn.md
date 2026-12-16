@@ -3,7 +3,7 @@
 ## Symptom
 
 During a `toml-edit` mutation run on `src/set-replace.ts`,
- `package/mutation-test/cli` launched a disposable Podman shard and its source copy failed:
+`package/mutation-test/cli` launched a disposable Podman shard and its source copy failed:
 
 ```text
 file has vanished: "/src-ro/package/upstream-fork/deepmerge-ts.fuzz/.cache/typescript/tsconfig.tsbuildinfo"
@@ -11,37 +11,47 @@ rsync warning: some files vanished before they could be transferred (code 24)
 ```
 
 The mutation CLI recorded `container failed without report` for that shard and exited with
- `1 infrastructure errors; see report ...`.
+`1 infrastructure errors; see report ...`.
 The affected input was a concurrently changed cache file in another package,
- not a `toml-edit` mutant or test assertion.
+not a `toml-edit` mutant or test assertion.
 
 ## Root cause
 
-`package/mutation-test/cli/src/container/worktree.ts:73-89` copies the entire mounted repository
- into the shard's writable work tree:
+`package/mutation-test/cli/src/container/worktree.ts:100-117` builds the rsync argument list
+that copies the host-listed source files into the shard's writable work tree:
 
 ```ts
 // package/mutation-test/cli/src/container/worktree.ts
-await spawn('rsync', [
-  '--archive',
-  '--delete',
-  ...RSYNC_EXCLUDES.flatMap(function excludeArgs(pattern,) {
-    return ['--exclude', pattern,];
-  },),
-  `${SOURCE_MOUNT}/`,
-  `${WORK_MOUNT}/`,
-]);
+export function rsyncSourceArgs(): readonly string[] {
+  return [
+    '--archive',
+    '--from0',
+    `--files-from=${MANIFEST_MOUNT}/${SOURCE_FILE_LIST_NAME}`,
+    '--ignore-missing-args',
+    ...RSYNC_EXCLUDES.flatMap(function excludeArgs(pattern,): readonly string[] {
+      return [
+        '--exclude',
+        pattern,
+        '--exclude',
+        `${pattern}/***`,
+      ];
+    },),
+    `${SOURCE_MOUNT}/`,
+    `${WORK_MOUNT}/`,
+  ];
+}
 ```
 
-Before this fix,
- the exclusion list omitted generated `.cache` trees.
+When this incident happened,
+the copy took the entire mounted repository with `--delete`,
+and the exclusion list omitted generated `.cache` trees.
 A different package's type check replaced its `.cache/typescript/tsconfig.tsbuildinfo`
- while rsync was copying from the read-only repository mount.
+while rsync was copying from the read-only repository mount.
 The read-only mount prevents writes by the shard,
- but it does not freeze concurrent host writes.
+but it does not freeze concurrent host writes.
 
 In upstream rsync source at `RsyncProject/rsync` commit `f884cfe6892f391487fb9a17fef98dee9f9a1360`,
- `flist.c:1684-1691` sets a vanished-file flag after a source entry disappears:
+`flist.c:1684-1691` sets a vanished-file flag after a source entry disappears:
 
 ```c
 /* upstream flist.c */
@@ -50,7 +60,7 @@ rprintf(c, "file has vanished: %s\n", full_fname(thisname));
 ```
 
 Upstream `cleanup.c:208-217` converts that flag into the exit code,
- and `errcode.h:44` names it:
+and `errcode.h:44` names it:
 
 ```c
 /* upstream cleanup.c and errcode.h */
@@ -60,8 +70,12 @@ if (io_error & IOERR_VANISHED)
 ```
 
 Upstream `log.c:99` supplies the `some files vanished before they could be transferred` text.
+The copy now takes a file list the host writes (`--files-from` with `--from0`),
+and passes no `--delete`,
+since the work tree is a fresh tmpfs;
+`RSYNC_EXCLUDES` at `worktree.ts:65-73` contains `**/.cache`.
 The container log identified rsync `3.5.0-g483b5efc`;
- the independently read upstream source commit is not asserted to be that exact build.
+the independently read upstream source commit is not asserted to be that exact build.
 
 ## Verification
 
@@ -115,15 +129,13 @@ Failing catalog:
   a changing `.cache/typescript/tsconfig.tsbuildinfo` was included and disappeared during the copy,
   producing code 24.
 
-The container integration recheck on `src/set-replace.ts` is tracked in
- `doc/planning/toml-edit-mutation-campaign.md`.
+The container integration recheck on `src/set-replace.ts` is tracked in `doc/planning/toml-edit-mutation-campaign.md`.
 A previous failure must not be reclassified as a killed or surviving mutant.
 
 ## Verified workarounds
 
 - Exclude `**/.cache` in the shard rsync list and the image-context ignore file.
-  This is the committed fix in
-  `package/mutation-test/cli/src/container/worktree.ts` and
+  This is the committed fix in `package/mutation-test/cli/src/container/worktree.ts` and
   `package/mutation-test/cli/runtime/containerignore`.
   Tradeoff:
   packages relying on a checked-in or prepopulated `.cache` artifact inside the mutation
@@ -135,8 +147,8 @@ A previous failure must not be reclassified as a killed or surviving mutant.
 ## What does not work
 
 Treating code 24 as a mutant verdict does not work:
- the failure happened while preparing `/work`,
- before a mutant was applied or a baseline measured.
+the failure happened while preparing `/work`,
+before a mutant was applied or a baseline measured.
 The CLI correctly marked the run as an infrastructure failure instead of a test result.
 Simply making `/src-ro` read-only does not freeze cache files being changed by other host processes.
 
@@ -144,8 +156,8 @@ Simply making `/src-ro` read-only does not freeze cache files being changed by o
 
 `.out-of-scope/` has no rsync exemption.
 Searches of open and closed issues and pull requests in `RsyncProject/rsync`
- for `vanished cache file rsync 24` found no matching report;
- a closed unrelated `configure.ac` PR appeared.
+for `vanished cache file rsync 24` found no matching report;
+a closed unrelated `configure.ac` PR appeared.
 No upstream report is warranted:
 
 - **Upstream fault:**

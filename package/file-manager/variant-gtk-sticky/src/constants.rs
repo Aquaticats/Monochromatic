@@ -57,8 +57,7 @@ pub(crate) const QUIT_MS_ENV: &str = "FM_STICKY_QUIT_MS";
 /// What:
 ///  environment variable pointing at a JSON file where boundary tests observe app state.
 /// Why:
-///  the nested-Wayland test polls this file for the same shallow schema the Electron
-///      prototype's main process writes,
+///  the nested-Wayland test polls this file for the same shallow schema the Electron prototype's main process writes,
 ///  so both boundary tests share assertions.
 pub(crate) const STATE_PATH_ENV: &str = "FM_STICKY_STATE_PATH";
 

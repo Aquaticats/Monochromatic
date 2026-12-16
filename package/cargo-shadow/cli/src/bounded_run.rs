@@ -35,73 +35,250 @@
 //! export function outputWithin(command: Command, input: Buffer | undefined, bound: Bound): Output  // throws RunError
 //! ```
 
-/// Imports `std::cell::{Cell, RefCell}` for this file.
-use std::cell::{Cell, RefCell};
-
-/// Imports `std::io` for this file.
+/// What:
+/// `use crate::bounded_io::{collect, feed};` imports the two pipe workers:
+/// one drains a descriptor into a list,
+/// one writes a list into a descriptor.
+/// Why:
+/// Both run on their own threads and both stop when the cancel flag is set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { collect, feed } from 'crate/bounded_io';
+/// ```
+use crate::bounded_io::{
+    collect,
+    feed,
+};
+/// What:
+/// `use rustix::process::Pid;` imports the operating system's process id type.
+/// Why:
+/// The descriptor that wakes the wait when the child ends is opened from the child's process id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a number
+/// ```
+use rustix::process::Pid;
+/// What:
+/// `use std::io;` imports the standard library's input/output module so this file can name it unqualified.
+/// Why:
+/// The failure of a pipe,
+/// of a start and of a wait are all reported as the I/O variant of the run's error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // an I/O failure is an ordinary thrown Error in TS
+/// ```
 use std::io;
-
-/// Imports `std::marker::PhantomData` for this file.
-use std::marker::PhantomData;
-
-/// Imports `std::os::fd::OwnedFd` for this file.
+/// What:
+/// `use std::os::fd::OwnedFd;` imports the owning descriptor type (its siblings are `BorrowedFd`,
+/// a view,
+/// and `RawFd`,
+/// the bare number).
+/// Why:
+/// The three pipes of the child are handed to the readers that own them until the run ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node closes a stream descriptor when the stream is closed
+/// ```
 use std::os::fd::OwnedFd;
-
-
-/// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{PathBuf};
-
-/// Imports `std::process::{Child, Command, ExitStatus, Output, Stdio}` for this file.
-use std::process::{Child, Command, ExitStatus, Output, Stdio};
-
-/// Imports `std::rc::Rc` for this file.
+/// What:
+/// `use std::process::{Child, Command, ExitStatus, Output, Stdio};` imports the child handle,
+/// the command builder,
+/// the status it exits with,
+/// the collected output and the choice of a standard stream.
+/// Why:
+/// The whole file is one call that starts a command and answers its output,
+/// and every one of those five is named on the way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChildProcess, spawn } from 'node:child_process';
+/// ```
+use std::process::{
+    Child,
+    Command,
+    ExitStatus,
+    Output,
+    Stdio,
+};
+/// What:
+/// `use std::rc::Rc;` imports the reference-counted pointer type (its sibling `Arc` is the one that is safe to share between threads).
+/// Why:
+/// The state of the open scope is shared with the containment inside one thread only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // every object reference in TS is shared and counted by the garbage collector
+/// ```
 use std::rc::Rc;
-
-/// Imports `std::sync::Arc` for this file.
+/// What:
+/// `use std::sync::Arc;` imports the atomically counted pointer type (its sibling `Rc` counts without atomics,
+/// for one thread only).
+/// Why:
+/// The cancel flag is read by the pipe workers on other threads,
+/// so the count must be atomic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // shared object references in TS need no count
+/// ```
 use std::sync::Arc;
+/// What:
+/// `use std::sync::atomic::AtomicBool;` imports a boolean that threads may set and read.
+/// Why:
+/// The cancel flag stops the pipe workers when the run ends,
+/// however it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let cancelled = false; // single-threaded in Node
+/// ```
+use std::sync::atomic::AtomicBool;
+/// What:
+/// `use std::sync::mpsc::{Receiver, RecvTimeoutError};` imports the receiving end of a channel and the error a bounded receive answers.
+/// Why:
+/// Each output worker answers once through one channel,
+/// and the input writer answers whether it took everything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a Promise with Promise.race against a timer
+/// ```
+use std::sync::mpsc::{
+    Receiver,
+    RecvTimeoutError,
+};
+/// What:
+/// `use std::time::{Duration, Instant};` imports a span of time and a reading of the monotonic clock (sibling of `Instant`:
+/// `SystemTime`,
+/// the wall clock,
+/// which can jump).
+/// Why:
+/// The deadline of one call is computed from the moment it starts,
+/// on a clock that never jumps back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Date.now() and a number of milliseconds
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
 
-/// Imports `std::sync::atomic::{AtomicBool, Ordering}` for this file.
-use std::sync::atomic::{AtomicBool};
-
-/// Imports `std::sync::mpsc::{Receiver, RecvTimeoutError}` for this file.
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
-
-
-/// Imports `std::time::{Duration, Instant}` for this file.
-use std::time::{Duration, Instant};
-
-
-
-
-/// Imports `rustix::process::{Pid, Signal, kill_process_group, test_kill_process_group}` for this file.
-use rustix::process::{Pid};
-
-/// Imports `crate::bounded_io::{collect, feed}` for this file.
-use crate::bounded_io::{collect, feed};
-
-
-/// The containment of a run:
-/// its choice,
-/// start and stop (split out of the bounded run module).
-pub(crate) use crate::bounded_run_containment::{wait_for_exit, Containment, contain, stop_everything, settle, fail_started, finished, CancelOnDrop, lose, reason_of, open_pidfd, start_contained};
+/// The choice of a containment,
+/// re-exported for the controls that plan one by hand,
+/// and used by the fallback module's `run_bounded`.
+#[cfg(test)]
+pub(crate) use crate::bounded_run_containment::contain;
 /// The items that only the tests of the bounded run use.
 #[cfg(test)]
 pub(crate) use crate::bounded_run_containment::weaker_notice;
+/// The containment of a run:
+/// its choice,
+/// start and stop (split out of the bounded run module).
+pub(crate) use crate::bounded_run_containment::{
+    CancelOnDrop,
+    Containment,
+    finished,
+    lose,
+    open_pidfd,
+    settle,
+    start_contained,
+    wait_for_exit,
+};
+/// The end of a run:
+/// its containment stopped and its scope unit retired (split out of the containment module).
+pub(crate) use crate::bounded_run_end::{
+    fail_started,
+    stop_everything,
+};
 
 /// The write of one containment record (split out of the bounded run module).
-pub(crate) use crate::bounded_run_record_writes::{append_record, append_record_with};
+pub(crate) use crate::bounded_run_record_writes::{
+    append_record,
+    append_record_with,
+};
 
 /// The cache of the control group route (split out of the bounded run module).
 #[cfg(not(test))]
-pub(crate) use crate::bounded_run_route_cache::{find_route};
+pub(crate) use crate::bounded_run_route_cache::find_route;
 /// The test-only items of the same module.
 #[cfg(test)]
-pub(crate) use crate::bounded_run_route_cache::{RouteCache, find_route, use_route_settings_for_test};
+pub(crate) use crate::bounded_run_route_cache::{
+    RouteCache,
+    find_route,
+    use_route_settings_for_test,
+};
 
-/// The route types of the test-only route override.
+/// The bound one call must finish within and the error that says which it did not meet.
+mod bound_and_error;
+/// The open scope of one run as this process remembers it.
+mod scope;
+
+/// What one bounded call is allowed and how it fails (split out of this module).
+pub use self::bound_and_error::{
+    Bound,
+    ROUTE_REFUSED_OPENING,
+    RunError,
+};
+/// The tests of a call's bound as the deadline its scope is given.
+/// `#[path]` keeps the file beside this one,
+/// so the module's own list stays a list of subjects.
 #[cfg(test)]
-use crate::control_group::RouteSettings;
-
+#[path = "bounded_run/bound_and_error_tests.rs"]
+mod bound_and_error_tests;
+/// The mark that a run's writers may remain,
+/// set by a test (split out of this module).
+#[cfg(test)]
+pub use self::scope::mark_scope_lost_for_test;
+/// The open scope of one run and the command a timed-out run repeats (split out of this module).
+pub use self::scope::{
+    RunScope,
+    rerun_text,
+    set_rerun,
+};
+/// The innermost open scope of this thread and the state it remembers (split out of this module).
+pub(crate) use self::scope::{
+    ScopeState,
+    current_scope,
+};
+/// The run of one call,
+/// with the fallback a refused scope deadline ends it in (split out of this module).
+pub(crate) use crate::bounded_run_fallback::run_bounded;
+/// The hook a test puts right after the launcher was spawned (split out of this module).
+#[cfg(test)]
+use crate::bounded_run_trace_and_hooks::AFTER_LAUNCH_HOOK;
+/// The route a test makes the host look like one that lacks a capability with (split out of this module).
+#[cfg(test)]
+pub(crate) use crate::bounded_run_trace_and_hooks::ROUTE_OVERRIDE;
+/// The hook a test puts inside the start of a run (split out of this module).
+#[cfg(test)]
+pub(crate) use crate::bounded_run_trace_and_hooks::START_HOOK;
+/// The hook a test puts after the program started,
+/// and the trace it reads (split out of this module).
+#[cfg(test)]
+use crate::bounded_run_trace_and_hooks::STARTUP_HOOK;
+/// The notice gate,
+/// the trace reader and the hooks a test drives (split out of this module).
+#[cfg(test)]
+pub(crate) use crate::bounded_run_trace_and_hooks::{
+    NOTICE_ENTERED,
+    NOTICE_GATE,
+    after_launch_for_test,
+    on_start_for_test,
+    on_startup_for_test,
+    take_trace_for_test,
+    trace_text,
+};
+/// The trace of a run and the weaker path's notice gate (split out of this module).
+pub(crate) use crate::bounded_run_trace_and_hooks::{
+    WEAKER_NOTICE_GIVEN,
+    trace,
+};
 /// How often the child is asked whether it has ended.
 /// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
 /// (handover "Picks made under the owner's delegation"),
@@ -132,6 +309,62 @@ pub(crate) const REAP_BOUND: Duration = Duration::from_secs(5);
 /// 5 s as the bound that ends the wait for a member that cannot be killed.
 pub(crate) const QUIESCE_BOUND: Duration = Duration::from_secs(5);
 
+/// How long the stop of a scope goes on waiting past `QUIESCE_BOUND` while every member it lists has the stop pending
+/// and is in an uninterruptible disk wait,
+/// and the point at which it refuses instead.
+/// The owner's answer of 2026-11-29 chose that rule
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "How long `cargo-shadow`'s stop waits for a killed unit's members"),
+/// and said "The ceiling is measured before it is written."
+/// What the figure rests on,
+/// each a measurement on this machine:
+/// the kernel's own detector reported two guest threads "blocked for more than 123 seconds"
+/// at 2026-11-22T20:55:27-05:00,
+/// both inside ZFS's intent log
+/// (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
+/// "The kernel's own 'blocked for more than' lines");
+/// two git steps the kernel held were measured at 37,153 ms and 47,978 ms on 2026-11-11
+/// (`doc/troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md`,
+/// workaround 1);
+/// and a single `linkat` on this machine's pool waited 31.1 s on 2026-11-29
+/// (`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`,
+/// the run stamped 2026-11-29T22:03:56-05:00).
+/// So five minutes is 2.4 times the longest wait the kernel's own record holds,
+/// and 6.25 times the longer of the two holds measured for `git-policy`'s scratch commit,
+/// which is the same wait for the same kernel behaviour;
+/// it is also the figure this repository already ships for that wait
+/// (`package/git-policy/cli/src/native/service/wait_ceilings.rs`,
+/// `SCRATCH_COMMIT_STEP_STALL_CEILING`,
+/// 6.2 times that hold),
+/// so two tools that meet one kernel behaviour rest on one figure.
+/// The 123 s is a lower bound and not the worst stall:
+/// the kernel's detector fires first at 120 s of a blocked task
+/// (`/proc/sys/kernel/hung_task_timeout_secs` read 120 on this machine at 2026-11-30T06:51:59-05:00),
+/// so no shorter wait can appear in its journal at all,
+/// which is why the ceiling leaves room above the figure it rests on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STALL_CEILING = 300_000; // 5 minutes, counted from the start of the stop
+/// ```
+pub(crate) const STALL_CEILING: Duration = Duration::from_secs(300);
+
+/// How often the stop says on standard error that it is still waiting for members the kernel is holding.
+/// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
+/// (handover "Picks made under the owner's delegation"),
+/// veto open:
+/// the owner's answer says "says so every few seconds",
+/// and this is the same span as the bound before it,
+/// so the reader of the lines has one pace and not two;
+/// the lines are told apart by the time they state,
+/// not by how often they come.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STALL_NOTICE_INTERVAL = 5_000; // one line every five seconds
+/// ```
+pub(crate) const STALL_NOTICE_INTERVAL: Duration = Duration::from_secs(5);
+
 /// How long the output workers are given to report once every writer is gone.
 /// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
 /// (handover "Picks made under the owner's delegation"),
@@ -140,385 +373,6 @@ pub(crate) const QUIESCE_BOUND: Duration = Duration::from_secs(5);
 /// so this only needs to cover the scheduling of the worker threads;
 /// the largest output (`cargo metadata` of this repository) drains in well under it.
 pub(crate) const READER_GRACE: Duration = Duration::from_secs(2);
-
-/// Makes the one-line notice of the weaker path appear once per process.
-/// It is a flag that one caller wins with a swap,
-/// not a `Once`:
-/// a caller that loses returns at once,
-/// where `Once::call_once` would make
-/// it wait,
-/// with no deadline,
-/// for the winner's write to standard error (fifth certification pass,
-/// V6:
-/// no wait the runner controls may
-/// depend on another run's slow write).
-pub(crate) static WEAKER_NOTICE_GIVEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// A test holds this lock to keep the winner of the notice inside its emission,
-/// so that another run can show it does not wait for it.
-#[cfg(test)]
-pub(crate) static NOTICE_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-/// Set when the winner of the notice reached its emission (a test build only).
-#[cfg(test)]
-pub(crate) static NOTICE_ENTERED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-thread_local! {
-    /// The command the user ran,
-    /// for the error of a bound that was exceeded.
-    static RERUN: RefCell<Option<String>> = const { RefCell::new(None) };
-
-    /// The scopes of the open transactions of this thread,
-    /// innermost last.
-    static SCOPES: RefCell<Vec<(u64, Rc<ScopeState>)>> = const { RefCell::new(Vec::new()) };
-
-    /// The number the next scope gets.
-    static NEXT_SCOPE: Cell<u64> = const { Cell::new(0) };
-}
-
-#[cfg(test)]
-thread_local! {
-    /// The settings the route is discovered with instead of the ordinary ones,
-    /// so a test can make the host look like one that lacks a capability.
-    pub(crate) static ROUTE_OVERRIDE: RefCell<Option<RouteSettings>> = const { RefCell::new(None) };
-
-    /// A hook that runs inside the start of a run,
-    /// after the scope's record is on disk and before the program starts,
-    /// so a test can overlap other work with the start at a boundary of its own choosing.
-    pub(crate) static START_HOOK: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
-
-    /// A hook that runs right after the scope's launcher was spawned and before the launcher record is appended,
-    /// with the launcher's process id,
-    /// so a test can kill the wrapper inside that window.
-    static AFTER_LAUNCH_HOOK: RefCell<Option<Rc<dyn Fn(u32)>>> = const { RefCell::new(None) };
-
-    /// A hook that runs right after the program has started and decides whether the completion of the startup fails:
-    /// it returns
-    /// `true` to make it fail,
-    /// after the test has waited for whatever it needs to be ready (a writer,
-    /// for one).
-    static STARTUP_HOOK: RefCell<Option<Rc<dyn Fn() -> bool>>> = const { RefCell::new(None) };
-
-    /// The ordered events of the recording and the launching of the runs of this thread,
-    /// for the tests of their order.
-    static TRACE: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
-}
-
-/// What:
-/// `fn scope_state_of(entry: &(u64, Rc<ScopeState>)) -> Rc<ScopeState>` clones the state of one stack entry.
-/// Why:
-/// `Option::map` takes it by path instead of a closure.
-fn scope_state_of(entry: &(u64, Rc<ScopeState>)) -> Rc<ScopeState> {
-    return Rc::clone(&entry.1);
-}
-
-/// What:
-/// `fn trace(event: fmt::Arguments<'_>)` appends an event to this thread's trace in a test build and does nothing otherwise.
-/// Why:
-/// The order record write,
-/// durability barrier,
-/// launch is a property of the real boundaries,
-/// so the tests read an ordered trace of
-/// them (certification group 2).
-/// The event is a `format_args!` value:
-/// nothing is formatted unless a test build turns it into text,
-/// and a production build drops it unread.
-/// An event whose arguments would compute something (read a file,
-/// call a function with a cost) is not passed here;
-/// its statement carries `#[cfg(test)]` and calls `trace_text`,
-/// so a production build never evaluates it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function trace(event: string): void  // the argument is a template that is only rendered in a test build
-/// ```
-#[cfg(test)]
-pub(crate) fn trace(event: std::fmt::Arguments<'_>) {
-    trace_text(event.to_string());
-}
-
-/// What:
-/// `fn trace_text(text: String)` appends an already formatted event to this thread's trace.
-/// Why:
-/// The statements that compute their text are compiled in a test build only.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function traceText(text: string): void
-/// ```
-#[cfg(test)]
-pub(crate) fn trace_text(text: String) {
-    TRACE.with(|slot| { slot.borrow_mut().push(text); });
-}
-
-/// The production build keeps no trace.
-#[cfg(not(test))]
-pub(crate) fn trace(_event: std::fmt::Arguments<'_>) {}
-
-/// What:
-/// `pub(crate) fn take_trace_for_test() -> Vec<String>` returns and clears this thread's trace.
-/// Why:
-/// A test reads the events of the run it just made.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function takeTraceForTest(): string[]
-/// ```
-#[cfg(test)]
-pub(crate) fn take_trace_for_test() -> Vec<String> {
-    return TRACE.with(|slot| { return std::mem::take(&mut *slot.borrow_mut()); });
-}
-
-/// What:
-/// `pub(crate) fn on_startup_for_test(hook: Option<Rc<dyn Fn() -> bool>>)` sets the hook that runs after the program started and may
-/// make the completion of the startup fail.
-/// Why:
-/// The row A2/R4 requires a failure after the child and a writer are running to be as conservative as a failed stop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function onStartupForTest(hook?: () => boolean): void
-/// ```
-#[cfg(test)]
-pub(crate) fn on_startup_for_test(hook: Option<Rc<dyn Fn() -> bool>>) {
-    STARTUP_HOOK.with(|slot| { *slot.borrow_mut() = hook; });
-}
-
-/// What a scope remembers.
-pub(crate) struct ScopeState {
-    /// The file in which the containment of each child started under this scope is recorded.
-    pub(crate) log: PathBuf,
-    /// Whether a run under this scope could not show that everything it started was stopped.
-    pub(crate) lost: Cell<bool>,
-    /// Whether a run under this scope was contained by a process group only.
-    pub(crate) process_group_only: Cell<bool>,
-}
-
-/// The records and the verdict of one open transaction.
-/// It belongs to the thread that opened it:
-/// dropping it,
-/// in any order,
-/// removes only its own entry.
-pub struct RunScope {
-    /// The number of this scope in the stack.
-    id: u64,
-    /// What the scope remembers,
-    /// shared with the runs under it.
-    state: Rc<ScopeState>,
-    /// Keeps the scope on its thread,
-    /// because the stack it is in is thread-local.
-    _on_one_thread: PhantomData<*const ()>,
-}
-
-/// The methods of the type above.
-impl RunScope {
-    /// What:
-    /// `pub fn open(group_log: PathBuf) -> RunScope` makes the runs of this thread record their process groups in `group_log`.
-    /// Why:
-    /// A recovery that finds a killed run's journal needs to know whether a child of that run may still be running.
-    /// The record belongs to the transaction that owns this scope,
-    /// not to the thread (round 6,
-    /// 5b2 6).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static open(groupLog: string): RunScope
-    /// ```
-    pub fn open(group_log: PathBuf) -> RunScope {
-        let id: u64 = NEXT_SCOPE.get();
-        NEXT_SCOPE.set(id + 1);
-        let state: Rc<ScopeState> = Rc::new(ScopeState { log: group_log, lost: Cell::new(false), process_group_only: Cell::new(false) });
-        // The stack is taken out of its cell and put back, so no closure holds the borrow; nothing else runs in between.
-        let mut stack: Vec<(u64, Rc<ScopeState>)> = SCOPES.take();
-        stack.push((id, Rc::clone(&state)));
-        SCOPES.set(stack);
-        return RunScope { id, state, _on_one_thread: PhantomData };
-    }
-
-    /// What:
-    /// `pub fn writers_may_remain(&self) -> bool` says whether a run under this scope could not show that everything it
-    /// started was stopped.
-    /// Why:
-    /// Then the files of the transaction cannot be rolled back or finished safely,
-    /// and the command must stop.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// writersMayRemain(): boolean
-    /// ```
-    pub fn writers_may_remain(&self) -> bool {
-        return self.state.lost.get();
-    }
-
-    /// What:
-    /// `pub fn process_group_only(&self) -> bool` says whether a run under this scope was contained by a process group only,
-    /// because no control group could be had.
-    /// Why:
-    /// Quiescence was not shown for what leaves a process group,
-    /// and a caller may say so.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// processGroupOnly(): boolean
-    /// ```
-    pub fn process_group_only(&self) -> bool {
-        return self.state.process_group_only.get();
-    }
-}
-
-/// How the scope ends.
-impl Drop for RunScope {
-    /// What:
-    /// `fn drop(&mut self)` removes this scope's entry and no other.
-    /// Why:
-    /// Transactions may nest and end in any order.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// [Symbol.dispose](): void
-    /// ```
-    fn drop(&mut self) {
-        // Taken out of its cell and put back: nothing else runs in between.
-        let mut stack: Vec<(u64, Rc<ScopeState>)> = SCOPES.take();
-        let mut index: usize = 0;
-        while index < stack.len() {
-            if stack[index].0 == self.id {
-                stack.remove(index);
-            } else {
-                index += 1;
-            }
-        }
-        SCOPES.set(stack);
-    }
-}
-
-/// The bound of one run and the words an error uses.
-#[derive(Clone, Debug)]
-pub struct Bound {
-    /// The longest the child may run.
-    pub limit: Duration,
-    /// What is running,
-    /// for the error.
-    pub what: String,
-    /// The command to run again,
-    /// for the error.
-    pub rerun: String,
-}
-
-/// Why a bounded run did not produce output.
-#[derive(Debug)]
-pub enum RunError {
-    /// The child could not be started or a system call failed.
-    Io(
-        /// The system error.
-        io::Error,
-    ),
-    /// The bound passed;
-    /// the child and everything it started were stopped.
-    TimedOut {
-        /// What was running.
-        what: String,
-        /// The bound.
-        limit: Duration,
-        /// The command to run again.
-        rerun: String,
-    },
-    /// Something the child started could not be stopped or shown to be gone.
-    NotQuiescent {
-        /// What was running.
-        what: String,
-    },
-    /// The output could not be read to its end.
-    IncompleteOutput {
-        /// What was running.
-        what: String,
-    },
-    /// The input could not be delivered to the end.
-    IncompleteInput {
-        /// What was running.
-        what: String,
-    },
-}
-
-/// How the error reads to a person.
-impl std::fmt::Display for RunError {
-    /// What:
-    /// `fn fmt(&self, formatter)` writes the error with what was running and what it means for the files.
-    /// Why:
-    /// The texts say only what is established:
-    /// the command may have changed files before it was stopped.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// toString(): string
-    /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        return match self {
-            RunError::Io(error) => write!(formatter, "{error}"),
-            RunError::TimedOut { what, limit, rerun } => write!(
-                formatter,
-                "{what} did not finish within {limit:?}; it and every process it started were stopped. It may have changed files before it was stopped; this tool did not restore or remove anything because of that. Run {rerun} again when it can finish"
-            ),
-            RunError::NotQuiescent { what } => write!(
-                formatter,
-                "{what} started a process that could not be stopped or shown to be gone, so files it may still write cannot be trusted; this tool changed no file because of that and the journal of the run was kept"
-            ),
-            RunError::IncompleteOutput { what } => write!(formatter, "the output of {what} could not be read to its end; the partial output was discarded"),
-            RunError::IncompleteInput { what } => write!(formatter, "{what} did not take all of its input, so its answer is not trusted"),
-        };
-    }
-}
-
-/// What:
-/// `fn current_scope() -> Option<Rc<ScopeState>>` is the innermost open scope of this thread.
-/// Why:
-/// The run records into,
-/// and reports to,
-/// the transaction that is open around it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function currentScope(): ScopeState | undefined
-/// ```
-fn current_scope() -> Option<Rc<ScopeState>> {
-    // Taken out of its cell and put back: nothing else runs in between.
-    let stack: Vec<(u64, Rc<ScopeState>)> = SCOPES.take();
-    let innermost: Option<Rc<ScopeState>> = stack.last().map(scope_state_of);
-    SCOPES.set(stack);
-    return innermost;
-}
-
-/// What:
-/// `pub fn on_start_for_test(hook: Option<Rc<dyn Fn()>>)` sets the hook that runs inside the start of each run of this thread.
-/// Why:
-/// The spawn-isolation tests overlap an unrelated spawn and a second run with the start of the first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function onStartForTest(hook?: () => void): void
-/// ```
-#[cfg(test)]
-pub(crate) fn on_start_for_test(hook: Option<Rc<dyn Fn()>>) {
-    START_HOOK.with(|slot| { *slot.borrow_mut() = hook; });
-}
-
-/// What:
-/// `pub fn after_launch_for_test(hook: Option<Rc<dyn Fn(u32)>>)` sets the hook that runs after the scope's launcher was spawned and
-/// before its record is appended,
-/// with the launcher's process id.
-/// Why:
-/// The wrapper's pending-launcher window is real,
-/// and a test kills a real wrapper inside it (sixth pass,
-/// group 12).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function afterLaunchForTest(hook?: (pid: number) => void): void
-/// ```
-#[cfg(test)]
-pub(crate) fn after_launch_for_test(hook: Option<Rc<dyn Fn(u32)>>) {
-    AFTER_LAUNCH_HOOK.with(|slot| { *slot.borrow_mut() = hook; });
-}
 
 /// What:
 /// `fn run_after_launch_hook(pid: u32)` runs the pending-launcher hook,
@@ -532,7 +386,9 @@ pub(crate) fn after_launch_for_test(hook: Option<Rc<dyn Fn(u32)>>) {
 /// ```
 pub(crate) fn run_after_launch_hook(pid: u32) {
     #[cfg(test)]
-    if let Some(hook) = AFTER_LAUNCH_HOOK.with(|slot| { return slot.borrow().clone(); }) {
+    if let Some(hook) = AFTER_LAUNCH_HOOK.with(|slot| {
+        return slot.borrow().clone();
+    }) {
         hook(pid);
     }
     #[cfg(not(test))]
@@ -542,8 +398,7 @@ pub(crate) fn run_after_launch_hook(pid: u32) {
 /// What:
 /// `pub fn output_within(command, input, bound) -> Result<Output, RunError>` runs the command,
 /// feeds it `input`,
-/// and returns
-/// its complete output,
+/// and returns its complete output,
 /// or an error naming what was running.
 /// Why:
 /// Every external process of cargo-shadow runs through here,
@@ -553,7 +408,11 @@ pub(crate) fn run_after_launch_hook(pid: u32) {
 /// ```ts
 /// export function outputWithin(command: Command, input: Buffer | undefined, bound: Bound): Output  // throws RunError
 /// ```
-pub fn output_within(command: &mut Command, input: Option<&[u8]>, bound: &Bound) -> Result<Output, RunError> {
+pub fn output_within(
+    command: &mut Command,
+    input: Option<&[u8]>,
+    bound: &Bound,
+) -> Result<Output, RunError> {
     return run_bounded(command, input, bound, false);
 }
 
@@ -569,83 +428,195 @@ pub fn output_within(command: &mut Command, input: Option<&[u8]>, bound: &Bound)
 /// ```ts
 /// export function outputWithinCleanEnvironment(command: Command, input: Buffer | undefined, bound: Bound): Output  // throws RunError
 /// ```
-pub fn output_within_clean_environment(command: &mut Command, input: Option<&[u8]>, bound: &Bound) -> Result<Output, RunError> {
+pub fn output_within_clean_environment(
+    command: &mut Command,
+    input: Option<&[u8]>,
+    bound: &Bound,
+) -> Result<Output, RunError> {
     return run_bounded(command, input, bound, true);
 }
 
 /// What:
 /// `fn configure_stdio(command: &mut Command, has_input: bool)` pipes the standard streams of a command.
 /// Why:
-/// Both the caller's command (the weaker path) and the scope launcher need the same pipes.
+/// Each path configures the command it is about to start:
+/// the weaker path its own command,
+/// and the scope path the launcher that becomes the marker and then the command.
+/// The scope path configures no stream of the caller's command,
+/// because a scope start's mark is given the lowest free number from 3 to 9 and the pipes a run makes take numbers of their own:
+/// four of them made before that choice took four numbers of the range,
+/// so a caller holding the rest left the start with no mark
+/// (issue 6879).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function configureStdio(command: Command, hasInput: boolean): void
 /// ```
-pub(crate) fn configure_stdio(command: &mut Command, has_input: bool) {
-    command.stdin(if has_input { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
+pub(crate) fn configure_stdio(
+    command: &mut Command,
+    has_input: bool,
+) {
+    command
+        .stdin(if has_input {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
 }
 
 /// What:
-/// `fn run_bounded(command, input, bound, clean_environment) -> Result<Output, RunError>` is the run itself.
+/// `pub(crate) struct OneAttempt` is what one run of the command leaves:
+/// the output it answered with,
+/// and what its start shows about whether the command itself began.
 /// Why:
-/// See `output_within`.
+/// A run's words are not evidence about the process that wrote them (`crate::scope_start_mark`),
+/// so the two travel together and no caller can read the output as proof of what happened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runBounded(command: Command, input: Buffer | undefined, bound: Bound, cleanEnvironment: boolean): Output  // throws RunError
+/// interface OneAttempt { output: Output; start: StartVerdict }
 /// ```
-fn run_bounded(command: &mut Command, input: Option<&[u8]>, bound: &Bound, clean_environment: bool) -> Result<Output, RunError> {
+pub(crate) struct OneAttempt {
+    /// What the command and its launcher wrote,
+    /// and how it ended.
+    pub(crate) output: Output,
+    /// Whether that run's start shows the command begin.
+    pub(crate) start: crate::scope_start_mark::StartVerdict,
+}
+
+/// What:
+/// `pub(crate) fn run_once(command, input, bound, clean_environment, containment) -> Result<OneAttempt, RunError>` is one run of the
+/// command inside the containment it is handed.
+/// Why:
+/// See `run_bounded`,
+/// which calls it once for the scope this host can give,
+/// and once more in a process group of its own when the manager refused the scope's deadline.
+/// It reads the scope's start mark after the output is complete,
+/// because the channel ends when every process that could write on it is gone,
+/// which is the moment the launcher's own end is already known.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runOnce(command: Command, input: Buffer | undefined, bound: Bound, cleanEnvironment: boolean, containment: Containment): OneAttempt  // throws RunError
+/// ```
+pub(crate) fn run_once(
+    command: &mut Command,
+    input: Option<&[u8]>,
+    bound: &Bound,
+    clean_environment: bool,
+    containment: &Containment,
+) -> Result<OneAttempt, RunError> {
     let scope: Option<Rc<ScopeState>> = current_scope();
     let deadline: Instant = Instant::now() + bound.limit;
-    configure_stdio(command, input.is_some());
-    let containment: Containment = contain();
-    let mut child: Child = match start_contained(command, &containment, scope.as_ref(), input.is_some(), clean_environment) {
+    // The manager's own end for this call's scope, derived from the bound and the waits of the run's own stop.
+    let runtime_max: Duration = bound.scope_runtime_max();
+    // What:     `cancel` is the flag the pipe workers of this run look at, made before the child so the mark's worker has it too.
+    // Why:      The mark is read by the same worker that reads any other pipe of the run, and a run that ends early must leave no
+    //           worker behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cancel = new AbortController()
+    // ```
+    let cancel: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let (mut child, start): (Child, crate::scope_start_mark::ScopeStartMark) = match start_contained(
+        command,
+        containment,
+        scope.as_ref(),
+        input.is_some(),
+        clean_environment,
+        runtime_max,
+        Arc::clone(&cancel),
+    ) {
         Ok(started) => started,
         Err(error) => {
             // Nothing was started (the launcher could not be spawned or the record could not be written): the scope will never be made.
-            settle(&containment, &scope);
+            settle(containment, &scope);
             return Err(error);
         }
     };
     // A test decides here, after the program has started, whether the completion of the startup fails (certification group 2).
     #[cfg(test)]
-    if let Some(hook) = STARTUP_HOOK.with(|slot| { return slot.borrow().clone(); })
-        && hook()
+    if let Some(hook) = STARTUP_HOOK.with(|slot| {
+        return slot.borrow().clone();
+    }) && hook()
     {
-        return Err(fail_started(&containment, &mut child, &scope, bound, RunError::Io(io::Error::other("injected failure to complete the startup"))));
+        return Err(fail_started(
+            containment,
+            &mut child,
+            &scope,
+            bound,
+            RunError::Io(io::Error::other("injected failure to complete the startup")),
+        ));
     }
-    let cancel: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let _cancel_on_exit: CancelOnDrop = CancelOnDrop(Arc::clone(&cancel));
     let writer: Option<Receiver<io::Result<()>>> = match (input, child.stdin.take()) {
-        (Some(bytes), Some(stdin)) => Some(feed(OwnedFd::from(stdin), bytes.to_vec(), Arc::clone(&cancel))),
+        (Some(bytes), Some(stdin)) => Some(feed(
+            OwnedFd::from(stdin),
+            bytes.to_vec(),
+            Arc::clone(&cancel),
+        )),
         _ => None,
     };
-    let (Some(stdout_handle), Some(stderr_handle)) = (child.stdout.take(), child.stderr.take()) else {
-        return Err(fail_started(&containment, &mut child, &scope, bound, RunError::Io(io::Error::other("no standard output or error pipe"))));
+    let (Some(stdout_handle), Some(stderr_handle)) = (child.stdout.take(), child.stderr.take())
+    else {
+        return Err(fail_started(
+            containment,
+            &mut child,
+            &scope,
+            bound,
+            RunError::Io(io::Error::other("no standard output or error pipe")),
+        ));
     };
     let stdout = collect(OwnedFd::from(stdout_handle), Arc::clone(&cancel));
     let stderr = collect(OwnedFd::from(stderr_handle), Arc::clone(&cancel));
     // A descriptor that becomes readable when the child ends, so the wait wakes at the exit instead of at the next poll.
-    let exit_watch: Option<OwnedFd> = Pid::from_raw(i32::try_from(child.id()).unwrap_or(0)).and_then(open_pidfd);
+    let exit_watch: Option<OwnedFd> =
+        Pid::from_raw(i32::try_from(child.id()).unwrap_or(0)).and_then(open_pidfd);
     let status: ExitStatus = loop {
         match child.try_wait() {
             Ok(Some(found)) => break found,
             Ok(None) => {}
-            Err(error) => return Err(fail_started(&containment, &mut child, &scope, bound, RunError::Io(error))),
+            Err(error) => {
+                return Err(fail_started(
+                    containment,
+                    &mut child,
+                    &scope,
+                    bound,
+                    RunError::Io(error),
+                ));
+            }
         }
         if Instant::now() >= deadline {
-            let timed_out: RunError = RunError::TimedOut { what: bound.what.clone(), limit: bound.limit, rerun: bound.rerun.clone() };
-            return Err(fail_started(&containment, &mut child, &scope, bound, timed_out));
+            let timed_out: RunError = RunError::TimedOut {
+                what: bound.what.clone(),
+                limit: bound.limit,
+                rerun: bound.rerun.clone(),
+            };
+            return Err(fail_started(
+                containment,
+                &mut child,
+                &scope,
+                bound,
+                timed_out,
+            ));
         }
-        wait_for_exit(exit_watch.as_ref(), deadline.saturating_duration_since(Instant::now()));
+        wait_for_exit(
+            exit_watch.as_ref(),
+            deadline.saturating_duration_since(Instant::now()),
+        );
     };
     // A normal exit still stops what the child left behind, and the call returns only with the proof that nothing is left.
-    if !stop_everything(&containment, &mut child) {
-        lose(&scope);
-        return Err(RunError::NotQuiescent { what: bound.what.clone() });
+    if let Err(shortfall) = stop_everything(containment, &mut child) {
+        lose(&scope, shortfall.clone());
+        return Err(RunError::NotQuiescent {
+            what: bound.what.clone(),
+            shortfall,
+        });
     }
-    settle(&containment, &scope);
+    settle(containment, &scope);
     let out: Vec<u8> = finished(&stdout, &bound.what)?;
     let err: Vec<u8> = finished(&stderr, &bound.what)?;
     if let Some(receiver) = writer {
@@ -653,57 +624,36 @@ fn run_bounded(command: &mut Command, input: Option<&[u8]>, bound: &Bound, clean
             Ok(Ok(())) => {}
             Ok(Err(error)) if error.kind() == io::ErrorKind::BrokenPipe => {}
             Ok(Err(error)) => return Err(RunError::Io(error)),
-            Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => return Err(RunError::IncompleteInput { what: bound.what.clone() }),
+            Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
+                return Err(RunError::IncompleteInput {
+                    what: bound.what.clone(),
+                });
+            }
         }
     }
-    return Ok(Output { status, stdout: out, stderr: err });
+    // What:     `start.the_verdict()` reads the scope's mark now that the launcher is gone: a byte is the command beginning, an empty
+    //           channel is a start that never reached it, and anything else is a question this run cannot answer.
+    // Why:      The marker writes its byte before the command's own image takes over, so nothing the command prints or writes can
+    //           stand where that byte does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verdict = start.theVerdict()
+    // ```
+    let began: crate::scope_start_mark::StartVerdict = start.the_verdict();
+    return Ok(OneAttempt {
+        output: Output {
+            status,
+            stdout: out,
+            stderr: err,
+        },
+        start: began,
+    });
 }
 
-/// What:
-/// `pub fn mark_scope_lost_for_test()` marks the innermost open scope of this thread as one whose writers may remain.
-/// Why:
-/// Tests of the callers need the verdict a run gives when a descendant cannot be stopped,
-/// which a real run cannot be made to give.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function markScopeLostForTest(): void
-/// ```
+/// The tests of the bounded child runs.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
 #[cfg(test)]
-pub fn mark_scope_lost_for_test() {
-    lose(&current_scope());
-}
-
-/// What:
-/// `pub fn set_rerun(command: Option<String>)` names the command the user ran,
-/// for the errors of runs started by this thread.
-/// Why:
-/// An error that says "run it again" must say which command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function setRerun(command?: string): void
-/// ```
-pub fn set_rerun(command: Option<String>) {
-    RERUN.set(command);
-}
-
-/// What:
-/// `pub fn rerun_text() -> String` is the text for the command to run again.
-/// Why:
-/// Bounds are built far from the shim that knows the arguments.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function rerunText(): string
-/// ```
-pub fn rerun_text() -> String {
-    // Taken out of its cell and put back: nothing else runs in between.
-    let held: Option<String> = RERUN.take();
-    let text: String = match held.clone() {
-        Some(command) => format!("`{command}`"),
-        None => "the command you ran".to_string(),
-    };
-    RERUN.set(held);
-    return text;
-}
+#[path = "bounded_run_tests.rs"]
+mod bounded_run_tests;

@@ -10,8 +10,7 @@ which lists every file of this record.
 
 ## Initial root scope and the registered parent planner
 
-Initial root scope was then rebuilt provider-free against
-`node_modules/.frozen-dist-preparation-root-scope-20260913`,
+Initial root scope was then rebuilt provider-free against `node_modules/.frozen-dist-preparation-root-scope-20260913`,
 digest `sha256-tree-v1:43e3f6d7d282cd92e1845d969c4beb466625d028fa051a6342653891173e262a`.
 `preparation-root-scope-VrOExG/report.json` verifies all 63 frozen file references,
 all 40 selected parents across 30 entries,
@@ -243,8 +242,7 @@ Peak container memory is 681996288 bytes,
 with no OOM or PID-limit event.
 Wrongful-refusal and metadata checks are not reported as unsafe acceptance.
 
-The retained proof at `/var/home/user/temp/agent/selection-guard-proof-20260913`
-contains 108 hash-checked files,
+The retained proof at `/var/home/user/temp/agent/selection-guard-proof-20260913` contains 108 hash-checked files,
 including source and test copies,
 run/phase-bound runtime observations,
 plans,

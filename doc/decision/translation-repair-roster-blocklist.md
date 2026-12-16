@@ -48,8 +48,7 @@ and adjust without treating the written shape as ratified.
   "DeepSeek V4.1 Flash is much better than both V4 Pro and V4 Flash,
   so please remove V4 Pro and V4 Flash."
   Record:
-  the 2026-09-16 addendum of
-  `doc/decision/translation-repair-roster-seating-2026-09-01.md`.
+  the 2026-09-16 addendum of `doc/decision/translation-repair-roster-seating-2026-09-01.md`.
 - Qwen 3.8 Max
   (`qwen3.8-max`):
   "absurd cost in money".
@@ -69,16 +68,12 @@ the owner lists GLM5.1 and GLM-5.2 separately,
 which a series reading would make redundant,
 and GLM-5.3-Flash was a seated production model when the owner wrote the list,
 so a series reading would have the owner silently blocking their own
-seated model under a reason ("too outdated") that cannot describe the
-newest member.
+seated model under a reason ("too outdated") that cannot describe the newest member.
 `glm-5.3` and `glm-5.3-flash` therefore stay eligible.
 "Llama" blocks the whole family.
-`qwen3.8-max` was already culled from the whole roster on 2026-08-28
-at the owner's instruction
-(recorded at `HYPER_ORIGIN_ROSTER_IDS` in
-`package/translation-repair/shared-contract/src/roster-id.ts`),
-so this blocklist entry confirms an existing cull rather than unseating
-a currently seated model;
+`qwen3.8-max` was already culled from the whole roster on 2026-08-28 at the owner's instruction
+(recorded at `HYPER_ORIGIN_ROSTER_IDS` in `package/translation-repair/shared-contract/src/roster-id.ts`),
+so this blocklist entry confirms an existing cull rather than unseating a currently seated model;
 an earlier revision of this document said "currently seated",
 which was stale when written.
 Hyper's live catalog on 2026-09-01 serves `qwen3.8-2.4t-a95b` at exactly
@@ -88,8 +83,7 @@ output 120 credits per million tokens):
 the owner's entry names the Max model,
 not a price rule,
 so the 2.4t model stayed an eligible candidate.
-The same-day conformance probe then culled it and `qwen3.8-flash` before
-seating on a separate,
+The same-day conformance probe then culled it and `qwen3.8-flash` before seating on a separate,
 non-blocklist ground:
 both answer plain text and tools under automatic choice with HTTP 200
 but reject `tool_choice: {type: 'tool'}` with HTTP 400,
@@ -128,14 +122,12 @@ and the house policy instructs against character-literal readings outright
 literal reading of the characters says otherwise").
 The residual figurative phrases
 ("should not see it churn",
-"carries warmth")
-each sit beside a literal operative sentence that carries the action,
+"carries warmth") each sit beside a literal operative sentence that carries the action,
 so the literal and intended readings coincide.
 
 ## Consequences
 
-- The calibration candidate set is the live Hyper and Synthetic catalogs
-  minus this blocklist,
+- The calibration candidate set is the live Hyper and Synthetic catalogs minus this blocklist,
   mapped to exact catalog ids in a named constant with the reason per entry.
 - Seating follows the calibration measurements,
   per the R3 order recorded in the no-loop design:

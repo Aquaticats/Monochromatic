@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/pnpm-override-shim-ungap-structured-clone",
-  "description": "API-compatible shim for @ungap/structured-clone; re-exports globalThis.structuredClone so consumers (mdast-util-to-hast, rehype-autolink-headings) keep working after the deprecated upstream (CWE-502) is overridden out via the pnpm-workspace.yaml overrides block.",
+  "description": "One-argument default-call shim for @ungap/structured-clone; re-exports globalThis.structuredClone so consumers (mdast-util-to-hast, rehype-autolink-headings) keep working after the deprecated upstream (CWE-502) is overridden out via the pnpm-workspace.yaml overrides block.",
   "private": false,
   "type": "commonjs",
   "main": "./index.cjs",
@@ -25,11 +25,12 @@
   "version": "0.0.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/pnpm-override/shim-ungap-structured-clone"
   },
   "publishConfig": {
     "access": "public",
     "provenance": true
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pnpm-override/shim-ungap-structured-clone"
 }

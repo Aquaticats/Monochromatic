@@ -82,11 +82,14 @@ export const SUBVOLUME_ROOT_INODE = 256n;
 export const EMPTY_SUBVOLUME_PLACEHOLDER_INODE = 2;
 
 /**
- Resource bounds of one transfer's systemd scope, sized to one stream by the plan author (not measured).
+ Resource bounds of one transfer's systemd scope, sized to one stream by the plan author (not measured),
+ plus the switch that keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the transfer's program
+ or arguments (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
  */
 export const TRANSFER_SCOPE_BOUNDS: readonly string[] = [
   '--scope',
   '--collect',
+  '--expand-environment=no',
   '--property=CPUQuota=200%',
   '--property=MemoryMax=2G',
   '--property=TasksMax=32',

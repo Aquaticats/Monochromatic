@@ -22,8 +22,7 @@ and the stop condition in the index applies.
 ## `#205`: the two-lane artifact family is named for its shape, not a version
 
 The owner delegated the naming ("you decide,
-this isn't a design decision")
-and chose to leave the version-1 family where it is.
+this isn't a design decision") and chose to leave the version-1 family where it is.
 Measuring first changed the answer twice,
 so both measurements are recorded.
 
@@ -34,8 +33,7 @@ noting neither had been checked.
 Checking them killed both:
 `ArtifactLaneRelationV2` and `ArtifactLaneSelectionV2` already use `Lane`
 for PER-LANE concepts,
-so a family-wide `Lanes` would name the whole thing
-with the word its own parts already use for one part.
+so a family-wide `Lanes` would name the whole thing with the word its own parts already use for one part.
 
 ### The plain names belong to the older shape
 
@@ -82,8 +80,7 @@ A marker belongs exactly where two shapes are distinguished.
 The first pass matched `[A-Za-z0-9_]*V2\b`,
 which requires a word boundary after the digit.
 `DamageRegionV2Error`,
-`ArtifactComparisonV2Error` and
-`verifyArtifactV2AgainstPreparation` carry `V2` in the MIDDLE,
+`ArtifactComparisonV2Error` and `verifyArtifactV2AgainstPreparation` carry `V2` in the MIDDLE,
 so the scan never saw them,
 the rewrite never touched them,
 and a residue check built on the same assumption reported the work complete.
@@ -107,8 +104,7 @@ so a `name` assertion cannot pass against a class that no longer answers to it.
 
 ### Two test labels were lying
 
-`artifact-change-sets.unit.test.ts` wrapped two assertions in
-`caught(function parseTwoLaneArtifact() {...})` and
+`artifact-change-sets.unit.test.ts` wrapped two assertions in `caught(function parseTwoLaneArtifact() {...})` and
 `caught(function readTwoLaneArtifact() {...})`,
 and both bodies call the SINGLE-lane side.
 The labels were chosen to dodge self-shadowing,
@@ -143,8 +139,7 @@ and `~/temp/agent/parked-status-20260825.txt` holds the full status this park wa
 The parked work had never been tested as a LANDING,
 only as a working tree.
 That gap mattered more after `#205`,
-because 40 file renames mean the tarball
-alone is no longer sufficient:
+because 40 file renames mean the tarball alone is no longer sufficient:
 extracting new paths leaves the old ones in place.
 
 A worktree was cut from the current main HEAD,
@@ -173,8 +168,7 @@ suite       676 PASS, 0 FAIL, exit 0
 ```
 
 And the new CLI through its own task,
-which is the user boundary rather than a
-node invocation of a bundle:
+which is the user boundary rather than a node invocation of a bundle:
 
 ```text
 mise run //package/module/translation-repair:run-timing-report -- <log>
@@ -191,8 +185,7 @@ to `//package/translation-repair/run:run-timing-report`.
 The worktree was removed afterwards.
 What this buys is that the landing,
 when the calibration exits,
-is a rehearsed
-procedure rather than a first attempt on the main worktree.
+is a rehearsed procedure rather than a first attempt on the main worktree.
 
 ### The landing procedure, in the order it must happen
 

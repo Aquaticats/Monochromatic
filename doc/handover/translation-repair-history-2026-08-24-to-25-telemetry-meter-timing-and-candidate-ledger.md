@@ -26,16 +26,14 @@ all pushed.
 
 ### What shipped
 
--   `provider-budget.ts` logs `METERS synthetic=<state> hyper=<state>` at `info`
-    on every meter reading,
+-   `provider-budget.ts` logs `METERS synthetic=<state> hyper=<state>` at `info` on every meter reading,
     once per sixty-second freshness window.
     Since 8f774f34f the line also carries the numbers each state was read from;
     see the `#202` section.
     It was already computing this and saying it at `debug`,
     which runs do not record.
 -   The meter now has three states.
-    `meterRecordOf` (named `meterStateOf` until 8f774f34f) reports
-    `wet`,
+    `meterRecordOf` (named `meterStateOf` until 8f774f34f) reports `wet`,
     `dry` or `unreadable`,
     and `routesAsDry` maps that back to the routing bit.
     Both are exported `@internal` and pinned by six cases.
@@ -73,8 +71,7 @@ so the gate did not simply switch the detection off.
     Charm Hyper has been dry all day;
     Synthetic is up.
 -   The record only grows from here,
-    so the numbers are worth reading again after the next few passes
-    rather than now.
+    so the numbers are worth reading again after the next few passes rather than now.
 
 ### What is left
 
@@ -116,8 +113,7 @@ and then dropped.
 
 ### What shipped
 
--   `syntheticMeterLevel` and `hyperMeterLevel` in `budget-routing.ts`
-    render `key=value` tokens from the same snapshot
+-   `syntheticMeterLevel` and `hyperMeterLevel` in `budget-routing.ts` render `key=value` tokens from the same snapshot
     the dryness verdict is read from.
     One read,
     so a verdict and its numbers cannot describe different moments.
@@ -130,8 +126,7 @@ and then dropped.
     METERS synthetic=wet hyper=dry syntheticWeekly=97% syntheticFiveHour=48/50 syntheticThrottled=no hyperBalance=0
     ```
 
--   `meter-sample-read.ts` defines a level as any field whose value
-    is not a meter state,
+-   `meter-sample-read.ts` defines a level as any field whose value is not a meter state,
     so a field added later reaches a human instead of being dropped.
     The report's dedupe key covers levels,
     so two genuinely different readings at one instant no longer collapse.
@@ -139,8 +134,7 @@ and then dropped.
     Two ends,
     because the last says what the budget is now
     and the first says which way it moved to get there,
-    which separates a budget this run drained
-    from one that was empty before it started.
+    which separates a budget this run drained from one that was empty before it started.
 
 ### Why throttling earned its own field
 
@@ -184,19 +178,16 @@ and there is no round boundary line.
 So the log records when each call ENDED and nothing else about time.
 A call's start is not recoverable,
 a round's extent is not recoverable,
-and the question the audit `doc/audit/every-volume-guard-is-blind-to-one-model.md`
-opened on has no answer in the data.
+and the question the audit `doc/audit/every-volume-guard-is-blind-to-one-model.md` opened on has no answer in the data.
 
 A lower bound was computable and was computed,
 before the fix,
 as a control.
 Each completion line carries `firstByte` and `maxGap`,
-and the largest gap falls
-strictly after the first byte,
+and the largest gap falls strictly after the first byte,
 so their sum bounds the call's duration from below.
 Intervals built from that sum are subsets of the true ones,
-so overlaps counted on them
-can only undercount:
+so overlaps counted on them can only undercount:
 
 ```text
 calls                        2405 (2349 completed, 56 cut)
@@ -220,13 +211,10 @@ which is the `QRY` rule paying for itself.
 ### The two lines that landed
 
 `StreamProgress` gained `elapsedMs`,
-computed as `Date.now() - state.armedAt` in
-`armIdleGuard`'s `progress()`,
-and `reportStreamProgress` prints it directly after
-the outcome.
+computed as `Date.now() - state.armedAt` in `armIdleGuard`'s `progress()`,
+and `reportStreamProgress` prints it directly after the outcome.
 With the line's own timestamp that gives every call an interval,
-which is what an
-overlap count needs and what no completion line carried before.
+which is what an overlap count needs and what no completion line carried before.
 
 `runGatherRound` now writes a round line,
 which nothing did:
@@ -237,15 +225,12 @@ editor round: 6/7 heard, 91402ms total, 61401ms to quorum, 30001ms in grace
 
 The split is the point.
 Time before quorum is the round doing its work;
-time after it is the round waiting on
-voices it may never hear.
+time after it is the round waiting on voices it may never hear.
 Only the second is straggler cost,
 and one round duration cannot tell them apart.
 The audit could bound that cost only from above,
-at the grace window times the number of
-cut events,
-and recorded that confirming it "needs the dispatch timestamps the run does
-not currently record".
+at the grace window times the number of cut events,
+and recorded that confirming it "needs the dispatch timestamps the run does not currently record".
 
 Both lines carry ids,
 counts and durations only.
@@ -255,21 +240,17 @@ No corpus wording enters either.
 
 `run-timing-parse.ts`,
 `run-timing-read.ts` and `run-timing-report.ts`,
-with the
-`run-timing-report` mise task,
+with the `run-timing-report` mise task,
 mirror the `spend-` and `ledger-` families.
 
 Every read names what it found rather than returning an absence.
-A completion line with no duration and a line that is not a completion at all are
-different facts about a log:
+A completion line with no duration and a line that is not a completion at all are different facts about a log:
 the first says the run predates `#215`.
 Folding them together would let a mixed archive's readable half be reported as the whole,
 which is the shape of error this project has hit before.
 The house `no-nullish-union` rule is what forced the discriminated union,
-and it made the
-reader better:
-`readRunTiming` used to check `undefined` and then re-inspect the text to
-count untimed lines,
+and it made the reader better:
+`readRunTiming` used to check `undefined` and then re-inspect the text to count untimed lines,
 and now one read decides all three outcomes.
 
 Boundary verification,
@@ -283,8 +264,7 @@ live pre-215 log     NO ROUND LINE, 2533 completion lines carry no elapsed field
 no argument          throws, naming the usage
 ```
 
-Every figure in the fixture row is hand-computed from three intervals at
-`[0,10]`,
+Every figure in the fixture row is hand-computed from three intervals at `[0,10]`,
 `[2,8]` and `[15,20]` seconds,
 not recorded from a run,
 so a change in the sweep fails the case instead of moving the target.
@@ -307,8 +287,7 @@ so the assertion compared a measurement against a constant rather than zero agai
 ### What is owed
 
 The measurement itself.
-Achieved concurrency and the real straggler cost cannot be computed until a run emits the
-new lines,
+Achieved concurrency and the real straggler cost cannot be computed until a run emits the new lines,
 and the calibration now running was launched from the old build.
 The audit's 1.45 hour figure stays an upper bound until then.
 This is recorded as owed,
@@ -345,8 +324,7 @@ Re-deriving the evidence meant buying fresh calls for something a finished run h
 
 ### What now records it
 
-`candidate-ledger.ts` writes one JSON file per judged contest into
-`${TRANSLATION_REPAIR_RUNS_DIR}/ledger/`,
+`candidate-ledger.ts` writes one JSON file per judged contest into `${TRANSLATION_REPAIR_RUNS_DIR}/ledger/`,
 holding every candidate's exact rendered text,
 every model behind it with composites expanded,
 every ballot with its reason verbatim,
@@ -355,8 +333,7 @@ and the winning position or that the round declined.
 ONE HOOK COVERS EVERY CONTEST.
 The translate lane,
 both editor paths,
-the refiner and the fidelity judge all route through
-`selectBestCandidate`,
+the refiner and the fidelity judge all route through `selectBestCandidate`,
 so nothing has to be remembered per caller.
 
 ### Two shapes this had to take, and why
@@ -373,8 +350,7 @@ code lines and restating the request type there would breach the cap;
 `Parameters<typeof ...>` borrows the signature instead of copying it.
 
 IT NEVER RAISES INTO THE SELECTION PATH.
-A pipeline that failed a slice because its telemetry could not write would be worse than one with
-no telemetry,
+A pipeline that failed a slice because its telemetry could not write would be worse than one with no telemetry,
 so every failure is caught,
 named and swallowed.
 The test for that matters more than the success cases:

@@ -4,8 +4,7 @@ The trial-only routes are clean,
 pushed,
 and ready for the common complete-graph orchestrator.
 They have not been dispatched.
-The [route evidence](depot-coherent-native-routes-2026-10-17.evidence.json)
-retains provider-verified workflow bytes,
+The [route evidence](depot-coherent-native-routes-2026-10-17.evidence.json) retains provider-verified workflow bytes,
 exact source and harness hashes,
 matrices,
 and local controls.
@@ -156,8 +155,7 @@ No application source fixes are included.
 
 ## Source guard recovery
 
-The [final source guard audit](depot-route-source-guards-2026-10-17.md)
-retains the strengthened index invariant,
+The [final source guard audit](depot-route-source-guards-2026-10-17.md) retains the strengthened index invariant,
 direct committed-byte controls,
 and precise metadata scope.
 Earlier prepared native,

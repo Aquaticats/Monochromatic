@@ -1,0 +1,9 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yz-s2 -- 'test "$(hostname)" = mvm-yz-s2 && sudo --non-interactive -- timeout 120 sh -ec '\''set -eu
+mvm-yz-s2
+image Ubuntu 24.04.4 LTS
+kernel 6.8.0-136-generic
+vcpus 2
+/proc/meminfo:MemTotal:        7937928 kB
+/proc/cpuinfo:processor	: 0
+memory 7937928 kB
+openzfs none

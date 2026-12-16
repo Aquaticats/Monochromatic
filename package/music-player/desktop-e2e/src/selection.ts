@@ -2,9 +2,9 @@
  Which checks and which sessions a run includes, given the optional `E2E_ONLY` filter.
  
  The suite runs in several app sessions (the wide window, the narrow window, the folder dialog, the Auto-play on select
- setting over a restart, the Text size setting over a restart, quitting, and one per
- color scheme and accent for the screenshots). A filter names a check id, or a group prefix; this module decides which
- sessions a filter needs and whether one check passes the filter.
+ setting over a restart, the Text size setting over a restart, quitting, the states sessions on small libraries, and
+ the visual and ring sessions per color scheme and accent for the screenshots). A filter names a check id, or a group
+ prefix; this module decides which sessions a filter needs and whether one check passes the filter.
  
  @example
  ```ts
@@ -112,7 +112,7 @@ export const SESSION_RULES: readonly SessionRule[] = [
  
  @example
  ```ts
- sessionsFor({ only: '', },); // all six
+ sessionsFor({ only: '', },); // every session
  ```
  */
 export function sessionsFor(

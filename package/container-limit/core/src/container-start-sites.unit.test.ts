@@ -14,6 +14,7 @@
 import { execFileSync, } from 'node:child_process';
 import { existsSync, readFileSync, } from 'node:fs';
 import {
+  basename,
   dirname,
   join,
   normalize,
@@ -33,8 +34,8 @@ import {
 import { definedTextByName, } from './defined-text-in-source-text.ts';
 import { importedModuleByName, } from './imported-module-by-name.ts';
 import {
+  SOURCE_LANGUAGE_BY_EXTENSION,
   stripSourceComments,
-  type SourceLanguage,
 } from './source-text-without-comments.ts';
 import {
   DISK_WEIGHT_OFF,
@@ -93,17 +94,6 @@ const PASSES_MARKERS: readonly string[] = [
 ];
 
 /**
- The comment syntax each scanned extension holds.
- */
-const LANGUAGES_BY_EXTENSION: ReadonlyMap<string, SourceLanguage> = new Map([
-  ['.ts', 'typescript',],
-  ['.mjs', 'typescript',],
-  ['.toml', 'toml',],
-  ['.yml', 'yaml',],
-  ['.yaml', 'yaml',],
-],);
-
-/**
  Paths whose start still has no bound, each waiting on a size decision the owner has not made.
 
  Reading each start finds these, and neither may take a number invented here (repository rule LQM).
@@ -122,6 +112,83 @@ const UNBOUNDED_SITE_DECISIONS: readonly { readonly path: string; readonly reaso
       + ' needs a size the inventory lists as unmeasured',
   },
 ];
+
+/**
+ Absolute path of the repository root, four folders above this file.
+ */
+const repositoryRoot = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
+
+/**
+ The folder of the wrapper's crate, whose every source file a move of a source folder moves.
+ */
+const WRAPPER_CRATE = 'package/git-policy/cli';
+
+/**
+ Every file Git tracks in this repository, read once.
+
+ The scan reads this list to find the files that name a container program, and the wrapper's three test files below are
+ found in it the same way.
+ */
+const trackedFiles: readonly string[] = execFileSync(
+  'git',
+  ['ls-files', '-z',],
+  {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+  },
+)
+  .split('\0',)
+  .filter((path,) => path !== '',);
+
+/**
+ The tracked file of the wrapper's crate a module stands in, found by the file's own name rather than by the folder the
+ file stands in.
+
+ The compiler names a module after the `.rs` file that holds it, unless a `#[path]` attribute gives that file another
+ name. The crate's split moves every source folder and keeps every file's own name, so the folder is what changes. This
+ reader therefore names the file a module stands in by that name, never by its folder, and refuses a name that no tracked
+ file of the crate carries or that several carry, because either answer would read nothing or read another file's text.
+
+ @param module - the file's own name without `.rs`, inside the wrapper's crate; the module's name too, unless a `#[path]`
+   attribute renames the module
+
+ @returns the file's path from the repository root
+
+ @throws When the crate holds no tracked source file of that name, or holds several
+
+ @example
+ ```ts
+ const path = sourceFileOfModule('process_start');
+ ```
+ */
+function sourceFileOfModule(module: string,): string {
+  /**
+   The crate's tracked source files whose own name is the module's.
+   */
+  const matches = trackedFiles.filter(function isTheModule(path,) {
+    return path.startsWith(`${WRAPPER_CRATE}/src/`,)
+      && path.endsWith('.rs',)
+      && (basename(
+        path,
+        '.rs',
+      )
+        === module);
+  },);
+  /**
+   The one file, when the name is the crate's own.
+   */
+  const [only, ...others] = matches;
+  if ((only === undefined) || (others.length > 0))
+    throw new Error(`The wrapper's crate holds ${String(matches.length,)} tracked source files named ${module}.rs, so the container start sites ledger cannot tell which file of ${WRAPPER_CRATE}/src names the module ${module}: ${matches.join(', ')}`);
+  return only;
+}
 
 /**
  Every file the scan can find, with its role.
@@ -146,10 +213,12 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/forbidden-strings/cli/bin/evidence-guard-comparison.ts',
     'package/forbidden-strings/cli/bin/observe-guards-container.ts',
     'package/forbidden-strings/cli/bin/snapshot-constants.ts',
+    'package/firewall/ivpn-ipv6-rule-repair/mise.toml',
     'package/git-policy/cli/bin/build-git-test-image.ts',
     'package/git-policy/cli/bin/e2e-native-container.ts',
     'package/git-policy/cli/bin/native-planted-controls-only.ts',
-    'package/git-policy/cli/bin/test-native-container.ts',
+    'package/git-policy/cli/bin/native-test-base-download-control.ts',
+    'package/git-policy/cli/bin/service-manager-machine.ts',
     'package/ide/app/bin/check-nextest-config.ts',
     'package/ide/app/bin/container-bounds.ts',
     'package/ide/app/bin/inspect-annotation-guards.ts',
@@ -169,6 +238,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/ide/app/bin/inspect-watch-guards.ts',
     'package/ide/app/bin/inspect-watch-limit.ts',
     'package/ide/app/bin/inspect-watch-scope.ts',
+    'package/ide/app/bin/run-bounded.ts',
     'package/ide/app/bin/stress-native.ts',
     'package/ide/app/mise.toml',
     'package/ide/app/task.ts',
@@ -192,17 +262,28 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/upstream-fork/deepmerge-ts.fuzz/mise.toml',
     'package/vm-builder/cli/mise.toml',
     'package/vm-builder/cli/src/container-arguments.ts',
+    'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
+    'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
   ].map((path,) => ({ path, role: 'starts' as const, }),),
-  // Files whose only container command is `podman build`, which has no weight option.
+  // Files whose container commands are image builds, which have no weight option, and, in the rented gate's images
+  // module, the pull and the inspect of the store those builds read.
   ...[
     'package/forbidden-strings/core/mise.toml',
     'package/git-policy/cli.fuzz/bin/container.ts',
+    // The rented gate's two builds and the store reads around them: the derived base is `native-test-base.ts`'s, the
+    // test image is `podman build` under `buildLimitArguments`, and `pullTheBase` runs `podman pull` and
+    // `podman image inspect` before either.
+    'package/git-policy/cli/bin/native-rented-gate-images.ts',
     'package/git-policy/cli/bin/native-test-base.ts',
     'package/monorepo-task/core-exec/src/playwright-image-build.ts',
     'package/mutation-test/cli/src/host/image.ts',
     'package/test-harness/core-matrix/src/container-image-rebuild-on-changed-inputs.ts',
+    'package/zfs/request-to-openzfs-kernel-device/build-gate-image.ts',
   ].map((path,) => ({ path, role: 'builds' as const, }),),
-  // Files that run a container with limits their caller or a sibling module built.
+  // Files that run a container with limits their caller or a sibling module built, the module that builds the limits the
+  // gate's containers are handed, the one gate runner every one of them is started through, the gate's entry script,
+  // which hands that runner the bounds a sibling module builds, and the rented gate's program, which starts its own two
+  // containers from the bounds the modules beside it build.
   ...[
     'package/forbidden-strings/cli.fuzz/bin/smoke-container.ts',
     'package/forbidden-strings/cli/bin/guard-container.ts',
@@ -212,27 +293,74 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.fuzz/bin/fuzz-build.ts',
     'package/git-policy/cli.fuzz/bin/fuzz-run.ts',
     'package/git-policy/cli/bin/container-limits.ts',
+    'package/git-policy/cli/bin/native-gate-container-limits.ts',
+    'package/git-policy/cli/bin/native-gate-container.ts',
     'package/git-policy/cli/bin/native-planted-controls.ts',
+    // The rented gate's program starts the suite's container and Clippy's, each with the complete `podman run` limits
+    // its own modules built, and names that array `limits` as the gate's other runners do.
+    'package/git-policy/cli/bin/native-rented-gate-program.ts',
+    'package/git-policy/cli/bin/test-native-container.ts',
+    // The forced act's guest arms are built by one container at the crate's own path, whose four CPUs, ten gigabytes
+    // and process cap are the round of 2026-11-29 measured and are handed to `podman run` as `container-limits.ts`
+    // builds them.
+    'package/git-policy/cli/e2e/forced-act-guest-libtest-binary.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-build.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
     'package/vm-builder/cli/src/build-and-import.ts',
   ].map((path,) => ({ path, role: 'passes-limits' as const, }),),
-  // Files that name the tool without starting a container: allow-lists, version, inspect, tag, login and push calls, image
-  // names, stand-ins for tests, and the generic runner whose callers build the arguments.
+  // Files that name the tool without starting a container: allow-lists, version, inspect, tag, login, pull, copy, exec
+  // and push calls, image names, stand-ins for tests, the generic runner whose callers build the arguments, and the gate's
+  // own identity, ID file, fixture-root and evidence helpers, which name `podman` in prose only. The fuzz sidecars' base
+  // image resolver pulls the tag it resolved and inspects the copy the host holds, and returns the `--build-arg` that
+  // `package/git-policy/cli.fuzz/bin/fuzz-build.ts` hands its bounded `podman build`. The gate's syscall profile
+  // and its image retention read what `podman info` and `podman images` printed, and its replaced-image removal runs
+  // `podman image rm`; none of them starts a container. Its cgroup-memory reader says which files a `podman run --rm`
+  // leaves behind and reads the kernel's own accounting of a container its launcher started. The linter's base-image
+  // resolver pulls the tag it resolved and inspects the copy the host holds, as the fuzz sidecars' resolver does, and the
+  // rented machine's preparation installs the static engine and runs `podman info` and `podman --version` to see it work.
+  // mvm's OVHcloud image file names `docker` as one of the application image labels the catalogue carries,
+  // which it leaves out when it picks a plain system image.
+  //
+  // Five of these say what the tool does in prose and run nothing: the rented gate's test filter describes the argument
+  // array `podman run` receives, its timeline module says which lines `podman build` and `podman ps` print, and its
+  // snapshot module says that `podman build` compares a source's time with the time it recorded; the site publishing
+  // workflow's comment says the Playwright image carries no `podman`; and the vm builder says `podman run` maps container
+  // root to host root (`podman-run(1)`), which is why a rootful step's files belong to root.
   ...[
+    '.github/workflows/site-publish.yml',
     'package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',
     'package/container-limit/core/src/container-starts-in-source-text.ts',
     'package/container-limit/core/src/positions-in-source-text.ts',
+    'package/container-limit/core/src/rust-comments-in-source-text.ts',
     'package/claude-code-plugin/source/src/handler/bash-output-filter/validation.ts',
     'package/forbidden-strings/cli/bin/scanner-run.ts',
     'package/forbidden-strings/cli/data/betterleaks-default-config.toml',
+    'package/git-policy/cli/bin/command-deadline.ts',
+    'package/git-policy/cli/bin/native-fuzz-base-image.ts',
+    'package/git-policy/cli/bin/native-gate-checks.ts',
+    'package/git-policy/cli/bin/native-gate-container-cgroup-memory.ts',
+    'package/git-policy/cli/bin/native-gate-container-id-file.ts',
+    'package/git-policy/cli/bin/native-gate-container-identity.ts',
+    'package/git-policy/cli/bin/native-gate-fixture-root.ts',
+    'package/git-policy/cli/bin/native-gate-replaced-image.ts',
+    'package/git-policy/cli/bin/native-gate-run-containers.ts',
+    'package/git-policy/cli/bin/native-gate-syscall-profile.ts',
+    'package/git-policy/cli/bin/native-gate-test-filter.ts',
+    'package/git-policy/cli/bin/native-image-retention.ts',
     'package/git-policy/cli/bin/native-mutation-parallel.ts',
+    'package/git-policy/cli/bin/native-rented-gate-prepare.ts',
+    'package/git-policy/cli/bin/native-rented-gate-snapshot.ts',
+    'package/git-policy/cli/bin/native-rented-gate-timeline.ts',
     'package/git-policy/cli/bin/native-verification-process.ts',
+    'package/git-policy/cli/bin/service-manager-install-proof.ts',
+    'package/git-policy/cli/bin/service-manager-scenario.ts',
+    'package/linter/monochromatic-lint/bin/base-image.ts',
     'package/monorepo-task/core-exec/src/depends.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
+    'package/mvm/cli/src/backend/ovh/images.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
     'package/monorepo-task/core-exec/src/playwright-image-logic.ts',
     'package/monorepo-task/core-exec/src/playwright-image-push.ts',
@@ -249,8 +377,32 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/test-harness/core-matrix/src/cachyos-image.ts',
     'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
     'package/test-harness/core-matrix/src/locked-tool-build-arguments.ts',
-    'package/vm-builder/cli/src/sign-and-push.ts',
+    'package/vm-builder/cli/src/image-signing.ts',
+    'package/vm-builder/cli/src/output-ownership.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
+  // The Rust sources that name the tool. `cargo-shadow`'s real Podman is the one place a Rust program runs it: it runs
+  // `images`, `ps`, `rmi`, `volume ls` and `volume rm` through `Command::new("podman").args(...)`, whose arguments its
+  // callers build, and starts nothing. The reader's own tests write a stand-in program named `podman` in a scratch folder
+  // under the build directory and run `podman image inspect` through it, so they start nothing either. The step that
+  // reaches `lean_podman_real.rs` names the tool in prose, the cleanup's tests drive a fake Podman and hold a sample
+  // source line whose `podman build` is text, and the gate's process-look control names a `podman run` line only in a doc
+  // comment, as the length an ordinary command line reaches. The run summary's mechanism labels carry the word
+  // `podman` a line opens with, and the two forced-removal tests quote the shape of the gate's `podman run` and the line
+  // it printed, each in a doc comment.
+  ...[
+    'package/cargo-shadow/cli/src/lean_podman_cleanup_tests.rs',
+    'package/cargo-shadow/cli/src/lean_podman_real.rs',
+    'package/cargo-shadow/cli/src/lean_podman_real_tests.rs',
+    'package/cargo-shadow/cli/src/lean_run_steps.rs',
+    'package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs',
+  ].map((path,) => ({ path, role: 'reads' as const, }),),
+  // The wrapper crate's three test files, each named by its own file's name rather than by its folder: the crate's split
+  // moves the folder of every source file and a file keeps its name through that move.
+  ...[
+    'earlier_service_process_look_tests',
+    'the_never_end_set_tests',
+    'the_unit_a_two_force_removal_reads_tests',
+  ].map((module,) => ({ path: sourceFileOfModule(module,), role: 'reads' as const, }),),
 ];
 
 /**
@@ -265,7 +417,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
  */
 const CONTAINER_LINT_CONFIG_SITES: readonly { readonly path: string; readonly markers: readonly string[]; }[] = [
   { path: 'package/ide/app/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
-  { path: 'package/ide/app/task.ts', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
+  // The IDE's task file hands the path to `bin/run-bounded.ts`, which mounts it read-only at `/clippy-conf/clippy.toml`
+  // and names it in the container's environment; the file itself is where the path is resolved, so that is its word.
+  { path: 'package/ide/app/task.ts', markers: ['../../../clippy.toml',], },
   { path: 'package/music-player/desktop-app/mise.toml', markers: ['../../../clippy.toml',], },
   { path: 'package/music-player/desktop-app/task.ts', markers: ['../../../clippy.toml',], },
   { path: 'package/nested-wayland-session/cli/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
@@ -296,22 +450,15 @@ const IMAGE_STAGED_LINT_CONFIG_SITES: readonly {
 ];
 
 /**
- Absolute path of the repository root, four folders above this file.
- */
-const repositoryRoot = join(
-  import.meta.dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-);
+ Folders the scan skips: documents, paused packages, and this package's own fixtures for the readers it tests.
 
-/**
- Folders the scan skips: documents and paused packages.
+The fixture folder holds Rust sources that state one answer each for the reader (`rust-sources-in-the-scan.unit.test.ts`);
+a fixture is not a program of this repository, so the ledger lists none of them.
  */
 const SKIPPED_FOLDERS: readonly string[] = [
   'doc/',
   'package-paused/',
+  'package/container-limit/core/src/rust-source-fixtures/',
 ];
 
 /**
@@ -324,15 +471,9 @@ const SKIPPED_FRAGMENTS: readonly string[] = [
 ];
 
 /**
- Extensions of files that can hold a command.
+ Extensions of files that can hold a command: those whose comment syntax the scan knows.
  */
-const SCANNED_EXTENSIONS: readonly string[] = [
-  '.ts',
-  '.mjs',
-  '.toml',
-  '.yml',
-  '.yaml',
-];
+const SCANNED_EXTENSIONS: readonly string[] = [...SOURCE_LANGUAGE_BY_EXTENSION.keys(),];
 
 /**
  Quote characters that can wrap a program name.
@@ -446,7 +587,7 @@ function definitionsOf({ path, }: {
   /**
    The language whose comment syntax the file holds, when its extension holds one.
    */
-  const language = LANGUAGES_BY_EXTENSION.get(extensionOf(path,),);
+  const language = SOURCE_LANGUAGE_BY_EXTENSION.get(extensionOf(path,),);
   /**
    The index itself, which stays empty for a path no start can be written in.
    */
@@ -505,17 +646,7 @@ function textOf(path: string,): string {
  ```
  */
 function filesNamingAContainerProgram(): readonly string[] {
-  return execFileSync(
-    'git',
-    ['ls-files', '-z',],
-    {
-      cwd: repositoryRoot,
-      encoding: 'utf8',
-      maxBuffer: 1 << 28,
-    },
-  )
-    .split('\0',)
-    .filter((path,) => path !== '',)
+  return trackedFiles
     .filter((path,) => !isSkipped(path,),)
     .filter((path,) => namesProgram(textOf(path,),),);
 }
@@ -631,7 +762,7 @@ function importedDefinitionsOf({ path, }: {
   /**
    The importing file's own language, when its extension holds one.
    */
-  const language = LANGUAGES_BY_EXTENSION.get(extensionOf(path,),);
+  const language = SOURCE_LANGUAGE_BY_EXTENSION.get(extensionOf(path,),);
   if (language === undefined)
     return imported;
   /**
@@ -648,7 +779,7 @@ function importedDefinitionsOf({ path, }: {
     /**
      Whether the module is a file of this repository that a start can be written in.
      */
-    const readable = LANGUAGES_BY_EXTENSION.has(extensionOf(modulePath,),)
+    const readable = SOURCE_LANGUAGE_BY_EXTENSION.has(extensionOf(modulePath,),)
       && existsSync(join(repositoryRoot, modulePath,),);
     if (!readable)
       continue;
@@ -678,7 +809,7 @@ function uncoveredStarts(): readonly UncoveredStart[] {
     /**
      The language whose comment syntax the file holds, when its extension holds one.
      */
-    const language = LANGUAGES_BY_EXTENSION.get(extensionOf(path,),);
+    const language = SOURCE_LANGUAGE_BY_EXTENSION.get(extensionOf(path,),);
     if (language === undefined)
       continue;
     /**
@@ -840,7 +971,7 @@ await describe({
         for (const workflow of [
           '.github/workflows/ide-release.yml',
           '.github/workflows/music-player-release.yml',
-          '.github/workflows/env-local-json.yml',
+          '.github/workflows/push-checks.yml',
         ]) {
           /**
            Text of the workflow.
@@ -901,6 +1032,37 @@ await describe({
               expect(line,).not.toContain(option,);
           }
         }
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'the source file of a module',
+  children: [
+    it({
+      name: 'refuses a module name that no tracked source file of the wrapper carries',
+      fn: async () => {
+        expect(() => sourceFileOfModule('a_module_name_no_file_of_the_crate_carries',),)
+          .toThrow('tracked source files named a_module_name_no_file_of_the_crate_carries.rs',);
+      },
+    },),
+    it({
+      name: 'refuses a module name that several tracked source files of the wrapper carry',
+      fn: async () => {
+        /**
+         The tracked source files of the wrapper whose own name is `mod`, which the crate carries many of.
+         */
+        const modFiles = trackedFiles.filter(function isAModuleIndex(path,) {
+          return path.startsWith(`${WRAPPER_CRATE}/src/`,)
+            && (basename(
+              path,
+              '.rs',
+            )
+              === 'mod');
+        },);
+        expect(modFiles.length,).toBeGreaterThan(1,);
+        expect(() => sourceFileOfModule('mod',),).toThrow(`holds ${String(modFiles.length,)} tracked source files named mod.rs`,);
       },
     },),
   ],

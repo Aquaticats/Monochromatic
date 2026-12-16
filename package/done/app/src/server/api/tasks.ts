@@ -58,8 +58,8 @@ const l = tagged({
  
  @returns JSON response with content-type header
  
- @mutates options - `Fetch commit 586cd2a4 Response.json serializes data and reads response initialization`
- may invoke serialization hooks reachable from `options.payload`.
+ @mutates options - `Response.json` serializes `options.payload` and may invoke
+ serialization hooks reachable from `options.payload`.
  
  @example
  ```ts

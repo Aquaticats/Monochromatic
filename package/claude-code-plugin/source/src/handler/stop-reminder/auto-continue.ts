@@ -6,12 +6,10 @@
  stop while work remained?", and it answers it without consulting the response
  text at all.
  
- The distinction matters because every text-conditioned rule can be satisfied
- by changing the text. A rule keyed on the phrase `Next:` is satisfied by
- deleting that sentence, which converts an informative stop into a silent one.
- This detector cannot be satisfied that way because it reads nothing.
- 
- Termination is shared. Claude Code caps consecutive blocks through
+ The explicit state-only mode ignores wording when deciding whether to push.
+ A failed Jev call is a distinct case and requires evidence of pending work.
+
+  Termination is shared. Claude Code caps consecutive blocks through
  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, but only reliably when the agent is idle:
  runs producing no tool calls were overridden after nine blocks, while a run
  working on every continuation reached thirty-one unchecked. This repository
@@ -23,6 +21,11 @@
 
  @module
  */
+
+import {
+  CODEX_QUESTION,
+  type StopHost,
+} from './stop-host.ts';
 
 /**
  Opt-in switch. Set to any value in {@link ENABLING_VALUES} to force
@@ -45,7 +48,7 @@ const UNSET_SETTING = '' as const;
  An unset variable means disabled, so the guard is opt-in. It was opt-out while
  `claude-opus-5` ended turns on announced-but-undone work; `claude-opus-5-5`
  reduced it without removing it, so the reason became a distraction when it fired on every stop;
- the Luna check in `luna-situation.ts` now decides when it applies.
+ the model check in `situation-judge.ts` now decides when it applies.
  */
 const ENABLING_VALUES: ReadonlySet<string> = new Set([
   '1',
@@ -110,6 +113,8 @@ function autoContinueActive(): boolean {
  work and waits to be restarted by hand, which is the cost this whole
  mechanism exists to remove.
  
+ @param host - selects the available question route
+
  @returns reminder lines, joined by callers into one block reason
  
  @example
@@ -117,7 +122,7 @@ function autoContinueActive(): boolean {
  autoContinueReason().join(' ');
  ```
  */
-function autoContinueReason(): readonly string[] {
+function autoContinueReason(host: StopHost = 'Claude Code',): readonly string[] {
   return [
     'You are stopping while tracked work may remain.',
     'Resume the next item now rather than reporting that you will resume it.',
@@ -126,9 +131,11 @@ function autoContinueReason(): readonly string[] {
     'do not delete, shorten, or rephrase it to avoid this check,',
     'because a silent stop is worse than an announced one.',
     'If nothing can proceed without a decision from the user,',
-    'ask them with the AskUserQuestion tool instead of stopping.',
-    'That tool waits for their answer, which is what you actually need;',
-    'a stopped turn only ends your work and waits to be restarted.',
+    ...(host === 'Codex' ? CODEX_QUESTION : [
+      'ask them with the AskUserQuestion tool instead of stopping.',
+      'That tool waits for their answer, which is what you actually need;',
+      'a stopped turn only ends your work and waits to be restarted.',
+    ]),
     'If the blocker is an external event rather than a decision,',
     'name the concrete blocker and what will clear it.',
   ];

@@ -4,8 +4,7 @@
 
 The shared operation-calibration pretest stopped at `proc_85e9` on HTTP 429 from
 `POST https://api.voyageai.com/v1/rerank`.
-The affected assessment was
-`base/pine-lake-transfer/positive-with-unrelated-ban`,
+The affected assessment was `base/pine-lake-transfer/positive-with-unrelated-ban`,
 starting with its request-source call.
 The response reported:
 
@@ -26,8 +25,7 @@ No semantic model had been fitted and no test call had been dispatched.
 
 ## Cause and source trace
 
-The [official error-code documentation][error-codes] names HTTP 429 as
-`Rate Limit Exceeded`
+The [official error-code documentation][error-codes] names HTTP 429 as `Rate Limit Exceeded`
 and recommends pacing requests.
 The [rate-limit guide][rate-guide] defines both requests-per-minute and tokens-per-minute limits,
 allows project limits below organization limits,
@@ -75,8 +73,7 @@ it does not prove that this process was the only contributor to project or organ
 
 ## Verification
 
-The immutable original semantic manifest is
-`db1ca9345a4e373cab696446cf839f2e731ab8db023cc7731e1c7e802df491de`.
+The immutable original semantic manifest is `db1ca9345a4e373cab696446cf839f2e731ab8db023cc7731e1c7e802df491de`.
 Private `f55135c` retains the stopped file and measured stop summary.
 Original result SHA-256:
 `4c66b3af553ea510fa85baa6f91ae8dfb83a372ced26c49d1356ba9045fe6bb6`.

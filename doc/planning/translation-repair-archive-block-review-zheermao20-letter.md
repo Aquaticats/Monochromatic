@@ -28,8 +28,7 @@ and it corrects two other parts of the account:
   so whether the zheermao20 stream would have finished is not known.
 - All three zheermao19 revisions of the letter were Hyper-served and thorough,
   naming four to six defects each.
-  The two zheermao20 revisions came from `mercury` (OpenRouter) and `Kimi-K3` (Synthetic)
-  and named one to three each.
+  The two zheermao20 revisions came from `mercury` (OpenRouter) and `Kimi-K3` (Synthetic) and named one to three each.
 - Synthetic was wet during the letter's review:
   `METERS` read `synthetic=wet` at 02:28:38 and 02:30:43 UTC,
   and first read dry at 02:37:26 UTC.

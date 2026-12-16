@@ -1,0 +1,8 @@
+logger internal error: file sink (entry 3) verification had not answered within 5000ms; the probe is still running, so this sink simply receives nothing yet and the records logged meanwhile are kept for it. Logging continues through the remaining sinks. Pass a larger verifyTimeoutMs to createLogger if a slow but working probe is expected.
+prepare: no zfs or spl module is loaded; inserting the modules this recipe built (zfs 2.4.4-1, spl 2.4.4-1)
+prepare: the guest now runs the module this recipe built (zfs 2.4.4-1, spl 2.4.4-1, from /lib/modules/6.8.0-136-generic/extra/zfs.ko and /lib/modules/6.8.0-136-generic/extra/spl.ko)
+make[3]: Leaving directory '/root/zfs-2.4.4'
+make[2]: Leaving directory '/root/zfs-2.4.4'
+make[1]: Leaving directory '/root/zfs-2.4.4'
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1

@@ -18,13 +18,10 @@ moved 2026-11-03 in `d88fd7ab2a`.
 ## Symptom
 
 `git push` works.
- `mise upgrade gh` runs successfully (e.g. moves
-gh from 2.89.0 to 2.90.0).
- `git push` now fails with an
-authentication error.
- Running `gh auth setup-git` again restores
-credentials,
- but the fix lasts only until the next upgrade.
+`mise upgrade gh` runs successfully (e.g. moves gh from 2.89.0 to 2.90.0).
+`git push` now fails with an authentication error.
+Running `gh auth setup-git` again restores credentials,
+but the fix lasts only until the next upgrade.
 
 ```sh
 git push                 # works
@@ -36,8 +33,7 @@ git push                 # works again, until next upgrade
 
 ## Root cause
 
-`gh auth setup-git` resolves its own binary path via
-`os.Executable()` and writes that absolute version-pinned path
+`gh auth setup-git` resolves its own binary path via `os.Executable()` and writes that absolute version-pinned path
 into `~/.gitconfig`:
 
 ```ini
@@ -49,8 +45,7 @@ into `~/.gitconfig`:
 Source citations from [cli/cli](https://github.com/cli/cli):
 
 - `pkg/cmd/auth/setupgit/setupgit.go:56`:
-   calls `f.Executable()`
-  to get the binary path:
+   calls `f.Executable()` to get the binary path:
 
 ```go
 // Approximate excerpt from the referenced file
@@ -58,8 +53,7 @@ path, err := f.Executable()
 ```
 
 - `pkg/cmdutil/factory.go:42-51`:
-   checks `GH_PATH` env var
-  first;
+   checks `GH_PATH` env var first;
    if unset,
    calls `executable()`:
 
@@ -71,14 +65,9 @@ return executable()
 ```
 
 - `pkg/cmdutil/factory.go:69-105`:
-   `executable()` calls
-  `os.Executable()` to get the running binary,
-   then scans
-  `$PATH` for any symlink whose `filepath.EvalSymlinks` target
-  equals the same real binary.
-   The intent is to prefer a stable
-  Homebrew-style symlink (e.g. `/usr/local/bin/gh`) over the
-  versioned cellar path.
+   `executable()` calls `os.Executable()` to get the running binary,
+   then scans `$PATH` for any symlink whose `filepath.EvalSymlinks` target equals the same real binary.
+   The intent is to prefer a stable Homebrew-style symlink (e.g. `/usr/local/bin/gh`) over the versioned cellar path.
 
 The symlink walk is designed for Homebrew:
 
@@ -87,26 +76,20 @@ The symlink walk is designed for Homebrew:
 With mise it fails:
 
 - Mise shim:
-   `~/.local/share/mise/shims/gh` ->
-  `~/.local/bin/mise` (the mise binary itself,
-   not the gh
-  binary).
-- `filepath.EvalSymlinks` on the shim resolves to the **mise
-  binary**,
+   `~/.local/share/mise/shims/gh` -> `~/.local/bin/mise` (the mise binary itself,
+   not the gh binary).
+- `filepath.EvalSymlinks` on the shim resolves to the **mise binary**,
    not the gh binary.
 - The comparison at `factory.go:98` (`realP == realExe`) fails
   because `mise != gh`.
-- The fallback returns the versioned install path from
-  `os.Executable()`.
+- The fallback returns the versioned install path from `os.Executable()`.
 
 When mise installs a new gh version,
- the old versioned directory
+the old versioned directory
 (`mise/installs/gh/2.89.0/`) is removed,
- and the gitconfig entry
-points to a nonexistent binary.
- The credential helper invocation
-fails;
- git falls back to interactive auth or errors out.
+and the gitconfig entry points to a nonexistent binary.
+The credential helper invocation fails;
+git falls back to interactive auth or errors out.
 
 ## Verification
 
@@ -118,18 +101,17 @@ Versions under test:
 - git 2.45+
 
 Reproduce:
- install gh via mise;
- run `gh auth setup-git`;
- inspect
-`~/.gitconfig` to see the versioned path;
- run `mise upgrade gh`;
+install gh via mise;
+run `gh auth setup-git`;
+inspect `~/.gitconfig` to see the versioned path;
+run `mise upgrade gh`;
 attempt `git push`;
- observe the auth failure.
+observe the auth failure.
 
 ## Verified workaround: rewrite to the stable mise shim path + set `GH_PATH` env
 
 Two changes,
- both required.
+both required.
 
 ### Fix 1: Replace versioned paths in `~/.gitconfig` with the stable mise shim
 
@@ -143,16 +125,12 @@ Two changes,
 ```
 
 The shim is a symlink to the mise binary,
- which dynamically
-resolves the correct gh version at runtime.
- The shim path never
-changes across upgrades.
+which dynamically resolves the correct gh version at runtime.
+The shim path never changes across upgrades.
 
 Tradeoff:
- the gitconfig is hand-edited;
- future `gh auth
-setup-git` invocations will overwrite it back to the versioned
-path unless Fix 2 is also applied.
+the gitconfig is hand-edited;
+future `gh auth setup-git` invocations will overwrite it back to the versioned path unless Fix 2 is also applied.
 
 ### Fix 2: Set `GH_PATH` so future `gh auth setup-git` writes the shim path
 
@@ -167,37 +145,27 @@ In `~/.config/mise/config.toml`:
 GH_PATH = "/var/home/user/.local/share/mise/shims/gh"
 ```
 
-`factory.go:43-46` checks `GH_PATH` before calling
-`os.Executable()`.
- With this env var set,
- `gh auth setup-git`
-writes the shim path instead of the versioned path.
+`factory.go:43-46` checks `GH_PATH` before calling `os.Executable()`.
+With this env var set,
+`gh auth setup-git` writes the shim path instead of the versioned path.
 
 Tradeoff:
- `GH_PATH` overrides gh's own resolution everywhere,
- not
-just for `setup-git`.
- Acceptable because the shim is the correct
-binary in all gh invocations on this machine.
+`GH_PATH` overrides gh's own resolution everywhere,
+not just for `setup-git`.
+Acceptable because the shim is the correct binary in all gh invocations on this machine.
 
 ## What does not work
 
 - Running `gh auth setup-git` after each upgrade:
-   rewrites the
-  versioned path every time;
+   rewrites the versioned path every time;
    fix is temporary by design.
 - Setting the credential helper to bare `gh` (no absolute path):
-  Homebrew's `brew update` runs git commands without
-  `/usr/local/bin` in PATH,
+  Homebrew's `brew update` runs git commands without `/usr/local/bin` in PATH,
    so bare `gh` fails in that context.
-  The gh authors intentionally use absolute paths to work around
-  this (see comment at `factory.go:57-68`).
-   Not a problem for
-  mise users since the shim path is absolute.
+  The gh authors intentionally use absolute paths to work around this (see comment at `factory.go:57-68`).
+   Not a problem for mise users since the shim path is absolute.
 - Expecting `gh auth setup-git` to detect mise shims:
-   the
-  symlink resolution logic cannot follow the mise shim
-  indirection (shim -> mise binary,
+   the symlink resolution logic cannot follow the mise shim indirection (shim -> mise binary,
    not shim -> gh binary).
 
 ## Native push wrapper loses the inherited environment
@@ -206,10 +174,8 @@ binary in all gh invocations on this machine.
 
 During auto-mode migration work,
 commit `59d5d36943` was saved locally,
-but its auto-push reported
-`fatal: could not read Username for 'https://github.com': No such device or address`.
-A separate `git push origin main` in `proc_67eb` failed in `git-policy-cli` with
-`code: content-unavailable` and
+but its auto-push reported `fatal: could not read Username for 'https://github.com': No such device or address`.
+A separate `git push origin main` in `proc_67eb` failed in `git-policy-cli` with `code: content-unavailable` and
 `Git could not determine push updates` wrapping the same Git credential diagnostic.
 Neither invocation establishes a successful push.
 
@@ -222,8 +188,7 @@ They do not prove token expiry or a broken version-pinned helper.
 
 ### Source evidence
 
-The native manual-push path in
-`package/git-policy/cli/src/native/wrapped_command.rs:535`
+The native manual-push path in `package/git-policy/cli/src/native/wrapped_command.rs:535`
 supplies only the child overlay to `PushGit`.
 This is an annotated source listing,
 not a standalone Rust program:
@@ -254,10 +219,8 @@ move the commit path modules into a commit folder).
 (refactor(git-policy-cli):
 move the push modules into a push folder).
 
-The post-commit path does the same at
-`package/git-policy/cli/src/native/commit_command.rs:223`.
-`package/git-policy/cli/src/native/auto_push_single_flight.rs:202`
-clears the environment before applying that field:
+The post-commit path does the same at `package/git-policy/cli/src/native/commit_command.rs:223`.
+`package/git-policy/cli/src/native/auto_push_single_flight.rs:202` clears the environment before applying that field:
 
 ```text
 # package/git-policy/cli/src/native/auto_push_single_flight.rs
@@ -302,8 +265,7 @@ A read-only SSH bridge using the existing agent and strict known-host checking s
 `Permission denied (publickey)`.
 
 A credential-fill control returned a password with the inherited environment,
-while the cleared-environment control exited 128 with
-`fatal: unable to get password from user`.
+while the cleared-environment control exited 128 with `fatal: unable to get password from user`.
 The executable resolved through `PATH` was not independently fixed in that contrast,
 so this is supporting evidence rather than an isolated environment-variable experiment.
 Credential values remained in mode-0600 private captures and were not published.
@@ -341,14 +303,10 @@ not a verified wrapper-source repair or recovery of the separate migration incid
 
 ## Token expiry note
 
-`gh auth status` may show a `gho_*` token (OAuth) rather than a
-`ghp_*` token (PAT).
- OAuth tokens can expire independently of
-the credential-helper path issue.
- If credentials fail even with
-a correct shim path,
- check `gh auth status` for token expiry and
-re-authenticate via `gh auth login`.
+`gh auth status` may show a `gho_*` token (OAuth) rather than a `ghp_*` token (PAT).
+OAuth tokens can expire independently of the credential-helper path issue.
+If credentials fail even with a correct shim path,
+check `gh auth status` for token expiry and re-authenticate via `gh auth login`.
 
 ## Why we do not file this upstream
 

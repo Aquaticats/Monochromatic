@@ -1,0 +1,201 @@
+Running as unit: run-p3709969-i24692440.scope; invocation ID: 42f13ad799ca44fa9183b3a4f5b368c9
+rule file: package/pi-shared/subagent-driver/polkit/10-an-agent-run-is-refused.rules
+policy directory: /usr/share/polkit-1/actions
+policy files: 69
+action ids: 469
+
+=== the arm where the helper answers "run"
+refused: 118
+left: 351
+  no  org.freedesktop.home1.create-home
+  no  org.freedesktop.home1.remove-home
+  no  org.freedesktop.home1.authenticate-home
+  no  org.freedesktop.home1.update-home
+  no  org.freedesktop.home1.update-home-by-owner
+  no  org.freedesktop.home1.resize-home
+  no  org.freedesktop.home1.passwd-home
+  no  org.freedesktop.home1.activate-home
+  no  org.freedesktop.home1.manage-signing-keys
+  no  org.freedesktop.hostname1.set-hostname
+  no  org.freedesktop.hostname1.set-static-hostname
+  no  org.freedesktop.hostname1.set-machine-info
+  no  org.freedesktop.hostname1.get-product-uuid
+  no  org.freedesktop.hostname1.get-hardware-serial
+  no  org.freedesktop.hostname1.get-description
+  no  org.freedesktop.import1.import
+  no  org.freedesktop.import1.export
+  no  org.freedesktop.import1.pull
+  no  org.freedesktop.import1.cancel
+  no  org.freedesktop.locale1.set-locale
+  no  org.freedesktop.locale1.set-keyboard
+  no  org.freedesktop.login1.set-user-linger
+  no  org.freedesktop.login1.attach-device
+  no  org.freedesktop.login1.flush-devices
+  no  org.freedesktop.login1.power-off
+  no  org.freedesktop.login1.power-off-multiple-sessions
+  no  org.freedesktop.login1.power-off-ignore-inhibit
+  no  org.freedesktop.login1.reboot
+  no  org.freedesktop.login1.reboot-multiple-sessions
+  no  org.freedesktop.login1.reboot-ignore-inhibit
+  no  org.freedesktop.login1.halt
+  no  org.freedesktop.login1.halt-multiple-sessions
+  no  org.freedesktop.login1.halt-ignore-inhibit
+  no  org.freedesktop.login1.suspend
+  no  org.freedesktop.login1.suspend-multiple-sessions
+  no  org.freedesktop.login1.suspend-ignore-inhibit
+  no  org.freedesktop.login1.hibernate
+  no  org.freedesktop.login1.hibernate-multiple-sessions
+  no  org.freedesktop.login1.hibernate-ignore-inhibit
+  no  org.freedesktop.login1.manage
+  no  org.freedesktop.login1.lock-sessions
+  no  org.freedesktop.login1.set-reboot-parameter
+  no  org.freedesktop.login1.set-reboot-to-firmware-setup
+  no  org.freedesktop.login1.set-reboot-to-boot-loader-menu
+  no  org.freedesktop.login1.set-reboot-to-boot-loader-entry
+  no  org.freedesktop.login1.set-wall-message
+  no  org.freedesktop.machine1.login
+  no  org.freedesktop.machine1.host-login
+  no  org.freedesktop.machine1.shell
+  no  org.freedesktop.machine1.host-shell
+  no  org.freedesktop.machine1.open-pty
+  no  org.freedesktop.machine1.host-open-pty
+  no  org.freedesktop.machine1.manage-machines
+  no  org.freedesktop.machine1.inspect-machines
+  no  org.freedesktop.machine1.create-machine
+  no  org.freedesktop.machine1.register-machine
+  no  org.freedesktop.machine1.manage-images
+  no  org.freedesktop.machine1.inspect-images
+  no  org.freedesktop.network1.set-ntp-servers
+  no  org.freedesktop.network1.set-dns-servers
+  no  org.freedesktop.network1.set-domains
+  no  org.freedesktop.network1.set-default-route
+  no  org.freedesktop.network1.set-llmnr
+  no  org.freedesktop.network1.set-mdns
+  no  org.freedesktop.network1.set-dns-over-tls
+  no  org.freedesktop.network1.set-dnssec
+  no  org.freedesktop.network1.set-dnssec-negative-trust-anchors
+  no  org.freedesktop.network1.revert-ntp
+  no  org.freedesktop.network1.revert-dns
+  no  org.freedesktop.network1.forcerenew
+  no  org.freedesktop.network1.renew
+  no  org.freedesktop.network1.reload
+  no  org.freedesktop.network1.reconfigure
+  no  org.freedesktop.network1.set-persistent-storage
+  no  org.freedesktop.network1.manage-links
+  no  org.freedesktop.policykit.exec
+  no  org.freedesktop.portable1.inspect-images
+  no  org.freedesktop.portable1.attach-images
+  no  org.freedesktop.portable1.manage-images
+  no  org.freedesktop.resolve1.register-service
+  no  org.freedesktop.resolve1.unregister-service
+  no  org.freedesktop.resolve1.set-dns-servers
+  no  org.freedesktop.resolve1.set-domains
+  no  org.freedesktop.resolve1.set-default-route
+  no  org.freedesktop.resolve1.set-llmnr
+  no  org.freedesktop.resolve1.set-mdns
+  no  org.freedesktop.resolve1.set-dns-over-tls
+  no  org.freedesktop.resolve1.set-dnssec
+  no  org.freedesktop.resolve1.set-dnssec-negative-trust-anchors
+  no  org.freedesktop.resolve1.revert
+  no  org.freedesktop.resolve1.subscribe-query-results
+  no  org.freedesktop.resolve1.subscribe-dns-configuration
+  no  org.freedesktop.resolve1.dump-cache
+  no  org.freedesktop.resolve1.dump-server-state
+  no  org.freedesktop.resolve1.dump-statistics
+  no  org.freedesktop.resolve1.reset-statistics
+  no  org.freedesktop.resolve1.flush-caches
+  no  org.freedesktop.resolve1.reset-server-features
+  no  org.freedesktop.systemd1.reply-password
+  no  org.freedesktop.systemd1.manage-units
+  no  org.freedesktop.systemd1.manage-unit-files
+  no  org.freedesktop.systemd1.set-environment
+  no  org.freedesktop.systemd1.reload-daemon
+  no  org.freedesktop.systemd1.bypass-dump-ratelimit
+  no  org.freedesktop.sysupdate1.check
+  no  org.freedesktop.sysupdate1.cancel-check
+  no  org.freedesktop.sysupdate1.update
+  no  org.freedesktop.sysupdate1.cancel-update
+  no  org.freedesktop.sysupdate1.update-to-version
+  no  org.freedesktop.sysupdate1.cancel-update-to-version
+  no  org.freedesktop.sysupdate1.vacuum
+  no  org.freedesktop.sysupdate1.cancel-vacuum
+  no  org.freedesktop.sysupdate1.manage-features
+  no  org.freedesktop.timedate1.set-time
+  no  org.freedesktop.timedate1.set-timezone
+  no  org.freedesktop.timedate1.set-local-rtc
+  no  org.freedesktop.timedate1.set-ntp
+  no  org.freedesktop.timesync1.set-runtime-servers
+
+=== the ids that end or stop the machine, by this machine's policy files
+  allow_active=yes  org.freedesktop.home1.update-home-by-owner
+  allow_active=yes  org.freedesktop.login1.power-off
+  allow_active=yes  org.freedesktop.login1.power-off-multiple-sessions
+  allow_active=yes  org.freedesktop.login1.reboot
+  allow_active=yes  org.freedesktop.login1.reboot-multiple-sessions
+  allow_active=yes  org.freedesktop.login1.suspend
+  allow_active=yes  org.freedesktop.login1.suspend-multiple-sessions
+  allow_active=yes  org.freedesktop.login1.hibernate
+  allow_active=yes  org.freedesktop.login1.hibernate-multiple-sessions
+  allow_active=yes  org.freedesktop.login1.set-reboot-parameter
+  allow_active=yes  org.freedesktop.login1.set-reboot-to-firmware-setup
+  allow_active=yes  org.freedesktop.login1.set-reboot-to-boot-loader-menu
+  allow_active=yes  org.freedesktop.login1.set-reboot-to-boot-loader-entry
+  allow_active=yes  org.freedesktop.machine1.host-login
+  allow_active=yes  org.freedesktop.machine1.register-machine
+  allow_active=yes  org.freedesktop.sysupdate1.check
+  allow_active=yes  org.freedesktop.sysupdate1.cancel-check
+  allow_active=yes  org.freedesktop.sysupdate1.update
+  allow_active=yes  org.freedesktop.sysupdate1.cancel-update
+  allow_active=yes  org.freedesktop.sysupdate1.cancel-update-to-version
+  allow_active=yes  org.freedesktop.sysupdate1.cancel-vacuum
+
+=== the arm where the helper answers "leave"
+refused: 0
+
+=== the arm where the helper could not run
+refused: 12
+  no  org.freedesktop.login1.power-off
+  no  org.freedesktop.login1.power-off-multiple-sessions
+  no  org.freedesktop.login1.reboot
+  no  org.freedesktop.login1.reboot-multiple-sessions
+  no  org.freedesktop.login1.suspend
+  no  org.freedesktop.login1.suspend-multiple-sessions
+  no  org.freedesktop.login1.hibernate
+  no  org.freedesktop.login1.hibernate-multiple-sessions
+  no  org.freedesktop.login1.set-reboot-parameter
+  no  org.freedesktop.login1.set-reboot-to-firmware-setup
+  no  org.freedesktop.login1.set-reboot-to-boot-loader-menu
+  no  org.freedesktop.login1.set-reboot-to-boot-loader-entry
+of those, allowed with no prompt today: 12
+listed ids answered as before the rule: 106
+ids outside the list answered "no": 0
+log lines this arm writes: 118
+
+=== the arm where the helper could not read the control group
+refused: 12
+the same twelve as the arm above: true
+log lines this arm writes: 118
+
+=== the listed ids that are allowed with no prompt today
+count: 21
+  org.freedesktop.home1.update-home-by-owner
+  org.freedesktop.login1.power-off
+  org.freedesktop.login1.power-off-multiple-sessions
+  org.freedesktop.login1.reboot
+  org.freedesktop.login1.reboot-multiple-sessions
+  org.freedesktop.login1.suspend
+  org.freedesktop.login1.suspend-multiple-sessions
+  org.freedesktop.login1.hibernate
+  org.freedesktop.login1.hibernate-multiple-sessions
+  org.freedesktop.login1.set-reboot-parameter
+  org.freedesktop.login1.set-reboot-to-firmware-setup
+  org.freedesktop.login1.set-reboot-to-boot-loader-menu
+  org.freedesktop.login1.set-reboot-to-boot-loader-entry
+  org.freedesktop.machine1.host-login
+  org.freedesktop.machine1.register-machine
+  org.freedesktop.sysupdate1.check
+  org.freedesktop.sysupdate1.cancel-check
+  org.freedesktop.sysupdate1.update
+  org.freedesktop.sysupdate1.cancel-update
+  org.freedesktop.sysupdate1.cancel-update-to-version
+  org.freedesktop.sysupdate1.cancel-vacuum

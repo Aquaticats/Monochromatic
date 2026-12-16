@@ -1,82 +1,76 @@
 # Two features were built and never wired, and what to do about the aligner
 
 Measured 2026-08-13 against the current build,
-at pin
- `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`.
+at pin `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`.
 This is a PROPOSAL.
 Nothing here is decided,
 and nothing has been landed.
+
+Note added 2026-12-15T18:58:50-05:00:
+the plan's two features were wired on 2026-08-13:
+`alignHeadingsForced` replaced the proportional merge in `alignDocumentSections` in `4a4a8b6bcb`,
+and `runDerivabilityProbe` was wired into the recall benchmark in `fd9e5c4925`.
+The proportional aligner was deleted in `3d34b72e26`,
+and the translation-repair family moved to `package-paused/translation-repair` in `7626767621`.
 
 ## Verdict, in short
 
 SUPERSEDED IN PART,
 2026-08-13.
-Read "The aligner cannot leave two headings
- unpaired,
+Read "The aligner cannot leave two headings unpaired,
 and that breaks attempt five" before acting on anything here.
 `alignHeadings` is NOT a working aligner:
-pairing two headings that share
- nothing scores `0`,
+pairing two headings that share nothing scores `0`,
 while leaving both unpaired scores `-2 * GAP_PENALTY`,
-so
- it can never withhold a pair on any evidence.
-Attempt five's penalty is bounded
- by exactly that quantity and so cannot fix it.
-The rest of this section is the
- original verdict,
-kept because the unwired finding and the blast radius still
- hold.
+so it can never withhold a pair on any evidence.
+Attempt five's penalty is bounded by exactly that quantity and so cannot fix it.
+The rest of this section is the original verdict,
+kept because the unwired finding and the blast radius still hold.
 
 `alignHeadings` is a working section aligner that nothing calls,
-so `#71` is
- still live:
-production merges source sections from the front and slides
- `XingZ60` by two.
+so `#71` is still live:
+production merges source sections from the front and slides `XingZ60` by two.
 
 The fix is a chunk-label adapter plus ONE new scoring term,
 a penalty applied
- when exactly one side of a candidate pair is a preamble chunk,
-valued strictly
- between zero and `-2 * GAP_PENALTY`.
+when exactly one side of a candidate pair is a preamble chunk,
+valued strictly between zero and `-2 * GAP_PENALTY`.
 `headingAffinity` itself stays untouched,
- which is what keeps the shared-name signal intact.
+which is what keeps the shared-name signal intact.
 
 Validated across 92 corpus entries:
 90 identical to production,
 2 changed,
- 0 regressed.
-`XingZ60` becomes correct and `XIEPT2` becomes better than
- production.
+0 regressed.
+`XingZ60` becomes correct and `XIEPT2` becomes better than production.
 Four of five invented cases pass;
 the fifth,
-a middle gap in a
- document sharing no evidence anywhere,
+a middle gap in a document sharing no evidence anywhere,
 is undecidable rather than wrong.
 
 Ranked B > C > A.
 BLOCKED on `#70`:
-the fix produces three unpaired sections
- corpus-wide that need a destination,
-and it invalidates the slice cache
- totally.
+the fix produces three unpaired sections corpus-wide that need a destination,
+and it invalidates the slice cache totally.
 
 The derivability probe is the OTHER unwired feature,
-and it is blocked on
- nothing.
+and it is blocked on nothing.
 Wiring it is additive,
-adding a third recall figure beside strict and
- lenient without changing either,
-so it can be decided on its own and is the
- cheaper of the two to act on.
+adding a third recall figure beside strict and lenient without changing either,
+so it can be decided on its own and is the cheaper of the two to act on.
+
+Note added 2026-12-15T18:58:50-05:00:
+the part that owns the derivability probe measured one partial seed in the last recall run and recommended deferral in `657e64662a`;
+later that day `fd9e5c4925` wired the probe into `repair-benchmark.ts` as `seedDerivability`,
+so the recommendation to act was carried out and the owning part's deferral no longer describes the tree.
+The family is now under `package-paused/translation-repair`.
 
 Everything below is supporting evidence,
 including four prototype attempts
- that were wrong.
+that were wrong.
 The attempt history is kept deliberately:
-attempt three
- passed the entire corpus and was still wrong about its own mechanism,
-which is
- the most transferable thing here.
+attempt three passed the entire corpus and was still wrong about its own mechanism,
+which is the most transferable thing here.
 
 ## Contents
 

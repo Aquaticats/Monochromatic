@@ -17,6 +17,11 @@ use std::path::Path;
 /// File system statistics.
 use rustix::fs::statvfs;
 
+/// Share the tree report's existing sample size across incomplete listings.
+/// The checkout walk met 337 such targets during the 2026-12-12T16:04:34-05:00 census.
+/// Printing every path on each service run would repeat the same failures in the journal.
+pub(crate) const FOLDER_EXAMPLES: usize = 25;
+
 /// What:
 /// `pub fn free_bytes(path: &Path) -> Option<u64>` is the space an unprivileged user can still write on the file system of a path.
 /// Why:
@@ -67,7 +72,11 @@ pub struct Place {
 pub fn measure_places(places: &[(String, std::path::PathBuf)]) -> Vec<Place> {
     let mut measured: Vec<Place> = Vec::new();
     for (label, path) in places {
-        measured.push(Place { label: label.clone(), path: path.clone(), before: free_bytes(path) });
+        measured.push(Place {
+            label: label.clone(),
+            path: path.clone(),
+            before: free_bytes(path),
+        });
     }
     return measured;
 }
@@ -95,7 +104,11 @@ pub fn space_lines(places: &[Place]) -> Vec<String> {
                 if now >= before { "+" } else { "-" },
                 gib(now.abs_diff(before))
             ),
-            _ => format!("free space on {} ({}): not readable", place.label, place.path.display()),
+            _ => format!(
+                "free space on {} ({}): not readable",
+                place.label,
+                place.path.display()
+            ),
         };
         lines.push(text);
     }
@@ -144,7 +157,37 @@ pub fn summary_line(text: &str) {
 /// ```ts
 /// export function emit(log: string[], line: string): void { logLine(line); log.push(line); }
 /// ```
-pub fn emit(log: &mut Vec<String>, line: String) {
+pub fn emit(
+    log: &mut Vec<String>,
+    line: String,
+) {
     log_line(&line);
     log.push(line);
+}
+
+/// What:
+/// `pub fn unique_notes(notes: Vec<String>) -> Vec<String>` is the notes in the order they were written,
+/// with a note that repeats an earlier one dropped.
+/// Why:
+/// The mechanisms of one pass read the same folders,
+/// so the same skip or the same refusal is written once by each and a report that prints all of them says everything twice:
+/// the installed service's pass of 2026-11-12T08:58:06-05:00 logged 48 lines of `left alone ... unknown layout` where 24 folders
+/// were meant,
+/// and the report is what a person reads to find out what the cleaner did.
+/// Two notes are the same only when the whole line is,
+/// so a distinct reason for the same folder still appears.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const uniqueNotes = (notes: string[]): string[] => { const seen = new Set<string>(); return notes.filter((note) => !seen.has(note) && (seen.add(note), true)); };
+/// ```
+pub fn unique_notes(notes: Vec<String>) -> Vec<String> {
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut unique: Vec<String> = Vec::with_capacity(notes.len());
+    for note in notes {
+        if seen.insert(note.clone()) {
+            unique.push(note);
+        }
+    }
+    return unique;
 }

@@ -22,6 +22,9 @@ extends = "lint"
 [tasks."lint:types"]
 extends = "lint:types"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 
@@ -30,3 +33,7 @@ extends = "format:oxlint"
 
 [tasks."test:unit"]
 extends = "test:unit"
+
+[tasks."verify:extension"]
+depends = ["build"]
+run = "node src/mise.verify-extension.ts"

@@ -1,4 +1,5 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/pi-plugin-cost-dismissal",
   "description": "Shadow-records cost dismissals found in pi sessions: assistant prose is folded for size-dismissal sentences and recorded at tool_call, tool_result and turn_end, locally and as metadata only",
   "type": "module",
@@ -6,7 +7,7 @@
   "version": "0.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/pi-plugin/cost-dismissal"
   },
   "exports": {
@@ -32,6 +33,7 @@
     "@earendil-works/pi-coding-agent": "catalog:",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "type-fest": "catalog:"
@@ -39,5 +41,6 @@
   "dependencies": {
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*"
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pi-plugin/cost-dismissal"
 }

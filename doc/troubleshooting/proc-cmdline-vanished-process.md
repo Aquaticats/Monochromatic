@@ -76,8 +76,7 @@ An empty read therefore means "no argument vector to compare",
 never "the process ended".
 
 An earlier reading was wrong.
-The helper in
-`package/monorepo-task/core-exec/src/depends.unit.test.ts`
+The helper in `package/monorepo-task/core-exec/src/depends.unit.test.ts`
 documented "an unreadable or vanished entry is a process that ended while being read",
 while its guard matched `ENOENT` alone,
 and the code assumed the read could report a vanished process only that way.

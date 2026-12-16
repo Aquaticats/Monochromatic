@@ -2,16 +2,13 @@
 
 ## Status
 
-Investigated 2026-09-25 for
-[issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
+Investigated 2026-09-25 for [issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
 against installed mise `2026.9.12 linux-x64 (2026-09-20)`,
 source tag `v2026.9.12` (commit `1698dd8`).
 Every source citation in this document is at that tag.
-Upstream `main` at `1249434` (2026-09-26) differs from the tag only in
-`src/cli/run.rs`,
+Upstream `main` at `1249434` (2026-09-26) differs from the tag only in `src/cli/run.rs`,
 `src/task/task_executor.rs`,
-and one line each in `src/deps/engine.rs` and `src/deps/mod.rs`
-among the files cited here;
+and one line each in `src/deps/engine.rs` and `src/deps/mod.rs` among the files cited here;
 the excerpts from those files quoted here were read at `main` first and are unchanged there.
 
 No repository file was changed by this investigation;
@@ -167,14 +164,12 @@ fn state_path(project_root: &Path) -> PathBuf {
 #### Limits of the deps engine that matter here
 
 - Default pnpm sources are only the root `pnpm-lock.yaml` and root `package.json`.
-  A workspace-member `package.json` edit with no lockfile change stays "fresh"
-  until `sources` is overridden;
+  A workspace-member `package.json` edit with no lockfile change stays "fresh" until `sources` is overridden;
   overriding replaces the defaults
   (`docs/dev-tools/deps.md:198-202`).
 - The only installed-tree signal is that `node_modules` exists.
   mise states this directly:
-  "Freshness checks do not inspect every installed package"
-  (`docs/dev-tools/deps.md:268-271`).
+  "Freshness checks do not inspect every installed package" (`docs/dev-tools/deps.md:268-271`).
   Deleting one link below `node_modules`,
   which is how the #570 reproduction sketch simulates the incident,
   is invisible to it.
@@ -187,8 +182,7 @@ fn state_path(project_root: &Path) -> PathBuf {
   The only shared marker is an in-process set
   (`src/deps/mod.rs:323`,
   `static STALE_OUTPUTS: LazyLock<Mutex<HashSet<PathBuf>>>`).
-  Two concurrent top-level `mise run` invocations that both see stale state
-  can both start `pnpm install`.
+  Two concurrent top-level `mise run` invocations that both see stale state can both start `pnpm install`.
   Inside one invocation the check happens before any task body,
   so child `mise run` processes spawned by a fanout task see the saved state
   and skip the install.
@@ -196,8 +190,7 @@ fn state_path(project_root: &Path) -> PathBuf {
 ### Task `sources` and `outputs` share the `ensureOxlintConfig` flaw unless an install marker is a source
 
 In the default metadata mode,
-`sources_are_fresh` (`src/task/task_source_checker.rs:809`) first compares a
-hash of each source's path,
+`sources_are_fresh` (`src/task/task_source_checker.rs:809`) first compares a hash of each source's path,
 size,
 and mtime with the baseline stored after the last success;
 a mismatch means stale:
@@ -279,8 +272,7 @@ and only for dependencies that declare `sources`:
 
 An install run in an earlier invocation
 (the #570 sequence:
-`mise run prepare:pnpm:install` then a later build)
-does not invalidate anything.
+`mise run prepare:pnpm:install` then a later build) does not invalidate anything.
 
 #### Success and failure tracking
 
@@ -303,9 +295,7 @@ the mtime fallback finds the outputs newer than the sources,
 reports fresh,
 and writes the baseline itself
 (`src/task/task_source_checker.rs:919-925`).
-Upstream PR
-[jdx/mise#10953](https://github.com/jdx/mise/pull/10953)
-(merged 2026-07-12)
+Upstream PR [jdx/mise#10953](https://github.com/jdx/mise/pull/10953) (merged 2026-07-12)
 fixed the same class of problem for `outputs = { auto = true }` only,
 and says it "intentionally does not change behavior for explicit,
 user-managed output files".
@@ -339,8 +329,7 @@ a task that sets its own value replaces the template value,
 and an empty local list does not clear it
 (`docs/tasks/templates.md:112`,
 `docs/tasks/templates.md:124-127`).
-So a template such as `[task_templates."build:js:node"]` could declare
-`depends = ["//:prepare:pnpm:install"]`
+So a template such as `[task_templates."build:js:node"]` could declare `depends = ["//:prepare:pnpm:install"]`
 and every package task extending it would inherit that.
 
 Three things make that a poor fit here.
@@ -382,8 +371,7 @@ and `watch_files` never fire there.
 not around `pnpm install`.
 The commented-out hook
 (`mise.toml:280`,
-`# enter = { task = "bootstrap" }`)
-would only run `mise install` and `mise upgrade`
+`# enter = { task = "bootstrap" }`) would only run `mise install` and `mise upgrade`
 (`[tasks.bootstrap]`,
 `mise.toml:981-983`);
 re-enabling it would not install workspace packages.
@@ -402,8 +390,7 @@ re-enabling it would not install workspace packages.
 
 ### Full `mise run build` exiting 1 in a fresh worktree
 
-A subagent reported that a full `mise run build` in a fresh worktree
-exited 1 with no error line.
+A subagent reported that a full `mise run build` in a fresh worktree exited 1 with no error line.
 That was not reproduced.
 In a throwaway worktree at `f34246851`
 (outside `~/temp/agent`,
@@ -425,20 +412,15 @@ These are environment and build-order failures in those packages,
 not mise behavior.
 Correction (2026-10-20,
 commit `1eee51ee2f`):
-the "environment and build-order" diagnosis is wrong for the
-`terminal/app` staging error,
+the "environment and build-order" diagnosis is wrong for the `terminal/app` staging error,
 and the staging error's own text names the same wrong assumption.
 The build ran and succeeded;
-`stage:runtime-libs` failed because it globbed only
-`target/<profile>/build/libghostty-vt-sys-<hash>/out`.
-This machine's `~/.cargo/config.toml` sets
-`[build] build-dir = "/var/mnt/encrypted/cargo-build/{workspace-path-hash}"`
+`stage:runtime-libs` failed because it globbed only `target/<profile>/build/libghostty-vt-sys-<hash>/out`.
+This machine's `~/.cargo/config.toml` sets `[build] build-dir = "/var/mnt/encrypted/cargo-build/{workspace-path-hash}"`
 (relocated to a second disk on 2026-10-14),
-and `cargo metadata` reports `build_directory`
-`/var/mnt/encrypted/cargo-build/f8/4f84da14ad940c`
+and `cargo metadata` reports `build_directory` `/var/mnt/encrypted/cargo-build/f8/4f84da14ad940c`
 beside `target_directory` `/var/home/user/Monochromatic/package/terminal/app/target`,
-so build-script output lands in
-`<build_directory>/<profile>/build/libghostty-vt-sys/<hash>/out`
+so build-script output lands in `<build_directory>/<profile>/build/libghostty-vt-sys/<hash>/out`
 while final artifacts stay in `target/`.
 Commit `1eee51ee2f` made `package/terminal/app/mise.toml` discover roots
 from `cargo metadata` (`target_directory` and `build_directory`),
@@ -476,8 +458,7 @@ and glob both layouts in each root
 ### Fixture
 
 A throwaway pnpm workspace at `${HOME}/temp/agent-570-mise/ws`,
-outside `~/temp/agent` so the stray `module-logger` symlink recorded in the #570
-handover cannot affect resolution,
+outside `~/temp/agent` so the stray `module-logger` symlink recorded in the #570 handover cannot affect resolution,
 with isolated mise state and trust:
 
 ```sh
@@ -534,9 +515,7 @@ sources = ["packages/a/build.mjs", "packages/a/package.json", "pnpm-lock.yaml", 
 outputs = ["packages/a/dist/aware.txt"]
 ```
 
-The "merge" step writes
-`"dependencies": { "@x/b": "workspace:*" }`
-into `packages/a/package.json`
+The "merge" step writes `"dependencies": { "@x/b": "workspace:*" }` into `packages/a/package.json`
 and runs `pnpm install --lockfile-only` (pnpm 12.5.1).
 
 ### Results that behave as intended
@@ -545,8 +524,7 @@ and runs `pnpm install --lockfile-only` (pnpm 12.5.1).
   `[deps.pnpm]` ran `pnpm install` before the task.
 - Positive control for `[deps]`:
   after the merge step,
-  `mise deps install pnpm --explain` printed
-  `Status: stale (pnpm-lock.yaml changed)`
+  `mise deps install pnpm --explain` printed `Status: stale (pnpm-lock.yaml changed)`
   and exited non-zero.
   `mise run build-plain` then ran `pnpm install`,
   `packages/a/node_modules/@x/b` appeared,
@@ -557,8 +535,7 @@ and runs `pnpm install --lockfile-only` (pnpm 12.5.1).
 - After a stale build and a manual `pnpm install`,
   `mise run --no-deps build-installaware` reran and wrote `inlined @x/b`,
   because `node_modules/.modules.yaml` changed.
-- Overriding
-  `sources = ["pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json", "packages/*/package.json"]`
+- Overriding `sources = ["pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json", "packages/*/package.json"]`
   on `[deps.pnpm]` made a member-manifest change report stale.
 - A task whose earlier run succeeded,
   then whose source changed and whose run failed after writing its output,
@@ -577,12 +554,10 @@ and runs `pnpm install --lockfile-only` (pnpm 12.5.1).
   and after the install mise printed `[build-plain] sources up-to-date, skipping`.
   `packages/a/dist/plain.txt` kept `EXTERNAL @x/b (broken)`.
 - After that manual install,
-  `mise deps install pnpm --explain` still printed
-  `Status: stale (pnpm-lock.yaml changed)`
+  `mise deps install pnpm --explain` still printed `Status: stale (pnpm-lock.yaml changed)`
   (redundant install on the next `mise run`).
 - With default provider sources,
-  editing only `packages/a/package.json` left
-  `Status: fresh (outputs are up to date)`.
+  editing only `packages/a/package.json` left `Status: fresh (outputs are up to date)`.
 - First-run failure in the default mode:
 
   ```toml
@@ -647,8 +622,7 @@ whenever the lockfile moved.
 For tasks that must rebuild after an install,
 add `node_modules/.pnpm/lock.yaml`
 (repository root,
-present because the workspace has external packages)
-to their `sources`.
+present because the workspace has external packages) to their `sources`.
 Tradeoffs:
 it catches only installs that rewrite that file;
 in content-hash mode it triggers only when the file content changes,
@@ -671,16 +645,13 @@ depends = ["//package/logger/core:build"]
 ```
 
 2026-11-10:
-`package/logger/core.fuzz`'s property suite imports the built runtime through
-the package name,
+`package/logger/core.fuzz`'s property suite imports the built runtime through the package name,
 and only its `fuzz` task built that runtime first.
 `mise run //package/logger/core.fuzz:test:unit` therefore compared the
 reference model with whatever build sat in `dist`,
 which is not committed.
-A build from before the change that keeps a slow sink's records retired a sink
-at its verify deadline,
-so `orchestration.property.unit.test.ts` failed with
-`no-backend throw agreement`
+A build from before the change that keeps a slow sink's records retired a sink at its verify deadline,
+so `orchestration.property.unit.test.ts` failed with `no-backend throw agreement`
 for a sink whose probe never answers,
 although no current source produces that verdict:
 199 of the 202 worktrees on this machine then held a logger build older than
@@ -692,8 +663,7 @@ Tradeoffs:
 a warm build costs about a tenth of a second on every suite run
 (a cold one several seconds);
 the guard compares modification times,
-so a build and a source touched within the same filesystem timestamp
-granularity reads as fresh,
+so a build and a source touched within the same filesystem timestamp granularity reads as fresh,
 and a checkout that rewrites a source without changing it reads as stale
 (the harmless direction:
 it asks for a build).
@@ -775,8 +745,7 @@ none of its entries
 `low-impact-typescript-formatting.md`,
 `module-es-monolith.md`,
 `pi-gpt55-long-context.md`,
-`terminal-title-fork-parity-tests.md`)
-covers mise.
+`terminal-title-fork-parity-tests.md`) covers mise.
 
 The #570 incident itself is not upstream's fault:
 mise offers `[deps]` and this repository does not configure it,
@@ -811,8 +780,7 @@ Two side findings were audited separately.
     which the comment serves.
 5.  **Likely fixed?**
     Soft yes.
-    PR #10953 fixed the auto-output case and stated it
-    "intentionally does not change behavior for explicit,
+    PR #10953 fixed the auto-output case and stated it "intentionally does not change behavior for explicit,
     user-managed output files";
     that limits that PR's scope,
     and no maintainer declined the explicit-output case.
@@ -822,8 +790,7 @@ Two side findings were audited separately.
     Yes:
     [`mise-dependency-freshness.patch`](mise-dependency-freshness.patch),
     against tag `v2026.9.12`.
-    It writes a `<task_state_key>-pending` marker in `$MISE_STATE_DIR/task-sources/`
-    immediately before execution
+    It writes a `<task_state_key>-pending` marker in `$MISE_STATE_DIR/task-sources/` immediately before execution
     (next to the existing `remove_auto_output` calls in `src/task/task_executor.rs`),
     makes `sources_are_fresh` return stale while the marker exists,
     and removes it in `save_checksum` after success.
@@ -904,8 +871,7 @@ This comment was drafted with an AI assistant; I ran the reproduction, the e2e t
 
 1.  **Upstream's fault?**
     Yes:
-    `docs/tasks/task-configuration.md:503-505` and
-    `src/task/task_source_checker.rs:1464` disagree,
+    `docs/tasks/task-configuration.md:503-505` and `src/task/task_source_checker.rs:1464` disagree,
     and the "Verification" experiment follows the code.
 2.  **Can upstream fix it?**
     Yes,

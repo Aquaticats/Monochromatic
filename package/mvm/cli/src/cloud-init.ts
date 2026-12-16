@@ -116,6 +116,10 @@ runcmd:
  Generates cloud-init user-data for template creation.
  Installs qemu-guest-agent so the template image has it pre-baked,
  avoiding package downloads on every VM boot.
+ A guest whose SELinux policy confines the agent also gets the systemd drop-in
+ that starts it through `/usr/bin/env`,
+ so the first agent process can already read the virtiofs share and write and
+ execute the guest's files.
  
  @param guest - Guest config for distro-specific cloud-init settings
  
@@ -128,7 +132,7 @@ runcmd:
  templateUserData({ name: 'template-setup', guest: IMAGES['ubuntu'] });
  ```
  */
-function templateUserData(
+export function templateUserData(
   {
     guest,
     name,
@@ -149,7 +153,10 @@ users:
     shell: ${linux.shell}
 packages:
   - qemu-guest-agent
-${templateRuncmd(linux.initSystem,)}`;
+${templateRuncmd({
+    guestAgentIsSelinuxConfined: linux.guestAgentIsSelinuxConfined === true,
+    initSystem: linux.initSystem,
+  },)}`;
 }
 
 //endregion User-data generators
@@ -163,10 +170,8 @@ ${templateRuncmd(linux.initSystem,)}`;
  Configures auto-login on the serial console (ttyS0) so `virsh console`
  drops directly into a shell without SSH or passwords.
  
- Windows guests return `undefined` because they do not use cloud-init.
+ Windows guests return {@link NO_SEED_ISO} because they do not use cloud-init.
  Hostname is set via the QEMU guest agent after boot instead.
- 
-   guest config for distro-specific cloud-init, and whether this is for template creation
  
  @param guest - Guest config for distro-specific cloud-init settings
  
@@ -178,7 +183,7 @@ ${templateRuncmd(linux.initSystem,)}`;
  
  @param vmDir - Directory to write the seed ISO into
  
- @returns Absolute path to the generated seed ISO, or `undefined` for Windows guests
+ @returns Absolute path to the generated seed ISO, or {@link NO_SEED_ISO} for Windows guests
  
  @example
  ```ts

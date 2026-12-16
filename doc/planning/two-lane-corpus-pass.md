@@ -229,8 +229,7 @@ lives in `doc/handover/two-lane-outcome-vocabulary.md`.
     and a repair-side adapter
     (`repair-lane-wordings.ts`) mirroring the translate lane's.
     Both reviewers ranked the options the same way and for the same reason.
-    Folding these into `unfilled` was rejected because `unfilled` is a lane that tried and produced
-    nothing,
+    Folding these into `unfilled` was rejected because `unfilled` is a lane that tried and produced nothing,
     which is a rate `#105` wants measured,
     and the fold would make the repair lane's decline rate equal the number of gaps in the archive:
     a constant of the document that measures nothing about the lane.
@@ -505,8 +504,7 @@ which is one of the things this check exists to catch.
 **Corrected.**
 The old clause said unknown keys are refused in schema-owned records
 and left the boundary to be inferred,
-which does not survive contact with a lane object
-holding a strict ledger and a tolerant raw result side by side.
+which does not survive contact with a lane object holding a strict ledger and a tolerant raw result side by side.
 
 >   Exactness follows SCHEMA OWNERSHIP,
 >   not nesting.
@@ -542,8 +540,7 @@ not to raw results at large.
 **Corrected on two items.**
 
 The blocked status CANNOT be recomputed.
-A blocked run and an unblocked one produce the same ledger
-whenever no slice decided anything different,
+A blocked run and an unblocked one produce the same ledger whenever no slice decided anything different,
 so the derivation is not invertible.
 What the reader checks is COMPATIBILITY:
 
@@ -626,12 +623,9 @@ and the writer refuses a disagreement between the two derivations
 before it writes anything.
 Two corrections landed on top of it:
 row equality is FIELD BY FIELD in `artifact-v2-row-equality.ts`,
-since the first version compared
-serialized bytes while claiming key order did not matter,
-which would have trapped the reader
-comparing rows parsed off disk;
-and the frozen module now refuses two ledgers that disagree about a
-slice's ORIGINAL,
+since the first version compared serialized bytes while claiming key order did not matter,
+which would have trapped the reader comparing rows parsed off disk;
+and the frozen module now refuses two ledgers that disagree about a slice's ORIGINAL,
 which the live comparator already refused.
 The reader runs only the frozen module,
 so any refusal missing from it is a refusal the reader does not have.
@@ -641,8 +635,7 @@ so any refusal missing from it is a refusal the reader does not have.
 **Corrected.**
 The old clause refused an explicit version 1.
 A reader that understands a version should not refuse it,
-and `artifact-schema-version.ts`
-states version 1 is readable;
+and `artifact-schema-version.ts` states version 1 is readable;
 the empty population on disk is a fact about this corpus,
 not about the format.
 
@@ -717,16 +710,13 @@ Closed since:
     where a grading candidate is built
     for the SAMPLE FILE;
     that shape is on disk in draws a human is grading,
-    so widening it is a
-    persisted-format change rather than a reader change.
+    so widening it is a persisted-format change rather than a reader change.
 9.  ~~THE VERSION 2 PARSER~~,
     landed 2026-08-16 across eight commits,
-    to the corrected contract in
-    "What the version 2 parser must require,
+    to the corrected contract in "What the version 2 parser must require,
     and what it may tolerate".
     Generic dispatch answers with a generation-discriminated reading;
-    version 1 parsing moved to
-    `artifact-v1-read.ts` keeping every exported name;
+    version 1 parsing moved to `artifact-v1-read.ts` keeping every exported name;
     `verifyArtifactV2AgainstPreparation` takes a
     rebuilt `PreparedDocumentPair` for the checks a file alone cannot make.
     Verified by writing a real artifact with `settleEntry` and reading it back.
@@ -734,35 +724,26 @@ Closed since:
     landed 2026-08-16 as `pass-schema-guard.ts` (`ed80db5cc`),
     and its premise as first written here was WRONG.
     `settledEntryIds` does read FILENAMES only,
-    but `corpus-pass.ts` already called
-    `assertResumableGeneration` before anything settled,
-    and that guard refuses a directory whose
-    artifacts record any pipeline digest but this build's.
+    but `corpus-pass.ts` already called `assertResumableGeneration` before anything settled,
+    and that guard refuses a directory whose artifacts record any pipeline digest but this build's.
     A build writing version 1 cannot share a digest with one writing version 2,
-    since the digest is
-    over BUILT OUTPUT,
+    since the digest is over BUILT OUTPUT,
     so the ordinary mixed-schema resume was already refused.
     What was genuinely uncovered is the drift opt-in
     (`TRANSLATION_REPAIR_ALLOW_GENERATION_DRIFT=yes`),
-    whose message promises that naming a required
-    commit keeps the pool readable;
+    whose message promises that naming a required commit keeps the pool readable;
     true of build drift,
     false of SCHEMA drift,
-    where the files
-    answer no two-lane question at any commit.
-    `assertResumableSchemaGeneration` now refuses any artifact whose generation is not the one this
-    pass writes:
+    where the files answer no two-lane question at any commit.
+    `assertResumableSchemaGeneration` now refuses any artifact whose generation is not the one this pass writes:
     another version,
     no version field at all (the 2026-08-15 generation,
-    which records
-    a digest and so is neither unplaceable nor legacy),
+    which records a digest and so is neither unplaceable nor legacy),
     or a version this build cannot read.
     Not overridable,
-    following the sibling guard's own rule that drift is an opinion about digests
-    alone.
+    following the sibling guard's own rule that drift is an opinion about digests alone.
     The version 1 constant was renamed `ARTIFACT_SCHEMA_VERSION_V1` in the same stretch,
-    because it
-    was still documented as the generation the pass writes.
+    because it was still documented as the generation the pass writes.
 
 ## Open questions for the user
 

@@ -2,8 +2,7 @@
 
 These sources exercise the [candidate patch](reporting-ineligible-storage.patch)
 against the compiled Chromium browser and native test executables.
-The [verification record](reporting-ineligible-storage-verification.json)
-contains the successful native tests,
+The [verification record](reporting-ineligible-storage-verification.json) contains the successful native tests,
 failing control,
 restored-candidate retest,
 and live browser results.
@@ -30,8 +29,7 @@ All execution uses disposable container state with external networking disabled.
 The live browser uses a container-owned X display and no browser account.
 Its first launch is the forced-reporting positive control for the mapping probe.
 The normal and recording-only launches follow only after that control passes.
-The browser driver uses the [retained recording client](live-histogram-reproduction.md)
-as `/work/recording-client.ts`.
+The browser driver uses the [retained recording client](live-histogram-reproduction.md) as `/work/recording-client.ts`.
 The test evaluates backing selection and sample counts;
 it does not benchmark latency or inject filesystem stalls.
 

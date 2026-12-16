@@ -42,7 +42,7 @@ function log(message: string,): void {
  
  @returns validated container text
  
- @throws {@link JsoncParseError} on malformed input or a non-container top level.
+ @throws Error when input is empty.
  
  @example
  ```ts

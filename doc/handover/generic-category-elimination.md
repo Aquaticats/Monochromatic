@@ -6,25 +6,24 @@
 > (2026-10-29 `113633b259`).
 
 Updated 2026-10-29 by session `monochromatic-db`.
-Decisions and mappings live in
-[the plan](../planning/generic-category-elimination.md);
+Decisions and mappings live in [the plan](../planning/generic-category-elimination.md);
 this file records the outcome and what is still open.
 
 ## Goal
 
 Eliminate the `package/` categories `cli`,
- `module`,
- `shim`,
- `stub`,
- `build-tool`,
- `dev-script`,
- `desktop-app`,
- `desktop-daemon`,
- `rust-module`,
- `webapp-productivity`,
- and `git`,
+`module`,
+`shim`,
+`stub`,
+`build-tool`,
+`dev-script`,
+`desktop-app`,
+`desktop-daemon`,
+`rust-module`,
+`webapp-productivity`,
+and `git`,
 moving every member under a product category,
- with npm names following paths (`AGENTS.md` rule SGD).
+with npm names following paths (`AGENTS.md` rule SGD).
 
 ## Outcome
 
@@ -48,13 +47,13 @@ All eleven categories are gone from `package/`.
    (plus the `cli` list in `cli-batch.ts`).
 
 User decisions taken during execution
- (recorded in the plan):
- `kv-store/{core,memoize}` instead of `cache/*`
- (`.gitignore` ignores every `cache/` directory;
-  negations rejected);
- fork leaves drop `-fork`;
- the guard's final-newline autofix honors git's `-text` attribute
- (`--no-enforce-final-newline` rejected).
+(recorded in the plan):
+`kv-store/{core,memoize}` instead of `cache/*`
+(`.gitignore` ignores every `cache/` directory;
+negations rejected);
+fork leaves drop `-fork`;
+the guard's final-newline autofix honors git's `-text` attribute
+(`--no-enforce-final-newline` rejected).
 
 ## Guard releases cut for this work
 
@@ -127,9 +126,9 @@ User decisions taken during execution
 ## Unit tests after the moves
 
 `test:unit` for every moved package
- (`~/temp/agent/package-category-elimination/verify-tests.summary.txt`):
- 60 passed,
- 10 failed on the first run.
+(`~/temp/agent/package-category-elimination/verify-tests.summary.txt`):
+60 passed,
+10 failed on the first run.
 - Stale pre-move `dist/` (tests import built output),
    passing after a rebuild:
    `env-local-json/core`,
@@ -318,8 +317,7 @@ User decisions taken during execution
     translation-repair's pre-split history path).
   - `jsonc-edit/core-ts.fuzz` coverage:
     `6d66763505` refroze four source-explained deltas
-     (removed `rebuildEntry` callbacks and the JSON.parse fast path)
-     and made the driver reach `emitPlainJson` again;
+     (removed `rebuildEntry` callbacks and the JSON.parse fast path) and made the driver reach `emitPlainJson` again;
      the gate passes (17 files).
     Nothing outside tests constructs the public `plainJson` value kind any more.
   - Each fuzz sidecar's `coverage-report.ts` still reports 3 `prefer-readonly-parameter-type` lint errors (pre-existing);
@@ -345,11 +343,11 @@ User decisions taken during execution
 ## Tooling
 
 `~/temp/agent/package-category-elimination/`:
- `cli-batch.ts` (move and rewrite),
- `module-pathspec.ts` (path lists from `git status`,
-  excluding other sessions' files),
- `batch-scan.ts` (diff lines no rewrite explains),
- `leftover-scan.ts` (old names left in a tree),
- `seed-precheck.ts`,
- `merge-probe.ts`,
- `verify-types.ts`.
+`cli-batch.ts` (move and rewrite),
+`module-pathspec.ts` (path lists from `git status`,
+excluding other sessions' files),
+`batch-scan.ts` (diff lines no rewrite explains),
+`leftover-scan.ts` (old names left in a tree),
+`seed-precheck.ts`,
+`merge-probe.ts`,
+`verify-types.ts`.

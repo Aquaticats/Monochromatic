@@ -101,8 +101,7 @@ A denied anonymous request to one Azure base-image route also does not prove eve
 ### CI defaults do not match the bounded CPU study
 
 `proc_56d2` retained both complete reusable workflows and delegated action sources at private `4e0e7a2`.
-The Linux wrapper's input at `.github/workflows/reusable_linux_build.yml:61` to `65`
-sets a false upload default:
+The Linux wrapper's input at `.github/workflows/reusable_linux_build.yml:61` to `65` sets a false upload default:
 
 ```yaml
 # .github/workflows/reusable_linux_build.yml:61-65
@@ -215,8 +214,7 @@ The executed command was:
 mise --no-env --no-hooks run inspect:consumer-cpu-archive
 ```
 
-`proc_ca7c` passed in frozen inspection image
-`c42c66d018ce437903fa8bfd0b511623d9f7e97a3ce17ba6ca8aae8b2c832ecf`.
+`proc_ca7c` passed in frozen inspection image `c42c66d018ce437903fa8bfd0b511623d9f7e97a3ce17ba6ca8aae8b2c832ecf`.
 The controller supplied archive bytes through stdin,
 without a host mount.
 The reader used Python standard-library gzip,

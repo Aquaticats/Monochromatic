@@ -2,15 +2,12 @@
 
 ## Purpose and settled input
 
-Continue the authorized light-surface queue after the completed D7 menu
-publication.
-This item carries D26's accepted scan-F into the current Fold player and
-light/dark schemes.
+Continue the authorized light-surface queue after the completed D7 menu publication.
+This item carries D26's accepted scan-F into the current Fold player and light/dark schemes.
 Settings/template editor design remains separate.
 No new scan-policy ballot or production analysis is authorized.
 
-D26 in `package/music-player/design/decisions.md` selects a bottom-edge
-56dp bar with analysis text and counts,
+D26 in `package/music-player/design/decisions.md` selects a bottom-edge 56dp bar with analysis text and counts,
 plus an always-rendered 100dp-wide Pause/Resume control.
 D13 makes the bar non-permanent:
 it appears during analysis and leaves when analysis finishes.
@@ -21,19 +18,16 @@ true-peak analysis is automatic and not optional.
 D26's scan bar stands,
 and this fit study drew no consent prompt.
 
-The accepted source is the right frame of
-`package/music-player/design/candidates/scan-ef.dc.html`.
+The accepted source is the right frame of `package/music-player/design/candidates/scan-ef.dc.html`.
 It uses a 56px minimum-height row in its historical dp-sized mock,
 a fixed 100px control and a single-line ellipsized status label.
 The control changes between Pause and Resume without changing its slot.
-Its 40px minimum control height is not authority to violate the current
-48dp layout floor.
+Its 40px minimum control height is not authority to violate the current 48dp layout floor.
 The native study must measure both labels at the target text scales rather
 than shrinking them to fit.
 
 The accepted source places the scan row after the deck in normal layout.
-D26 specifically prevents reflow during the scan as counts/control state
-change;
+D26 specifically prevents reflow during the scan as counts/control state change;
 it does not turn this bar into D83's floating error/Undo overlay.
 The historical section 7 notes predate the selected scan-F structure.
 Do not transfer the error overlay's no-reservation rule to the scan bar.
@@ -44,10 +38,8 @@ full deck and information-only crease clearance remain the player baseline.
 ## Initial executable-source audit
 
 Android `MainActivity.kt:1356` starts `PeakSweepService`.
-The service's `runSweep` sends count updates through `postProgress` at
-`PeakSweepService.kt:91`.
-`buildNotification` at line 109 renders those counts in an ongoing system
-notification,
+The service's `runSweep` sends count updates through `postProgress` at `PeakSweepService.kt:91`.
+`buildNotification` at line 109 renders those counts in an ongoing system notification,
 not a D26 app bar.
 Its inspected implementation does not expose a Pause/Resume action.
 Those are source observations,
@@ -70,34 +62,28 @@ worker and scheduler instead.
 This is a scoped absence finding,
 not a platform-capability claim.
 
-The historical scan-F and first-run candidates increment their authored
-count to a cap,
+The historical scan-F and first-run candidates increment their authored count to a cap,
 but their inspected timers do not transition out of scanning at that cap.
 Their captions describe disappearing on completion;
-the executable study must actually exercise that boundary rather than
-crediting the caption as lifecycle evidence.
+the executable study must actually exercise that boundary rather than crediting the caption as lifecycle evidence.
 No historical candidate is rewritten by this continuation.
 
 ## Isolated preparation and verification
 
-Prototype `a10baf8b4` adds validated immutable scan records and checked
-synthetic events.
+Prototype `a10baf8b4` adds validated immutable scan records and checked synthetic events.
 The 21 pure fixture tests passed,
 along with fresh unknown-scene,
 completed-bar,
 paused-progress and stalled-running mutants.
 Each mutant produced its intended assertion failure;
 exact restoration and the complete unit task followed.
-The authored final step actually enters a completed state and removes bar
-visibility;
+The authored final step actually enters a completed state and removes bar visibility;
 no worker outcome is implied.
 
 Prototype `56b6170fd` adds the isolated native host and accepted scan-F row.
 The full unit task and APK build passed.
-APK SHA-256 is
-`60fe847ebbd5d5c6694fbecddb08b87142b6d258137579ff0dee93901541bf29`.
-The merged manifest disables production activity/services and removes
-WorkManager initialization.
+APK SHA-256 is `60fe847ebbd5d5c6694fbecddb08b87142b6d258137579ff0dee93901541bf29`.
+The merged manifest disables production activity/services and removes WorkManager initialization.
 Android lint still fails on the same five inherited errors;
 no finding names a new `ScanIndicator` source file.
 No lint rule or unrelated source was changed.
@@ -107,8 +93,7 @@ while Pause/Resume are native button actions.
 The inspected installed SDK `Activity.onNewIntent` contract pauses/resumes
 the existing top activity without recreating it when SINGLE_TOP is used.
 The original scene intent is retained.
-Installed Material3 `1.5.0-alpha27` source and class declarations expose the
-classic outlined button,
+Installed Material3 `1.5.0-alpha27` source and class declarations expose the classic outlined button,
 its content padding and label style;
 the study keeps 100dp width,
 56dp bar height and a 48dp control floor.
@@ -119,8 +104,7 @@ not source inspection or guessed text width.
 
 - [x] Identify D26's selected bar,
   its state transitions and the production loading/analysis boundaries.
-- [x] Build pure authored scan state and an isolated native host using the
-  accepted player,
+- [x] Build pure authored scan state and an isolated native host using the accepted player,
   without calling production analysis or persistence.
 - [x] Measure light/dark fit on both panels at 100% and 200% text,
   including Pause/Resume labels and count-width stress.
@@ -165,23 +149,18 @@ the owner exited `0` and its matching container/QEMU were absent.
 The first native draft supplied 12dp horizontal button content padding.
 That value is not specified by D26 or scan-F's source,
 whose control has no horizontal padding declaration.
-The separate playback-mode control's 12dp floor must not be silently
-promoted into a scan-control requirement.
+The separate playback-mode control's 12dp floor must not be silently promoted into a scan-control requirement.
 Prototype `25a954117` retains the rejected padding as an explicit same-APK
 diagnostic control and defaults to scan-F's source padding.
 It logs constrained text size,
 intrinsic width and width/height overflow separately.
 The complete unit task and build passed;
-APK SHA-256 is
-`c06ec80240e41641fee1fdec79313a8294b9595544740145f4fa6f2b1f77ddf1`.
-Repeated Android lint still has the inherited errors and no new scan-file
-finding.
-A separate owned visit reproduced the 12dp rejection and proved the
-source-padding result in the same APK.
+APK SHA-256 is `c06ec80240e41641fee1fdec79313a8294b9595544740145f4fa6f2b1f77ddf1`.
+Repeated Android lint still has the inherited errors and no new scan-file finding.
+A separate owned visit reproduced the 12dp rejection and proved the source-padding result in the same APK.
 For inner/light/200% Resume,
 native intrinsic text width was 233.5px.
-The padded draft laid out 186 × 91px and reported height overflow under its
-single-line limit;
+The padded draft laid out 186 × 91px and reported height overflow under its single-line limit;
 source padding laid out 234 × 91px with neither overflow axis set.
 The measured outer bar/control slots and player geometry were identical.
 This establishes the paired padding result,
@@ -196,19 +175,16 @@ it was ellipsized on cover and not inner.
 Measured app-area crops and bar details were inspected:
 Resume occupies most of its fixed slot at this scale,
 and the cover's total count is not fully visible under accepted ellipsis.
-No claim of fully visible counts or universal glyph/accessibility acceptance
-follows from layout rectangles.
+No claim of fully visible counts or universal glyph/accessibility acceptance follows from layout rectangles.
 
 Authored completion removes the row at the next composition;
 this introduces no production dwell-time or animation requirement.
-The separator preserves scan-F's existing `border-top` rather than adding
-a new status surface.
+The separator preserves scan-F's existing `border-top` rather than adding a new status surface.
 
 ## Current artifact and publication state
 
 Prototype `25a954117` is the current source,
-with APK SHA-256
-`c06ec80240e41641fee1fdec79313a8294b9595544740145f4fa6f2b1f77ddf1`
+with APK SHA-256 `c06ec80240e41641fee1fdec79313a8294b9595544740145f4fa6f2b1f77ddf1`
 in the owned private study directory.
 The complete 32-pose cohort covers both panels,
 light/dark and 100%/200% text across idle,
@@ -223,8 +199,7 @@ paused progress did not advance,
 active player geometry and app pixels stayed unchanged,
 the fixed bar/control slot stayed unchanged,
 completion removed the whole bar,
-and the completed player matched the idle baseline in geometry and app
-pixels.
+and the completed player matched the idle baseline in geometry and app pixels.
 Changed-pixel and changed-geometry controls were rejected.
 The active bar reserves 137px of player height at 390dpi;
 that is scan-F's own row reservation,
@@ -236,16 +211,13 @@ Full Android lint still reports the same five inherited errors,
 65 warnings and two hints;
 no finding names a `ScanIndicator` source file.
 Sanitization is complete:
-32 measured-inset crops with retained-RGB proofs are under the private
-study directory.
+32 measured-inset crops with retained-RGB proofs are under the private study directory.
 
 ## Fresh inspection
 
 A separate continuation session inspected the cohort on 2026-10-05.
-It opened all 16 light/dark full-region pairs and four native-resolution
-bar strips,
-re-derived every crop from its private raw capture with a changed-byte
-control,
+It opened all 16 light/dark full-region pairs and four native-resolution bar strips,
+re-derived every crop from its private raw capture with a changed-byte control,
 and bound the record to the exact crop hashes.
 No prior inspection was transferred.
 
@@ -260,25 +232,21 @@ the wide-count view shows `9,9…`,
 so neither count is complete.
 Every other active view shows both counts in full.
 
-At 200% on both panels and themes the Resume label spans nearly the whole
-fixed control.
-Its ink stays 1 to 2 physical pixels clear of the outline on the leading
-side and 5 on the trailing side;
+At 200% on both panels and themes the Resume label spans nearly the whole fixed control.
+Its ink stays 1 to 2 physical pixels clear of the outline on the leading side and 5 on the trailing side;
 no glyph is cut.
 Pause at 200% keeps 29 to 32 pixels clear,
 and both labels at 100% keep at least 57.
 The native overflow flag is false in every one of these views,
 so that flag alone does not describe this visual result.
 
-Both findings are observations of D26's fixed 100dp control and
-single-line status.
+Both findings are observations of D26's fixed 100dp control and single-line status.
 They are recorded for the human's inspection,
 not as a reopened padding question or a new ballot.
 
 ## Offline replay and publication
 
-The live action matrix was recomputed offline from its 64 retained
-screenshots,
+The live action matrix was recomputed offline from its 64 retained screenshots,
 hierarchies and logs,
 including a per-step event ledger.
 Every field of the live manifest was reproduced.
@@ -289,13 +257,11 @@ a changed owner exit,
 missing action context and a changed replay binding before any public write.
 
 `questions/evidence/scan-indicator-witnesses.json` and its 32 PNGs,
-`questions/evidence/scan-indicator-native-verification.json` and
-`questions/scan-indicator.html` are published.
+`questions/evidence/scan-indicator-native-verification.json` and `questions/scan-indicator.html` are published.
 The viewer states the inspection findings from the witness data.
 Its build and exact validation passed.
 
-An independent read-only review by a separate agent session then found
-gaps in the first builder and test:
+An independent read-only review by a separate agent session then found gaps in the first builder and test:
 coerced type comparisons,
 unchecked bytes after the PNG end chunk,
 geometry not tied to the crop,
@@ -322,8 +288,7 @@ open-boundary and modal screenshots were inspected.
 Closed-page axe checks report zero violations or incomplete results;
 open-dialog,
 Firefox ESR140 and native accessibility acceptance remain untested.
-`questions/evidence/scan-indicator-review-verification.json` records that check of the
-viewer,
+`questions/evidence/scan-indicator-review-verification.json` records that check of the viewer,
 builder,
 test and evidence.
 The owned browser container is absent after browser closure.
@@ -331,5 +296,4 @@ The owned browser container is absent after browser closure.
 This scan-indicator item is complete within its declared design/debug scope.
 The remaining light surface is the Settings pane;
 its template editor remains a separate design problem under D81.
-No scan-policy ballot or production implementation follows from this
-completion.
+No scan-policy ballot or production implementation follows from this completion.

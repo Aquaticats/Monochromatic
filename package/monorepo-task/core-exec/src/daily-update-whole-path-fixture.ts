@@ -1,7 +1,7 @@
 /**
  A disposable repository, a recording stand-in for `gh`, and the real daily update run over them.
 
- The update's own commands (`toolchain:update`, `cargo-shadow update` and the rest) are replaced by small scripts that
+ The update's own commands (`chromapm:update`, `cargo-shadow update` and the rest) are replaced by small scripts that
  move a lock the way the real ones do, and two crates and one TypeScript package are checked through real `mise` tasks.
  Everything else is real: `mise`, `git`, the process groups, the run lock, the pending file and the `gh` call path.
  The repository has no remote and the stand-in `gh` is first on `PATH`, so no real issue can be opened.
@@ -14,6 +14,7 @@ import {
   mkdtempDisposable,
   readFile,
   realpath,
+  stat,
   symlink,
 } from 'node:fs/promises';
 import {
@@ -32,10 +33,18 @@ import {
 } from './daily-update-notification-recorder-fixture.ts';
 import {
   directoryOf,
+  run,
+} from './daily-update-whole-path-programs-fixture.ts';
+import {
+  readCommits,
+  readDependencyFileTexts,
+  readTextOrEmpty,
+  type RecordedCommit,
+} from './daily-update-whole-path-recorded-state-fixture.ts';
+import {
   layOutRepository,
   put,
   putExecutable,
-  run,
 } from './daily-update-whole-path-repository-fixture.ts';
 import {
   FAKE_CARGO_SHADOW,
@@ -103,9 +112,25 @@ export type WholePathResult = {
    */
   readonly commitSubjects: readonly string[];
   /**
+   Every commit of the repository, newest first, with the repository-relative paths it landed.
+   */
+  readonly commits: readonly RecordedCommit[];
+  /**
+   Text every Dependency file the update's third group may change holds after the run, by repository-relative path.
+   */
+  readonly dependencyFileTexts: Readonly<Record<string, string>>;
+  /**
    Text of the pending issues file, empty when the run wrote none.
    */
   readonly pendingText: string;
+  /**
+   Whether the machine-global lock exists after the run.
+   */
+  readonly globalLockExists: boolean;
+  /**
+   Whether the machine-global plan exists after the run.
+   */
+  readonly globalPlanExists: boolean;
 };
 
 /**
@@ -116,36 +141,23 @@ export type WholePathOptions = {
    Exit status the stand-in `gh` gives to every call; zero for a working GitHub.
    */
   readonly ghExitCode: number;
+  /**
+   Whether the stand-in `pnpm` leaves the lock as it was on a plain install, which is the state a run that stops before
+   the tail leaves behind.
+   */
+  readonly pnpmSkipsLockfileWrite: boolean;
+  /**
+   Whether the stand-in `cargo-shadow` reports a successful plain install while leaving `package/a/broken-crate`'s lock at
+   the release it held before the floor moved. This stands in for an install that reports success and writes nothing; it is
+   a fault the fixture injects, not a defect of the real `cargo-shadow`, whose install fails and restores every lock.
+   */
+  readonly cargoShadowSkipsLockWrite: boolean;
+  /**
+   Whether the machine-global plan and lock are there, as a machine seeded at install has them. When false the fixture
+   writes neither, which is the state of a machine that never had a machine-global toolchain.
+   */
+  readonly hasGlobalToolchain: boolean;
 };
-
-/**
- Reads a text file, answering the empty string when it does not exist.
-
- @param path - absolute path
-
- @returns the text, or the empty string when the file is absent
-
- @throws Error when the file exists but cannot be read
-
- @example
- ```ts
- const text = await readTextOrEmpty('/r/.cache/pending.json',);
- ```
- */
-export async function readTextOrEmpty(path: string,): Promise<string> {
-  try {
-    return await readFile(
-      path,
-      'utf8',
-    );
-  }
-  catch (error) {
-    if ((Error.isError(error,)) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return '';
-    throw error;
-  }
-}
 
 /**
  Reads one line the stand-in `gh` recorded.
@@ -197,17 +209,27 @@ export function parseGhCall(line: string,): RecordedGhCall {
 
  @param ghExitCode - exit status the stand-in `gh` gives to every call; zero for a working GitHub
 
+ @param pnpmSkipsLockfileWrite - whether the stand-in `pnpm` leaves the lock as it was on a plain install
+
+ @param cargoShadowSkipsLockWrite - whether the stand-in `cargo-shadow` reports a successful plain install and leaves one
+   crate's lock stale
+
+ @param hasGlobalToolchain - whether the machine-global plan and lock are there
+
  @returns what the run printed, which commits it made, what `gh` was asked, and what it kept for later
 
  @throws Error when `mise` or `node` is not on `PATH` or a step of the fixture fails
 
  @example
  ```ts
- const result = await runWholePath({ ghExitCode: 0, },);
+ const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, pnpmSkipsLockfileWrite: false, hasGlobalToolchain: true, },);
  ```
  */
 export async function runWholePath({
   ghExitCode,
+  pnpmSkipsLockfileWrite,
+  cargoShadowSkipsLockWrite,
+  hasGlobalToolchain,
 }: WholePathOptions,): Promise<WholePathResult> {
   /**
    The disposable folder that holds the whole run, removed when the function ends.
@@ -247,7 +269,15 @@ export async function runWholePath({
   const globalLock = join(
     base,
     'global',
-    'toolchain.lock.json',
+    'chromapm.lock.json',
+  );
+  /**
+   The machine-global plan, beside its lock.
+   */
+  const globalPlan = join(
+    base,
+    'global',
+    'chromapm.plan.jsonc',
   );
   /**
    The recording notification bus: the recorder runs the update on a private session bus and logs what it sent.
@@ -317,6 +347,8 @@ export async function runWholePath({
       ?? base,
     FIXTURE_GH_LOG: ghLog,
     FIXTURE_GH_EXIT: String(ghExitCode,),
+    FIXTURE_PNPM_SKIPS_LOCKFILE_WRITE: pnpmSkipsLockfileWrite ? '1' : '0',
+    FIXTURE_CARGO_SHADOW_SKIPS_LOCK_WRITE: cargoShadowSkipsLockWrite ? '1' : '0',
     FIXTURE_GLOBAL_LOCK: globalLock,
   };
   // Only the program folders the fixture names are on `PATH`: the folder that holds `mise` also holds the repository's
@@ -361,13 +393,22 @@ export async function runWholePath({
       content: FAKE_PNPM,
     },),
     put({
-      path: globalLock,
-      content: '{"tools":{"rust":{"version":"nightly-1"}}}\n',
-    },),
-    put({
       path: ghLog,
       content: '',
     },),
+    // A machine that never had a machine-global toolchain has neither file; the fixture must not paint one in.
+    ...hasGlobalToolchain
+      ? [
+        put({
+          path: globalPlan,
+          content: '{"tools":{}}\n',
+        },),
+        put({
+          path: globalLock,
+          content: '{"tools":{"rust":{"version":"nightly-1"}}}\n',
+        },),
+      ]
+      : [],
   ],);
   // The real `notify-send` runs in this fixture, so the probe stands before anything else can start it.
   await assertHostedOnPrivateBus({
@@ -401,15 +442,10 @@ export async function runWholePath({
     environment,
   },);
   /**
-   The repository's commit subjects.
+   Every commit with the paths it landed, newest first.
    */
-  const log = await run({
-    program: 'git',
-    args: [
-      'log',
-      '--format=%s',
-    ],
-    directory: root,
+  const commits = await readCommits({
+    root,
     environment,
   },);
   /**
@@ -420,6 +456,23 @@ export async function runWholePath({
     '.cache',
     'toolchain-daily-update-pending-issues.json',
   ),);
+  /**
+   Text every dependency file holds after the run, so a restored group can be told from a landed one.
+   */
+  const dependencyFileTexts = await readDependencyFileTexts(root,);
+  /**
+   Whether the machine-global plan and lock are there after the run.
+   */
+  const [globalPlanAfter, globalLockAfter,] = await Promise.all([
+    stat(
+      globalPlan,
+      { throwIfNoEntry: false, },
+    ),
+    stat(
+      globalLock,
+      { throwIfNoEntry: false, },
+    ),
+  ],);
   return {
     exitCode: update.exitCode,
     journal: update.stderr,
@@ -433,11 +486,13 @@ export async function runWholePath({
       },)
       .map(parseGhCall,),
     notifications: parseNotificationLog(await readTextOrEmpty(notificationLog,),),
-    commitSubjects: log.stdout
-      .split('\n',)
-      .filter(function nonEmpty(line,) {
-        return line !== '';
-      },),
+    commitSubjects: commits.map(function subjectOf(commit,) {
+      return commit.subject;
+    },),
+    commits,
+    dependencyFileTexts,
     pendingText,
+    globalLockExists: globalLockAfter !== undefined,
+    globalPlanExists: globalPlanAfter !== undefined,
   };
 }

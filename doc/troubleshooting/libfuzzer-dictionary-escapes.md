@@ -25,8 +25,7 @@ ParseDictionaryFile: error in line 30
 The line number names the first entry with an escape libFuzzer does not know.
 In this repository it stopped the `dependent_version` target of `package/git-policy/cli.fuzz`
 during `mise run //package/git-policy/cli.fuzz:smoke`;
-the runner reported
-`dependent_version exited 1 after 0 verified executions`
+the runner reported `dependent_version exited 1 after 0 verified executions`
 (evidence `package/git-policy/cli.fuzz/target/verification/campaign-8fWevh/dependent_version`,
 `exit.json` `{"status":1,"signal":null,"executedUnits":0}`).
 
@@ -86,8 +85,7 @@ every other backslash fails the entry,
 
 This is the documented syntax.
 `llvm/docs/LibFuzzer.md`,
-section "Dictionaries"
-(LLVM `main` at `af2d76922b54fc347faac9727b0748387fea043f`),
+section "Dictionaries" (LLVM `main` at `af2d76922b54fc347faac9727b0748387fea043f`),
 lists only these escapes:
 
 ```text
@@ -105,8 +103,7 @@ but they are not part of the format.
 Version under test:
 `libfuzzer-sys` 0.4.13 from crates.io,
 as locked in `package/git-policy/cli.fuzz/Cargo.lock`;
-`sha256sum` of its `libfuzzer/FuzzerUtil.cpp` is
-`cf0e9217539c77117a739e47e9e9f35e43141db291ab6167deae365b3ef496be`.
+`sha256sum` of its `libfuzzer/FuzzerUtil.cpp` is `cf0e9217539c77117a739e47e9e9f35e43141db291ab6167deae365b3ef496be`.
 
 The failing run is the smoke run named in section "Symptom".
 After the dictionary was changed as in section "Verified workarounds",

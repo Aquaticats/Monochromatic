@@ -1,0 +1,57 @@
+
+running 1 test
+test zfs_step_21_guest::the_step_21_guest_arms ... STEP21 fixture checkout=zfsstep21/step21/monochromatic-git-checkout container=zfsstep21/step21/monochromatic-git-worktree-clone-datasets rounds=3
+STEP21 pnpm control round=0 ms=61
+STEP21 pnpm arm round=0 ms=0 resolves=/root/step21-checkout/.claude/worktrees/pnpm-0/node_modules/.pnpm/is-odd-local@file+vendor+is-odd-local-1.0.0.tgz/node_modules/is-odd-local/index.js
+STEP21 pnpm arm round=1 ms=0 resolves=/root/step21-checkout/.claude/worktrees/pnpm-1/node_modules/.pnpm/is-odd-local@file+vendor+is-odd-local-1.0.0.tgz/node_modules/is-odd-local/index.js
+STEP21 pnpm control round=1 ms=51
+STEP21 pnpm control round=2 ms=38
+STEP21 pnpm arm round=2 ms=0 resolves=/root/step21-checkout/.claude/worktrees/pnpm-2/node_modules/.pnpm/is-odd-local@file+vendor+is-odd-local-1.0.0.tgz/node_modules/is-odd-local/index.js
+STEP21 pnpm control-ms=[61, 51, 38] arm-ms=[0, 0, 0] control-spread=38..61 arm-spread=0..0
+STEP21 pnpm ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=51 arm-median=0
+STEP21 service listening socket-bytes=74 listen-ms=20
+STEP21 queued drained-ms=140 states=pending=0[] claimed=0[] done=3[trash-1dc97947c832454c9da0e562f90e3edc8f343a98,relink-31b88c293b530866d2107d1fdcc4b57c1d60c673,prewarm-d8430a7c9694870584849d82091608e7ba8b9912] failed=0[]
+STEP21 queued round=0 add-ms=409 target-published=true staging-gone=true lock-restored=true displaced-folders=1
+STEP21 inline round=0 add-ms=405 pnpm-ms=0 staging-left=true
+STEP21 inline round=1 add-ms=400 pnpm-ms=0 staging-left=true
+STEP21 service listening socket-bytes=74 listen-ms=20
+STEP21 queued drained-ms=122 states=pending=0[] claimed=0[] done=3[trash-b38ac83ac077425b9cdec363a2de0e66766c51de,relink-93b674ee8da0ca160c1cb02e3c69acaeb78b6d57,prewarm-64f0e6a1c84789d7acd43ffdf7f4536773f623a9] failed=0[]
+STEP21 queued round=1 add-ms=457 target-published=true staging-gone=true lock-restored=true displaced-folders=2
+STEP21 service listening socket-bytes=74 listen-ms=20
+STEP21 queued drained-ms=163 states=pending=0[] claimed=0[] done=3[trash-9d617e5803b44fbcb4f41d38d829afccd5d3e506,relink-228747c03cc67d54bd359638d2dd070568d66104,prewarm-18b16acb0bd659adc8066f850a94873312fcd5df] failed=0[]
+STEP21 queued round=2 add-ms=417 target-published=true staging-gone=true lock-restored=true displaced-folders=3
+STEP21 inline round=2 add-ms=408 pnpm-ms=0 staging-left=true
+STEP21 queued-vs-inline control-ms=[405, 400, 408] arm-ms=[409, 457, 417] control-spread=400..408 arm-spread=409..457
+STEP21 queued-vs-inline ratio per-round=[1.0098765432098766, 1.1425, 1.0220588235294117] median=1.030 range=1.010..1.143 control-median=405 arm-median=417
+STEP21 cargo lock-probe metadata-locked-bytes=1940 lock-bytes=175
+STEP21 cargo control round=0 ms=17
+STEP21 cargo arm round=0 ms=0 displaced-folders=4 worktree-device=46 git-device=44 exchange-possible=false
+STEP21 cargo arm round=1 ms=0 displaced-folders=5 worktree-device=46 git-device=44 exchange-possible=false
+STEP21 cargo control round=1 ms=17
+STEP21 cargo control round=2 ms=16
+STEP21 cargo arm round=2 ms=0 displaced-folders=6 worktree-device=46 git-device=44 exchange-possible=false
+STEP21 cargo control-ms=[17, 17, 16] arm-ms=[0, 0, 0] control-spread=16..17 arm-spread=0..0
+STEP21 cargo ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=17 arm-median=0
+toolchain install: 1 installed, 2 unchanged, 0 failed
+STEP21 launcher control round=0 ms=1
+STEP21 launcher arm round=0 ms=0 start=install --frozen-lockfile|/root/step21-checkout/.claude/worktrees/launcher-0|/root/step21-checkout/.claude/worktrees/launcher-0
+ record-names-the-clone=true
+STEP21 launcher arm round=1 ms=0 start=install --frozen-lockfile|/root/step21-checkout/.claude/worktrees/launcher-1|/root/step21-checkout/.claude/worktrees/launcher-1
+ record-names-the-clone=true
+toolchain install: 1 installed, 2 unchanged, 0 failed
+STEP21 launcher control round=1 ms=2
+toolchain install: 1 installed, 2 unchanged, 0 failed
+STEP21 launcher control round=2 ms=1
+STEP21 launcher arm round=2 ms=0 start=install --frozen-lockfile|/root/step21-checkout/.claude/worktrees/launcher-2|/root/step21-checkout/.claude/worktrees/launcher-2
+ record-names-the-clone=true
+STEP21 launcher control-ms=[1, 2, 1] arm-ms=[0, 0, 0] control-spread=1..2 arm-spread=0..0
+STEP21 launcher ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=1 arm-median=0
+STEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind
+STEP21 watch covered-watch-saw=false fresh-watch-saw=true
+STEP21 watch sentence=monochromatic-git-policy-cli: /root/step21-checkout/.claude/worktrees/watch-0 now names the clone's own root, and the directory Git registered there is covered by that mount, so a file watch opened before the mount sees no write in the new tree. That is an editor's file watcher and Git's own fsmonitor daemon for this worktree. Ways forward: reopen this folder in the editor, or restart its file watching; and in the worktree run `git fsmonitor--daemon status`, then `git fsmonitor--daemon stop` if a monitor runs, because the next Git command starts a fresh one. Nothing the wrapper holds is left watching the covered directory: each of its waits sets its own watch when it starts.
+
+STEP21 watch names=slot,editor,fsmonitor
+STEP21 done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 11.46s

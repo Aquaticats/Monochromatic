@@ -36,27 +36,20 @@ shutdown and restart
 `service/service_server*.rs`).
 Linux only,
 and the copy route only where forwarding and the child's end are concerned;
-the ignored-state copy itself is
-[`cli-git-copy-route-findings-on-main.md`](cli-git-copy-route-findings-on-main.md),
+the ignored-state copy itself is [`cli-git-copy-route-findings-on-main.md`](cli-git-copy-route-findings-on-main.md),
 and committing through the service is
 [`cli-git-commit-and-landing-route-findings-on-main.md`](cli-git-commit-and-landing-route-findings-on-main.md).
 This page does not repeat either.
 
 Purpose:
-the owner's rules for this program are
-"Commits should never fail."
+the owner's rules for this program are "Commits should never fail."
 (`package/git-policy/cli/SPEC.md:2742`),
-"never discard user data"
-(`SPEC.md:2744`),
-"nothing should ever wait forever or indefinitely"
-(`SPEC.md:2734`),
+"never discard user data" (`SPEC.md:2744`),
+"nothing should ever wait forever or indefinitely" (`SPEC.md:2734`),
 "Use as few locks as possible."
-and
-"We should never invoke ourselves recursively."
+and "We should never invoke ourselves recursively."
 (`SPEC.md:4620`).
-The handover's "Open review findings"
-(`doc/handover/cli-git-rust-implementation.md:7488`)
-names the copy,
+The handover's "Open review findings" (`doc/handover/cli-git-rust-implementation.md:7488`) names the copy,
 commit and push routes as audited or in progress
 and says nothing about this one.
 This page measures the entry,
@@ -72,8 +65,7 @@ in order:
 1.  `run_process` asks the runtime probe,
     switches hooks off for every later Git start,
     reads its own executable and the current directory,
-    and stops at once when
-    `refusal_when_started_as_git` finds the marker
+    and stops at once when `refusal_when_started_as_git` finds the marker
     (`src/native/invocation/entry.rs:336-345`,
     `started_as_git.rs:391-400`).
 2.  `plan_invocation` stops when the forwarding target names this executable
@@ -82,8 +74,7 @@ in order:
     answers the management namespace itself,
     else resolves the real Git
     (`real_git.rs:489-517`,
-    with the fallback to the unit's `--git`
-    from `real_git_resolution.rs`).
+    with the fallback to the unit's `--git` from `real_git_resolution.rs`).
 3.  The action is planned:
     a plain forward
     that replaces the process with Git
@@ -124,10 +115,8 @@ The first finding risks the host:
 one wrapper per level,
 each waiting on the next,
 with no end.
-The second makes every commit in one worktree fail
-with advice that cannot work.
-The third reports a different exit status than Git for a command whose
-output reader went away,
+The second makes every commit in one worktree fail with advice that cannot work.
+The third reports a different exit status than Git for a command whose output reader went away,
 which changes a script's decision.
 The last two lose a leftover unit
 and ten seconds,
@@ -142,10 +131,8 @@ is not a copy of it,
 has no launch record naming this wrapper,
 and is not a script carrying the TypeScript wrapper's marker text,
 is `CandidateKind::RealGit`.
-`src/native/invocation/real_git.rs:489-517`
-takes the first `RealGit` it finds.
-The guard that would stop the loop is
-`src/native/invocation/started_as_git.rs:275-292`:
+`src/native/invocation/real_git.rs:489-517` takes the first `RealGit` it finds.
+The guard that would stop the loop is `src/native/invocation/started_as_git.rs:275-292`:
 
 ```rust monochromatic-lint-skip-rustdoc
 //! Quoted from src/native/invocation/started_as_git.rs:275-279.
@@ -194,8 +181,7 @@ with `PATH` holding the wrapper's directory and a directory whose `git` is a scr
     skips itself,
     and selects the script as real Git (`real_git.rs:489-517`).
 2.  It replaces itself with the script (`forwarding.rs:230-262`),
-    so the script's shell keeps the wrapper's process number and its
-    `replace` marker.
+    so the script's shell keeps the wrapper's process number and its `replace` marker.
 3.  The script starts the wrapper as a **child**.
     That wrapper's parent is the shell,
     its marker names the older process number in `replace` mode,
@@ -207,17 +193,14 @@ with `PATH` holding the wrapper's directory and a directory whose `git` is a scr
 The wrong result:
 no process ever exits,
 each level waits on the next,
-the chain grows by one wrapper per level until the host or the scope refuses to
-start processes,
+the chain grows by one wrapper per level until the host or the scope refuses to start processes,
 and nothing is printed.
-At that point every other program on the machine that needs a new process also
-fails.
+At that point every other program on the machine that needs a new process also fails.
 No user data is touched;
 what is lost is the machine's ability to start a process,
 and both owner rules that this route exists for are broken:
 "We should never invoke ourselves recursively."
-and
-"nothing should ever wait forever or indefinitely".
+and "nothing should ever wait forever or indefinitely".
 
 Reproduced,
 in "Reproductions" A,
@@ -230,14 +213,12 @@ a suggestion only:
 make the marker carry a start count,
 one field more,
 incremented by `mark_real_git_start`,
-and stop when it passes a small bound with the refusal text that already
-exists,
+and stop when it passes a small bound with the refusal text that already exists,
 which catches any number of process starts between two wrappers;
 or,
 cheaper but weaker,
 also stop when the process named by a `child` marker is an ancestor of this one,
-compared through `/proc/<pid>/stat` and the birth identities the module
-already reads.
+compared through `/proc/<pid>/stat` and the birth identities the module already reads.
 Either way `SPEC.md:4703-4711` needs correcting:
 its promised message never appears.
 
@@ -295,12 +276,10 @@ The sequence:
 3.  The client connects and nothing answers.
     It asks the manager every second
     (`MANAGER_ASK_EVERY`,
-    `service_client_settings_and_watches.rs:136`)
-    and gets `failed` twice,
+    `service_client_settings_and_watches.rs:136`) and gets `failed` twice,
     which ends the wait
     (`service_client_reach_service.rs:121-126`) with `ClientFailure::DidNotStart`.
-4.  The message is
-    "The commit service did not start,
+4.  The message is "The commit service did not start,
     so this commit was not made.
     Its log shows why:
     ...
@@ -310,11 +289,9 @@ The sequence:
     nothing on this path can clear the failed state.
 
 The wrong result:
-every commit in that worktree fails in about two seconds
-with an instruction that cannot succeed,
+every commit in that worktree fails in about two seconds with an instruction that cannot succeed,
 until a person runs `systemctl --user reset-failed` or logs in again.
-That is a broken
-"Commits should never fail."
+That is a broken "Commits should never fail."
 The route already contains the repair;
 it is unreachable whenever the unit text is unchanged,
 which is every case except an upgrade.
@@ -328,20 +305,17 @@ Suggested fix,
 a suggestion only:
 make `in_place` also false when either unit is not at rest
 (one `ActiveState` question to the manager,
-or the two reset calls unconditionally on the provisioning path the first
-commit of a command takes),
+or the two reset calls unconditionally on the provisioning path the first commit of a command takes),
 or name `reset-failed` in the failure text so the advice can work.
 
 ### 3. On the copy route a forwarded command's Git is a child, and its death by a signal becomes exit status 1
 
 `src/native/invocation/entry_forward_action_planning.rs:141-149`
-sends every forwarded command run from a linked worktree or a bare repository
-to `Action::ForwardSettled`,
+sends every forwarded command run from a linked worktree or a bare repository to `Action::ForwardSettled`,
 because `copy_applies_with` returns true for those shapes
 (`worktree_copying/worktree_copy_forward.rs:96`).
 That action runs Git as a child (`worktree_copy_forward.rs:202-242`,
-`forwarding.rs:187-206`)
-and maps its end to a number:
+`forwarding.rs:187-206`) and maps its end to a number:
 
 ```rust
 //! Quoted from src/native/worktree_copying/worktree_copy_forward.rs:466-472.
@@ -370,8 +344,7 @@ where most commands run in a linked worktree:
 
 1.  In a linked worktree,
     the person runs `git log -p | head -1`.
-2.  The wrapper takes the copy route and starts Git as a child
-    with the caller's streams.
+2.  The wrapper takes the copy route and starts Git as a child with the caller's streams.
 3.  `head` exits after one line,
     the pipe closes,
     and Git dies of `SIGPIPE`,
@@ -383,11 +356,9 @@ The wrong result:
 the caller sees exit status 1 where Git's caller sees a death by `SIGPIPE`
 (141 under `pipefail`,
 and `WIFSIGNALED` true under `wait`).
-A script that tells "the reader went away" from "Git failed"
-(`set -o pipefail`,
+A script that tells "the reader went away" from "Git failed" (`set -o pipefail`,
 `${PIPESTATUS[0]}`,
-a supervisor mapping 128+N)
-takes the wrong branch.
+a supervisor mapping 128+N) takes the wrong branch.
 The same mapping applies to any signal that kills Git alone:
 the OOM killer,
 a person's `kill <git pid>`,
@@ -403,19 +374,16 @@ and the reproduction read a `cat-file --batch` answer through the wrapper.
 Reproduced,
 in "Reproductions" C,
 with two positive controls:
-native Git and the wrapper's own plain forward both report
-`{"code":null,"signal":"SIGPIPE"}`,
+native Git and the wrapper's own plain forward both report `{"code":null,"signal":"SIGPIPE"}`,
 and only the copy route reports `{"code":1,"signal":null}`.
 
 Suggested fix,
 a suggestion only:
 keep the signal in the settlement
-(`GitStatus` gains `signaled: Option<i32>`)
-and,
+(`GitStatus` gains `signaled: Option<i32>`) and,
 after the copy has settled,
 end the wrapper by that same signal
-(`libc::signal(signal, SIG_DFL); libc::raise(signal)`)
-so the caller's `wait` sees what Git's would,
+(`libc::signal(signal, SIG_DFL); libc::raise(signal)`) so the caller's `wait` sees what Git's would,
 or leave the wrapper killed by the signal as the plain forward does.
 The announced query path
 (`entry.rs:448-500`) has the same shape but maps a signal to `128 + signal`
@@ -424,8 +392,7 @@ which is closer and still not a signal death.
 
 ### 4. A kill between starting the units and writing the note leaves a service that never learns whose units they are
 
-`src/native/service/service_provision.rs:214-228`
-starts the socket unit,
+`src/native/service/service_provision.rs:214-228` starts the socket unit,
 then writes the note:
 
 ```rust
@@ -437,8 +404,7 @@ then writes the note:
 ```
 
 The service reads that note at its start
-(`service_main.rs:288-300`)
-and only a `Served` answer sets `own_git_dir`:
+(`service_main.rs:288-300`) and only a `Served` answer sets `own_git_dir`:
 
 ```rust
 //! Quoted from src/native/service/service_main.rs:291-298.
@@ -453,8 +419,7 @@ and only a `Served` answer sets `own_git_dir`:
 ```
 
 With no `own_git_dir` the serving loop never wakes for the worktree question
-(`service_server.rs:331`)
-and never calls `own_units_stop`
+(`service_server.rs:331`) and never calls `own_units_stop`
 (`service_server.rs:341-348`).
 
 The sequence:
@@ -495,8 +460,7 @@ which the survey reports and the next provisioning overwrites.
 
 ### 5. A socket unit a person stopped makes the next commit ten seconds slower
 
-`service_provision.rs:159` treats a present socket file as proof the units are in
-place,
+`service_provision.rs:159` treats a present socket file as proof the units are in place,
 and `in_place` is what `provision` returns on,
 so nothing is started.
 The client only asks the manager to start a unit after `START_WAIT`
@@ -527,8 +491,7 @@ The sequence:
 1.  A person stops the socket unit,
     which the documented downgrade remedy tells them to do
     (`SPEC.md`,
-    the paragraph "A downgrade to a release with one service"
-    names the stop before an older release commits),
+    the paragraph "A downgrade to a release with one service" names the stop before an older release commits),
     or `systemctl --user stop` after a fault.
     systemd keeps the socket file because the template sets no `RemoveOnStop=`.
 2.  The next `git commit` finds the texts current and the socket file present,
@@ -585,8 +548,7 @@ and what notices it later.
     `write_atomically` writes `"<name>.tmp-<pid>-<n>"` and renames it
     (`service_provision_unit_file_ownership_and_writes.rs:29-38`),
     so a reader sees the old file or the new one whole.
-    A kill between the write and the rename leaves a temporary file that nothing
-    removes and nothing reads:
+    A kill between the write and the rename leaves a temporary file that nothing removes and nothing reads:
     `in_place` compares only the two real names
     (`service_provision.rs:144-152`),
     the survey reads only names ending `.sock` and `.git-dir`
@@ -595,17 +557,14 @@ and what notices it later.
     The cost is one small file per killed provisioning in the runtime directory,
     which goes at logout.
 5.  The earlier release's units removed:
-    `clear_earlier_units` and `retire_earlier_service` remove only files carrying
-    the wrapper's marker,
+    `clear_earlier_units` and `retire_earlier_service` remove only files carrying the wrapper's marker,
     and `remove_settled` treats a file someone else removed as done
     (`service_provision_unit_file_ownership_and_writes.rs`,
     `remove_settled`).
-    A kill after the removals and before the current texts are written leaves no
-    units at all,
+    A kill after the removals and before the current texts are written leaves no units at all,
     which `in_place` reports false for,
     so the next commit writes them.
-    The earlier service's own retirement is retried because its files are only
-    removed after it stopped:
+    The earlier service's own retirement is retried because its files are only removed after it stopped:
     `for file in &owned_files { remove_settled(..) }` is the last step
     (`service_provision_earlier_service_retirement.rs`,
     `owned_files`).
@@ -621,8 +580,7 @@ and what notices it later.
     a kill leaves an empty directory,
     which the next start uses.
 9.  The service finishes the earlier single service's open batches
-    (`service_main.rs:342-349`)
-    and then prunes that shared journal's finished records.
+    (`service_main.rs:342-349`) and then prunes that shared journal's finished records.
     A kill between the two leaves them unpruned,
     which the next start repeats.
 10. The service settles this worktree's own open batches,
@@ -639,8 +597,7 @@ and what notices it later.
     `prune_done` keeps `DONE_RETAINED` and deletes older records
     (`service_main.rs:348`,
     `service_server.rs:271-273`).
-    A client that retries a landed request whose record was pruned in between
-    would be landed again.
+    A client that retries a landed request whose record was pruned in between would be landed again.
     The window is 1024 newer batches on one worktree
     (`landing/service_journal.rs`,
     `DONE_RETAINED`),
@@ -657,8 +614,7 @@ and what notices it later.
     `stop_of_the_service_noticed_by_its_children.rs:419-430`).
     A kill before the handler is installed ends the process as a plain death;
     nothing durable is owed at that point.
-    A kill after it leaves the Git children of a landing and Git's own
-    `index.lock`,
+    A kill after it leaves the Git children of a landing and Git's own `index.lock`,
     which the next instance reclaims because the marker names a dead process
     (`SPEC.md:6237-6260`),
     and the open batch,
@@ -671,8 +627,7 @@ and what notices it later.
     `:359`,
     `:477`):
     a kill skips it,
-    and what it would have synced is the journal writes of
-    batches already answered.
+    and what it would have synced is the journal writes of batches already answered.
     The client was answered only after those writes,
     so the batch is found again by the next `settle_open_batches`,
     which is the same recovery as step 12.
@@ -687,8 +642,7 @@ and what notices it later.
 
 ## Every wait and its ceiling
 
-Ceilings are the constants in `service/wait_ceilings.rs` unless another file is
-named.
+Ceilings are the constants in `service/wait_ceilings.rs` unless another file is named.
 
 - A refused process start:
   `START_RETRY_BUDGET`,
@@ -775,8 +729,7 @@ named.
 - Ending a child:
   `STOP_GRACE`,
   5 seconds,
-  extended to `STOP_CEILING` while a member of its tree is in uninterruptible
-  sleep (`push/bounded_push.rs:91`,
+  extended to `STOP_CEILING` while a member of its tree is in uninterruptible sleep (`push/bounded_push.rs:91`,
   `process/stop_waits_while_a_member_cannot_be_interrupted.rs:120`,
   `escalation_waits`).
 
@@ -787,8 +740,7 @@ Waits with no ceiling in this route:
 - the serving loop's wait for work,
   which a daemon has and which its idle bound and its stop both end;
 - `wait_for_the_wake`,
-  which only the stop handler can end and which the handler always ends with a
-  byte or with the alarm
+  which only the stop handler can end and which the handler always ends with a byte or with the alarm
   (`stop_of_the_service_noticed_by_its_children.rs:431`,
   `wait_for_the_wake`);
 - the recursion chain of finding 1,
@@ -796,12 +748,10 @@ Waits with no ceiling in this route:
 
 One boundary worth naming:
 the client gives up at `START_CEILING` (60 seconds),
-and a start's own settling of an earlier batch is bounded at
-`SETTLE_LOCK_CEILING`,
+and a start's own settling of an earlier batch is bounded at `SETTLE_LOCK_CEILING`,
 one minute
 (`wait_ceilings.rs:279`).
-A service whose recovery takes the whole minute therefore answers after the
-client's ceiling,
+A service whose recovery takes the whole minute therefore answers after the client's ceiling,
 so the commit fails with "did not start" while the service is starting well.
 It needs a foreign `index.lock` held for about a minute during recovery,
 which the ceiling itself allows;
@@ -814,8 +764,7 @@ This route has **no lock of its own**.
 `service/service_client*.rs`,
 `service/service_main.rs`,
 `service/service_server*.rs`,
-`invocation/` and `process/`
-finds one `fcntl`,
+`invocation/` and `process/` finds one `fcntl`,
 which sets `O_NONBLOCK` on the wake pipe the service's stop reads,
 and no lock.
 
@@ -835,8 +784,7 @@ and no lock.
 - The service's own stop has no table of children and no lock:
   each wait owns its child and ends it
   (`stop_of_the_service_noticed_by_its_children.rs:1-40`).
-- The one mutex this route's processes touch is the journald stream's pending
-  bytes (`journald_native.rs`),
+- The one mutex this route's processes touch is the journald stream's pending bytes (`journald_native.rs`),
   which belongs to logging and not to this route.
 
 Locks that could be removed:
@@ -859,8 +807,7 @@ is met here.
     file is gone and fail with the manager's refusal.
     The window needs a refused bus call;
     not reproduced.
-    A fix worth considering is to remove the file only when it still holds this
-    call's text.
+    A fix worth considering is to remove the file only when it still holds this call's text.
 2.  Two releases at once,
     an older one still on `PATH` and a newer one installed:
     each writes unit texts naming its own binary (`service_provision.rs:200-216`),
@@ -878,8 +825,7 @@ is met here.
     two journals,
     two sockets,
     one common object store.
-    Nothing in this route is keyed by the common directory except the
-    provisioning of the shared templates,
+    Nothing in this route is keyed by the common directory except the provisioning of the shared templates,
     which is idempotent.
     Sound.
 4.  A worktree removed while its service serves it:
@@ -1009,8 +955,7 @@ from `signal-fidelity.ts`:
  "headLine":"39c487afa0168fe725ed0947ab79296741cd828d commit 468","bytes":521,"stderr":""}
 ```
 
-An object name written to the wrapper's standard input was answered on its
-standard output by the child Git,
+An object name written to the wrapper's standard input was answered on its standard output by the child Git,
 so both streams are the caller's,
 unchanged.
 
@@ -1026,13 +971,11 @@ unchanged.
   where that arm reports the same `SIGPIPE` death as native Git.
 - A forwarded command's stdin,
   stdout and stderr are inherited by the child on the copy route,
-  and the wrapper's own queries before it capture their output instead of
-  consuming the caller's input
+  and the wrapper's own queries before it capture their output instead of consuming the caller's input
   (`repo_read/git_metadata.rs:94`,
   `process/captured_child_run_to_its_end.rs:40-50`).
   Measured in "Reproductions" C.
-- The hooks-off options follow every global option of the caller and precede the
-  subcommand,
+- The hooks-off options follow every global option of the caller and precede the subcommand,
   so a caller's own `-c` cannot switch a hook back on,
   and a `git config` query that only reports or changes configuration gets none
   (`hooks_off.rs`,
@@ -1059,8 +1002,7 @@ unchanged.
   `rg 'Command::new'` over the route's sources finds no other Git start.
 - Readiness is the listening socket,
   which the manager owns,
-  so a connection made before the service is running waits in the backlog and is
-  accepted when it starts;
+  so a connection made before the service is running waits in the backlog and is accepted when it starts;
   the service's `ready` line is a log entry and nothing waits on it
   (`service_main.rs:350`,
   `service_server_accept_connections_as_tasks.rs:40-66`).
@@ -1073,8 +1015,7 @@ unchanged.
 - The stop is a death by the signal that began it
   (`stop_of_the_service_noticed_by_its_children.rs:250`),
   so `Restart=on-failure` does not fight a stop,
-  and the unit's `KillMode=mixed` keeps the manager from signalling the Git
-  children the service is still unwinding.
+  and the unit's `KillMode=mixed` keeps the manager from signalling the Git children the service is still unwinding.
   The unit's `TimeoutStopSec=` is above the service's own last-resort bound
   (`service_provision_host_and_manager.rs:80`).
 - A service whose worktree is gone stops its own socket before serving,
@@ -1084,8 +1025,7 @@ unchanged.
   `:328-331`),
   so a removal takes its units with it
   unless the note is missing (finding 4).
-- Two worktrees of one repository share nothing in this route except the
-  idempotent template writes,
+- Two worktrees of one repository share nothing in this route except the idempotent template writes,
   and their instances,
   journals and sockets are separate
   (`service_instance.rs`,
@@ -1096,14 +1036,11 @@ unchanged.
 
 ## What I could not determine
 
-- Whether a real user manager reaches `failed` for this worktree's socket or
-  service unit in practice (finding 2).
-  I read no journal for the units and could not create the state without
-  touching the installed units.
+- Whether a real user manager reaches `failed` for this worktree's socket or service unit in practice (finding 2).
+  I read no journal for the units and could not create the state without touching the installed units.
 - How the recursion of finding 1 ends on a host with no process cap.
   The measured arm stopped at the scope's `TasksMax=40`;
-  whether it ends with `EAGAIN` and a message or grows until the host refuses
-  every start was not measured,
+  whether it ends with `EAGAIN` and a message or grows until the host refuses every start was not measured,
   and could not be,
   safely.
 - The ten-second stall of finding 5.
@@ -1128,8 +1065,7 @@ in this order:
     against `started_as_git.rs:275-292` and `real_git_candidate.rs:506-552`;
 2.  "Reproductions" C,
     whose script is `pipe-closes-early.ts`,
-    against `worktree_copy_forward.rs:466-472` and
-    `worktree_copy.rs:237-249`;
+    against `worktree_copy_forward.rs:466-472` and `worktree_copy.rs:237-249`;
 3.  the two findings read from the code,
     against `service_provision.rs:140-170`,
     `:236-246`,

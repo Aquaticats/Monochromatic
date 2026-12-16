@@ -315,8 +315,6 @@ export async function publishTarball(
     ACTIONS_ID_TOKEN_REQUEST_TOKEN: _requestToken,
     ...inheritedEnvironment
   } = process.env;
-  void _requestUrl;
-  void _requestToken;
   try {
     /**
      Completed publish with npm's captured output.

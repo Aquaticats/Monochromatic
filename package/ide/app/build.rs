@@ -3,8 +3,7 @@
 //! and generate the table of language files the application binary carries inside itself.
 
 /// What:
-///  Include the shared digest function from the application's sources (`#[path]` names the
-///       file;
+///  Include the shared digest function from the application's sources (`#[path]` names the file;
 ///  `mod` makes it a module of this build script).
 /// Why:
 ///  The digest recorded here must be computed exactly as the application recomputes it.
@@ -30,7 +29,10 @@ mod content_digest;
 use std::{
     fmt::Write as _,
     fs,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// What:
@@ -130,15 +132,17 @@ fn files_below(root: &Path) -> Vec<(String, PathBuf)> {
 ///  The runtime directory may still hold libraries of an earlier selection;
 ///  only listed ones ship.
 ///      The manifest is the runtime task's own `JSON.stringify` output,
-///  so its `grammars` array is read
-///      directly;
+///  so its `grammars` array is read directly;
 ///  any entry that is not a plain `<name>.so` stops the build.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function listedGrammars(manifest: string): string[] { return JSON.parse(manifest).grammars; }
 /// ```
-fn listed_grammars(manifest: &str, location: &Path) -> Vec<String> {
+fn listed_grammars(
+    manifest: &str,
+    location: &Path,
+) -> Vec<String> {
     // What: `split_once("\"grammars\"")` divides the text at the key, returning `Option<(&str, &str)>`.
     // Why: Only the text after the key holds the list.
     //
@@ -187,12 +191,10 @@ fn listed_grammars(manifest: &str, location: &Path) -> Vec<String> {
 
 /// What:
 ///  Collect every file the application binary embeds,
-///  as (path in the former application
-///       directory layout,
+///  as (path in the former application directory layout,
 ///  absolute source path) pairs,
 ///  sorted by path.
-///  `crate_licenses` is the list
-///       the `notices` task writes with cargo-about.
+///  `crate_licenses` is the list the `notices` task writes with cargo-about.
 /// Why:
 ///  One list feeds both the generated table and the build's change tracking.
 ///
@@ -200,7 +202,11 @@ fn listed_grammars(manifest: &str, location: &Path) -> Vec<String> {
 /// ```ts
 /// function embeddedFiles(runtime: string, packageRoot: string, crateLicenses: string): Array<[string, string]>
 /// ```
-fn embedded_files(runtime: &Path, package: &Path, crate_licenses: &Path) -> Vec<(String, PathBuf)> {
+fn embedded_files(
+    runtime: &Path,
+    package: &Path,
+    crate_licenses: &Path,
+) -> Vec<(String, PathBuf)> {
     let manifest = runtime.join("manifest.json");
     let text = match fs::read_to_string(&manifest) {
         Ok(read) => read,
@@ -279,7 +285,10 @@ fn embedded_files(runtime: &Path, package: &Path, crate_licenses: &Path) -> Vec<
 }
 
 /// Orders two embedded files by their path in the runtime layout.
-fn by_path(left: &(String, PathBuf), right: &(String, PathBuf)) -> std::cmp::Ordering {
+fn by_path(
+    left: &(String, PathBuf),
+    right: &(String, PathBuf),
+) -> std::cmp::Ordering {
     return left.0.cmp(&right.0);
 }
 
@@ -292,7 +301,10 @@ fn by_path(left: &(String, PathBuf), right: &(String, PathBuf)) -> std::cmp::Ord
 /// ```ts
 /// function generateEmbeddedRuntime(outDir: string, packageRoot: string): void
 /// ```
-fn generate_embedded_runtime(out_directory: &Path, package: &Path) {
+fn generate_embedded_runtime(
+    out_directory: &Path,
+    package: &Path,
+) {
     // What: The nearest ancestor named `build` is Cargo's build-script directory, and its parent is `target/<profile>`.
     //       That holds for `target/<profile>/build/ide-<hash>/out` and for the layout of newer Cargo,
     //       `target/<profile>/build/ide/<hash>/out`, where a fixed count of levels reaches `build` instead.
@@ -304,7 +316,11 @@ fn generate_embedded_runtime(out_directory: &Path, package: &Path) {
     // ```
     let Some(profile) = out_directory
         .ancestors()
-        .find(|ancestor| return ancestor.file_name().is_some_and(|name| return name == "build"))
+        .find(|ancestor| {
+            return ancestor
+                .file_name()
+                .is_some_and(|name| return name == "build");
+        })
         .and_then(Path::parent)
     else {
         panic!(

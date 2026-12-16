@@ -10,8 +10,7 @@
 //! Why:
 //! a click on a row,
 //! Enter on the ringed row and the activation of a Search result must not differ,
-//! so the
-//! window wiring asks this one function and only maps its answer to engine commands.
+//! so the window wiring asks this one function and only maps its answer to engine commands.
 
 /// What the activation of a track does to the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,11 +31,9 @@ pub enum RowActivation {
 /// Why:
 /// the current track always toggles;
 /// any other track is only selected unless Auto-play on select is on,
-/// in which
-/// case it also starts (the behavior before D124).
+/// in which case it also starts (the behavior before D124).
 /// The folder rail,
-/// the letter rail and the folder results do not use
-/// this rule.
+/// the letter rail and the folder results do not use this rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,7 +41,10 @@ pub enum RowActivation {
 ///   isCurrent ? "togglePlay" : autoPlayOnSelect ? "selectAndPlay" : "selectOnly";
 /// ```
 #[must_use]
-pub fn row_activation_for(auto_play_on_select: bool, is_current: bool) -> RowActivation {
+pub fn row_activation_for(
+    auto_play_on_select: bool,
+    is_current: bool,
+) -> RowActivation {
     if is_current {
         return RowActivation::TogglePlay;
     }

@@ -11,8 +11,7 @@ describes what shipped.
 The text below is the proposal as it was written,
 with the measurements it rests on;
 the figures were taken before the implementation existed.
-It answers the owner requirement recorded in the section "Owner requirement of 2026-10-19" of
-[the decision][decision]:
+It answers the owner requirement recorded in the section "Owner requirement of 2026-10-19" of [the decision][decision]:
 the Dylint lint `avoidable_closure` of `package/linter/monochromatic-lint-closure`
 runs by default on every Rust package,
 as part of `monochromatic-lint`,
@@ -33,8 +32,7 @@ with no `lint:closures` task of its own.
 ## How the figures were measured
 
 All figures come from this session on one host and one toolchain,
-in the worktree
-`.claude/worktrees/closure-everywhere` (branch `docs/closure-lint-everywhere`,
+in the worktree `.claude/worktrees/closure-everywhere` (branch `docs/closure-lint-everywhere`,
 off `origin/main`).
 
 - Host:
@@ -49,15 +47,13 @@ off `origin/main`).
   so no package `target` directory was modified.
   Long runs were systemd user units with `MemoryMax=40G`.
 - Host feasibility:
-  `cargo check --all-targets --locked --offline` in each package directory with
-  `RUSTUP_TOOLCHAIN=nightly-2026-10-18`,
+  `cargo check --all-targets --locked --offline` in each package directory with `RUSTUP_TOOLCHAIN=nightly-2026-10-18`,
   three packages at a time.
 - Lint run,
   the way the IDE task runs it:
   `cargo dylint --lib-path <staged library> --manifest-path <package>/Cargo.toml -- --all-targets --keep-going --message-format json`
   with `DYLINT_RUSTFLAGS='-W avoidable_closure'` and `CARGO_NET_OFFLINE=true`,
-  one package at a time with
-  `CARGO_BUILD_JOBS=8`.
+  one package at a time with `CARGO_BUILD_JOBS=8`.
   The staged library is the copy named `libmonochromatic_lint_closure@nightly-2026-10-18-x86_64-unknown-linux-gnu.so`
   that `dylint-link` writes when `cargo build --locked` runs in the lint package.
 - Cold time:
@@ -81,8 +77,7 @@ off `origin/main`).
   or is named `*_test.rs`,
   `*_tests.rs` or `tests.rs`.
 - Inputs prepared outside the run:
-  the 6 packages that failed offline were fetched with
-  `cargo +stable fetch --locked` in their directories,
+  the 6 packages that failed offline were fetched with `cargo +stable fetch --locked` in their directories,
   which fills the cargo registry and git caches only;
   the IDE's `target/debug/runtime` and `target/crate-licenses.json` were copied from the main checkout
   (made by a previous run of the IDE `runtime` and `notices` tasks),
@@ -242,8 +237,7 @@ capture but the callee does not keep it).
   It builds with the installed NDK (29.0.13846066 under `ANDROID_HOME`) through `cargo ndk --target arm64-v8a check`.
   The Dylint run works with the variables from `cargo ndk-env --target arm64-v8a`
   and `-- --all-targets --target aarch64-linux-android`;
-  the wrapper `cargo ndk ... dylint` fails because it appends
-  `--target` before the subcommand's own arguments,
+  the wrapper `cargo ndk ... dylint` fails because it appends `--target` before the subcommand's own arguments,
   which `cargo dylint` rejects.
   Cold 21.4 s (warm not run).
   25 reports (25 source;
@@ -382,8 +376,7 @@ All of this was read from `package/linter/monochromatic-lint` and the repository
   a standalone crate (edition 2024,
   its own `[workspace]`),
   library `monochromatic_lint`,
-  binary
-  `monochromatic-lint` whose `main` only returns `run_process()`.
+  binary `monochromatic-lint` whose `main` only returns `run_process()`.
   It is published to crates.io with prebuilt release binaries (`.github/workflows/cargo-publish.yml`),
   and the repository installs it through the root `mise.toml` entry `"cargo:monochromatic-lint" = "latest"`,
   which cargo-binstall resolves to the prebuilt archive (version 0.2.0 on this host).
@@ -441,8 +434,7 @@ All of this was read from `package/linter/monochromatic-lint` and the repository
   or `cargo-dylint` cannot run there.
 - Where a Dylint step would live:
   new modules beside `src/rust_workspace.rs`,
-  each under the 300 line limit of
-  `rust/max-lines`,
+  each under the 300 line limit of `rust/max-lines`,
   called from `run_paths` between `process_plans` and `finish`,
   with the plans telling it which Rust files have the rule enabled and at what severity.
 
@@ -494,8 +486,7 @@ relative to the configuration file.
 - Meets the requirement literally:
   one linter,
   one JSONL channel,
-  severities and exemptions from
-  `monochromatic-lint.config.jsonc` (for example a block turning the rule off for tests,
+  severities and exemptions from `monochromatic-lint.config.jsonc` (for example a block turning the rule off for tests,
   as `rust-exemptions` does).
 - Every measured result in this document used this exact command shape,
   so no part of the method is speculative:
@@ -509,8 +500,7 @@ relative to the configuration file.
   Single run;
   the IDE task's comment says the staging was needed with its own `CARGO_BUILD_BUILD_DIR`.
 - Reuses the linter's existing offline posture (`--offline --locked`,
-  no fetch) and its exit status 2 for
-  "the run could not be completed".
+  no fetch) and its exit status 2 for "the run could not be completed".
 - The warm cost is small (0.4 to 1.4 s per package).
 
 #### A: cons
@@ -557,13 +547,11 @@ and one `cargo dylint --workspace` run lints them all.
   Resolution in a copy tree succeeded (`cargo +stable metadata` exit 0) only after deleting all 24 lockfiles,
   and it produced a single lock of 1134 packages with newer crate versions against the IDE's own 653:
   every package would be linted with different dependencies than it ships,
-  and feature unification across members
-  changes what compiles.
+  and feature unification across members changes what compiles.
   Cargo also warned that the `[profile]` tables of non-root members are ignored.
 - The compile check of that synthetic workspace (`cargo check --workspace --all-targets --exclude musicplayer-native
   --exclude ide`) failed in my copy,
-  but for causes that belong to the copy (the repository root files and
-  `.cargo/config.toml` environment were missing),
+  but for causes that belong to the copy (the repository root files and `.cargo/config.toml` environment were missing),
   so it neither supports nor refutes unification problems.
 - It cannot express per-package needs:
   the Android crate needs `--target aarch64-linux-android` with NDK variables,
@@ -597,8 +585,7 @@ rust-analyzer session and drops the Dylint library.
 - 22 to 46 s on the IDE alone,
   against 1.0 s warm for Dylint.
 - Wrappers such as `Arc::new(closure)` and fn-trait values are recognised by neither route;
-  the rust-analyzer route adds
-  its own gaps (macro token trees,
+  the rust-analyzer route adds its own gaps (macro token trees,
   closures whose captures it reports as zero without the full graph).
 - The ra-ap crates are pinned to one exact release and the engine is unused by the repository configuration,
   so this would be its first production workload.
@@ -622,8 +609,7 @@ and `monochromatic-lint` itself is unchanged.
 #### D: cons
 
 - It is a task per package under another name;
-  whether that meets "no separate `lint:closures` task" is the owner's
-  reading,
+  whether that meets "no separate `lint:closures` task" is the owner's reading,
   and the requirement says the check is part of the linter,
   while this is part of the root task,
   not of the binary.
@@ -639,10 +625,8 @@ A > D > C > B.
 
 - A over D:
   A is the only option that makes the check a part of the binary,
-  with one result channel and the
-  existing severity and exemption configuration;
-  D is cheaper to deliver and keeps repository specifics out of the
-  published crate,
+  with one result channel and the existing severity and exemption configuration;
+  D is cheaper to deliver and keeps repository specifics out of the published crate,
   but it leaves the check as a per-package task fan-out,
   which may or may not be what the owner ruled out.
   If the owner will not let the published linter carry a repository-specific library,
@@ -652,8 +636,7 @@ A > D > C > B.
   while C has only the IDE measurement
   and that measurement needs the unsandboxed build-script load mode and IDE source edits.
 - C over B:
-  C keeps every package a standalone workspace with its own lockfile and adds no second toolchain
-  requirement;
+  C keeps every package a standalone workspace with its own lockfile and adds no second toolchain requirement;
   B changes what is linted (one re-resolved lock of 1134 packages) and cannot express the Android or IDE needs.
 
 ## Rewrite cost
@@ -676,8 +659,7 @@ A > D > C > B.
   and the 67 then became the Dylint gate's allowed set.
   The reports here are about three times that count,
   with no scheduling estimate,
-  because no rate of rewriting
-  has been measured on these packages.
+  because no rate of rewriting has been measured on these packages.
 - 2078 of the own reports capture nothing,
   so a named function replaces them;
   1082 capture state that is lent for the call,
@@ -719,8 +701,7 @@ The IDE task does four things that no other package needs together.
   containers and network) feed `build.rs`,
   which panics without them.
   To live inside the linter,
-  either the linter invokes a package-declared prerequisite (a mise task name from
-  the per-package manifest,
+  either the linter invokes a package-declared prerequisite (a mise task name from the per-package manifest,
   which keeps container logic out of the binary),
   or the IDE `build.rs` stops needing the artifacts for a lint build (an empty runtime under an environment variable).
   The second removes containers,
@@ -755,15 +736,13 @@ not hold a shell command.
 - Tools:
   `cargo-dylint` and `dylint-link`,
   both 6.2.0 here,
-  installed by mise through cargo-binstall from
-  signed prebuilt archives (the root `mise.toml` comment).
+  installed by mise through cargo-binstall from signed prebuilt archives (the root `mise.toml` comment).
   `cargo dylint` builds a driver per toolchain on first use (42 MB under `~/.dylint_drivers/<toolchain>`;
   cached for three toolchains on this host,
   so the first-build cost and its network use were not measured).
 - Library:
   built per toolchain with `dylint-link`;
-  `cargo dylint` finds it only under the name
-  `lib<name>@<toolchain>.so`.
+  `cargo dylint` finds it only under the name `lib<name>@<toolchain>.so`.
 - Dependencies:
   all-platform crates must be in the cargo cache before an offline run
   (a fetch step),
@@ -772,8 +751,7 @@ not hold a shell command.
   GTK 4 development files,
   Qt 6 development files and `qmake`,
   `zig`,
-  font `pkg-config`
-  files,
+  font `pkg-config` files,
   a C++ toolchain,
   and the Android NDK with `cargo-ndk`.
   The CI job that runs the linter today installs `pkg-config` only,
@@ -793,8 +771,7 @@ not hold a shell command.
   each touched `.rs` file selects its whole crate.
 - `--stdin` (the Git policy hook lints one Markdown buffer) and `--fix`:
   the step is skipped,
-  because the lint has no
-  machine fix and a buffer is not a crate.
+  because the lint has no machine fix and a buffer is not a crate.
 - Virtual Rust inside Markdown fences and doc tests:
   not covered,
   because only compiled code is linted.
@@ -807,8 +784,7 @@ not hold a shell command.
   relative to the configuration file) or a published library.
 - Severity on enable:
   warnings at first (the schedule of 2026-10-05),
-  or errors with the reports allowed by
-  `expect` attributes from the start?
+  or errors with the reports allowed by `expect` attributes from the start?
 - Tests:
   apply the rule to tests (1193 own reports),
   or exempt them as the TypeScript setup does?

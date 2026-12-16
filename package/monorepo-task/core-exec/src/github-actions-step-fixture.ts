@@ -26,6 +26,7 @@ import {
   FAKE_BINSTALL_SOURCE,
   FAKE_CURL_SCENARIO_VARIABLE,
   FAKE_CURL_SOURCE,
+  FAKE_NPM_SOURCE,
   FAKE_PODMAN_SOURCE,
   FAKE_POLICY_CLI_SOURCE,
   FAKE_RECORD_DIRECTORY_VARIABLE,
@@ -182,7 +183,7 @@ export async function createStepFixture(): Promise<StepFixture> {
       await writeFile(
         join(
           checkout,
-          'toolchain.lock.json',
+          'chromapm.lock.json',
         ),
         JSON.stringify(lock,),
       );
@@ -227,6 +228,8 @@ export async function createStepFixture(): Promise<StepFixture> {
         served,
         name,
       );
+      // A top folder is packed by name; no top folder means the members are packed by their own names, so the archive
+      // lists them as `tool` and not as `./tool`, which is how the Rust tools of this repository publish their archives.
       await collect({
         command: [
           'tar',
@@ -236,7 +239,7 @@ export async function createStepFixture(): Promise<StepFixture> {
           path,
           '--directory',
           staging,
-          top === '' ? '.' : top,
+          ...(top === '' ? Object.keys(members,) : [top,]),
         ],
         env: { PATH: '/usr/bin:/bin', },
         cwd: root,
@@ -341,6 +344,20 @@ export function binstallSource(): string {
  */
 export function releaseProgramSource(): string {
   return FAKE_RELEASE_PROGRAM_SOURCE;
+}
+
+/**
+ Source of the stand-in `npm`, for a test of the route that installs a locked npm package.
+
+ @returns Node script source
+
+ @example
+ ```ts
+ await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
+ ```
+ */
+export function npmSource(): string {
+  return FAKE_NPM_SOURCE;
 }
 
 /**

@@ -55,19 +55,17 @@ so it had no reviewed resolution for `trustLockfile` to trust.
 The accepted versions had already passed the source,
 artifact,
 runtime-graph,
-and consumer validation recorded in
-`doc/audit/tech-wg-allowedips-cidr-library-vet-2026-07-28.md`.
+and consumer validation recorded in `doc/audit/tech-wg-allowedips-cidr-library-vet-2026-07-28.md`.
 The matching bounded workaround is a version-specific exclusion for each exact audited release,
 not a bare package-name exclusion.
 
 ## Root cause
 
 The workspace enables `minimumReleaseAgeStrict`,
- so pnpm treats immature package resolutions as policy violations.
+so pnpm treats immature package resolutions as policy violations.
 In pnpm 11.5.1,
- non-interactive strict installs cannot prompt,
- so the policy handler throws instead of adding
-`minimumReleaseAgeExclude` entries.
+non-interactive strict installs cannot prompt,
+so the policy handler throws instead of adding `minimumReleaseAgeExclude` entries.
 
 `/var/home/user/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167730`:
 
@@ -95,8 +93,7 @@ if (canPrompt) {
 
 The thrown error text comes from `failOnImmature`.
 
-pnpm 11.15.1 retains that path at
-`~/.local/share/mise/installs/pnpm/11.15.1/dist/pnpm.mjs:196967-196973`:
+pnpm 11.15.1 retains that path at `~/.local/share/mise/installs/pnpm/11.15.1/dist/pnpm.mjs:196967-196973`:
 
 ```javascript
 function failOnImmature(immature) {
@@ -124,7 +121,7 @@ ${list2}`, {
 ```
 
 `PNPM_CONFIG_TRUST_LOCKFILE=true` maps to `trustLockfile`.
- The install path skips lockfile resolution verification when
+The install path skips lockfile resolution verification when
 that option is set.
 
 `/var/home/user/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:162332`:
@@ -271,29 +268,28 @@ env PNPM_CONFIG_TRUST_LOCKFILE=true mise run prepare:pnpm:install
 ```
 
 Tradeoff:
- pnpm skips lockfile resolution verification for that invocation.
- Use only when the lockfile diff is expected,
+pnpm skips lockfile resolution verification for that invocation.
+Use only when the lockfile diff is expected,
 reviewed,
- and limited to the dependency change being made.
+and limited to the dependency change being made.
 
 ### Add explicit release-age exclusions
 
 Add the rejected packages to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`,
- then rerun the normal install.
+then rerun the normal install.
 
 Use one entry per package,
- not one entry per version.
+not one entry per version.
 A bare name (`@scope/pkg`) exempts every version;
- a single `||` union (`@scope/pkg@1.0.0 || 1.1.0`) exempts the listed versions.
+a single `||` union (`@scope/pkg@1.0.0 || 1.1.0`) exempts the listed versions.
 Listing the same name on multiple `name@version` lines does not work:
- pnpm honors only the first listed version per name and silently drops the rest,
- which is the exact shape `pnpm audit --fix` accumulates.
+pnpm honors only the first listed version per name and silently drops the rest,
+which is the exact shape `pnpm audit --fix` accumulates.
 See `doc/troubleshooting/pnpm-minimum-release-age-exclude-first-match.md`.
 
 Tradeoff:
- the exclusion is durable policy.
- Use it only when the immature version is intentionally accepted for future
-installs too.
+the exclusion is durable policy.
+Use it only when the immature version is intentionally accepted for future installs too.
 
 For an externally audited dependency,
 prefer the exact form:
@@ -308,31 +304,30 @@ This admits only the inspected releases and leaves future versions behind the ag
 
 Both entries above are retired from `pnpm-workspace.yaml` as of 2026-11-09:
 the catalog moved to `cidr-tools >=13.0.4`,
- which resolves 13.0.4,
+which resolves 13.0.4,
 and `ip-bigint` resolves 10.0.4,
 so the excluded releases can no longer be installed.
 The shape is what to reuse,
- not those two lines.
+not those two lines.
 
 ### Wait for package maturity
 
 Rerun the normal install after the package versions pass the configured release-age cutoff.
 
 Tradeoff:
- this blocks urgent dependency work until registry age catches up.
+this blocks urgent dependency work until registry age catches up.
 
 ## What does not work
 
 Running the same install again in a non-interactive agent session does not help.
- pnpm cannot prompt,
- so it reaches
-`failOnImmature` again.
+pnpm cannot prompt,
+so it reaches `failOnImmature` again.
 
 Using `PNPM_CONFIG_TRUST_LOCKFILE=true` with `--lockfile=false` does not provide the reviewed-lockfile workaround.
 The command has prohibited itself from reading a lockfile and must resolve the immature release again.
 
 Using `--no-save` with strict release-age approval is not a substitute.
- The source has a separate guard for that case.
+The source has a separate guard for that case.
 
 `/var/home/user/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167738`:
 
@@ -346,8 +341,7 @@ throw new PnpmError("STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE", "minimumReleaseAgeSt
 
 No entry in `.out-of-scope/` covers pnpm or lockfile verification.
 
-Searches covered open and closed pnpm issues and pull requests for
-`minimumReleaseAge`,
+Searches covered open and closed pnpm issues and pull requests for `minimumReleaseAge`,
 `trustLockfile`,
 and lockfile verification cache behavior.
 [pnpm issue 12324](https://github.com/pnpm/pnpm/issues/12324)
@@ -414,10 +408,10 @@ Install succeeded with the same skip the sections above use:
 pnpm --dir "$WORKTREE" install --trust-lockfile
 ```
 
-`pnpm install --help` describes `--trust-lockfile` as
-"Skip verifying the lockfile against supply-chain policies".
+`pnpm install --help` describes `--trust-lockfile` as "Skip verifying the lockfile against supply-chain policies".
 
-Not investigated:
-why the verifier ignores the scope registry mapping for `@jsr` packages under pnpm 12.3.4.
-The pnpm source was not read for this section;
-treat the registry attribution as an observation from the error text only.
+The dedicated record,
+[pnpm 12.3.4 lockfile verification resolves the `@jsr` scope against registry.npmjs.org and fails every install](pnpm-12-jsr-scope-lockfile-verification.md),
+traces the verifier's registry choice in pnpm's source (tag `v12.3.4`,
+`create_npm_resolution_verifier.rs` and `resolution.rs`) and names the configuration layer it did not isolate.
+The earlier statement here that the source had not been read and the registry attribution rested on the error text is superseded by that trace.

@@ -1,0 +1,8 @@
+{
+  "native/transaction/the_git_facts_a_package_repair_is_given.rs": {
+    "crate": "cli",
+    "folder": "repairs_the_service_runs_for_a_new_worktree",
+    "file": "the_git_facts_a_package_repair_is_given",
+    "why": "It asks Git for the manifest folders and the common directory a package repair is handed, which is the repair this folder runs for a new worktree."
+  }
+}

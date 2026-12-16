@@ -11,7 +11,7 @@ import {
   TITLE_PREFIX,
   titleForEvent,
   titleForTool,
-} from './title-builder.ts';
+} from '../dist/final/node/index.mjs';
 
 await describe({
   name: titleForTool.name,

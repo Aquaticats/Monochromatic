@@ -1,0 +1,13 @@
+=== arm master-old-patch, shape exec-thread, at 2026-12-01T18:21:18+0000
+gate folder /root/threadtable/gates/master-old-patch-exec-thread-4
+table: lru_hash max_entries=1024
+probe: probe pid 73547 mode exec-from-a-thread
+table before go-1: entries=3 key=(group 0, thread 73547)
+probe: thread execs /root/threadtable/probe/bin/connects-once
+probe: target pid 73547 argv0 /root/threadtable/probe/bin/connects-once
+table after the exec from a thread: entries=2
+probe: connect-1 failed: errno 103 (Software caused connection abort)
+table after connect-1: entries=7
+probe: target ending
+probe exit status: 0
+table after the process ended: entries=2

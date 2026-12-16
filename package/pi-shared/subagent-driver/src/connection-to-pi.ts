@@ -6,7 +6,9 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { Writable, } from 'node:stream';
 import { setTimeout as wait, } from 'node:timers/promises';
+import { SECRET_VALUES_FD, } from './secret-values-handed-to-pi.ts';
 import {
   COMMAND_ANSWER_MILLISECONDS,
   SHUTDOWN_GRACE_MILLISECONDS,
@@ -33,6 +35,7 @@ import {
   type WaitingForAnAnswer,
 } from './wait-for-an-answer.ts';
 import { keepStandardError, } from './keep-standard-error.ts';
+import { machineClock, } from './the-clock-a-connection-reads.ts';
 
 export type {
   CommandRequest,
@@ -54,9 +57,17 @@ export type {
 
  @param standardErrorFile - file for Pi's standard error
 
+ @param standardErrorAppends - whether that file is added to rather than replaced, for a run whose Pi is started more than once
+
  @param listeners - what the run wants to hear about
 
+ @param secretValuesHandover - the secret values Pi's extension reads from its own descriptor, when this run masks any
+
+ @param mask - the masking Pi's standard error is kept through
+
  @param graceMilliseconds - how long Pi gets at each stage of ending
+
+ @param now - the clock every wait for an answer counts its bounds on
 
  @returns the connection
 
@@ -71,8 +82,12 @@ export function startConnectionToPi(
     workingFolder,
     environment,
     standardErrorFile,
+    standardErrorAppends = false,
     listeners,
+    secretValuesHandover,
+    mask,
     graceMilliseconds = SHUTDOWN_GRACE_MILLISECONDS,
+    now = machineClock,
   }: ConnectionRequest,
 ): ConnectionToPi {
   /**
@@ -83,14 +98,47 @@ export function startConnectionToPi(
     [...piArguments,],
     {
       cwd: workingFolder,
-      stdio: [
-        'pipe',
-        'pipe',
-        'pipe',
-      ],
+      stdio: (secretValuesHandover === undefined)
+        ? [
+          'pipe',
+          'pipe',
+          'pipe',
+        ]
+        : [
+          'pipe',
+          'pipe',
+          'pipe',
+          'pipe',
+        ],
       env: environment,
     },
   );
+  /**
+   The descriptor Pi's masking extension reads while it loads: the values are written once and the driver's end is closed, so
+   nothing of them is left in the driver's own pipes.
+
+   A write that fails is a problem of this channel and never the run's ending: Pi reports whether the masking is in place from
+   its own command list, which is the answer the run turns on.
+   */
+  if (secretValuesHandover !== undefined) {
+    /**
+     The driver's end of that descriptor, when the operating system opened one.
+     */
+    const valuesPipe = child.stdio[SECRET_VALUES_FD];
+    if (valuesPipe instanceof Writable) {
+      valuesPipe.on(
+        'error',
+        function onValuesWriteError({ message, }: { readonly message: string },) {
+          listeners.onProblem(`could not hand Pi the secret values it masks: ${message}`,);
+        },
+      );
+      valuesPipe.end(secretValuesHandover,);
+    }
+    else {
+      listeners.onProblem('Pi was started without the descriptor its masking extension reads the secret values from',);
+    }
+  }
+
   /**
    The commands waiting for Pi's answers, by identifier.
    */
@@ -106,6 +154,8 @@ export function startConnectionToPi(
     source: child.stderr,
     file: standardErrorFile,
     onProblem: listeners.onProblem,
+    append: standardErrorAppends,
+    ...(mask === undefined ? {} : { mask, }),
   },);
   /**
    What changes while Pi runs.
@@ -139,6 +189,7 @@ export function startConnectionToPi(
     },
     waitingForAnswer,
     listeners,
+    now,
   },);
 
 
@@ -216,7 +267,7 @@ export function startConnectionToPi(
         problem: 'pi exited',
       };
     }
-    if (deadline <= Date.now()) {
+    if (deadline <= now()) {
       // Nothing is written for a wait that is already over, so Pi is never sent a command whose answer nobody would read.
       return {
         ending: 'deadline',
@@ -235,6 +286,7 @@ export function startConnectionToPi(
       answerMilliseconds,
       deadline,
       compactionOfPi: records.compactionOfPi,
+      now,
     },);
     waitingForAnswer.set(
       id,
@@ -413,10 +465,10 @@ export function startConnectionToPi(
   );
 
   return {
-    hasExited: function hasExited() {
+    hasExited: function hasExited(): boolean {
       return state.exit !== undefined;
     },
-    exitDetails: function exitDetails() {
+    exitDetails: function exitDetails(): PiExit {
       return state.exit ?? {};
     },
     write: records.write,

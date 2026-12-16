@@ -1,0 +1,37 @@
+commit 98e6dcd89af4811246a4952d122cfc1f879e9a06
+commit 98e6dcd89af4811246a4952d122cfc1f879e9a06
+tree f29522febfaf7d3f9c4a05155fb805992b43ef39
+parents c9b95e7957d2d152605779fc2ac0dc53588e2cc2
+author Samuel Moelius <35515885+smoelius@users.noreply.github.com> 2026-11-29T09:38:15-05:00
+committer Samuel Moelius <35515885+smoelius@users.noreply.github.com> 2026-11-29T15:48:14Z
+
+subject: Delete examples/supplementary/dir_entry_path_file_name/.cargo/config.toml
+
+body:
+
+=== the change this commit applies to its parent ===
+stat:
+ .../supplementary/dir_entry_path_file_name/.cargo/config.toml     | 8 --------
+ 1 file changed, 8 deletions(-)
+
+the diff:
+diff --git a/examples/supplementary/dir_entry_path_file_name/.cargo/config.toml b/examples/supplementary/dir_entry_path_file_name/.cargo/config.toml
+deleted file mode 100644
+index 92b5b8f7..00000000
+--- a/examples/supplementary/dir_entry_path_file_name/.cargo/config.toml
++++ /dev/null
+@@ -1,8 +0,0 @@
+-[target.x86_64-unknown-linux-gnu]
+-linker = "dylint-link"
+-
+-[target.x86_64-apple-darwin]
+-linker = "dylint-link"
+-
+-[target.aarch64-apple-darwin]
+-linker = "dylint-link"
+=== the versions the crates at this commit carry ===
+cargo-dylint/Cargo.toml: "6.4.0"
+dylint/Cargo.toml: "6.4.0"
+dylint-link/Cargo.toml: "6.4.0"
+driver/Cargo.toml: "6.4.0"
+utils/linting/Cargo.toml: "6.4.0"

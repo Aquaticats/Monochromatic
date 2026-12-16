@@ -64,9 +64,6 @@ import androidx.activity.compose.setContent
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 
 // What:     `import androidx.compose.foundation.layout.fillMaxSize` makes the host fill the screen.
 // Why:      The production screen expects the full window as its space.
@@ -119,8 +116,15 @@ import androidx.compose.runtime.setValue
 // ```ts
 // import type { Modifier } from "compose/ui";
 // ```
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+
+// What:     `import androidx.compose.ui.unit.Dp` and `dp` hold the deck height the overlay floats above.
+// Why:      The scene keeps the height its player screen measured as a dp state value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Dp } from "compose/ui/unit";
+// ```
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -131,6 +135,7 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import { paginate, type Page } from "./core/Pagination";
 // ```
+import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 import dev.monochromatic.musicplayer.core.Page
 import dev.monochromatic.musicplayer.core.PlaybackMode
@@ -309,16 +314,6 @@ private const val SCENE_TRASH_UNDO: String = "trash-undo"
 // ```
 /** Folder name that the folder no-audio scene shows in its headline. */
 private const val SAMPLE_FOLDER_NAME: String = "Camellia"
-
-// What:     `private val SAMPLE_OVERLAY_INSET: Dp = 16.dp` is the overlay inset the player host uses.
-// Why:      The debug overlay scenes place messages at the same inset as the production host.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SAMPLE_OVERLAY_INSET = 16; // dp
-// ```
-/** Inset between the overlay messages and the screen edges, matching the player host. */
-private val SAMPLE_OVERLAY_INSET: Dp = 16.dp
 
 // What:     `private const val SEARCH_NONE_QUERY: String = "zqxvj"` is a query no sample name contains.
 // Why:      The NoMatch scene must search a query that no folder or track name matches, so the letters are unlikely
@@ -580,6 +575,17 @@ private fun ProductionScreenHost(startWithPicker: Boolean, scene: String) {
     var pickerOpen: Boolean by remember { mutableStateOf(startWithPicker) }
     /** Index of the page the host shows, starting on Camellia. */
     var selectedPage: Int by remember { mutableIntStateOf(SAMPLE_SELECTED_PAGE) }
+    // What:     `val crease: CreaseState` is the fold reading of the window this host draws in.
+    // Why:      The host exists to capture the production screen, so it hands the screen the same crease width and
+    //           tabletop hinge band that the production host reads, or a capture of the Fold would show a layout the
+    //           app never draws (D110, E3).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const crease = useCrease();
+    // ```
+    /** Crease and tabletop hinge band of this host's window, read once and handed to every player scene. */
+    val crease: CreaseState = rememberCrease()
     /** Screen model built from the authored pages and the fixed playback values. */
     val model: PlayerContentModel = buildPlayerContent(
         pageLabels = SAMPLE_PAGE_LABELS,
@@ -621,7 +627,13 @@ private fun ProductionScreenHost(startWithPicker: Boolean, scene: String) {
         val layout: String = if (isCoverLayout(maxWidth.value)) "cover" else "unfolded"
         Log.i(LOG_TAG, "ProductionScreen.composed layout=$layout pickerOpen=$pickerOpen scene=$scene")
         when (scene) {
-            SCENE_PLAYER -> playerContent(model = model, pickerOpen = pickerOpen, actions = actions)
+            SCENE_PLAYER -> playerContent(
+                model = model,
+                pickerOpen = pickerOpen,
+                actions = actions,
+                creaseWidthPx = crease.widthPxOrNull,
+                tabletopBandPx = crease.tabletopBand,
+            )
             SCENE_SEARCH_RESULTS -> sampleSearchPage(query = SEARCH_RESULTS_QUERY, model = model, actions = actions)
             SCENE_SEARCH_EMPTY -> sampleSearchPage(query = "", model = model, actions = actions)
             SCENE_SEARCH_NONE -> sampleSearchPage(query = SEARCH_NONE_QUERY, model = model, actions = actions)
@@ -691,26 +703,26 @@ private fun ProductionScreenHost(startWithPicker: Boolean, scene: String) {
                 actions = actions,
                 pickerOpen = pickerOpen,
                 messages = sampleFeedbackMessages(),
+                crease = crease,
             )
             SCENE_TRASH_UNDO -> sampleOverlayScene(
                 model = model,
                 actions = actions,
                 pickerOpen = pickerOpen,
                 messages = listOf(trashUndoMessage(sampleTrashRecord())),
+                crease = crease,
             )
-            SCENE_TRACK_MENU -> sampleTrackMenuScene(model = model, actions = actions, pickerOpen = pickerOpen)
+            SCENE_TRACK_MENU -> sampleTrackMenuScene(
+                model = model,
+                actions = actions,
+                pickerOpen = pickerOpen,
+                crease = crease,
+            )
             else -> throw IllegalArgumentException("Unknown ProductionScreenActivity scene: $scene")
         }
     }
 }
 
-// What:     `@Composable private fun sampleSearchPage(...)` draws Search for one query over the sample library.
-// Why:      The captures need each Search state drawn with the deck and folder browser that the inner layout keeps.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function SampleSearchPage(props: { query: string; model: Model; actions: Actions }): UIElement { /* ... */ }
-// ```
 // What:     `private fun sampleFirstRunActions(): FirstRunActions` gives the first-run scenes callbacks that do
 //           nothing.
 // Why:      The scenes draw the pane for a capture, and nothing in them should act on the sample library.
@@ -753,13 +765,15 @@ private fun sampleFeedbackMessages(): List<FeedbackMessage> {
     return FeedbackQueue.EMPTY.show(message = error, nowMs = 0L).show(message = undo, nowMs = 0L).visible()
 }
 
-// What:     `private fun sampleOverlayScene(...)` draws the player with the feedback overlay at the bottom.
-// Why:      The overlay floats over the player, so the capture shows the same placement as the production host.
+// What:     `private fun sampleOverlayScene(...)` draws the player with the feedback overlay 16dp above the deck.
+// Why:      The overlay floats over the player, so the capture shows the same placement as the production host (D29).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function SampleOverlayScene(props): UIElement { return
-//           <Player><BottomColumn>{feedback}</BottomColumn></Player>; }
+// function SampleOverlayScene(props): UIElement {
+//   return <Player onDeckHeight={setDeckHeight}>
+//     <OverlayPlacement deckHeight={deckHeight}>{feedback}</OverlayPlacement></Player>;
+// }
 // ```
 // What:     `private fun sampleTrashRecord(): TrashRecord` builds one Undo record over the second Camellia track.
 // Why:      The trash-undo scene shows the production message text for a real sample name, without touching any file.
@@ -804,9 +818,16 @@ private fun sampleTrackMenuScene(
     model: PlayerContentModel,
     actions: PlayerContentActions,
     pickerOpen: Boolean,
+    crease: CreaseState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        playerContent(model = model, pickerOpen = pickerOpen, actions = actions)
+        playerContent(
+            model = model,
+            pickerOpen = pickerOpen,
+            actions = actions,
+            creaseWidthPx = crease.widthPxOrNull,
+            tabletopBandPx = crease.tabletopBand,
+        )
         trackMenuPopup(
             actions = trackMenuActionsFor(),
             title = trackFileNameOf(SAMPLE_CAMELLIA_SECOND_PATH),
@@ -818,29 +839,56 @@ private fun sampleTrackMenuScene(
     }
 }
 
-/** Draws the player over the sample library with the feedback overlay at the bottom. */
+/** Draws the player over the sample library with the feedback overlay floating 16dp above the deck. */
 @Composable
 private fun sampleOverlayScene(
     model: PlayerContentModel,
     actions: PlayerContentActions,
     pickerOpen: Boolean,
     messages: List<FeedbackMessage>,
+    crease: CreaseState,
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        playerContent(model = model, pickerOpen = pickerOpen, actions = actions)
-        Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+    // What:     `var deckHeightDp` holds the height the screen measured for its transport deck this frame.
+    // Why:      The capture must show the message where production floats it, 16dp above the deck's top edge (D29).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [deckHeight, setDeckHeight] = useState(0);
+    // ```
+    /** Height of the sample player's transport deck in dp, or zero until it has been measured. */
+    var deckHeightDp: Dp by remember { mutableStateOf(0.dp) }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        playerContent(
+            model = model,
+            pickerOpen = pickerOpen,
+            actions = actions,
+            creaseWidthPx = crease.widthPxOrNull,
+            tabletopBandPx = crease.tabletopBand,
+            onDeckHeight = { height -> deckHeightDp = height },
+        )
+        feedbackOverlayPlacement(
+            deckHeightDp = deckHeightDp,
+            unfolded = !isCoverLayout(maxWidth.value),
+            creaseWidthPx = crease.widthPxOrNull,
+        ) {
             if (messages.isNotEmpty()) {
                 feedbackOverlay(
                     messages = messages,
                     onDismiss = {},
                     onAction = {},
-                    modifier = Modifier.padding(SAMPLE_OVERLAY_INSET),
                 )
             }
         }
     }
 }
 
+// What:     `@Composable private fun sampleSearchPage(...)` draws Search for one query over the sample library.
+// Why:      The captures need each Search state drawn with the deck and folder browser that the inner layout keeps.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function SampleSearchPage(props: { query: string; model: Model; actions: Actions }): UIElement { /* ... */ }
+// ```
 /** Draws Search for one query over the sample library, with the deck and folder browser of the inner layout. */
 @Composable
 private fun sampleSearchPage(query: String, model: PlayerContentModel, actions: PlayerContentActions) {

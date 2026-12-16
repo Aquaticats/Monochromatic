@@ -5,14 +5,19 @@
 //! after the answer to the second,
 //!  so the earlier window is answered last on the same stream.
 //! The test waits until the report shows both answers written,
-//!  so nothing depends on when the
-//! worker reads them,
+//!  so nothing depends on when the worker reads them,
 //!  and a hover round trip afterwards proves the worker has handled both.
 
-use crate::support::{self, Probe};
+use crate::support::{
+    self,
+    Probe,
+};
 use ide_app::language::{
     hints::HintWindow,
-    reply::{RequestKind, RequestOutcome},
+    reply::{
+        RequestKind,
+        RequestOutcome,
+    },
 };
 use serde_json::Value;
 

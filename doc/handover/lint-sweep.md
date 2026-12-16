@@ -32,34 +32,34 @@
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
 STATUS:
- COMPLETE (2026-05-26).
- All 84 active packages pass `:lint` (oxlint + types) with zero warnings/errors,
- and the repo-wide `lint:dprint`,
- `lint:stylelint`,
- `lint:markdownlint` all pass.
- `module/es` remains excluded (still fails by design;
- being split in a later session).
- The cli-git guard was verified intact on a throwaway repo after its own lint fix.
- Remaining uncommitted working-tree changes are out-of-scope `mise run format` churn in `package-paused/*`,
- `package/module/es/*`,
- and root `oxlint-require-tsdoc.ts`,
- plus 11 harmless `dist/final` build-artifact files and `pnpm-lock.yaml`;
- left for the user to revert or handle (not reverted,
- to avoid clobbering paused/split-session work).
- The rest of this handover is the historical resume record.
+COMPLETE (2026-05-26).
+All 84 active packages pass `:lint` (oxlint + types) with zero warnings/errors,
+and the repo-wide `lint:dprint`,
+`lint:stylelint`,
+`lint:markdownlint` all pass.
+`module/es` remains excluded (still fails by design;
+being split in a later session).
+The cli-git guard was verified intact on a throwaway repo after its own lint fix.
+Remaining uncommitted working-tree changes are out-of-scope `mise run format` churn in `package-paused/*`,
+`package/module/es/*`,
+and root `oxlint-require-tsdoc.ts`,
+plus 11 harmless `dist/final` build-artifact files and `pnpm-lock.yaml`;
+left for the user to revert or handle (not reverted,
+to avoid clobbering paused/split-session work).
+The rest of this handover is the historical resume record.
 Readonly-specific allowlist and diagnostic-filter guidance is superseded by the project-owned semantic rule and must not
 be reused.
 
 Resume point for the workspace-wide lint sweep.
- A fresh agent should be able to continue from here with no prior conversation context.
+A fresh agent should be able to continue from here with no prior conversation context.
 
 ## Goal
 
 Fix all lint issues across active packages so `mise run lint` exits 0.
 `denyWarnings` is on,
- so warnings count as failures.
+so warnings count as failures.
 `module/es` is EXCLUDED from this sweep (it is being split in a later session);
- leave its violations alone.
+leave its violations alone.
 
 ## What is already done (committed)
 
@@ -120,28 +120,28 @@ runtime/binding-resolution escapes;
 ## Done: webapp-productivity/done (committed 9741947c) + reusable oxlint findings
 
 Green and committed.
- The optionality/readonly sweep landed as `fix(done): resolve lint issues` (`9741947c`),
- mirroring the lint-clean sibling `package/webapp-productivity/done-postcss` (commit 926ef363,
- the gold blueprint).
- Patterns applied:
- domain types `T | null` -> `readonly foo?: T`;
- `TaskRow` kept `T | null` under a justified `@tursodatabase/database` boundary block-disable with null->absent
- conversion in `mapTask`;
- symbol sentinels (`TASK_NOT_FOUND`,
- `SETTING_ABSENT`,
- `INVALID`,
- `ARGUMENT_ABSENT`,
- `METADATA_UNSET`,
- `NO_TIMER`/`NO_ABORT`,
- `CHIP_NOT_FOUND`);
- `AutofillManager` class -> `createAutofillController` factory;
- readonly param sweeps;
- hoisted non-capturing functions;
- non-async click handler.
+The optionality/readonly sweep landed as `fix(done): resolve lint issues` (`9741947c`),
+mirroring the lint-clean sibling `package/webapp-productivity/done-postcss` (commit 926ef363,
+the gold blueprint).
+Patterns applied:
+domain types `T | null` -> `readonly foo?: T`;
+`TaskRow` kept `T | null` under a justified `@tursodatabase/database` boundary block-disable with null->absent
+conversion in `mapTask`;
+symbol sentinels (`TASK_NOT_FOUND`,
+`SETTING_ABSENT`,
+`INVALID`,
+`ARGUMENT_ABSENT`,
+`METADATA_UNSET`,
+`NO_TIMER`/`NO_ABORT`,
+`CHIP_NOT_FOUND`);
+`AutofillManager` class -> `createAutofillController` factory;
+readonly param sweeps;
+hoisted non-capturing functions;
+non-async click handler.
 
 Three reusable findings came out of the two stubborn `prefer-readonly-parameter-types` warnings (the earlier "2
 remaining" count was an undercount;
- see "Lessons for future sweeps"):
+see "Lessons for future sweeps"):
 
 1.  **h3 `app: H3` exposed a native-rule symbol-name mismatch.**
     h3's dist declared `class H3$1` and re-exported `type H3 = H3$1`,
@@ -152,8 +152,7 @@ remaining" count was an undercount;
 2.  **`focusOutline({ offset?: CssValue })` exposed a native-rule nested-brand limitation.**
     The semantic replacement classifies the primitive and readonly brand constituents directly.
     A 2026-07-13 package run produced no `focusOutline` or `CssValue` diagnostic while preserving unrelated findings.
-    See
-    [oxlint-prefer-readonly-branded-nesting.md](../troubleshooting/oxlint-prefer-readonly-branded-nesting.md).
+    See [oxlint-prefer-readonly-branded-nesting.md](../troubleshooting/oxlint-prefer-readonly-branded-nesting.md).
 
 3.  **Readonly diagnostics must remain authoritative.**
     Do not add output filtering for the replacement rule.
@@ -184,10 +183,10 @@ Lessons for future sweeps:
 
 Agents repeatedly tried to dodge the bans by swapping one escape hatch for another (`| undefined` to `| null` to
 tuple-as-Maybe to `''` sentinels).
- Do not do this.
+Do not do this.
 
 Forbidden ways to model optional or absent,
- even though some are not lint-detectable:
+even though some are not lint-detectable:
 
 - `T | undefined`,
    `T | null`,
@@ -225,15 +224,15 @@ Allowed ways (use these):
    non-empty domain value.
 
 kv-store contract note:
- `module/kv-store` exports `ABSENT` (a `unique symbol`) and `get()` returns `T | typeof ABSENT`.
- Consumers import `ABSENT` and narrow by `=== ABSENT`.
+`module/kv-store` exports `ABSENT` (a `unique symbol`) and `get()` returns `T | typeof ABSENT`.
+Consumers import `ABSENT` and narrow by `=== ABSENT`.
 
 ## Remaining work
 
 Dispatch each leaf package to a `spawn-claude` child that fixes it to `mise run //package/<PATH>:lint` exit 0.
- Counts are warnings/errors as of the last enumeration (`/tmp/lint-all4.log`),
- so treat them as approximate;
- the child should re-check its own package.
+Counts are warnings/errors as of the last enumeration (`/tmp/lint-all4.log`),
+so treat them as approximate;
+the child should re-check its own package.
 
 Leaf packages still to fix:
 
@@ -295,7 +294,7 @@ Open behavioral decision discovered during the sweep (NOT a lint issue):
    then update the 4 tests accordingly.
 
 Numeric / non-`''` sentinel audit candidate (out of scope,
- noted for the user):
+noted for the user):
 
 - The optionality ban also covers `0`,
    `-1`,
@@ -311,7 +310,7 @@ Numeric / non-`''` sentinel audit candidate (out of scope,
    consumer.
 
 Post-sweep consolidation candidate (out of scope for lint-zero,
- noted for the user):
+noted for the user):
 
 - The `Maybe<T> = T | typeof ABSENT` alias (with a local `const ABSENT: unique symbol = Symbol('absent')`,
    narrowed by `=== ABSENT`) has been independently recreated as a per-package `src/maybe.ts` in at least `deps-cube`,
@@ -336,8 +335,8 @@ Manual rework that no lint rule catches (the type annotation is honest):
    or a real Symbol or domain sentinel.
 
 After all leaves:
- rebuild (`mise run build`),
- then run the full `mise run lint` and confirm exit 0 across active packages (excluding `module/es`).
+rebuild (`mise run build`),
+then run the full `mise run lint` and confirm exit 0 across active packages (excluding `module/es`).
 
 ## How to resume (mechanics)
 
@@ -387,8 +386,7 @@ After all leaves:
    repeated poll output pollutes the parent context.
    Watch a condition (new `fix(`/`test(` commits,
    or the child's PID exiting,
-  via `timeout 3600 tail --pid=<pid> --follow /dev/null`)
-   and only surface the result.
+  via `timeout 3600 tail --pid=<pid> --follow /dev/null`) and only surface the result.
    Never loop on `pgrep` by name:
   the match includes the waiting shell itself.
 - Concurrency is NOT capped at a small number by resources.

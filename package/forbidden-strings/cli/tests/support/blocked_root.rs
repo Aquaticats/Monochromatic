@@ -2,8 +2,7 @@
 //!  The first cache-warning reason each platform reports when a regular file blocks the cache root.
 //! Why:
 //!   The loader maps only a not-found read error to `missing`.
-//!  Operating systems disagree on which error
-//!       a path below a regular file produces,
+//!  Operating systems disagree on which error a path below a regular file produces,
 //!  and both consumer suites must assert the same platform fact.
 //!       The scanner's behavior is deliberately left platform-dependent here (decision of 2026-10-05).
 //!
@@ -14,8 +13,7 @@
 
 /// What:
 ///  `#[cfg(unix)]` compiles this definition only for Unix targets.
-///  `-> &'static str` returns a borrowed
-///       string literal that lives for the whole program (sibling:
+///  `-> &'static str` returns a borrowed string literal that lives for the whole program (sibling:
 ///  `String`,
 ///  an owned heap copy nobody needs here).
 /// Why:

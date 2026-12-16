@@ -1,0 +1,9 @@
+GuestDriverError: guest-lost-event-arm.log: the guest script ended 2; see guest-lost-event-arm.log
+GuestDriverError: guest-lost-event-arm.log: the guest script ended 2; see guest-lost-event-arm.log
+    at awaitDetachedGuestScript (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-lost-event-triggers-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/bin/mvm-<machine>:510:11)
+    at async detachedStep (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-lost-event-triggers-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/adoption-guest-arms/detached-step.ts:66:10)
+    at async Module.pullArmLog (file:///home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-lost-event-triggers-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size/package/git-policy/cli/e2e/lost-event-arms/zed-arms.ts:279:3)
+    at async timed (file:///home/user/temp/agent/guest-build-measurement-the-lost-event-triggers-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/run-arm.ts:135:17)
+    at async armsAndJudge (file:///home/user/temp/agent/guest-build-measurement-the-lost-event-triggers-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/run-arm.ts:459:3)
+    at async insideArm (file:///home/user/temp/agent/guest-build-measurement-the-lost-event-triggers-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/run-arm.ts:570:5)
+    at async file:///home/user/temp/agent/guest-build-measurement-the-lost-event-triggers-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/run-arm.ts:929:5

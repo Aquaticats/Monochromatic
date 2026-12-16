@@ -1,0 +1,2 @@
+openzfs=zfs-2.4.4-1
+zfs-kmod=2.4.4-1

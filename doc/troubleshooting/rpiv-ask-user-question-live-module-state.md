@@ -14,8 +14,7 @@ The session recorded an error `ask_user_question` tool result before any questio
 
 The failure occurred in a long-running Pi `0.80.6` process after a workspace
 `pnpm install --force --filter ...` replaced Pi's pnpm store entry.
-The first call could not resolve the old Pi package path from
-`view/dialog-builder.ts`.
+The first call could not resolve the old Pi package path from `view/dialog-builder.ts`.
 A temporary compatibility symlink restored that path,
 but the next call resolved `QuestionnaireSession` to a value that was not constructable.
 
@@ -44,8 +43,7 @@ const session = new QuestionnaireSession({
 
 `state/questionnaire-session.ts:55` exports `QuestionnaireSession` as a class.
 Pi loads TypeScript extensions with Jiti `2.7.0`,
-with `moduleCache: false` in
-`@earendil-works/pi-coding-agent/dist/core/extensions/loader.js:308-315`.
+with `moduleCache: false` in `@earendil-works/pi-coding-agent/dist/core/extensions/loader.js:308-315`.
 
 A fresh standalone Jiti import using Pi's package aliases returned:
 

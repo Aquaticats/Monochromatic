@@ -17,8 +17,7 @@ This record keeps the names of its time.
 
 Measured wall-clock budget for the `forbidden-strings` scanner.
 Numbers below are not aspirational targets;
- they are reproducible measurements
-against the binary built from this package's `src/`.
+they are reproducible measurements against the binary built from this package's `src/`.
 
 ## Runtime rule precompilation
 
@@ -44,6 +43,12 @@ Acceptance requires separate release-binary measurements for:
 - A source-content change that selects a new cache slot.
 - A planted match proving the timed artifact enforces the intended rule.
 
+The accepted hybrid block below records first compilation and publication,
+repeated validated artifact load,
+the unchanged-build run-to-run band,
+and a planted match;
+a source-content change that selects a new cache slot has no recorded measurement.
+
 ### Rejected all-rules `RegexSet` artifact
 
 A bounded reproduction used the issue author's actual fixture:
@@ -52,8 +57,7 @@ A bounded reproduction used the issue author's actual fixture:
 - 1,109,429 source bytes.
 - One planted positive-control target and one clean control.
 - Release `0.4.0` pre-hybrid implementation.
-- Debian bookworm-slim image
-  `cae69e86e0b024efa293e7ae0c5760d765422473437056e03d7d941fdf24dd8e`.
+- Debian bookworm-slim image `cae69e86e0b024efa293e7ae0c5760d765422473437056e03d7d941fdf24dd8e`.
 - 2 GiB memory,
   2 CPUs,
   256-process limit,
@@ -108,12 +112,12 @@ while retaining explicit regex rules in the precompiled engine path.
 ## Headline numbers
 
 Cutover re-measure for the `forbidden-regex` engine,
- 2026-07-17,
- issue #387.
- On AMD Ryzen 7 8700F (16 threads),
+2026-07-17,
+issue #387.
+On AMD Ryzen 7 8700F (16 threads),
 hyperfine 1.20.0,
- embedded ported baseline only (`--builtin-rules`,
- no user rules file):
+embedded ported baseline only (`--builtin-rules`,
+no user rules file):
 
 - This repo cold start (one small file):
    **13.7 ms ± 0.4 ms**
@@ -124,21 +128,20 @@ hyperfine 1.20.0,
    at `HEAD` `c8eb46466`)
 
 These supersede the pre-0.2.0 resharp / `regex`-crate headline figures
- (cold start 9.4 ms,
- `--all` 56.6 ms,
- measured 2026-05-16 on a smaller corpus),
- which are preserved in the dated history below.
+(cold start 9.4 ms,
+`--all` 56.6 ms,
+measured 2026-05-16 on a smaller corpus),
+which are preserved in the dated history below.
 The Linux kernel `--all` was not part of this cutover re-measure;
- its pre-0.2.0 figure of 1.989 s stands in the history.
+its pre-0.2.0 figure of 1.989 s stands in the history.
 Full methodology,
- the apples-to-apples engine A/B on the current corpus,
- and the budget comparison are in the `2026-07-17` block under "Last benched".
+the apples-to-apples engine A/B on the current corpus,
+and the budget comparison are in the `2026-07-17` block under "Last benched".
 README defers to this file for the 0.2.0 numbers and quotes none directly.
 
 ## Cli-git integration baseline
 
-Measured on 2026-07-10 at cli-git revision
-`6eccb3064250a3c521d13f6824e4658f428c7628`.
+Measured on 2026-07-10 at cli-git revision `6eccb3064250a3c521d13f6824e4658f428c7628`.
 This measurement does not replace the scanner benchmarks in this document.
 It isolates the added cost of running the scanner through cli-git's trusted policy lifecycle.
 
@@ -167,15 +170,12 @@ added median     267.907 ms
 This is a baseline,
 not an accepted performance budget.
 Issue #356 sets and enforces budgets after every required scenario has a measured operating-system baseline.
-Raw samples and exact fixture metadata are stored in
-`package/git-policy/cli/perf/forbidden-strings-2026-07-10.json`.
+Raw samples and exact fixture metadata are stored in `package/git-policy/cli/perf/forbidden-strings-2026-07-10.json`.
 
 ## Cli-git repository-scale manual push
 
-Measured on 2026-07-10 at cli-git revision
-`a9096c04a88f5b7413012f34b0287fb0d2dd237c`.
-The fixture cloned the complete repository history from remote revision
-`ef179a737ccd39fab84e9f320e8777eeb959367b`
+Measured on 2026-07-10 at cli-git revision `a9096c04a88f5b7413012f34b0287fb0d2dd237c`.
+The fixture cloned the complete repository history from remote revision `ef179a737ccd39fab84e9f320e8777eeb959367b`
 to the measured revision and repeatedly pushed the same complete range through both packed cli-git and direct Git.
 A deterministic absent rule exercised candidate materialization and scanner traversal without findings.
 
@@ -207,11 +207,9 @@ while 128 lanes increased storage contention.
 The accepted tmpfs run added at most 1,205.014 ms relative to paired direct Git,
 leaving 794.986 ms below the 2,000 ms ceiling.
 
-The committed harness was
-`package/git-policy/cli/perf/manual-push-latency-benchmark.ts`,
+The committed harness was `package/git-policy/cli/perf/manual-push-latency-benchmark.ts`,
 removed with the TypeScript wrapper on 2026-10-13 in `642b6d72cb`;
-the package's latency harness today is
-`package/git-policy/cli/bin/native-perf.ts`,
+the package's latency harness today is `package/git-policy/cli/bin/native-perf.ts`,
 run by `mise run //package/git-policy/cli:native:perf`.
 So the block below is the command as it stood before that removal,
 and it cannot be re-run against this tree:
@@ -219,8 +217,7 @@ it mounts a packed `cli.tgz` the package no longer builds,
 it names a `packages/` directory the repository never had,
 and on its second line it reverses two segments
 (the scanner lives at `package/forbidden-strings/cli/target/release/forbidden-strings`).
-Raw samples are stored in
-`package/git-policy/cli/perf/manual-push-latency-2026-07-10.json`.
+Raw samples are stored in `package/git-policy/cli/perf/manual-push-latency-2026-07-10.json`.
 
 ```sh
 podman run --memory=2g --cpus=2 --rm --tmpfs /tmp:rw,size=1g \
@@ -233,46 +230,41 @@ podman run --memory=2g --cpus=2 --rm --tmpfs /tmp:rw,size=1g \
 ```
 
 The release profile is `lto = true`,
- `codegen-units = 1`,
- `opt-level = 3`,
+`codegen-units = 1`,
+`opt-level = 3`,
 `panic = "unwind"`,
- `overflow-checks = true`,
- `strip = true`.
- The unwind +
-overflow-checks pair is load-bearing for the resharp-panic safety wrapper in
-`src/rule/engine.rs` and `src/rule.rs`:
- under `panic = "abort"` the process
-dies before `catch_unwind` runs (silent fail-open on a corrupt rule);
-without overflow checks Rust's `+` silently wraps and resharp builds a wrong
-DFA (also silent fail-open).
- See `Cargo.toml:49-97` for the full rationale.
+`overflow-checks = true`,
+`strip = true`.
+The unwind + overflow-checks pair is load-bearing for the engine's fail-closed boundary in
+`src/frx_scan.rs` (`scan_one_set`):
+under `panic = "abort"` the process dies before `catch_unwind` runs (silent fail-open on an engine panic);
+without overflow checks Rust's `+` silently wraps and the matcher can resolve the wrong verdict
+(also silent fail-open).
+See the release-profile rationale in `Cargo.toml` for the full story.
 
 The `--all` walker reads `.git/index` in process via `gix-index`;
- the
-previous `git ls-files --cached --ignored --exclude-standard -z` subprocess
+the previous `git ls-files --cached --ignored --exclude-standard -z` subprocess
 was removed on 2026-05-16 (recovered ~167 ms on Mono,
- ~433 ms on Linux).
-Historical blocks below still describe the subprocess as the contemporary
-implementation.
+~433 ms on Linux).
+Historical blocks below still describe the subprocess as the contemporary implementation.
 That wording is preserved deliberately,
 because the regression history is the file's reason for existing.
 
 ## Last benched
 
 **2026-07-17 (`forbidden-regex` engine cutover,
- 0.2.0)**,
- hyperfine 1.20.0,
- AMD Ryzen 7 8700F (16 threads),
- quiet machine.
- Issue #387,
- the engine-swap cutover re-measure.
- Both binaries measured against the same working tree at `HEAD` `c8eb46466`
- (6407 tracked files,
- 74.7 MiB tracked content):
+0.2.0)**,
+hyperfine 1.20.0,
+AMD Ryzen 7 8700F (16 threads),
+quiet machine.
+Issue #387,
+the engine-swap cutover re-measure.
+Both binaries measured against the same working tree at `HEAD` `c8eb46466`
+(6407 tracked files,
+74.7 MiB tracked content):
 
 - New binary:
- the live release `0.2.0` at
- `package/forbidden-strings/cli/target/release/forbidden-strings`,
+ the live release `0.2.0` at `package/forbidden-strings/cli/target/release/forbidden-strings`,
  loading the embedded ported baseline via `--builtin-rules`
  with no user rules file (env `FORBIDDEN_STRINGS_RULES` removed).
 - Old binary:
@@ -280,11 +272,11 @@ because the regression history is the file's reason for existing.
  loading `data/builtin-rules.txt` via `--rules`.
 
 Cold start scanned one small clean file
- (`package/forbidden-strings/cli/tsconfig.json`,
- 100 bytes,
- no findings);
- `--all` scanned the whole tree with `--ignore-failure`
- (findings on both sides make the exit non-zero).
+(`package/forbidden-strings/cli/tsconfig.json`,
+100 bytes,
+no findings);
+`--all` scanned the whole tree with `--ignore-failure`
+(findings on both sides make the exit non-zero).
 Each measurement is 30 runs after 3 warm-up runs.
 
 ```text
@@ -297,11 +289,9 @@ Reading:
 
 - Cold start rises about 1.6 ms new versus old,
  near the combined sigma.
- The new binary loads a precompiled serialized `RegexSet` (`from_bytes`)
- instead of compiling 259 rules at startup,
+ The new binary loads a precompiled serialized `RegexSet` (`from_bytes`) instead of compiling 259 rules at startup,
  so its startup CPU is far lower
- (user 8.2 ms new versus 65.5 ms old)
- even though wall time is close.
+ (user 8.2 ms new versus 65.5 ms old) even though wall time is close.
 - Full `--all` is about 0.78x on the new engine
  (131.9 ms versus 168.8 ms on the identical corpus),
  so the engine is faster on the full scan,
@@ -335,30 +325,24 @@ Budget comparison:
 
 **2026-06-19 (abandoned resharp-only serialize-cache experiment)**,
 hyperfine 1.20.0.
- Main binary:
+Main binary:
 `/var/home/user/Monochromatic/package/forbidden-strings/cli/target/release/forbidden-strings`.
 Experiment binary:
 `/tmp/agent/forbidden-strings-resharp-cache-20260619/packages/cli/forbidden-strings/target/release/forbidden-strings`.
-Both scanned `/var/home/user/Monochromatic` with
-`forbidden-strings.local.example.txt`.
- The `--all` runs used
-`--ignore-failure` because rule 404 fired on
+Both scanned `/var/home/user/Monochromatic` with `forbidden-strings.local.example.txt`.
+The `--all` runs used `--ignore-failure` because rule 404 fired on
 `doc/troubleshooting/mise-env-redacted-values.patch` at that revision.
 
 Experiment summary:
- migrating every regex rule to resharp and using resharp's
+migrating every regex rule to resharp and using resharp's
 `serialize` feature as an on-disk ruleset cache was abandoned.
- Warm cache loads
-were still much slower than main's hybrid engine,
- and cold cache writes were
-seconds slower.
- Do not revive this exact design unless the cache format changes
-substantially,
- for example per-entry files,
- a size cap,
- mmap,
- or a smaller
-upstream dump representation.
+Warm cache loads were still much slower than main's hybrid engine,
+and cold cache writes were seconds slower.
+Do not revive this exact design unless the cache format changes substantially,
+for example per-entry files,
+a size cap,
+mmap,
+or a smaller upstream dump representation.
 
 ```text
 startup, main                         10.3 ms ± 0.9 ms   30 runs
@@ -371,36 +355,27 @@ startup, resharp cache cold            4.329 s ± 0.128 s  5 runs
 
 The warm experiment cache file for the example ruleset was 255,270,294 bytes
 (244 MiB from `du --summarize`).
- The warm serialize cache cut cold resharp
-startup by about 17.7x,
- but main still beat the warm-cache experiment by
-23.8x on startup and 4.55x on `--all`.
+The warm serialize cache cut cold resharp startup by about 17.7x,
+but main still beat the warm-cache experiment by 23.8x on startup and 4.55x on `--all`.
 
 ---
 
 **2026-05-16 (post-emit-hit-consolidation,
- A/B vs immediate predecessor)**,
+A/B vs immediate predecessor)**,
 hyperfine 1.20.0,
- same hardware.
- Apples-to-apples A/B between two binaries
-built from the same commit modulo the `scan.rs` consolidation:
- the
-"baseline" is HEAD pre-refactor (the post-perf-fix block below);
- the
-"refactor" extracts a private `emit_hit(li, path, start, end, rule_idx)`
+same hardware.
+Apples-to-apples A/B between two binaries built from the same commit modulo the `scan.rs` consolidation:
+the "baseline" is HEAD pre-refactor (the post-perf-fix block below);
+the "refactor" extracts a private `emit_hit(li, path, start, end, rule_idx)`
 helper in `scan_format.rs` and replaces the four near-identical
-line/col-compute + push sequences in `scan.rs::scan_content` (AC literal
-phase,
- prefix-matched par_iter,
- residual Single shard,
- residual Combined
-par_iter) with one call each.
- The helper is `#[inline]`;
- with
-`lto = true` and `codegen-units = 1`,
- LTO already inlines tiny crate-
-internal helpers,
- so the attribute is belt-and-suspenders.
+line/col-compute + push sequences in `scan.rs::scan_content` (AC literal phase,
+prefix-matched par_iter,
+residual Single shard,
+residual Combined par_iter) with one call each.
+The helper is `#[inline]`;
+with `lto = true` and `codegen-units = 1`,
+LTO already inlines tiny crate- internal helpers,
+so the attribute is belt-and-suspenders.
 
 ```text
                    baseline           refactor           delta
@@ -410,11 +385,10 @@ Linux --all        2.024 s ± 0.109 s  1.989 s ± 0.246 s  within sigma
 ```
 
 Mono runs:
- 30 per binary.
- Linux runs:
- 15 per binary.
- The `--all` benches
-used `--ignore-failure` to absorb the one rule that fires on existing
+30 per binary.
+Linux runs:
+15 per binary.
+The `--all` benches used `--ignore-failure` to absorb the one rule that fires on existing
 test-fixture content (AWS access key prefix in `algebra_tests.rs:119`)
 on Mono and three pre-existing kernel-fixture rule hits on Linux.
 
@@ -423,61 +397,45 @@ Notes from the bench:
 - A sporadic large-outlier event (single ~750-950 ms wall on Mono `--all`)
   hit whichever binary ran second in the back-to-back hyperfine session,
   regardless of which one.
-   Order-reversed reruns reproduced the outlier
-  on the other binary,
-   confirming it is system noise unrelated to the
-  refactor (hyperfine itself flagged it:
-   "Statistical outliers were
-  detected.
+   Order-reversed reruns reproduced the outlier on the other binary,
+   confirming it is system noise unrelated to the refactor (hyperfine itself flagged it:
+   "Statistical outliers were detected.
    Consider re-running this benchmark on a quiet system").
   Numbers reported above are from clean runs.
-- All three deltas trend slightly faster post-refactor but every delta is
-  smaller than the combined sigma;
+- All three deltas trend slightly faster post-refactor but every delta is smaller than the combined sigma;
    treat the refactor as null-cost.
 
 ---
 
 **2026-05-16 (post-perf-fix:
- gix-index + binary-tail-cap)**,
- hyperfine
-1.20.0,
- same hardware (AMD Ryzen 7 8700F,
- 16 threads).
- Binary:
+gix-index + binary-tail-cap)**,
+hyperfine 1.20.0,
+same hardware (AMD Ryzen 7 8700F,
+16 threads).
+Binary:
 `package/forbidden-strings/cli/target/release/forbidden-strings` built
-from this package's `src/` after two perf changes landed on top of the
-soundness audit:
+from this package's `src/` after two perf changes landed on top of the soundness audit:
 
 - `walk.rs` now reads `.git/index` in-process via `gix-index` instead of
   forking `git ls-files --cached --ignored --exclude-standard -z`.
-   The
-  subprocess cost (88.7 ± 0.8 ms standalone on Mono,
-   350.7 ± 3.6 ms on
-  Linux per invocation) is replaced with a single-digit-millisecond
-  index read.
-- `main.rs::read_with_binary_check` caps per-file scan at 8 KiB for
+   The subprocess cost (88.7 ± 0.8 ms standalone on Mono,
+   350.7 ± 3.6 ms on Linux per invocation) is replaced with a single-digit-millisecond index read.
+- `src/lib.rs::read_with_binary_check` caps per-file scan at 8 KiB for
   files larger than that whose first 8 KiB contains a NUL byte.
-   The
-  first 8 KiB is always scanned,
-   so secrets in the leading window still
-  fire (closes BUG 5's soundness intent);
-   the tail past 8 KiB is
-  skipped for binary files (recovers the ~65 ms binary-scan cost on
-  Mono).
+   The first 8 KiB is always scanned,
+   so secrets in the leading window still fire (closes BUG 5's soundness intent);
+   the tail past 8 KiB is skipped for binary files (recovers the ~65 ms binary-scan cost on Mono).
 
 ### 2026-05-16 (post-perf-fix) realistic ruleset on Monochromatic, 30 runs
 
 Corpus:
- Monochromatic git-tracked content,
- 3,471 files,
- 57 MiB.
- Same
-example ruleset (`forbidden-strings.local.example.txt`,
- 259 regex
-rules).
- One rule fires on existing test-fixture content (AWS access key
-prefix in `algebra_tests.rs:119`);
- bench used `--ignore-failure`.
+Monochromatic git-tracked content,
+3,471 files,
+57 MiB.
+Same example ruleset (`forbidden-strings.local.example.txt`,
+259 regex rules).
+One rule fires on existing test-fixture content (AWS access key prefix in `algebra_tests.rs:119`);
+bench used `--ignore-failure`.
 
 ```text
 example-startup    8.8 ms ±  0.5 ms    (user 44.1 ms,  sys 13.0 ms)
@@ -489,9 +447,9 @@ example-all       58.6 ms ±  3.4 ms    (user 371.0 ms, sys 139.1 ms)
 
 Same shallow clone of `torvalds/linux` to `/tmp/claude/linux`,
 93,696 files,
- 2.0 GiB.
- Same binary,
- same example ruleset.
+2.0 GiB.
+Same binary,
+same example ruleset.
 
 ```text
 linux-all         1.901 s ± 0.190 s    (user 23.310 s, sys 2.096 s)
@@ -510,46 +468,38 @@ Linux --all            2.334 ± 0.112 s    1.901 ± 0.190 s  -433 ms (1.23x)
 Mono `--all` now sits 7 ms above the pre-audit baseline (51.3 ± 3.6 ms
 on 2026-05-15) -- the residual gap is the binary-scan cost on files
 ≤ 8 KiB (BUG 5 soundness is preserved for that range).
- The audit's
-ten remaining soundness fixes ride for free in wall-time terms.
+The audit's ten remaining soundness fixes ride for free in wall-time terms.
 
 ---
 
 **2026-05-16 (post-soundness-audit + post-\s-byte-alt-expansion)**,
- hyperfine
-1.20.0,
- same hardware (AMD Ryzen 7 8700F,
- 16 threads).
- Binary:
+hyperfine 1.20.0,
+same hardware (AMD Ryzen 7 8700F,
+16 threads).
+Binary:
 `package/forbidden-strings/cli/target/release/forbidden-strings` built from
 this package's `src/` after the 12-commit soundness audit (commits 468fcf73
 to 4289cdb3) closed BUGs 1 through 11 from `/tmp/fs-bug-brief.md`.
- The
-audit produced one perf-relevant change:
- BUG 8's fix expands `\s` in the
-rule source to a non-capturing alternation `(?:\s|<Unicode-WS bytes>)` so
+The audit produced one perf-relevant change:
+BUG 8's fix expands `\s` in the rule source to a non-capturing alternation `(?:\s|<Unicode-WS bytes>)` so
 NBSP (U+00A0),
- em-spaces,
- ideographic space,
- and the rest of the Unicode
-whitespace set match `\s` under the `unicode(false)` fast-compile path.
+em-spaces,
+ideographic space,
+and the rest of the Unicode whitespace set match `\s` under the `unicode(false)` fast-compile path.
 
 ### 2026-05-16 realistic ruleset on Monochromatic, 30 runs
 
 Corpus:
- Monochromatic git-tracked content,
- 3,471 files,
- 57 MiB.
- Same example
-ruleset (`forbidden-strings.local.example.txt`,
- 259 regex rules,
- 853 total
-lines).
- One rule fired on existing test fixture content
+Monochromatic git-tracked content,
+3,471 files,
+57 MiB.
+Same example ruleset (`forbidden-strings.local.example.txt`,
+259 regex rules,
+853 total lines).
+One rule fired on existing test fixture content
 (`./package/forbidden-strings/cli/src/rule/algebra_tests.rs:119:32..43 rule=849`,
 an AWS access key prefix in an assertion);
- bench used `--ignore-failure` to
-absorb the resulting non-zero exit.
+bench used `--ignore-failure` to absorb the resulting non-zero exit.
 
 ```text
 example-startup    9.3 ms ±  0.7 ms    (user 44.8 ms,  sys 13.4 ms)
@@ -558,7 +508,7 @@ example-all      225.7 ms ± 11.5 ms    (user 774.0 ms, sys 190.5 ms)
 ```
 
 Phase-timing breakdown (`FORBIDDEN_STRINGS_DEBUG_TIMING=1`,
- 3 runs):
+3 runs):
 
 ```text
 phase 0 read_rules_file:           0.0 to 0.1 ms
@@ -581,13 +531,11 @@ regex_rules_total=259
 ### 2026-05-16 Linux kernel corpus, 5 runs each
 
 Fresh shallow clone of `torvalds/linux` to `/tmp/claude/linux`,
- commit
-`6916d570`,
- 93,696 git-tracked files,
- 2.0 GiB.
- Same binary,
- same example
-ruleset.
+commit `6916d570`,
+93,696 git-tracked files,
+2.0 GiB.
+Same binary,
+same example ruleset.
 
 ```text
 linux-startup    9.8 ms ± 0.4 ms      (user 46.9 ms,   sys 11.7 ms)
@@ -595,10 +543,8 @@ linux-all        2.334 s ± 0.112 s    (user 25.151 s,  sys 2.280 s)
                                       10.8x parallelism, ~876 MiB/s wall
 ```
 
-Three rule hits were present in the kernel test fixtures (each
-matches its own example ruleset entry,
- not regressions from the
-audit):
+Three rule hits were present in the kernel test fixtures (each matches its own example ruleset entry,
+not regressions from the audit):
 
 ```text
 ./drivers/of/unittest-data/tests-phandle.dtsi:9:3..33 rule=404
@@ -617,17 +563,12 @@ Linux --all            1.836 s ± 0.051 s    2.334 s ± 0.112 s    +498 ms (+27%
 ```
 
 Both `--all` benches regressed.
- The cause is **not** BUG 8's
-source-level expansion of `\s` to `(?:\s|<Unicode-WS-bytes>)`,
+The cause is **not** BUG 8's source-level expansion of `\s` to `(?:\s|<Unicode-WS-bytes>)`,
 despite the temporal correlation;
- an earlier draft of this section
-attributed the regression there in error.
- The expansion is within
-sigma of zero on Mono,
- confirmed by empirical A/B bisect (30 runs
-each,
- the shipped binary vs the same binary with
-`expand_unicode_whitespace` patched to return its input verbatim):
+an earlier draft of this section attributed the regression there in error.
+The expansion is within sigma of zero on Mono,
+confirmed by empirical A/B bisect (30 runs each,
+the shipped binary vs the same binary with `expand_unicode_whitespace` patched to return its input verbatim):
 
 ```text
                                               Mono --all wall (30 runs)
@@ -637,8 +578,7 @@ HEAD with expand_unicode_whitespace no-op'd   222.5 ± 12.5 ms
 ```
 
 Per-commit bisect on Mono `--all` (hyperfine 30 runs,
- same hardware)
-attributes the regression to earlier audit commits:
+same hardware) attributes the regression to earlier audit commits:
 
 ```text
                                                   Mono --all      Δ vs pre-audit
@@ -653,11 +593,9 @@ Decomposition of the three audit-era costs:
 
 - **+84 ms (BUG 3,
    commit 7377c6f6)**:
-   the `--all` walker now unions
-  with `git ls-files --cached --ignored --exclude-standard -z` to
+   the `--all` walker now unions with `git ls-files --cached --ignored --exclude-standard -z` to
   recover force-added gitignored files.
-   Standalone hyperfine on
-  the Mono repo:
+   Standalone hyperfine on the Mono repo:
 
   ```text
   git -C . ls-files --cached --ignored --exclude-standard -z
@@ -665,8 +603,7 @@ Decomposition of the three audit-era costs:
   ```
 
   The walker pass itself is ~10 ms on Mono;
-   the cost is the
-  subprocess fork+exec+index-walk inside git,
+   the cost is the subprocess fork+exec+index-walk inside git,
    not the walker.
   Standalone Linux kernel measurement:
    350.7 ± 3.6 ms (accounts
@@ -674,45 +611,36 @@ Decomposition of the three audit-era costs:
 
 - **+65 ms (BUG 5,
    commit 559123c3)**:
-   removing `is_likely_binary`
-  short-circuit means binary content (50 files / 31.8 MiB on Mono)
+   removing `is_likely_binary` short-circuit means binary content (50 files / 31.8 MiB on Mono)
   now flows through AC + per-prefix `find_all`.
-   AC scan over the
-  binary volume is ~6 ms;
-   the rest is regex `find_all` triggered
-  by coincidental short-prefix hits in random bytes.
+   AC scan over the binary volume is ~6 ms;
+   the rest is regex `find_all` triggered by coincidental short-prefix hits in random bytes.
 
 - **+18 ms residual**:
-   extractor changes for `(?u)` / `(?x:)` /
-  bare `_`,
+   extractor changes for `(?u)` / `(?x:)` / bare `_`,
    engine-error surface,
-   plus measurement noise from
-  the expansion (the expansion itself is within sigma of zero).
+   plus measurement noise from the expansion (the expansion itself is within sigma of zero).
 
 Corpus-magnitude difference is therefore about binary-scan ratio
 (BUG 5) and subprocess wall under file-count load (BUG 3),
- not
-NFA growth.
- Linux's larger `--all` regression (+498 ms vs Mono's
-+175 ms) tracks its larger subprocess time (350 ms standalone
+not NFA growth.
+Linux's larger `--all` regression (+498 ms vs Mono's +175 ms) tracks its larger subprocess time (350 ms standalone
 vs Mono's 89 ms) and its much larger binary content surface.
 
 The original BUG 8 fix (commit 0479371a) forced rules containing
 `\s/\S/\w/\W/\d/\D/\b/\B` shorthand onto `unicode(true)` compile;
 that was ~95x in phase 1 and 64x in startup wall (575 ms on Mono),
 which exceeds the re-bench threshold for "20 ms startup,
- 150 ms
---all".
- The source-level expansion that shipped on 2026-05-16 (commit
+150 ms --all".
+The source-level expansion that shipped on 2026-05-16 (commit
 4289cdb3) restores startup to within-sigma of baseline and keeps
 `--all` under 300 ms on Mono with full Unicode whitespace coverage.
 
 ### Option A (rayon::join walker + subprocess): investigated, rejected
 
 Parallelising the walker pass and `git ls-files` subprocess via
-`rayon::join` was investigated under the hypothesis that the ~88 ms
-subprocess could hide behind walker time.
- Instrumentation showed:
+`rayon::join` was investigated under the hypothesis that the ~88 ms subprocess could hide behind walker time.
+Instrumentation showed:
 
 ```text
 walker_arm:        10 ms
@@ -721,12 +649,10 @@ rayon::join total: 94 ms      (max(walker, git) + ~2 ms join overhead)
 ```
 
 `rayon::join` did parallelise (total ≈ max not sum),
- but the walker
-is too fast (~10 ms) to fill the subprocess runtime span.
- The ceiling for
-savings is ~10 ms,
- within measurement sigma.
- Apples-to-apples bench:
+but the walker is too fast (~10 ms) to fill the subprocess runtime span.
+The ceiling for savings is ~10 ms,
+within measurement sigma.
+Apples-to-apples bench:
 
 ```text
                        Mono --all (30 runs)
@@ -736,42 +662,34 @@ HEAD + rayon::join     223.8 ± 9.0 ms
 ```
 
 The change added a `move ||` wrapper,
- a paired closure,
- and a
-`rayon::join` call to `walk.rs::list_files` for no measurable win.
+a paired closure,
+and a `rayon::join` call to `walk.rs::list_files` for no measurable win.
 Reverted;
- not shipped.
+not shipped.
 
-The actual lever to remove BUG 3's +84 ms is replacing the
-subprocess with an in-process git-index reader.
- Shipped as a
-follow-up commit using `gix-index` (`default-features = false` +
-`sha1` only) -- see the "post-perf-fix" block at the top for the
-new numbers;
- the subprocess is gone.
+The actual lever to remove BUG 3's +84 ms is replacing the subprocess with an in-process git-index reader.
+Shipped as a follow-up commit using `gix-index` (`default-features = false` +
+`sha1` only) -- see the "post-perf-fix" block at the top for the new numbers;
+the subprocess is gone.
 
 ### Soundness tradeoff: shorthand atom semantics
 
 The `regex` crate's `unicode(false)` mode interprets `\s`,
- `\S`,
+`\S`,
 `\w`,
- `\W`,
- `\d`,
- `\D`,
- `\b`,
- `\B` as ASCII-only.
- Closing BUG 8
-("`\s` should match NBSP") without paying the unicode-on compile
-cost required choosing per-atom semantics:
+`\W`,
+`\d`,
+`\D`,
+`\b`,
+`\B` as ASCII-only.
+Closing BUG 8
+("`\s` should match NBSP") without paying the unicode-on compile cost required choosing per-atom semantics:
 
 - **`\s`:
    Unicode-aware via source rewrite.
-  ** Each `\s` in the rule
-  source becomes `(?:\s|<UNICODE_WS_ALT>)` (free) or
+  ** Each `\s` in the rule source becomes `(?:\s|<UNICODE_WS_ALT>)` (free) or
   `(?:[...\s...]|<UNICODE_WS_ALT>)` (inside a character class).
-   The
-  alternation covers every Unicode whitespace code point's UTF-8
-  bytes (U+00A0,
+   The alternation covers every Unicode whitespace code point's UTF-8 bytes (U+00A0,
    U+1680,
    U+180E,
    U+2000..U+200A,
@@ -780,11 +698,9 @@ cost required choosing per-atom semantics:
    U+205F,
    U+3000,
    U+FEFF).
-   Sound for the NBSP repro and the
-  rest of the Unicode whitespace set.
+   Sound for the NBSP repro and the rest of the Unicode whitespace set.
    Wall cost:
-   within measurement
-  sigma per the A/B bisect above (1.02x ± 0.07 vs no-op'd expansion).
+   within measurement sigma per the A/B bisect above (1.02x ± 0.07 vs no-op'd expansion).
 - **`\S`,
    `\w`,
    `\W`,
@@ -792,40 +708,29 @@ cost required choosing per-atom semantics:
    `\D`,
    `\b`,
    `\B`:
-   byte-level under
-  `unicode(false)`.
+   byte-level under `unicode(false)`.
   ** Behaviour matches PCRE's default (ASCII-only).
   Practical scope on the betterleaks corpus:
   - `\S` (2 rules):
-     used as `[\S]{N}` capture or `[\s\S]` "any
-    byte" idiom.
+     used as `[\S]{N}` capture or `[\s\S]` "any byte" idiom.
      Neither is a silent miss under byte mode;
-     the
-    second is correct ("any byte" is what `[\s\S]` always meant
-    under byte semantics).
+     the second is correct ("any byte" is what `[\s\S]` always meant under byte semantics).
   - `\w` (133 rules):
-     always in non-required positions like
-    `[\w.-]{0,50}` or inside captures.
-     The `{0,N}` quantifier
-    means a Unicode-character preface still matches via the
-    "zero" lower bound;
+     always in non-required positions like `[\w.-]{0,50}` or inside captures.
+     The `{0,N}` quantifier means a Unicode-character preface still matches via the "zero" lower bound;
      no silent miss in real-world rules.
   - `\d` (12 rules):
      used for numeric IDs like `\d{15,16}`
     (credit cards) where the author wants ASCII digits,
-     not
-    Bengali numerals.
+     not Bengali numerals.
      Byte mode matches author intent.
   - `\b` (93 rules):
-     boundary anchors against literal prefixes
-    like `\bA3-`,
+     boundary anchors against literal prefixes like `\bA3-`,
      `\b(p8e-`.
      Under byte mode,
-     position between a
-    non-ASCII byte and an ASCII word byte is still a boundary
+     position between a non-ASCII byte and an ASCII word byte is still a boundary
     (because non-ASCII bytes are non-word in ASCII mode),
-     so the
-    rule fires when it should.
+     so the rule fires when it should.
   - `\W`,
      `\D`,
      `\B`:
@@ -833,20 +738,17 @@ cost required choosing per-atom semantics:
 
 For a future rule that genuinely requires Unicode-aware `\w/\d/\b`,
 the author can opt in via the `(?u)` flag,
- which the scanner already
-rejects from the AC fast path and routes to residual with
+which the scanner already rejects from the AC fast path and routes to residual with
 `unicode(true)` compile (see BUG 2's leading-flag check).
- The
-expansion at this level is byte-mode-only.
+The expansion at this level is byte-mode-only.
 
 ---
 
 **2026-05-15 (post-algebra-complement-gate-fix)**,
- hyperfine 1.20.0,
- same
-hardware (AMD Ryzen 7 8700F,
- 16 threads).
- Binary:
+hyperfine 1.20.0,
+same hardware (AMD Ryzen 7 8700F,
+16 threads).
+Binary:
 `package/forbidden-strings/cli/target/release/forbidden-strings` built from
 this package's `src/` after `src/rule/atom.rs` started treating `~(...)`
 complement operands as non-contributing gates and `src/rule/walker.rs`
@@ -855,15 +757,13 @@ started treating `&` as a transparent intersection separator.
 ### 2026-05-15 realistic ruleset on Monochromatic, 30 runs
 
 Corpus:
- Monochromatic git-tracked content,
- 3,454 files,
- 47.2 MiB.
- Same example
-ruleset (`forbidden-strings.local.example.txt`,
- 259 regex rules,
- 853 total
-lines).
- The scan produced no rule hits.
+Monochromatic git-tracked content,
+3,454 files,
+47.2 MiB.
+Same example ruleset (`forbidden-strings.local.example.txt`,
+259 regex rules,
+853 total lines).
+The scan produced no rule hits.
 
 ```text
 example-startup    9.4 ms ± 0.8 ms     (user 37.9 ms,  sys 12.7 ms)
@@ -872,7 +772,7 @@ example-all       50.4 ms ± 2.6 ms     (user 331.4 ms, sys 95.4 ms)
 ```
 
 Phase-timing breakdown (`FORBIDDEN_STRINGS_DEBUG_TIMING=1`,
- 3 runs):
+3 runs):
 
 ```text
 phase 0 read_rules_file:           0.0 to 0.1 ms
@@ -895,12 +795,10 @@ regex_rules_total=259
 ### 2026-05-15 Linux kernel corpus, 5 runs each
 
 Fresh shallow clone of `torvalds/linux` to `/tmp/claude/linux`,
- commit
-`70eda6866` (92,549 git-tracked files,
- 1.47 GiB).
- Same binary,
- same example
-ruleset.
+commit `70eda6866` (92,549 git-tracked files,
+1.47 GiB).
+Same binary,
+same example ruleset.
 
 ```text
 linux-startup    9.1 ms ± 0.9 ms      (user 33.6 ms,   sys 16.6 ms)
@@ -909,7 +807,7 @@ linux-all        1.836 s ± 0.051 s    (user 22.975 s,  sys 1.284 s)
 ```
 
 Phase-timing breakdown (`FORBIDDEN_STRINGS_DEBUG_TIMING=1`,
- 2 runs):
+2 runs):
 
 ```text
 phase 0 read_rules_file:           0.1 ms
@@ -927,8 +825,7 @@ Two rule hits were present in the kernel test fixtures:
 ```
 
 These are corpus fixtures matching the example ruleset,
- not regressions from
-the algebra extractor fix.
+not regressions from the algebra extractor fix.
 
 ### Comparison with 2026-05-10
 
@@ -940,32 +837,25 @@ Linux --all             2.250 s ± 0.253 s   1.836 s ± 0.051 s   -414 ms
 ```
 
 The algebra extractor change runs in Phase 2,
- which remains 0.2 ms on both
-corpora.
- The current Linux shallow clone has 92,549 files and 1.47 GiB,
- versus
-the 2026-05-10 clone's 93,697 files and 1.48 GiB;
- this bench did not isolate
+which remains 0.2 ms on both corpora.
+The current Linux shallow clone has 92,549 files and 1.47 GiB,
+versus the 2026-05-10 clone's 93,697 files and 1.48 GiB;
+this bench did not isolate
 which corpus or cache differences account for the lower `linux-all` wall time.
-Monochromatic `--all` remains near the previous wall time despite tracked content
-growing to 47.2 MiB.
+Monochromatic `--all` remains near the previous wall time despite tracked content growing to 47.2 MiB.
 
 ---
 
 **2026-05-10 (post-utf8-walker-fix)**,
- hyperfine 1.20.0,
- same hardware
+hyperfine 1.20.0,
+same hardware
 (AMD Ryzen 7 8700F,
- 16 threads).
- The walker fix in `src/rule/atom.rs`
-rewrites `walk_literal_bytes` to iterate by `char` rather than casting
-each `u8` to `char` (the former silently mojibake'd non-ASCII multi-byte
-UTF-8 into wrong codepoints).
- The fix's code path runs in
-`extract_gating_substrings` (Phase 2,
- the rule-load path);
- the per-file
-scan hot path is unchanged.
+16 threads).
+The walker fix in `src/rule/atom.rs` rewrites `walk_literal_bytes` to iterate by `char` rather than casting
+each `u8` to `char` (the former silently mojibake'd non-ASCII multi-byte UTF-8 into wrong codepoints).
+The fix's code path runs in `extract_gating_substrings` (Phase 2,
+the rule-load path);
+the per-file scan hot path is unchanged.
 
 ### Realistic ruleset on Monochromatic, 30 runs
 
@@ -975,7 +865,7 @@ example-all       47.3 ms ± 2.9 ms     (user 277.1 ms, sys 93.7 ms)
 ```
 
 Phase-timing breakdown (`FORBIDDEN_STRINGS_DEBUG_TIMING=1`,
- 3 runs):
+3 runs):
 
 ```text
 phase 0 read_rules_file:           0.0 to 0.1 ms
@@ -998,37 +888,28 @@ example-all 37.2 ms ± 3.6 ms   47.3 ms ± 2.9 ms   +10.1 ms (+27%)
 The shift is **unrelated to the walker fix**:
 
 - Phase 2 (`extract_gating_substrings`,
-   the only phase the walker fix
-  runs in) is identical at 0.2 to 0.3 ms across both benches.
+   the only phase the walker fix runs in) is identical at 0.2 to 0.3 ms across both benches.
 - Repo content changed between benches:
-   tracked file count grew from
-  ~2700 to 2860 (+5%);
-   tracked byte volume shifted from ~21 MiB to
-  19.8 MiB.
-   New content under `package/pi-plugin/auto-mode/src/` triggers
-  two true rule violations (rules 104 and 319 in
+   tracked file count grew from ~2700 to 2860 (+5%);
+   tracked byte volume shifted from ~21 MiB to 19.8 MiB.
+   New content under `package/pi-plugin/auto-mode/src/` triggers two true rule violations (rules 104 and 319 in
   `signals.unit.test.ts`) and apparently more AC prefix-match queueing
   that drives extra per-file `find_all` invocations.
 - Math sanity:
    even if the walker fix had doubled Phase 2,
-   the absolute
-  delta would be ~0.3 ms,
-   not 10 ms. The +10 ms must come from
-  per-file work the walker doesn't touch.
+   the absolute delta would be ~0.3 ms,
+   not 10 ms. The +10 ms must come from per-file work the walker doesn't touch.
 
-The two reported hits should be triaged separately (they are
-pre-existing rule violations against pre-existing content,
- just newly
-visible in this bench's output).
+The two reported hits should be triaged separately (they are pre-existing rule violations against pre-existing content,
+just newly visible in this bench's output).
 
 ### Linux kernel corpus, 5 runs each
 
 Fresh shallow clone of `torvalds/linux` to `/tmp/claude/linux`
 (93,697 git-tracked files,
- 1.48 GiB).
- Same binary,
- same example
-ruleset.
+1.48 GiB).
+Same binary,
+same example ruleset.
 
 ```text
 linux-startup    8.9 ms ± 0.7 ms      (user 38.5 ms,   sys 10.1 ms)
@@ -1037,7 +918,7 @@ linux-all        2.250 s ± 0.253 s    (user 24.826 s,  sys 1.569 s)
 ```
 
 Phase-timing breakdown (`FORBIDDEN_STRINGS_DEBUG_TIMING=1`,
- 2 runs):
+2 runs):
 
 ```text
 phase 0 read_rules_file:           0.0 to 0.1 ms
@@ -1048,7 +929,7 @@ phase 4 residual_shards:           0.0 ms
 ```
 
 Comparison with 2026-05-03 baseline (same corpus,
- same ruleset):
+same ruleset):
 
 ```text
                   2026-05-03         2026-05-10         delta
@@ -1057,12 +938,9 @@ linux-all         2.153 s ± 0.367 s  2.250 s ± 0.253 s  +97 ms (within sigma)
 ```
 
 Both differences sit within overlapping standard deviations.
- The
-walker fix has no measurable impact on the Linux corpus,
- which is
-expected:
- the per-file scan path the Linux benchmark stresses is
-independent of `walk_literal_bytes` (called only in Phase 2).
+The walker fix has no measurable impact on the Linux corpus,
+which is expected:
+the per-file scan path the Linux benchmark stresses is independent of `walk_literal_bytes` (called only in Phase 2).
 
 Two pre-existing rule violations visible in the Linux corpus:
 
@@ -1072,8 +950,7 @@ Two pre-existing rule violations visible in the Linux corpus:
 ```
 
 These are kernel test fixtures matching the example ruleset;
- not
-introduced or affected by the walker fix.
+not introduced or affected by the walker fix.
 
 Corpus drift vs 2026-05-03 baseline:
 
@@ -1084,66 +961,49 @@ byte volume     1.58 GiB        1.48 GiB        -100 MiB (~6%)
 ```
 
 Slight shrinkage offsets the file-count growth;
- net per-byte
-throughput is essentially unchanged.
+net per-byte throughput is essentially unchanged.
 
 ### Audit blast radius of the walker fix
 
 `rg -nP '[\xe2-\xf4]' forbidden-strings.local.txt
 forbidden-strings.append.local.txt forbidden-strings.local.example.txt
-data/betterleaks-default-config.toml` returned no non-ASCII leading
-literals in any active regex rule.
- The fix is preventive:
- future rules
-containing em-dashes,
- smart quotes,
- ellipsis,
- or emoji as a leading
-literal will now gate correctly through Aho-Corasick instead of
+data/betterleaks-default-config.toml` returned no non-ASCII leading literals in any active regex rule.
+The fix is preventive:
+future rules containing em-dashes,
+smart quotes,
+ellipsis,
+or emoji as a leading literal will now gate correctly through Aho-Corasick instead of
 silently dropping into the residual gate (or worse,
- registering a
-mojibake pattern that AC never matches).
+registering a mojibake pattern that AC never matches).
 
 Test coverage:
- 22 tests in `src/rule/atom_tests.rs` and
-`src/rule/extract_tests.rs` cover 1 / 2 / 3 / 4-byte UTF-8 widths,
+22 tests in `src/rule/atom_tests.rs` and `src/rule/extract_tests.rs` cover 1 / 2 / 3 / 4-byte UTF-8 widths,
 the escape branch,
- the alternation branch,
- anchor strip,
- the
-`MIN_PREFIX_LEN` byte-length semantic,
- and end-to-end
-`extract -> AhoCorasick -> match` round-trips for 2-byte,
- 3-byte,
- and
-4-byte leading characters.
+the alternation branch,
+anchor strip,
+the minimum-prefix-length byte semantic,
+and end-to-end `extract -> AhoCorasick -> match` round-trips for 2-byte,
+3-byte,
+and 4-byte leading characters.
 
 ---
 
 **2026-05-03 (post-unicode-off + post-greedy-combine + post-source-split)**,
 with `hyperfine 1.20.0`.
- Binary:
- `target/release/forbidden-strings` built
-with `mise run //package/forbidden-strings/cli:build`.
+Binary:
+`target/release/forbidden-strings` built with `mise run //package/forbidden-strings/cli:build`.
 
 The "realistic" ruleset is the betterleaks-port baseline:
- 259 regex
-rules + 3 literals (851 total lines).
+259 regex rules + 3 literals (851 total lines).
 
-The current numbers reflect the hybrid engine (`CompiledRegex::{Resharp,Plain}`
-in `src/rule/engine.rs`:
- 257 of 259 rules compile via the standard `regex`
-crate,
- ~100x faster than resharp;
- 2 rules use resharp's set-algebra
-operators),
- the regex-crate `unicode(false)` mode with try-and-fallback
-to `unicode(true)` for rules that need unicode-property classes (a 17x
-wall-time win on its own),
- the file-split refactor (every source file
-under 500 lines),
- and greedy combine-partition for residual shards (see
-Architecture summary).
+The current numbers reflect the hybrid engine (`CompiledRegex::{Resharp,Plain}` in `src/rule/engine.rs`:
+257 of 259 rules compile via the standard `regex` crate,
+~100x faster than resharp;
+2 rules use resharp's set-algebra operators),
+the regex-crate `unicode(false)` mode with try-and-fallback
+to `unicode(true)` for rules that need unicode-property classes (a 17x wall-time win on its own),
+the file-split refactor (every source file under 500 lines),
+and greedy combine-partition for residual shards (see Architecture summary).
 
 ### Realistic ruleset (259 rules, betterleaks port) on Monochromatic, 15 runs
 
@@ -1176,7 +1036,7 @@ regex_rules_total=259
 ### Linux kernel corpus (93,694 files, 1799.2 MiB tracked bytes)
 
 Startup-only,
- 30 runs each:
+30 runs each:
 
 ```text
 example ruleset (851 rules)        8.5 ms ± 0.8 ms    (user 35.8 ms, sys 11.9 ms)
@@ -1184,7 +1044,7 @@ synth-1k ruleset (1000 rules)      9.0 ms ± 0.6 ms    (user 18.0 ms, sys 32.9 m
 ```
 
 `--all` (full corpus walk + scan),
- 5 runs each:
+5 runs each:
 
 ```text
 example ruleset    (851 rules; 4 residuals)   2153 ms ± 367 ms   (user 22.5 s, sys 0.9 s, 10.5x parallelism, ~836 MiB/s wall)
@@ -1195,35 +1055,24 @@ synth-1000-0pct    (1000 rules; 0 residuals)  139  ms ±   9 ms   (user 0.55 s, 
 
 Observations:
 
-- The production-shape ~2 s headline is bounded by **4 betterleaks-shape
-  residuals** (L114 beamer,
+- The production-shape ~2 s headline is bounded by **4 betterleaks-shape residuals** (L114 beamer,
    L251 facebook,
    L769 twitch,
-   L796 vercel-ai)
-  each running per-rule `find_all` across 1.8 GiB.
-   Linux kernel source
-  triggers many false-positive prefix hits on these rules
+   L796 vercel-ai) each running per-rule `find_all` across 1.8 GiB.
+   Linux kernel source triggers many false-positive prefix hits on these rules
   (`SK`,
    `Q~`,
    `\d{15,16}`,
    `hvs.`),
-   so the regex crate's literal-prefix
-  fast path runs on the prefixes but the full regex is then evaluated
+   so the regex crate's literal-prefix fast path runs on the prefixes but the full regex is then evaluated
   on every prefix hit.
-   With 4 rules × 1.8 GiB workload distributed
-  over 10.5x cores,
-   the floor is the regex engine's per-byte throughput
-  on the captured prefix-hit windows.
-- The synth-residual-20 case is **faster than the 4-residual production
-  case** despite having 5x more residual rules.
-   The synthetic residuals
-  use `_RESID_<tag>_` substrings that fire rarely on real source,
-   so
-  the residual-bucket combined gate triggers per-rule scans only on a
-  handful of files.
+   With 4 rules × 1.8 GiB workload distributed over 10.5x cores,
+   the floor is the regex engine's per-byte throughput on the captured prefix-hit windows.
+- The synth-residual-20 case is **faster than the 4-residual production case** despite having 5x more residual rules.
+   The synthetic residuals use `_RESID_<tag>_` substrings that fire rarely on real source,
+   so the residual-bucket combined gate triggers per-rule scans only on a handful of files.
    The production residuals have shorter,
-   more common
-  prefixes that fire on hundreds of files.
+   more common prefixes that fire on hundreds of files.
 - The 0-residual case (synth-1000-0pct) shows the no-residual ceiling:
   12.9 GiB/s end-to-end on the Linux corpus,
    single-AC-pass dominated.
@@ -1232,34 +1081,27 @@ Observations:
   (~580 MiB/s),
    Linux `--all` is ~2 s over 1799 MiB (~900 MiB/s).
   Linux is faster per-byte because fixed setup amortizes over more
-  files and the AC + regex hot path benefits from longer contiguous
-  scans per file.
+  files and the AC + regex hot path benefits from longer contiguous scans per file.
 
 ## Ceiling analysis (2026-05-03, post-Linux-bench)
 
 After the Linux corpus bench (above),
- the question "is more optimisation
-worth pursuing?
+the question "is more optimisation worth pursuing?
 " was investigated.
- The conclusion:
- **production-shape
-rulesets are at the practical floor on Linux scale**,
- bounded by rule-
-grammar realities (false-positive rate of literal anchors against kernel
-source),
- memory bandwidth (AC fast path),
- and the regex engine's
-per-byte throughput on betterleaks-shape patterns.
- Mono (the actual
-CI workload) is at 37 ms,
- ~14x under any reasonable budget.
+The conclusion:
+**production-shape rulesets are at the practical floor on Linux scale**,
+bounded by rule- grammar realities (false-positive rate of literal anchors against kernel source),
+memory bandwidth (AC fast path),
+and the regex engine's per-byte throughput on betterleaks-shape patterns.
+Mono (the actual CI workload) is at 37 ms,
+~14x under any reasonable budget.
 
 ### The 4 production residuals: source-pattern analysis
 
 `forbidden-strings.local.example.txt` lines 114,
- 251,
- 769,
- 796:
+251,
+769,
+796:
 
 ```text
 L114  /(?:[\\'"`\s>=:(,)])([a-zA-Z0-9_~.]{3}\dQ\~[a-zA-Z0-9_~.-]{31,34})(?:$|[\\'"`\s<),])/
@@ -1272,74 +1114,55 @@ Per-rule promotion analysis:
 
 - **L114**:
    single required substring `Q~` (2 chars,
-   below
-  `MIN_PREFIX_LEN = 4`),
+   below the four-byte minimum prefix length),
    no top-level alternation.
-   The regex crate's
-  literal-prefix optimisation already memchr-scans for `Q~` internally.
+   The regex crate's literal-prefix optimisation already memchr-scans for `Q~` internally.
   Promoting to AC moves the same filter earlier in the pipeline;
-   the
-  expensive part (full regex verification on each candidate window) is
-  unchanged.
-   Not promotable without lowering MIN_PREFIX_LEN,
-   which
-  would create AC false-positive storms on `Q~` in arbitrary source.
+   the expensive part (full regex verification on each candidate window) is unchanged.
+   Not promotable without lowering the minimum prefix length,
+   which would create AC false-positive storms on `Q~` in arbitrary source.
 - **L251**:
    no usable literal substring at all.
-   The required content
-  is `\d{15,16}` (numeric only) followed by `|` or `%`.
+   The required content is `\d{15,16}` (numeric only) followed by `|` or `%`.
    Not promotable.
 - **L769**:
    single required substring `SK` (2 chars).
    Same conclusion
   as L114.
 - **L796**:
-   top-level alternation between `hvs\.[\w-]{90,120}` and
-  `s\.(?i:[a-z0-9]{24})`.
+   top-level alternation between `hvs\.[\w-]{90,120}` and `s\.(?i:[a-z0-9]{24})`.
    Branch 1 has the 4-char anchor `hvs.`;
   Branch 2 has only `s.` (2 chars before flag scope).
-   Multi-substring
-  AC gating could route Branch 1 to AC,
-   but the regex crate is already
-  internally memchr-optimising on `hvs.`:
-   the gain is moving the
-  filter from regex-internal to our AC bucket,
+   Multi-substring AC gating could route Branch 1 to AC,
+   but the regex crate is already internally memchr-optimising on `hvs.`:
+   the gain is moving the filter from regex-internal to our AC bucket,
    not changing the work.
   Branch 2 stays on the regex engine regardless.
 
 The actual bottleneck on Linux:
- **the production residuals' literal
-anchors are too common in Linux kernel source.
-** Hundreds of
-`SK`/`hvs.`/`Q~`/`\d{15,16}` occurrences in test fixtures,
- hex
-constants,
- sample payloads.
- Each occurrence triggers a full regex
-verification on the surrounding byte span.
- That cost is bounded by the
-regex engine's per-byte throughput,
- not by anything optimiser-side.
+**the production residuals' literal anchors are too common in Linux kernel source.
+** Hundreds of `SK`/`hvs.`/`Q~`/`\d{15,16}` occurrences in test fixtures,
+hex constants,
+sample payloads.
+Each occurrence triggers a full regex verification on the surrounding byte span.
+That cost is bounded by the regex engine's per-byte throughput,
+not by anything optimiser-side.
 
 ### Rayon batching tested and rejected (2026-05-03)
 
 Hypothesis:
- `synth-1000-0pct --all` on Linux gets 4.0x parallelism on
-16 cores (139 ms wall,
- 553 ms user) because per-file AC work is
-~1 us at 19 KB/file and rayon's task-creation overhead is comparable.
-`with_min_len(N)` would amortise that overhead by batching N files
-per task.
+`synth-1000-0pct --all` on Linux gets 4.0x parallelism on 16 cores (139 ms wall,
+553 ms user) because per-file AC work is ~1 us at 19 KB/file and rayon's task-creation overhead is comparable.
+`with_min_len(N)` would amortise that overhead by batching N files per task.
 
-Tested by adding `.with_min_len(64)` to the outer `par_iter` in
-`main.rs` (single-line change,
- rebuilt,
- measured,
- reverted).
+Tested by adding `.with_min_len(64)` to the outer `par_iter` in `main.rs` (single-line change,
+rebuilt,
+measured,
+reverted).
 
 Apples-to-apples results,
- hyperfine 5 runs per Linux config,
- 15 runs
+hyperfine 5 runs per Linux config,
+15 runs
 for Mono:
 
 ```text
@@ -1350,283 +1173,137 @@ Mono example --all            43 ms ± 3          44 ms ± 4            within s
 ```
 
 No measurable change on any workload.
- Reverted;
- not shipped.
+Reverted;
+not shipped.
 
-The hypothesis was wrong because the synth-1000-0pct's 4.0x
-parallelism is **memory-bandwidth bound,
- not scheduler-overhead
-bound**.
- Aggregate AC throughput at 12.9 GiB/s is in striking
-distance of practical commodity-machine memory bandwidth (DDR5
+The hypothesis was wrong because the synth-1000-0pct's 4.0x parallelism is **memory-bandwidth bound,
+not scheduler-overhead bound**.
+Aggregate AC throughput at 12.9 GiB/s is in striking distance of practical commodity-machine memory bandwidth (DDR5
 sequential-read ~10-20 GB/s when L3-cold).
- With 16 threads each
-streaming bytes through SIMD AC,
- the memory bus saturates well
+With 16 threads each streaming bytes through SIMD AC,
+the memory bus saturates well
 before scheduler overhead becomes the bottleneck.
- Batching frees
-scheduler capacity,
- but there's no scheduler-capacity bottleneck
-to relieve.
+Batching frees scheduler capacity,
+but there's no scheduler-capacity bottleneck to relieve.
 
 ### Combine-residuals-on-Linux: not tested, math-rejected
 
 Combining the 4 residual rules into one Combined-shard gate was
-tested on Mono earlier (handover round 1) and regressed +86 ms (650
-ms -> 736 ms).
- The mechanism:
- each individual rule has a strong
-literal-prefix anchor that the regex crate accelerates with
-memchr/Teddy;
- combined into one alternation,
- the union of disparate
-prefixes loses that optimisation,
- and per-byte scan cost goes up by
-~32 us per file.
+tested on Mono earlier (handover round 1) and regressed +86 ms (650 ms -> 736 ms).
+The mechanism:
+each individual rule has a strong literal-prefix anchor that the regex crate accelerates with memchr/Teddy;
+combined into one alternation,
+the union of disparate prefixes loses that optimisation,
+and per-byte scan cost goes up by ~32 us per file.
 
 Per-file overhead × Linux file count:
- 32 us × 93,694 files =
-**3.0 s of additional cost on Linux**.
- The current Linux --all is
-2.0 s;
- combining would push it to ~5 s.
- Not worth running.
+32 us × 93,694 files = **3.0 s of additional cost on Linux**.
+The current Linux --all is 2.0 s;
+combining would push it to ~5 s.
+Not worth running.
 
 A per-corpus heuristic to choose between Combined and All-Singles
-(based on file count or byte volume) would itself need a stat-walk
-pass to gather metadata before scanning starts,
- adding ~30 ms tax
-on Linux.
- The current code's "all-Singles below threshold,
- Combined
-above" decision is bench-derived for Mono's residual count (4 < 16,
+(based on file count or byte volume) would itself need a stat-walk pass to gather metadata before scanning starts,
+adding ~30 ms tax on Linux.
+The current code's "all-Singles below threshold,
+Combined above" decision is bench-derived for Mono's residual count (4 < 16,
 all-Singles);
- it would be incorrect to apply the same threshold to
+it would be incorrect to apply the same threshold to
 Linux without knowing whether the corpus is Mono-like or kernel-like.
-The simplest correct rule is "all-Singles when total residual count
-is small,
+The simplest correct rule is "all-Singles when total residual count is small,
 " which is what we have.
 
 ### Genuinely still open (low priority)
 
 - **Multi-substring AC gating per rule.
-  ** Would help if a future
-  ruleset has alternation-bearing residuals where each branch's
-  required literal is >= MIN_PREFIX_LEN.
-   The current 4 production
-  residuals do not match this profile (analysed above).
-   Not worth
-  building speculatively.
+  ** Would help if a future ruleset has alternation-bearing residuals where each branch's
+  required literal is at least the minimum prefix length.
+   The current 4 production residuals do not match this profile (analysed above).
+   Not worth building speculatively.
 - **Per-file residual contention reduction.
-  ** Currently the residual
-  scan runs each shard's `is_match` sequentially within a file.
-   With
-  4 single-shards on Mono and 4 on Linux,
-   parallelising across shards
-  inside a file might win on Linux (4 shards × per-rule find_all
+  ** Currently the residual scan runs each shard's `is_match` sequentially within a file.
+   With 4 single-shards on Mono and 4 on Linux,
+   parallelising across shards inside a file might win on Linux (4 shards × per-rule find_all
   could fan out across cores).
    Bench-untested.
    Marginal ceiling
   since wall is already at 2 s with 10.5x parallelism across files.
 - **Walker pseudo-required quantifier detection.
-  ** The walker doesn't
-  detect `={0,3}` as making the preceding `=` optional;
-   minor
-  unsoundness hazard but no observed false negatives in the
-  betterleaks corpus.
+  ** The walker doesn't detect `={0,3}` as making the preceding `=` optional;
+   minor unsoundness hazard but no observed false negatives in the betterleaks corpus.
 
 ## Architecture summary
 
-The hot path runs **two** Aho-Corasick `find_overlapping_iter` passes per file:
+The scan path runs each file's bytes against the rule sets `frx_load::load_listed` builds.
+`src/lib.rs` owns CLI dispatch and the parallel per-file fan-out;
+`src/candidate_file_scan.rs` reads each file through `read_with_binary_check`,
+scans its pathname,
+and hands its bytes to `frx_scan::scan_content`.
 
-1. **Case-sensitive AC**:
-    emits user-authored literal-rule hits AND queues
-   regex-rule prefix matches whose required substring is case-sensitive
-   (e.g. `\b(p8e-(?i)[a-z0-9]{32})`:
-    the leading `p8e-` is case-sensitive).
-2. **Case-insensitive AC** (`AhoCorasickBuilder::ascii_case_insensitive(true)`):
-   queues regex-rule prefix matches whose required substring is case-insensitive
-   (e.g. the betterleaks shape `(?i)[\w.-]{0,50}(?:adafruit)...` puts `adafruit`
-   here).
-    Literal rules NEVER live in this bucket;
-    user literals are always
-   case-sensitive.
+`src/runtime_matcher.rs` owns the hybrid runtime matcher.
+Exact literals compile into one Aho-Corasick automaton,
+whose `find_overlapping_iter` pass runs per line;
+bare literals under eight bytes apply the word-boundary check at both ends.
+Explicit regex rules compile into one `RegexSet` in the in-house `forbidden-regex` engine,
+whose `line_matches` resolves per-line rule ids through its set-level prefilter.
+Both subsets map their local ids back to original runtime rule ids before findings.
+A valid runtime cache artifact reloads this matcher without recompiling rule text.
 
-Shipped optimisations in load order:
+The builtin baseline is embedded as a precompiled `RegexSet`
+(`to_bytes` at build time,
+`from_bytes` at load) and appended after the runtime set under `--builtin-rules`,
+with its own rule-id offset and name sidecar.
 
-- **Substring-extracting prefix walker.
-  ** `rule.rs::extract_required_prefix`
-  walks the regex source past optional/required atoms (character classes,
-  perl-classes,
-   `(?:...)` groups),
-   recursing into required group bodies to
-  pull out literal substrings that must appear in any match.
-   Examples:
-  `[a-z]{4}_RESID_<tag>_[A-Za-z0-9]{12}` extracts `_RESID_<tag>_`;
-  `(?i)[\w.-]{0,50}(?:adafruit)...` extracts `adafruit` (ci=true).
-- **`(?i)` flag handling.
-  ** Leading `(?i)` flag groups and `(?i)` inline
-  flag changes set the extracted substring's case-insensitive bit;
-   the
-  loader routes the substring onto the case-insensitive AC bucket.
-- **Escape-character soundness.
-  ** The walker treats `\<non-alphanumeric>`
-  as a literal of the second char (`\_` -> `_`,
-   `\=` -> `=`,
-   etc.).
-  Previously `\_` ended the walk;
-   ~25 betterleaks-shape rules with
-  `doo\_v1\_` style bodies now route onto AC.
-- **Alternation-soundness bail.
-  ** When the walker encounters a top-level
-  `|` (alternation in the current scope),
-   it returns `None`.
-   Without
-  this,
-   `/foobar|barfoo/` would extract "foobar" and AC-gate on it,
-  silently missing files that contain only "barfoo".
-- **Scoped flag-group skip.
-  ** `(?flags:body)` and `(?-flags:body)` are
-  skipped without extraction (the body's flag context may invert outer
-  ci;
-   merging into the outer accumulator would require multi-ci
-  tracking).
-   Rules whose only required substring lives inside a scoped
-  flag group land in residual.
-- **Hybrid engine (`CompiledRegex::{Resharp, Plain}`).
-  ** Each rule
-  compiles via the standard `regex` crate when its source contains no
-  set-algebra operators (`A&B` intersection,
-   `~(A)` complement,
-   class-
-  level `[A&&B]` / `[A~~B]`).
-   Rules using set-algebra fall back to
-  resharp.
-   The combined gate for residual shards picks the engine per
-  chunk via `uses_set_algebra`,
-   a shallow string scan over the chunk's
-  rules.
-   On the betterleaks corpus this routes 257 of 259 rules to
-  the regex crate;
-   phase 1 (classify + per-rule compile) drops from
-  ~2 s on resharp-only to ~440 ms on hybrid.
-   Live in
-  `src/rule/engine.rs`.
-- **Unicode-off compile with try-and-fallback.
-  ** Each non-set-algebra
-  rule compiles first with `unicode(false)`;
-   on failure the loader
-  retries with `unicode(true)`.
-   Disabling unicode strips case-folding
-  tables,
-   codepoint-range expansion,
-   and unicode-aware `\b`/`\d`/`\w`
-  semantics from the compile and per-byte scan.
-   Bench-verified 90x
-  Phase 1 speedup AND 17x Mono `--all` wall-time speedup (641 ms ->
-  37 ms).
-   Soundness preserved:
-   rules using unicode-property classes
-  (`\p{Han}`,
-   etc.),
-   multi-byte chars inside `[...]` classes,
-   or the
-  `(?u)` flag transparently fall through to unicode-on.
-   Literal
-  multi-byte UTF-8 sequences in the regex source compile fine in
-  bytes-mode without unicode:
-   the parser treats them as the matching
-  byte sequence,
-   so they take the fast path.
-   Lives in
-  `src/rule.rs::compile_plain_rule` and the matching combined-gate
-  fallback in `src/rule/shards.rs::try_compile_combined`.
-- **Greedy combine-partition for residual shards.
-  **
-  `src/rule/shards.rs::build_residual_shards` now uses divide-and-
-  conquer:
-   try compiling all positions into one combined-alternation
-  gate;
-   on success emit one Combined shard;
-   on failure split in half
-  and recurse via `rayon::join`.
-   Bottom-out at len=1 emits a Single
-  shard reusing the Phase-2a-compiled per-rule regex (no fresh
-  Regex:
-  :
-  new).
-   Threshold guard `GREEDY_COMBINE_THRESHOLD=16`:
-   below
-  it,
-   all positions are emitted as Singles directly.
-   The threshold
-  is bench-derived on Mono's 4-residual case,
-   where each rule has a
-  strong literal-prefix anchor (`SK`,
-   `Q~`,
-   `\d{15,16}`,
-   `hvs.`) that
-  the regex crate accelerates with memchr/Teddy;
-   combined into one
-  gate,
-   that optimisation is lost and per-byte scan cost rises
-  ~24 us per file (+86 ms across 2700 files).
-   For larger residual
-  buckets where individual rules already lack a usable literal
-  prefix,
-   the trade flips and Combined wins.
+`src/frx_scan.rs` builds `line_starts` for each file's bytes
+and calls each set's `line_matches` under a `catch_unwind` boundary;
+a caught matcher panic becomes the redacted `PATH: engine error` finding.
+`src/walk.rs` walks the working tree with the `ignore` crate
+and adds the tracked files that walker skipped by reading `.git/index` in process through `gix-index`;
+a missing or unreadable index is reported through the union gap.
+
+## What the retired engine measured
+
+Until the in-house `forbidden-regex` engine replaced them,
+the scanner compiled each rule with the `regex` crate or with `resharp`.
+The code these figures measured is gone.
+They stood undated in the architecture summary until 2026-12-15,
+and they stay here because no other record holds them.
+
+- Sending every rule without set algebra to the `regex` crate,
+  257 of 259 rules of the betterleaks corpus,
+  took classifying and compiling each rule from about 2 s to about 440 ms.
+- Compiling a rule without Unicode first,
+  and with it only when that failed,
+  made that phase 90 times faster
+  and took `--all` on this repository from 641 ms to 37 ms.
+- Joining the four rules that had no shared prefix into one gate cost about 24 us more for each file,
+  86 ms over 2,700 files:
+  each of the four began with a literal the crate already searched for quickly by itself.
+  Rules without such a literal gained from joining,
+  so the loader joined them only from 16 rules up.
+- Finding line numbers from one index of line starts took a 43 MB file with a million hits to 1.48 s.
+  Counting from the start of the file for each hit was estimated at about 18 minutes.
 
 ## L2 line-start index (shipped)
 
-`scan.rs` builds a `Vec<usize>` of newline byte offsets via
-`memchr::memchr_iter` the first time any hit fires,
- and shares it through
-a `OnceLock` across the AC literal-emit path,
- the prefix-matched
-`par_iter`,
- and every residual-shard `par_iter`.
- `line_and_col` and
-`end_in_line` are now `partition_point` lookups on that vec instead of
-walks from byte 0.
-
-Why this matters in the worst case:
- a single file with **N hits**
-previously paid 2 walks per hit,
- each O(file_size),
- so total cost was
-O(N * file_size).
- The pathological case "rogue agent wrote one forbidden
-literal a million times in one 43 MB file" would have taken ~18 minutes
-of pure column-counting at 10 GiB/s memory bandwidth.
-
-With L2:
-
-```text
-1M hits in a 43 MB file:    1.48 s wall  (99% CPU)
-                            outputs 1M correct redacted lines
-```
-
-The clean-path numbers are unchanged:
- in 99% of files no hit fires,
- so
-`build_line_index` never runs and the pre-L2 cost shape holds.
- The L2
-build itself is SIMD memchr + an `i + 1` push per newline,
- and lookups
-are `partition_point` (O(log L)).
+`src/frx_scan.rs` (`line_starts`) builds a `Vec<usize>` of line-start offsets with
+`memchr::memchr_iter` once per non-empty file,
+before the rule sets run.
+The offsets begin at 0 and hold the byte just past each `\n`,
+omitting a final offset equal to the buffer length so every offset stays in bounds.
+`scan_content` passes the same `starts` slice to every set's `line_matches`,
+and findings carry the one-based line index the matcher reports.
 
 ## Mmap experiment (rejected)
 
 The plan's E2 entry hypothesised that swapping `fs::read` for
 `memmap2::Mmap::map` in the per-thread fused scan loop would save one
-alloc + memcpy per file and let the kernel readahead-pipeline page
-faults across `--all`.
- Tested apples-to-apples against `fs::read`
-(both binaries built from the same source modulo the read-vs-mmap
-swap) on **2026-05-02**:
+alloc + memcpy per file and let the kernel readahead-pipeline page faults across `--all`.
+Tested apples-to-apples against `fs::read`
+(both binaries built from the same source modulo the read-vs-mmap swap) on **2026-05-02**:
 
 Monochromatic,
- 30 runs each:
+30 runs each:
 
 ```text
                     fs::read              mmap                  delta
@@ -1635,8 +1312,8 @@ synth1k-all         26.5 ms ± 2.3 ms      32.8 ms ± 1.2 ms      mmap +24% wall
 ```
 
 Linux kernel (93693 files,
- 1.5 GiB),
- 5 runs each:
+1.5 GiB),
+5 runs each:
 
 ```text
                     fs::read              mmap                  delta
@@ -1655,39 +1332,26 @@ Linux 10k+0% residual:
 ```
 
 Why mmap loses for our workload:
- per-file mmap setup creates a
-`vm_area_struct` and corresponding page table entries;
- per-file
-unmap tears them down.
- The Linux kernel corpus hits this path 93693
-times,
- the Mono repo 2699 times.
- With files averaging 16 KB,
- the
-saved alloc + memcpy (≈ tens of microseconds per file) is dwarfed
-by the VMA bookkeeping and page-fault handling.
- `madvise(SEQUENTIAL)`
-made the regression worse,
- not better,
- because each `madvise` is an
-extra syscall per file.
+per-file mmap setup creates a `vm_area_struct` and corresponding page table entries;
+per-file unmap tears them down.
+The Linux kernel corpus hits this path 93693 times,
+the Mono repo 2699 times.
+With files averaging 16 KB,
+the saved alloc + memcpy (≈ tens of microseconds per file) is dwarfed by the VMA bookkeeping and page-fault handling.
+`madvise(SEQUENTIAL)` made the regression worse,
+not better,
+because each `madvise` is an extra syscall per file.
 
 Rejection criteria:
- every measured workload regressed by ≥ 24% wall;
+every measured workload regressed by ≥ 24% wall;
 no workload showed any improvement.
- The dependency (`memmap2`) and
-the `unsafe { Mmap::map(...) }` block were removed.
- Don't re-attempt
-on this code base unless input file sizes shift to averages well
-above ~1 MiB per file (the threshold where saved memcpy outweighs
-VMA setup is roughly that order on Linux).
+The dependency (`memmap2`) and the `unsafe { Mmap::map(...) }` block were removed.
+Don't re-attempt on this code base unless input file sizes shift to averages well
+above ~1 MiB per file (the threshold where saved memcpy outweighs VMA setup is roughly that order on Linux).
 
-This is the kind of optimisation that "should" win on paper and
-empirically does not.
- Future "mmap is faster,
- just use mmap" PRs
-should be challenged with the apples-to-apples bench reproduced
-in `## Reproduce`.
+This is the kind of optimisation that "should" win on paper and empirically does not.
+Future "mmap is faster,
+just use mmap" PRs should be challenged with the apples-to-apples bench reproduced in `## Reproduce`.
 
 ## Reproduce
 
@@ -1741,73 +1405,60 @@ hyperfine --warmup 3 --runs 30 --ignore-failure \
 `/tmp/claude/violating.txt` contains one literal taken from `synth-rules.txt`;
 `/tmp/claude/violating-10k.txt` contains one set-algebra hit and one residual hit
 for the 10k ruleset.
- Generators for synthetic rulesets and the sweep variants live
-under `/tmp/claude/gen-*.ts` (Bun TypeScript).
+Generators for synthetic rulesets and the sweep variants live under `/tmp/claude/gen-*.ts` (Bun TypeScript).
 
 ## Engine constraint
 
-The scanner uses [resharp][resharp] for regex matching.
-Resharp is **load-bearing for the rule grammar**,
- not just a performance choice:
+The scanner uses the in-house `forbidden-regex` engine
+(`package/forbidden-strings/core`) for regex matching.
+Its restricted dialect supports set algebra,
+which is load-bearing for the rule grammar
+and has no equivalent in `regex` / `regex-automata` / PCRE:
 
-- `A&B` set intersection
+- `A & B` set intersection
 - `~(A)` complement
-- Class-level `[A&&B]` intersection and `[A~~B]` symmetric difference
 
-These operators have no equivalent in `regex` / `regex-automata` / PCRE.
 The package README documents the worked example `/key_[0-9]{5}&~(key_0{5})/`,
-which flags any five-digit `key_` value except the all-zeros placeholder
-without lookaround.
- Switching engines would require either dropping support
+which flags any five-digit `key_` value except the all-zeros placeholder without lookaround.
+Switching engines would require either dropping support
 for these rule shapes or maintaining two parsers and routing rules between them.
 
-Concretely:
- any plan or rationale that proposes "swap the combined gate to
-`regex-automata` to enable DFA serialization" is rejected.
-The combined-regex compile cost is bounded by sharding (see Architecture summary)
-and is now a small fraction of overall runtime.
-
-[resharp]: https://github.com/ieviev/resharp
+The engine already serializes its compiled sets with `to_bytes` and reloads them with `from_bytes`;
+the embedded baseline is precompiled that way at build time,
+and the runtime cache stores the compiled runtime matcher artifact.
 
 ## Comparison with betterleaks v1.1.2
 
-Betterleaks is the upstream source for the ported rule corpus (see
-`bin/port-betterleaks.ts`).
- Measuring against it is informative
+Betterleaks is the upstream source for the ported rule corpus (see `bin/port-betterleaks.ts`).
+Measuring against it is informative
 because both tools scan for secrets,
- but the comparison is not a
-horse race;
- the tools serve different use cases and the numbers
-reflect architectural choices,
- not engine quality in the abstract.
+but the comparison is not a horse race;
+the tools serve different use cases and the numbers reflect architectural choices,
+not engine quality in the abstract.
 
 **Betterleaks v1.1.2**,
- Go binary,
- RE2 engine,
- Aho-Corasick keyword
-prefilters,
- CEL-based post-match filtering,
- `dir` mode (no git history).
+Go binary,
+RE2 engine,
+Aho-Corasick keyword prefilters,
+CEL-based post-match filtering,
+`dir` mode (no git history).
 Installed via mise/aqua.
- Tested 2026-05-03 on the same machine as all
-other benches (AMD Ryzen 7 8700F,
- 16 threads).
+Tested 2026-05-03 on the same machine as all other benches (AMD Ryzen 7 8700F,
+16 threads).
 
 ### Same-content comparison (git-tracked files only)
 
 To isolate engine throughput from file-walking differences,
- both tools
-were run on identical file sets:
- Monochromatic's git-tracked content
+both tools were run on identical file sets:
+Monochromatic's git-tracked content
 (~21 MiB,
- ~2700 files) and the Linux kernel (torvalds/linux,
- ~1.58 GiB,
+~2700 files) and the Linux kernel (torvalds/linux,
+~1.58 GiB,
 ~93k files).
 
 Monochromatic,
- git-tracked content via `/tmp` copy (betterleaks) and
-`--all` (forbidden-strings),
- 5 runs each:
+git-tracked content via `/tmp` copy (betterleaks) and `--all` (forbidden-strings),
+5 runs each:
 
 ```text
 forbidden-strings   startup-only     7.3 ms ±  0.6 ms
@@ -1817,15 +1468,14 @@ betterleaks         dir              557 ms             (6.61 MiB in 557 ms)
 ```
 
 Startup ratio:
- **~24x**.
- Full-scan ratio:
- **~20x**.
+**~24x**.
+Full-scan ratio:
+**~20x**.
 
 Linux kernel,
- `--all` vs `dir` (betterleaks `dir` also walks git-tracked
+`--all` vs `dir` (betterleaks `dir` also walks git-tracked
 files in this corpus since there are no node_modules-like subtrees),
- single
-run each:
+single run each:
 
 ```text
 forbidden-strings   --all          1.6 s    (user 22 s,  sys 0.8 s, 13x parallelism)
@@ -1833,23 +1483,20 @@ betterleaks         dir            5.3 s    (user 66 s,  sys 1.8 s, 12x parallel
 ```
 
 Scan ratio:
- **~3.3x**.
- Per-byte throughput:
- forbidden-strings ~1.0 GB/s,
+**~3.3x**.
+Per-byte throughput:
+forbidden-strings ~1.0 GB/s,
 betterleaks ~0.3 GB/s.
 
 ### Why the gap widens on monorepos
 
 Betterleaks `dir` walks the entire directory tree;
- it does not respect
-`.gitignore`.
- On the Monochromatic monorepo (which contains
-`node_modules/`,
- `dist/`,
- `target/`,
- etc.),
- this means scanning 4.28 GB
-of content instead of the 21 MiB of git-tracked source:
+it does not respect `.gitignore`.
+On the Monochromatic monorepo (which contains `node_modules/`,
+`dist/`,
+`target/`,
+etc.),
+this means scanning 4.28 GB of content instead of the 21 MiB of git-tracked source:
 
 ```text
 forbidden-strings   --all            43 ms    (working tree + .gitignore + gix-index; 21 MiB)
@@ -1857,53 +1504,38 @@ betterleaks         dir              86.5 s   (full tree walk; 4.28 GB)
 ```
 
 Wall-clock ratio:
- **~2000x**.
- The ratio is dominated by the 200x data
-volume difference,
- not the engine;
- but the data volume difference is
-real and user-observable.
- Forbidden-strings walks the working tree via
-the `ignore` crate (which honours `.gitignore`) and unions with an
-in-process `.git/index` read (`gix-index`) to recover force-added
-gitignored files,
- so it skips generated and vendored content by
-default.
- Betterleaks' `git` command scans git history (patches),
- which
-is a different (and more expensive) workflow;
- its `dir` command is the
-closest comparable mode for working-tree-only scanning.
+**~2000x**.
+The ratio is dominated by the 200x data volume difference,
+not the engine;
+but the data volume difference is real and user-observable.
+Forbidden-strings walks the working tree via the `ignore` crate (which honours `.gitignore`) and unions with an
+in-process `.git/index` read (`gix-index`) to recover force-added gitignored files,
+so it skips generated and vendored content by default.
+Betterleaks' `git` command scans git history (patches),
+which is a different (and more expensive) workflow;
+its `dir` command is the closest comparable mode for working-tree-only scanning.
 
 ### Why forbidden-strings is faster per byte
 
 Three architectural choices account for most of the per-byte gap:
 
 1. **Dual AC gate with lazy regex dispatch.
-   ** On the 99%-clean file
-   path,
+   ** On the 99%-clean file path,
     forbidden-strings runs two Aho-Corasick passes and,
-    finding
-   zero hits,
+    finding zero hits,
     skips the regex engine entirely.
-    RE2 (betterleaks' engine)
-   also uses Aho-Corasick keyword prefilters,
-    but the RE2 match path
-   is heavier per file even on no-match content because the prefilter
+    RE2 (betterleaks' engine) also uses Aho-Corasick keyword prefilters,
+    but the RE2 match path is heavier per file even on no-match content because the prefilter
    hit must be verified against the full DFA.
-    Forbidden-strings' AC
-   only queues a `find_all` when the prefix is seen;
+    Forbidden-strings' AC only queues a `find_all` when the prefix is seen;
     on a clean file,
    no `find_all` runs at all.
 
 2. **Hybrid engine dispatch.
-   ** 257 of 259 ported rules compile via the
-   `regex` crate (which applies memchr/Teddy literal-prefix acceleration
+   ** 257 of 259 ported rules compile via the `regex` crate (which applies memchr/Teddy literal-prefix acceleration
    per-rule).
-    RE2 compiles all rules into a shared DFA that cannot
-   apply per-rule literal-prefix fast paths.
-    The per-rule acceleration
-   matters on large corpora where many files contain a short prefix hit
+    RE2 compiles all rules into a shared DFA that cannot apply per-rule literal-prefix fast paths.
+    The per-rule acceleration matters on large corpora where many files contain a short prefix hit
    but don't match the full rule.
 
 3. **Native binary startup.
@@ -1912,66 +1544,47 @@ Three architectural choices account for most of the per-byte gap:
    in ~9 ms. The Go binary starts in ~174 ms (GC init,
     goroutine scheduler,
    config parse).
-    For the pre-commit hook use case (scan a handful of
-   staged files,
-    sub-5 ms budget),
-    the startup gap alone makes betterleaks
-   unsuitable regardless of per-byte throughput.
-    The unwind +
-   overflow-checks pair is load-bearing for the resharp-panic safety
-   wrapper;
-    see `Cargo.toml:49-97`.
+    For the pre-commit hook use case (scan a handful of staged files,
+    sub-100 ms budget),
+    the startup gap alone makes betterleaks unsuitable regardless of per-byte throughput.
+    The unwind + overflow-checks pair is load-bearing for the engine's
+    fail-closed `catch_unwind` boundary in `src/frx_scan.rs`;
+    see the release-profile rationale in `Cargo.toml`.
 
 ### What betterleaks does that forbidden-strings does not
 
 The speed gap is not free.
- Betterleaks provides capabilities that
-forbidden-strings deliberately omits (see README "When to pick
-something else"):
+Betterleaks provides capabilities that forbidden-strings deliberately omits (see README "When to pick something else"):
 
 - **CEL-based filtering.
   ** Post-match filters evaluate entropy,
-   BPE
-  token efficiency,
+   BPE token efficiency,
    git author,
    file path,
-   and string-allowlist
-  membership.
+   and string-allowlist membership.
    Forbidden-strings has no post-match filtering;
-   the port
-  drops these filters and documents the resulting false-positive
-  increase.
+   the port drops these filters and documents the resulting false-positive increase.
 - **Async HTTP validation.
-  ** `validate` blocks call provider APIs to
-  check if a detected secret is live.
-   No equivalent in
-  forbidden-strings.
+  ** `validate` blocks call provider APIs to check if a detected secret is live.
+   No equivalent in forbidden-strings.
 - **Git history scanning.
-  ** `betterleaks git` walks every diff in
-  every commit.
+  ** `betterleaks git` walks every diff in every commit.
    Forbidden-strings only scans the working tree.
 - **SARIF/JSON/CSV output.
-  ** Machine-readable reports for GitHub code
-  scanning upload,
+  ** Machine-readable reports for GitHub code scanning upload,
    CI dashboards,
-   etc. Forbidden-strings only emits
-  `path:line:cols rule=N` to stderr.
+   etc. Forbidden-strings only emits `path:line:cols rule=N` to stderr.
 - **Per-rule path scoping.
-  ** `path = '''(?i)\.ya?ml$'''` restricts a
-  rule to matching files.
-   Forbidden-strings scans every file
-  unconditionally (by policy).
+  ** `path = '''(?i)\.ya?ml$'''` restricts a rule to matching files.
+   Forbidden-strings scans every file unconditionally (by policy).
 - **Allowlists.
-  ** Per-rule `[[rules.allowlists]]` with regex-based
-  exceptions.
+  ** Per-rule `[[rules.allowlists]]` with regex-based exceptions.
    No equivalent.
 
 These features are part of why betterleaks is slower per byte:
- CEL
-evaluation,
- entropy/token-efficiency scoring,
- and validation all add
-per-match cost that forbidden-strings avoids by not having them.
+CEL evaluation,
+entropy/token-efficiency scoring,
+and validation all add per-match cost that forbidden-strings avoids by not having them.
 
 ### When the comparison is not relevant
 
@@ -1979,19 +1592,15 @@ per-match cost that forbidden-strings avoids by not having them.
   betterleaks is the better tool (larger ecosystem,
    real validation,
   SARIF output).
-   Forbidden-strings' niche is rules that cannot be
-  committed.
-- Betterleaks' `git` command (scanning commit history) has no
-  forbidden-strings equivalent.
-   The per-byte comparison only covers
-  working-tree scanning.
+   Forbidden-strings' niche is rules that cannot be committed.
+- Betterleaks' `git` command (scanning commit history) has no forbidden-strings equivalent.
+   The per-byte comparison only covers working-tree scanning.
 - The rule corpora are not identical:
    the port is lossy (CEL filters,
   entropy,
    allowlists,
    path scoping all dropped).
-   Betterleaks produces
-  fewer false positives on the same rules because it has more filtering.
+   Betterleaks produces fewer false positives on the same rules because it has more filtering.
 
 ### Reproduce
 
@@ -2022,42 +1631,36 @@ cd /path/to/monochromatic && time betterleaks dir .
 
 ## When to re-bench
 
-Re-run the commands above and append a dated block to **Last benched** /
-**Results** (do not overwrite:
- regressions need history) when **any** of:
+Re-run the commands above and append a dated block to **Last benched** (do not overwrite:
+regressions need history) when **any** of:
 
-- A change touches `src/lib.rs` (CLI dispatch + file fan-out;
-   `src/main.rs` is a
-  five-line wrapper around `run_cli_from_env`),
-   `src/scan.rs` (per-file scan logic),
+- A change touches `src/lib.rs` (CLI dispatch + file fan-out),
+   `src/main.rs` (logging init and process boundary),
+   `src/candidate_file_scan.rs` and `src/frx_scan.rs` (per-file scan logic),
+   `src/runtime_matcher.rs` (hybrid literal and regex matcher),
   `src/walk.rs` (walker + gix-index union),
-   or `src/rule.rs` (rule loading and
-  bucketing)
+   or `src/frx_load.rs` (rule loading)
 - A change touches `Cargo.toml` profile or dependency versions
 - The repo grows past ~5000 tracked files or ~100 MiB total
-- Realistic `--all` exceeds **180 ms** in casual use (~3x current 58.6 ms),
-  startup-only exceeds **30 ms** (~3x current 8.8 ms),
-   or synthetic-1k
-  `--all` exceeds **500 ms** (~3.5x current 139 ms)
+- Realistic `--all` exceeds **180 ms** in casual use,
+  startup-only exceeds **30 ms**,
+   or synthetic-1k `--all` exceeds **500 ms**
 
 If none of the above hold,
- the numbers in this file are still trustworthy.
+the numbers in this file are still trustworthy.
 
 The deferred opportunity catalog (extension/size pre-filter,
- chunked-concat,
-bucketed alternation) lives in `~/.claude/plans/dapper-coalescing-horizon.md`.
-Do not re-derive that analysis on every session:
- read the plan,
- then decide.
+chunked-concat,
+bucketed alternation) has no analysis recorded in this repository;
+derive it before deciding.
 
 Items already resolved in this code base:
 
-- **L2 (line-start index for `line_and_col`)**:
+- **L2 (line-start index)**:
    shipped 2026-05-02 evening.
   See `## L2 line-start index (shipped)` above.
 - **E2 (`mmap` for `--all`)**:
-   tested and rejected 2026-05-02 evening with
-  apples-to-apples bench data.
+   tested and rejected 2026-05-02 evening with apples-to-apples bench data.
    See `## Mmap experiment (rejected)` above.
   Do not re-attempt without input file sizes shifting to >> 1 MiB averages.
 - **E1 (extension/size pre-filter)**:

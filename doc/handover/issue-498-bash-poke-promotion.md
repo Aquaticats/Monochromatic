@@ -18,23 +18,19 @@ Four rounds settled the design,
 and the user accepted the round 4 proposals as written,
 so implementation proceeded.
 The package is implemented,
- linted,
- type-checked,
- tested,
- and verified through a
-real Pi TUI;
- see "Verification evidence".
+linted,
+type-checked,
+tested,
+and verified through a real Pi TUI;
+see "Verification evidence".
 
-The working tree also carries unrelated concurrent changes that this task must
-not stage or revert:
- `mise.lock`,
- several `doc/audit`,
- `doc/planning`,
- and
-`doc/troubleshooting` files,
- `package/dev-script/file-enforcer/README.md`,
- and
-untracked `package/music-player/design/questions` evidence.
+The working tree also carries unrelated concurrent changes that this task must not stage or revert:
+`mise.lock`,
+several `doc/audit`,
+`doc/planning`,
+and `doc/troubleshooting` files,
+`package/dev-script/file-enforcer/README.md`,
+and untracked `package/music-player/design/questions` evidence.
 
 The issue carries `ready-for-agent`,
 which authorizes fix and commit under the issue-tracker skill.
@@ -93,9 +89,12 @@ so they are cited by symbol name rather than line number.
   and a falsy one appends or pends without a turn.
 - So `{ triggerTurn: true, deliverAs: "followUp" }` fires immediately when idle
   and queues behind current work while streaming.
+  Amended 2026-11-25:
+  bash-poke now sends `deliverAs: "steer"` (commit `6795da19a6`),
+  because a follow-up waits for the whole agent run;
+  see `doc/troubleshooting/pi-follow-up-messages-wait-for-the-whole-agent-run.md`.
 - Correction to the round 2 framing:
-   converting a custom message to LLM context yields
-  `{ role: "user", content }`,
+   converting a custom message to LLM context yields `{ role: "user", content }`,
   and `details` are excluded.
   The gain over `sendUserMessage` is transcript rendering,
   the `custom` session role,
@@ -141,8 +140,7 @@ so they are cited by symbol name rather than line number.
    and `formatSize`.
   Both are rejected by decision,
    not by capability.
-- `AssistantMessage` in `@earendil-works/pi-agent-core` `dist/types.d.ts`
-  carries `stopReason`,
+- `AssistantMessage` in `@earendil-works/pi-agent-core` `dist/types.d.ts` carries `stopReason`,
    whose values include `"error"`,
    plus `errorMessage`.
   Recorded for completeness only,
@@ -215,13 +213,11 @@ so they are cited by symbol name rather than line number.
   and a chunk that is only an escape is a genuine lone Escape.
   This package needs no disambiguation timeout of its own.
 - Pi pushes the Kitty keyboard protocol,
-   so `matchesKey` in `dist/keys.js`
-  accepts a bare `\x1b`,
+   so `matchesKey` in `dist/keys.js` accepts a bare `\x1b`,
   the Kitty functional form for codepoint 27 with no modifier,
   and the modifyOtherKeys form.
   An owned matcher must accept at least the bare and Kitty forms.
-- This retires the round 3 objection that Escape interception would need
-  a reimplemented `PI_TUI_ESC_TIMEOUT` window.
+- This retires the round 3 objection that Escape interception would need a reimplemented `PI_TUI_ESC_TIMEOUT` window.
 
 ### Process exit and orphaned jobs
 
@@ -283,6 +279,10 @@ so they are cited by symbol name rather than line number.
   `triggerTurn: true`,
   and `deliverAs: "followUp"`,
   subject to the correction to the round 2 framing in "Message delivery".
+  Amended 2026-11-25:
+  bash-poke now sends `deliverAs: "steer"` (commit `6795da19a6`),
+  because a follow-up waits for the whole agent run;
+  see `doc/troubleshooting/pi-follow-up-messages-wait-for-the-whole-agent-run.md`.
 - This package owns as much as possible:
   its own spawn,
   output accumulation,
@@ -362,8 +362,7 @@ The user accepted every round 4 proposal as written.
   and `killGraceMs`,
   with unknown keys rejected.
   `progressTickMs` was added during implementation,
-   because a silent job never
-  produced the output chunks that drove redraws and its elapsed clock froze.
+   because a silent job never produced the output chunks that drove redraws and its elapsed clock froze.
 - Spawning is detached,
   and cancel signals the child's process group,
   which is safe precisely because the child leads that group.
@@ -407,6 +406,10 @@ Runtime behavior:
   elided character count,
   and spool path,
   and options `{ triggerTurn: true, deliverAs: "followUp" }`.
+  Amended 2026-11-25:
+  bash-poke now sends `deliverAs: "steer"` (commit `6795da19a6`),
+  because a follow-up waits for the whole agent run;
+  see `doc/troubleshooting/pi-follow-up-messages-wait-for-the-whole-agent-run.md`.
 - A renderer registered for `bash-poke` draws the labelled card from `details` and content.
 - Cancellation comes from a `ctx.ui.onTerminalInput` listener
   that matches a lone Escape as a bare `\x1b` or the Kitty form `\x1b[27u`,
@@ -423,25 +426,22 @@ Runtime behavior:
   no retry ladder,
   no usage-limit awareness,
   and no session-lifecycle handling in v0.x.
-- Settings load from `~/.pi/agent/extensions/pi-bash-poke.json`
-  with the defaults recorded in the round 4 answers,
+- Settings load from `~/.pi/agent/extensions/pi-bash-poke.json` with the defaults recorded in the round 4 answers,
   and unknown keys are rejected with a diagnostic.
-- Logging uses a tagged logger named `pi-bash-poke`
-  with per-function inner tags.
+- Logging uses a tagged logger named `pi-bash-poke` with per-function inner tags.
 
 Verification:
 
 - Unit tests over every exported code path.
 - `verify:extension` drives the built bundle through a fake `ExtensionAPI`.
 - `verify:pi-runtime` loads the built package through pi discovery.
-- A committed provider-free check drives a real pi TUI inside `tmux`
-  against an isolated `PI_CODING_AGENT_DIR`
+- A committed provider-free check drives a real pi TUI inside `tmux` against an isolated `PI_CODING_AGENT_DIR`
   with `--no-extensions -e`,
   guarded by an environment flag so it cannot recurse.
 - The README documents the manual real-provider step.
 
 Activation,
- which the user performs:
+which the user performs:
 
 - Delete `~/.pi/agent/extensions/bash-poke.ts`.
 - Add the package directory to `~/.pi/agent/settings.json` under `packages`.
@@ -463,7 +463,7 @@ so they are adopted rather than put to the user.
 ## Verification evidence
 
 Every claim below was observed,
- not inferred.
+not inferred.
 
 ### Automated suites
 
@@ -478,16 +478,14 @@ Every claim below was observed,
   and the instruction;
   `!!` produces Pi's own output with no card;
   and a lone Escape cancels a `sleep 300` with the notice and no poke.
-- `src/discovery.unit.test.ts` loads the built package through Pi's own
-  `discoverAndLoadExtensions`,
+- `src/discovery.unit.test.ts` loads the built package through Pi's own `discoverAndLoadExtensions`,
   confirms one extension with no errors,
   the two event handlers,
   the renderer,
   and zero commands or shortcuts,
   and shows the unbound-runtime poke being caught and logged rather than escaping.
 - The process-group claim is guarded by a real grandchild:
-   a job runs
-  `sleep 300 & printf %s "$!"; wait`,
+   a job runs `sleep 300 & printf %s "$!"; wait`,
   and after cancel the printed pid no longer exists.
 
 ### Positive control
@@ -499,51 +497,42 @@ All three layers failed as intended:
 the wiring unit case,
 the discovery case,
 and the fake-terminal case,
- which reported that a poke card appeared for a hidden
-command.
+which reported that a poke card appeared for a hidden command.
 The guard was committed before the mutation was reverted,
- so no uncommitted work
-was at risk.
+so no uncommitted work was at risk.
 
 ### Live probes
 
-- A nested Pi started with `-e <built bundle>` and an isolated
-  `PI_CODING_AGENT_DIR` showed the placeholder,
+- A nested Pi started with `-e <built bundle>` and an isolated `PI_CODING_AGENT_DIR` showed the placeholder,
   the card,
   Pi's own `!!` execution,
   the progress row,
   the cancellation notice,
   and no surviving `sleep` process.
-- A second nested Pi loaded the package through `packages` in a temporary
-  `settings.json` instead of `-e`,
+- A second nested Pi loaded the package through `packages` in a temporary `settings.json` instead of `-e`,
   which is the real activation path,
   and produced the same card.
 - Both probes were provider-free,
-   so each poke turn ended with
-  `Error: Unknown provider: unknown` after the card had already rendered.
+   so each poke turn ended with `Error: Unknown provider: unknown` after the card had already rendered.
 
 ### Defects the probes found
 
 - The progress row froze at `(0s)` for a silent job,
-   because redraws were driven
-  only by output chunks.
+   because redraws were driven only by output chunks.
   Fixed by an elapsed-time ticker armed while jobs are displayed and disarmed
   when none remain,
    configured by `progressTickMs`.
 - The progress row survived cancellation,
-   because nothing refreshed after the
-  job left the registry.
+   because nothing refreshed after the job left the registry.
   The same ticker fixes it;
    a re-probe showed the row gone after Escape.
 - Routine lifecycle records were logged at info,
-   and the logger's console sink
-  prints info into the TUI transcript.
+   and the logger's console sink prints info into the TUI transcript.
   They moved to debug,
    which the sink hides unless verbose logging is requested.
   A re-probe showed a clean transcript.
 - After the fixes a re-probe showed the elapsed clock advancing,
-   `(2s)` then
-  `(7s)` across an eight second window.
+   `(2s)` then `(7s)` across an eight second window.
 
 ## Post-acceptance change
 
@@ -551,8 +540,7 @@ After using the reloaded extension,
 the user asked for the trailing `continue` instruction to be eliminated.
 
 - `DEFAULT_POKE_INSTRUCTION` is now the empty string,
-  so `buildPokeContent` appends no instruction line and the card ends at its
-  closing fence.
+  so `buildPokeContent` appends no instruction line and the card ends at its closing fence.
 - The `pokeInstruction` setting key is retained,
   because deleting an accepted key is a wider change than the request and an
   empty default already removes the instruction from every poke.
@@ -560,8 +548,7 @@ the user asked for the trailing `continue` instruction to be eliminated.
    a poke triggers its turn through `triggerTurn`
   and `deliverAs`,
   so no imperative is needed to make the model respond.
-- The fake-terminal assertion that checked the pane contained
-  `constants.DEFAULT_POKE_INSTRUCTION` was replaced.
+- The fake-terminal assertion that checked the pane contained `constants.DEFAULT_POKE_INSTRUCTION` was replaced.
   With an empty default that check is vacuously true,
   since every string contains the empty string,
   so the case now asserts that no trimmed pane line equals `continue`.
@@ -576,8 +563,6 @@ the user asked for the trailing `continue` instruction to be eliminated.
 - Run `/reload` in Pi after any further change to this package,
   because the agent cannot reload from inside a turn.
 - The activation edits are done:
-   the stopgap moved to
-  `~/temp/agent/bash-poke-stopgap-2026-09-18.ts`,
+   the stopgap moved to `~/temp/agent/bash-poke-stopgap-2026-09-18.ts`,
   and the package path added to `packages` in `~/.pi/agent/settings.json`.
-- The README's manual real-model check remains the only step no automated suite
-  covers.
+- The README's manual real-model check remains the only step no automated suite covers.

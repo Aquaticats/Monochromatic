@@ -37,8 +37,7 @@
 On 2026-08-29,
 the user selected the personal CachyOS ZFS plus ZFSBootMenu recommendation for intended adoption and requested an
 installation runbook.
-This authority is recorded in
-[`doc/decision/cachyos-zfs-desktop.md`](../decision/cachyos-zfs-desktop.md).
+This authority is recorded in [`doc/decision/cachyos-zfs-desktop.md`](../decision/cachyos-zfs-desktop.md).
 The controlling procedure is
 [`doc/runbook/migrate-bazzite-to-cachyos-zfsbootmenu.md`](../runbook/migrate-bazzite-to-cachyos-zfsbootmenu.md).
 
@@ -455,8 +454,7 @@ and Nebula exit during targeted screening for the candidate-specific reasons rec
   `modules/install.py:264-297` creates two FAT ESPs and five plain ext4 or F2FS partitions with `mkfs`;
   the installer has no LUKS or other root-encryption operation.
 - Clone:
-  `/var/home/user/temp/agent/obsidianos-obsidianctl-20260829` at
-  `d5e62067a610e94bc4f2ff9eef9f7e2e45bf6e8a`.
+  `/var/home/user/temp/agent/obsidianos-obsidianctl-20260829` at `d5e62067a610e94bc4f2ff9eef9f7e2e45bf6e8a`.
 - Primary source:
   <https://github.com/Obsidian-OS/obsidianctl>,
   accessed 2026-08-29.
@@ -473,8 +471,7 @@ and Nebula exit during targeted screening for the candidate-specific reasons rec
   A root rollback can therefore pair old `/usr/lib/modules` with a current kernel and initramfs.
   The project also labels the release Beta while its site still warns that it is Alpha.
 - Clone:
-  `/var/home/user/temp/agent/nebula-linux-20260829` at
-  `68eca22c54d30a96beb625b1bab0beac17ee6b45`.
+  `/var/home/user/temp/agent/nebula-linux-20260829` at `68eca22c54d30a96beb625b1bab0beac17ee6b45`.
 - Primary source:
   <https://github.com/nebula-linux-os/Nebula-Linux>,
   accessed 2026-08-29.
@@ -505,8 +502,7 @@ and Nebula exit during targeted screening for the candidate-specific reasons rec
 ### CachyOS boot-history behavior
 
 - Candidate revision:
-  `limine-snapper-sync` 1.31.0 source at commit
-  `26caede1286b4f6bc85321f9ffba9fbabed21711`.
+  `limine-snapper-sync` 1.31.0 source at commit `26caede1286b4f6bc85321f9ffba9fbabed21711`.
 - Claim and relevance:
   `SnapshotManager.historyAddSnapshot()` archives kernel,
   initramfs,
@@ -549,8 +545,7 @@ and Nebula exit during targeted screening for the candidate-specific reasons rec
   Pass in current source;
   ISO UI validation remains pending.
 - Source paths and excerpts:
-  `src/modules/partition/partition.conf:75-80` sets `efiSystemPartition: "/boot"` and
-  `efiSystemPartitionSize: 4096M`;
+  `src/modules/partition/partition.conf:75-80` sets `efiSystemPartition: "/boot"` and `efiSystemPartitionSize: 4096M`;
   `src/libcalamares/partition/PartitionSize.cpp:30` maps `M` to `MiB`;
   `src/modules/partition/core/PartitionActions.cpp:175-198` creates a FAT32 ESP using that configured size.
 - Primary source:
@@ -569,8 +564,7 @@ and Nebula exit during targeted screening for the candidate-specific reasons rec
 ### CachyOS snapshot-pressure defaults
 
 - Candidate revision:
-  `CachyOS/CachyOS-PKGBUILDS` commit
-  `74d4d55e0ddda0daa8823908c4d1ceccaa2ab158`.
+  `CachyOS/CachyOS-PKGBUILDS` commit `74d4d55e0ddda0daa8823908c4d1ceccaa2ab158`.
 - Claim and relevance:
   The shipped root Snapper template sets `QGROUP=""` and `TIMELINE_CREATE="no"`.
   Package operations still create pre/post snapshots,
@@ -764,8 +758,7 @@ and Nebula exit during targeted screening for the candidate-specific reasons rec
 - The third-party CachyOS ZFS installer has no integration-test files;
   its Makefile’s `test` and `check` targets both reduce to shell checks.
   ZFSBootMenu itself has a 38-file test area,
-  and current upstream build and script-analysis workflows passed at commit
-  `e15503228f40b3c95ded551fab86e91f3e3d230f`.
+  and current upstream build and script-analysis workflows passed at commit `e15503228f40b3c95ded551fab86e91f3e3d230f`.
 
 ### High-trust integration surface
 
@@ -858,8 +851,7 @@ The package records are available at:
 
 Sfwbar is not in the main Tumbleweed repository,
 but the openSUSE `X11:Wayland` development project publishes sfwbar 1.0 beta17 for Tumbleweed.
-The source RPM dated 2026-08-11 has SHA-256
-`2e3681b52f543ce3c8804438dc62768734d42e322b314a1f73b665a5fc01d60e`.
+The source RPM dated 2026-08-11 has SHA-256 `2e3681b52f543ce3c8804438dc62768734d42e322b314a1f73b665a5fc01d60e`.
 The source repository directory is
 <https://download.opensuse.org/repositories/X11:/Wayland/openSUSE_Tumbleweed/src/>.
 This adds one non-default openSUSE repository but avoids a locally authored package.
@@ -1386,8 +1378,7 @@ selected writable configuration and `/etc` do not roll back with a slot;
 the primary session would depend on Nixpkgs despite the user’s NixOS governance objection.
 
 Priority order:
-CachyOS Btrfs plus Limine > Garuda Btrfs plus GRUB > openSUSE Tumbleweed BLS > CachyOS ZFS plus
-ZFSBootMenu > Shanios.
+CachyOS Btrfs plus Limine > Garuda Btrfs plus GRUB > openSUSE Tumbleweed BLS > CachyOS ZFS plus ZFSBootMenu > Shanios.
 
 CachyOS precedes Garuda because its exact snapshot-to-boot-history path received deeper source tracing and its installer
 reserves dedicated history capacity,
@@ -1406,8 +1397,7 @@ session.
 
 ### Informal source-only ranking
 
-openSUSE Tumbleweed BLS > Garuda Btrfs plus GRUB > CachyOS Btrfs plus Limine > CachyOS ZFS plus ZFSBootMenu >
-Shanios.
+openSUSE Tumbleweed BLS > Garuda Btrfs plus GRUB > CachyOS Btrfs plus Limine > CachyOS ZFS plus ZFSBootMenu > Shanios.
 
 Tumbleweed precedes Garuda because its installer,
 encryption,

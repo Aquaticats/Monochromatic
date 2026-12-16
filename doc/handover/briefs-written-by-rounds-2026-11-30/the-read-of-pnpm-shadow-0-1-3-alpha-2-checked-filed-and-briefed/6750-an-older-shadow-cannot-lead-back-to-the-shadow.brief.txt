@@ -1,0 +1,133 @@
+NAME: pnpm-shadow-never-lets-a-release-without-identity-text-lead-back-to-it
+KIND: fix
+ISSUES: 6750
+TITLE: A pnpm-shadow older than 0.1.3-alpha.1 on PATH cannot lead back to this shadow, whatever the older release does with the guard it is handed
+PROCESSOR: 800
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: The lookup of the real tool skips a candidate that carries it, of any version and under any name, without starting it.
+REPORT: whether the finding held and what showed it; what the guard carries before and after; the fixture's answer for an ordinary verb, a lone version word and a launcher that removes its own folder from PATH; each control red and then green; the README sentences added; what you did not verify, and why
+BODY:
+## What this is
+
+`package/pnpm-shadow/cli` is `pnpm-shadow`, one of the four shadow tools of this repository: a program that stands in front of another on `PATH`.
+Started as `pnpm`,
+it warns on standard error about a workspace manifest whose dependency version is not `catalog:`,
+`catalog:<name>` or `workspace:*`,
+then runs the real `pnpm` with the arguments untouched;
+every other command goes straight to pnpm,
+and it never blocks pnpm.
+Started under any other name it answers only `--help` and `--version`.
+Its record is `package/pnpm-shadow/cli/README.md`;
+the package has no `SPEC.md` and no `doc/` folder.
+
+The project decided on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Three answers of 2026-11-30 at about 07:40" at line 2666,
+subsection at line 2712):
+"every finding of the two reads is filed as an issue and gets a round,
+and each fix goes out as an alpha with a read"
+(lines 2725 and 2726).
+So this round's finding is filed,
+and the fix leaves as an alpha with a read of its own.
+
+The finding is issue 6750.
+Its evidence is the second-pass read of release `0.1.3-alpha.2`,
+which lies in scratch that expires,
+so the issue body carries what that read measured and what this round checked.
+
+`package/pnpm-shadow/cli/README.md:168` decides what the shadow owes a person here:
+"A shadow never starts a shadow of any version as its real tool,
+whatever the path or the version of the candidate".
+The rule itself is described in `package/search-shadow/cli/README.md:104` to `156`,
+which this package's README points to,
+and its first part is the sentence quoted in this brief's `QUOTE` line.
+
+`package/pnpm-shadow/cli/tests/never_start_another_shadow.rs` holds the package's own fixtures for this rule;
+read it before you design,
+and read `.agents/skills/dum-dum-non-ts/SKILL.md` before your first change to the code or the tests.
+
+## Your task
+
+One thing: issue 6750,
+a `pnpm` on `PATH` that is a copy of a released `pnpm-shadow` older than `0.1.3-alpha.1`.
+That copy carries no identity text,
+so this shadow starts it,
+it looks `pnpm` up again,
+finds this shadow's link,
+and this shadow stops on arrival:
+an ordinary verb ends at status 2 and the real pnpm never runs.
+
+What has to hold is the promise `README.md:168` makes whatever the older release does:
+starting this shadow must reach the real `pnpm`,
+whether the older copy honours the loop guard it is handed or ignores it.
+How that is met is yours to design.
+One candidate,
+which the read put forward and this brief offers only as a suggestion:
+the guard this instance hands on could carry the shadow's own resolved path as well as the path it chose,
+which the older release would then skip.
+A second suggestion: the README sentence could say what happens when a release that carries no identity text is on `PATH`,
+and that is worth doing whatever the mechanism,
+because none of the four shadows can judge a file by its own bytes when the bytes carry nothing.
+
+Read the guard's writer and reader first
+(`package/pnpm-shadow/cli/src/guard.rs`,
+`package/pnpm-shadow/cli/src/shim.rs:290` to `349`)
+and the loop limit with it,
+so a change does not break a pnpm that starts `pnpm` again as a child.
+
+## What the build has to meet
+
+- **A control shown red first**: a fixture in which the second `pnpm` on `PATH` is a binary that carries no identity text and behaves as the `0.1.2` release does
+  (it reads the guard, skips its own path and the guard's paths, and execs the first `pnpm` it finds).
+  Before your change, an ordinary verb through that fixture ends at status 2 and the stand-in behind it never runs;
+  after it, the stand-in runs and its output is the person's.
+- **A fixture with its own `HOME` and `PATH`**: every run of the shadow in this round happens in a folder of its own under the run's scratch folder,
+  with `HOME`, `XDG_RUNTIME_DIR` and `PATH` made for it and no use of the account's real home;
+  `DBUS_SESSION_BUS_ADDRESS` unset, so nothing reaches this machine's session bus.
+  The package's own tests do this already
+  (`package/pnpm-shadow/cli/tests/shim/world.rs`) and are the place a permanent control belongs.
+- **What a person sees afterwards**: with such a copy second on `PATH`,
+  `pnpm <an ordinary verb>` runs the real pnpm and exits with its status,
+  `pnpm --version` prints one notice line and exits 0,
+  and no call ends at status 2.
+  The fixture's answer for a wrapper script that removes its own folder from `PATH` and execs `pnpm` by name stays what the README says it is: a stop at status 2.
+- **The package tasks, once after the last change**: `mise run //package/pnpm-shadow/cli:lint`,
+  `mise run //package/pnpm-shadow/cli:lint:clippy` and `mise run //package/pnpm-shadow/cli:test`.
+  Run no other package's tests and no whole-repository task.
+- If your change touches one of the nine files the four shadow crates carry byte for byte
+  (`src/shadow_identity.rs`,
+  the six under `src/shadow_identity/`,
+  `src/shadow_identity_tests.rs`,
+  `tests/shadow_identity_copies.rs`),
+  say so in your report and name all four crates:
+  `cargo-shadow`,
+  `mpm-shadow`,
+  `pnpm-shadow` and `search-shadow`;
+  each package's test task compares its copy,
+  and `package/pnpm-shadow/cli/tests/shadow_identity_copies.rs:40` names only three of the four.
+
+## What the report must say
+
+Whether 6750 held and what showed it;
+what the guard carries before and after your change,
+and why the older release cannot reach this shadow through it;
+the fixture's answer, verbatim, for an ordinary verb, for a lone version word and for the wrapper that narrows `PATH`;
+each control red and then green,
+with the failing output quoted;
+the README sentences you added and the lines they replaced;
+what you did not verify, and why;
+and that every process and unit your round started is gone.
+
+**The rules this brief keeps**,
+quoted from `AGENTS.md`:
+
+- `BRQ`: "Briefs and notes carry as requirements only what the user decided, stated as the project's own, citing its record, implying no human owner; own ideas are suggestions; inferred ones: ask first."
+- `DQB`: "Before briefing work on a component, grep `doc/decision/` and `doc/planning/` for its records; state each decision and amendment bearing on the task as the project's own, with path and lines."
+- `DQK`: "Before briefing work on a package, grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches; a brief never contradicts them, and quotes the lines that decide."
+- `NHX`: "Never rush an agent or give it a due date, not even by hint ("asap", "urgent", a release waiting on it); any sense of hurry lowers its work. Briefs ask for the best result."
+- `A1T`: "One agent gets one thing: a brief holds a single task, and a different task goes to a fresh agent, never into a running or resumed one."
+
+This brief leaves out every rule that `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` already carries,
+which you read first.
+Write no commit line that closes an issue, and close no issue:
+the owner declares completion.

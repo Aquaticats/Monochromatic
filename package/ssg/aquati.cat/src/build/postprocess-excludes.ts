@@ -22,6 +22,7 @@ const LEAF_EXCLUDE_SUFFIXES = [
   '.tsbuildinfo',
   '.jsonl',
   '.zst',
+  '.pdf',
 ] as const;
 
 /**

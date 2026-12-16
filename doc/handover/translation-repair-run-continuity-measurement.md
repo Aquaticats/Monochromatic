@@ -51,10 +51,8 @@ so the split is a closed accounting rather than a filter that happened to match.
 ### Two things had to change before run 2 could run at all
 
 THE PASS SKIPS ENTRIES THAT ALREADY HAVE AN ARTIFACT,
-which `corpus-pass.ts:48` states and `settledEntryIds` at `corpus-pass.ts:265`
- implements.
-Pointing a second pass at the same directory would have reported `pending=0` and
- processed nothing.
+which `corpus-pass.ts:48` states and `settledEntryIds` at `corpus-pass.ts:265` implements.
+Pointing a second pass at the same directory would have reported `pending=0` and processed nothing.
 Run 1's artifacts moved to `vub-run1-20260821/artifacts-run1`,
 which also preserves them for the byte comparison the criterion needs.
 
@@ -62,32 +60,26 @@ THE LIVE CACHE WAS EMPTY.
 `discardSliceCache` deletes each entry's cache as it settles,
 and all six settled,
 so `vub-run1-20260821/slice-cache` held zero files.
-The 107 files under `~/temp/agent/vub-cache-capture` were the only surviving
- copy,
+The 107 files under `~/temp/agent/vub-cache-capture` were the only surviving copy,
 and they were copied back in.
-Per entry the restored counts are
- `Acheron` 22,
+Per entry the restored counts are `Acheron` 22,
 `Zha_Ke` 23,
 `lintong` 18,
 `Weideriche_` 16,
-`gaoyanger` 14 and
-`keyword233` 14.
+`gaoyanger` 14 and `keyword233` 14.
 
 ### The digest held
 
 Run 2's `START` line carries the same
- `pipeline=sha256-tree-v1:2384524b15c2482c37db147b9654b0036eeebfba7e24b6297854d7bcddef4cc0`
- run 1 carried.
+`pipeline=sha256-tree-v1:2384524b15c2482c37db147b9654b0036eeebfba7e24b6297854d7bcddef4cc0` run 1 carried.
 Had any file under `src` changed,
-every cache namespace would have moved and the restore would have bought
- nothing.
+every cache namespace would have moved and the restore would have bought nothing.
 That is what the source freeze was for.
 THE FREEZE STILL HOLDS UNTIL RUN 2 FINISHES.
 Its cache-key job is done,
 because the digest was read at startup and matched,
 but run 2 is executing `dist/final/node/corpus-pass.mjs`,
-and editing `src` triggers a rebuild that would overwrite `dist` under a live
- pass.
+and editing `src` triggers a rebuild that would overwrite `dist` under a live pass.
 
 `START files=96 pending=6 done=0` confirms all six were found unsettled,
 and the first `SLICE-COST` lines report `exit=resumed`,
@@ -113,8 +105,7 @@ Slice 2 reproduced byte for byte,
 350 characters in both runs.
 Slice 3 reproduced as `no-standing-text` with nothing shipped.
 Slice 0 was allowed to differ and did,
-moving from `slate-kept-standing` to `gate-kept-standing` while shipping the
- same standing text,
+moving from `slate-kept-standing` to `gate-kept-standing` while shipping the same standing text,
 which is the refused-persistence path re-executing and landing on a real vote.
 
 Slice 1 differed,
@@ -123,9 +114,8 @@ and the criterion called that a failure.
 It is not one.
 `consolidate-key.ts:108` puts `repairText` in the consolidation cache key,
 so a slice whose repair candidate changed has a different key by construction
- and must re-buy.
-The consolidation resumed wherever its input was stable and re-bought wherever
- its input moved,
+and must re-buy.
+The consolidation resumed wherever its input was stable and re-bought wherever its input moved,
 which is what a correct cache does.
 
 ### The repair lane does not reproduce, and that is the finding
@@ -134,16 +124,13 @@ Every one of the eight lane-slices reported `exit=resumed` with `ms=0`,
 so nothing was re-bought at the lane level.
 The delivered text still moved.
 
-The restored cache holds repair `repairedText` lengths of
- 255,
+The restored cache holds repair `repairedText` lengths of 255,
 340,
 371 and 251.
-Run 1's own artifact recorded `comparison[].repairText` of
- 242,
+Run 1's own artifact recorded `comparison[].repairText` of 242,
 344,
 371 and 251.
-Run 2 recorded
- 252,
+Run 2 recorded 252,
 326,
 371 and 251.
 
@@ -164,26 +151,21 @@ Every verdict is identical across the runs,
 at the same `usable` of 6,
 and the translate lane reproduced its text exactly on all four slices.
 
-The mechanism between the cached `repairedText` and the delivered `repairText`
- is not yet identified,
+The mechanism between the cached `repairedText` and the delivered `repairText` is not yet identified,
 and naming it is the next step rather than a guess to record here.
-What is measured is that `exit=resumed` is not evidence that a slice reproduced
- what it cached.
+What is measured is that `exit=resumed` is not evidence that a slice reproduced what it cached.
 
 ### What this does to the criterion
 
-The per-slice criterion recorded earlier reads a difference at a MUST slice as a
- broken resume.
+The per-slice criterion recorded earlier reads a difference at a MUST slice as a broken resume.
 That inference does not hold,
 because a legitimate upstream change moves the key.
-The criterion needs to compare against the CACHE rather than against run 1's
- artifact,
+The criterion needs to compare against the CACHE rather than against run 1's artifact,
 since the artifact is the thing now known not to match it.
 
 ### The delivered text is not the cached text, measured by overlap
 
-Comparing each cached `repairedText` against the `shippedText` the same run
- delivered,
+Comparing each cached `repairedText` against the `shippedText` the same run delivered,
 by common prefix and common suffix,
 which needs no passage quoted.
 
@@ -223,8 +205,7 @@ Both runs nevertheless recorded `delivery=replacement-shipped` for that chunk,
 shipping 242 characters in run 1 and 252 in run 2.
 Neither is the incumbent and neither is the cached text.
 
-A slice whose own record says it changed nothing cannot have produced that
- delivery,
+A slice whose own record says it changed nothing cannot have produced that delivery,
 so the delivered text does not come from the cached record.
 That holds without naming the stage that does produce it,
 which is the next thing to find and is deliberately not guessed here.
@@ -241,8 +222,7 @@ in both runs.
 That is the correct handling of a slice the lane did not change,
 and it proves the pipeline can produce it.
 
-`Acheron` chunk 0 has that same cache state and delivered
- `replacement-shipped` instead,
+`Acheron` chunk 0 has that same cache state and delivered `replacement-shipped` instead,
 with text that is neither the incumbent nor the cached text,
 and that differs between the two runs.
 Two slices with the same recorded lane outcome took different delivery paths.
@@ -258,7 +238,7 @@ A slice recorded as changing nothing shipped a replacement.
 `#171` carries this.
 It outranks the frozen queue,
 because a rerun over an unchanged corpus publishing different text is a
- correctness problem on a memorial corpus rather than a performance one.
+correctness problem on a memorial corpus rather than a performance one.
 
 ## Run 2 finished, and the verification's answer
 
@@ -280,7 +260,7 @@ and consolidation work fell on five of six entries:
 `lintong` 25 to 12.
 `Zha_Ke` rose,
 14 to 30,
-for a reason the next section gives.
+for a reason "The pipeline does not publish the same text twice" gives.
 
 ### The pipeline does not publish the same text twice
 
@@ -304,8 +284,7 @@ from the same restored cache:
    6 published DIFFERENT TEXT,
    and 3 changed terminal.
 
-The repair-lane divergences are
- `Acheron` chunks 0 and 1,
+The repair-lane divergences are `Acheron` chunks 0 and 1,
 `Weideriche_` chunk 1,
 `Zha_Ke` chunk 0,
 chunk 1 and chunk 3,
@@ -332,8 +311,7 @@ while its repair lane reproduced exactly between the runs.
 So the divergence there did not come from upstream.
 `consolidate-key.ts` puts `ballots` in the consolidation key,
 and ballots come from the contest,
-so a contest that answered differently moves the consolidation key even when
- the lane text is stable.
+so a contest that answered differently moves the consolidation key even when the lane text is stable.
 
 ### What this settles
 
@@ -354,22 +332,17 @@ from source and confirmed by measurement.
 ### The structure
 
 `repair-translation.ts` threads `sliceCache` through the ACCURACY pass only.
-It resumes at `repair-translation.ts:330` and persists at
- `repair-translation.ts:454`.
+It resumes at `repair-translation.ts:330` and persists at `repair-translation.ts:454`.
 
 `refineSettledSlices` is then called at `repair-translation.ts:535`,
 over every slice the accuracy pass settled,
-under a comment saying it runs after every accuracy outcome settled and before
- anything reads `changed`.
-Neither `repair-refine-step.ts` nor `refine-phase.ts` reads or writes the slice
- cache.
+under a comment saying it runs after every accuracy outcome settled and before anything reads `changed`.
+Neither `repair-refine-step.ts` nor `refine-phase.ts` reads or writes the slice cache.
 
-So a resumed run replays the accuracy pass from disk and then BUYS THE
- NATURALNESS LANE AGAIN,
+So a resumed run replays the accuracy pass from disk and then BUYS THE NATURALNESS LANE AGAIN,
 with fresh model calls,
 every time.
-That is also why run 2 ran a checker stage four times while every slice reported
- `exit=resumed`:
+That is also why run 2 ran a checker stage four times while every slice reported `exit=resumed`:
 `refine-phase.ts:441` has its own checker.
 
 ### The confirmation
@@ -394,8 +367,7 @@ and almost every stable slice was never refined.
 
 The flags also show the mechanism directly.
 `Weideriche_` chunk 1,
-`Zha_Ke` chunk 0 and `Zha_Ke` chunk 3 were refined in run 1 and NOT refined in
- run 2.
+`Zha_Ke` chunk 0 and `Zha_Ke` chunk 3 were refined in run 1 and NOT refined in run 2.
 The lane fired on those slices once and declined to the next,
 which is why their text moved.
 
@@ -404,13 +376,11 @@ which is why their text moved.
 `Acheron` chunk 0's cached record says `changed` false with zero repair regions,
 and it still shipped a replacement.
 It was refined.
-A refinement-only change is a real change to the page made by a slice the
- accuracy pass left alone,
+A refinement-only change is a real change to the page made by a slice the accuracy pass left alone,
 and `repair-translation.ts:531` says so outright:
 a refinement-only change reaches `changedOutcomes` and `anyChanged`.
 
-`Zha_Ke` publishing 162 and 278 characters where run 1 published nothing follows
- the same way,
+`Zha_Ke` publishing 162 and 278 characters where run 1 published nothing follows the same way,
 one stage further on.
 
 ### What a fix has to decide
@@ -424,21 +394,19 @@ The decision is whether the cached unit becomes the slice AFTER refinement,
 or whether the refinement gets a cache of its own keyed on the accuracy result.
 Both make a resumed run reproduce.
 They differ in what a cache invalidation costs and in whether a refinement can
- be re-asked without re-buying the accuracy pass.
+be re-asked without re-buying the accuracy pass.
 
 ## The full accounting from cache to shipped text
 
 MEASURED 2026-08-22 over all 18 repair-lane slices of the band pair,
-comparing each captured slice-cache record against the text that lane
- delivered.
+comparing each captured slice-cache record against the text that lane delivered.
 Two transforms separate them,
 and together they explain every row with no residue.
 
 ### Refinement explains every divergent row and nothing else does
 
-`refined=false` and "the cached text is what shipped" are the same fact on
- 16 of 18 rows,
-and the two remaining rows are explained in the next section.
+`refined=false` and "the cached text is what shipped" are the same fact on 16 of 18 rows,
+and the two remaining rows are explained by "The wrap is not length-preserving inside a blockquote".
 
 The correlation carries its own positive control,
 which is why it is worth more than a count.
@@ -448,8 +416,7 @@ Three slices changed their refinement answer between the runs:
 and `Weideriche_` chunk 1 were refined in run 1 and not in run 2.
 At all three the cache match flips in lockstep,
 from mismatching in run 1 to matching in run 2.
-A predictor that moves when the thing it predicts moves is not a coincidence
- of one sample.
+A predictor that moves when the thing it predicts moves is not a coincidence of one sample.
 
 `refine-phase.ts` sets `refined: true` on exactly one path,
 `refine-phase.ts:352`,
@@ -473,13 +440,11 @@ the new line needs its own `> ` prefix,
 so two characters appear per inserted break.
 
 Stripping blockquote markers and collapsing whitespace makes the cached text
- and the shipped text equal on 10 of 10 unrefined rows,
+and the shipped text equal on 10 of 10 unrefined rows,
 with no exceptions.
 
-This corrects the length-preserving claim recorded in this file and in
- `doc/planning/the-third-rendering.md`,
-that the wrap keeps its length because it only exchanges a space for a
- newline.
+This corrects the length-preserving claim recorded in this file and in `doc/planning/the-third-rendering.md`,
+that the wrap keeps its length because it only exchanges a space for a newline.
 That holds in running prose and fails inside a blockquote.
 `#167` is where the wrap's treatment of line-structured slices is decided,
 and this belongs to it.
@@ -489,8 +454,7 @@ and this belongs to it.
 Once refinement is cached,
 cache to shipped becomes a pure deterministic function.
 The reproduction criterion can therefore be stated exactly:
-a resumed slice must ship text equal to its cached text after blockquote
- markers are normalised,
+a resumed slice must ship text equal to its cached text after blockquote markers are normalised,
 and any other difference is a defect.
 
 Before this measurement the criterion could not be stated,
@@ -498,10 +462,9 @@ because two unexplained rows would have failed it.
 
 ## Correction: the consolidation divergence was an incomplete capture
 
-The section titled "The consolidation contributes its own share" names the
- wrong mechanism.
+The section titled "The consolidation contributes its own share" names the wrong mechanism.
 It attributes `keyword233` chunk 1 publishing 419 characters in run 1 and 411
- in run 2 to ballots moving the consolidation key.
+in run 2 to ballots moving the consolidation key.
 That mechanism was never measured.
 
 What the capture actually holds settles it.
@@ -529,12 +492,10 @@ A consolidation bought fresh produces different text between runs.
 That is expected of fresh model calls and is not evidence of a defect.
 
 A consolidation RESUMED from cache reproduces byte for byte.
-That was verified separately on `Acheron` slice 2 through the validating
- store,
+That was verified separately on `Acheron` slice 2 through the validating store,
 and `Acheron` slice 1 correctly re-bought because `consolidate-key.ts:108`
- puts `repairText` in the key and the repair text had moved.
+puts `repairText` in the key and the repair text had moved.
 
 So the consolidation resume path is clean,
 and run 2 exercised it far less than the run's own numbers suggest.
-The repair lane's refinement remains the only measured source of
- non-determinism on a resumed run.
+The repair lane's refinement remains the only measured source of non-determinism on a resumed run.

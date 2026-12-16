@@ -1,0 +1,63 @@
+guest-step-started 2026-11-30T02:28:49+00:00
+active
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_compatibility_gate::gate_words_tests::one_verdict_becomes_its_own_line
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_compatibility_gate::gate_words_tests::the_tested_release_text_gets_no_sentence
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_compatibility_gate::module_identity_tests::a_module_carrying_one_value_is_compared_by_it_and_by_both_files
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_compatibility_gate::module_identity_tests::a_module_with_no_value_never_refuses_the_check_and_the_cache_compares_its_files
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_compatibility_gate::module_identity_tests::an_absent_attribute_is_no_refusal_and_is_named
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_compatibility_gate::module_identity_tests::another_value_is_another_module
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_compatibility_gate::module_identity_tests::the_cache_notices_a_moved_file_even_when_the_module_carries_its_values
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_compatibility_gate::module_identity_tests::the_release_string_loses_one_trailing_newline
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::a_bind_mount_of_a_subtree_shows_a_deeper_root
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::a_mount_stacked_at_one_path_is_the_one_a_path_sees
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::a_path_on_no_dataset_names_the_filesystem_it_found
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::a_row_carries_its_dataset_its_path_and_its_root
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::a_row_in_words_names_what_a_person_goes_to_look_at
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::only_zfs_rows_are_dataset_mounts
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::the_leaf_name_is_the_last_component
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::the_mount_one_path_is_on_is_the_row_it_reaches
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::the_release_reader_answers_a_list_of_rows
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_bind_mount_of_a_subtree_is_no_instance
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_bind_mount_of_the_datasets_own_root_elsewhere_is_several
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_clone_inside_the_container_is_no_candidate_for_the_checkout
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_clone_row_in_the_container_the_file_names_is_ignored
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_named_dataset_mounted_twice_is_refused_and_both_paths_listed
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_named_dataset_with_no_mount_is_refused
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_row_in_a_container_this_run_does_not_use_still_counts
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_table_whose_only_leaf_row_is_a_clone_is_refused_and_the_clone_is_listed
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::an_automounted_snapshot_row_is_no_instance_of_the_checkout
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::an_unreadable_table_is_refused_as_unreadable
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::no_instance_names_the_leaf_it_looked_for_and_the_rows_that_carried_it
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::one_dataset_mounted_at_two_paths_is_several
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::one_mounted_instance_is_the_checkout_dataset_and_its_path
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_checkout_dataset_at_a_path_of_another_leaf_name_is_refused
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_checkout_dataset_at_a_path_on_no_dataset_names_the_filesystem
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_container_is_the_sibling_of_the_checkout_dataset
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_container_leaf_name_is_its_own
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_instances_of_one_dataset_are_the_rows_of_its_own_root
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_one_mount_of_a_named_dataset_is_its_path
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_probe_dataset_is_under_the_pools_nosnap_container
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::two_pools_holding_the_leaf_name_are_several_and_are_listed
+       START [         ] (1/1) monochromatic-git-policy-cli worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+
+running 1 test
+
+thread 'worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (150801) panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_fixture_tests.rs:108:13:
+the_forced_act_guest_arm_tests: CLI_GIT_ZFS_FORCED_ACT_GUEST names the guest `yd-i1` and this machine calls itself `mvm-yd-i1`, so the arm would reach the wrong pool
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests ... FAILED
+
+failures:
+
+failures:
+    worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11637 filtered out; finished in 0.00s
+
+        FAIL [   0.011s] (1/1) monochromatic-git-policy-cli worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+  Cancelling due to test failure
+────────────
+     Summary [   0.055s] 1 test run: 0 passed, 1 failed, 11637 skipped
+        FAIL [   0.011s] (1/1) monochromatic-git-policy-cli worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+error: test run failed
+DONE=1

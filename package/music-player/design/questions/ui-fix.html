@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music player: fixing the cut shuffle label and the Settings preview</title>
+<style>
+:root { color-scheme: light dark; --bg: #ffffff; --text: #1b1c22; --muted: #50525c; --card: #f2f3f8; --line: #c8cad4; --accent: #3d4f86; }
+@media (prefers-color-scheme: dark) { :root { --bg: #000000; --text: #e6e7ee; --muted: #b0b2bc; --card: #14151a; --line: #3a3c46; --accent: #b8c4f0; } }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-inline-size: 1100px; margin-inline: auto; padding: 1.5rem; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.25rem; margin-block-start: 2.5rem; }
+p.note, .pc { color: var(--muted); }
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin-block: 1rem; }
+legend { font-weight: 600; padding-inline: 0.4rem; }
+.opt { display: block; border: 2px solid var(--line); border-radius: 10px; padding: 0.8rem; margin-block: 0.8rem; cursor: pointer; background: var(--card); }
+.opt:has(input:checked) { border-color: var(--accent); border-width: 4px; }
+.opt input { inline-size: 1.4rem; block-size: 1.4rem; margin-inline-end: 0.5rem; vertical-align: middle; }
+.opt-head { font-size: 1.05rem; }
+.badge { border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0 0.5rem; font-size: 0.85rem; }
+.opt img { display: block; max-inline-size: 100%; block-size: auto; margin-block: 0.6rem; border: 1px solid var(--line); }
+.opt img.w443 { inline-size: 443px; }
+.imgs { display: flex; gap: 0.5rem; flex-wrap: wrap; } .imgs img { flex: 1 1 280px; min-inline-size: 0; } .opt img.half { display: inline-block; inline-size: calc(50% - 0.5rem); margin-inline-end: 0.5rem; }
+.pc { display: block; }
+.ranking { border-inline-start: 4px solid var(--accent); padding-inline-start: 0.8rem; }
+textarea { display: block; inline-size: 100%; min-block-size: 8rem; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; box-sizing: border-box; }
+button { font: inherit; min-block-size: 48px; min-inline-size: 48px; padding-inline: 1.2rem; border-radius: 999px; border: 2px solid var(--accent); background: var(--card); color: var(--text); cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Music player: fixing the cut shuffle label and the Settings preview</h1>
+<p><strong>Purpose.</strong> You chose to fix, in the app, the weak spots the screenshots expose: the mode button cut to "Shuffle Ast… ale", and the Settings preview reading "No value yet". These questions pick how. Each choice changes a recorded design decision, so the pick becomes a new entry in <code>package/music-player/design/decisions.md</code> and applies to desktop and Android.</p>
+<p><strong>What you are looking at.</strong> Every image is a capture of a prototype desktop build (branch <code>test/music-player-ui-fix-variants-prototype</code>, never merged) that switches between the variants, at scale 3, with the invented library: "Aster Vale", a very long collective name, and the CJK folder "青い港". Android prototypes are not built yet; the chosen variant is then built for Android and checked on the emulator.</p>
+<p><strong>How to respond.</strong> Pick one option per question, add notes, press <em>Prepare answers</em> and paste the text into the session. Any question can stay unanswered.</p>
+<p class="note">The decision being changed, D1 and the note in <code>desktop-app/ui/deck.slint</code>: the Shuffle segment keeps the width of "Shuffle Camellia" for every folder name, "so the deck never re-lays itself out while the user browses"; "a width that followed the name moved the transport, the seek bar and the mode control every time the user browsed to a folder with a longer or shorter name"; a longer name gets a middle ellipsis on the name only. Every option here keeps a width that does not follow the name.</p>
+<form id="review-form">
+
+<h2>1. When the modes are stacked (2×2, or one per row in narrow windows)</h2>
+<fieldset><legend>Width the folder name may use in a stacked layout</legend>
+<p class="ranking">Ranking: A &gt; B. In a stacked layout the segment already spans the cell, so A shows the whole name in space that is empty today, and the width still never follows the name; B keeps today's cut.</p>
+<label class="opt"><input type="radio" name="stacked" value="A"><span class="opt-head"><strong>A. Use the whole cell</strong> <span class="badge">Recommended</span></span><span class="imgs"><img src="render/ui-fix/p360-cap0-full1-aster.avif" alt="360 px window, whole-cell label, Aster Vale"><img src="render/ui-fix/p360-cap0-full1-long.avif" alt="360 px window, whole-cell label, long name"></span><span class="pc">How: in the 2×2 and one-per-row layouts the name may fill its cell, and only a name wider than the cell gets the middle ellipsis. Changes D1 for stacked layouts only. Con: one rule more (the cap depends on the layout).</span></label>
+<label class="opt"><input type="radio" name="stacked" value="B"><span class="opt-head"><strong>B. Keep the "Camellia" cap (today)</strong></span><span class="imgs"><img src="render/ui-fix/p360-cap0-full0-aster.avif" alt="360 px window, today, Aster Vale"><img src="render/ui-fix/p360-cap0-full0-long.avif" alt="360 px window, today, long name"></span><span class="pc">How: as decided in D1. Pro: one rule everywhere. Con: "Shuffle Ast… ale" with empty space on both sides.</span></label>
+</fieldset>
+
+<h2>2. When the four modes share one row</h2>
+<fieldset><legend>Width of the Shuffle segment in one row</legend>
+<p class="ranking">Ranking: A &gt; B &gt; C. A shows common names such as "Aster Vale" whole while keeping a fixed width; B beats C because B keeps the folder name D1 chose to show (the owner moved away from a generic "Shuffle folder" label when D1 was revised), even when cut.</p>
+<label class="opt"><input type="radio" name="onerow" value="A"><span class="opt-head"><strong>A. A cap twice as wide</strong> <span class="badge">Recommended</span></span><span class="imgs"><img src="render/ui-fix/p1000-cap1-aster.avif" alt="1000 px window, double cap, Aster Vale"><img src="render/ui-fix/p1000-cap1-long.avif" alt="1000 px window, double cap, long name"></span><span class="pc">How: the fixed cap becomes the width of "CamelliaCamellia" instead of "Camellia". Pro: most names fit. Con: the one-row group is wider, so windows switch to 2×2 a little sooner (the switch width was not measured).</span></label>
+<label class="opt"><input type="radio" name="onerow" value="B"><span class="opt-head"><strong>B. Keep the "Camellia" cap (today)</strong></span><span class="imgs"><img src="render/ui-fix/p1000-cap0-aster.avif" alt="1000 px window, today, Aster Vale"><img src="render/ui-fix/p1000-cap0-long.avif" alt="1000 px window, today, long name"></span><span class="pc">How: as decided in D1. Pro: the narrowest one-row group. Con: "Shuffle Ast… ale".</span></label>
+<label class="opt"><input type="radio" name="onerow" value="C"><span class="opt-head"><strong>C. A plain "Shuffle folder" label</strong></span><span class="imgs"><img src="render/ui-fix/p1000-cap2-aster.avif" alt="1000 px window, generic label"><img src="render/ui-fix/p360-cap2-aster.avif" alt="360 px window, generic label"></span><span class="pc">How: the segment always reads "Shuffle folder"; the name stays in the tooltip and the spoken label. Pro: never cut, narrowest; at 360 px the modes then fit 2×2. Con: the button no longer says which folder; it reverses the revision of D1.</span></label>
+</fieldset>
+
+<h2>3. The Settings field list, for a field the example track does not have</h2>
+<fieldset><legend>Wording of an empty field</legend>
+<p class="ranking">Ranking: A &gt; B &gt; C. A says the field is empty for this one track, which suggests other tracks may have it; B is accurate but terse; C's "yet" reads as still loading.</p>
+<label class="opt"><input type="radio" name="wording" value="A"><span class="opt-head"><strong>A. "None for this track"</strong> <span class="badge">Recommended</span></span><span class="imgs"><img src="render/ui-fix/set-w2-f0.avif" alt="Settings, None for this track"></span><span class="pc">How: the value line reads "None for this track". Con: longer.</span></label>
+<label class="opt"><input type="radio" name="wording" value="B"><span class="opt-head"><strong>B. "None"</strong></span><span class="imgs"><img src="render/ui-fix/set-w1-f0.avif" alt="Settings, None"></span><span class="pc">How: the value line reads "None". Pro: short. Con: does not say why.</span></label>
+<label class="opt"><input type="radio" name="wording" value="C"><span class="opt-head"><strong>C. "No value yet" (today)</strong></span><span class="imgs"><img src="render/ui-fix/set-w0-f0.avif" alt="Settings, No value yet"></span><span class="pc">How: as today. Con: suggests the value is pending.</span></label>
+</fieldset>
+
+<h2>4. Which tracks feed the Settings examples</h2>
+<fieldset><legend>Example tracks</legend>
+<p class="ranking">Ranking: A &gt; B. A's examples fill every field, so the list shows what each field yields; B shows loose files at the library root, whose Folder is empty.</p>
+<label class="opt"><input type="radio" name="tracks" value="A"><span class="opt-head"><strong>A. The first two tracks inside a folder</strong> <span class="badge">Recommended</span></span><span class="imgs"><img src="render/ui-fix/set-w0-f1.avif" alt="Settings, folder tracks as examples"></span><span class="pc">How: the preview takes the first two library tracks that sit in a folder, falling back to the first two tracks when fewer exist. Con: the examples are no longer the very first files of the library (D90 asked for real tracks from the library; this keeps them real).</span></label>
+<label class="opt"><input type="radio" name="tracks" value="B"><span class="opt-head"><strong>B. The first two library tracks (today)</strong></span><span class="imgs"><img src="render/ui-fix/set-w0-f0.avif" alt="Settings, first library tracks"></span><span class="pc">How: as today. Con: a library with loose files at its root shows an empty Folder.</span></label>
+</fieldset>
+
+<h2>5. One more weak spot, outside what you chose</h2>
+<fieldset><legend>The folder title in the narrow header</legend>
+<p class="note">At 360 px the header cuts the folder title to "Ast…" or "The…", because the "Open folder" button keeps its label. You chose two fixes only; this one needs its own decision.</p>
+<p class="ranking">Ranking: A &gt; B. A gets this its own built variants (for example an icon-only "Open folder" button in narrow windows) instead of leaving a title that names nothing.</p>
+<label class="opt"><input type="radio" name="header" value="A"><span class="opt-head"><strong>A. Build variants for it next</strong> <span class="badge">Recommended</span></span><span class="imgs"><img src="render/ui-fix/header-360-aster.avif" alt="Narrow header, Aster Vale"><img src="render/ui-fix/header-360-long.avif" alt="Narrow header, long name"></span><span class="pc">How: a follow-up form with built options. Con: one more round.</span></label>
+<label class="opt"><input type="radio" name="header" value="B"><span class="opt-head"><strong>B. Leave it as it is</strong></span><span class="imgs"></span><span class="pc">How: no change. Con: the narrow header keeps cutting the title.</span></label>
+</fieldset>
+
+<h2>Notes</h2>
+<label for="notes">Anything else:</label>
+<textarea id="notes" name="notes"></textarea>
+<p><button type="submit">Prepare answers</button></p>
+<section id="response" hidden><h2>Answers to paste into the session</h2><textarea id="reply" readonly></textarea></section>
+</form>
+</main>
+<script>
+const form = document.getElementById('review-form');
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const names = { stacked: '1 Stacked layouts', onerow: '2 One row', wording: '3 Empty field wording', tracks: '4 Example tracks', header: '5 Narrow header' };
+  const lines = ['Answers to the UI fix form (package/music-player/design/questions/ui-fix.html):'];
+  for (const [key, label] of Object.entries(names)) lines.push(label + ': ' + (data.get(key) ?? 'unanswered'));
+  const notes = String(data.get('notes') ?? '').trim();
+  lines.push('Notes: ' + (notes === '' ? 'none' : notes));
+  const reply = document.getElementById('reply');
+  reply.value = lines.join('\n');
+  document.getElementById('response').hidden = false;
+  reply.focus();
+  reply.select();
+});
+</script>
+</body>
+</html>

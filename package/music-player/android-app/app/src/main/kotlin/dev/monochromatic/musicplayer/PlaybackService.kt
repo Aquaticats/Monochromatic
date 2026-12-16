@@ -18,6 +18,12 @@
 // restart (the grant persists) or on the activity's signal after a fresh grant,
 // whichever comes first.
 //
+// A Play request that arrives before any of that (the system restarted this
+// service, so the session holds no current track) is answered by media3's
+// playback-resumption callback with the saved session's track and position
+// (D86): `SavedSessionResume` reads the store and loads the track paused, and
+// the Play that follows starts it from the saved second.
+//
 // Threading note for a TS reader: this service does real multithreading that
 // has no clean JS analogue. It keeps a coroutine SCOPE on the main thread for
 // the library-load work and cancels it on destroy; treat the `scope`/`launch`/
@@ -636,25 +642,46 @@ class PlaybackService : MediaSessionService() {
         controller.onPersist = { saveSession() }
         controller.searchHost = searchHost
         scanner = LibraryScanner(controller, searchHost)
+        // What:     `val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(controller = controller,
+        //           savedSession = { SessionStore.load(this@PlaybackService) })` builds the app's answer to a Play
+        //           request that reaches the session holding no current track: the brain that loads the track, and a
+        //           lambda that reads the saved session when the request arrives (so it always sees the latest save).
+        // Why:      D86 restores the saved folder, track and position with no setting, and after the system restarts
+        //           this service a Play key arrives before any library scan has finished; the media session needs one
+        //           answer to hand back when that happens.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const savedSessionAnswer: SavedSessionResumption = new SavedSessionResume(
+        //   this.controller,
+        //   () => SessionStore.load(this),
+        // );
+        // ```
+        /** Answers a Play request that finds no current track, from the saved session. */
+        val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(
+            controller = controller,
+            savedSession = { SessionStore.load(this@PlaybackService) },
+        )
         // What:     `val built: MediaSession = MediaSession.Builder(this, brainPlayer).setCallback(...).build()`
         //           declares a read-only `MediaSession` local `built`. `MediaSession.Builder(this, brainPlayer)`
         //           constructs a builder seeded with the service context and the projected
-        //           player; `.setCallback(PlatformSessionCallback())` installs the connection policy;
-        //           `.build()` finalises it into the immutable `MediaSession`.
+        //           player; `.setCallback(PlatformSessionCallback(savedSessionAnswer))` installs the connection policy
+        //           and the resumption answer; `.build()` finalises it into the immutable `MediaSession`.
         // Why:      Create the session that exposes the brain to the system. The callback keeps the playing queue
-        //           out of the platform session, so a track change does not copy a 10 000-track queue.
+        //           out of the platform session, so a track change does not copy a 10 000-track queue, and it resumes
+        //           the saved session when a Play request arrives before the library is back.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const built: MediaSession = new MediaSession.Builder(this, this.brainPlayer)
-        //   .setCallback(new PlatformSessionCallback()).build();
+        //   .setCallback(new PlatformSessionCallback(savedSessionAnswer)).build();
         // ```
         /**
          * Defines built value for this music-player component; the TypeScript-oriented notes above explain its
          * source and use.
          */
         val built: MediaSession = MediaSession.Builder(this, brainPlayer)
-            .setCallback(PlatformSessionCallback())
+            .setCallback(PlatformSessionCallback(savedSessionAnswer))
             .build()
         // What:     `session = built` stores the freshly built session into the nullable
         //           `session` field.
@@ -813,11 +840,11 @@ class PlaybackService : MediaSessionService() {
         PeakSweepScheduler.enqueue(this)
         // What:     `val session = SessionStore.load(this)` reads the persisted session (selected
         //           track URI + settings + position), or the model defaults when none was saved.
-        //           Read UP FRONT, synchronously on the main thread, BEFORE anything could save
-        //           over it (a read never clobbers).
+        //           Read UP FRONT, synchronously on the main thread, so the saved settings are
+        //           applied before any repaint or first user interaction can change the controls.
         // Why:      Both the early settings application and the terminal track restore need the
-        //           saved values, and reading first guarantees we read the real saved session,
-        //           not blanks an early repaint might otherwise have written.
+        //           saved values. `saveSession` cannot overwrite them before then: its
+        //           `sessionRestored` gate stays closed until the session has been consumed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -936,10 +963,10 @@ class PlaybackService : MediaSessionService() {
             }
             // What:     `sessionRestored = true` flips the save gate AFTER `finishLoad` returns.
             // Why:      Until now `saveSession` was a no-op (protecting the saved session). On the
-            //           no-tap path the engine has NOT yet applied the async seek, so saving right
-            //           now would write position 0 over the real saved position; flipping the flag
-            //           here (without saving on that path) leaves the on-disk position intact and
-            //           lets the next ordinary save record the real position once the seek lands.
+            //           no-tap path a seek made while the load is still opening is recorded in the
+            //           pending load, and `positionSec` reads that pending seek back, so flipping the
+            //           flag here (without saving on that path) lets the next ordinary save record
+            //           the restored position.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -953,7 +980,7 @@ class PlaybackService : MediaSessionService() {
             //           enum constant.
             // Why:      A mid-load tap has been playing for seconds, so its position is already
             //           real and safe to persist at once; the no-tap path deliberately does NOT
-            //           save here, to avoid the not-yet-seeked position-0 clobber.
+            //           save here, because the restored position is recorded on the next ordinary save.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -1062,13 +1089,12 @@ class PlaybackService : MediaSessionService() {
             val tracks: List<Track> = outcome.returned
             // What:     `sessionRestored = true` flips the save gate just BEFORE delivering the
             //           picked folder.
-            // Why:      A folder pick has no saved-position restore, so there is no async-seek
-            //           hazard to avoid here; flipping before `openLibrary` lets its repaint
-            //           persist normally, so a first-run user who picks a folder actually saves a
-            //           session (without this, `saveSession` would stay a no-op forever on the
-            //           folder-pick path). This is why it is safe here but NOT on the cold-start
-            //           path, where flipping before the restore would re-expose the position-0
-            //           clobber.
+            // Why:      A folder pick has no saved session to read first; flipping before
+            //           `openLibrary` lets its repaint persist normally, so a first-run user who
+            //           picks a folder actually saves a session (without this, `saveSession` would
+            //           stay a no-op forever on the folder-pick path). This is why it is safe here
+            //           but NOT on the cold-start path, where flipping before the saved session is
+            //           read would let a repaint save the defaults over it.
             //
             // In TS you'd write (pseudocode):
             // ```ts

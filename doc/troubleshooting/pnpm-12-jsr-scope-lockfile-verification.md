@@ -3,9 +3,9 @@
 ## Symptom
 
 With pnpm 12.3.4 active (an uncommitted `mise.lock` bump from 11.21.0,
- observed 2026-09-07),
- every `pnpm install` and `pnpm install --lockfile-only` in this workspace failed,
- in the working checkout and in a pristine `git worktree add` of `HEAD` alike:
+observed 2026-09-07),
+every `pnpm install` and `pnpm install --lockfile-only` in this workspace failed,
+in the working checkout and in a pristine `git worktree add` of `HEAD` alike:
 
 ```text
 ? Verifying lockfile against supply-chain policies (781 entries)...
@@ -20,8 +20,8 @@ Error: ERR_PNPM_META_FETCH_FAIL
 ```
 
 `@jsr/std__path` reached the lockfile as `@std/path: npm:@jsr/std__path@^1.1.6`,
- a transitive dependency of `happy-opfs`,
- whose only workspace consumer was `module-fs-path`.
+a transitive dependency of `happy-opfs`,
+whose only workspace consumer was `module-fs-path`.
 The lockfile entry already pointed at the JSR bridge:
 
 ```yaml
@@ -46,13 +46,13 @@ Yet the verification pass fetched the packument from `registry.npmjs.org`.
 ## Root cause
 
 pnpm 12 re-verifies every lockfile entry against `minimumReleaseAge` and `trustPolicy` on install
- (`pnpm-workspace.yaml` sets `minimumReleaseAge: 1440`,
- `minimumReleaseAgeStrict: true`,
- `trustPolicy: no-downgrade`;
- the pass is the one `trustLockfile` documents skipping).
+(`pnpm-workspace.yaml` sets `minimumReleaseAge: 1440`,
+`minimumReleaseAgeStrict: true`,
+`trustPolicy: no-downgrade`;
+the pass is the one `trustLockfile` documents skipping).
 The verifier picks the registry per entry in
 `pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier.rs:533` (tag `v12.3.4`,
- commit `666c35e`):
+commit `666c35e`):
 
 ```rust
 fn pick_registry(&self, name: &PkgName, tarball_url: Option<&str>) -> String {
@@ -69,9 +69,8 @@ fn pick_registry(&self, name: &PkgName, tarball_url: Option<&str>) -> String {
 ```
 
 `named_registry_prefixes` holds only `namedRegistries` aliases (`gh:` and user-defined ones),
- so the `npm.jsr.io` tarball URL matches nothing there,
- and routing falls through to the scope map in
-`pnpm/crates/lockfile/src/resolution.rs:716`:
+so the `npm.jsr.io` tarball URL matches nothing there,
+and routing falls through to the scope map in `pnpm/crates/lockfile/src/resolution.rs:716`:
 
 ```rust
 pub fn pick_registry_for_package(
@@ -93,32 +92,30 @@ pub fn pick_registry_for_package(
 ```
 
 The map comes from `config.resolved_registries()`
- (`pnpm/crates/package-manager/src/build_resolution_verifiers.rs:101`),
- which is `registries_by_scope` plus `default`
- (`pnpm/crates/config/src/lib.rs:2786`).
+(`pnpm/crates/package-manager/src/build_resolution_verifiers.rs:101`),
+which is `registries_by_scope` plus `default`
+(`pnpm/crates/config/src/lib.rs:2786`).
 `registries_by_scope` is documented as "populated from `.npmrc` `@scope:registry=...`
-and the scopes a `pnpm-workspace.yaml#registries` entry declares"
- (`pnpm/crates/config/src/lib.rs:1464`).
+and the scopes a `pnpm-workspace.yaml#registries` entry declares" (`pnpm/crates/config/src/lib.rs:1464`).
 The fetch went to the default registry,
- so at verification time the map had no `@jsr` key even though `pnpm config get` reported the route.
+so at verification time the map had no `@jsr` key even though `pnpm config get` reported the route.
 The trace stops here:
- which config layer drops the user-level `~/.npmrc` scope route on the verification path was not isolated,
- because the workspace removed its only JSR edge instead (see the second workaround).
+which config layer drops the user-level `~/.npmrc` scope route on the verification path was not isolated,
+because the workspace removed its only JSR edge instead (see the second workaround).
 
 A throwaway project with a project-level `.npmrc` holding `@jsr:registry=https://npm.jsr.io/` resolved
 `pnpm add '@std/path@npm:@jsr/std__path@1.1.6' --lockfile-only` under pnpm 12.3.4 without error,
- so the route works when declared at project level;
- this workspace declares it only in `~/.npmrc`.
+so the route works when declared at project level;
+this workspace declares it only in `~/.npmrc`.
 
 ## Verification
 
 Version under test:
- pnpm 12.3.4 (`mise.lock` entry
- `https://github.com/pnpm/pnpm/releases/download/v12.3.4/pnpm-linux-x64.tar.gz`,
- uncommitted),
- source tag `v12.3.4` at commit `666c35e`.
+pnpm 12.3.4 (`mise.lock` entry `https://github.com/pnpm/pnpm/releases/download/v12.3.4/pnpm-linux-x64.tar.gz`,
+uncommitted),
+source tag `v12.3.4` at commit `666c35e`.
 Harness,
- from the workspace root:
+from the workspace root:
 
 ```bash
 pnpm install --lockfile-only
@@ -126,7 +123,7 @@ pnpm install --lockfile-only
 
 Fails as quoted whenever the lockfile holds an `@jsr/*` entry and the `@jsr` route lives only in `~/.npmrc`.
 The same command in a pristine `git worktree add "${HOME}/temp/agent/probe" HEAD` fails identically,
- so no local edit triggers it.
+so no local edit triggers it.
 
 Patterns that work:
 
@@ -177,11 +174,11 @@ Patterns that fail:
 ## Upstream filing decision
 
 `.out-of-scope/jsr.md` applies to the JSR side:
- a transitive `@jsr/*` edge belongs to the selected npm package (`happy-opfs`),
- and the workspace replaced that package,
- which is the remedy the policy prescribes.
+a transitive `@jsr/*` edge belongs to the selected npm package (`happy-opfs`),
+and the workspace replaced that package,
+which is the remedy the policy prescribes.
 The pnpm side is a separate question,
- walked here:
+walked here:
 
 1.  Is it really upstream's fault?
      Unproven:
@@ -207,12 +204,12 @@ The pnpm side is a separate question,
      No.
 
 Decision:
- do not file.
+do not file.
 Constraint 1 is unproven and constraint 6 is unmet;
- the local trigger is gone,
- so no prototype was attempted.
+the local trigger is gone,
+so no prototype was attempted.
 No draft is kept:
- a report without the isolated cause would not advance the tracker.
+a report without the isolated cause would not advance the tracker.
 Re-open this note if a `@jsr/*` transitive returns and pnpm 12 is the committed toolchain;
- the next step is a project-level `.npmrc` probe in this workspace to confirm the layer,
- then the config-crate trace from `registries_by_scope` backward.
+the next step is a project-level `.npmrc` probe in this workspace to confirm the layer,
+then the config-crate trace from `registries_by_scope` backward.

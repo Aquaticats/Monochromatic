@@ -114,6 +114,9 @@ export async function createAnswerChannel(): Promise<AnswerChannel> {
       );
     },
   );
+  // The listening server stays referenced because it is not unref'd, so a detached
+  // terminal launch cannot let an otherwise idle requester exit before the helper
+  // connects or the caller cancels.
   server.listen({
     host: LOOPBACK_HOST,
     port: 0,
@@ -123,8 +126,6 @@ export async function createAnswerChannel(): Promise<AnswerChannel> {
     server,
     'listening',
   );
-  // Keep startup referenced until helper connects or caller cancels.
-  // Detached terminal launch must not let an otherwise idle requester exit.
   /**
    Bound endpoint assigned by operating system.
    */

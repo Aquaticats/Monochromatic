@@ -18,33 +18,24 @@ mise ERROR Version: 2026.7.0 linux-x64 (2026-07-02)
 ```
 
 Trigger:
- the build context includes `.env.local.json` (this repo's
-sops/age-encrypted secrets file,
- declared as an env source by root
-`mise.toml`),
- and the container has no age identity.
- Observed while
-building the `cli-mutation-test` runtime image,
- whose Containerfile runs
-`mise trust` and `mise install` against the baked repo copy.
+the build context includes `.env.local.json` (this repo's sops/age-encrypted secrets file,
+declared as an env source by root `mise.toml`),
+and the container has no age identity.
+Observed while building the `cli-mutation-test` runtime image,
+whose Containerfile runs `mise trust` and `mise install` against the baked repo copy.
 
 When `.env.local.json` is absent from the context,
- the same mise
-invocations succeed.
+the same mise invocations succeed.
 
 ## Root cause
 
 mise loads declared sops env files at config-load time,
- so every
-subcommand hits the decryption path.
- With no age key available and
-strict mode on,
- the rops decrypt error propagates and mise exits
-nonzero.
+so every subcommand hits the decryption path.
+With no age key available and strict mode on,
+the rops decrypt error propagates and mise exits nonzero.
 
 The skip-versus-fail fork,
- `src/sops.rs:130` (mise commit
-`d6ccee0b98933300be1ee79cfdf6d1c41f192e35`):
+`src/sops.rs:130` (mise commit `d6ccee0b98933300be1ee79cfdf6d1c41f192e35`):
 
 ```rust
 if age.is_none() && !Settings::get().sops.strict {
@@ -61,7 +52,7 @@ The failing decrypt whose message appears verbatim in the symptom,
 ```
 
 Strict mode is the default.
- `settings.toml` in the same commit:
+`settings.toml` in the same commit:
 
 ```toml
 [sops.strict]
@@ -71,35 +62,27 @@ env = "MISE_SOPS_STRICT"
 ```
 
 This repo does not override `sops.strict`,
- so containers inherit the
-fail-hard default.
- The env directive reaches the decrypt through
-`src/config/env_directive/file.rs:63` (`sops::decrypt::<_,
+so containers inherit the fail-hard default.
+The env directive reaches the decrypt through `src/config/env_directive/file.rs:63` (`sops::decrypt::<_,
 JsonFileFormat>` when the parsed file carries sops metadata).
 
 Earlier wrong hypothesis,
- recorded so it is not re-derived:
- the first
-diagnosis blamed the file merely being present in the image.
- Presence
-alone is not the trigger;
- presence combined with strict mode and a
-missing key is.
- The old dev-script-mutation-test image never hit this
-because its hand-assembled build context allowlisted specific files and
-never shipped `.env.local.json`.
+recorded so it is not re-derived:
+the first diagnosis blamed the file merely being present in the image.
+Presence alone is not the trigger;
+presence combined with strict mode and a missing key is.
+The old dev-script-mutation-test image never hit this
+because its hand-assembled build context allowlisted specific files and never shipped `.env.local.json`.
 
 ## Verification
 
 Version under test:
- mise 2026.7.0 linux-x64 (2026-07-02),
- source at
-commit `d6ccee0b98933300be1ee79cfdf6d1c41f192e35`;
- reproduced on
-2026-07-05 while building `localhost/mutation-test-runtime` images.
+mise 2026.7.0 linux-x64 (2026-07-02),
+source at commit `d6ccee0b98933300be1ee79cfdf6d1c41f192e35`;
+reproduced on 2026-07-05 while building `localhost/mutation-test-runtime` images.
 
 Failing harness (repo copy including `.env.local.json`,
- no age key):
+no age key):
 
 ```bash
 podman build --file package/mutation-test/cli/runtime/Containerfile \
@@ -117,14 +100,12 @@ podman build --file package/mutation-test/cli/runtime/Containerfile \
 ```
 
 Patterns that fail:
- any mise subcommand (`trust`,
- `install`,
- `run`) in
-an environment where the declared sops env file exists undecryptable.
+any mise subcommand (`trust`,
+`install`,
+`run`) in an environment where the declared sops env file exists undecryptable.
 Patterns that work:
- same subcommands with the file absent;
- host
-invocations where the age identity is available.
+same subcommands with the file absent;
+host invocations where the age identity is available.
 
 ## Verified workarounds
 
@@ -136,30 +117,23 @@ invocations where the age identity is available.
   Pass `env XDG_CONFIG_HOME=<fixture> ...` as the hosted child command instead,
   so mise keeps its normal identity location and only the app receives disposable configuration.
   This was verified with `//package/nested-wayland-session/cli:run`.
-- Exclude `.env.local.json` (and `mise.local.toml`) from the container
-  build context:
+- Exclude `.env.local.json` (and `mise.local.toml`) from the container build context:
    `package/mutation-test/cli/runtime/containerignore`,
   passed via `podman build --ignorefile` and hashed into the image tag.
-  Verified by the working harness above and by the subsequent green
-  mutation runs.
+  Verified by the working harness above and by the subsequent green mutation runs.
    Tradeoff:
    no secrets exist in-container,
-   so anything
-  running there must not need them;
-   for this repo that is the desired
-  posture (secrets must never bake into images,
+   so anything running there must not need them;
+   for this repo that is the desired posture (secrets must never bake into images,
    encrypted or not).
 
 ## Documented alternative, not used here
 
 - `MISE_SOPS_STRICT=false` in the container environment takes the
   `src/sops.rs:130` skip branch (setting definition quoted above).
-   Not
-  exercised in this repo because it would still ship the encrypted
-  secrets file into the image layer;
+   Not exercised in this repo because it would still ship the encrypted secrets file into the image layer;
    exclusion dominates.
-   Tradeoff if
-  used:
+   Tradeoff if used:
    every sops decryption failure everywhere becomes silent
   (declared secret env vars resolve to nothing),
    not just this one.
@@ -167,29 +141,22 @@ invocations where the age identity is available.
 ## What does not work
 
 - Shipping the file and relying on mise to skip it:
-   strict mode is the
-  default,
+   strict mode is the default,
    so mise fails hard;
-   there is no per-file optional marker in
-  the env directive.
+   there is no per-file optional marker in the env directive.
 - Building from the repo root without any ignore file:
-   besides this
-  failure,
+   besides this failure,
    the unfiltered context sweeps `node_modules`,
    `.git`,
-   and
-  `dist` into the COPY layer (observed 36-minute context upload,
-   then a
-  layer-commit failure on a near-full disk).
+   and `dist` into the COPY layer (observed 36-minute context upload,
+   then a layer-commit failure on a near-full disk).
 
 ## Upstream filing decision
 
 - Really upstream's fault?
    No. The behavior is intended,
-   documented in
-  the `sops.strict` setting description,
-   and configurable per
-  environment.
+   documented in the `sops.strict` setting description,
+   and configurable per environment.
    The failure was a consumer-side context-assembly bug.
 - Can upstream fix it?
    Moot given the above;
@@ -197,8 +164,7 @@ invocations where the age identity is available.
 - Supporting this use case?
    Yes,
    explicitly:
-   the setting description
-  enumerates exactly this "key is missing" case for both modes.
+   the setting description enumerates exactly this "key is missing" case for both modes.
 - Would the repo welcome the contribution?
    Not evaluated further;
   nothing to contribute.
@@ -206,13 +172,28 @@ invocations where the age identity is available.
    Nothing to fix.
 - Prototyped a minimal fix?
    Not applicable;
-   the gate fails at
-  constraint 1,
+   the gate fails at constraint 1,
    so no prototype is required.
 
 `.out-of-scope/` was checked (no mise or sops entry).
- No duplicate
-search was run because the decision is that there is nothing to file:
+No duplicate search was run because the decision is that there is nothing to file:
 no issue draft and no comment draft are kept,
- and this section is the
-explicit record of that outcome.
+and this section is the explicit record of that outcome.
+
+## Moved from the old handover
+
+From lines 11834 to 11844 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+- **The review brief says what the change is and where its diff stands**,
+  the fresh run,
+  ended 02:12:03 at `1bcee2933e`.
+  The four sightings answered in the template and the writer:
+  the range,
+  the diff's file,
+  what the listed files are,
+  and a command that builds under a disposable home
+  (`MISE_SOPS_STRICT=false mise --yes run --skip-tools <task>`;
+  it measured that `mise exec` under a disposable `HOME` fails to decrypt and that `--no-env` does not help `run`),
+  with a troubleshooting section for it.

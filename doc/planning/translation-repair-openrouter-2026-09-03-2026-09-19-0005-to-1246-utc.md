@@ -28,8 +28,7 @@ Synthetic and Hyper dry at launch,
 no cron job,
 the background waiter alone reports the exit.
 Read first the translate lane's `translate-candidate-refused` findings in the artifact
-(the withheld shapes)
-and the closing poem's slice
+(the withheld shapes) and the closing poem's slice
 (91 on XingZ615's roster,
 the `> 热情的仿佛炽热的骄阳` quote with its attribution and the `</details>`):
 its contest winner passing the invariants,
@@ -156,8 +155,7 @@ no Mercury pass-on and no hold yet
 (Inception's limit had lifted by launch).
 Read next the repair lane's pace against XingZ613's
 (`SLICE-COST lane=repair` mean 295 s there,
-62 s on XingZ608)
-and the `held out for another` refusals where Inception limits Mercury
+62 s on XingZ608) and the `held out for another` refusals where Inception limits Mercury
 (a `passed on` line,
 then held refusals for 60 s,
 then one more ask);
@@ -181,13 +179,11 @@ Fixed in `fc428eaee`
 `provider-router-model-hold.unit.test.ts`):
 `upstream-model-hold.ts` keeps a hold per model,
 the router starts it on an upstream-model refusal
-(class sixty-two's passed-on 429)
-for `UPSTREAM_MODEL_HOLD_MS`,
+(class sixty-two's passed-on 429) for `UPSTREAM_MODEL_HOLD_MS`,
 60 s,
 the provider hold's own backoff,
 and refuses the model at call time as `NoProviderForModelError`
-(`its upstream endpoint rate-limited this model; held out for another Nms`)
-until it ends,
+(`its upstream endpoint rate-limited this model; held out for another Nms`) until it ends,
 so a round counts the seat unreachable and neither asks nor waits for it;
 the provider and its other models are untouched,
 and the hold restarts on the next refusal.
@@ -224,8 +220,7 @@ Found by XingZ613's consolidation.
 Slice 84 is the `### 其九：空白` heading with the greeting line and the centred h3,
 three content lines the archive renders as `### __` and the h3 alone,
 so the standing failed the line rule
-("2 lines of content where the ORIGINAL has 3")
-and was withheld from the slate
+("2 lines of content where the ORIGINAL has 3") and was withheld from the slate
 (the third ineligible-standing addendum).
 Four valid proposals went to a bench at quorum
 (4 of 5 reachable,
@@ -257,8 +252,7 @@ then ballots,
 then slate position),
 so the challenge is a two-candidate question a bench of whole and half ballots settles unless it abstains.
 The class fifty-three shape
-(two candidates named once each of three)
-narrows as before;
+(two candidates named once each of three) narrows as before;
 every candidate tied at the top,
 a rejection,
 or fewer than two backed still offer the whole slate.
@@ -293,8 +287,7 @@ checker 17.8;
 the stages without it
 (lane contest,
 naturalness review,
-coverage)
-ran as before.
+coverage) ran as before.
 Class sixty-two lets the seat go dark for the round,
 but the next round asks it again and waits its five-attempt ladder out.
 The remedy is the class sixty-two hold scoped to the model:
@@ -349,8 +342,7 @@ and OpenRouter passed each refusal on as
 `429 {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"inception/mercury-2.5 is temporarily rate-limited upstream. ...","provider_name":"Inception","provider_error_code":"rate_limit_exceeded","limit_source":"upstream_provider_shared_pool",...}}}`.
 The transport ladder rode five attempts in 10 s and handed the reply to the router,
 which read every 429 as the provider's budget refusal
-(`isBudgetRefusal`)
-and held the whole of OpenRouter out for 60 s
+(`isBudgetRefusal`) and held the whole of OpenRouter out for 60 s
 (`markRefused`,
 "refused us while its meter reads wet",
 16 holds between 06:06 and 06:12 UTC).
@@ -384,8 +376,7 @@ The OpenRouter error page could not be fetched
 the shape is taken from the live body.
 XingZ612's admission at 06:00 UTC had confirmed class sixty-one live
 (slice 70 admitted inside details of slices 67 to 71,
-5 blocks against 4)
-with no slice unresolved,
+5 blocks against 4) with no slice unresolved,
 the first pass with none.
 
 ## XingZ612 launches on class sixty-one, 2026-09-19, 05:39 UTC
@@ -428,12 +419,10 @@ the five splits among them
 (95,
 106,
 107,
-113 and 118)
-included,
+113 and 118) included,
 nothing unresolved in the tail.
 Slice 70 was found absent
-(split on XingZ608 and XingZ610)
-and left "placement unresolved after the single round (verdict absent)":
+(split on XingZ608 and XingZ610) and left "placement unresolved after the single round (verdict absent)":
 the interior keeps the whole-page budget,
 and on this page that budget is zero,
 since the archive's translated half runs at 2.99 code points per source code point against the median's 2.65.
@@ -445,8 +434,7 @@ the Metal Gear Solid one,
 three paragraphs where the original writes four and a summary none of whose sentences the current original carries;
 the roster paired what it could and left the third paragraph source-only.
 The translate lane bought nothing for it
-("the page has no room to be missing it")
-and it would have shipped as a recorded gap.
+("the page has no room to be missing it") and it would have shipped as a recorded gap.
 Fixed in `75f67fbd4`
 (guard red first at `1083b9163`,
 `insertion-container-deficit.unit.test.ts`):
@@ -577,8 +565,7 @@ read at the page's own paired expansion,
 refused passages the pages needed.
 hakureico's last line
 (73 source code points,
-wanting 172 at the page's 2.36)
-was refused on a neighbour 44 code points over its expectation;
+wanting 172 at the page's 2.36) was refused on a neighbour 44 code points over its expectation;
 xiept2 lost 8 of 25 interior passages the same way;
 shi_Yumiaoya's slice 4 and noname's opening heading likewise.
 One paragraph's expansion is noisy by more than a small passage's size,
@@ -655,8 +642,7 @@ Found by the XingZ608 read.
 The whole-page shortfall budget
 (`coverage-corroboration.ts`;
 expected English at the corpus median of 2.65 code points per source code point,
-less what the page carries)
-is spent over the absent-voted passages in document order,
+less what the page carries) is spent over the absent-voted passages in document order,
 and a page's footnote definitions stand last.
 XingZ60's budget is 10,794 code points
 (16,650 source code points against 33,329 on the archive page);
@@ -665,8 +651,7 @@ the passages at slices 89 to 111,
 spent 10,714 of it,
 and none of the eight definition slices
 (112 to 119,
-63 to 192 source code points each)
-fitted the 80 that remained.
+63 to 192 source code points each) fitted the 80 that remained.
 Every one was refused,
 "the page has no room to be missing it",
 while the translate lane wrote slices carrying `[^3]`,
@@ -706,8 +691,7 @@ XingZ60's archive ends at "Under Construction" with the source's second half unt
 and its translated half runs at about 3.3 English code points per source code point against the corpus median of 2.65,
 so the whole-page shortfall reads 10,794 where the untranslated half alone
 (slices 89 to 119,
-about 5,100 source code points)
-expects about 13,600.
+about 5,100 source code points) expects about 13,600.
 The budget refused nothing on XingZ608 that class fifty-nine does not now admit,
 but a longer untranslated tail would run out of budget on prose,
 which no structural rule admits.
@@ -790,8 +774,7 @@ under the seven-hour deadline,
 the phase boundaries),
 the endpoints serving deepseek-v4.1-flash
 (`served by "Morph"`,
-never DeepInfra or Wafer)
-and the 429 count at eight,
+never DeepInfra or Wafer) and the 429 count at eight,
 then the admission lines for slices 99 and 102
 (`insertion-container-half-admitted`),
 the translate lane's assembly

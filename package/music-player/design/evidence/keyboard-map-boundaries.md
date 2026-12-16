@@ -31,8 +31,7 @@ not an actual OS keymap.
 - Search retains `Ctrl+F` or the proposed macOS `Command+F` equivalent.
   A same-visit refocus preserves query text;
   a genuine new visit starts empty in the authored model.
-- The folder picker retains `Ctrl+O` or the proposed macOS `Command+O`
-  equivalent.
+- The folder picker retains `Ctrl+O` or the proposed macOS `Command+O` equivalent.
   It means the current-library folder picker,
   not choosing a new filesystem source.
 - Settings uses the documented IntelliJ conventions:
@@ -47,8 +46,7 @@ not an actual OS keymap.
   its descendant buttons and slider are control owners.
   These transport meanings are product exceptions,
   not literal IDE music operations.
-- Space toggles the authored player only while the playback shortcut area
-  itself has focus.
+- Space toggles the authored player only while the playback shortcut area itself has focus.
   Editing and focused controls retain Space.
 - `Ctrl+M` cycles authored end-of-track mode in the playback area,
   an explicit product exception in both displayed models.
@@ -66,13 +64,11 @@ not an actual OS keymap.
 
 The Windows/Linux grouping is a proposal,
 not proof that every Linux compositor delivers these combinations.
-macOS display/protocol checks do not prove macOS event delivery or
-shortcut availability.
+macOS display/protocol checks do not prove macOS event delivery or shortcut availability.
 
 ## Ownership controls
 
-The consequential concern is preventing a text/control key from also
-changing playback.
+The consequential concern is preventing a text/control key from also changing playback.
 The demonstration separates editor,
 focused-control,
 playback-area,
@@ -82,8 +78,7 @@ The browser consumer established:
 
 - A native End key first placed the query caret at its end,
   providing a positive control.
-  Control+Left then moved it toward the preceding word without a
-  transport action;
+  Control+Left then moved it toward the preceding word without a transport action;
   Space inserted text without toggling playback.
 - Refocusing the same Search visit preserved its value;
   returning and opening a new visit cleared it.
@@ -92,8 +87,7 @@ The browser consumer established:
 - ArrowRight changed a focused range control without changing the track.
 - The authored folder/Settings popups contained transport commands;
   Escape closed the popup.
-- Reveal-current focused the identified authored row without starting or
-  substituting another track.
+- Reveal-current focused the identified authored row without starting or substituting another track.
 - Surrounding review-note events did not leak into application shortcuts.
 
 The popup is an operation-intent model,
@@ -103,8 +97,7 @@ permission recovery or source selection.
 The demonstrated rows are authored labels,
 not indexed files.
 
-Committed tests execute the actual inline classifier through a disposable
-consumer.
+Committed tests execute the actual inline classifier through a disposable consumer.
 Fresh copied-program removal of the playback-owner,
 logical-composition and popup-owner guards failed the intended assertions;
 positive and restored tests passed.
@@ -122,8 +115,7 @@ four desktop/mobile light/dark contexts and authored actions,
 editing/control ownership,
 popup handling,
 current-row reveal and optional inert observations.
-macOS assignments were exercised through protocol classification and
-rendered map selection,
+macOS assignments were exercised through protocol classification and rendered map selection,
 not native macOS key delivery.
 
 Visible closed-page controls met the 48CSSpx check.
@@ -135,12 +127,10 @@ The scripted screenshots were inspected after reading their rendered state.
 The owned browser was closed and its container removed.
 
 An initial implicit-click verification failed at row reveal.
-Explicit center scrolling before trusted native clicks passed the unchanged
-artifact.
+Explicit center scrolling before trusted native clicks passed the unchanged artifact.
 This uses the separately measured
 [partly visible target workaround](../../../../doc/troubleshooting/agent-browser-partial-target-center.md),
-not a change to the proposed keymap or evidence that every missed click
-shares one cause.
+not a change to the proposed keymap or evidence that every missed click shares one cause.
 
 ## Remaining boundary and queue
 

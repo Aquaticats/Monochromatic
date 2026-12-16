@@ -13,7 +13,7 @@ An RSS/Atom feed reader that converts feeds to an HTML interface with memoized u
 - **Embedded content**:
    safe rendering of feed descriptions in sandboxed iframes
 - **Auto-dismiss**:
-   items scrolled past are automatically marked as ignored
+   items that become fully visible and then scroll completely out of view are automatically marked as ignored
 
 ## Architecture
 

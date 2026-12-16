@@ -513,7 +513,7 @@ function registerInterruptionProvider(
     errorTurnStarted: errorStage.promise,
     finalTurnStarted: finalStage.promise,
     clearFinalTurnStarted: clearFinalStage.promise,
-    invocationCount() {
+    invocationCount(): number {
       return invocations.length;
     },
   };

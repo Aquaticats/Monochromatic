@@ -100,8 +100,7 @@ verified).
   - rerun = `invalidatePaths` + tracker `reset()` + `await import(`${absoluteConfig}?v=${Date.now()}`)`,
     then tear down every watcher and rebuild them (`:79-93`).
   - events accumulate in two sets and are debounced (`DEBOUNCE_MS = 100`,
-    `src/watch/watch-dir.ts:27`)
-    into one `WatchRerunBatch` (`watch.ts:123-171`).
+    `src/watch/watch-dir.ts:27`) into one `WatchRerunBatch` (`watch.ts:123-171`).
   - returns only via `lifecycle.failure` rejection (`:282-285`);
     there is no stop handle.
 - Rerun queue (`src/watch/watch-rerun-queue.ts`,
@@ -320,11 +319,9 @@ All conditional on keeping TypeScript on Node.
   but the task cache needs its own content-addressed key (Part 3).
 - Lock interaction with pause.
   A frozen or stopped holder still appears live to `process.kill(pid, 0)`,
-  so waiters time out after 5 s
-  with `StalenessManifestPersistenceError` (`staleness-manifest-lock.ts:165-172`,
+  so waiters time out after 5 s with `StalenessManifestPersistenceError` (`staleness-manifest-lock.ts:165-172`,
   verified code path;
-  the freeze
-  scenario is inference).
+  the freeze scenario is inference).
 
 ### `@monochromatic-dev/watch-restart-cli`
 
@@ -452,8 +449,7 @@ All conditional on keeping TypeScript on Node.
 
 - 178 `mise.toml` files under `package/` (plus 13 in `package-paused`,
   2 in `package-deprecated`,
-  1 root)
-  (rg `--files` + `uniq --count`,
+  1 root) (rg `--files` + `uniq --count`,
   verified).
 - 1,777 `[tasks.*]` headers across package files;
   1,324 `extends =` lines,
@@ -648,8 +644,7 @@ All conditional on keeping TypeScript on Node.
 - `spec/src/main/resources/META-INF/smithy/bsp/extensions/cancel.smithy:16-26` (verified);
   rg over `website/generated` and `docs` finds no `cancelRequest` (verified).
   `buildTarget/run`:
-  "Cancelling this request must kill the running process"
-  (`website/generated/specification.md:1098`,
+  "Cancelling this request must kill the running process" (`website/generated/specification.md:1098`,
   verified).
 - Documentation quality notes (verified):
   - Prose says spawned-by-request tasks "should reference the request's `originId` parent" and names a `parent` field
@@ -669,8 +664,7 @@ All conditional on keeping TypeScript on Node.
   verified).
   Windows is a supported install target (`website/docs/install.md:13`,
   `:30-42`,
-  verified)
-  but the socket-interface page documents no Windows transport (rg,
+  verified) but the socket-interface page documents no Windows transport (rg,
   verified).
 - Framing:
   JSON PDUs are single-line compact JSON terminated by newline;
@@ -679,8 +673,7 @@ All conditional on keeping TypeScript on Node.
   BSER binary alternative (`socket-interface.md:22-52`,
   verified).
 - Subscription model:
-  `subscribe` and `log-level` let the server "unilaterally send any number of PDUs"
-  (`socket-interface.md:22-25`,
+  `subscribe` and `log-level` let the server "unilaterally send any number of PDUs" (`socket-interface.md:22-25`,
   verified).
   Initial result then results after the settle period,
   each carrying a `clock` (`website/docs/cmd/subscribe.md:42-58`,
@@ -698,8 +691,7 @@ All conditional on keeping TypeScript on Node.
   output goes to the Watchman log by default;
   settle before running;
   "Watchman will only run a single instance of the trigger process at a time",
-  then re-evaluates from the spawn-time
-  clock
+  then re-evaluates from the spawn-time clock
   (`website/docs/cmd/trigger.md:8-28`,
   verified).
 - Cancellation:
@@ -775,8 +767,7 @@ All conditional on keeping TypeScript on Node.
 
 - Transport:
   JVM library;
-  "The Tooling API always uses the Gradle daemon"
-  (<https://docs.gradle.org/current/userguide/tooling_api.html>,
+  "The Tooling API always uses the Gradle daemon" (<https://docs.gradle.org/current/userguide/tooling_api.html>,
   fetched page).
   The user guide page does not describe the client-daemon wire protocol (absence on fetched page).
 - Events:
@@ -792,21 +783,18 @@ All conditional on keeping TypeScript on Node.
   `TEST_METADATA`,
   `TEST_OUTPUT`,
   `TRANSFORM`,
-  `WORK_ITEM`)
-  (<https://docs.gradle.org/current/javadoc/org/gradle/tooling/LongRunningOperation.html> and
+  `WORK_ITEM`) (<https://docs.gradle.org/current/javadoc/org/gradle/tooling/LongRunningOperation.html> and
   `.../events/OperationType.html`,
   fetched pages).
   `OperationDescriptor` has `getName`,
   `getDisplayName`,
   `getParent` (`.../events/OperationDescriptor.html`,
-  fetched
-  page).
+  fetched page).
 - Cancellation:
   `withCancellationToken`;
   `CancellationTokenSource.cancel()` is best effort,
   and a cancelled operation
-- reports
-  `BuildCancelledException` (`.../CancellationTokenSource.html`,
+- reports `BuildCancelledException` (`.../CancellationTokenSource.html`,
   fetched page).
 - Compatibility:
   supports running builds for the last five major Gradle releases (tooling API guide,
@@ -817,8 +805,7 @@ All conditional on keeping TypeScript on Node.
   ("long-lived background process",
   3 h idle stop,
   reused only with identical Java home and JVM args,
-  `--no-daemon` may still spawn a single-use daemon)
-  (<https://docs.gradle.org/current/userguide/gradle_daemon.html>,
+  `--no-daemon` may still spawn a single-use daemon) (<https://docs.gradle.org/current/userguide/gradle_daemon.html>,
   fetched page).
 
 ### LSP `$/cancelRequest` and `$/progress`
@@ -908,8 +895,7 @@ All conditional on keeping TypeScript on Node.
   verified).
   The doc comment says "u64 as 4bytes" (`:61`,
   `:94`) while the code writes an 8-byte `u64` header (`:66-67`,
-  `:102`)
-  (verified).
+  `:102`) (verified).
 - Requests include `Add`,
   `Start`,
   `Restart`,
@@ -1008,8 +994,7 @@ Source:
   and lockfiles are always inputs;
   specifying `inputs` opts out of `.gitignore` handling;
   `$TURBO_DEFAULT$` restores defaults;
-  `$TURBO_ROOT$` roots a
-  glob at the repo.
+  `$TURBO_ROOT$` roots a glob at the repo.
 - Deferred hashing `mode: "jit"` hashes after dependencies complete;
   `--dry=json` then reports `hash: null`
 - (`:936-996`,
@@ -1194,8 +1179,7 @@ From coordinator messages relaying the user:
   test file suffix counts include 694 `.unit.test.ts`,
   8 `.browser.test.ts`,
   3 `.integration.test.ts`,
-  2
-  `.matrix.test.ts`,
+  2 `.matrix.test.ts`,
   1 `.bench.test.ts` (rg,
   verified).
 
@@ -1225,11 +1209,9 @@ From coordinator messages relaying the user:
 - `btrfs subvolume find-new <subvolume> <last_gen>`:
   "List the recently modified files in a subvolume,
   after *last_gen*
-- generation"
-  is its entire documentation (`SRC/btrfs/btrfs-subvolume.rst:127-128`,
+- generation" is its entire documentation (`SRC/btrfs/btrfs-subvolume.rst:127-128`,
   verified);
-  no privilege or output format is
-  documented there.
+  no privilege or output format is documented there.
   Implementation (`SRC/btrfs/subvolume.c:1209-1305`,
   verified):
   runs `BTRFS_IOC_TREE_SEARCH` with `min_transid = oldest_gen` and `max_type = BTRFS_EXTENT_DATA_KEY`,
@@ -1239,8 +1221,7 @@ From coordinator messages relaying the user:
   data-extent writes only,
   so deletions,
   renames,
-  and metadata-only changes are not listed (inference
-  from the filter,
+  and metadata-only changes are not listed (inference from the filter,
   unverified by experiment);
   the code uses `>=` where the doc says "after".
 - `BTRFS_IOC_TREE_SEARCH` and `_V2` return `-EPERM` without `CAP_SYS_ADMIN` (`SRC/btrfs/linux-ioctl.c:1616-1625`,
@@ -1250,8 +1231,7 @@ From coordinator messages relaying the user:
 - `BTRFS_IOC_GET_SUBVOL_INFO` returns the subvolume's "Latest transaction id" `generation`
 - (`SRC/btrfs/btrfs-ioctl.rst:343-372`)
   and has no capability check in its kernel handler (`SRC/btrfs/linux-ioctl.c:1966-2135`,
-  verified by reading the
-  function bodies).
+  verified by reading the function bodies).
   It is subvolume-wide;
   for this repository that is the whole `/home` subvolume.
   Whether unrelated writes such as `relatime` updates bump it is unverified.
@@ -1269,8 +1249,7 @@ From coordinator messages relaying the user:
 - `btrfs send --no-data` gives metadata differences between read-only snapshots
   (`SRC/btrfs/btrfs-send.rst:12-29`,
   `:58-63`,
-  verified)
-  but `btrfs_ioctl_send` requires `CAP_SYS_ADMIN` (`SRC/btrfs/linux-send.c:7957-7971`,
+  verified) but `btrfs_ioctl_send` requires `CAP_SYS_ADMIN` (`SRC/btrfs/linux-send.c:7957-7971`,
   verified);
   the send man page does not state that (absence,
   verified).
@@ -1310,8 +1289,7 @@ evidence.
   verified);
   `btrfs subvolume snapshot`:
   "If *source* is not a subvolume,
-  btrfs returns an error"
-  (`SRC/btrfs/btrfs-subvolume.rst:255-260`,
+  btrfs returns an error" (`SRC/btrfs/btrfs-subvolume.rst:255-260`,
   verified).
   Snapshots are not recursive:
   nested subvolumes appear as empty stubs with inode 2 (`ch-subvolume-intro.rst:87-91`,
@@ -1337,15 +1315,13 @@ evidence.
   option doc:
   "Allow subvolumes to be deleted by their respective owner.
   Otherwise,
-  only the root user can do that"
-  (`SRC/btrfs/ch-mount-options.rst:483-497`,
+  only the root user can do that" (`SRC/btrfs/ch-mount-options.rst:483-497`,
   verified).
   Recursive delete likewise needs `CAP_SYS_ADMIN` or the option (`btrfs-subvolume.rst:116-122`,
   verified).
 - **Delete an empty subvolume without the option.**
   "Since 4.18,
-  the rmdir(2) syscall can delete an empty subvolume just like an ordinary directory"
-  (`ch-mount-options.rst:492-495`,
+  the rmdir(2) syscall can delete an empty subvolume just like an ordinary directory" (`ch-mount-options.rst:492-495`,
   verified);
   kernel `btrfs_rmdir` returns `ENOTEMPTY` above empty size,
   and for a subvolume root calls `btrfs_delete_subvolume`
@@ -1353,8 +1329,7 @@ evidence.
   verified);
   runtime detection:
   `rmdir_subvol` feature file (`SRC/btrfs/btrfs-man5.rst:161-165`),
-  present at
-  `/sys/fs/btrfs/features/rmdir_subvol` on this host (measured).
+  present at `/sys/fs/btrfs/features/rmdir_subvol` on this host (measured).
   Cost:
   every file in the snapshot must be unlinked first (inference).
 - **List changed files since a generation (`find-new`).**
@@ -1380,8 +1355,7 @@ evidence.
   verified).
 - **Reflink copies for output restoration.**
   `FICLONE` needs the source open for reading and the destination open for writing,
-  fails with `EXDEV` when not on the
-  same mounted filesystem,
+  fails with `EXDEV` when not on the same mounted filesystem,
   `EINVAL` or `EOPNOTSUPP` when unsupported,
   available as a generic ioctl since Linux 4.5
   (<https://man7.org/linux/man-pages/man2/ioctl_ficlone.2.html>,
@@ -1429,11 +1403,9 @@ verified).
 - `os.availableParallelism()` wraps libuv `uv_available_parallelism()` (<https://nodejs.org/api/os.html>,
   fetched page),
   which on Linux "inspects the calling thread's CPU affinity mask" (<https://docs.libuv.org/en/v1.x/misc.html>,
-  fetched
-  page).
+  fetched page).
   Neither page mentions cgroup `cpu.max` quotas (absence on fetched pages),
-  so a quota-limited daemon cgroup may be
-  overestimated (inference).
+  so a quota-limited daemon cgroup may be overestimated (inference).
 
 #### Pause via signals (pueue's approach)
 
@@ -1459,8 +1431,7 @@ verified).
   unverified by experiment):
   descendants that call `setsid` or `setpgid` escape `killpg`;
   a detached long-lived helper (for example the Gradle daemon,
-  which persists and is reused across builds per the
-  Gradle daemon page) is outside the task's group;
+  which persists and is reused across builds per the Gradle daemon page) is outside the task's group;
   stop and continue is observable to the task and its parent (job-control state);
   timers and deadlines keep running in wall-clock terms while stopped.
 - pidfd:
@@ -1525,8 +1496,7 @@ verified).
   read,
   and write via cgroup BPF (`:2788-2808`).
   (The doc has no sentence saying "no filesystem access control";
-  the conclusion is from the definition and controller
-  list.)
+  the conclusion is from the definition and controller list.)
 
 #### systemd delegation for an unprivileged daemon
 
@@ -1534,8 +1504,7 @@ verified).
   for `User=` services the cgroup is made accessible to that user;
   takes a boolean or controller list;
   defaults to false;
-  delegated controllers are enabled for parent and sibling units
-  too
+  delegated controllers are enabled for parent and sibling units too
   (`SRC/systemd/systemd.resource-control.xml:1421-1464`,
   verified).
 - `DelegateSubgroup=` places main processes in a subgroup,
@@ -1581,15 +1550,13 @@ verified).
   limits include 16 stacked layers and unrestrictable pipe or socket fds via `/proc/<pid>/fd` (`:640-676`).
   Landlock denies;
   it does not report reads for input discovery (inference;
-  audit logging flags exist per ABI notes at
-  `:257`,
+  audit logging flags exist per ABI notes at `:257`,
   reading audit output needs privileges,
   unverified).
 - User and mount namespaces:
   since Linux 3.8 unprivileged processes can create user namespaces,
   gaining capabilities inside to create other namespace types;
-  block-device mounts still need init-namespace
-  `CAP_SYS_ADMIN`
+  block-device mounts still need init-namespace `CAP_SYS_ADMIN`
   (<https://man7.org/linux/man-pages/man7/user_namespaces.7.html>,
   fetched page).
 - bubblewrap:
@@ -1617,8 +1584,7 @@ verified).
   mode 0700,
   bound to login,
   for "communication and synchronization
-- purposes"
-  (<https://specifications.freedesktop.org/basedir/latest/>,
+- purposes" (<https://specifications.freedesktop.org/basedir/latest/>,
   fetched page);
   measured mode 700 here.
 
@@ -1650,8 +1616,7 @@ verified).
   `/etc`,
   `/var`,
   `/var/home`)
-- are
-  `rw,seclabel,ssd,discard=async,space_cache=v2,...` with **no** `compress` (measured).
+- are `rw,seclabel,ssd,discard=async,space_cache=v2,...` with **no** `compress` (measured).
   The first mount is `/sysroot` from `rootflags=subvol=root` on the kernel command line (measured `/proc/cmdline`).
 - Conclusion (inference from the doc note plus measurements):
   adding `user_subvol_rm_allowed` only to the `/home` fstab
@@ -1664,8 +1629,7 @@ verified).
   (`SRC/btrfs/linux-super.c:1492-1523`,
   `:1400-1406`,
   verified by reading);
-  `user_subvol_rm_allowed` is an ordinary
-  flag parameter (`:247`,
+  `user_subvol_rm_allowed` is an ordinary flag parameter (`:247`,
   `:546`).
   A runtime `mount -o remount,user_subvol_rm_allowed` was not tested (unverified).
 - Changing kernel arguments on rpm-ostree systems:
@@ -1673,8 +1637,7 @@ verified).
 - applied to a new deployment and requiring reboot
   (Fedora CoreOS "Modifying Kernel Arguments",
   <https://docs.fedoraproject.org/en-US/fedora-coreos/kernel-args/>,
-  seen
-  only as a search-result summary,
+  seen only as a search-result summary,
   unverified).
   Whether bootc-managed hosts honor that path is unverified.
 
@@ -1750,8 +1713,7 @@ Commands that need root are marked `sudo`.
   inode number of the repository root is 256 (`ch-subvolume-intro.rst:1-5`,
   `:172-173`,
   verified);
-  here it is
-  2595895 (measured).
+  here it is 2595895 (measured).
   Remediation (daemon stopped,
   no open editors;
   paths shown for this host;
@@ -1764,12 +1726,10 @@ Commands that need root are marked `sudo`.
   Reason:
   snapshots accept only subvolume roots;
   files cannot be renamed across subvolumes (`EXDEV`),
-  so a reflink copy
-  is the cheap move.
+  so a reflink copy is the cheap move.
   Unverified:
   `cp --archive` behavior for hard links and xattrs across this copy,
-  and effects on Git worktrees that
-  record absolute paths.
+  and effects on Git worktrees that record absolute paths.
 - **Subvolume deletion by owner** (unblocks cheap cleanup of snapshots).
   Detect:
   `user_subvol_rm_allowed` in the super options field of `/proc/self/mountinfo` for the repository mount
@@ -1809,15 +1769,13 @@ Commands that need root are marked `sudo`.
   success,
   `EXDEV`,
   `EINVAL`,
-  or `EOPNOTSUPP`
-  distinguishes the cases (ioctl_ficlone(2),
+  or `EOPNOTSUPP` distinguishes the cases (ioctl_ficlone(2),
   fetched page);
   also check `uname --kernel-release` is at least 5.18 when
   the cache is on a different mount point (`Reflink.rst:21-26`).
   Remediation:
   place the cache on the same btrfs filesystem (a sibling subvolume outside the repository subvolume,
-  so
-  snapshots of the checkout exclude it);
+  so snapshots of the checkout exclude it);
   keep NOCOW status consistent,
   for example do not `chattr +C` the cache directory (`Reflink.rst:27-33`).
   Reason:
@@ -1836,8 +1794,7 @@ Commands that need root are marked `sudo`.
 - **cgroup v2 unified hierarchy.**
   Detect:
   `stat --file-system --format=%T /sys/fs/cgroup` prints `cgroup2fs` (measured);
-  `/proc/self/cgroup` has a
-  single `0::/path` line (cgroups(7),
+  `/proc/self/cgroup` has a single `0::/path` line (cgroups(7),
   fetched page;
   measured).
   Remediation:
@@ -1852,10 +1809,8 @@ Commands that need root are marked `sudo`.
 - **Daemon runs in a delegated cgroup.**
   Detect:
   resolve own cgroup from `/proc/self/cgroup`;
-  check the directory is owned by the current uid and
-  `cgroup.procs`,
-  `cgroup.subtree_control` are writable (`access(W_OK)`)
-  (`cgroup-v2.rst:543-557`,
+  check the directory is owned by the current uid and `cgroup.procs`,
+  `cgroup.subtree_control` are writable (`access(W_OK)`) (`cgroup-v2.rst:543-557`,
   `:575-590`).
   Remediation:
   start the daemon as `systemd-run --user --scope -p Delegate=yes -- <tool> daemon`
@@ -1948,8 +1903,7 @@ Commands that need root are marked `sudo`.
   with the count of non-ignored directories (measured 5,480) plus other watchers' usage (unmeasured).
   Remediation:
   `/etc/sysctl.d/60-<tool>-inotify.conf` with `fs.inotify.max_user_watches = <N>`,
-  then
-  `sudo sysctl --system`.
+  then `sudo sysctl --system`.
   Reason:
   inotify is non-recursive and limited per user (inotify(7),
   fetched page).
@@ -1984,8 +1938,7 @@ Commands that need root are marked `sudo`.
   `memory.max` plus `memory.oom.group`,
   `pids.max`.
   This covers descendants that escape process groups,
-  which rules out pueue-style `killpg` `SIGSTOP` as the pause
-  mechanism.
+  which rules out pueue-style `killpg` `SIGSTOP` as the pause mechanism.
 - **Start the daemon with `systemd-run --user --scope -p Delegate=yes`** so it keeps its terminal and Ctrl+C,
   then move itself into a leaf (for example `daemon/`) before enabling controllers and creating `tasks/<id>/` siblings.
   Fail closed with a clear diagnostic when the cgroup is not delegated,
@@ -1997,20 +1950,17 @@ Commands that need root are marked `sudo`.
   sets `no_new_privs`,
   then execs.
   Node's documented `child_process` API offers neither,
-  so a TypeScript on Node daemon needs a helper binary (language
-  approval question).
+  so a TypeScript on Node daemon needs a helper binary (language approval question).
 - **Define pause semantics explicitly**:
   paused queued tasks are held;
   paused running tasks are frozen;
   wall-clock timeouts and test timers keep running (freeze does not stop time),
-  so timeouts should count only unfrozen
-  time or be suspended.
+  so timeouts should count only unfrozen time or be suspended.
 - **Priority is a queue ordering,
   not preemption.**
   Adopt pueue's order (priority desc,
   then id asc) but allow in-place priority changes for queued tasks,
-  which pueue
-  lacks.
+  which pueue lacks.
   Decide how priority propagates to a task's queued dependencies (priority inversion is otherwise possible;
   inference).
 - **Concurrency default** `availableParallelism()` or `sched_getaffinity` count,
@@ -2081,8 +2031,7 @@ Commands that need root are marked `sudo`.
 - **btrfs is an optional accelerator,
   not a change source**:
   `find-new` needs root and lists only data-extent writes,
-  so it cannot replace watching or hashing for an unprivileged
-  daemon.
+  so it cannot replace watching or hashing for an unprivileged daemon.
   Unprivileged `GET_SUBVOL_INFO` generation can gate "nothing changed since generation N" once the checkout is its own
   subvolume.
 - **Snapshots as consistent build inputs**:
@@ -2113,8 +2062,7 @@ Commands that need root are marked `sudo`.
   non-zero exit on required failures like `brew doctor`,
   and `--json`;
   every finding names detection evidence,
-  the
-  exact command or file,
+  the exact command or file,
   and the reason.
   Required:
   cgroup v2,
@@ -2122,8 +2070,7 @@ Commands that need root are marked `sudo`.
   `cpu`/`memory`/`pids` controllers,
   `cgroup.freeze`,
   `cgroup.kill`,
-  private
-  runtime directory.
+  private runtime directory.
   Optional:
   btrfs,
   subvolume checkout,
@@ -2171,8 +2118,7 @@ Commands that need root are marked `sudo`.
 - cgroup rather than a cache-busting `import()`;
   keep FE09's staleness manifest for builder skipping;
   emit typed events from the rerun queue;
-  replace module
-  singletons with per-run context when embedding in-process.
+  replace module singletons with per-run context when embedding in-process.
 - **Activity must not be derived from logs**:
   `LogRecord` has no structured fields;
   define a separate typed event

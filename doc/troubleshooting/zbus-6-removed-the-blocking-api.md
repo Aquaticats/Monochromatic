@@ -14,8 +14,7 @@ error[E0432]: unresolved import `zbus::blocking`
 ```
 
 in `src/analysis_notification_wire.rs`,
-`src/launcher.rs` and others (plus follow-on `E0599` and `E0277` errors that only
-repeat the missing types).
+`src/launcher.rs` and others (plus follow-on `E0599` and `E0277` errors that only repeat the missing types).
 `package/nested-wayland-session/cli` also names `zbus::blocking` (`src/a11y_tree.rs`,
 `src/a11y_service.rs`) and takes zbus from the same default catalog entry;
 this was not built.
@@ -26,21 +25,16 @@ this was not built.
 an open-ended floor,
 so the update crossed the 5.19.0 to 6.0.0 major boundary
 (6.0.0 was published 2026-10-16).
-zbus's own upgrade guide says
-"`zbus::blocking`,
+zbus's own upgrade guide says "`zbus::blocking`,
 the `*ProxyBlocking` types and the `blocking-api` feature have no equivalent in 6.0.
-Drive the async API
-with `zbus::block_on` instead" (`book/src/upgrading-to-6.md`,
+Drive the async API with `zbus::block_on` instead" (`book/src/upgrading-to-6.md`,
 section "The blocking API is gone",
-zbus
-`d656c1f`,
+zbus `d656c1f`,
 [source](https://github.com/z-galaxy/zbus/blob/d656c1f/book/src/upgrading-to-6.md)).
-Other 6.0 changes the
-port meets:
+Other 6.0 changes the port meets:
 `Value` is now `Variant`,
 a blocking iterator becomes a stream,
-and the match-rule builder no longer returns a
-`Result`.
+and the match-rule builder no longer returns a `Result`.
 
 ## Verification
 

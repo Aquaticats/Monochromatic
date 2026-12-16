@@ -966,7 +966,7 @@ await describe({
       name: 'task-depends combined file and sh: checks',
       children: [
         it({
-          name: 'runs when file sources are newer and sh: output is Infinity',
+          name: 'skips when file sources are newer and sh: output is Infinity',
           fn: async () => {
             const fixtures = setup();
             const { cliPath, srcDir, markerPath, } = fixtures;

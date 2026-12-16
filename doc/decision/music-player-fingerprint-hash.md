@@ -15,8 +15,7 @@ so the fingerprint stays 64 bits.
 Evidence for the algorithm is the monorepo manager's vet,
 [`tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md`](../audit/tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md),
 which this record reads as evidence only;
-the monorepo manager's own choice is
-[`monorepo-manager-cache-key-hash.md`](monorepo-manager-cache-key-hash.md).
+the monorepo manager's own choice is [`monorepo-manager-cache-key-hash.md`](monorepo-manager-cache-key-hash.md).
 Supersedes the `gxhash` choice recorded in
 [`../troubleshooting/gxhash-aes-target-feature.md`](../troubleshooting/gxhash-aes-target-feature.md)
 (now marked historical).
@@ -80,8 +79,7 @@ Supersedes the `gxhash` choice recorded in
 - Every `-C target-feature=+aes` setting is removed:
   the three tables in `desktop-app/.cargo/config.toml`
   (the Windows linker line stays,
-  another branch owns it)
-  and the whole `android-app/rust/.cargo/config.toml`.
+  another branch owns it) and the whole `android-app/rust/.cargo/config.toml`.
   No CI file,
   mise task,
   or other config set it.
@@ -91,8 +89,7 @@ Supersedes the `gxhash` choice recorded in
 Issue #545 listed a 128-bit width as a criterion.
 The owner waived it and chose to keep the old width so that no layer changes type.
 A 64-bit digest has a higher accidental-collision chance than the 128-bit one the issue asked for.
-For n tracks in one library the probability that any two share a fingerprint is
-`p = 1 - exp(-n(n-1) / 2^65)`,
+For n tracks in one library the probability that any two share a fingerprint is `p = 1 - exp(-n(n-1) / 2^65)`,
 computed with `expm1`:
 
 - n = 1,000:
@@ -109,8 +106,7 @@ computed with `expm1`:
 The 128-bit digest would give `n(n-1) / 2^129`,
 which is 1.5e-27 at one million tracks.
 `gxhash64` had the same 64-bit width,
-so the accidental-collision bound is unchanged from before this
-decision and weaker only than the issue's criterion.
+so the accidental-collision bound is unchanged from before this decision and weaker only than the issue's criterion.
 A collision gives one track the other's cached gain until that row is replaced.
 The cache is local and has no resistance to crafted collisions,
 as in the monorepo manager's record.
@@ -156,8 +152,7 @@ identical `src/` to the upstream tag `v2.1.4`):
 - Android keeps a second store keyed by fingerprint,
   the duration cache.
   Its file is renamed `track-durations-v2.tsv`,
-  and the retired `track-durations.tsv` and its `.tmp`
-  sibling are deleted on first load.
+  and the retired `track-durations.tsv` and its `.tmp` sibling are deleted on first load.
 - `doc/troubleshooting/gxhash-aes-target-feature.md` stays as a historical record of external facts
   about `gxhash` and the std detection macro,
   with the date and the supersession noted.
@@ -178,8 +173,7 @@ not of `twox-hash`.
 The vectors cover six materials (including a non-ASCII path,
 a size of `u64::MAX`,
 an empty path,
-and materials of 379 and 1,179 bytes that reach the vector kernels)
-and the raw length-class boundaries 0,
+and materials of 379 and 1,179 bytes that reach the vector kernels) and the raw length-class boundaries 0,
 1,
 3,
 4,
@@ -201,8 +195,7 @@ The empty input digest `2d06800538d394c2` is the published XXH3-64 value of the 
 ## Known-answer harness
 
 The constants come from this program,
-built with
-`gcc -O1 -I <xxHash checkout> kat.c -o kat && ./kat`:
+built with `gcc -O1 -I <xxHash checkout> kat.c -o kat && ./kat`:
 
 ```c
 // kat.c
@@ -293,8 +286,7 @@ fresh after the last code change:
   `lint:clippy` clean.
   The two earlier runs each failed one timing-based test
   (`measure::tests::two_sweeps_of_one_load_decode_a_track_only_once`,
-  then
-  `refresh_tests::flow::a_file_replaced_twice_while_a_sweep_runs_ends_with_the_last_content_measured`)
+  then `refresh_tests::flow::a_file_replaced_twice_while_a_sweep_runs_ends_with_the_last_content_measured`)
   and the next run passed.
   The base commit passed 1406 of 1406 (1 skipped) in its one run,
   and a newer `main` passed 1444 of 1444 in another.
@@ -318,8 +310,7 @@ fresh after the last code change:
   which passes when run alone and does not touch the fingerprint.
 
 Real behavior of the built desktop app,
-headless against an invented three-track library with an isolated
-config directory:
+headless against an invented three-track library with an isolated config directory:
 
 - The base build (gxhash) wrote three rows with `schema_version` 1.
 - The new build opened that same database,
@@ -329,8 +320,7 @@ config directory:
   and wrote three rows with `schema_version` 2;
   none of the old fingerprints remained.
 - A second run of the new build opened the database with no stale rows,
-  answered
-  `cache get hit` for all three tracks,
+  answered `cache get hit` for all three tracks,
   and decoded nothing (`skip: already exact`).
 - The three new fingerprints equal the reference C implementation's `XXH3_64bits` over the material built from the
   real files' paths,
@@ -373,8 +363,7 @@ whole suite):
   its call site is not.
 
 Cost of one fingerprint (`track_fingerprint` including the material buffer,
-against the retired
-`gxhash64` path with its old layout),
+against the retired `gxhash64` path with its old layout),
 5,000 invented tracks with a mean path of 74 bytes,
 inside `podman run --memory=2g --cpus=2`,
 release build with LTO,
@@ -424,6 +413,5 @@ Not verified:
 - A Kotlin copy of the hash for Android:
   a second implementation to keep bit-identical with the Rust one.
 - A duplicate fingerprint in each app:
-  the single shared function gives bit-parity by construction and lets one host test pin the Android
-  hashing,
+  the single shared function gives bit-parity by construction and lets one host test pin the Android hashing,
   which cannot run host tests itself (its `ndk-sys` dependency refuses to compile off-Android).

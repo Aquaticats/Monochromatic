@@ -2,20 +2,22 @@
 //! and the job that starts one.
 //!
 //! What:
-//! `SweepReport` carries measures and progress tagged with the generation of the queue load
-//! that started them,
+//! `SweepReport` carries measures, progress, unreadable files and refresh completion tagged with the
+//! generation of the queue load that started them,
 //! and `SweepJob` describes one sweep over a queue.
 //! Why:
 //! sweeps are never cancelled,
-//! so the controller needs the generation to drop reports from a
-//! queue that a newer load has replaced.
+//! so the controller needs the generation to drop reports from a queue that a newer load has replaced.
 
 /// Imports the set type that holds the paths already claimed.
 use std::collections::HashSet;
 /// Imports the path type that names a track.
 use std::path::PathBuf;
 /// Imports the shared ownership and lock types that share the sink and the claims.
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// Imports the cache handle that a sweep job carries.
 use crate::peakcache::CacheHandle;
@@ -25,16 +27,18 @@ use crate::sweep_gate::SweepGate;
 use crate::track_measure::TrackMeasure;
 
 /// What:
-///      `pub enum SweepReport { Measures { .. }, Progress { .. } }`.
+///      `pub enum SweepReport { Measures { .. }, Progress { .. }, Unreadable { .. }, RefreshDone { .. } }`.
 ///  One report from a sweep or a re-analysis to the engine.
 /// Why:
 ///       Measures update the rows,
-/// and progress updates the scan bar;
-/// both carry the generation.
+/// progress updates the scan bar,
+/// unreadable lists the files a sweep could not decode,
+/// and refresh done ends a refresh sweep;
+/// all carry the generation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SweepReport = { kind: "measures"; generation: number; measures: [string, TrackMeasure][] } | { kind: "progress"; generation: number; done: number; total: number };
+/// type SweepReport = { kind: "measures"; generation: number; measures: [string, TrackMeasure][] } | { kind: "progress"; generation: number; done: number; total: number } | { kind: "unreadable"; generation: number; files: string[] } | { kind: "refreshDone"; generation: number; id: number };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub enum SweepReport {
@@ -132,7 +136,7 @@ pub fn noop_sink() -> SweepSink {
 }
 
 /// What:
-///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, claims, quiet }`.
+///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, claims, quiet, listed, announce, refresh_id }`.
 ///  Everything one sweep needs to start.
 /// Why:
 ///       One value keeps the spawn call small,
@@ -140,7 +144,7 @@ pub fn noop_sink() -> SweepSink {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; claims: Set<bigint>; quiet: boolean };
+/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; claims: Set<bigint>; quiet: boolean; listed: boolean; announce: string[]; refreshId: number | null };
 /// ```
 pub(crate) struct SweepJob {
     /// Every track of the queue in queue order,
@@ -161,22 +165,19 @@ pub(crate) struct SweepJob {
     /// measured or in progress.
     /// A worker measures a track only
     /// when it is the first to take its fingerprint,
-    /// so a refresh sweep that overlaps the sweep of the load never decodes
-    /// the same file twice.
+    /// so a refresh sweep that overlaps the sweep of the load never decodes the same file twice.
     pub(crate) claims: Arc<Mutex<HashSet<u64>>>,
     /// True for a refresh sweep (D113):
     /// it sends no peeked measures and no progress,
     /// only what it newly measures or fails.
     pub(crate) quiet: bool,
     /// True when `tracks` holds only the files that changed:
-    /// whether a file is already measured is then asked of the cache
-    /// one file at a time,
+    /// whether a file is already measured is then asked of the cache one file at a time,
     /// because a snapshot of every measured fingerprint costs as much as the library is large.
     pub(crate) listed: bool,
     /// The tracks a quiet sweep announces by peek:
     /// new rows get their length and any cached peak at once.
-    /// A loading sweep
-    /// announces all of `tracks` instead.
+    /// A loading sweep announces all of `tracks` instead.
     pub(crate) announce: Vec<PathBuf>,
     /// The number the coalescer gave a refresh sweep,
     /// sent back when it ends so the follow-up can start.

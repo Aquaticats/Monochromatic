@@ -50,8 +50,7 @@ but cannot prove link availability.
 `package/pi-plugin/auto-mode/native/build-reuse.ts` was removed on 2026-10-19 in `ff55ced353`
 (refactor(pi-plugin-auto-mode):
 retire unapproved native Pi build);
-no file in the working tree
-carries it now.
+no file in the working tree carries it now.
 
 ## Consumer verification and tradeoff
 
@@ -70,8 +69,7 @@ with the disposable previous-file and output-mount paths as arguments.
 That address no longer resolves:
 commit `ff55ced353` (2026-10-19) retired the native Pi build and deleted
 `package/pi-plugin/auto-mode/native/` with its `test:native:*` tasks.
-The private driver and logs are retained under
-`${HOME}/temp/agent/pi-mimo-preparation-failure-20261018`.
+The private driver and logs are retained under `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018`.
 The fallback trades deduplication for correctness on unsupported mount boundaries.
 It does not copy over the prior release or modify a running consumer's files.
 

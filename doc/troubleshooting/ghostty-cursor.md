@@ -3,29 +3,24 @@
 ## Symptom
 
 Ghostty is configured with `cursor-style = bar`.
- The shell prompt
-shows a bar cursor.
- Launching `claude` (Claude Code CLI) replaces
-the cursor in the input area with a solid block:
+The shell prompt shows a bar cursor.
+Launching `claude` (Claude Code CLI) replaces the cursor in the input area with a solid block:
 
 1.  Set `cursor-style = bar` in `~/.config/ghostty/config`.
 2.  Confirm the shell prompt shows a bar cursor.
 3.  Launch `claude`.
 4.  Observe a solid block at the `>` input prompt,
-     regardless of
-    Ghostty's configured cursor style.
+     regardless of Ghostty's configured cursor style.
 
 On exiting Claude Code,
- the bar cursor returns to the shell prompt.
+the bar cursor returns to the shell prompt.
 
 ## Root cause
 
-Claude Code's input area does not use the real terminal cursor at
-all.
- The Ink terminal-UI framework (React-style rendering for TTYs)
+Claude Code's input area does not use the real terminal cursor at all.
+The Ink terminal-UI framework (React-style rendering for TTYs)
 hides the cursor on mount and renders a **visual** cursor by
-inverse-video-printing a space character via Chalk's `inverse`
-modifier.
+inverse-video-printing a space character via Chalk's `inverse` modifier.
 
 Source locations in the extracted Claude Code bundle
 (`claude-code-2.1.75.js`):
@@ -33,34 +28,26 @@ Source locations in the extracted Claude Code bundle
 - The TextInput component sets a default cursor styler:
   `invert: f = f$.inverse` (Chalk's inverse modifier).
 - When `showCursor && focus && terminalFocus` is true,
-   the
-  component renders `f(" ")`:
-   an inverse-video space character
-  positioned where the cursor would appear.
+   the component renders `f(" ")`:
+   an inverse-video space character positioned where the cursor would appear.
 - When the component has focus,
-   the cursor character uses
-  `f$.inverse` unconditionally;
-   there is no branch that emits a
-  DECSCUSR cursor-style sequence.
+   the cursor character uses `f$.inverse` unconditionally;
+   there is no branch that emits a DECSCUSR cursor-style sequence.
 
 On mount,
- Ink sends `\x1b[?25l` to hide the real terminal cursor.
+Ink sends `\x1b[?25l` to hide the real terminal cursor.
 The cursor stays hidden for the entire session,
- so Ghostty's
-configured shape is moot:
- the user is looking at an inverse-video
-block painted by the application,
- not the terminal cursor.
+so Ghostty's configured shape is moot:
+the user is looking at an inverse-video block painted by the application,
+not the terminal cursor.
 
 On exit,
- Ink sends `\x1b[?25h` to restore visibility,
- and Ghostty's
-shell-integration `PS1` hook re-issues `\e[5 q` to restore the bar.
+Ink sends `\x1b[?25h` to restore visibility,
+and Ghostty's shell-integration `PS1` hook re-issues `\e[5 q` to restore the bar.
 
 A separate,
- related finding (covered below) is in Ghostty's
-terminfo,
- but it is independent of the Claude Code rendering choice.
+related finding (covered below) is in Ghostty's terminfo,
+but it is independent of the Claude Code rendering choice.
 
 ## Verification
 
@@ -71,75 +58,59 @@ Version under test:
 - Bash or zsh with Ghostty shell integration enabled
 
 Reproduce:
- set `cursor-style = bar` in Ghostty's config;
- verify the
-shell prompt's bar cursor;
- launch `claude`;
- observe the block.
+set `cursor-style = bar` in Ghostty's config;
+verify the shell prompt's bar cursor;
+launch `claude`;
+observe the block.
 
-Inspecting the bundle for cursor-related sequences confirms the
-finding:
+Inspecting the bundle for cursor-related sequences confirms the finding:
 
-- `claude-code-2.1.75.js` contains zero DECSCUSR sequences (`\e[N q`
-  with any N).
+- `claude-code-2.1.75.js` contains zero DECSCUSR sequences (`\e[N q` with any N).
 - The only cursor-related escape sequences are visibility toggles:
   `\x1b[?25l` (hide) and `\x1b[?25h` (show).
 
 Ghostty's side is behaving correctly:
 
 - `stream_handler.zig:874-888`:
-   `\e[0 q` handler restores
-  `default_cursor_style` from config via `self.default_cursor_style`.
+   `\e[0 q` handler restores `default_cursor_style` from config via `self.default_cursor_style`.
 - `Config.zig:872`:
-   `cursor-style = bar` maps to the `.bar` enum
-  variant.
+   `cursor-style = bar` maps to the `.bar` enum variant.
 - `cursor.zig:4-15`:
-   `.bar` is the bar shape with no lossy
-  conversion.
+   `.bar` is the bar shape with no lossy conversion.
 
 The combination of "Claude Code hides the cursor" and "Claude Code
-never emits a DECSCUSR" means no Ghostty setting can affect the
-appearance,
- because the rendered glyph is application-layer,
- not
-terminal-layer.
+never emits a DECSCUSR" means no Ghostty setting can affect the appearance,
+because the rendered glyph is application-layer,
+not terminal-layer.
 
 ## Verified workaround
 
-There is no workaround that recovers Ghostty's bar shape while
-Claude Code is running.
- The cursor the user sees is application
-output;
- the terminal does not control it.
+There is no workaround that recovers Ghostty's bar shape while Claude Code is running.
+The cursor the user sees is application output;
+the terminal does not control it.
 
 Tradeoff:
- accept the visual divergence between shell prompt
+accept the visual divergence between shell prompt
 (bar) and Claude Code prompt (block).
- The alternative is to wait
+The alternative is to wait
 for a Claude Code update that supports cursor-style customisation
 (see upstream tracking below).
 
 ## What does not work
 
 - `cursor-style = bar` in `ghostty.config`:
-   correctly sets the
-  terminal default.
+   correctly sets the terminal default.
    Claude Code hides the real cursor,
-   so the
-  setting is irrelevant once the app starts.
-- **Issuing `\e[0 q` from a `PS0` preexec hook before Claude Code
-  starts**:
+   so the setting is irrelevant once the app starts.
+- **Issuing `\e[0 q` from a `PS0` preexec hook before Claude Code starts**:
    correctly resets the shape to the configured default,
   but the shape no longer applies because the cursor is hidden.
 - `Se` / `Ss` terminfo capabilities:
-   Claude Code does not use
-  terminfo for cursor shape;
-   the hardcoded `f$.inverse` rendering
-  bypasses any terminfo entry.
+   Claude Code does not use terminfo for cursor shape;
+   the hardcoded `f$.inverse` rendering bypasses any terminfo entry.
 - `infocmp` / patching Ghostty's terminfo:
    same as above;
-   the
-  application does not consult terminfo for cursor shape.
+   the application does not consult terminfo for cursor shape.
 
 ## Why we do not file this upstream (Claude Code)
 
@@ -148,35 +119,27 @@ Walking the 5 constraints:
 
 1.  **Is it really upstream's fault?
     ** Borderline.
-     Ink's
-    inverse-video cursor is a deliberate cross-terminal design that
+     Ink's inverse-video cursor is a deliberate cross-terminal design that
     trades native cursor support for layout reliability.
-     Claude
-    Code inherits that design.
+     Claude Code inherits that design.
 2.  **Can upstream fix it?
     ** Yes;
-     emit DECSCUSR sequences in the
-    TextInput component when the terminal advertises support,
-     or
-    expose a config flag that switches between visual and native
-    cursor.
+     emit DECSCUSR sequences in the TextInput component when the terminal advertises support,
+     or expose a config flag that switches between visual and native cursor.
      Both are plausible but require Ink-level changes.
 3.  **Are they supporting this use case?
-    ** Several open issues
-    request customisation;
+    ** Several open issues request customisation;
      Anthropic has acknowledged the friction
     but not committed to a fix.
 4.  **Will they likely fix it?
     ** Unknown;
-     the multiple open issues
-    suggest demand exists but has not been prioritised.
+     the multiple open issues suggest demand exists but has not been prioritised.
 5.  **Have we prototyped a minimal fix?
     ** No.
 
 Decision:
- no new upstream report.
- Subscribe to existing tickets if
-needed.
+no new upstream report.
+Subscribe to existing tickets if needed.
 
 ### Existing upstream tickets
 
@@ -195,51 +158,38 @@ needed.
 Located at `ghostty.zig:116`.
 
 When programs that consult terminfo (vim,
- neovim,
- tmux) need to
-restore cursor style after switching modes,
- they emit the `Se`
-capability.
- Ghostty's `Se` resolves to `\E[2 q` (steady block),
-which triggers the `.steady_block` branch in `setCursorStyle`
-instead of the `.default` branch that would restore the
+neovim,
+tmux) need to restore cursor style after switching modes,
+they emit the `Se` capability.
+Ghostty's `Se` resolves to `\E[2 q` (steady block),
+which triggers the `.steady_block` branch in `setCursorStyle` instead of the `.default` branch that would restore the
 configured `cursor-style`.
- The result is that programs which
-faithfully use terminfo end up with a steady block rather than
+The result is that programs which faithfully use terminfo end up with a steady block rather than
 the user's preferred bar.
 
-This is **independent** of the Claude Code finding above (Claude
-Code does not use terminfo at all).
- It affects different
-applications,
- but the root cause is in Ghostty's terminfo
-definition.
+This is **independent** of the Claude Code finding above (Claude Code does not use terminfo at all).
+It affects different applications,
+but the root cause is in Ghostty's terminfo definition.
 
 ### Upstream filing audit (Ghostty)
 
 1.  **Is it really upstream's fault?
     ** Yes;
-     `Se` should encode
-    "reset to default" (`\E[0 q`),
+     `Se` should encode "reset to default" (`\E[0 q`),
      not "steady block".
 2.  **Can upstream fix it?
     ** Yes;
-     one-line value change at
-    `src/terminfo/ghostty.zig:116`.
+     one-line value change at `src/terminfo/ghostty.zig:116`.
 3.  **Are they supporting this use case?
     ** Yes;
-     Ghostty's mission
-    includes accurate terminfo.
+     Ghostty's mission includes accurate terminfo.
 4.  **Will they likely fix it?
     ** Yes (already accepted;
-     see
-    "Upstream status" below).
+     see "Upstream status" below).
 5.  **Have we prototyped a minimal fix?
     ** Yes.
-     The minimal patch is
-    the one-line value swap below,
-     identical to the upstream
-    commit `6c68650920804a202a3208d7d355368c9dd28a46`:
+     The minimal patch is the one-line value swap below,
+     identical to the upstream commit `6c68650920804a202a3208d7d355368c9dd28a46`:
 
     ```diff
     --- a/src/terminfo/ghostty.zig
@@ -258,22 +208,16 @@ definition.
     ```
 
     Verification:
-     the patch changes only the user-defined extended
-    capability `Se`,
-     which round-trips byte-for-byte through `tic` to
-    a binary terminfo database and back through `infocmp -L -x`.
-     This
-    was checked at the terminfo-source level rather than via the full
-    `build_data_exe +terminfo` pipeline because the changed line is
-    exactly one capability value in
+     the patch changes only the user-defined extended capability `Se`,
+     which round-trips byte-for-byte through `tic` to a binary terminfo database and back through `infocmp -L -x`.
+     This was checked at the terminfo-source level rather than via the full
+    `build_data_exe +terminfo` pipeline because the changed line is exactly one capability value in
     `Source.encode()`'s output;
      nothing in the encoder,
      tic compiler,
     or infocmp decoder transforms the value string.
-     The targeted
-    harness was a minimal `.ti` file with the broken vs fixed `Se`
-    plus the `Ss` parameterised setter (so `tic` accepts both as a
-    pair):
+     The targeted harness was a minimal `.ti` file with the broken vs fixed `Se`
+    plus the `Ss` parameterised setter (so `tic` accepts both as a pair):
 
     ```sh
     $ tic -x -o "$DB" broken.ti  # ghostty-broken with Se=\E[2 q
@@ -291,20 +235,15 @@ definition.
     >       Se=\E[0 q,
     ```
 
-    The only inter-file difference is exactly the byte the patch
-    changes;
+    The only inter-file difference is exactly the byte the patch changes;
      the existing Ghostty `stream_handler.zig:874-888` handler
-    already maps `\E[0 q` to "restore `default_cursor_style` from
-    config" (cited in the Verification section above),
-     so the cursor
-    behaviour on real terminals follows from the terminfo emission
-    without a separate runtime probe.
+    already maps `\E[0 q` to "restore `default_cursor_style` from config" (cited in the Verification section above),
+     so the cursor behaviour on real terminals follows from the terminfo emission without a separate runtime probe.
 
 Decision:
- already fixed upstream;
- no new issue to file.
- See next
-subsection for the upstream artefacts and the release window.
+already fixed upstream;
+no new issue to file.
+See next subsection for the upstream artefacts and the release window.
 
 ### Upstream status (Ghostty)
 
@@ -316,26 +255,20 @@ The fix was filed and merged before this audit ran:
    closed 2026-04-27).
 - PR:
    [fix: update Se terminfo entry to reset cursor to configured
-  default (#12487)][gh-pr-12487] (merged 2026-04-27 by upstream
-  contributor Kyle Sower).
+  default (#12487)][gh-pr-12487] (merged 2026-04-27 by upstream contributor Kyle Sower).
 - Merged commit on `main`:
    `6c68650920804a202a3208d7d355368c9dd28a46`.
 
 The fix is not yet in any tagged release.
- As of audit time,
- the
-latest tag is `v1.3.1`,
- which still ships `Se=\E[2 q`;
- upstream
-`main` is 842 commits ahead of `v1.3.1` and carries the corrected
-value.
- Users on releases hit the bug until the next tag;
- users
-building from `main` are already covered.
+As of audit time,
+the latest tag is `v1.3.1`,
+which still ships `Se=\E[2 q`;
+upstream `main` is 842 commits ahead of `v1.3.1` and carries the corrected value.
+Users on releases hit the bug until the next tag;
+users building from `main` are already covered.
 
 Audit verified against upstream clone `ghostty-org/ghostty` at
-commit `e90b7c9fadadb5b7f936506dfd4f995729093108` (`origin`
-`https://github.com/ghostty-org/ghostty.git`).
+commit `e90b7c9fadadb5b7f936506dfd4f995729093108` (`origin` `https://github.com/ghostty-org/ghostty.git`).
 
 [gh-issue-12482]: https://github.com/ghostty-org/ghostty/issues/12482
 [gh-pr-12487]: https://github.com/ghostty-org/ghostty/pull/12487
@@ -343,14 +276,10 @@ commit `e90b7c9fadadb5b7f936506dfd4f995729093108` (`origin`
 ### Draft upstream issue (kept for audit trail, do not file)
 
 Do not file:
- duplicates closed [#12482][gh-issue-12482],
- fixed by
-merged PR [#12487][gh-pr-12487].
- Kept here so the 5-constraint
-audit above has the draft it would have produced,
- and so a future
-session reading this doc can see what the proposed report would
-have looked like.
+duplicates closed [#12482][gh-issue-12482],
+fixed by merged PR [#12487][gh-pr-12487].
+Kept here so the 5-constraint audit above has the draft it would have produced,
+and so a future session reading this doc can see what the proposed report would have looked like.
 
 ````md
 Title: terminfo: `Se` should be `\E[0 q` (reset to default) instead of `\E[2 q` (steady block)

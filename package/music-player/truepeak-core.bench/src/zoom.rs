@@ -1,22 +1,16 @@
 //! The quarter-measure answer's probe:
 //!  an even pass plus frontier zoom.
 //!
-//! The under-read of an evenly-placed probe is governed by how many bins sit near the
-//! track's crest;
+//! The under-read of an evenly-placed probe is governed by how many bins sit near the track's crest;
 //!  the clamp tail is tracks where that count is one or two (needles).
 //! Zooming cannot find a needle,
 //!  but it climbs every heard hill:
-//!  after a sparse even
-//! pass,
-//!  repeatedly decode the undecoded neighbors of the loudest decoded bin until the
-//! track's bin budget is spent.
-//!  That collapses the mid-tail (p90 under-read 0.63 -> 0.36
-//! at the full quarter budget),
-//!  so a much smaller margin buys the same clamp count and
-//! every track keeps more loudness.
+//!  after a sparse even pass,
+//!  repeatedly decode the undecoded neighbors of the loudest decoded bin until the track's bin budget is spent.
+//!  That collapses the mid-tail (p90 under-read 0.63 -> 0.36 at the full quarter budget),
+//!  so a much smaller margin buys the same clamp count and every track keeps more loudness.
 //!  Byte-rate profiles from container framing were also
-//! measured as a needle locator and refuted (crest slots rank at the 60th byte-rank
-//! percentile,
+//! measured as a needle locator and refuted (crest slots rank at the 60th byte-rank percentile,
 //!  worse than chance),
 //!  so the probe stays purely decode-driven.
 
@@ -51,17 +45,18 @@ pub struct ZoomRow {
 ///  measured by a lookup into the precomputed bins.
 ///
 /// What:
-///  scores the track's bins with `total_coverage` as the budget share and
-/// `pass1_coverage` as the even pass share;
+///  scores the track's bins with `total_coverage` as the budget share and `pass1_coverage` as the even pass share;
 ///  returns the loudest measured bin (linear) and the decoded seconds.
 /// Why:
 ///  local hills lead to crests;
-///  spending the budget climbing them shrinks the
-/// under-read far more than spreading it evenly,
+///  spending the budget climbing them shrinks the under-read far more than spreading it evenly,
 ///  and the climb is the shipped one,
-///  so these rows
-/// describe what playback runs.
-fn zoom_probe(track: &Track, pass1_coverage: f64, total_coverage: f64) -> (f64, f64) {
+///  so these rows describe what playback runs.
+fn zoom_probe(
+    track: &Track,
+    pass1_coverage: f64,
+    total_coverage: f64,
+) -> (f64, f64) {
     let bins = &track.bin_peaks;
     let selection = select_over_bin_peaks(
         ProbeGrid {
@@ -72,15 +67,17 @@ fn zoom_probe(track: &Track, pass1_coverage: f64, total_coverage: f64) -> (f64, 
         },
         bins,
     );
-    return (f64::from(selection.peak), selection.used_bins as f64 * track.bin_seconds)
+    return (
+        f64::from(selection.peak),
+        selection.used_bins as f64 * track.bin_seconds,
+    );
 }
 
 /// Evaluate the zoom policy over the corpus at the full decoded-seconds budget.
 ///
 /// What:
 ///  full-scans short tracks,
-///  spreads the remaining budget as one proportional
-/// coverage over long tracks,
+///  spreads the remaining budget as one proportional coverage over long tracks,
 ///  probes each with the zoom,
 ///  and returns the decoded total
 /// plus one row per long track.
@@ -121,7 +118,7 @@ pub fn evaluate_zoom(
             safe: safe_paths.contains(&track.path),
         });
     }
-    return (decoded, rows)
+    return (decoded, rows);
 }
 
 /// One margin's outcome over the zoom rows:
@@ -145,13 +142,10 @@ pub struct ZoomMeasures {
 /// Measure one margin assignment over the rows (margin may depend on provenance).
 ///
 /// What:
-///  applies attenuate-only gain from `probe + margin` toward the ceiling and
-/// accumulates the letter's three measures;
-///  `all_tracks` divides the quiet average so
-/// exact short tracks count as zero error.
+///  applies attenuate-only gain from `probe + margin` toward the ceiling and accumulates the letter's three measures;
+///  `all_tracks` divides the quiet average so exact short tracks count as zero error.
 ///  Why:
-///  this is the decision surface the
-/// answer reports.
+///  this is the decision surface the answer reports.
 pub fn measure_zoom(
     rows: &[ZoomRow],
     margin_for: &dyn Fn(&ZoomRow) -> f64,
@@ -185,12 +179,16 @@ pub fn measure_zoom(
         avg_quiet_db: quiet_sum / all_tracks.max(1) as f64,
         worst_quiet_db: worst_quiet,
         worst_over_db: worst_over,
-    }
+    };
 }
 
 /// The under-read quantile over the loud long rows,
 ///  sorted ascending.
-pub fn zoom_under_read_quantile(rows: &[ZoomRow], ceiling_dbtp: f64, fraction: f64) -> f64 {
+pub fn zoom_under_read_quantile(
+    rows: &[ZoomRow],
+    ceiling_dbtp: f64,
+    fraction: f64,
+) -> f64 {
     let mut values: Vec<f64> = rows
         .iter()
         .filter(|row| return row.full_db > ceiling_dbtp)
@@ -198,7 +196,7 @@ pub fn zoom_under_read_quantile(rows: &[ZoomRow], ceiling_dbtp: f64, fraction: f
         .collect();
     values.sort_by(f64::total_cmp);
     let index = ((values.len() as f64 - 1.0) * fraction).round() as usize;
-    return values.get(index).copied().unwrap_or(0.0)
+    return values.get(index).copied().unwrap_or(0.0);
 }
 
 /// What:

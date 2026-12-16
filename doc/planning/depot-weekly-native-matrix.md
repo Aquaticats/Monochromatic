@@ -34,8 +34,7 @@ There is no automatic push or pull-request trigger for the native matrix.
 The admission gate decides the reservation before dispatch.
 The matrix records its run identity,
 the reservation identity and the resulting attempt.
-A duplicate dispatch is a defect because the workflow is dispatch-only and the ledger reservation
-is single-use.
+A duplicate dispatch is a defect because the workflow is dispatch-only and the ledger reservation is single-use.
 
 ## Categories
 

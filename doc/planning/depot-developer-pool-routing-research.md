@@ -133,8 +133,7 @@ An eventual accepted adoption should reconcile that document in place.
 
 ## Observed repository arrivals
 
-The [arrival dataset](depot-developer-pool-arrivals.json) covers
-`2026-10-11T05:13:21Z` through `2026-10-18T05:13:21Z`.
+The [arrival dataset](depot-developer-pool-arrivals.json) covers `2026-10-11T05:13:21Z` through `2026-10-18T05:13:21Z`.
 It retains 6,917 repository run records with exact head SHAs.
 Enumeration made 86 API requests and split the window into 11 disjoint intervals,
 each reporting fewer than 1,000 results.

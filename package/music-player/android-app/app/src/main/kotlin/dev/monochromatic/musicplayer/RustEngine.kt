@@ -1041,7 +1041,7 @@ class RustEngine(context: Context) : AudioEngine {
 
     // What:     `override fun seekTo(positionSec: Double) { ... }` implements `AudioEngine.seekTo`, taking
     //           a `Double` (64-bit) seconds position (sibling `Float` declined: seconds want the wider type).
-    // Why:      Seek the native engine.
+    // Why:      Record the seek on the pending load when one is opening, or seek the native engine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1107,13 +1107,18 @@ class RustEngine(context: Context) : AudioEngine {
         NativeBridge.nativeEngineSetVolume(handle, volumeWhileDucked(userVolume = userVolume, ducked = ducked))
     }
 
-    // What:     `override fun positionSec(): Double = NativeBridge.nativeEnginePositionSec(handle)` implements
-    //           `AudioEngine.positionSec` as an EXPRESSION BODY delegating straight to the native getter.
+    // What:     `override fun positionSec(): Double` implements `AudioEngine.positionSec`: it reports
+    //           0.0 while unloaded, the pending load's stored seek position while a load is opening,
+    //           and otherwise delegates to `NativeBridge.nativeEnginePositionSec(handle)`.
     // Why:      Report the current position (seconds) from the native engine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // positionSec(): number { return NativeBridge.nativeEnginePositionSec(this.handle); }
+    // positionSec(): number {
+    //   if (this.unloaded) return 0.0;
+    //   if (this.pendingLoad !== null) return this.pendingLoad.seekSec ?? 0.0;
+    //   return NativeBridge.nativeEnginePositionSec(this.handle);
+    // }
     // ```
     /**
      * Defines position sec behavior for this music-player component; the TypeScript-oriented notes above explain

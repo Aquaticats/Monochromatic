@@ -93,7 +93,7 @@ export const FALLBACK_ARTIST_FOLDER = 'Mmm Tones';
 export const TRASH_FOLDER = 'Zzz Tones';
 
 /**
- Name of the long tone in the tones folder that the seek checks use.
+ Name of the long tone in the trash folder.
  */
 export const OMEGA_TONE_FILE = '01 Omega tone.wav';
 

@@ -8,16 +8,14 @@ It runs on the isolated `trial/depot-prepared-desktop-20261016` branch,
 starting from the verified trial source `d6deca5fa5`.
 Production workflows and subscription settings are unchanged.
 The experiment passed in both fresh consumers.
-[Depot run `9jfk6fsklc`](https://depot.dev/orgs/l4zncjjbj5/workflows/9jfk6fsklc)
-completed the native-runtime probe.
+[Depot run `9jfk6fsklc`](https://depot.dev/orgs/l4zncjjbj5/workflows/9jfk6fsklc) completed the native-runtime probe.
 Prepared artifact build [run `xxs92vjc25`](https://depot.dev/orgs/l4zncjjbj5/workflows/xxs92vjc25)
 and nested-boot verification [run `t7n42wkr5n`](https://depot.dev/orgs/l4zncjjbj5/workflows/t7n42wkr5n)
 completed successfully.
 Both full consumers in [run `p5rp4p0wvp`](https://depot.dev/orgs/l4zncjjbj5/workflows/p5rp4p0wvp)
 passed all 117 injectable checks and their cleanup assertions.
 Each separately reports the existing held-modifier case as not injectable.
-The [machine-readable evidence](depot-prepared-desktop-2026-10-16.evidence.json)
-retains the job intervals,
+The [machine-readable evidence](depot-prepared-desktop-2026-10-16.evidence.json) retains the job intervals,
 resource statistics,
 artifact hashes,
 per-session totals,
@@ -36,10 +34,8 @@ The combined consumers now establish that boundary for the recorded source and i
 The actual harness launches each compositor and player inside a transient systemd user unit,
 identifies the player through that unit's cgroup,
 and stops the unit during cleanup.
-The relevant source is
-`package/music-player/desktop-e2e/src/session.ts`
-and `package/music-player/desktop-e2e/src/session-launch.ts`
-at trial revision `d6deca5fa5`.
+The relevant source is `package/music-player/desktop-e2e/src/session.ts`
+and `package/music-player/desktop-e2e/src/session-launch.ts` at trial revision `d6deca5fa5`.
 Replacing those operations with unrelated process launches would change the tested isolation boundary.
 
 [Depot's custom-image documentation](https://depot.dev/docs/ci/how-to-guides/custom-images)
@@ -55,8 +51,7 @@ commit `db11bab38ccf1ed257f310d29070843d4c58ea01`,
 rejects a user-manager startup when `sd_booted()` reports that the host was not booted with systemd.
 The consumer reports Ubuntu package version `255.4-1ubuntu8.18`;
 its actual direct-start diagnostic matches this upstream guard.
-[Systemd `src/core/main.c`](https://github.com/systemd/systemd/blob/v255/src/core/main.c#L2650)
-contains:
+[Systemd `src/core/main.c`](https://github.com/systemd/systemd/blob/v255/src/core/main.c#L2650) contains:
 
 ```c
 // systemd v255, src/core/main.c:2651
@@ -76,8 +71,7 @@ No host-runtime marker is fabricated to bypass `sd_booted()`.
 
 ### Native snapshot findings
 
-[Run `9jfk6fsklc`](https://depot.dev/orgs/l4zncjjbj5/workflows/9jfk6fsklc)
-reports UID 1001,
+[Run `9jfk6fsklc`](https://depot.dev/orgs/l4zncjjbj5/workflows/9jfk6fsklc) reports UID 1001,
 PID 1 executable `/init`,
 no session-bus environment,
 and writable cgroup v2 with `nsdelegate`.
@@ -111,8 +105,7 @@ it returned `/init`.
 
 The first nested-boot [run `nj4x2frgwk`](https://depot.dev/orgs/l4zncjjbj5/workflows/nj4x2frgwk)
 created the container successfully,
-but immediately querying its systemd manager returned
-`Failed to connect to bus: No such file or directory`.
+but immediately querying its systemd manager returned `Failed to connect to bus: No such file or directory`.
 The container was stopped and removed.
 The follow-up probe waits for an actual manager response before starting user services
 and captures console boot diagnostics.
@@ -120,12 +113,10 @@ The first result alone does not distinguish delayed readiness from a failed boot
 
 ### Successful fresh runtime
 
-[Run `t7n42wkr5n`](https://depot.dev/orgs/l4zncjjbj5/workflows/t7n42wkr5n)
-waited for the system manager to answer,
+[Run `t7n42wkr5n`](https://depot.dev/orgs/l4zncjjbj5/workflows/t7n42wkr5n) waited for the system manager to answer,
 started `user@1001.service`,
 and ran an actual transient user service with a `MemoryMax=256M` limit.
-That process reported its cgroup under
-`user@1001.service/app.slice/depot-probe-unit.service`.
+That process reported its cgroup under `user@1001.service/app.slice/depot-probe-unit.service`.
 The same fresh runtime started PipeWire,
 its PulseAudio socket,
 and WirePlumber.
@@ -140,8 +131,7 @@ The transient user unit succeeded at `01:44:26.758Z`.
 
 ### Prepared artifact build
 
-[Run `xxs92vjc25`](https://depot.dev/orgs/l4zncjjbj5/workflows/xxs92vjc25)
-reused the installed-package snapshot,
+[Run `xxs92vjc25`](https://depot.dev/orgs/l4zncjjbj5/workflows/xxs92vjc25) reused the installed-package snapshot,
 installed the build toolchain,
 checked the locked workspace dependencies,
 and built the application and compositor once.
@@ -256,10 +246,8 @@ The evidence retains sample counts and observed intervals so they are not mistak
 
 ## Evidence collection
 
-The committed probe in
-`.depot/workflows/depot-prepared-desktop.yml`
-uses the existing `monochromatic-trial-desktop-packages:20261016-v1` image
-with a 2-CPU,
+The committed probe in `.depot/workflows/depot-prepared-desktop.yml`
+uses the existing `monochromatic-trial-desktop-packages:20261016-v1` image with a 2-CPU,
 8-GB sandbox and a three-minute job limit.
 It installs no packages.
 Its task records PID 1,

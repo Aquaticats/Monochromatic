@@ -7,7 +7,11 @@
 //!  so the only inputs from outside are the paths of the package and the library
 //!  and the `cargo` program that the machine owner selects through an environment variable.
 //!  Nothing here fetches:
-//!  the dependency probe runs offline and a cold cache skips the package.
+//!  the dependency probe runs offline and a cold cache skips the package,
+//!  and no process is allowed to install a toolchain a directory's file names.
+//!  Where each part lives:
+//!  `closure_cargo_dependencies` holds the offline dependency probe,
+//!  re-exported here so a caller asks this module for every cargo answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,13 +21,30 @@
 //! function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup): Output; // throws string
 //! ```
 
+/// Import the offline dependency probe,
+///  whose own file holds what a cold cache says,
+///  the command that fills it,
+///  and the variable that keeps rustup from installing a toolchain.
+pub use crate::closure_cargo_dependencies::{
+    Dependencies,
+    RUSTUP_INSTALLS_NOTHING,
+    dependencies_missing,
+};
+/// Import the reading of a whole cargo answer that is neither a cold cache nor an unreadable one.
+use crate::closure_offline_answer::whole_answer;
 /// Import the package setup that adds variables and arguments to the run.
 use crate::closure_probe::PackageSetup;
 /// Import native paths and process types.
 use std::{
     ffi::OsString,
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Command,
+        Stdio,
+    },
 };
 
 /// What:
@@ -69,8 +90,9 @@ pub const DYLINT_FLAGS: &str = "-W avoidable_closure -W unfulfilled_lint_expecta
 pub struct DylintRun {
     /// Whether the process exited with status zero.
     pub success: bool,
-    /// The exit status as text,
-    ///  for the failure message.
+    /// The exit status as a number,
+    ///  for the failure message,
+    ///  or the status's own description when a signal ended the process.
     pub status: String,
     /// Standard output:
     ///  cargo's JSON records.
@@ -185,6 +207,7 @@ impl ProbeFailure {
 pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
     let output = match Command::new(cargo)
         .args(["dylint", "--version"])
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .output()
     {
@@ -201,7 +224,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
         //  the machine the owner's decision skips with a message.
         if standard_error.contains(NO_SUCH_COMMAND) && standard_error.contains("dylint") {
             return Err(ProbeFailure::Absent(format!(
-                "`cargo dylint --version` failed ({}) because cargo-dylint is not installed; install cargo-dylint and dylint-link with `mise run toolchain:install`",
+                "`cargo dylint --version` failed ({}) because cargo-dylint is not installed; install cargo-dylint and dylint-link with `mise run chromapm:install`",
                 output.status
             )));
         }
@@ -220,7 +243,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
             )
         };
         return Err(ProbeFailure::Broken(format!(
-            "{diagnosis} Its standard error was:\n{}\nInstalled tools that lag toolchain.lock.json cause this; run `mise run toolchain:install` in this checkout.",
+            "{diagnosis} Its standard error was:\n{}\nInstalled tools that lag chromapm.lock.json cause this; run `mise run chromapm:install` in this checkout.",
             standard_error.trim_end()
         )));
     }
@@ -231,8 +254,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
 ///  Explain a missing `rustc-dev` component in the compiler installed at a sysroot.
 /// Why:
 ///  A Dylint library links the compiler's own crates,
-/// which the component installs as `librustc_middle-*` files
-///  in each target's library directory;
+/// which the component installs as `librustc_middle-*` files in each target's library directory;
 ///  without them the library cannot build,
 ///  which is a gap of the machine and not a failure of any package.
 ///
@@ -268,91 +290,164 @@ pub fn rustc_dev_missing_in(sysroot: &Path) -> Option<String> {
 }
 
 /// What:
-///  Explain a missing `rustc-dev` component in the active compiler,
-///  unless a replacement `cargo` is in use.
+///  What the check of the active compiler found.
 /// Why:
-///  The active compiler is the one `rustc --print sysroot` names.
+///  Three answers want three outcomes:
+///  a compiler with the component is ready,
+///  a compiler that is absent or lacks the component is a missing prerequisite the machine's install task fills,
+///  and a compiler the check could not read is a check that could not be made.
+///  Only the first two are a skip;
+///  the third keeps its package in the run and fails if nothing then checked it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CompilerCheck =
+///   | { kind: 'ready' }
+///   | { kind: 'missing'; reason: string }
+///   | { kind: 'unreadable'; reason: string };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub enum CompilerCheck {
+    /// The compiler has the `rustc-dev` component.
+    Ready,
+    /// The compiler is not installed,
+    ///  or lacks the component:
+    ///  skip the packages with this reason.
+    Missing(
+        /// Why the packages are skipped and what fills the gap.
+        String,
+    ),
+    /// The compiler could not be asked,
+    ///  so nothing says a component is absent:
+    ///  a check that could not be made.
+    Unreadable(
+        /// What went wrong and what to do about it.
+        String,
+    ),
+}
+
+/// What:
+///  The check of the active compiler found a component or not.
+/// Why:
+///  A named type keeps the three answers apart at the caller,
+///  which decides between a skip and a check that could not be made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // see CompilerCheck above
+/// ```
+/// What:
+///  The compiler program whose component the closure check reads,
+///  or nothing when a replacement `cargo` is in use.
+/// Why:
 ///  A replacement `cargo` (anything but the bare program name) stands for the whole toolchain,
-/// so it is not inspected;
-///  the decision follows the program the step was given,
-///  not the process environment,
-///  so a test that passes a stub is independent of the machine's compiler.
+///  so the machine's compiler says nothing about it;
+///  the bare `cargo` name means the machine's own toolchain,
+///  whose compiler is `rustc` on `PATH`.
+///  The decision follows the program the step was given and not the process environment,
+///  so a control that passes a stand-in compiler is independent of this machine's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rustcDevMissing(cargo: Path): string | undefined;
+/// function compilerProgramFor(cargo: Path): Path | undefined;
 /// ```
-pub fn rustc_dev_missing(cargo: &Path) -> Option<String> {
-    if cargo != Path::new("cargo") {
-        return None;
+pub fn compiler_program_for(cargo: &Path) -> Option<&'static Path> {
+    if cargo == Path::new("cargo") {
+        return Some(Path::new("rustc"));
     }
-    let output = match Command::new("rustc")
+    return None;
+}
+
+/// What:
+///  Ask one named compiler for its sysroot and read the component it holds.
+/// Why:
+///  The program is a parameter so a control can point it at a stand-in
+///  and read what the variable reached the child with,
+///  without changing a process-wide variable.
+///  A compiler that is not installed is a gap the repository's install task fills;
+///  a compiler that exists and fails,
+///  or prints no sysroot,
+///  is a check that could not be made,
+///  and the whole of its own answer is quoted,
+///  because the remedy a toolchain refusal prints stands on the line after its error
+///  (`help: run `rustup toolchain install` to install it`,
+///  rustup 1.29.3's `src/errors.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compilerCheck(rustc: Path): CompilerCheck;
+/// ```
+pub(crate) fn compiler_check(rustc: &Path) -> CompilerCheck {
+    // What: the compiler's own answer, with the variable that keeps rustup from installing a toolchain.
+    // Why: rustup 1.28.1 and later install the toolchain the directory's file names from a proxy,
+    // so a lint of a directory whose toolchain file names an absent toolchain would otherwise download it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = run(rustc, ['--print', 'sysroot'], { env: { RUSTUP_AUTO_INSTALL: '0' } });
+    // ```
+    let output = match Command::new(rustc)
         .args(["--print", "sysroot"])
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .output()
     {
         Ok(done) => done,
-        Err(error) => return Some(format!("rustc does not run ({error})")),
+        // What: a compiler that is not on this machine at all.
+        // Why: that is the one start failure the toolchain install task fills,
+        // and every other one says a program the machine has could not be started.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.code === 'ENOENT') return { kind: 'missing', reason: '...' };
+        // ```
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return CompilerCheck::Missing(format!(
+                "`{} --print sysroot` does not run ({error}); install the Rust toolchain with `mise run chromapm:install`",
+                rustc.display()
+            ));
+        }
+        Err(error) => {
+            return CompilerCheck::Unreadable(format!(
+                "`{} --print sysroot` did not start ({error})",
+                rustc.display()
+            ));
+        }
     };
-    let sysroot: String = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    return rustc_dev_missing_in(Path::new(&sysroot));
-}
-
-/// What:
-///  Check that the package's dependencies,
-/// for every platform in its lockfile,
-/// are already in the cargo cache.
-/// Why:
-///  Dylint resolves the dependencies of every platform,
-/// and this program never fetches.
-///  A cold cache therefore skips the package with the command that fills it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function dependenciesMissing(cargo: Path, manifest: Path): string | undefined;
-/// ```
-pub fn dependencies_missing(cargo: &Path, manifest: &Path) -> Option<String> {
-    let output = match Command::new(cargo)
-        .args([
-            "metadata",
-            "--offline",
-            "--locked",
-            "--format-version",
-            "1",
-            "--manifest-path",
-        ])
-        .arg(manifest)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .output()
-    {
-        Ok(done) => done,
-        Err(error) => return Some(format!("cargo does not run ({error})")),
-    };
-    if output.status.success() {
-        return None;
+    if !output.status.success() {
+        // What: the compiler's whole refusal, whose second line is the command that fills the gap.
+        // Why: a first-line-only quote drops the remedy a rustup proxy prints below its error.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return unreadable(`\`${rustc} --print sysroot\` failed (${status}):\n${wholeAnswer(stderr)}`);
+        // ```
+        return CompilerCheck::Unreadable(format!(
+            "`{} --print sysroot` failed ({}):\n{}",
+            rustc.display(),
+            output.status,
+            whole_answer(String::from_utf8_lossy(&output.stderr).as_ref())
+        ));
     }
-    let directory: String = manifest.parent().map_or_else(String::new, directory_text);
-    return Some(format!(
-        "its dependencies are not all in the cargo cache or its lockfile is stale (`cargo metadata --offline --locked` failed); run `cargo fetch --locked` in {directory}, which this linter does not do. First line of cargo's message: {}",
-        String::from_utf8_lossy(&output.stderr)
-            .lines()
-            .next()
-            .unwrap_or("none")
-    ));
-}
-
-/// What:
-///  Render a directory path as text for a message.
-/// Why:
-///  A named function is the mapping that `Option::map_or_else` takes without a closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function directoryText(directory: Path): string;
-/// ```
-fn directory_text(directory: &Path) -> String {
-    return directory.to_string_lossy().into_owned();
+    let sysroot: String = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if sysroot.is_empty() {
+        return CompilerCheck::Unreadable(format!(
+            "`{} --print sysroot` exited 0 and printed no sysroot, so the compiler in use is unknown",
+            rustc.display()
+        ));
+    }
+    // What: the component check itself.
+    // Why: a compiler directory with no readable libraries, or without `librustc_middle`, is the component gap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reason = rustcDevMissingIn(sysroot);
+    // return reason === undefined ? { kind: 'ready' } : { kind: 'missing', reason };
+    // ```
+    return match rustc_dev_missing_in(Path::new(&sysroot)) {
+        Some(reason) => CompilerCheck::Missing(reason),
+        None => CompilerCheck::Ready,
+    };
 }
 
 /// What:
@@ -365,7 +460,7 @@ fn directory_text(directory: &Path) -> String {
 ///  so tests,
 /// examples and benchmarks are not.
 ///  The run is offline;
-///  `DYLINT_RUSTFLAGS` is set here and replaces any inherited value,
+///  `DYLINT_RUSTFLAGS` and `RUSTUP_AUTO_INSTALL` are set here and replace any inherited value,
 ///  and every other variable is inherited,
 ///  so the caller's toolchain and build-directory settings reach the child cargo.
 ///
@@ -389,6 +484,7 @@ pub fn run_dylint(
         .args(["--", "--locked", "--message-format", "json"])
         .args(setup.arguments.as_slice())
         .env("CARGO_NET_OFFLINE", "true")
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .env("DYLINT_RUSTFLAGS", DYLINT_FLAGS)
         .stdin(Stdio::null());
     for (name, value) in &setup.environment {
@@ -398,9 +494,20 @@ pub fn run_dylint(
         Ok(done) => done,
         Err(error) => return Err(format!("cargo dylint does not start: {error}")),
     };
+    // What: the exit status as the number a shell reports, or the status's own description when a signal ended it.
+    // Why: the messages that quote it read `exited with 101`, not `exited with exit status: 101`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = String(output.status ?? output.statusText);
+    // ```
+    let status: String = match output.status.code() {
+        Some(code) => code.to_string(),
+        None => output.status.to_string(),
+    };
     return Ok(DylintRun {
         success: output.status.success(),
-        status: output.status.to_string(),
+        status,
         stdout: output.stdout,
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
     });

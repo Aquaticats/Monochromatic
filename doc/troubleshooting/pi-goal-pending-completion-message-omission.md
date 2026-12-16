@@ -1,10 +1,10 @@
 # Pre-fix `@monochromatic-dev/pi-goal@0.0.1` hides a final answer beside `goal_complete`
 
 Note 2026-11-09T20:41:24-05:00:
- that package is now `@monochromatic-dev/pi-plugin-goal`
- (rule SGD,
- issue #1674).
- The incident record below keeps the name and version it observed.
+that package is now `@monochromatic-dev/pi-plugin-goal`
+(rule SGD,
+issue #1674).
+The incident record below keeps the name and version it observed.
 
 ## Symptom
 
@@ -29,8 +29,7 @@ Repeated completion attempts do not repair the evidence.
 
 The later `Operation aborted` text is a separate Pi TUI rendering of the next assistant message's
 `stopReason: "aborted"`.
-Pi `0.84.2` selects that text in
-`packages/coding-agent/src/modes/interactive/components/assistant-message.ts:183-188`:
+Pi `0.84.2` selects that text in `packages/coding-agent/src/modes/interactive/components/assistant-message.ts:183-188`:
 
 ```typescript
 if (message.stopReason === "aborted") {
@@ -117,11 +116,14 @@ That behavior was deliberate in the original plan:
 ```
 
 The design assumed the pending message contained only a completion call.
-The unit fixture named
-`uses only post-start active branch evidence and excludes pending completion message`
+The unit fixture named `uses only post-start active branch evidence and excludes pending completion message`
 constructs a pending assistant message with a tool call but no answer text
 (`package/pi-plugin/goal/src/completion.unit.test.ts:380-479`).
 It did not cover text and the completion call sharing one message.
+
+Note 2026-12-15T17:57:55-05:00:
+the cited fixture was removed on 2026-08-26 in `a72ca62c16` with the tool-free settlement migration.
+The current `package/pi-plugin/goal/src/review-evidence.unit.test.ts` covers finalized answer evidence in its case `includes finalized incident answer and excludes pre-goal and private state`.
 
 ### The reviewer correctly rejects the evidence it receives
 
@@ -182,13 +184,10 @@ Verified on 2026-08-26 with:
 
 - `@monochromatic-dev/pi-goal` `0.0.1`
 - repository HEAD `f4ed2cb9fb88cf512c87b88673914b7b8754d7f4`
-- built extension SHA-256
-  `cfea43395480b8c8bbfec2fdaaf79d47dc1abb4a1015bc2825d2319936a71835`
+- built extension SHA-256 `cfea43395480b8c8bbfec2fdaaf79d47dc1abb4a1015bc2825d2319936a71835`
 - Pi `0.84.2`
-- Pi tag `v0.84.2` at commit
-  `914cf1472e715297caa30db4b9535d534a9eb718`
-- incident session ID
-  `01a03c23-5f48-778f-8306-b30a1fddddd2`
+- Pi tag `v0.84.2` at commit `914cf1472e715297caa30db4b9535d534a9eb718`
+- incident session ID `01a03c23-5f48-778f-8306-b30a1fddddd2`
 
 Pi source was cloned read-only with `gh repo clone earendil-works/pi` into a private scratch directory.
 The verified origin was `https://github.com/earendil-works/pi.git`.
@@ -345,8 +344,7 @@ Approval should append durable completion state without a primary tool result.
 Denial should persist its private audit and inject only actionable task-level requirements in one guarded continuation.
 A user-question outcome must wait for user input instead of forcing autonomous continuation.
 
-The accepted design is recorded in
-`doc/planning/pi-goal-tool-free-completion.md`.
+The accepted design is recorded in `doc/planning/pi-goal-tool-free-completion.md`.
 It is implemented in `package/pi-plugin/goal/` and verified through unit,
 built-extension,
 and disposable Pi runtime checks.

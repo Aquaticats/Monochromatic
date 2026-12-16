@@ -2,15 +2,13 @@
 //!
 //! helix-lsp only delivers these requests.
 //!  An unanswered one stalls the server,
-//!  so each method
-//! gets a reply here:
+//!  so each method gets a reply here:
 //!  what a server needs to keep working is answered,
 //!  every mutation is refused.
 
 /// What:
 ///  `MethodCall` is helix-lsp's parsed form of a server-to-client request;
-///  `jsonrpc` holds
-///       the wire-level request,
+///  `jsonrpc` holds the wire-level request,
 ///  parameter,
 ///  and error types;
 ///  `lsp` holds the protocol's data types.
@@ -21,7 +19,11 @@
 /// ```ts
 /// import { MethodCall, jsonrpc, lsp } from 'helix-lsp';
 /// ```
-use helix_lsp::{MethodCall, jsonrpc, lsp};
+use helix_lsp::{
+    MethodCall,
+    jsonrpc,
+    lsp,
+};
 /// What:
 ///  `Value` is any JSON value;
 ///  `json!` is a macro that builds one from literal syntax.
@@ -33,7 +35,10 @@ use helix_lsp::{MethodCall, jsonrpc, lsp};
 /// ```ts
 /// type Value = unknown;
 /// ```
-use serde_json::{Value, json};
+use serde_json::{
+    Value,
+    json,
+};
 
 /// The exact sentence sent with every refused workspace edit.
 pub const EDIT_REFUSAL: &str = "read-only client: workspace edits are not applied";
@@ -58,8 +63,7 @@ pub enum Effect {
     /// Pull diagnostics again for the displayed file.
     RefreshDiagnostics,
     /// Hand these file-watcher registrations to helix-lsp's file-event handler.
-    ///  The tuple pairs
-    /// a registration identifier with its options.
+    ///  The tuple pairs a registration identifier with its options.
     RegisterWatchers(
         /// Registration identifier and options of each watcher.
         Vec<(String, lsp::DidChangeWatchedFilesRegistrationOptions)>,
@@ -73,8 +77,7 @@ pub enum Effect {
 
 /// What:
 ///  The reply plus its side effect and a short policy word for the log.
-///  `Result<Value,
-///       jsonrpc::Error>` is either a JSON result (`Ok`) or a protocol error (`Err`);
+///  `Result<Value, jsonrpc::Error>` is either a JSON result (`Ok`) or a protocol error (`Err`);
 ///       `&'static str` is a string literal that lives for the whole program (sibling:
 ///  owned `String`).
 /// Why:
@@ -108,8 +111,7 @@ pub struct ClientView<'a> {
     /// What:
     ///  `Option<&'a Value>` is "a borrowed JSON value,
     ///  or nothing".
-    ///  The `'a` is a lifetime
-    ///       name:
+    ///  The `'a` is a lifetime name:
     ///  it states that the borrow cannot outlive the client it was taken from.
     /// Why:
     ///  The server's configured settings answer `workspace/configuration` without a copy.
@@ -127,8 +129,7 @@ pub struct ClientView<'a> {
 /// What:
 ///  Look up one dotted section such as `typescript.inlayHints` in the settings.
 /// Why:
-///  `workspace/configuration` asks for sections of the same object that was sent as
-///      `initializationOptions`;
+///  `workspace/configuration` asks for sections of the same object that was sent as `initializationOptions`;
 ///  an absent section must become JSON `null`.
 ///
 /// In TS you'd write (pseudocode):
@@ -139,7 +140,10 @@ pub struct ClientView<'a> {
 ///   return current ?? null;
 /// }
 /// ```
-pub fn configuration_section(settings: Option<&Value>, section: Option<&str>) -> Value {
+pub fn configuration_section(
+    settings: Option<&Value>,
+    section: Option<&str>,
+) -> Value {
     // What: `let Some(mut x) = option else { ... }` binds the inner value or leaves the function;
     //       `mut` lets the loop move `current` deeper into the object.
     // Why: A server without configured settings gets `null` for every item.
@@ -173,7 +177,11 @@ pub fn configuration_section(settings: Option<&Value>, section: Option<&str>) ->
 }
 
 /// Build a decision whose reply is a successful result.
-fn result(value: Value, effect: Effect, policy: &'static str) -> Decision {
+fn result(
+    value: Value,
+    effect: Effect,
+    policy: &'static str,
+) -> Decision {
     return Decision {
         // `Ok(...)` is the success variant of `Result`.
         reply: Ok(value),
@@ -209,15 +217,18 @@ fn edit_refusal_reply() -> Value {
 /// Why:
 ///  Every method helix-lsp can deliver,
 ///  and every method it cannot parse,
-///  gets an explicit
-///      reviewed answer;
+///  gets an explicit reviewed answer;
 ///  none is left pending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function decide(method: string, params: Params, client: ClientView): Decision { /* switch */ }
 /// ```
-pub fn decide(method: &str, params: jsonrpc::Params, client: &ClientView<'_>) -> Decision {
+pub fn decide(
+    method: &str,
+    params: jsonrpc::Params,
+    client: &ClientView<'_>,
+) -> Decision {
     // What: `MethodCall::parse` returns `Result`: a typed request, `Error::Unhandled` for a method
     //       helix-lsp does not model, or a parameter decoding error.
     // Why: The three outcomes need three different replies.

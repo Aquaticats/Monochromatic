@@ -15,8 +15,7 @@ The corrected run `1jxc80q7q7` retained both APKs before checking their contents
 
 ## Root cause
 
-The collector omitted the dedicated LOAD exception documented in Android's
-[16 KB page-size guide][page-sizes].
+The collector omitted the dedicated LOAD exception documented in Android's [16 KB page-size guide][page-sizes].
 The measured AndroidX layout has a writable LOAD starting at `0x5c40`,
 with memory size `0x390`,
 and a GNU RELRO region starting at the same address with size `0x3c0`.
@@ -26,8 +25,7 @@ while the next writable LOAD starts at `0x9fd0`.
 Rounding the protected end to `0x8000` does not touch that later writable region.
 
 Current Bionic source corroborates why a modulus-only assertion is insufficient.
-In the external `aosp-mirror/platform_bionic` checkout at
-`731631f300090436d7f5df80d50b6275c8c60a93`,
+In the external `aosp-mirror/platform_bionic` checkout at `731631f300090436d7f5df80d50b6275c8c60a93`,
 `linker/linker_phdr.cpp:1294` finds the LOAD with the same starting virtual address:
 
 ```cpp
@@ -63,11 +61,13 @@ It is not a claim that the inspected checkout exactly matches a particular devic
 
 The frozen application source is `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 The corrected workflow is `8256d8bb9dd20b8c9b373c2c08b0a73560d93564`.
-The [retained Android receipts][receipts] bind the source,
+The retained Android receipts (`../planning/depot-complete-coverage-android-receipts.json.gz`) bind the source,
 workflow,
 actual APK bytes,
 `readelf` output,
 and native-member hashes.
+`depot-complete-coverage-android-receipts.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 The classifier was tested against:
 
@@ -168,4 +168,3 @@ Workflow 8256d8bb9d and run 1jxc80q7q7 implement and verify that local correctio
 ~~~
 
 [page-sizes]: https://developer.android.com/guide/practices/page-sizes
-[receipts]: ../planning/depot-complete-coverage-android-receipts.json.gz

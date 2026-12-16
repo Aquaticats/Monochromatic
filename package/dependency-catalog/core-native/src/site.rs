@@ -47,8 +47,7 @@ pub enum SiteKind {
 /// `pub struct UseSite { ... }` is one dependency entry found in a manifest.
 /// Why:
 /// `table` is the key path of the dependency table (`["target", "cfg(unix)", "dependencies"]`);
-/// `literal`
-/// is meaningful only for `Literal` sites and `path` only for `Path` sites.
+/// `literal` is meaningful only for `Literal` sites and `path` only for `Path` sites.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,8 +88,7 @@ impl UseSite {
 /// `pub struct GeneratedEntry { ... }` is one entry of a crate's generated `[workspace.dependencies]`.
 /// Why:
 /// `default_features` is false when every site in the crate disables default features,
-/// which Cargo before
-/// 1.99 requires before it accepts `default-features = false` beside `workspace = true`.
+/// which Cargo before 1.99 requires before it accepts `default-features = false` beside `workspace = true`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

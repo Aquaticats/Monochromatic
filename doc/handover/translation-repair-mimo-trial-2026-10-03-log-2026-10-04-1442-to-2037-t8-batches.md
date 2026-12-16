@@ -18,10 +18,8 @@ which lists every file of this record.
   The ranking's first three clusters
   (`corpus-run/published`,
   `active`,
-  `declined`)
-  all carry documented-left arms.
-  The next actionable cluster is `displacement`
-  with 4 stretches over 5 lines in 1 file,
+  `declined`) all carry documented-left arms.
+  The next actionable cluster is `displacement` with 4 stretches over 5 lines in 1 file,
   then `corpus-run/name`,
   `corpus-run/canadian`,
   `mask`,
@@ -41,18 +39,15 @@ which lists every file of this record.
   (the surplus,
   the target-only slice,
   and the class:
-  each read through a fallback its own comment
-  marks as known present),
+  each read through a fallback its own comment marks as known present),
   one cased
   (the conserved-fraction refusal).
   The reach census reads `left 0 cold stretches`
   (`~/temp/agent/mimo-trial/reach-displacement2.log`).
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-displacement-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-displacement-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-displacement-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-displacement-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `1160a11a8`.
   Next:
@@ -89,17 +84,14 @@ which lists every file of this record.
   (the rendering-continue mark,
   the empty-pairing refusal's own line,
   and the node-read ternary arms:
-  their step shapes need alignments producing
-  continuations the pairing fixtures do not stage).
+  their step shapes need alignments producing continuations the pairing fixtures do not stage).
   The reach census reads `ran 0, still cold 4`:
   those four
   (`~/temp/agent/mimo-trial/reach-declined.log`).
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-declined-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-declined-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-declined-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-declined-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `3326ef801`.
   Next:
@@ -135,18 +127,15 @@ which lists every file of this record.
   the run-bounding case landed
   (the paragraph one untokenized literal),
   the four bounds arms left documented
-  (the transform never produced a run whose parent
-  holds only unpositioned children in these fixtures,
+  (the transform never produced a run whose parent holds only unpositioned children in these fixtures,
   and the walk is footnote-scoped).
   The reach census reads `ran 0, still cold 4`:
   those four
   (`~/temp/agent/mimo-trial/reach-active2.log`).
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-active-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-active-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-active-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-active-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `6fc0fd2a4`.
   Next:
@@ -183,8 +172,7 @@ which lists every file of this record.
   (the backoff's non-abort rethrow,
   the aborted-exchange pair,
   and the loop's exhausted throw).
-  The commit message for `c1b403b95` names only two of
-  the three left
+  The commit message for `c1b403b95` names only two of the three left
   (the aborted-exchange pair went unnamed);
   recorded in the ledger rather than amended
   (ledger GCA).
@@ -192,11 +180,9 @@ which lists every file of this record.
   those three
   (`~/temp/agent/mimo-trial/reach-transient.log`).
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-transient-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-transient-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-transient-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-transient-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `c1b403b95`.
   Next:
@@ -235,17 +221,14 @@ which lists every file of this record.
   (the unrecorded identity construction,
   whose reads fail only where the host exposes none,
   and the race branch's holder spread,
-  whose two-process race a single-process fixture
-cannot stage without flakiness).
+  whose two-process race a single-process fixture cannot stage without flakiness).
   The reach census reads `still cold 2`:
   those two
   (`~/temp/agent/mimo-trial/reach-runs.log`).
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-runs-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-runs-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-runs-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-runs-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `4e95c885d`.
   Next:
@@ -276,16 +259,13 @@ cannot stage without flakiness).
   three cased
   (the two refusal reads
   and the last-attempt rethrow),
-  the loop-exhausted throw its comment marks unreachable
-  left as written.
+  the loop-exhausted throw its comment marks unreachable left as written.
   The reach census reads `ran 2, still cold 0, cold since then 0`
   (`~/temp/agent/mimo-trial/reach-provider.log`).
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-provider-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-provider-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-provider-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-provider-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `f8598d546`.
   Next:
@@ -296,8 +276,7 @@ cannot stage without flakiness).
 - 2026-10-04,
   18:24 UTC:
   the next batch's baseline census taken at commit `4cbad5f31`
-  (its first run failed on a flaky timeout in the lane contest's
-  half-quorum case,
+  (its first run failed on a flaky timeout in the lane contest's half-quorum case,
   green on re-run):
   `census written to ~/.cache/translation-repair/coverage/census-1UFhGm/census.json`
   (`~/temp/agent/mimo-trial/census-50.log`).
@@ -323,19 +302,15 @@ cannot stage without flakiness).
   (the recomputed cache file,
   the surfaced fault,
   and the target-only block count).
-  The reach census reads `still cold 2`
-  on `266`
+  The reach census reads `still cold 2` on `266`
   and `378`,
-  both the single-line return and throw
-  the census's attribution leaves cold
+  both the single-line return and throw the census's attribution leaves cold
   (the reading the spend batch recorded),
   and both cases assert their behavior directly.
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-slice-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-slice-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-slice-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-slice-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `3fdbf9b19`.
   Next:
@@ -373,11 +348,9 @@ cannot stage without flakiness).
   The reach census reads `left 0 cold stretches`
   (`~/temp/agent/mimo-trial/reach-handle2.log`).
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-handle-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-handle-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-handle-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-handle-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `2db4930ee`.
   Next:
@@ -413,11 +386,9 @@ cannot stage without flakiness).
   The reach census reads `ran 4, still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-roster.log`).
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-roster-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-roster-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-roster-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-roster-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `e1ee49e95`.
   Next:
@@ -429,20 +400,17 @@ cannot stage without flakiness).
   16:31 UTC:
   the T8 `corpus-run/editor` batch is in progress:
   part 1 landed with commit `26b7b7909`
-  (the standing reader names a missing run directory
-  rather than reading an empty standing).
+  (the standing reader names a missing run directory rather than reading an empty standing).
   Uncommitted work:
   none.
-  The reach census reads `ran 1, still cold 12`
-  on `editor-standing-read.ts`
+  The reach census reads `ran 1, still cold 12` on `editor-standing-read.ts`
   (`~/temp/agent/mimo-trial/reach-editor2.log`),
   the twelve being the artifact error paths
   and the reporter bodies still to case.
   Reasoning so far:
   the reader runs as a CLI over fixture run directories
   (`standingOver` spawns the built entry),
-  so the error paths need artifact files carrying
-  an off-roster model or no recorded rounds.
+  so the error paths need artifact files carrying an off-roster model or no recorded rounds.
   Next:
   part 2,
   those two error paths.
@@ -451,8 +419,7 @@ cannot stage without flakiness).
   16:45 UTC:
   the `corpus-run/editor` batch part 2 preparation:
   the artifact schema walked field by field
-  (`~/temp/agent/mimo-trial/artifact-schema-walk.mjs`
-  iterates the CLI's refusals until parse),
+  (`~/temp/agent/mimo-trial/artifact-schema-walk.mjs` iterates the CLI's refusals until parse),
   leaving the fixture spec:
   top keys `artifactSchemaVersion`,
   `id`,
@@ -477,8 +444,7 @@ cannot stage without flakiness).
   `targetChars`,
   `sourceBytes`,
   `alignmentFindings`;
-  each lane is `{ result, delivery }`
-  with `result.status` one of `repaired`,
+  each lane is `{ result, delivery }` with `result.status` one of `repaired`,
   `unchanged`,
   `blocked-non-translation`
   and `delivery` one row per prepared slice
@@ -492,8 +458,7 @@ cannot stage without flakiness).
   Uncommitted work:
   none.
   Next:
-  write the off-roster and earlier-schema artifacts
-  from that spec
+  write the off-roster and earlier-schema artifacts from that spec
   and case the two error paths.
 
 - 2026-10-04,
@@ -519,11 +484,9 @@ cannot stage without flakiness).
   (`editor-width-input.ts:221-254`),
   whose claims pass the screen's own claim schema first.
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-editor-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-editor-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-editor-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-editor-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `5b0bf4d57`.
   Next:
@@ -551,21 +514,16 @@ cannot stage without flakiness).
   the T8 `corpus-run/spend` batch closed with commit `07d5f9647`:
   5 line stretches over `spend-read.ts`,
   all cased
-  (the not-a-record and unreadable refusals
-  read off logged SPEND lines).
-  The reach census reads `ran 3, still cold 2`
-  on `238`
+  (the not-a-record and unreadable refusals read off logged SPEND lines).
+  The reach census reads `ran 3, still cold 2` on `238`
   and `345`,
   but a direct probe shows each arm's own value returning
   (`~/temp/agent/mimo-trial/spend-arm-probe.log`),
-  so those two are the census's line attribution
-  rather than unrun code.
+  so those two are the census's line attribution rather than unrun code.
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-spend-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-spend-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-spend-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-spend-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `07d5f9647`.
   Next:
@@ -585,15 +543,12 @@ cannot stage without flakiness).
   and the two wire refusals),
   one left documented
   (the single-name join:
-  its names shrink below two only for an issue
-  touching one identifier kind,
+  its names shrink below two only for an issue touching one identifier kind,
   whose fixtures are the deeper suite's).
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-edit-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-edit-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-edit-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-edit-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `527789637`.
   Next:
@@ -632,23 +587,19 @@ cannot stage without flakiness).
   `39b9c1be1`:
   5 line stretches over `published-page-disagreement.ts`
   and `published-page-check.ts`,
-  the disagreement path and the weigh and wording checks driven
-  over a slice-count mismatch and an anchor slice,
+  the disagreement path and the weigh and wording checks driven over a slice-count mismatch and an anchor slice,
   four left documented
   (the three incumbent-map fallbacks
   and the unweighable return:
   the map is built from the artifact's own comparison rows,
-  so a key miss needs a divergence the fixture builders
-  do not expose).
+  so a key miss needs a divergence the fixture builders do not expose).
   The reach census reads `still cold 4`:
   those four
   (`~/temp/agent/mimo-trial/reach-published3.log`).
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-published-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-published-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-published-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-published-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `39b9c1be1`.
   Next:
@@ -687,11 +638,9 @@ cannot stage without flakiness).
   The reach census reads `left 0 cold stretches`
   (`~/temp/agent/mimo-trial/reach-cap3.log`).
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-cap-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-cap-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-cap-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-cap-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `3af9376a5`.
   Next:
@@ -714,11 +663,9 @@ cannot stage without flakiness).
   with one pre-existing line cold since then in the focused run
   and none in the whole-suite census.
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-han-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-han-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-han-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-han-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `3948763a2`.
   Next:
@@ -759,11 +706,9 @@ cannot stage without flakiness).
   The reach census reads `ran 4, still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-restoration.log`).
   Counts at the close:
-  the full suite 1,560 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-restoration-suite.log`),
+  the full suite 1,560 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-restoration-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-restoration-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-restoration-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `e16e16184`.
   Next:

@@ -48,7 +48,7 @@ export default {
   run: "./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain",
   },
   "test:instrumented": {
-  description: "Run instrumented tests on the connected device (pin ANDROID_SERIAL; hold the adb flock; rebuilds the native .so first)",
+  description: "Run instrumented tests on the connected device (set ANDROID_SERIAL when more than one device is attached; rebuilds the native .so first)",
   depends: ["build:native"],
   run: "./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain",
   },

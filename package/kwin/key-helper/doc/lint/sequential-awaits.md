@@ -52,13 +52,10 @@ in `package/repository-move/cli/doc/lint/sequential-awaits.md`.
 
 ## Where the wait is for something outside the process
 
-Two test helpers read a fact that another process produces after the call that
-started it has returned:
-`src/fake-command-fixture.ts` `reportedUntil` reads the daemon's log until a
-failure line appears,
+Two test helpers read a fact that another process produces after the call that started it has returned:
+`src/fake-command-fixture.ts` `reportedUntil` reads the daemon's log until a failure line appears,
 and `src/launch.unit.test.ts` `recordedUntil` reads what a stand-in launcher
-recorded until it appends the line it writes only after its last successful
-output write.
+recorded until it appends the line it writes only after its last successful output write.
 
 Each read is of the whole fact so far,
 so a later read supersedes an earlier one and reading them together would report

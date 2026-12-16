@@ -2,8 +2,7 @@
 //! Decides from cargo's arguments what the shadow does before cargo runs.
 //! Why:
 //! Only a command that resolves dependencies can rewrite `Cargo.lock` as a side effect,
-//! so only those get the install
-//! step;
+//! so only those get the install step;
 //! every other command goes straight to cargo,
 //! and a help or version request never triggers anything.
 //!
@@ -44,15 +43,12 @@ pub enum Treatment {
 /// What:
 /// `pub const INSTALL_STEP_VERBS: [&str; 32] = [...]` is the fixed list of cargo commands,
 /// with their aliases,
-/// that resolve
-/// dependencies and so rewrite a stale `Cargo.lock` as a side effect.
+/// that resolve dependencies and so rewrite a stale `Cargo.lock` as a side effect.
 /// A fixed-size array (sibling:
-/// `Vec<&str>`) because the
-/// list never grows at run time.
+/// `Vec<&str>`) because the list never grows at run time.
 /// Why:
 /// Measured on 2026-11-03 with cargo 1.101.0-nightly (3960fa69b 2026-10-12):
-/// in a workspace whose lock lacked a
-/// dependency its manifest declares,
+/// in a workspace whose lock lacked a dependency its manifest declares,
 /// each of `check`,
 /// `build`,
 /// `metadata`,
@@ -69,14 +65,11 @@ pub enum Treatment {
 /// `info`,
 /// `nextest`,
 /// `dylint` and `ndk` rewrote the lock.
-/// `run` and `fix`
-/// stopped on their own errors in that fixture (no binary target,
+/// `run` and `fix` stopped on their own errors in that fixture (no binary target,
 /// no lint to fix) before a write could be observed;
-/// they
-/// run the same build path,
+/// they run the same build path,
 /// so `run` (alias `r`) and `fix` are listed with them,
-/// as are `publish` (it builds the package to verify it) and the
-/// installed cargo plugins that compile the workspace:
+/// as are `publish` (it builds the package to verify it) and the installed cargo plugins that compile the workspace:
 /// `miri`,
 /// `mutants`,
 /// `fuzz`,
@@ -90,8 +83,7 @@ pub enum Treatment {
 /// `verify-project`,
 /// `new`,
 /// `search`,
-/// `config` and `metadata --no-deps` kept
-/// the lock and are not listed.
+/// `config` and `metadata --no-deps` kept the lock and are not listed.
 /// Aliases (`b`,
 /// `c`,
 /// `d`,
@@ -139,8 +131,7 @@ pub const INSTALL_STEP_VERBS: [&str; 32] = [
 
 /// The commands that add or remove a dependency (`rm` is the alias of `remove` in `cargo --list`):
 /// cargo runs first,
-/// then
-/// the shadow warns about a dependency that does not use the workspace catalog.
+/// then the shadow warns about a dependency that does not use the workspace catalog.
 pub const CATALOG_WARNING_VERBS: [&str; 3] = ["add", "remove", "rm"];
 
 /// What:
@@ -149,8 +140,7 @@ pub const CATALOG_WARNING_VERBS: [&str; 3] = ["add", "remove", "rm"];
 /// Why:
 /// The verb is the first word that is not an option,
 /// so the value of `-C dir` must not be mistaken for it.
-/// Read from
-/// `cargo --help` of cargo 1.101.0-nightly:
+/// Read from `cargo --help` of cargo 1.101.0-nightly:
 /// `-C <DIRECTORY>`,
 /// `--color <WHEN>`,
 /// `--config <KEY=VALUE|PATH>` and `-Z <FLAG>`,
@@ -200,8 +190,7 @@ pub fn words_before_double_dash(arguments: &[OsString]) -> Vec<String> {
 
 /// What:
 /// `pub fn find_verb(arguments: &[OsString]) -> Option<String>` returns the command word:
-/// the first word that is not the
-/// leading `+toolchain` word,
+/// the first word that is not the leading `+toolchain` word,
 /// an option or an option's value.
 /// Why:
 /// `cargo +nightly --color never check` has the verb after a toolchain word and options;
@@ -311,8 +300,7 @@ fn is_no_deps_option(word: &str) -> bool {
 /// Why:
 /// A help or version word before `--` cancels everything,
 /// because cargo then resolves nothing.
-/// `metadata --no-deps` resolves
-/// nothing either.
+/// `metadata --no-deps` resolves nothing either.
 /// An unrecognised command line passes through:
 /// a missed install step costs less than a stop nobody asked for.
 ///
@@ -348,3 +336,21 @@ pub fn treatment_of(arguments: &[OsString]) -> Treatment {
     }
     return Treatment::PassThrough;
 }
+
+/// What:
+/// `#[cfg(test)] mod verb_tests;` declares the tests in `src/verb_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the command-word rules:"
+/// so the behavior of `verb` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // verb_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "verb_tests.rs"]
+mod verb_tests;

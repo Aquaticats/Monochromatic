@@ -1,0 +1,4 @@
+[info] [2026-11-30T04:38:17.207Z] [mvm] [ovhDestroy] destroying ye-inside-standing-4 (id <uuid>)
+[info] [2026-11-30T04:38:17.450Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of ye-inside-standing-4; waiting for the project's listing to let it go
+[info] [2026-11-30T04:38:23.482Z] [mvm] [waitUntilDeleted] instance ye-inside-standing-4 is DELETING
+[info] [2026-11-30T04:38:29.465Z] [mvm] [ovhDestroy] VM ye-inside-standing-4 destroyed and gone from the project's listing

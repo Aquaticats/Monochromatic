@@ -19,14 +19,29 @@
 #[path = "closure_stub_support.rs"]
 mod closure_stub_support;
 
-use closure_stub_support::{Scenario, scenario};
+use closure_stub_support::{
+    Scenario,
+    calls_beside,
+    scenario,
+};
 use monochromatic_lint::CLOSURE_RULE;
 use monochromatic_lint::run_failure::PROCESSING_FAILURE;
+use monochromatic_lint::run_output::DRIVER_GAP_STATUS;
 use serde_json::Value;
 use std::{
-    path::{Path, PathBuf},
-    process::{Command, Output, Stdio},
-    sync::atomic::{AtomicU64, Ordering},
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Command,
+        Output,
+        Stdio,
+    },
+    sync::atomic::{
+        AtomicU64,
+        Ordering,
+    },
 };
 
 /// The executable that Cargo built for this test run.
@@ -70,7 +85,11 @@ impl Fixture {
     }
 
     /// Write a file below the root.
-    fn write(&self, relative: &str, text: &str) {
+    fn write(
+        &self,
+        relative: &str,
+        text: &str,
+    ) {
         let path: PathBuf = self.path.join(relative);
         std::fs::create_dir_all(path.parent().expect("a parent")).expect("directories");
         std::fs::write(path, text).expect("file");
@@ -96,13 +115,21 @@ struct Run {
 }
 
 /// Run the executable in the fixture with the stub as `cargo`.
-fn run(fixture: &Fixture, stub: &Scenario, arguments: &[&str]) -> Run {
+fn run(
+    fixture: &Fixture,
+    stub: &Scenario,
+    arguments: &[&str],
+) -> Run {
     return run_with(fixture, Some(stub.cargo.as_path()), arguments);
 }
 
 /// Run the executable with a chosen `cargo` program,
 /// or with the variable unset.
-fn run_with(fixture: &Fixture, cargo: Option<&Path>, arguments: &[&str]) -> Run {
+fn run_with(
+    fixture: &Fixture,
+    cargo: Option<&Path>,
+    arguments: &[&str],
+) -> Run {
     let mut command: Command = Command::new(BINARY);
     command
         .args(arguments)
@@ -131,7 +158,11 @@ fn parse_line(line: &str) -> Value {
 }
 
 /// A cargo record for a file at a byte range.
-fn record(code: &str, file: &str, start: u64) -> String {
+fn record(
+    code: &str,
+    file: &str,
+    start: u64,
+) -> String {
     return format!(
         r#"{{"reason": "compiler-message", "message": {{"code": {{"code": "{code}", "explanation": null}}, "level": "warning", "message": "a closure", "spans": [{{"file_name": "{file}", "is_primary": true, "byte_start": {start}, "byte_end": {end}, "line_start": 2, "column_start": 7}}], "children": [{{"level": "help", "message": "use a function", "spans": [], "children": [], "code": null}}]}}}}
 "#,
@@ -285,10 +316,20 @@ fn a_package_without_cargo_toml_runs_nothing() {
 /// A cold cache is a warning finding that names the package and the command that fills the cache,
 /// counts against `--max-warnings` like any warning,
 /// and nothing is fetched.
+/// The answer is cargo 1.102.0-nightly's own (`ae8f06eb4`),
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
+/// line 1).
 #[test]
 fn a_cold_cache_is_a_warning_finding_and_exit_zero() {
     let fixture: Fixture = Fixture::new();
-    let stub = scenario(&[("metadata.status", "101")]);
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        (
+            "metadata.stderr",
+            "error: no matching package named `libc` found\nlocation searched: crates.io index\n",
+        ),
+    ]);
     let output: Run = run(&fixture, &stub, &["my pkg"]);
     assert_eq!(output.status, 0, "a warning alone is not an error");
     let found: Vec<Value> = records(&output.stdout);
@@ -320,6 +361,42 @@ fn a_cold_cache_is_a_warning_finding_and_exit_zero() {
     );
     let silent: Run = run(&fixture, &stub, &["--silent", "my pkg"]);
     assert_eq!((silent.status, silent.stdout.as_str()), (0, ""));
+}
+
+/// A dependency probe that fails without naming a crate the cache lacks is a check that could not be made:
+/// the run fails with status `2` at the package's `Cargo.toml`,
+/// quotes cargo's own line and offers no fetch.
+/// The answer is cargo 1.102.0-nightly's own (`ae8f06eb4`),
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/manifest-parse-error.stderr`,
+/// line 1).
+#[test]
+fn a_dependency_probe_that_names_no_missing_crate_exits_two() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        (
+            "metadata.stderr",
+            "error: invalid float, expected `nan`\n --> /w/my pkg/Cargo.toml:3:11\n",
+        ),
+    ]);
+    let output: Run = run(&fixture, &stub, &["my pkg"]);
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    assert!(
+        !output.stdout.contains(" skipped "),
+        "a cause that is not a missing prerequisite must not skip: {}",
+        output.stdout
+    );
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], PROCESSING_FAILURE);
+    assert_eq!(found[0]["filename"], "my pkg/Cargo.toml");
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(
+        message.contains("invalid float, expected `nan`"),
+        "{message}"
+    );
+    assert!(!message.contains("cargo fetch --locked"), "{message}");
 }
 
 /// A missing prerequisite is a warning finding that names the program and exit status 0.
@@ -414,7 +491,11 @@ fn a_non_diagnostic_cargo_failure_exits_two() {
     );
 }
 
-/// A machine without the tools skips every package with one warning finding each and exit status 0.
+/// A machine-wide gap skips every package with one warning finding each and exit status 0.
+/// The record of 2026-11-29 names no status for this cause,
+/// and this round reads the decision narrowly:
+/// the driver gap is the status of its own,
+/// and a machine with no `cargo-dylint` keeps the status it has.
 #[test]
 fn a_machine_without_cargo_dylint_skips_everything() {
     let fixture: Fixture = Fixture::new();
@@ -459,7 +540,7 @@ fn a_stale_installed_cargo_fails_the_run_with_status_two() {
         output.stdout
     );
     assert!(
-        output.stdout.contains("mise run toolchain:install"),
+        output.stdout.contains("mise run chromapm:install"),
         "{}",
         output.stdout
     );
@@ -475,14 +556,49 @@ const COLD_DRIVER: [(&str, &str); 3] = [
     ),
 ];
 
+/// The one record a `cargo dylint` run leaves when it reached the compiler and finished,
+/// which `cargo check --message-format json` prints even when every unit was already built.
+/// Copied from the capture
+/// `doc/closure-check-a-run-that-checked-nothing-2026-11-28/cargo-check/fresh-second-run.jsonl`,
+/// line 2.
+const CHECKED: (&str, &str) = (
+    "dylint.stdout",
+    "{\"reason\":\"build-finished\",\"success\":true}\n",
+);
+
+/// The answer the installed `rustup show active-toolchain` gives in a directory whose toolchain file
+/// names a toolchain the machine has not installed,
+/// with `RUSTUP_AUTO_INSTALL=0`.
+/// Copied from the capture
+/// `doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
+/// line 1.
+const TOOLCHAIN_NOT_INSTALLED: &str = "error: override toolchain 'nightly-2026-11-21-x86_64-unknown-linux-gnu' is not installed: the toolchain file at '/work/repo/lint-closure/rust-toolchain.toml' specifies an uninstalled toolchain\n";
+
+/// What:
+///  The `rustup` stand-in that `run_on_machine` puts first on `PATH`.
+/// Why:
+///  The stand-in keeps the record of its calls beside the program it was started through,
+///  so the `show` probe's line is in `programs/calls.log` and never in the scenario's own record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rustupStub(stub: Scenario): string; // <scenario>/programs/rustup
+/// ```
+fn rustup_stub(stub: &Scenario) -> PathBuf {
+    return stub.directory.join("programs").join("rustup");
+}
+
 /// Run the executable on a machine whose driver cache,
 /// scratch location and `rustup` are the stub's directories.
-/// `driver_version_line` installs a driver for the toolchain `nightly-fixture` that reports that line.
+/// `driver_version_line` installs a driver for the toolchain `nightly-fixture` that reports that line,
+/// and `rustup_failure` makes that stub `rustup` exit with that status and that standard error
+/// instead of naming a toolchain.
 /// The variables are set on the child only.
 fn run_on_machine(
     fixture: &Fixture,
     stub: &Scenario,
     driver_version_line: Option<&str>,
+    rustup_failure: Option<(&str, &str)>,
     arguments: &[&str],
 ) -> Run {
     let drivers: PathBuf = stub.directory.join("drivers");
@@ -501,13 +617,17 @@ fn run_on_machine(
     }
     let programs: PathBuf = stub.directory.join("programs");
     std::fs::create_dir_all(&programs).expect("program directory");
+    let rustup: PathBuf = rustup_stub(stub);
     // A second run on the same machine finds the stub installed already.
-    if !programs.join("rustup").exists() {
-        std::fs::hard_link(closure_stub_support::stub_cargo(), programs.join("rustup"))
-            .expect("rustup link");
+    if !rustup.exists() {
+        std::fs::hard_link(closure_stub_support::stub_cargo(), &rustup).expect("rustup link");
     }
     std::fs::write(programs.join("show.stdout"), "nightly-fixture (default)\n")
         .expect("toolchain name");
+    if let Some((status, stderr)) = rustup_failure {
+        std::fs::write(programs.join("show.status"), status).expect("toolchain status");
+        std::fs::write(programs.join("show.stderr"), stderr).expect("toolchain words");
+    }
     let mut search: Vec<PathBuf> = vec![programs];
     search.extend(std::env::split_paths(
         &std::env::var_os("PATH").unwrap_or_default(),
@@ -529,16 +649,24 @@ fn run_on_machine(
     };
 }
 
-/// A missing Dylint driver that the cargo cache cannot build is a warning finding with the warm command
-/// and exit status 0,
-/// as for a cold dependency cache,
+/// A missing Dylint driver that the cargo cache cannot build is a warning finding with the warm command,
+/// as a cold dependency cache is,
+/// and the run ends with the status the owner gave that cause on 2026-11-29,
+/// rather than `0`,
+/// because the rule checked nothing at all.
+/// What the run prints is unchanged,
 /// and nothing is fetched or run.
 #[test]
-fn a_missing_driver_is_a_warning_finding_and_exit_zero() {
+fn a_missing_driver_is_a_warning_finding_with_a_status_of_its_own() {
     let fixture: Fixture = Fixture::new();
     let stub = scenario(&COLD_DRIVER);
-    let output: Run = run_on_machine(&fixture, &stub, None, &["my pkg"]);
-    assert_eq!(output.status, 0, "{}", output.stderr);
+    let output: Run = run_on_machine(&fixture, &stub, None, None, &["my pkg"]);
+    assert_eq!(
+        output.status,
+        i32::from(DRIVER_GAP_STATUS),
+        "{}",
+        output.stderr
+    );
     let found: Vec<Value> = records(&output.stdout);
     assert_eq!(found.len(), 1, "{}", output.stdout);
     assert_eq!(found[0]["severity"], "warn");
@@ -565,8 +693,24 @@ fn a_missing_driver_is_a_warning_finding_and_exit_zero() {
             .any(|call| return call.starts_with("dylint|") || call.contains("fetch")),
         "{calls:?}"
     );
-    let silent: Run = run_on_machine(&fixture, &stub, None, &["--silent", "my pkg"]);
-    assert_eq!((silent.status, silent.stdout.as_str()), (0, ""));
+    // What: the two runs that hide the record.
+    // Why: quiet and silent change what is printed and never the status,
+    // and the status is the only thing a gate reads from a quiet run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual([quiet.status, quiet.stdout], [3, '']);
+    // ```
+    let quiet: Run = run_on_machine(&fixture, &stub, None, None, &["--quiet", "my pkg"]);
+    assert_eq!(
+        (quiet.status, quiet.stdout.as_str()),
+        (i32::from(DRIVER_GAP_STATUS), "")
+    );
+    let silent: Run = run_on_machine(&fixture, &stub, None, None, &["--silent", "my pkg"]);
+    assert_eq!(
+        (silent.status, silent.stdout.as_str()),
+        (i32::from(DRIVER_GAP_STATUS), "")
+    );
 }
 
 /// With a current driver on the same machine the run goes ahead,
@@ -574,8 +718,14 @@ fn a_missing_driver_is_a_warning_finding_and_exit_zero() {
 #[test]
 fn a_current_driver_is_not_skipped() {
     let fixture: Fixture = Fixture::new();
-    let stub = scenario(&COLD_DRIVER);
-    let output: Run = run_on_machine(&fixture, &stub, Some("dylint-driver 6.3.0\n"), &["my pkg"]);
+    let stub = scenario(&[COLD_DRIVER[0], COLD_DRIVER[1], COLD_DRIVER[2], CHECKED]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        Some("dylint-driver 6.3.0\n"),
+        None,
+        &["my pkg"],
+    );
     assert_eq!((output.status, output.stdout.as_str()), (0, ""));
     assert!(!output.stderr.contains("skipped"), "{}", output.stderr);
     assert!(
@@ -584,6 +734,186 @@ fn a_current_driver_is_not_skipped() {
             .any(|call| return call.starts_with("dylint|")),
         "{:?}",
         stub.calls()
+    );
+}
+
+/// A `cargo dylint` that exits `0` and prints none of cargo's records checked nothing,
+/// so the run fails with status `2` at the package's `Cargo.toml` instead of reporting it clean.
+#[test]
+fn a_cargo_dylint_that_printed_no_record_exits_two() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        Some("dylint-driver 6.3.0\n"),
+        None,
+        &["my pkg"],
+    );
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], PROCESSING_FAILURE);
+    assert_eq!(found[0]["severity"], "error");
+    assert_eq!(found[0]["filename"], "my pkg/Cargo.toml");
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(
+        message.contains("printed none of cargo's records"),
+        "{message}"
+    );
+    assert!(message.contains("could not check my pkg"), "{message}");
+}
+
+/// The control:
+/// one record of a finished build is a package the compiler saw,
+/// and a run without findings stays clean.
+#[test]
+fn a_cargo_dylint_that_printed_a_record_is_a_checked_package() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[CHECKED]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        Some("dylint-driver 6.3.0\n"),
+        None,
+        &["my pkg"],
+    );
+    assert_eq!(
+        (output.status, output.stdout.as_str()),
+        (0, ""),
+        "{}",
+        output.stderr
+    );
+}
+
+/// The state the issue was measured in:
+/// the library's own toolchain file names a toolchain this machine has not installed,
+/// so the packages of that library are skipped with the command that installs it,
+/// `cargo dylint` never runs,
+/// and the record is a warning.
+/// It is one of the driver gaps the record of 2026-11-29 gives a status of its own:
+/// no driver can exist for a toolchain the machine has not installed.
+#[test]
+fn a_toolchain_that_is_not_installed_skips_the_package() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[("dylint-version.stdout", "cargo-dylint 6.3.0\n")]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        None,
+        Some(("1", TOOLCHAIN_NOT_INSTALLED)),
+        &["my pkg"],
+    );
+    assert_eq!(
+        output.status,
+        i32::from(DRIVER_GAP_STATUS),
+        "{}",
+        output.stderr
+    );
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], CLOSURE_RULE);
+    assert_eq!(found[0]["severity"], "warn");
+    assert_eq!(found[0]["filename"], "my pkg/Cargo.toml");
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(
+        message.starts_with("rust/avoidable-closure skipped my pkg:"),
+        "{message}"
+    );
+    assert!(
+        message.contains("`rustup toolchain install` in lib"),
+        "{message}"
+    );
+    assert!(
+        message.contains("specifies an uninstalled toolchain"),
+        "rustup's own words are quoted: {message}"
+    );
+    assert!(
+        !stub
+            .calls()
+            .iter()
+            .any(|call| return call.starts_with("dylint|")),
+        "{:?}",
+        stub.calls()
+    );
+    // What: the record of the `rustup` stand-in, which sits beside that program in `programs/`.
+    // Why: the scenario's own `calls.log` holds only the calls made through its `cargo` link,
+    //  so the probe's line has to be read where the program wrote it.
+    let rustup_calls: Vec<String> = calls_beside(&rustup_stub(&stub));
+    assert!(
+        rustup_calls
+            .iter()
+            .any(|call| return call.starts_with("show|") && call.contains("RUSTUP_AUTO_INSTALL=0")),
+        "the probe tells rustup not to install the toolchain it names: {rustup_calls:?}"
+    );
+}
+
+/// A `rustup` answer that does not say a toolchain is not installed is not a skip:
+/// the package runs,
+/// and a run that printed no record fails at the package's `Cargo.toml` with status `2`,
+/// quoting `rustup` and offering no install command.
+#[test]
+fn a_rustup_answer_that_names_no_toolchain_exits_two() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[("dylint-version.stdout", "cargo-dylint 6.3.0\n")]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        None,
+        Some(("1", "error: no active toolchain\n")),
+        &["my pkg"],
+    );
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    assert!(
+        !output.stdout.contains(" skipped "),
+        "a cause that is not a missing prerequisite must not skip: {}",
+        output.stdout
+    );
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], PROCESSING_FAILURE);
+    assert_eq!(found[0]["filename"], "my pkg/Cargo.toml");
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(message.contains("error: no active toolchain"), "{message}");
+    assert!(!message.contains("`rustup toolchain install`"), "{message}");
+}
+
+/// An unreadable `cargo dylint --version` leaves the package in the run,
+/// and the silent run that follows fails with the cause already known.
+#[test]
+fn an_unreadable_version_and_a_silent_run_names_the_cause() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[]);
+    let output: Run = run_on_machine(&fixture, &stub, None, None, &["my pkg"]);
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(
+        message.contains(
+            "The Dylint driver check could not be made: `cargo dylint --version` printed no readable version"
+        ),
+        "{message}"
+    );
+}
+
+/// `--debug` says nothing about checking a package that printed no record.
+#[test]
+fn a_silent_run_prints_no_checked_note() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        Some("dylint-driver 6.3.0\n"),
+        None,
+        &["--debug", "my pkg"],
+    );
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    assert!(
+        !output.stderr.contains("checked my pkg"),
+        "a package nothing checked must not get a checked note: {}",
+        output.stderr
     );
 }
 
@@ -603,6 +933,10 @@ fn the_process_gets_the_flags_and_the_offline_posture() {
         "{dylint}"
     );
     assert!(dylint.contains("CARGO_NET_OFFLINE=true"), "{dylint}");
+    assert!(
+        dylint.contains("RUSTUP_AUTO_INSTALL=0"),
+        "the run may not install a toolchain: {dylint}"
+    );
     assert!(dylint.contains("--path "), "{dylint}");
     assert!(
         dylint.contains(&format!("{}", fixture.path.join("lib").display())),

@@ -15,8 +15,7 @@ Note 2026-11-09T16:50:29-05:00:
 these citations in this record name paths that no longer exist.
 `package/git-policy/cli/src/native/auto_push.rs` is now `package/git-policy/cli/src/native/push/auto_push.rs`,
 moved 2026-11-03 in `d88fd7ab2a`.
-`package/git-policy/cli/src/native/bounded_push.rs` is now
-`package/git-policy/cli/src/native/push/bounded_push.rs`,
+`package/git-policy/cli/src/native/bounded_push.rs` is now `package/git-policy/cli/src/native/push/bounded_push.rs`,
 moved 2026-11-03 in `d88fd7ab2a`.
 `package/git-policy/cli/src/native/owner_lock.rs` left the tree on 2026-11-01 in `69d275d92b`.
 
@@ -42,8 +41,7 @@ A wait on a foreign `index.lock` still prints a "giving up after N seconds" advi
 with its limit set by `CLI_GIT_LOCK_WAIT_SECONDS` (`wait_limit.rs`).
 (2026-11-03:
 the variable and `wait_limit.rs` are gone;
-a holder proven alive is waited for with no bound and the line no longer says
-"giving up",
+a holder proven alive is waited for with no bound and the line no longer says "giving up",
 see `package/git-policy/cli/SPEC.md`,
 "Waits on a lock holder and on the service".)
 The interpretation below,
@@ -87,8 +85,7 @@ move the push modules into a push folder).
 `package/git-policy/cli/src/native/owner_lock.rs` was removed on 2026-11-01 in `69d275d92b`
 (refactor(git-policy-cli):
 delete the in-process auto-push and the push lock family);
-no file in
-the working tree carries it now.
+no file in the working tree carries it now.
 
 `auto_push.rs:319` installs it as the coordinator's wait callback:
 
@@ -148,8 +145,7 @@ git merge-base --is-ancestor dbb98f434861b369f1f703f2a036182a9a39cf71 2255008ede
 ```
 
 The branch was `main`.
-Local `HEAD` and the remote `refs/heads/main` both named
-`2255008ede69d4399d0e7859c2124de49cf4764b`.
+Local `HEAD` and the remote `refs/heads/main` both named `2255008ede69d4399d0e7859c2124de49cf4764b`.
 Both ancestry checks exited zero.
 The commits were already backed up;
 no push was retried.

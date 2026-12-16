@@ -14,8 +14,7 @@ exercise,
 and runtime findings remain reviewable.
 This assessment recommends changes;
 it does not treat the review as authorization to implement them.
-The reviewed artifact still has SHA-256
-`aef8e02094efce04096989c4e102c7416edf342e2ff0affd81b8f72c2f478e3b`.
+The reviewed artifact still has SHA-256 `aef8e02094efce04096989c4e102c7416edf342e2ff0affd81b8f72c2f478e3b`.
 Neither the lesson nor its authoring sources was changed during this assessment.
 
 ## Findings to retain
@@ -48,8 +47,7 @@ The fixture uses it to choose the scripted `recover` and `limited` outcomes.
 Explain that role alongside the application's own retry bookkeeping.
 
 Do not adopt the proposed universal statement that a real request carries no attempt counter.
-[OpenAI Python's request-header source](../troubleshooting/api-retry-count-metadata.md)
-is a counterexample:
+[OpenAI Python's request-header source](../troubleshooting/api-retry-count-metadata.md) is a counterexample:
 it supplies `x-stainless-retry-count` metadata.
 That does not imply a server promises success after a client-selected number of attempts.
 
@@ -106,8 +104,7 @@ it removes the syntax error but:
 
 - Clicking Send leaves the result at `Ready`;
   the policy module does not wire the workshop controls.
-- Invoking that runner with the denied scenario produces
-  `ReferenceError: ServiceFault is not defined`,
+- Invoking that runner with the denied scenario produces `ReferenceError: ServiceFault is not defined`,
   because the remaining prefix does not supply it.
 
 The solution's execution context and advertised behavior must be repaired together.

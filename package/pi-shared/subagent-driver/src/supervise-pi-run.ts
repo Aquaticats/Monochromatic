@@ -1,68 +1,38 @@
 /**
- One whole run: starts Pi, sends the prompt, hands the run to the watch, ends Pi, and writes the summary.
+ One whole run, in the order its steps happen: what it settles before it starts Pi, the record of it, what Pi is handed, the starts it
+ makes, putting the last start away, and what it leaves behind.
+
+ The steps either side of the starts live in `what-a-run-settles-before-it-starts-pi.ts`, `what-pi-is-handed-for-a-run.ts` and
+ `what-a-run-leaves-behind-when-it-ends.ts`, and every name this module exported before they were split out of it is still exported
+ from here.
 
  @module
  */
 
-import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
-import {
-  type ConnectionToPi,
-  startConnectionToPi,
-} from './connection-to-pi.ts';
-import {
-  COMMAND_ANSWER_MILLISECONDS,
-  FEED_PREVIEW_CHARACTERS,
-  MILLISECONDS_PER_SECOND,
-  NESTED_RUN_VARIABLE,
-} from './driver-constants.ts';
-import {
-  millisecondsLeftUntil,
-} from './deadline.ts';
-import {
-  CLEAN_END_REASONS,
-  endReasonOfPromptWait,
-  finalEndReason,
-} from './end-reasons.ts';
-import {
-  type EnvironmentWithoutCredentials,
-  stripCredentialsFromEnvironment,
-} from './environment-without-credentials.ts';
-import {
-  DRIVER_USAGE,
-  DriverOptionsError,
-} from './parse-driver-options.ts';
 import type {
-  CommandAnswer,
   DriverOptions,
-  EndReason,
-  PiRecord,
-  RecordOfPiRun,
-  RunProgress,
   RunSummary,
 } from './driver-types.ts';
-import { preview, } from './previews-of-pi-messages.ts';
-import { putTheRunAway, } from './put-the-run-away.ts';
-import { endReasonOfRun, } from './take-the-first-prompt.ts';
-import { readOrdinaryFile, } from './read-ordinary-file.ts';
+import { CLEAN_END_REASONS, } from './end-reasons.ts';
 import {
-  fieldsOf,
-  recordsIn,
-} from './read-pi-fields.ts';
+  type RunPutAway,
+  putTheRunAway,
+} from './put-the-run-away.ts';
 import { startRecordOfPiRun, } from './record-of-pi-run.ts';
-import type { WatchRequest, } from './watch-request.ts';
-import { watchUntilEnded, } from './watch-pi-run.ts';
-import { writeSummary, } from './write-summary.ts';
+import {
+  MASKING_NOTHING,
+  type TextMasking,
+} from './secret-value-masking.ts';
+import { startsOfARun, } from './starts-of-a-run.ts';
+import { endingLineOf, } from './the-line-a-driver-ends-with.ts';
+import { whatARunLeavesBehindWhenItEnds, } from './what-a-run-leaves-behind-when-it-ends.ts';
+import { whatARunSettlesBeforeItStartsPi, } from './what-a-run-settles-before-it-starts-pi.ts';
+import { whatPiIsHandedForARun, } from './what-pi-is-handed-for-a-run.ts';
 
-/**
- A driver started by a Pi that a driver runs.
- */
-export class NestedDriverError extends Error {
-  /**
-   The name printed with the message.
-   */
-  override readonly name = 'NestedDriverError';
-}
+// The refusal of a run that a driver already runs is thrown by the first step, and it stays exported from here because
+// `index-of-a-driver-run.ts` names it beside the other errors of a run.
+export { NestedDriverError, } from './what-a-run-settles-before-it-starts-pi.ts';
 
 /**
  A run that did not end on its own terms. The summary is already written.
@@ -75,66 +45,13 @@ export class PiRunEndedEarlyError extends Error {
 }
 
 /**
- Builds Pi's command line. `--session` is its own word, so a path holding spaces stays one argument.
-
- @param options - options of this run
-
- @returns the arguments for Pi
- */
-function piCommandLine(options: DriverOptions,): readonly string[] {
-  return [
-    '--mode',
-    'rpc',
-    '--provider',
-    options.provider,
-    '--model',
-    options.model,
-    ...(options.session === undefined ? [] : [
-      '--session',
-      options.session,
-    ]),
-    ...options.piArguments,
-  ];
-}
-
-/**
- Says how many attempts a run made at the model error it ended on, so the reason the driver prints names them.
-
- @param summary - what the caller reads
-
- @returns the attempts, in words, or nothing when the run ended on no model error
- */
-function attemptsOf(summary: RunSummary,): string {
-  if (summary.modelErrorAttempts === undefined) {
-    return '';
-  }
-  /**
-   How many attempts the run made, as text.
-   */
-  const attempts = String(summary.modelErrorAttempts,);
-  return (summary.modelErrorAttempts === 1)
-    ? ' after 1 attempt'
-    : ` after ${attempts} attempts`;
-}
-
-/**
- Says what Pi reported of a compaction, when one kept the run's prompt waiting, so the message names why Pi took nothing rather
- than leaving a reader to guess.
-
- @param summary - what the caller reads
-
- @returns the note, in words, or nothing when no compaction kept the prompt waiting
- */
-function compactionNoteOf(summary: RunSummary,): string {
-  return (summary.compactionProblem === undefined)
-    ? ''
-    : `, because Pi could not put its session in order: ${summary.compactionProblem}`;
-}
-
-/**
  Runs Pi once and writes everything the caller reads afterwards. `summary.json` appears last, so its presence means the driver
  has finished putting the run away. `piExit` is there only when Pi's exit was seen, and `piHasExited` says whether the driver
  could confirm Pi had gone.
+
+ A start whose Pi exits before it takes the prompt is started again, within the number of starts and the pause the constants name,
+ because nothing of the run's work can have happened. When they are used up the run ends as `pi-exited-before-prompt`, naming what
+ Pi printed, and `piStartFailures` holds every start that failed so a reader counts them.
 
  @param options - options of this run
 
@@ -143,6 +60,11 @@ function compactionNoteOf(summary: RunSummary,): string {
  @returns the summary, which is also in `summary.json`
 
  @throws NestedDriverError when started by a Pi that a driver runs
+
+ @throws RunFolderHoldsAnEarlierAttemptError when the folder this run was given holds what an earlier attempt left there, which is kept
+
+ @throws TemporaryFolderNotMadeError when the folder this run's Pi writes its temporary files in cannot be made, which is named
+ with what the operating system answered
 
  @throws PiRunEndedEarlyError when the run did not end on its own terms, after the summary is written
 
@@ -160,174 +82,135 @@ export async function supervisePiRun(
     readonly environment: NodeJS.ProcessEnv
   },
 ): Promise<RunSummary> {
-  if (environment[NESTED_RUN_VARIABLE] !== undefined) {
-    throw new NestedDriverError(
-      'This driver was started by a Pi that a driver is already running, and it stops here so agents cannot start agents without end. Do this work in the current session, or finish and let the lead start another run.',
-    );
-  }
   /**
-   The wall limit in milliseconds, which is what every deadline and timer is computed from.
+   What this run may do, where its temporary files and its messages live, and when it must be over: every refusal of it happens
+   there, before anything of the run is made.
    */
-  const wallMilliseconds = options.wallSeconds * MILLISECONDS_PER_SECOND;
-  if ((!Number.isFinite(wallMilliseconds,)) || (!Number.isFinite(Date.now() + wallMilliseconds,))) {
-    throw new DriverOptionsError(`--wall-seconds must be a number of seconds whose milliseconds stay finite; it was "${String(options.wallSeconds,)}".\nUsage: ${DRIVER_USAGE}`,);
-  }
-  /**
-   When the run must be over, counted from before Pi starts so that Pi's start-up is inside the limit.
-   */
-  const deadline = Date.now() + wallMilliseconds;
-  /**
-   Where messages for Pi arrive.
-   */
-  const inbox = join(
-    options.runFolder,
-    'inbox',
-  );
-  await mkdir(
-    inbox,
-    { recursive: true, },
-  );
-  /**
-   The run's feed and counts.
-   */
-  const record = startRecordOfPiRun({ feedFile: join(
-    options.runFolder,
-    'feed.jsonl',
-  ), },);
-  /**
-   What Pi starts with: the driver's own environment with every credential-named variable removed, except the allow list in
-   `environment-without-credentials.ts`, which names what stays and why. This bounds what an inherited environment holds, not
-   what a command can reach: the credential stores stay where they are.
-   */
-  const givenToPi: EnvironmentWithoutCredentials = stripCredentialsFromEnvironment({ environment, },);
-  record.note({
-    kind: 'environment',
-    removedNames: givenToPi.removedNames,
+  const settled = await whatARunSettlesBeforeItStartsPi({
+    options,
+    environment,
   },);
   /**
-   Declines a dialog, which would otherwise wait for an answer forever.
-
-   @param id - dialog's identifier
+   The masking this run's own files are written through, which is the pass-through until `what-pi-is-handed-for-a-run.ts` arms it:
+   the refusal of a store that cannot be read is noted while nothing is masked yet, and every line after that goes through the values.
    */
-  function declineDialog(id: unknown,): void {
-    connection.write({
-      type: 'extension_ui_response',
-      id,
-      cancelled: true,
+  const writeMasking: { masking: TextMasking } = { masking: MASKING_NOTHING, };
+  /**
+   The run's feed and counts, which every start of it writes to, so the run's record covers all of them.
+   */
+  const record = startRecordOfPiRun({
+    feedFile: join(
+      options.runFolder,
+      'feed.jsonl',
+    ),
+    mask: {
+      /**
+       The longest form of any armed value, which is what a writer of Pi's standard error holds back between two writes.
+
+       @returns the length the masking has at this moment
+       */
+      get longestFormLength(): number {
+        return writeMasking.masking
+          .longestFormLength;
+      },
+      maskText: function maskTextOfAFeedLine(text,) {
+        return writeMasking.masking
+          .maskText(text,);
+      },
+      maskData: function maskDataInAFeedLine(value,) {
+        return writeMasking.masking
+          .maskData(value,);
+      },
+      heldBackSuffixLength: function heldBackForAFeedLine(text,) {
+        return writeMasking.masking
+          .heldBackSuffixLength(text,);
+      },
+    },
+  },);
+  // The folder a launcher made for this run is said on the feed before anything of the run is started, because it is where every
+  // file the run writes outside its worktree goes: a reader of a run that left a build or a checkout behind reads from the feed which
+  // folder the launcher will clear, rather than from a brief the run's own text may name wrongly.
+  if (options.scratchFolder !== undefined) {
+    record.note({
+      kind: 'scratch-folder',
+      folder: options.scratchFolder,
     },);
   }
   /**
-   The running Pi.
+   What Pi is handed: the environment it inherits with the words that load the guard's extension, the values every file of the run is
+   written through, the words that mask them, and the session it resumes. The feed says what was taken away, what the store held, and
+   which session was copied.
    */
-  const connection: ConnectionToPi = startConnectionToPi({
-    piArguments: piCommandLine(options,),
-    workingFolder: options.workingFolder,
-    environment: {
-      ...givenToPi.environment,
-      [NESTED_RUN_VARIABLE]: '1',
+  const {
+    started: {
+      environment: environmentOfPi,
+      piArguments: guardArguments,
     },
-    standardErrorFile: join(
-      options.runFolder,
-      'stderr.log',
-    ),
-    listeners: {
-      onEvent: function onEvent(event,) {
-        record.observe({
-          event,
-          declineDialog,
-        },);
-      },
-      onUnreadableLine: function onUnreadableLine(line,) {
-        record.note({
-          kind: 'non-json',
-          line: preview({
-            value: line,
-            length: FEED_PREVIEW_CHARACTERS.unreadableLine,
-          },),
-        },);
-      },
-      onExit: function onExit(exit,) {
-        record.note({
-          kind: 'exit',
-          ...exit,
-        },);
-      },
-      onProblem: function onProblem(problem,) {
-        record.note({
-          kind: 'problem',
-          problem,
-        },);
-      },
-    },
-  },);
-  /**
-   Why the run ended.
-   */
-  const { endReason, } = await endReasonOfRun({
-    connection,
-    record,
+    values: secretValues,
+    maskingArguments,
+    sessionForPi,
+    copyOfResumedSession,
+  } = await whatPiIsHandedForARun({
     options,
-    inbox,
-    deadline,
+    environment,
+    record,
+    temporary: settled.temporary,
+    writeMasking,
   },);
   /**
-   What putting the run away left: Pi's own statistics, and whether its leaving could be confirmed.
+   Where Pi's standard error is kept for every start of this run: a start that will not go on says why there and nowhere else, and
+   one file holds what each start printed.
    */
-  const putAway = await putTheRunAway({
-    connection,
+  const standardErrorFile = join(
+    options.runFolder,
+    'stderr.log',
+  );
+  /**
+   The run's starts: Pi until one of them takes the prompt, or until the starts or their time run out.
+   */
+  const starts = await startsOfARun({
+    options,
+    record,
+    inbox: settled.inbox,
+    deadline: settled.deadline,
+    environment: environmentOfPi,
+    secretValues,
+    maskingArguments,
+    mainCheckoutGuardArguments: guardArguments,
+    standardErrorFile,
+    ...(sessionForPi === undefined ? {} : { sessionFile: sessionForPi, }),
+    mask: writeMasking.masking,
+  },);
+  /**
+   The Pi of the run's last start, whose ending the summary reads.
+   */
+  const { connection: lastConnection, } = starts;
+  /**
+   What putting the last start away left: Pi's own statistics, and whether its leaving could be confirmed. A start that failed
+   before its Pi took the prompt is already put away, so its own answer stands.
+   */
+  const putAway: RunPutAway = starts.putAway ?? await putTheRunAway({
+    connection: lastConnection,
     record,
   },);
-  await record.close();
   /**
-   The error Pi settled on, when nothing after it recovered.
+   What the caller reads, written once the session at rest is masked and the feed is closed.
    */
-  const modelError = record.unrecoveredModelError();
-  /**
-   Why the feed is incomplete, when writing it failed.
-   */
-  const feedProblem = record.feedProblem();
-  /**
-   Why the run ended, once those two are known.
-   */
-  /**
-   How Pi ended, which the summary and the reason both read.
-   */
-  const piExit = connection.exitDetails();
-  /**
-   Why the run ended, once every late failure is known.
-   */
-  const finalReason = finalEndReason({
-    endReason,
-    stopped: putAway.stopped,
-    modelError,
-    feedProblem,
-    piExit,
-  },);
-  /**
-   What the caller reads.
-   */
-  const summary = record.summarize({
-    endReason: finalReason,
-    piExit,
-    piHasExited: connection.hasExited(),
-    sessionStats: putAway.sessionStats,
-  },);
-  await writeSummary({
-    runFolder: options.runFolder,
-    summary,
+  const summary = await whatARunLeavesBehindWhenItEnds({
+    options,
+    record,
+    writeMasking,
+    starts,
+    putAway,
+    connection: lastConnection,
+    runStartedAt: settled.runStartedAt,
+    copyOfResumedSession,
   },);
   if (!CLEAN_END_REASONS.has(summary.endReason,)) {
-    throw new PiRunEndedEarlyError(
-      `The Pi run ended with "${summary.endReason}"${attemptsOf(summary,)}${compactionNoteOf(summary,)}. The summary is in ${join(
-        options.runFolder,
-        'summary.json',
-      )} and Pi's standard error in ${
-        join(
-          options.runFolder,
-          'stderr.log',
-        )
-      }.`,
-    );
+    throw new PiRunEndedEarlyError(endingLineOf({
+      summary,
+      runFolder: options.runFolder,
+    },),);
   }
   return summary;
 }

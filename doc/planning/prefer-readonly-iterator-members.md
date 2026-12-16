@@ -19,8 +19,7 @@ so an inert-creation claim would be read as an inert-consumption claim.
 
 Consequence:
 every `values()` call is an opaque boundary,
-which is one named cause of the unresolved-effect finding at
-`effect-fixed-point-propagation.ts:37`.
+which is one named cause of the unresolved-effect finding at `effect-fixed-point-propagation.ts:37`.
 
 ## Baseline, measured before any change
 
@@ -48,8 +47,7 @@ and it does not name the `forEach` cause at all.
 ## The correction that reordered the work
 
 My first reading was that channel entries alone would be inert,
-because `receiverClaimAnswerable` also needs the result to expose no mutable state or to be verified
-receiver state,
+because `receiverClaimAnswerable` also needs the result to expose no mutable state or to be verified receiver state,
 and `MapIterator<V>` is neither.
 That is wrong as a general claim,
 and the counterexample decides the shape of the work.
@@ -59,8 +57,7 @@ and the counterexample decides the shape of the work.
 reads its type arguments,
 finds `number`,
 and answers no.
-`receiverClaimAnswerable` therefore returns true at its third check without ever consulting
-`callResultReceiver`.
+`receiverClaimAnswerable` therefore returns true at its third check without ever consulting `callResultReceiver`.
 Coverage becomes `COLLECTION_CALL_RECEIVER_DERIVED`,
 `recordOpaqueBoundary` runs with `receiverDerived: true`,
 and the receiver opacity disappears.
@@ -148,8 +145,7 @@ The self-host probe output after stage one is byte-identical to the baseline apa
 so `:37` is unchanged and `summaries.values` is still a named cause.
 
 The fixture assertions were falsified rather than trusted.
-Removing the `keys` entries from the authority and rebuilding takes that fixture from seven diagnostics
-to nine,
+Removing the `keys` entries from the authority and rebuilding takes that fixture from seven diagnostics to nine,
 which is exactly the two functions asserted silent.
 
 P4 is answered narrowly rather than by its totals,
@@ -167,13 +163,12 @@ which names no `readonly-member-channel-invalid.ts` or `readonly-overload-invali
 So the whole of the difference between 1932 and 1941 is procedural,
 which is a cleaner statement than the one it replaces:
 the two numbers were never comparable,
- and nothing of mine is mixed into the gap.
+and nothing of mine is mixed into the gap.
 What the sweep does answer:
 offers stand at 32,
 the same count as before the change,
 and none of the fifteen files containing those offers holds a `keys`,
-`values` or `entries` call at
-all.
+`values` or `entries` call at all.
 Since the discharge fires only at an iterator call site,
 no offer in this repository could have come from it.
 
@@ -191,8 +186,7 @@ and it is worth more than the sweep because it covers shapes no repository happe
 
 A new offer can appear only where an opacity report was the sole thing withholding one.
 The mutation analysis is independent:
-a body that writes through the parameter records that write and is refused an offer whether or not
-anything is opaque.
+a body that writes through the parameter records that write and is refused an offer whether or not anything is opaque.
 So the discharge is unsound only if it stops reporting a write that nothing else records,
 and the only writes it could hide are writes through what the iterator yields.
 
@@ -209,16 +203,14 @@ an iterator exposes advancement and nothing else,
 and the reference it holds lives in an internal slot no source construct can reach.
 Advancing reads.
 
-This is what makes iterators the one container the channel entries can admit without the container
-relation.
+This is what makes iterators the one container the channel entries can admit without the container relation.
 It is also exactly why the entries buy so little:
 the same primitive-yield condition that makes them safe is what stops them applying to `values()`
 over anything worth iterating.
 
 ### Probe obligations
 
-The existing authority probe installs an own `size` accessor on a `Map` or `Set` and indexed
-accessors on an array,
+The existing authority probe installs an own `size` accessor on a `Map` or `Set` and indexed accessors on an array,
 then invokes the member once.
 For an iterator member it must also drain,
 because drainage is where the reads happen.
@@ -256,8 +248,7 @@ both of which must be settled before any of this is written:
      A `SpreadElement` parent matches nothing either,
      which is exactly the shape at `effect-fixed-point-propagation.ts:49`.
 
--    Crediting the receiver for the iterator makes `[...summaries.values(),]` carry the receiver's
-     origin,
+-    Crediting the receiver for the iterator makes `[...summaries.values(),]` carry the receiver's origin,
      which changes what the `.reduce(...)` call on that array literal does.
      I first read that as the cause moving from `values` to `reduce`,
      and that was wrong:
@@ -320,8 +311,7 @@ and this is the part worth carrying forward:
      so admitting for-of would let `for (const value of groups.get('selected',)!)` discharge while
      iteration runs arbitrary user code through `[Symbol.iterator]`,
      `next`,
-      and `return` on abrupt
-     completion.
+      and `return` on abrupt completion.
      Nothing in alias discovery or `parameterIndexes` accounts for those.
 
 -    Even a complete stage two would leave the `:37` finding standing,
@@ -329,8 +319,7 @@ and this is the part worth carrying forward:
 
 A ticket for the tuple case is worth opening separately and is not part of this:
 `resultExposesMutableState` calls a tuple state-carrying without looking inside it,
-which is why `entries()` over `ReadonlyMap<string, string>` stays opaque when both positions are
-primitive.
+which is why `entries()` over `ReadonlyMap<string, string>` stays opaque when both positions are primitive.
 Recursing into tuple type arguments would be sound and local.
 The current behaviour is now pinned by a fixture assertion,
 so changing it is a deliberate act rather than a silent one.

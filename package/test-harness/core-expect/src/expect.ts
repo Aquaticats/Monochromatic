@@ -244,7 +244,7 @@ function buildRejectsMatchers(promise: Promise<unknown>,): AsyncMatcherSet {
  
  @param promise - Promise expected to resolve
  
- @returns resolved value forwarded to sync matchers
+ @returns object with async Jest-compatible matcher methods
  */
 function buildResolvesMatchers(promise: Promise<unknown>,): AsyncMatcherSet {
   /**

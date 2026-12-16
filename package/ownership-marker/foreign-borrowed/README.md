@@ -41,8 +41,7 @@ after source and source-map inference.
 It also carries foreign ownership.
 Use it only on host boundary inputs such as an extension runtime API or native cancellation capability.
 Every callable whose unresolved behavior is admitted by this marker
-must document possible caller-observable effects with
-`@mutates`.
+must document possible caller-observable effects with `@mutates`.
 An ordinary `ForeignBorrowed<T>` never admits unresolved behavior.
 
 Workspace consumers import the package's `/ts` subpath so cross-package resolution targets TypeScript source.
@@ -52,8 +51,7 @@ The package contains type declarations,
 no runtime code,
 and no runtime dependencies.
 
-See
-the [foreign-provenance guide](../../../doc/troubleshooting/oxlint-prefer-readonly-foreign-provenance.md)
+See the [foreign-provenance guide](../../../doc/troubleshooting/oxlint-prefer-readonly-foreign-provenance.md)
 for the analyzer model,
 negative mixed-origin case,
 and migration verification.

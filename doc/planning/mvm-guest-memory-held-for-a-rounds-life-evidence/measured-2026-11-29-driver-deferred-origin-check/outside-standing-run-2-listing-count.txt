@@ -1,0 +1,1 @@
+listing outside-standing run 2: lines holding vCPUs 10; lines beginning with this round prefix 0

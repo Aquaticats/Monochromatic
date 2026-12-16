@@ -1,5 +1,5 @@
 /**
- Tests for reading the locked Rust toolchain from `toolchain.lock.json`.
+ Tests for reading the locked Rust toolchain from `chromapm.lock.json`.
  Lock files are written into disposable directories, so no test reads the repository's own lock.
 
  @module
@@ -24,7 +24,7 @@ import {
   LockedRustToolchainError,
   lockedRustToolchainFromText,
   readLockedRustToolchain,
-  TOOLCHAIN_LOCK_FILE_NAME,
+  LOCK_FILE_NAME,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -92,7 +92,7 @@ await describe({
           name: 'finds the lock in an ancestor directory',
           fn: async () => {
             await using directory = await createScratchDirectory();
-            await writeFile(join(directory.path, TOOLCHAIN_LOCK_FILE_NAME,), FIXTURE_LOCK,);
+            await writeFile(join(directory.path, LOCK_FILE_NAME,), FIXTURE_LOCK,);
             /**
              Directory two levels below the lock.
              */
@@ -105,7 +105,7 @@ await describe({
           name: 'reports a lock without a rust entry instead of looking further up',
           fn: async () => {
             await using directory = await createScratchDirectory();
-            await writeFile(join(directory.path, TOOLCHAIN_LOCK_FILE_NAME,), '{"tools":{}}',);
+            await writeFile(join(directory.path, LOCK_FILE_NAME,), '{"tools":{}}',);
             await expect(readLockedRustToolchain(directory.path,),).rejects.toThrow(LockedRustToolchainError,);
           },
         },),

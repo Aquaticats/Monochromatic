@@ -22,11 +22,9 @@ Arms A2 and D (`bw9dhhs6c`) hold `dist` from 15:54Z;
 nothing below is built or tested yet.
 Source edits,
 `lint:oxlint` and `lint:types` ran (the type-check emits nothing under `dist/final/node`;
-it writes only a
-`.tsbuildinfo`,
+it writes only a `.tsbuildinfo`,
 the tsconfig has `noEmit`).
-Every test file that imports the bundle type-errors against the stale
-bundle until the next build;
+Every test file that imports the bundle type-errors against the stale bundle until the next build;
 those are the only lint findings left and they are not defects.
 
 THE ADVISOR CHECKPOINT ON THE READING PLAN (16:00Z,
@@ -35,8 +33,7 @@ all done
 or scheduled:
 the fresh pass adds the hard cases (`Toka_ls`,
 `XIEPT2`,
-and `XingZ60` in a second launch after
-the ten,
+and `XingZ60` in a second launch after the ten,
 since `XingZ60` alone projects at 385 minutes against the 420 minute cap and the pass orders `--only`
 by the corpus listing);
 sol reads each fresh page as a second reader (`scratchpad/sol-read.py <entry> <runs-dir>`
@@ -46,56 +43,44 @@ and backgrounds the call);
 every fresh-page defect is traced into the artifact (slice,
 lane,
 ballots) before it is filed;
-and the reading
-document's preamble was made true (it quotes one rendering;
+and the reading document's preamble was made true (it quotes one rendering;
 it said it quoted none).
 
 `#264` WAS MEASURED INSTEAD OF ASKED.
 Over all 92 archive `page.en.md` files at the pin,
-85 carry typographic
-quotes and the corpus holds 1173 U+2019,
+85 carry typographic quotes and the corpus holds 1173 U+2019,
 so a U+2019 the pipeline writes is house style;
-the defect narrows to
-invisible variants (U+2011,
+the defect narrows to invisible variants (U+2011,
 U+00A0,
 U+00AD) written where neither side has them.
 The decision,
-recorded in the
-reading document with veto invited:
+recorded in the reading document with veto invited:
 normalize that class at candidate intake,
 before the deciders judge,
-so both
-still judge the bytes that ship (`#162`).
+so both still judge the bytes that ship (`#162`).
 Not built yet.
 
 `#263` LANDED IN SOURCE (`d8a040edf`,
 `04f1ebafd`).
-The refine stage now returns `heard` (the refiners with a
-usable answer,
+The refine stage now returns `heard` (the refiners with a usable answer,
 proposal or not),
 `settleRefinedSlice` threads it out as `refinersHeard`,
-the calibration's slice
-record carries `refinerHeard`,
+the calibration's slice record carries `refinerHeard`,
 and `readStandingCoverage` takes a fourth input,
 `answered: SeatAnswers`,
-which is
-`recorded` with ids or `unrecorded`.
+which is `recorded` with ids or `unrecorded`.
 The coverage has a fourth state,
 `answeredUnslated`,
 with its own line
 (`ANSWERED AND WAS NEVER SLATED`);
 the silent line reads `ANSWERED NOTHING USABLE` where answers are recorded and
 `NO CANDIDATE OF THEIRS REACHED ANY SLATE ... this seat does not record who answered` where they are not.
-The
-editor and translate seats are unrecorded (`#266`):
+The editor and translate seats are unrecorded (`#266`):
 their stages carry only a heard count out,
-and the chunk
-outcome is persisted,
+and the chunk outcome is persisted,
 so carrying ids needs the in-memory path `settleRefinedSlice` uses.
-The seat report moved
-to `editor-calibrate-standing.ts` as `standingReportLines`,
-which returns lines so a test reads it without the
-console;
+The seat report moved to `editor-calibrate-standing.ts` as `standingReportLines`,
+which returns lines so a test reads it without the console;
 the first name chosen collided with `seat-tally.ts`'s `seatReportLines`,
 which the barrel union refused.
 Owed after the build:
@@ -103,112 +88,87 @@ the suites,
 GFP on the producer-silence guard (remove the `answered` input from the
 refiner's `produced` wiring and see the `#263` cases fail),
 the whole suite solo,
-and a live `editor-calibrate`
-reading with the REFINER coverage line checked against its SEAT lines.
+and a live `editor-calibrate` reading with the REFINER coverage line checked against its SEAT lines.
 
 `#265` LANDED IN SOURCE (`fd4f7546f`).
 `publishFixedPage` now takes `sourceText`,
 reads both sides' destinations
 off the pipeline's own parse (`parseBodyTolerant` is exported `@internal` from `parse-document.ts`;
-front matter
-split,
+front matter split,
 invisible lines and HTML comments masked,
-strict MDX with the plain-markdown downgrade) unioned with a
-linear scan for `http://` and `https://` runs,
+strict MDX with the plain-markdown downgrade) unioned with a linear scan for `http://` and `https://` runs,
 and returns `{ path, destinations }`.
-The pass prints
-`DESTINATIONS <id> source=N page=M dropped=K` beside the tally (counts only;
-the addresses go to the run log at
-info,
+The pass prints `DESTINATIONS <id> source=N page=M dropped=K` beside the tally (counts only;
+the addresses go to the run log at info,
 a warn line carries the count).
 A dropped destination is a finding,
 never a refusal:
-the page is what both
-deciders approved.
-`pass-entry.ts` reached its line budget and the capped failure text moved to
-`tally-error-text.ts`;
-the destination exports live in `publish-barrel.ts` because `corpus-barrel.ts` reached
-its budget too.
+the page is what both deciders approved.
+`pass-entry.ts` reached its line budget and the capped failure text moved to `tally-error-text.ts`;
+the destination exports live in `publish-barrel.ts` because `corpus-barrel.ts` reached its budget too.
 Owed after the build:
 the suites,
-GFP (drop the union of the scan and see the bare-run cases
-fail),
+GFP (drop the union of the scan and see the bare-run cases fail),
 and a live reading of the `DESTINATIONS` lines on the fresh pass.
 
 THE SITE'S OWN PARSER,
 on the owner's pointer.
 The corpus repo (`~/one-among-us/data`,
-`package.json` at the
-pin) builds each `page.md` itself:
+`package.json` at the pin) builds each `page.md` itself:
 `scripts/build.ts` rewrites `<!--` to `{/* ` and `-->` to ` */}`,
-splits
-front matter with `markdown-yaml-metadata-parser`,
-and `scripts/mdx.ts` compiles with `@mdx-js/mdx` `compileSync`
-under `remarkMath` and `rehypeKatex`,
+splits front matter with `markdown-yaml-metadata-parser`,
+and `scripts/mdx.ts` compiles with `@mdx-js/mdx` `compileSync` under `remarkMath` and `rehypeKatex`,
 no GFM.
 `one-among-us/web` (cloned shallow to `~/temp/agent/oau-web-20260826`)
 renders the compiled page and uses `marked` only for metadata.
-The pipeline parses with `remark-mdx` plus
-`remark-gfm` after masking comments to whitespace.
+The pipeline parses with `remark-mdx` plus `remark-gfm` after masking comments to whitespace.
 Measured at the pin:
 two or more `$` on 34 source pages,
 `[^` on 23,
 `<!--` on 17,
 a JSX component on 53.
 `#267` holds the reconciliation question;
-the destination
-check is unaffected because it scans bare runs as well as the tree.
+the destination check is unaffected because it scans bare runs as well as the tree.
 VERIFIED WITH THE SITE'S OWN RENDERER
 (shallow clone at `~/temp/agent/oau-data-20260826`,
 deps from its lockfile via npm,
-`renderMdx` driven by
-`scratchpad/render-probe.ts`):
+`renderMdx` driven by `scratchpad/render-probe.ts`):
 `[^1]` compiles to literal text,
 `$x^2$` to KaTeX markup,
-a JSX comment
-vanishes,
+a JSX comment vanishes,
 a GFM table stays literal.
 Classified at the pin:
 6 source pages carry a math-like `$...$` pair
 (14 occurrences);
 the other 171 `$` are lone.
-So math is real on the site for six pages and the pipeline
-reads it as prose;
+So math is real on the site for six pages and the pipeline reads it as prose;
 footnotes are structure to the pipeline and literal text on the site,
-which loses
-nothing since the text is preserved either way.
+which loses nothing since the text is preserved either way.
 
 ARM A2 IS IN (`#260`),
 and the band is wider than one of the two effects it was meant to size.
-Wall clock from
-the log's first to last timestamp (the `run-timing-report` task depends on `build`,
+Wall clock from the log's first to last timestamp (the `run-timing-report` task depends on `build`,
 which arm D forbids,
-so the
-span was read with a timestamp scan):
+so the span was read with a timestamp scan):
 A 43.18 min,
 A2 58.95 min,
-on an unchanged build over the same four
-slices.
+on an unchanged build over the same four slices.
 That is a run-to-run band of at least 15.8 min,
 37% of A,
 and the calls themselves were slower,
-not the
-pipeline:
+not the pipeline:
 stream sum 9294 s against 6312 s,
 p50 7017 ms against 5260 ms,
 p95 136 s against 78 s,
-8 cut voices
-against 6 (all `qwen3.8-max` and `hf:Qwen/Qwen3.8-27B`),
+8 cut voices against 6 (all `qwen3.8-max` and `hf:Qwen/Qwen3.8-27B`),
 312 of 320 voices heard against 304 of 312,
-no
-recovery round against two.
+no recovery round against two.
 Provider speed between 11:08Z and 15:54Z moved more than any dial did.
 
 NORMALIZED AGAINST CALL TIME the picture is clean.
 Wall clock over stream sum:
 A 0.41,
-A2 0.38 (band about
-0.03),
+A2 0.38 (band about 0.03),
 C 0.43,
 B 0.23.
 Overlap 4 (B) sits 0.18 below A,
@@ -218,19 +178,16 @@ The 300000 ms window (C) sits 0.02 above A,
 inside the band,
 so its cost is UNMEASURED at this scale rather
 than the +24.7% a single pair of runs suggested;
-the 2-of-6 voices it bought back is also inside what
-provider speed alone moved (A2 lost 8 with no window change).
+the 2-of-6 voices it bought back is also inside what provider speed alone moved (A2 lost 8 with no window change).
 Arm D (overlap 4 at 300000 ms) is running;
-read
-it the same two ways.
+read it the same two ways.
 What goes back to the owner with D:
 the overlap default can be decided on this evidence;
 the window cannot be decided on single runs,
 and the honest options are interleaved repeats (A,
 C,
 A,
-C on one
-afternoon) or leaving it at 180000 ms with the dial available.
+C on one afternoon) or leaving it at 180000 ms with the dial available.
 
 DOCS UPDATED 2026-08-26 on the owner's instruction "Please update all docs now":
 this file;
@@ -240,8 +197,7 @@ the fold at intake,
 the site's grammar,
 the four coverage states,
 status);
-the corpus pass
-runbook (destinations check);
+the corpus pass runbook (destinations check);
 `doc/planning/translation-repair-readiness-signal.md` (since the answers);
 `doc/planning/translation-repair-open-decisions.md` (questions 11 and 12,
 the two dials,
@@ -254,8 +210,7 @@ the dial and the band);
 the destinations line);
 `doc/audit/translation-repair-output-reading-20260826.md` (tooling,
 the second reader's dry run).
-`#268` holds
-the reading tooling's move into the package.
+`#268` holds the reading tooling's move into the package.
 
 ARM D IS IN (`#262`):
 overlap 4 at a 300000 ms window,
@@ -263,59 +218,45 @@ same four slices,
 launched 16:53Z after A2,
 solo.
 Wall clock 29.31 min (log first to last timestamp) against B's 24.18 at the built-in window,
-with calls that
-were slower than B's (stream sum 7591 s against 6249 s,
+with calls that were slower than B's (stream sum 7591 s against 6249 s,
 p50 5839 ms against 5318,
 p95 101 s against 89 s),
-so
-normalized as wall clock over stream sum D is 0.23,
+so normalized as wall clock over stream sum D is 0.23,
 the same as B.
-Voices heard 318 of 320 against B's 302
-of 312;
+Voices heard 318 of 320 against B's 302 of 312;
 cut 2 (one `qwen3.8-max`,
 one `hf:Qwen/Qwen3.8-27B`) against B's 7,
 A's 6,
 A2's 8 and C's 4;
-no
-recovery round.
+no recovery round.
 Time in grace was 4591 s against B's 2819 s,
 and overlap filled it:
 rounds waited up to 300 s
 and the other three slices used the wait.
-So under overlap the longer window costs nothing measurable and
-buys the fewest cut voices of any arm,
+So under overlap the longer window costs nothing measurable and buys the fewest cut voices of any arm,
 which is the pairing the question 12 ranking in
 `doc/planning/translation-repair-open-decisions.md` did not have when it was written;
 it now does.
-The
-`#263` coverage line did not fire in D:
+The `#263` coverage line did not fire in D:
 every seated model drew a row in both tables.
 
 THE BUILD AFTER THE ARMS FOUND FOUR CASES WRONG (whole suite 17:23Z:
 828 PASS,
-8 FAIL counting each case
-twice).
+8 FAIL counting each case twice).
 Two were the fixes' own tests:
-the fold test had lost its literal invisible characters to the tool that
-wrote it (the module's own table had survived,
+the fold test had lost its literal invisible characters to the tool that wrote it (the module's own table had survived,
 checked by code point),
-and the coverage case's four-model
-roster had a silent fourth model the expectation omitted.
+and the coverage case's four-model roster had a silent fourth model the expectation omitted.
 Two were a real defect in `#265`:
-a GFM autolink
-literal in Chinese prose runs into the full-width punctuation after the address,
-so the tree reader and the
-scanner disagreed on one link and the union counted it twice;
+a GFM autolink literal in Chinese prose runs into the full-width punctuation after the address,
+so the tree reader and the scanner disagreed on one link and the union counted it twice;
 every destination is now cut at the first
 stopper and shed of trailing punctuation before comparison (`trimDestination`).
-Fixed in `5edd6a3b8` and
-`fbf23ceae`;
+Fixed in `5edd6a3b8` and `fbf23ceae`;
 the seven touched suites pass and the package lints clean (0 warnings,
 0 errors).
-The
-guard-removal rounds (`scratchpad/gfp-three-landings.py`,
-eight rounds) and a second whole-suite run follow
-serially,
+The guard-removal rounds (`scratchpad/gfp-three-landings.py`,
+eight rounds) and a second whole-suite run follow serially,
 then the fresh pass.
 WHOLE SUITE AFTER `fbf23ceae`:
 829 PASS,
@@ -331,22 +272,18 @@ one NO SUITE.
 removing the
 `answered` reading from the coverage split fails the two `#263` coverage cases and the standing-report case;
 removing the refine stage's heard list fails both refine-stage cases;
-the calibration's own wiring is an
-entry module with no suite and gets the live check.
+the calibration's own wiring is an entry module with no suite and gets the live check.
 `#264`:
-removing the fold at each of the three intakes
-fails that intake's fold case.
+removing the fold at each of the three intakes fails that intake's fold case.
 `#265`:
 dropping the bare-run scan from the union fails the destination case;
 emptying the publisher's source text fails the publish case.
 Tree restored and `dist` rebuilt after.
 THE FRESH PASS LAUNCHED at 17:31Z from `907d14ea2` (the task builds what it runs,
-so today's landings are in
-it):
+so today's landings are in it):
 `--only` over the ten entries into `~/temp/agent/fresh-read-20260826`,
 log beside it,
-at production
-defaults,
+at production defaults,
 solo;
 `XingZ60` follows in a second launch.
 Every page is read twice as it lands.
@@ -354,16 +291,12 @@ Every page is read twice as it lands.
 THE TWO DIALS ARE DECIDED (owner,
 17:35Z,
 both the recommended option):
-`editor-calibrate` defaults to
-overlap 4 (`CALIBRATION_OVERLAP`,
+`editor-calibrate` defaults to overlap 4 (`CALIBRATION_OVERLAP`,
 `slice-overlap.ts`,
-whose `readOverlap` now takes the caller's fallback) and
-runs under 300000 ms (`CALIBRATION_STRAGGLER_GRACE_MS`,
-adopted by `adoptCalibrationGrace` through the variable
-a launch can set,
+whose `readOverlap` now takes the caller's fallback) and runs under 300000 ms (`CALIBRATION_STRAGGLER_GRACE_MS`,
+adopted by `adoptCalibrationGrace` through the variable a launch can set,
 printed as `straggler window <ms>ms (calibration default|override)`);
-the pass keeps 1 and
-180000 until `#261`.
+the pass keeps 1 and 180000 until `#261`.
 Landed in source after the fresh pass built,
 so the pass does not carry it;
 suites run
@@ -372,8 +305,7 @@ Record:
 `doc/decision/translation-repair-calibration-overlap.md`.
 
 THE OWNER ALSO REPORTED (17:40Z) that `qwen3.8-27b` is now available on Charm Hyper.
-The Synthetic seat
-`hf:Qwen/Qwen3.8-27B` is one of the two seats the window keeps cutting (1 to 2 per arm,
+The Synthetic seat `hf:Qwen/Qwen3.8-27B` is one of the two seats the window keeps cutting (1 to 2 per arm,
 beside `qwen3.8-max`),
 and Hyper has no slot limit,
 so routing that seat through Hyper is the next roster change;
@@ -388,23 +320,18 @@ $3 out,
 $0.1 cache hit per million;
 10,
 60 and 2 Hypercredits),
-so
-`HYPER_MODELS` pairs it with `hf:Qwen/Qwen3.8-27B` as one panelist and the router's overflow can send that seat
+so `HYPER_MODELS` pairs it with `hf:Qwen/Qwen3.8-27B` as one panelist and the router's overflow can send that seat
 to Hyper once its Synthetic slot saturates;
-a scratch probe under `mise exec` answered 3 of 3 with the forced
-tool shape in about 2 s each,
+a scratch probe under `mise exec` answered 3 of 3 with the forced tool shape in about 2 s each,
 so `toolChoice: 'forced'`.
 Regenerating the price table from the same endpoint
 found six rows drifted since 2026-08-25 (`gemma-4-26b-a4b-it` up about 9%,
 and five non-roster models),
-so
-every row is re-read and `HYPER_PRICE_READ_ON` is 2026-08-26.
-`model-catalog` compares only Synthetic against
-the compiled catalog;
+so every row is re-read and `HYPER_PRICE_READ_ON` is 2026-08-26.
+`model-catalog` compares only Synthetic against the compiled catalog;
 the Hyper half is `#270`.
 The route is not measured yet:
-the next calibration's SEAT and
-cut counts for that seat,
+the next calibration's SEAT and cut counts for that seat,
 read per provider,
 are the measurement.
 
@@ -415,8 +342,7 @@ build) and returned 15 items where this session's own reading had two:
 "the next day" where the source says the early hours of that day),
 5 inherited majors,
 5 inherited minors,
-and
-introduced findings including a restored link shipped inside a malformed sentence beside a terminology split;
+and introduced findings including a restored link shipped inside a malformed sentence beside a terminology split;
 verdict,
 not publishable.
 The first reading had never looked at the front matter,
@@ -425,8 +351,7 @@ and graded faithfulness without naturalness.
 All three are now in the method
 (`doc/audit/translation-repair-output-reading-20260826.md`,
 "The second reader on the older page").
-One new
-scope gap fell out:
+One new scope gap fell out:
 the front matter's `desc` is translated prose and no stage ever reads or repairs it
 (`#269`;
 `document-preparation.ts` reads front matter as identity data only).
@@ -437,15 +362,13 @@ now on two seats:
 deepseek-v4-flash-0731` beside `SEAT minimax-m3 asked=32 usable=32` and `SEAT deepseek-v4-flash-0731 asked=32
 usable=32`.
 The landed fix reports them as answered-but-unslated;
-the live check after the build reads this
-same line on a fresh calibration.
+the live check after the build reads this same line on a fresh calibration.
 
 ## Sections aged out into the history (2026-08-26)
 
 Moved verbatim into `doc/handover/translation-repair-history.md` when this file passed its cap by
 more than 1500 lines (register item A-5),
-because each is closed work whose conclusion is already
-encoded in the code or in a decision record.
+because each is closed work whose conclusion is already encoded in the code or in a decision record.
 Their headings,
 in the order they now sit in the history:
 
@@ -524,11 +447,9 @@ when this file stood at 1984 lines against the cap of 2000:
     2026-08-26).
     The audit is closed;
     its register with every marker is `doc/audit/translation-repair-package-audit.md`,
-    and the closing
-    verification (814 PASS,
+    and the closing verification (814 PASS,
     every entry marked) stands in its "State of the tree" subsection,
-    now in the
-    history,
+    now in the history,
     and in the register.
 
 ## Where this session stopped (2026-08-26 evening)
@@ -638,8 +559,7 @@ so this is the procedure for the NEXT one.
 For every `TALLY <id> status=settled` line,
 in this order:
 
-1.  `python3 ~/temp/agent/reading-instruments/page-read.py <id> ~/temp/agent/fresh-read-20260826`
-    writes the source,
+1.  `python3 ~/temp/agent/reading-instruments/page-read.py <id> ~/temp/agent/fresh-read-20260826` writes the source,
     archive and published triplet,
     their diff,
     a code-point census
@@ -694,16 +614,14 @@ Both are paid by a single fresh `editor-calibrate` after the pass ends:
 
 -   `#263`:
     the REFINER seat's coverage line must be read against the SEAT lines in the same output.
-    A refiner that answered and was never slated must read as
-    "ANSWERED AND WAS NEVER SLATED",
+    A refiner that answered and was never slated must read as "ANSWERED AND WAS NEVER SLATED",
     never as silent.
 -   The Qwen seat on Charm Hyper (`qwen3.8-27b`,
     added 2026-08-26 after the owner reported it available)
     has been probed 3 of 3 under the forced tool shape but never measured in a calibration.
 
 The calibration now defaults to four slices in flight under a 300000 ms straggler window,
-so its header should read `4 slices in flight` and
-`straggler window 300000ms (calibration default)`.
+so its header should read `4 slices in flight` and `straggler window 300000ms (calibration default)`.
 
 ### The open register
 
@@ -738,8 +656,7 @@ or in `doc/decision/`.
     U+00AD,
     U+200B,
     U+2060,
-    U+FEFF)
-    at all three model intakes and names each fold as a finding;
+    U+FEFF) at all three model intakes and names each fold as a finding;
     U+2019 stays,
     because it is the archive's own convention.
 -   `#266`:
@@ -788,8 +705,7 @@ Copies of everything worth keeping are at `~/temp/agent/reading-instruments/`:
 
 -   The corpus repository `one-among-us/data` is UNLICENSED.
     Read it through `git show <sha>:<path>` from `~/one-among-us/data`,
-    pinned at
-    `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`.
+    pinned at `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`.
     Entry ids may be named in commits and documents;
     passages must not be quoted.
     Never print raw run-log lines:

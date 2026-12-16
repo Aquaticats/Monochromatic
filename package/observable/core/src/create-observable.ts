@@ -31,11 +31,12 @@ export type Observable<T,> = {
  adds only the synchronous handler discipline, and neither side is generated from the other.
  
  State updates before `onChange` runs, so a handler that reads `getValue()` sees the new value.
+ `onChange` runs on every `setValue` call, including one that stores a value equal to the current value.
  `setValue` returns `void` and propagates a thrown error from `onChange` to the caller synchronously.
  
  @param initialValue - Starting value, returned by `getValue` until the first `setValue`
  
- @param onChange - Synchronous callback invoked after each value change with new then previous value
+ @param onChange - Synchronous callback invoked by every `setValue` call, including one whose value equals the current value, with new then previous value
  
  @returns {@link Observable} container whose `setValue` triggers onChange synchronously
  

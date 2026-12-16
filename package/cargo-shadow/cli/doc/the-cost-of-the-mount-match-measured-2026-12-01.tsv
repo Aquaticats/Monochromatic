@@ -1,0 +1,77 @@
+series	questions_a_run	record	arm	run	repetition	total_ns	nanoseconds_a_question
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	1	1	17213120	43032.8
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	1	2	17566658	43916.6
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	1	3	16845931	42114.8
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	1	1	608134205	1520335.5
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	1	2	664947570	1662368.9
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	1	3	648096569	1620241.4
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	2	1	18707405	46768.5
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	2	2	17361229	43403.1
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	2	3	17377599	43444.0
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	2	1	726683991	1816710.0
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	2	2	659062937	1647657.3
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	2	3	601355486	1503388.7
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	3	1	18025087	45062.7
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	3	2	20958089	52395.2
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha28	3	3	18066407	45166.0
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	3	1	614296839	1535742.1
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	3	2	568355733	1420889.3
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	40	alpha29	3	3	601622096	1504055.2
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	1	1	619526654	1548816.6
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	1	2	578254484	1445636.2
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	1	3	566860028	1417150.1
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	1	1	37451029314	93627573.3
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	1	2	33533681132	83834202.8
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	1	3	33267207195	83168018.0
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	2	1	550350538	1375876.3
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	2	2	545562991	1363907.5
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	2	3	559346582	1398366.5
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	2	1	37444340679	93610851.7
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	2	2	36800795493	92001988.7
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	2	3	35396513529	88491283.8
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	3	1	604934021	1512335.1
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	3	2	611746222	1529365.6
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha28	3	3	621178765	1552946.9
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	3	1	38196264091	95490660.2
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	3	2	33125603830	82814009.6
+alpha28 against alpha29 at 400 questions a run, three repetitions a run, before any change	400	4000	alpha29	3	3	33673808935	84184522.3
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	alpha28	1	1	207908342	51977.1
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	fixed	1	1	149307588	37326.9
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	alpha28	2	1	173303520	43325.9
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	fixed	2	1	137882290	34470.6
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	alpha28	3	1	169896380	42474.1
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	fixed	3	1	136310235	34077.6
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	alpha28	4	1	167381256	41845.3
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	fixed	4	1	141122261	35280.6
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	alpha28	5	1	175426405	43856.6
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	40	fixed	5	1	142047899	35512.0
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	1	1	5936227787	1484056.9
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	fixed	1	1	147265794	36816.4
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	2	1	5867736092	1466934.0
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	fixed	2	1	151163413	37790.9
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	3	1	5819075940	1454769.0
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	fixed	3	1	149748137	37437.0
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	4	1	5917475653	1479368.9
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	fixed	4	1	150177956	37544.5
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	5	1	5771970506	1442992.6
+alpha28 against this branch before the merge, 4,000 questions in one process, a pass of its own	4000	4000	fixed	5	1	168175415	42043.9
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	alpha28	1	1	1914719642	478679.9
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	fixed	1	1	165039422	41259.9
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	alpha28	2	1	198780431	49695.1
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	fixed	2	1	189555219	47388.8
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	alpha28	3	1	209138241	52284.6
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	fixed	3	1	184779773	46194.9
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	alpha28	4	1	201607088	50401.8
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	fixed	4	1	182866314	45716.6
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	alpha28	5	1	196503512	49125.9
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	40	fixed	5	1	175204701	43801.2
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	1	1	6177917552	1544479.4
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	fixed	1	1	176227726	44056.9
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	2	1	5692460894	1423115.2
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	fixed	2	1	162422796	40605.7
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	3	1	5804161427	1451040.4
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	fixed	3	1	177149649	44287.4
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	4	1	5678070220	1419517.6
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	fixed	4	1	165698317	41424.6
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	alpha28	5	1	5802132579	1450533.1
+alpha28 against this branch after the merge with origin/main at 402c10f8d2, 4,000 questions in one process, a pass of its own	4000	4000	fixed	5	1	200245809	50061.5

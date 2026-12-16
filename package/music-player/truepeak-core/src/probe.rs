@@ -2,13 +2,10 @@
 //!  measure a sparse even pass,
 //!  then climb every heard hill.
 //!
-//! A probe's under-read is set by how many short windows anywhere in the track come
-//! near its crest;
+//! A probe's under-read is set by how many short windows anywhere in the track come near its crest;
 //!  most misses land on the shoulder of a loud passage.
-//!  The climb turns
-//! every measured loud window into a path:
-//!  repeatedly measure the windows on either
-//! side of the loudest window measured so far,
+//!  The climb turns every measured loud window into a path:
+//!  repeatedly measure the windows on either side of the loudest window measured so far,
 //!  until the track's bin budget is spent.
 //! Optional bones seeds (byte-rate hot slots from a lossless file's framing) start the
 //! climb on the right hills at a fraction of the coverage.
@@ -23,7 +20,11 @@ use crate::error::TruePeakError;
 use crate::meter::TruePeakMeter;
 /// Imports the one owner of the probe's bin selection,
 ///  and the measurement contract it asks.
-use crate::probe_selection::{ProbeBins, ProbeGrid, select_probe_bins};
+use crate::probe_selection::{
+    ProbeBins,
+    ProbeGrid,
+    select_probe_bins,
+};
 /// Imports the decoded-audio contract the probe drives.
 use crate::source::TruePeakSource;
 
@@ -49,10 +50,10 @@ pub(crate) struct ZoomPlan<'hot> {
 /// Measure one window from the source's current position with a window-local meter.
 ///
 /// What:
-///  reads up to `window_frames` frames and returns their true peak.
+///  reads whole chunks until the window has at least `window_frames` frames (or EOF), which can overshoot by up to one
+///  chunk, and returns their true peak.
 ///  Why:
-///  each
-/// window gets its own meter so a seek seam cannot fabricate an inter-sample spike.
+///  each window gets its own meter so a seek seam cannot fabricate an inter-sample spike.
 pub(crate) fn measure_window(
     source: &mut dyn TruePeakSource,
     channels: usize,
@@ -69,7 +70,7 @@ pub(crate) fn measure_window(
         fed += chunk.len() as u64 / channels as u64;
         meter.feed(&chunk);
     }
-    return Ok(meter.peak())
+    return Ok(meter.peak());
 }
 
 /// Measure bin `index` from the source.
@@ -79,8 +80,7 @@ pub(crate) fn measure_window(
 ///  Why:
 ///  the one fallible step the selection asks for,
 ///  once per bin it decides to measure;
-///  the failures name the bin at debug before they propagate (the service fold warns on
-///  the typed error).
+///  the failures name the bin at debug before they propagate (the service fold warns on the typed error).
 fn measure_bin(
     source: &mut dyn TruePeakSource,
     channels: usize,
@@ -97,7 +97,7 @@ fn measure_bin(
     if let Err(error) = &measure_result {
         tracing::debug!(bin = index, cause = %error, "probe measure failed");
     }
-    return measure_result
+    return measure_result;
 }
 
 /// The production probe's answer to the selection's question:
@@ -129,8 +129,11 @@ impl ProbeBins for SourceBins<'_, '_> {
     type Failure = TruePeakError;
 
     /// Seeks to the bin's start frame and measures one window there.
-    fn bin_peak(&mut self, index: usize) -> Result<f32, TruePeakError> {
-        return measure_bin(self.source, self.channels, self.plan, index)
+    fn bin_peak(
+        &mut self,
+        index: usize,
+    ) -> Result<f32, TruePeakError> {
+        return measure_bin(self.source, self.channels, self.plan, index);
     }
 }
 
@@ -140,8 +143,7 @@ impl ProbeBins for SourceBins<'_, '_> {
 ///  bones seeds (each with neighbors),
 ///  then the even pass,
 ///  then the climb,
-///  all
-/// capped by the bin budget.
+///  all capped by the bin budget.
 ///  Why:
 ///  this is the probe the resolver uses for long tracks.
 pub(crate) fn zoom_probe(
@@ -157,7 +159,11 @@ pub(crate) fn zoom_probe(
     let bin_count = (plan.total_frames.div_ceil(plan.bin_frames.max(1)).max(1)) as usize;
     // The selection decides which bins to measure; this source-backed measurement answers
     // the one question it asks.
-    let mut bins = SourceBins { source, channels, plan };
+    let mut bins = SourceBins {
+        source,
+        channels,
+        plan,
+    };
     let selection = select_probe_bins(
         ProbeGrid {
             bin_count,
@@ -167,13 +173,12 @@ pub(crate) fn zoom_probe(
         },
         &mut bins,
     )?;
-    return Ok(selection.peak)
+    return Ok(selection.peak);
 }
 
 /// What:
 ///      `#[cfg(test)] #[path = "probe_tests.rs"] mod tests;`.
-///  Test-only submodule in
-///           the sibling file,
+///  Test-only submodule in the sibling file,
 ///  gated to test builds.
 /// Why:
 ///       Keep this file to production code;

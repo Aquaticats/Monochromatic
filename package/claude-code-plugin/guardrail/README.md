@@ -1,78 +1,467 @@
 # guardrail
 
-PreToolUse hook that guards Agent and Bash tool calls with four checks:
+PreToolUse hook that guards Agent,
+Bash,
+and file-editing tool calls with six checks:
+poll blocking,
 resume polling prevention,
 `bun test` blocking,
 process-name wait loop blocking,
-and mutating real-Git path blocking.
+mutating real-Git path blocking,
+and literal-`rm`-path blocking.
 
 ## Problem
 
 Claude sometimes polls background agents via `resume` calls instead of waiting
 for automatic completion notifications,
- which wastes context tokens on repeated
-error messages.
- Separately,
- `bun test` misreports under this repo's custom
-`@monochromatic-dev/test-harness-core` harness:
- the harness runs tests as a side
-effect of module import,
- so `bun test <file>` prints `PASS` lines and then
+which wastes context tokens on repeated error messages.
+Separately,
+`bun test` misreports under this repo's custom `@monochromatic-dev/test-harness-core` harness:
+the harness runs tests as a side effect of module import,
+so `bun test <file>` prints `PASS` lines and then
 reports `0 pass / 0 fail` (bun's runner finds no `bun:test` registrations),
 which looks like a broken run when every test passed.
 
 General-purpose Agent calls are no longer blocked here.
- The ban was lifted once
-the Claude Code UI let a human observe and message subagent sessions directly;
+The ban was lifted once the Claude Code UI let a human observe and message subagent sessions directly;
 see `doc/decision/general-purpose-subagent-ban.md`.
+
+A session that polls spends a full model turn on a question it already asked,
+and every one of those turns starts every hook of every plugin.
+On 2026-12-02 four sessions polled this way while one hook read a large log at every event,
+and the machine's memory filled
+(`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+So a call that repeats its thread's previous call with nothing written between the two is denied,
+and the section below says what counts as nothing.
 
 ## Solution
 
-The handler implements denial responses for four cases:
+The handler implements denial responses for six cases:
 
-1. **Resume blocking**:
+1. **Poll blocking**:
+    when a tool call names the same tool with the same whole input as the previous call of its thread,
+   and the transcript gained no entry between the two,
+   it is denied with a message beginning `poll blocked`
+   whose remedies hold in a plain session,
+   a Code Mode session,
+   and a subagent,
+   and which names no way to make the same call pass.
+   "What an entry is" below is a list rather than a rule about what is not one,
+   so a row kind the harness adds later cannot switch the block off without a word.
+   See "Polls and the rows that belong to a call".
+
+2. **Resume blocking**:
     when an Agent call includes a `resume` parameter,
-   it is denied with a message explaining that background agents notify
-   automatically.
+   it is denied with a message explaining that background agents notify automatically.
 
-2. **`bun test` blocking**:
+3. **`bun test` blocking**:
     when a Bash call invokes `bun test`,
-    it is denied
-   with a message directing the caller to `mise run //package/<path>:test:unit`
+    it is denied with a message directing the caller to `mise run //package/<path>:test:unit`
    (or `node <file>` for ad-hoc single-file runs).
 
-3. **Process-name wait loop blocking**:
+4. **Process-name wait loop blocking**:
    when a Bash call runs `pgrep` or `pidof` inside a `while` or `until` loop,
    including inside a `bash -c` script string,
-   it is denied
-   with a message explaining the self-match and pointing at PID-based waits
+   it is denied with a message explaining the self-match and pointing at PID-based waits
    (`timeout 600 tail --pid=<pid> --follow /dev/null`,
    or `systemd-run --user --wait`).
    Straight-line `pgrep` calls and `kill -0 "$pid"` loops stay allowed.
    `ps | grep` loops are not detected.
 
-4. **Mutating real-Git path blocking**:
+5. **Mutating real-Git path blocking**:
     when a Bash call runs a mutating Git subcommand outside the repository's `git` wrapper
    (as in `/usr/bin/git commit`,
    `PATH=/usr/bin:$PATH git commit`,
    `command -p git commit`,
    `env -i git commit`,
    or `env -u PATH git commit`),
-   it is denied
-   with a message naming `git -C <repository-root> <subcommand>` instead.
+   it is denied with a message naming `git -C <repository-root> <subcommand>` instead.
    The repository's `git` on PATH is a wrapper that applies commit-time policies
    and pushes after a commit;
    each of those forms starts the real binary and skips all of them.
 
+6. **Literal deletion path blocking**:
+    when a Bash call would run a deletion whose target is written through a variable,
+   a substitution,
+   or an arithmetic expression,
+   or whose target collapsed to a broader path,
+   it is denied with a message naming the command,
+   the offending word,
+   and the check that fired,
+   and that says to write each path literally in a single deletion command.
+   A `Write`,
+   `Edit`,
+   or `MultiEdit` call is denied when the file it would leave on disk holds such a deletion the file does not hold now.
+
+## Polls and the rows that belong to a call
+
+The owner asked for this on 2026-12-02:
+"Also make our Claude Code block an identical command called within no other events of another saying "poll blocked"."
+Two answers of the same evening decide it
+([the record][the-poll-record]):
+the block covers every tool,
+and any entry at all between the two calls lets the second one through,
+which includes the assistant's own text.
+A third answer,
+recorded the same evening,
+decides what is not an entry:
+the rows a tool call leaves by itself belong to that call.
+
+### What is part of a call
+
+Two calls meet at this check:
+the one the thread made before this one,
+whose `tool_use_id` the record holds,
+and the call being judged,
+whose `tool_use_id` the hook input holds.
+Both calls' own rows are no entry.
+
+A call's own rows are the three the owner named,
+and a survey of this machine's transcripts on 2026-12-02 found no others that belong to it:
+
+- its own call,
+  the `tool_use` row carrying its `tool_use_id`,
+- its own result,
+  the `tool_result` row naming that id,
+  real or virtual as a Code Mode script's nested calls write them,
+- the records of the hooks that ran for it,
+  an `attachment` whose `hookEvent` is `PreToolUse` or `PostToolUse`
+  and whose `toolUseID` is that id.
+
+The harness also writes one row per model request,
+`api-request`,
+`api-request-shape` and `api-request-blob`.
+The first two hold request parameters and digests and no message at all,
+and the request they record is the one that carried this call,
+so they are read as part of the call.
+Without that,
+an ordinary repeat would never be denied:
+of 420 pairs of identical consecutive calls in this machine's 46 transcripts of that day,
+255 had such a row between them,
+205 of them with nothing else but the first call's own rows.
+An `api-request-blob` row holds one message,
+so it is read as part of the call only when every block in it is that call or its result;
+one carrying the assistant's text or its thinking is an entry like any other.
+
+A record of a hook that names no call,
+which is what an asynchronous hook writes,
+is the call's own when its event is `PreToolUse` or `PostToolUse` and its tool is the call's tool.
+
+### The two calls, and the order the harness writes them in
+
+Which order the harness writes a call's own assistant message in decides where that call's own rows lie in the bytes added
+between two calls' hooks,
+and the added bytes themselves say it.
+
+The live order was measured on 2026-12-03 in a session of Claude Code 2.1.335:
+the hook read the transcript before the assistant's own message reached it,
+and at the first sample,
+0.05 s after the hook's command began,
+44,671 bytes had been added past the point the hook's record held,
+among them that message's thinking row,
+its sentence and its own `tool_use` row.
+The probe sampled the file every 0.05 s from the command's start for six seconds.
+So in that order the added bytes begin with the first call's own message,
+and every row standing before that call's own `tool_use` row belongs to that message and is no entry:
+a thought written before the call,
+or a sentence,
+never lets the repeat through.
+
+A harness that wrote the message before the hook read leaves that row behind the added bytes instead,
+and then every added row is judged by its kind.
+The row of the call being judged tells the two apart:
+it stands in the added bytes exactly when the harness wrote this call's message before this call's hook read.
+In either order this call's own row is no entry,
+so the same transcript answers the same way whichever order the harness uses,
+and what stands after the previous call's own row is read by "What an entry is" below.
+
+### The limit: a sentence in the same message as the repeated call
+
+In the order a live session writes,
+the assistant's own message is not in the transcript when the hook reads it,
+so a sentence or a thought written in the same message as the repeated call cannot be seen,
+and the check denies that call.
+The project's owner decided this case on 2026-12-03 through the question tool,
+in the words "Deny it,
+state the limit (Recommended)",
+and the answer is kept in [the owner's answers of 2026-11-29][the-limit-decision]:
+the block denies that call,
+and this page states the limit.
+The check waits for nothing and reads the transcript no second time.
+The denial's own words say the transcript may lag behind what happened,
+and they name no way to make the same call pass.
+
+### When the check cannot place the previous call's row
+
+That row stands in the added bytes in one order and behind them in the other,
+and this call's own row in the same bytes proves which.
+The check cannot look behind the added bytes to prove it,
+because that scan has no bound.
+When neither row stands in the added bytes it writes one line on standard error,
+never on standard output,
+and judges every added row by its kind.
+That reading is the safe one:
+no row is taken for the previous call's message,
+no row is invented as an entry,
+a row that is an entry still lets the call through,
+and bytes that hold only the harness's bookkeeping still deny it.
+Bytes added between two calls that hold no row at all are the ordinary state of a transcript that did not grow,
+which is judged as nothing between the two calls and writes no line.
+
+### What an entry is
+
+The check names what an entry is and reads every other row as part of the harness's own bookkeeping.
+It asks the question this way round because the other way round,
+"a row is an entry unless it is known to be part of the call",
+lets one new harness row kind switch the block off for every call of a session,
+and it does so with no word of its own.
+
+These rows are entries,
+and any one of them lets the second call through:
+
+- a message of a person,
+  which is a `user` row whose blocks are not just one of the two calls' results,
+- a task notification,
+- a queued command,
+  whether the `queue-operation` row that queues it or the `queued_command` attachment that delivers it,
+- a sentence or a thinking block of the assistant,
+  which is an `assistant` row whose blocks are not all the two calls or their results,
+- another tool call or its result,
+  in a `user`,
+  `assistant` or `api-request-blob` row,
+- a record of a hook that ran for anything but the two calls' own `PreToolUse` and `PostToolUse`,
+  which includes a `Stop` hook's record,
+  a hook record naming another call,
+  and a `stop_hook_summary` row,
+- a `system` row whose subtype records something that happened:
+  `compact_boundary`,
+  `informational`,
+  `local_command`,
+  `permission_retry`,
+  `scheduled_task_fire`.
+
+Every other row kind the harness writes is no entry,
+because it holds no message and is part of the harness's own bookkeeping:
+`ai-title`,
+`atis-latch`,
+`cost-state`,
+`data-flow-records`,
+`data-flow-incomplete`,
+`derived-from`,
+`file-history-delta`,
+`file-history-snapshot`,
+`last-prompt`,
+`mode`,
+`permission-mode`,
+`repl-mode`,
+`session-owner`,
+`tools-used`,
+and the `attachment` and `system` rows whose kinds are listed in `guardrail-poll-row-kinds.ts`.
+A survey of this project's transcripts of 2026-12-03,
+16 files and 1,545,638 rows,
+read by a script that printed kinds,
+keys and counts and never a message's text,
+found every one of those kinds and no other.
+Under this reading,
+6,501 of the 6,920 identical consecutive calls in those transcripts have nothing but the first call's own rows between them,
+so they are denied.
+
+Two calls made at the same moment in one assistant message are allowed when the row that carries them names a call
+besides the two,
+which is an entry;
+two identical calls in one row are denied,
+because that row then names the two calls and nothing between them.
+A `Bash` call that differs only in its `description` is another call as well,
+because this block names a call by its tool and its whole input,
+and the description is part of that input.
+
+### A row kind the check has never seen
+
+A row whose kind is in none of those lists is no entry either,
+and the check writes one warning line naming the kind to standard error,
+never to standard output,
+which carries the hook's answer and nothing else.
+A kind is warned about once in a record's life,
+so a session that writes such a row at every turn does not fill its log with the same line:
+the record keeps the kinds it has warned about.
+
+A person then classifies that kind in `guardrail-poll-row-kinds.ts`,
+by adding it to the entries or to the bookkeeping.
+That choice belongs to the coordinating session,
+open to the project owner's veto.
+Two failures were weighed against each other:
+a guard that stops guarding without a word is the worse one,
+and a wrong denial costs the caller one changed step and says so.
+
+### Where the records live, and when they go
+
+Between two calls nested in one Code Mode script the transcript does not change at all,
+so the check cannot read the transcript's end alone.
+It keeps one small record per thread,
+184 bytes for a call whose `tool_use_id` has the shape a live session writes,
+in `~/.local/state/monochromatic/guardrail-poll/`:
+a digest of the previous call's tool and whole input,
+its `tool_use_id`,
+the transcript's size when its hook ran,
+the row kinds it has already warned about,
+which make the record longer by the kind's own name,
+and the answer the check gave for that call.
+The file name is a digest of the session id and the subagent id,
+so no id can carry a path.
+Each write replaces the whole file by an atomic rename.
+A subagent has a record of its own and is judged on its own transcript,
+`<dir of transcript_path>/<session_id>/subagents/agent-<agent_id>.jsonl`.
+
+A hook input whose `tool_use_id` is the record's own is answered from the record with the answer it gave for that call,
+and the record is left as it is,
+so a harness that runs the hook twice for one call is answered the same way twice
+and what the next call is judged against does not move.
+A record written before the answer was kept holds none,
+and its call is judged again,
+as it was before.
+
+Only the bytes added since the previous call are read,
+never more than 262,144,
+which is the next power of two above the largest gap the two measurements of that day saw between a call's own rows:
+177,291 bytes over 6,049 pairs in a five-transcript sample,
+and 30,369 bytes over 257 pairs in a 46-transcript sample.
+A transcript that shrank,
+or one that grew past that bound,
+lets the call through.
+
+A record untouched for 24 hours is treated as absent and removed when a thread writes its first record.
+That age is what the folder costs:
+50 threads were written to in the day before 2026-12-02T23:28:19-05:00,
+which is about 9 KB of records at 184 bytes each,
+and an older record would only be read to judge a thread that has been quiet for a day.
+
+### What lets a call through, by design
+
+- A transcript the hook cannot read:
+  the call goes through with one line on standard error.
+- A transcript whose added bytes are not JSON,
+  which happens when the previous call's hook read the size in the middle of a write:
+  the call goes through.
+- A call denied for any reason is still recorded,
+  so the identical call after it is denied too.
+
+The sharp edge is the harness's own timing,
+which Claude Code's hooks reference states in one line:
+"The transcript file is written asynchronously and may lag the in-memory conversation".
+A call that did follow something new can therefore be denied once,
+and the denial says that it saw that lag,
+not a call to repeat;
+it names no way to make the same call pass.
+
+[the-poll-record]: ../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#two-answers-of-2026-12-02-on-the-guardrails-block-of-polls-recorded-at-2026-12-02t222242-0500
+[the-limit-decision]: ../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-block-of-polls-denies-a-repeated-call-that-follows-only-a-sentence-or-thought-in-its-own-message-read-at-2026-12-03t222110-0500
+
+## Literal deletion paths
+
+The rule this enforces is the repository's:
+deletion commands as issued never contain environment variables (`$HOME`,
+`${DIR}`),
+because an unset or empty variable widens what gets deleted.
+What the rule covers is the owner's decision in [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record]:
+`rm`,
+`rmdir`,
+`unlink`,
+`shred` and `find -delete`,
+plus every target that collapsed to a broader path than it looks like,
+with globs and `~` left allowed.
+The check lives in `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
+as `findLiteralRmPaths`,
+`findLiteralRmPathsInCommand`,
+and `literalRmPathFindingsAddedToScriptFile`,
+beside `invokesBunTest`,
+and the shared package's README lists every form it reads and every form it does not.
+
+### The surfaces this hook refuses
+
+- **Bash**:
+   a command that runs such a deletion with `rm`,
+   `rmdir`,
+   `unlink` or `shred`,
+   including one behind a program wrapper (`sudo`,
+   `env`,
+   `timeout`,
+   `systemd-run`,
+   `flock`,
+   `nice`,
+   `command`,
+   `xargs`),
+   one written in a here-document body,
+   one inside a `bash -c` string or an `eval` or `ssh` command line,
+   one inside a function body,
+   one that `find -exec` runs,
+   one `find -delete` asks for whatever its starting points spell,
+   one whose target is `/`,
+   the home folder itself,
+   a top-level folder,
+   a path holding `//`,
+   or a path with a segment `undefined` or `null`,
+   and one inside a script file the command hands a shell
+   (`bash deploy.sh`,
+   `source env.sh`,
+   or `./cleanup` with a shell shebang),
+   read from disk relative to the call's working directory.
+- **Write**:
+   a write of a shell script,
+   judged by the text it leaves.
+   A script is recognized by `.sh`,
+   `.bash`,
+   `.zsh`,
+   `.ksh`,
+   `.dash`,
+   or `.bats`,
+   or by a first line that asks for a shell.
+   The same family and the same collapsed targets are refused there.
+- **Edit** and **MultiEdit**:
+   an edit of a shell script,
+   judged by the text the call would leave on disk rather than by its new text,
+   so two edits cannot split one violation between them.
+   Only a violation the file does not already hold is refused,
+   so an edit that repairs an old script is never blocked.
+- **Code mode**:
+   covered by the three surfaces above rather than by a check of its own.
+   A code-mode script's nested calls arrive as ordinary tool calls with their own `tool_name` and `tool_input`,
+   so a nested `Bash` or `Write` is refused exactly like one the model issued,
+   and the script receives the rejection.
+   The REPL call itself fires no PreToolUse event,
+   so a command the script builds in JavaScript is not read here.
+
+### What stays undetected on this surface
+
+A deletion whose program word is computed (`"$RM" -rf x`) is not read,
+because no known program stands in the command text.
+
+A command a code-mode script assembles in JavaScript is not read:
+`cmd = 'rm -rf ' + d` inside a REPL script reaches this hook only as the nested
+`Bash` call whose `command` is the assembled text,
+and that call is refused when the assembled text still holds the unreadable path
+and allowed when it does not.
+Deletions an interpreter performs (`python3 -c`,
+`node -e`) are not read at all.
+The shared analyzer README lists the rest.
+
+### Globs and the home-folder tilde stay allowed
+
+The owner answered two questions in the same record:
+globs stay allowed
+("Allow globs"),
+and `~` in a deletion path stays allowed
+("Allow ~"),
+although an empty `HOME` turns `~/x` into `/x`.
+So `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here.
+
+[the-record]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md
+
 ## Mutating real-Git paths
 
-The check lives in
-`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
+The check lives in `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
 as `invokesMutatingGitThroughRealGitPath`,
 beside `invokesBunTest`,
-and it reads the executable name from
-`@monochromatic-dev/git-executable-core`
-rather than spelling a path.
+and it reads the executable name from `@monochromatic-dev/git-executable-core` rather than spelling a path.
 Covered spellings include a quoted path,
 `env X=1 /usr/bin/git commit`,
 `sudo /usr/bin/git reset`,
@@ -154,6 +543,9 @@ Document the uncertainty without treating it as a request for investigation or a
 
 ## Setup
 
+The `ccgr` bin name resolves only after a workspace install links the package bin;
+a marketplace install instead runs the committed `bundle/node/index.mjs` through the plugin manifest.
+
 Add to `.claude/settings.json`:
 
 ```jsonc
@@ -171,7 +563,7 @@ Add to `.claude/settings.json`:
 ## Binary
 
 **`ccgr`**:
- Claude Code GuardRail
+Claude Code GuardRail
 
 ## Maintenance
 
@@ -217,6 +609,10 @@ Their effects stayed out of every session until this rebuild.
 (a search of the mise tasks,
 the workflows and the file-enforcer rules found no other),
 and CI runs it in `.github/workflows/advisory-core.yml`;
+Note 2026-12-06T15:40:00-05:00:
+that workflow was deleted this day,
+and the check is the `committed-file-drift` check of `.github/workflows/push-checks.yml`,
+which renders the same outputs with the same command;
 its rule kinds (concat,
 mirror,
 mode-only,
@@ -242,6 +638,12 @@ a task in `package/claude-code-plugin` builds every bundle into a scratch direct
 and compares each file with its tracked copy.
 CI runs it in `.github/workflows/advisory-core.yml` after `prepare:pnpm`,
 next to the file-enforcer drift steps.
+Note 2026-12-06T15:40:00-05:00:
+that workflow was deleted this day,
+and the same order holds in `.github/workflows/push-checks.yml`,
+whose quick job runs `task-run prepare:pnpm`,
+then the `local-file-drift` and `pnpr-config-drift` checks;
+the bundle comparison this paragraph proposes still has no CI step.
 Pros:
 it covers all plugin bundles at once
 (`bash-output-filter` and `terminal-title` inline `unbash` too and had drifted the same way until their
@@ -276,5 +678,53 @@ and it adds that build to the commit path.
 Ranking:
 A > B > C.
 A beats B because it needs no new rule kind and keeps bundling out of the file renderer.
-B beats C because it checks in CI and by one local command
-instead of adding a bundle build to the commit path.
+B beats C because it checks in CI and by one local command instead of adding a bundle build to the commit path.
+
+From lines 39162 to 39174 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+Old against new bundle on 3000 commands sampled evenly from 386294 distinct Bash commands in 1725 local transcripts
+(owner:
+"I approve personal data and transcript corpus commands.";
+scratch `~/temp/agent/gbm`,
+`extract-streaming.ts`,
+`diff-run.ts`,
+`diff-run2.ts`):
+guardrail 3000 commands,
+one deny on each side for the same command (an `until ! pgrep` loop),
+differing only in the refusal text (`2619ea3af7`),
+no non-zero exit;
+`bash-output-filter` 1620 of 1620 identical;
+`terminal-title` 800 of 800 identical title bytes on a private pty.
+
+## The bundle rebuilt for the analyzer's file-read bound is live, recorded at 2026-12-04T06:52:39-05:00
+
+The merge `a3607bba59` rebuilt `bundle/node/index.mjs`,
+because the analyzer now reads the text of a file it judges to a stated bound;
+`package/agent-harness-shared/shell-command-analyzer/README.md` says which bound and why.
+The merge owner rebuilt the bundle on the merged tree,
+found it byte for byte the committed one,
+and ran the two matrices of piped calls against it with none failing.
+The proof in the coordinating session,
+straight after the merge:
+
+- the bundle in the checkout carries the same SHA-256 as the one that was tested;
+  it begins `897244ab2357`;
+- the same Bash call made twice in a row,
+  with nothing between,
+  at 06:50:27 on 2026-12-04:
+  the second came back denied,
+  and the denial begins "poll blocked";
+- one other call was made and went through;
+- the same call again,
+  at 06:50:37,
+  went through.
+
+An identical pair made a few seconds before that both went through:
+a background command's notification was written between the two,
+which is how the block is meant to count.
+Not shown in a live session:
+the warning line for a file past the bound.
+The round's own piped log shows it,
+and no live call was made to show it.

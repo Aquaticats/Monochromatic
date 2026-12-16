@@ -56,8 +56,7 @@ The last observed installer output was:
 Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [237 B]
 ```
 
-Pinned `mxschmitt/action-tmate` source
-`35b54afac29c97fb54faba5b513f8fbd1882f113`,
+Pinned `mxschmitt/action-tmate` source `35b54afac29c97fb54faba5b513f8fbd1882f113`,
 `src/index.js:82`,
 initializes the executable as `tmate`.
 Its dependency branch invokes APT update/install before downloading static tmate `2.4.0`.

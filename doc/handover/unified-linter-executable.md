@@ -159,8 +159,7 @@ The endpoint normalizer is the restricted standard-library function selected in
 `src/markdown_lfs_endpoint_tests.rs` embeds `fixtures/lfs-url-parity.json` and asserts every case:
 868 endpoints (459 equal to the incumbent,
 289 rejected natively where the incumbent accepts,
-120 rejected by both)
-and 73 `.lfsconfig` texts (53,
+120 rejected by both) and 73 `.lfsconfig` texts (53,
 11,
 and 9).
 All twelve rejection reasons are exercised.

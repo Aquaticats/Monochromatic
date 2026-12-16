@@ -2,7 +2,7 @@
 
 Found while probing Rust XML editors for the `meow` managed-file design
 (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`,
- sections "XML" and "XML options").
+sections "XML" and "XML options").
 No package in this repository depends on these crates today,
 so there is no consumer-side guard to maintain;
 the finding constrains which XML write path `meow` may use.
@@ -12,8 +12,7 @@ the defect is live in the newest published release of each crate
 and on each repository's default branch.
 Upstream artifacts:
 a fileable new-issue draft for `faassen/xot`,
-an additive comment draft for the existing
-[kornelski/xml-rs#88][xmlrs-88],
+an additive comment draft for the existing [kornelski/xml-rs#88][xmlrs-88],
 and nothing for `eminence/xmltree-rs`,
 whose attribute escaping belongs to xml-rs.
 Nothing was filed or posted.
@@ -25,8 +24,7 @@ Note 2026-11-09T16:38:44-05:00:
 
 A string attribute value that contains a tab (U+0009),
 a newline (U+000A),
-or a carriage return (U+000D)
-is serialized with the character written literally between the quotes.
+or a carriage return (U+000D) is serialized with the character written literally between the quotes.
 No error is raised.
 The document is well-formed,
 but every XML 1.0 reader applies attribute-value normalization on the next parse,
@@ -91,8 +89,7 @@ not an escaping error:
    the owner kept `HashMap` as the default in [eminence/xmltree-rs#21][xmltree-21].
 - xml-rs event copies add `<?xml version="1.0" encoding="UTF-8"?>`
    because the reader synthesizes a `StartDocument` event when the source has no declaration
-   (`src/reader/parser.rs:191-197`)
-   and `XmlEvent::as_writer_event` forwards it (`src/reader/events.rs:241-248`).
+   (`src/reader/parser.rs:191-197`) and `XmlEvent::as_writer_event` forwards it (`src/reader/events.rs:241-248`).
    Reader `StartElement` events carry no self-closing flag (`src/reader/events.rs:62-73`),
    so `normalize_empty_elements(false)` expands every `<a/>` to `<a></a>` (`src/writer/emitter.rs:317-319`)
    and the default `true` collapses every `<a></a>` to `<a />` (`src/writer/emitter.rs:379`).
@@ -103,7 +100,7 @@ not an escaping error:
 ### What the reader must do
 
 XML 1.0 (Fifth Edition),
- [section 3.3.3, "Attribute-Value Normalization"][xml10-avn],
+[section 3.3.3, "Attribute-Value Normalization"][xml10-avn],
 applies to every attribute value before it reaches the application:
 
 ```text
@@ -112,11 +109,11 @@ For a white space character (#x20, #xD, #xA, #x9), append a space character (#x2
 ```
 
 A literal tab,
- newline,
- or carriage return therefore becomes a space,
+newline,
+or carriage return therefore becomes a space,
 while `&#9;`,
- `&#10;`,
- and `&#13;` survive as the characters they name.
+`&#10;`,
+and `&#13;` survive as the characters they name.
 A serializer that wants the value to survive a parse must write character references.
 [XSLT and XQuery Serialization 3.1, section 5 "XML Output Method"][ser31-xml] states the same rule for serializers:
 
@@ -127,8 +124,8 @@ as "&#xD;", "&#xA;", "&#x9;", "&#x85;", and "&#x2028;", or their equivalents.
 
 NEL and LINE SEPARATOR are only normalized by XML 1.1 readers;
 the XML 1.0 round trip in this document depends on tab,
- newline,
- and carriage return.
+newline,
+and carriage return.
 
 ### xot 0.31.2
 
@@ -229,8 +226,7 @@ and its divergence list (`src/output/xml.rs:15-30`) does not mention attribute w
 The property test that serializes and re-parses random documents
 generates attribute values from `XML_STRING_WITHOUT_WHITESPACE`
 (`src/proptest.rs:28`,
- used at `:34`)
-and only asserts that parsing succeeds (`src/proptest.rs:228`),
+used at `:34`) and only asserts that parsing succeeds (`src/proptest.rs:228`),
 so no test exercised the combination.
 
 The empty-element and quote rewrites in "Symptom" come from the same serializer:
@@ -282,8 +278,7 @@ Its doc comment gives layout as the reason (`src/escape.rs:110-113`,
 "The following characters are escaped so that attributes are printed on a single line").
 The newline and carriage-return arms came from [netvl/xml-rs#154][netvl-154] (2017),
 which answered [netvl/xml-rs#153][netvl-153];
-the owner's review comment on the pull request said the writer behavior
-"is not covered by any spec"
+the owner's review comment on the pull request said the writer behavior "is not covered by any spec"
 and that bare newlines "just have to be parsed as spaces".
 
 The reader started normalizing in commit `4e76ad5`
@@ -352,7 +347,7 @@ The dependency is `xml = "1"`,
 so xmltree inherits the xml-rs escape table exactly,
 and an xml-rs fix reaches xmltree without an xmltree change
 (verified in "Prototype:
- xml-rs").
+xml-rs").
 
 ### Prior reading corrected
 
@@ -367,7 +362,7 @@ as the escape table in "Verification" shows.
 
 Verified 2026-09-17.
 Versions under test,
- with crates.io checksums from the harness `Cargo.lock`:
+with crates.io checksums from the harness `Cargo.lock`:
 
 - `xot` 0.31.2,
    `fd6d2012838b97104fc3e8d2e46c53f3d1ca98706941ff4aae37811adaa60f4e`,
@@ -388,8 +383,7 @@ Versions under test,
 Each is the newest version on crates.io (`max_stable_version` from `https://crates.io/api/v1/crates/<name>`).
 Builds ran in `docker.io/library/rust:1.97-bookworm`
 (`sha256:389c1ae98c20fbcadca68a685482749267cec3c90893ae4671c5a37cc894c416`,
- rustc 1.97.1)
-with `--memory=2g --cpus=2`,
+rustc 1.97.1) with `--memory=2g --cpus=2`,
 no repository mount,
 and a fresh `CARGO_HOME` with no credentials.
 
@@ -712,8 +706,8 @@ xot pre-encoded value (rejected)
 The `preserved` check is not blind:
 the same harness prints `preserved=true` for every serializer row
 when built against the prototype patches ("Prototype:
- xot" and "Prototype:
- xml-rs").
+xot" and "Prototype:
+xml-rs").
 
 With `xml = "=1.3.1"` in `Cargo.toml` (all else unchanged),
 the xml-rs rows serialize identically,
@@ -767,19 +761,18 @@ the encoder mirrors file-enforcer `escapeXmlAttribute`
 plus `&apos;` for single-quoted values.
 The harness row "roxmltree range_value splice with encoder" shows a single-quoted source keeping its quote,
 its spacing,
- and the untouched `w` attribute,
+and the untouched `w` attribute,
 with the value preserved by both readers.
 The `meow` research probe (`xml-rox`,
- option X1 in the research document) extends this to entry replacement,
+option X1 in the research document) extends this to entry replacement,
 insertion before `</map>`,
- and attribute-level `setOption`,
+and attribute-level `setOption`,
 and passed all of its XML cases with byte-identical untouched spans and idempotent reruns.
 
 `package/file-enforcer/core/src/pipeline/xml-coding.ts` was removed on 2026-10-31 in `e7b5130459`
 (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names its own
-generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 
 Tradeoffs:
@@ -806,9 +799,9 @@ passing the same XML cases.
 Tradeoffs beyond the roxmltree form:
 the repository has to check what `quick-xml` leaves to the caller
 (unclosed elements at end of input,
- a single root,
- text outside the root,
- DOCTYPE entity declarations),
+a single root,
+text outside the root,
+DOCTYPE entity declarations),
 and attribute error positions are relative to the attribute value.
 Its own `normalized_value` documents the same whitespace translation
 (`quick-xml` 0.42.0 `src/events/attributes.rs:94-103`),
@@ -819,11 +812,10 @@ so the encoder is still required.
 When a program must keep an xml-rs or xmltree writer,
 set the public field `EmitterConfig::perform_escaping` to `false`
 (the `gen_setters!` builder list in 1.4.0 omits it,
- `src/writer/config.rs:147-157`)
-and pass values already encoded by a complete encoder,
+`src/writer/config.rs:147-157`) and pass values already encoded by a complete encoder,
 as `xmlrs_write_unescaped` does.
 The harness row "xml-rs perform_escaping = false,
- pre-encoded value" preserves the value in both readers.
+pre-encoded value" preserves the value in both readers.
 
 Tradeoffs:
 
@@ -862,16 +854,16 @@ Tradeoffs:
 ### Out-of-scope check
 
 `.out-of-scope/` holds `bun-install.md`,
- `cargo-workspace.md`,
- `claude-code-upstream-bugs.md`,
- `codex-harness.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
+`codex-harness.md`,
 `jsr.md`,
- `lightningcss.md`,
- `low-impact-typescript-formatting.md`,
- `module-es-monolith.md`,
+`lightningcss.md`,
+`low-impact-typescript-formatting.md`,
+`module-es-monolith.md`,
 `pi-gpt55-long-context.md`,
- `terminal-title-fork-parity-tests.md`,
- and `typescript-project-references.md`.
+`terminal-title-fork-parity-tests.md`,
+and `typescript-project-references.md`.
 `rg --ignore-case 'xml|xot|serializ|crates|rust' .out-of-scope/` matched only a `lightningcss` deserialize error
 and the Cargo workspace decision;
 no exemption covers XML serializers or these crates.
@@ -879,19 +871,18 @@ no exemption covers XML serializers or these crates.
 ### Duplicate search
 
 Searched on 2026-09-17 with `gh search issues` and `gh search prs` (no `--state`,
- so open and closed)
-for `tab`,
- `attribute escape`,
- `attribute whitespace`,
- `normalization`,
- `newline`,
- `&#9`,
- `round trip`,
+so open and closed) for `tab`,
+`attribute escape`,
+`attribute whitespace`,
+`normalization`,
+`newline`,
+`&#9`,
+`round trip`,
 and `escape_str_attribute`,
 plus `gh issue list --state all` and `gh pr list --state all` title listings,
 in `faassen/xot`,
- `eminence/xmltree-rs`,
- `kornelski/xml-rs`,
+`eminence/xmltree-rs`,
+`kornelski/xml-rs`,
 and `netvl/xml-rs` (the repository `kornelski/xml-rs` is a GitHub fork of).
 
 - `faassen/xot`:
@@ -927,8 +918,8 @@ and `netvl/xml-rs` (the repository `kornelski/xml-rs` is a GitHub fork of).
 
 No open pull request touches the fix locations:
 `gh api repos/faassen/xot/pulls/<n>/files` for open #44,
- #45,
- and #46 lists no `src/entity.rs`,
+#45,
+and #46 lists no `src/entity.rs`,
 and open [kornelski/xml-rs#90][xmlrs-90] does not touch `src/escape.rs` or `tests/event_writer.rs`.
 xot #44 (lint fixes) does edit `tests/roundtrip.rs`,
 where the xot prototype adds a test case,
@@ -956,8 +947,7 @@ so one of the two would need a rebase.
     `tests/roundtrip.rs` asserts parse-then-serialize equality,
     and `src/output/xml.rs:9-30` adopts the serialization spec with a divergence list that omits this.
     The property test excluding whitespace from attribute values (`src/proptest.rs:28`,
-     `:34`)
-    left the combination untested rather than declaring it unsupported.
+     `:34`) left the combination untested rather than declaring it unsupported.
 4.  **Would the repo welcome our contribution?**
     Yes.
     The clone has no `CONTRIBUTING.md`,
@@ -973,8 +963,7 @@ so one of the two would need a rebase.
      and `generated` found no policy.
     No ban was found.
     The owner wrote "PRs are welcome!"
-     on #43 (2025-04-03)
-    and merged outside pull requests #33,
+     on #43 (2025-04-03) and merged outside pull requests #33,
      #39,
      and #40.
 5.  **Will they likely fix it?**
@@ -1054,11 +1043,11 @@ whether to file stays with the user.
      xml-rs".
 
 All six hold,
- but [kornelski/xml-rs#88][xmlrs-88] already reports the attribute-tab behavior,
+but [kornelski/xml-rs#88][xmlrs-88] already reports the attribute-tab behavior,
 so the artifact is an additive comment,
- not a new issue.
+not a new issue.
 Additive content,
- checked against the thread:
+checked against the thread:
 the prototype diff with pre-patch and post-patch test results,
 the version history (1.3.1 self round trip passes while conforming readers already changed the value),
 and the downstream effect on xmltree with the fix reaching it unchanged.
@@ -1175,10 +1164,10 @@ index 8addcb2..bdaa275 100644
 `serialize_attribute` is also used by the HTML5 serializer for attributes in a namespace
 (`src/output/html5_serializer.rs:245-246`);
 character references are valid there too,
- and the HTML5 serializer tests pass.
+and the HTML5 serializer tests pass.
 
 Verification (container as in "Verification",
- source mounted at `/src`):
+source mounted at `/src`):
 
 ```bash
 PROTO=$(mktemp --directory "${HOME}/temp/agent/upstream-prototype.XXXXXXXX")
@@ -1203,7 +1192,7 @@ and `roundtrip::value_18____whitespacecharacterreferencesinattribute___r__rootfo
 
 Pre-patch
 (first hunk reversed with `git apply --reverse`,
- tests kept,
+tests kept,
 `cargo test --jobs 4 --no-fail-fast --lib --test roundtrip`;
 the roundtrip failure's `thread ... panicked at tests/roundtrip.rs:80:5:` line is omitted for width):
 
@@ -1220,8 +1209,7 @@ test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;
 ```
 
 Consumer boundary:
-the harness built with
-`--config 'patch.crates-io.xot.path="/xot-proto/xot"'`
+the harness built with `--config 'patch.crates-io.xot.path="/xot-proto/xot"'`
 prints `"<r v=\"a&#x9;b&#xA;c&#xD;d\"/>"` and `preserved=true` in both xot rows.
 
 ### Prototype: xml-rs
@@ -1311,31 +1299,31 @@ index 40a6da2..10db312 100755
 
 Verification:
 the same commands as "Prototype:
- xot" with `kornelski/xml-rs`,
- `--branch 1.4.0`,
- this section's diff,
+xot" with `kornelski/xml-rs`,
+`--branch 1.4.0`,
+this section's diff,
 and `--workdir /src/xml-rs`,
- running `cargo test --jobs 4`.
+running `cargo test --jobs 4`.
 
 Post-patch:
 157 passed,
- 0 failed,
- 2 ignored (the `rust,ignore` examples at `README.md:111` and `:190`,
- which `src/lib.rs:12` includes as doctests),
+0 failed,
+2 ignored (the `rust,ignore` examples at `README.md:111` and `:190`,
+which `src/lib.rs:12` includes as doctests),
 across the unit tests,
- `eol_normalization`,
- `event_reader`,
- `event_writer`,
- `streaming`,
- `version`,
+`eol_normalization`,
+`event_reader`,
+`event_writer`,
+`streaming`,
+`version`,
 `xmlconf`,
- and the doctests,
+and the doctests,
 including `escape::tests::test_escape_str_attribute ... ok`
 and `attribute_whitespace_survives_reading_back ... ok`.
 
 Pre-patch
 (the `b'\t'` arm reversed,
- tests kept,
+tests kept,
 `cargo test --jobs 4 --no-fail-fast --lib --test event_writer`):
 
 ```text
@@ -1352,15 +1340,13 @@ test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;
 ```
 
 Consumer boundary:
-the harness built with both
-`--config 'patch.crates-io.xot.path="/xot-proto/xot"'` and
-`--config 'patch.crates-io.xml.path="/xmlrs-proto/xml-rs"'`
-prints `&#x9;`,
- `&#xA;`,
- and `&#xD;` in every escape-table column
+the harness built with both `--config 'patch.crates-io.xot.path="/xot-proto/xot"'` and
+`--config 'patch.crates-io.xml.path="/xmlrs-proto/xml-rs"'` prints `&#x9;`,
+`&#xA;`,
+and `&#xD;` in every escape-table column
 and `preserved=true` in every xot,
- xml-rs,
- and xmltree row,
+xml-rs,
+and xmltree row,
 with no change to xmltree.
 
 ### Draft new issue for faassen/xot (fileable)

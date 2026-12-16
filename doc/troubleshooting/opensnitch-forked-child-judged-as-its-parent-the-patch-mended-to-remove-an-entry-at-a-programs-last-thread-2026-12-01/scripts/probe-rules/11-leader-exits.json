@@ -1,0 +1,18 @@
+{
+ "created": "2026-12-01T09:00:00-05:00",
+ "updated": "2026-12-01T09:00:00-05:00",
+ "name": "11-leader-exits",
+ "description": "Refuses every connection the daemon judges as /root/threadtable/probe/bin/leader-exits, so a connection judged as that program ends with errno 103 and one judged as another program is allowed by 20-allow-any.",
+ "action": "reject",
+ "duration": "always",
+ "operator": {
+  "type": "simple",
+  "operand": "process.path",
+  "data": "/root/threadtable/probe/bin/leader-exits",
+  "sensitive": true,
+  "list": []
+ },
+ "enabled": true,
+ "precedence": false,
+ "nolog": false
+}

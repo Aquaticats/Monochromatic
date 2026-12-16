@@ -120,7 +120,8 @@ export class PublicationInterruptedError extends IssuePublicationError {
   public readonly created: readonly CreatedIssue[];
 
   /**
-   Position active or next when publication stopped.
+   Input position of the issue publication was processing when it stopped,
+   which is the just-created issue when publication stops after a confirmed creation.
    */
   public readonly position: InputPosition;
 
@@ -129,7 +130,7 @@ export class PublicationInterruptedError extends IssuePublicationError {
    
    @param created - Confirmed Issues retained after interrupt.
    
-   @param position - Input position active or next at stop boundary.
+   @param position - Input position of the issue being processed at the stop boundary.
    
    @example
    ```ts

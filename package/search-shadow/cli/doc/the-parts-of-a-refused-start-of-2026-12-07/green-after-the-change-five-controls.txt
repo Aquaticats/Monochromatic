@@ -1,0 +1,14 @@
+[//package/search-shadow/cli:test] $ cargo nextest run --release --no-fail-fast -E 'test(a_refusal_of_a_shadow_says_what_the_status_means) | test(a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126) | test(a_program_whose_interpreter_is_missing_says_the_file_is_still_there) | test(a_program_path_that_holds_a_line_break_keeps_it_on_one_line) | test(a_fault_no_arm_knows_keeps_the_systems_words_alone)'
+   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
+    Finished `release` profile [optimized] target(s) in 28.28s
+────────────
+ Nextest run ID <nextest run id> with nextest profile: default
+    Starting 5 tests across 10 binaries (329 tests skipped)
+        PASS [   0.005s] (1/5) monochromatic-search-shadow refused_start_tests::a_program_path_that_holds_a_line_break_keeps_it_on_one_line
+        PASS [   0.006s] (2/5) monochromatic-search-shadow refused_start_tests::a_fault_no_arm_knows_keeps_the_systems_words_alone
+        PASS [   0.005s] (3/5) monochromatic-search-shadow refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means
+        PASS [   0.021s] (4/5) monochromatic-search-shadow::shim a_program_whose_interpreter_is_missing_says_the_file_is_still_there
+        PASS [   0.025s] (5/5) monochromatic-search-shadow::shim a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126
+────────────
+     Summary [   0.045s] 5 tests run: 5 passed, 329 skipped
+EXIT=0

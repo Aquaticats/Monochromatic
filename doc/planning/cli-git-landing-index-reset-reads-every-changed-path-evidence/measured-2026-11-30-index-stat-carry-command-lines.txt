@@ -1,0 +1,131 @@
+The command lines behind the index-stat-carry measurement of 2026-11-30, and what each answered
+
+Written by the Pi run of branch
+`docs/planning-the-landings-index-page-measures-whether-the-staged-entries-carry-and-is-corrected-before-its-question`
+on 2026-11-30, unapproved and non-final.
+Every path below the home folder is written as `~`, so no account name is kept here.
+
+## What was measured, and with what
+
+- the wrapper:
+  the installed one,
+  `monochromatic-git-policy-cli 0.6.1-alpha.57, shadowing git at /usr/bin/git`,
+  reached as `~/.cache/monochromatic-git-policy-cli-bin/git`,
+  a link to `~/.cache/toolchain-launchers/monochromatic-git-policy-cli`.
+  No crate of the wrapper was compiled and no source file of it was changed by this run.
+- native Git:
+  `/usr/bin/git`, `git version 2.56.1`, which is also the binary the wrapper runs.
+- the script:
+  `index-stat-carry-per-route.ts`, beside this file,
+  run with `node` (v26.13.1), which reads the TypeScript directly.
+- the fixtures and the throwaway repositories:
+  `~/temp/agent/planning-the-landings-index-page-measures-whether-the-staged-entries-carry-and-is-corrected-before-its-question-scratch/measurement-root-full`,
+  one subdirectory a route,
+  each with the run's own `HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` and `XDG_CONFIG_HOME`,
+  `GIT_CONFIG_NOSYSTEM=1`,
+  and a `GIT_CONFIG_GLOBAL` that does not exist.
+- the commit service:
+  started by the script, one per repository,
+  on a socket in `~/temp/agent/ir-a7c`,
+  a runtime directory of the run's own,
+  created and removed by it.
+  The socket path is 79 bytes,
+  under the 107 a Unix socket address holds;
+  the run's scratch folder is too long for one,
+  which is why this directory sits beside it rather than inside it,
+  as the README beside this file says of the earlier round.
+- every command ran in its own scope,
+  `systemd-run --user --scope --slice=agent-work.slice --expand-environment=no`,
+  with `MemoryMax=4G`, `CPUQuota=100%`, `TasksMax=1024`, `IOWeight=1` and `RuntimeMaxSec=900`
+  (600 for the first, 32-file run of each route).
+- the host was under other sessions' work throughout,
+  as `AGENTS.md` rule `NQH` expects:
+  the load average read 11.37 at 2026-11-30T20:02:43-05:00 and 27.56 at 2026-11-30T20:08:42-05:00.
+  No run waited for a quiet machine, and no load was made by this run.
+  The count this measurement reports is a property of two files and the worktree,
+  so it does not move with the load the way a time does.
+
+## The routes
+
+- `a`: one wrapped `git commit --all` of 4,096 rewritten files that nobody had staged.
+- `a-fixer`, 16 files: the same command,
+  with the fixture's files written without a final newline,
+  so the wrapper's own formatter rewrites every one of them during the commit.
+  This is the shape of [issue 6788](https://github.com/Aquaticats/Monochromatic/issues/6788).
+- `amend`: 4,096 rewritten files staged with native `git add --all`, then one wrapped
+  `git commit --amend`, which real Git builds in a scratch repository and the landing gives derived paths.
+- `merge-commit`: a wrapped `git merge --no-commit --no-ff side` of 4,096 rewritten files,
+  then one wrapped `git commit` that concludes the merge.
+- `merge`: one wrapped `git merge --no-ff side` of 4,096 rewritten files,
+  which makes the merge commit itself.
+
+## The command, with the route as the only argument that changes
+
+```sh
+# run from the evidence folder; the binary is the installed wrapper, and the route is a, a-fixer, amend,
+# merge-commit or merge
+systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
+  --property=MemoryMax=4G --property=CPUQuota=100% --property=TasksMax=1024 \
+  --property=IOWeight=1 --property=RuntimeMaxSec=900 \
+  env --unset=OVH_ENDPOINT --unset=OVH_APPLICATION_KEY --unset=OVH_APPLICATION_SECRET \
+  --unset=OVH_CONSUMER_KEY --unset=MVM_OVH_PROJECT_ID \
+  node ./index-stat-carry-per-route.ts \
+  --binary ~/.cache/monochromatic-git-policy-cli-bin/git \
+  --root ~/temp/agent/planning-the-landings-index-page-measures-whether-the-staged-entries-carry-and-is-corrected-before-its-question-scratch/measurement-root-full \
+  --runtime ~/temp/agent/ir-a7c \
+  --route a --count 4096
+```
+
+## What each run answered
+
+The exit status of every run was 0, and every wrapped commit exited 0.
+
+- `a`, 4,096 paths:
+  the staging index is
+  `monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-<id>-0/commit.index`,
+  index version 2, 4,097 entries;
+  **4,096 of 4,096** changed paths carry stat data equal to the file's `lstat` in all ten fields,
+  none carries zeros, none is missing;
+  the landed live index recorded 4,096;
+  the positive control,
+  one file edited after the landing,
+  leaves **4,095 matched and 1 differing**,
+  and the difference is that file's size, change time and modification time.
+- `amend`, 4,096 paths:
+  the same staging index, index version 2, 4,097 entries;
+  **4,096 of 4,096** match, none zeroed;
+  the landed live index recorded 4,096;
+  the control leaves **4,095 matched and 1 differing**.
+  This route's staging index is the copy of the live index the person's own `git add --all` wrote,
+  which real Git's `commit --amend` then wrote back with the tree cache:
+  the capture shows the file at 327,808 bytes,
+  then 327,852 after the commit.
+- `merge-commit`, 4,096 paths:
+  **4,096 of 4,096** match, none zeroed;
+  the landed live index recorded 4,096;
+  the control leaves **4,095 matched and 1 differing**.
+  The staging index here is the live index the merge wrote,
+  whose entries were refreshed by the merge's own `git update-index -q --refresh`
+  (`merge_isolation_carry_writes.rs`).
+- `a-fixer`, 16 paths:
+  **0 of 16** match and **16 carry no stat data at all**;
+  the landed live index recorded 0 and left 16 at the zero value;
+  the control still shows 16 differing.
+  The captured versions of the staging index show why:
+  each file the formatter rewrites loses its stat data in the index as the rewrite is applied,
+  and the versions the poller kept hold 0, 1, 3, 4, 6, 7, 9, 11, 12, 14 and 16 zeroed entries of the 17
+  as the rewrite proceeds,
+  the last two versions holding 16.
+  The commit's own standard error names the fifteen to sixteen paths the fixer changed
+  (`"type":"fix-summary"`).
+- `merge`, 4,096 paths:
+  **no staging index exists at all**, and the service answered no request
+  (its log holds the start, the ready line and its own exit, and nothing else).
+  The command made a real merge commit with two parents in 971.6 ms,
+  and the live index carries stat data for the 4,096 paths afterwards,
+  which the merge's own refresh wrote.
+
+The first, 32-file run of each route answered the same as its 4,096-file run,
+and its output is not kept here:
+the counts are a property of the routes and not of the shape's size,
+and the 4,096-file runs are the shape the page measures elsewhere.

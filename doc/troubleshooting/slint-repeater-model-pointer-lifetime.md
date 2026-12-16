@@ -87,8 +87,7 @@ The rejected-action catalog is:
   and release at the same coordinates.
   No result is activated.
 
-The first disposable run is
-`/home/user/temp/agent/ide-search-guard-4l1AEc/held-result-click-removed.log`.
+The first disposable run is `/home/user/temp/agent/ide-search-guard-4l1AEc/held-result-click-removed.log`.
 Cargo rebuilt the application,
 nextest selected the named pointer test,
 and the test still passed after replacing the custom guard with an unconditional callback.
@@ -104,16 +103,14 @@ mise run //package/ide/app:inspect:search-guards -- "${HOME}/temp/agent/ide-tree
 ```
 
 The target-cache argument must resolve below the private `~/temp/agent` directory.
-The guard task copies application files to another disposable directory and runs containers with
-2 GiB memory,
+The guard task copies application files to another disposable directory and runs containers with 2 GiB memory,
 2 CPUs,
 512 processes,
 4096 descriptors,
 and no network.
 It never mutates main-worktree source files.
 
-`proc_f5f1` completed the controls at
-`/home/user/temp/agent/ide-search-guard-Vpx5nj/results.json`.
+`proc_f5f1` completed the controls at `/home/user/temp/agent/ide-search-guard-Vpx5nj/results.json`.
 The search model replacement case passes as a lifecycle control.
 Generation,
 record size,

@@ -431,7 +431,7 @@ export function pnpmImporterMoves({
 }
 
 /**
- Reads the locked version of every tool in a `toolchain.lock.json`.
+ Reads the locked version of every tool in a `chromapm.lock.json`.
 
  @param text - lock text
 
@@ -486,7 +486,7 @@ export function toolchainVersionsOf(text: string,): readonly NamedVersion[] {
 }
 
 /**
- Lists the tools whose locked versions differ between two texts of a `toolchain.lock.json`.
+ Lists the tools whose locked versions differ between two texts of a `chromapm.lock.json`.
  A side that is empty or unreadable lists nothing, because a missing file says nothing about what moved.
 
  @param before - lock text before

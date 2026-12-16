@@ -73,8 +73,7 @@ fn glob_punctuation_does_not_reinterpret_existing_files() {
 
 /// A literal or glob input below a regular file names nothing,
 ///  like a missing path:
-///  the operating system answers
-/// "not a directory" for it,
+///  the operating system answers "not a directory" for it,
 ///  and that answer is an unmatched input,
 ///  not an inspection failure.
 #[test]

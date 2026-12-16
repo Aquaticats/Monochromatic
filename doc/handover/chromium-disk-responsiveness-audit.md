@@ -11,8 +11,7 @@ commit `2f9a11097447f226133bc1a31c787291a5eeab98`.
 The GitHub tag API confirmed that association.
 
 The source checkout is `${HOME}/temp/agent/chromium-disk-audit-20261103`.
-The [audit overview](../troubleshooting/chromium-disk-responsiveness.md)
-links the detailed source traces,
+The [audit overview](../troubleshooting/chromium-disk-responsiveness.md) links the detailed source traces,
 machine-readable candidates,
 coverage manifests,
 and validation records.

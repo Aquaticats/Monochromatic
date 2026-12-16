@@ -737,7 +737,51 @@ class BrainPlayer(
         return Futures.immediateVoidFuture()
     }
 
-    // What:     `override fun handlePrepare(): ListenableFuture<*>` overrides the
+    // What:     `override fun handleSetMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long):
+    //           ListenableFuture<*>` overrides the base method `SimpleBasePlayer` calls when a controller (or media3's
+    //           own playback resumption) asks this player to hold a playlist. `List<MediaItem>` is a read-only list, so
+    //           the sibling `MutableList` is not what arrives; `Long` is the 64-bit integer whose sibling is `Int`.
+    // Why:      This player's playlist is a projection of the brain, never a list it owns, so the items are not stored:
+    //           the brain already resumed the saved track while it answered the resumption callback. Implementing the
+    //           method is what keeps that answer from ending in `SimpleBasePlayer`'s "missing implementation" crash.
+    // Gotcha:   Returning an already-completed future makes the base class read `getState` again at once, so the
+    //           session reports the brain's own playlist rather than the items it just offered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // override handleSetMediaItems(mediaItems: readonly MediaItem[], startIndex: number, startPositionMs: number) {
+    //   return Promise.resolve();
+    // }
+    // ```
+    /**
+     * Acknowledges a playlist a controller asked for without storing it: the brain owns the playlist, and it resumed
+     * the saved track itself (see `SavedSessionResume`).
+     */
+    override fun handleSetMediaItems(
+        mediaItems: List<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long,
+    ): ListenableFuture<*> {
+        // What:     `Log.i(LOG_TAG, "...count=${mediaItems.size}")` records that a playlist was offered and how many
+        //           items it held, so a logcat read shows whether the play request came through resumption.
+        // Why:      The items are discarded, and a reader of the device log must see that they were, not guess it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.info(`[${LOG_TAG}] set media items offered count=${mediaItems.length}`);
+        // ```
+        Log.i(LOG_TAG, "set media items offered; the brain keeps its own playlist count=${mediaItems.size}")
+        // What:     `return Futures.immediateVoidFuture()` hands back an already-resolved value-less future, the
+        //           sibling of `immediateFuture(value)` above.
+        // Why:      The request is answered at once, so the framework goes on to play the item it asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Promise.resolve();
+        // ```
+        return Futures.immediateVoidFuture()
+    }
+
     //           base method the framework calls to ask the player to "prepare"
     //           (buffer/ready the current item). Returns `ListenableFuture<*>`
     //           (a future of unspecified element type; see the star note above).
@@ -1111,6 +1155,21 @@ class BrainPlayer(
                 // Player.COMMAND_PREPARE,
                 // ```
                 Player.COMMAND_PREPARE,
+                // What:     `Player.COMMAND_SET_MEDIA_ITEM` is the constant that lets a
+                //           controller ask the player to hold ONE media item (the
+                //           sibling `COMMAND_CHANGE_MEDIA_ITEMS` would let it rewrite the
+                //           whole playlist, which this player never takes).
+                // Why:      media3 asks `MediaSession.Callback.onPlaybackResumption` only
+                //           when the player can take an item (`MediaSessionImpl` reads
+                //           this command before it calls the callback), so without it a
+                //           Play request that reaches a session holding nothing skips
+                //           resumption and starts nothing.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // Player.COMMAND_SET_MEDIA_ITEM,
+                // ```
+                Player.COMMAND_SET_MEDIA_ITEM,
                 // What:     `Player.COMMAND_RELEASE` is the constant enabling the
                 //           release command (routed to `handleRelease`).
                 // Why:      MUST be advertised, otherwise `SimpleBasePlayer.release()`

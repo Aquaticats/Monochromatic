@@ -1,5 +1,6 @@
 import type {
   SessionStartInput,
+  SessionStartOutput,
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 import {
@@ -16,6 +17,10 @@ import {
   type Parser,
   type WriterOutput,
 } from '../runtime/handler-runtime.ts';
+import {
+  type NoticeReader,
+  readDailyUpdateNotice,
+} from './session-start-daily-update-notice.ts';
 
 /**
  Stale artifact names that git metadata or Claude config can leak into nested
@@ -300,11 +305,17 @@ async function removeMcpJson(workspaceRoot: string,): Promise<void> {
 }
 
 /**
- Output is `void`: the housekeeping handler performs filesystem side effects
- and writes nothing to stdout. The runtime invokes {@link sessionStartHousekeepingWriter},
- which returns {@link NO_STDOUT} to preserve the legacy hook's wire behavior.
+ What a session start says to the session: the daily update's sentence, and nothing when the daily update is healthy.
+
+ The housekeeping steps themselves write nothing. Only the daily update's state reaches the session, and only when it is
+ broken or could not be read, so a healthy machine's session starts exactly as silently as before.
  */
-type SessionStartHousekeepingOutput = void;
+type SessionStartHousekeepingOutput = {
+  /**
+   The sentence the session meets, or the empty string.
+   */
+  readonly notice: string;
+};
 
 /**
  Performs session-start housekeeping in parallel:
@@ -315,12 +326,12 @@ type SessionStartHousekeepingOutput = void;
  - Removes zero-byte Claude Code sandbox sentinels from the workspace root
  - Removes the ephemeral `.mcp.json` from the workspace root
  
- Side-effecting by design; returns nothing. The runtime treats `void` outputs
- as empty stdout via the corresponding writer.
+ Side-effecting by design. The only text a session reads is the daily update's state, and it is empty when the timer runs
+ and the lock moved inside the period the timer allows.
  
  @param event - parsed {@link SessionStartInput} event from Claude Code
  
- @returns nothing; runtime emits empty stdout via the writer
+ @returns the sentence a session meets at its start, or the empty string
  
  @example
  ```ts
@@ -347,7 +358,9 @@ function sessionStartHousekeepingHandler(
  
  @param uid - user id whose sandbox root is created
  
- @returns nothing; every step is a filesystem side effect
+ @param readNotice - reads the daily update's sentence for a workspace; a test scripts its own
+ 
+ @returns the daily update's sentence for this workspace, or the empty string
  
  @example
  ```ts
@@ -359,10 +372,12 @@ async function performHousekeeping(
     event,
     sandboxParentDirectory = SANDBOX_PARENT_DIRECTORY,
     uid = currentUserId(),
+    readNotice = readDailyUpdateNotice,
   }: {
     readonly event: ReadonlyDeep<SessionStartInput>;
     readonly sandboxParentDirectory?: string;
     readonly uid?: number | typeof NO_USER_IDENTIFIER;
+    readonly readNotice?: NoticeReader;
   },
 ): Promise<SessionStartHousekeepingOutput> {
   /**
@@ -377,7 +392,11 @@ async function performHousekeeping(
     uid,
   },);
 
-  await Promise.all([
+  /**
+   The daily update's sentence for this workspace, read beside the housekeeping rather than after it.
+   */
+  const [notice] = await Promise.all([
+    readNotice({ start: workspaceRoot, },),
     ...sandboxRoots.map(function ensureSandboxRoot(sandboxRoot,): Promise<void> {
       return ensureDir(sandboxRoot,);
     },),
@@ -385,6 +404,7 @@ async function performHousekeeping(
     cleanRootSentinelArtifacts(workspaceRoot,),
     removeMcpJson(workspaceRoot,),
   ],);
+  return { notice, };
 }
 
 /**
@@ -400,22 +420,35 @@ async function performHousekeeping(
 const sessionStartHousekeepingParser: Parser<SessionStartInput> = makeHookInputParser<SessionStartInput>();
 
 /**
- Returns {@link NO_STDOUT}; the legacy hook produced no stdout, and the
- runtime shell treats the sentinel as intentional silence.
+ Serializes the sentence a session meets at its start as a {@link SessionStartOutput}, or asks for silence.
  
- @param _output - ignored {@link SessionStartHousekeepingOutput} handler result (housekeeping has no stdout)
+ Silence is the answer a healthy machine gets: the same no-stdout behavior the hook had before it read anything, so a
+ session's context grows only when there is something to say.
  
- @returns sentinel instructing the runtime to emit no stdout bytes
+ @param output - the handler's result
+ 
+ @returns the hook's JSON response, or {@link NO_STDOUT} when there is nothing to say
  
  @example
  ```ts
- sessionStartHousekeepingWriter(); // NO_STDOUT
+ sessionStartHousekeepingWriter({ notice: '' }); // NO_STDOUT
  ```
  */
 function sessionStartHousekeepingWriter(
-  _output: SessionStartHousekeepingOutput,
+  output: SessionStartHousekeepingOutput,
 ): WriterOutput {
-  return NO_STDOUT;
+  if (output.notice === '')
+    return NO_STDOUT;
+  /**
+   The response Claude Code reads the sentence out of; one line, which an async hook's parser requires.
+   */
+  const response: SessionStartOutput = {
+    hookSpecificOutput: {
+      hookEventName: 'SessionStart',
+      additionalContext: output.notice,
+    },
+  };
+  return JSON.stringify(response,);
 }
 
 export type { SessionStartHousekeepingOutput, };

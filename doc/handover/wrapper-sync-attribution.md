@@ -33,22 +33,18 @@ this is a measurement and a reading of the code.
   btrfs (`stat -f` on the scratch directory,
   `/var/mnt/encrypted`).
   Sync call counts do not depend on the filesystem;
-  the durability reasoning in the section on which syncs are
-  needed does.
+  the durability reasoning in the section on which syncs are needed does.
 - Environment:
   the hermetic one of the budget tests (`env_clear`,
   `HOME` in the fixture,
-  no global or system Git
-  configuration),
-  `maintenance.autoDetach=false` so a repack that Git starts after a commit belongs to the traced
-  tree,
+  no global or system Git configuration),
+  `maintenance.autoDetach=false` so a repack that Git starts after a commit belongs to the traced tree,
   a disposable repository per run under `~/temp/agent/m78`.
 - Trace:
   `strace -f -tt -y -qq --no-abbrev -e trace=fsync,fdatasync,sync_file_range,syncfs,sync,msync,openat,execve,
   clone,clone3,fork,vfork`.
   Each sync line was attributed to the process that issued it by following `execve` and `clone` lines:
-  a process or
-  thread with no `execve` of its own takes the program of its parent.
+  a process or thread with no `execve` of its own takes the program of its parent.
   The wrapper is any program under the fixture;
   Git children are named by subcommand (`index-pack`,
   `pack-objects`).
@@ -123,8 +119,7 @@ Amend (`commit --amend --quiet --message=x -- a.txt` after a base commit):
 Baselines:
 
 - `git status --short` through the wrapper:
-  0 syncs in all three runs (the trace saw the processes and 60 `openat`
-  calls,
+  0 syncs in all three runs (the trace saw the processes and 60 `openat` calls,
   so zero is a measured zero,
   not an empty trace).
 - The same explicit-path commit by `/usr/bin/git` directly:
@@ -161,8 +156,7 @@ Cold commit,
 - Wrapper:
   33 (18 file syncs and 15 directory syncs;
   the warm 28 are 17 and 11,
-  and the cold-only extras are listed
-  under Cold-only syncs).
+  and the cold-only extras are listed under Cold-only syncs).
 - `git index-pack`:
   3 (the temporary index,
   reverse index and pack files of the migrated commit objects).
@@ -186,24 +180,19 @@ Cold commit,
   `config`,
   `for-each-ref` and `maintenance run`.
   In particular the real `index.lock` and the ref update by Git itself are not synced,
-  which fits Git's default
-  `core.fsync` (`committed,-loose-object`,
+  which fits Git's default `core.fsync` (`committed,-loose-object`,
   as `git help config` states for the host's Git 2.56.0).
 - Warm and steady commits add 4 syncs from Git's automatic maintenance:
-  `git maintenance run --auto --no-detach` starts
-  `git repack -d -l -q --cruft --write-midx`,
+  `git maintenance run --auto --no-detach` starts `git repack -d -l -q --cruft --write-midx`,
   which starts `pack-objects` twice (3 syncs on its output pack,
-  index and
-  reverse index) and `multi-pack-index write` (1 sync on `multi-pack-index.lock`).
+  index and reverse index) and `multi-pack-index write` (1 sync on `multi-pack-index.lock`).
   The first commit in a repository triggers none;
   a repack ran in every later wrapped commit I traced.
   Each wrapped commit adds one pack (see the `index-pack` item),
-  and direct Git (loose objects only) had no
-  maintenance syncs in its run,
+  and direct Git (loose objects only) had no maintenance syncs in its run,
   but the trigger was not isolated:
   a rerun of `maintenance run --auto` afterwards,
-  on
-  a repository already repacked to two packs,
+  on a repository already repacked to two packs,
   did nothing,
   and two packs is far below `gc.autoPackLimit`.
   Whether the pack count,
@@ -233,17 +222,14 @@ files under `package/git-policy/cli/src/native`):
     real index path,
     shadow path;
     the first journal record):
-    `write_journal_record` in
-    `commit_transaction.rs`.
+    `write_journal_record` in `commit_transaction.rs`.
     1 file and 1 directory sync (the directory is the transaction directory).
 5.  `conclusion/store-held.json` (pseudorefs held in the ref store,
     written for every commit):
-    `copy_conclusion_state`
-    in `conclusion_copy.rs`.
+    `copy_conclusion_state` in `conclusion_copy.rs`.
     1 file sync.
 6.  Shadow repository `packed-refs` (the snapshot of the real refs inside the throwaway shadow):
-    `write_shadow_refs`
-    in `shadow_refs.rs`.
+    `write_shadow_refs` in `shadow_refs.rs`.
     1 file sync.
 7.  Capture lock `owner.json`:
     `write_candidate` in `owner_lock.rs`,
@@ -266,8 +252,7 @@ files under `package/git-policy/cli/src/native`):
     `write_candidate` in `owner_lock.rs`.
     1 file sync.
 13. `index-lock-1.json` (identity of the real `index.lock` the landing holds):
-    `write_lock_record` in
-    `real_index_lock.rs`.
+    `write_lock_record` in `real_index_lock.rs`.
     1 file and 1 directory sync.
 14. `index~pid.lock` (the PID file announcing the lock):
     `announce_held_lock` in `real_index_lock.rs`.
@@ -283,8 +268,7 @@ files under `package/git-policy/cli/src/native`):
 16. `ref-updated.json`:
     `write_journal` in `landing_attempt.rs`,
     called by `advance_target`.
-    1 file and 1 directory
-    sync.
+    1 file and 1 directory sync.
 17. Landed-capture record `captures/landed/<commit>.json`:
     `record_landed_capture` in `capture_records.rs`.
     1 file and 1 directory sync.
@@ -307,8 +291,7 @@ owner records 3 (items 1,
 recovery journal records 5 files (items 4,
 13,
 15,
-16 and the
-`store-held.json` of item 5),
+16 and the `store-held.json` of item 5),
 capture ordering 2 (item 8),
 records that the tearing harness shows to be benign 6 files
 (items 9,
@@ -326,8 +309,7 @@ The cold commit has 5 more wrapper syncs than the warm one,
 all creation syncs on a fresh repository:
 `.git` after creating `cli-git-transactions` (`ensure_transaction_root`,
 `transaction_registry.rs`,
-reached from
-`create_commit_workspace` in `commit_workspace.rs`),
+reached from `create_commit_workspace` in `commit_workspace.rs`),
 `.git` after creating `cli-git-captures` (the same function,
 reached from `ensure_capture_store`),
 the `worktree-id` file and `cli-git-captures` after it
@@ -336,22 +318,19 @@ and `cli-git-captures` after creating the `landed` directory
 (`ensure_transaction_root` again,
 reached from `record_landed_capture`).
 The `worktree-id` pair guards a record whose tearing breaks later commits (see the needed list);
-the three
-directory-creation syncs protect only the existence of a directory that the next command recreates.
+the three directory-creation syncs protect only the existence of a directory that the next command recreates.
 
 ### Child syncs by protected object
 
 - Migrated commit objects (`git index-pack --stdin --keep=...`,
-  issued by `migrate_shadow_objects` in
-  `landing_objects.rs`):
+  issued by `migrate_shadow_objects` in `landing_objects.rs`):
   3 per commit,
   on the temporary pack,
   index and reverse index.
   Git issues them because its default `core.fsync` includes packs;
   the wrapper passes no `core.fsync` setting.
   A probe of the same invocation on a tiny pack (`index-pack-fsync-probe.ts`) made 3 syncs by default,
-  and 0 with
-  `-c core.fsync=none` and 0 with `-c core.fsync=-pack,-pack-metadata`.
+  and 0 with `-c core.fsync=none` and 0 with `-c core.fsync=-pack,-pack-metadata`.
 - Maintenance repack and multi-pack-index:
   4 per warm commit,
   as described.
@@ -378,8 +357,7 @@ for which the ordering promises of ext4 `data=ordered` do not carry over.
 
 Needed (removal loses crash safety;
 the harness shows a torn record sticks every guarded command,
-or the sync is the
-only barrier before a side effect):
+or the sync is the only barrier before a side effect):
 
 - Items 1,
   7 and 12,
@@ -395,11 +373,9 @@ only barrier before a side effect):
   `landing-1.json` file and directory:
   empty,
   half or deleted at the ref-updated phase sticks (or,
-  before the
-  contradiction check existed,
+  before the contradiction check existed,
   silently left the index unreconciled);
-  this sync is the barrier before the
-  compare-and-swap.
+  this sync is the barrier before the compare-and-swap.
 - Item 16,
   `ref-updated.json` file sync:
   emptied or halved sticks.
@@ -412,8 +388,7 @@ only barrier before a side effect):
 - Item 8,
   `sequence`:
   emptied or halved sticks later commits (they exit 2);
-  the rename's directory sync keeps the number
-  from repeating.
+  the rename's directory sync keeps the number from repeating.
 - Cold-only `worktree-id` file sync:
   emptied sticks later commits.
 - Item 18,
@@ -421,8 +396,7 @@ only barrier before a side effect):
   protects the real index contents behind a renamed file.
   Direct Git does not sync its index,
   but here the ref has already moved,
-  and the snapshot recovery would install is
-  itself unsynced (digest-verified only).
+  and the snapshot recovery would install is itself unsynced (digest-verified only).
   The harness damages journal files,
   not the installed index,
   so what a torn installed index does is not shown.
@@ -446,8 +420,7 @@ or the harness shows no outcome change at any phase or damage):
   file and directory),
   19 (`index-installed`,
   file and directory):
-  the harness shows every damage
-  of these files completes or discards,
+  the harness shows every damage of these files completes or discards,
   at every phase.
   These 9 syncs protect nothing recovery needs.
   A torn `captured.json` or landed record costs a warning and subsumption in later replays.
@@ -459,8 +432,7 @@ or the harness shows no outcome change at any phase or damage):
   `MERGE_RR`
   and the sequencer copy,
   and resolves shadow refs only for store-held pseudorefs,
-  which exist only on the reftable
-  backend (`is_store_held` in `conclusion_cleanup.rs`).
+  which exist only on the reftable backend (`is_store_held` in `conclusion_cleanup.rs`).
   On the files backend nothing reads this file after a crash.
   This reading is from code,
   not a test.
@@ -468,19 +440,15 @@ or the harness shows no outcome change at any phase or damage):
   the candidate directory sync:
   the `owner.json` it follows is already fsynced.
   The directory sync matters only where a file fsync does not persist the file's own name,
-  which POSIX does not
-  promise but ext4,
+  which POSIX does not promise but ext4,
   XFS and btrfs do in practice (assumed,
   not tested).
 - The transaction-directory syncs that follow `preparing.json` and `index-lock-1.json` (items 4 and 13):
-  each file is
-  already fsynced,
-  and the directory sync at `landing-1.json` covers every entry of that same directory before the
-  compare-and-swap;
+  each file is already fsynced,
+  and the directory sync at `landing-1.json` covers every entry of that same directory before the compare-and-swap;
   the same file-fsync assumption applies.
 - Item 16's directory sync:
-  deleting `ref-updated.json` completes in the harness (and so does deleting
-  `index-installed`,
+  deleting `ref-updated.json` completes in the harness (and so does deleting `index-installed`,
   item 19).
 
 Children:
@@ -492,8 +460,7 @@ Children:
   If the pack data is lost while the ref update persists,
   recovery does not notice.
   Direct Git has the same exposure for its loose objects (not synced by default),
-  so these syncs exceed direct Git's
-  durability.
+  so these syncs exceed direct Git's durability.
   They are Git honoring `core.fsync`;
   forcing them off would override a user's own `core.fsync` choice.
 - The 4 maintenance syncs:
@@ -510,24 +477,19 @@ removals 1,
 2,
 3 and 4 are implemented (owner decision "Real gain real risk.
 We're high rollers.");
-5 was
-measured and not kept (breaks three tests and the pack keep).
+5 was measured and not kept (breaks three tests and the pack keep).
 Item 4:
 cold 36 to 33 and warm 35 to 32 syncs,
 measured with `strace` on a changed build;
-see `landing_objects.rs` and
-`src/native/binary_index_pack_fsync_tests.rs`.
+see `landing_objects.rs` and `src/native/binary_index_pack_fsync_tests.rs`.
 The measured result of a changed build matches the arithmetic below exactly:
-wrapper syncs 33 to 19 cold and 28 to 14
-warm,
+wrapper syncs 33 to 19 cold and 28 to 14 warm,
 in `binary_budget_tests.rs`.
 The tests,
-guards and findings are in
-`doc/planning/cli-git-spawn-and-sync-reduction.md`,
+guards and findings are in `doc/planning/cli-git-spawn-and-sync-reduction.md`,
 section "J4 outcome".
 Two cases do not converge:
-a lost `owner.json`
-name stops every guarded command,
+a lost `owner.json` name stops every guarded command,
 and a lost `preparing.json` or `index-lock-1.json` name next to a held `index.lock`
 makes every commit exit 2 until the lock is removed by hand.
 The text below is the ranking as it stood before the changes.
@@ -538,13 +500,11 @@ The text below is the ranking as it stood before the changes.
     `prepared.json` (file and directory),
     `index~pid.lock`,
     the landed record (file and directory),
-    and the
-    `index-installed` marker (file and directory).
+    and the `index-installed` marker (file and directory).
     Saves 9 (6 file syncs and 3 directory syncs).
     Reason for rank one:
     the harness shows no outcome change at any phase or damage,
-    and the planning document already
-    lists them as allowed.
+    and the planning document already lists them as allowed.
     A ratchet in `binary_budget_tests.rs` would drop `wrapper_syncs` from 28 to 19 warm
     (33 to 24 cold).
 2.  Write the shadow `packed-refs` without a sync.
@@ -563,14 +523,12 @@ The text below is the ranking as it stood before the changes.
     Saves 4.
     Reason for rank three:
     it relies on a file fsync persisting its own name,
-    which no filesystem promise in this
-    repository backs;
+    which no filesystem promise in this repository backs;
     a lost `preparing.json` or `index-lock-1.json` entry before the landing leaves a stale
     `index.lock` (the harness shows "discards,
     leaves index.lock,
     next commit exits 2"),
-    the failure that already
-    exists for a kill between creating the lock and writing its record.
+    the failure that already exists for a kill between creating the lock and writing its record.
 4.  Pass `-c core.fsync=-pack,-pack-metadata` to the migration `index-pack` only.
     Saves 3 (probe:
     3 to 0).
@@ -586,15 +544,12 @@ The text below is the ranking as it stood before the changes.
     so it is a policy choice,
     not a bug.
 5.  Avoid the pack per commit by migrating small object sets as loose objects.
-    In steady state this would remove the
-    3 `index-pack` syncs and,
+    In steady state this would remove the 3 `index-pack` syncs and,
     only if the repack trigger turns out to be the added pack (not isolated here),
-    the 4
-    maintenance syncs as well,
+    the 4 maintenance syncs as well,
     7 per commit at most,
     provided the pack `.keep` protection can be replaced.
-    It is a design change of the
-    landing,
+    It is a design change of the landing,
     not a sync removal,
     so it is ranked last and its saving is a claim,
     not a measurement.
@@ -621,8 +576,7 @@ leaving 14 warm (cold:
   and the question asked for counts.
 - Behavior after a power loss:
   a SIGKILL leaves the page cache,
-  so only the recorded harness table and code reading
-  speak to durability.
+  so only the recorded harness table and code reading speak to durability.
   No sync was actually removed.
 - Why the maintenance repack runs on every commit after the first (pack count,
   multi-pack-index or another rule).
@@ -632,5 +586,4 @@ leaving 14 warm (cold:
 - Counts for commits with hooks,
   merges,
   or an empty message editor path;
-  only the no-hook explicit-path commit and an
-  amend were traced.
+  only the no-hook explicit-path commit and an amend were traced.

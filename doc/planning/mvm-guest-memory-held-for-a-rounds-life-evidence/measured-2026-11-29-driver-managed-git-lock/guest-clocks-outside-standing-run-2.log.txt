@@ -1,0 +1,14 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yf-o2 -- sudo --non-interactive -- sh /mnt/shared/clocks.sh
+== now
+2026-11-30T07:58:38+00:00
+== the build log's birth and last write
+lock-build.log|absent
+== the arm log's birth and last write
+lock-arm.log|2026-11-30 07:58:10.720522898 +0000|2026-11-30 07:58:11.211517108 +0000|832
+== the build log copied for the pull
+== the compiler's own figure
+== the openzfs module this guest ran
+2.4.4-1
+== the test binary's own summary line
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 0.49s
+CLOCKS-OK

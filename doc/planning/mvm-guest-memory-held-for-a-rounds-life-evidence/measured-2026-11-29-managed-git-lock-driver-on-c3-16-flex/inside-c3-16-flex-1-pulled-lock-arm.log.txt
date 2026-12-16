@@ -1,0 +1,1 @@
+pulled /mnt/shared/lock-arm.log -> <round folder>/step-logs/inside-c3-16-flex-1/lock-arm.log from VM yt-big-1

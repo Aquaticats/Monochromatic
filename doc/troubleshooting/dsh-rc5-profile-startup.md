@@ -75,10 +75,8 @@ not the shared loader.
 The loader's bare `require` cannot see that sibling dependency.
 The fallback attempts then fail because this installation has no local build artifacts.
 
-The relevant upstream revision is
-`a58d3599a2e551d7d706d1ff796c9fd4bbaff63c` (`release: 0.1.9`).
-The DSH source trace uses
-`ce7073d51254c26cd63b22a60835b8f948deb447`;
+The relevant upstream revision is `a58d3599a2e551d7d706d1ff796c9fd4bbaff63c` (`release: 0.1.9`).
+The DSH source trace uses `ce7073d51254c26cd63b22a60835b8f948deb447`;
 the same compatibility logic was inspected in the installed rc.5 bundle.
 Both source selections were opened and their quoted text confirmed in `agent-browser`.
 
@@ -176,8 +174,7 @@ Working cases after repair:
 - Startup contains no skipped bundles,
   native-binding exception,
   or failed plugin activation.
-- Opening the server's generated authentication URL in `agent-browser` renders
-  `DeepSeek Harness`,
+- Opening the server's generated authentication URL in `agent-browser` renders `DeepSeek Harness`,
   the new-session interface,
   and the Plugins panel.
 - The Plugins panel lists Advisor,
@@ -262,8 +259,7 @@ Checked on 2026-10-30:
     returned both fields as `false`.
     `gh issue list` explicitly reported that the repository has disabled issues.
 5.  Existing work:
-    `gh pr list --repo deepseek-ai/dsh-node-addon-require-builtin --state all --limit 20`
-    returned no entries.
+    `gh pr list --repo deepseek-ai/dsh-node-addon-require-builtin --state all --limit 20` returned no entries.
     An issue duplicate search cannot run against the disabled issue tracker.
 6.  Prototype:
     the consumer-side dependency extension was tested with the actual binary and DSH boot.

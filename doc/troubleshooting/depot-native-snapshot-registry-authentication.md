@@ -13,7 +13,7 @@ That distinguishes these observed request paths;
 it does not establish the server-side reason for the registry RPC rejection.
 
 The [sealed receipt](../audit/depot-native-snapshot-absence-2026-10-18.evidence.json)
-and its [source archive](../audit/depot-native-snapshot-absence-2026-10-18.sources.json.gz)
+and its source archive (`../audit/depot-native-snapshot-absence-2026-10-18.sources.json.gz`)
 retain the source contracts,
 selected authentication controls,
 creator identities,
@@ -21,13 +21,14 @@ timestamps,
 and original response hashes.
 The complete CI response remains private;
 only the required response status and request identity are published.
+`depot-native-snapshot-absence-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ## Exercised OCI authentication bridge
 
 Current Depot registry documentation permits a user access token as the registry password,
 with username `x-token`.
-The exact OCI manifest request returned a Bearer challenge naming
-`https://api.depot.dev/auth/registry/token`,
+The exact OCI manifest request returned a Bearer challenge naming `https://api.depot.dev/auth/registry/token`,
 service `l4zncjjbj5.registry.depot.dev`,
 and scope `repository:research-reuse-20261018:pull`.
 

@@ -1,0 +1,1 @@
+f63602d33f9b98ab8abd1f668fe1debbb1eea28984e7218a0e051ac1d25aac37  /root/xp/kern/v6.0.tar.gz

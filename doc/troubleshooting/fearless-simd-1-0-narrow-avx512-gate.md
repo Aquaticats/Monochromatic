@@ -4,8 +4,7 @@
 
 This is a **source-established integration constraint**,
 not a reproduced compiler error or a discovered upstream bug.
-`package/forbidden-strings/core/src/dfa/sheng.rs` and `sheng2.rs` gate their fast paths on
-AVX-512F,
+`package/forbidden-strings/core/src/dfa/sheng.rs` and `sheng2.rs` gate their fast paths on AVX-512F,
 AVX-512BW,
 and AVX-512VBMI.
 Replacing that guard with `fearless_simd::Level::new().as_avx512()` would require a larger CPU feature set
@@ -49,8 +48,7 @@ on 2026-09-22.
 
     `fearless_simd/src/generated/avx512.rs:35-51` assigns the same full set
     to `Avx512::assume_supported` and documents its safety contract.
-    Constructing an `Avx512` token after checking only the consumer's three features
-    would violate that contract.
+    Constructing an `Avx512` token after checking only the consumer's three features would violate that contract.
 
 3.  `fearless_simd::kernel!` maps its fixed `Avx512` token to that full feature set
     (`fearless_simd/src/kernel_macros.rs:152-202,340-383`):
@@ -80,21 +78,18 @@ on 2026-09-22.
   the incumbent's narrow three-feature guard selects its existing
   `#[target_feature(enable = "avx512f,avx512bw,avx512vbmi")]` function
   (`package/forbidden-strings/core/src/dfa/sheng.rs:281-302`).
-  Upstream `fearless_simd/src/generated/simd_types.rs:7990-8001` provides
-  `u8x64<S>` construction for any valid token,
+  Upstream `fearless_simd/src/generated/simd_types.rs:7990-8001` provides `u8x64<S>` construction for any valid token,
   while `src/generated/avx512.rs:17687-17700` converts it to `__m512i` for any `S: Simd`.
   This is a source-supported load-only design,
   not a compiled consumer experiment.
 - **Source catalog,
   does not preserve equivalent dispatch:**
-  replacing the narrow gate
-  with `Level::new().as_avx512()` cannot select `Avx512` on a CPU missing any feature
+  replacing the narrow gate with `Level::new().as_avx512()` cannot select `Avx512` on a CPU missing any feature
   listed at `fearless_simd/src/lib.rs:286-330`.
   Calling `Avx512::assume_supported()` after only the three-feature check is not a safe workaround.
 - **Minimal compile-time harness,
   not executed:**
-  with `fearless_simd = "=1.0.0"` in a
-  disposable Cargo package,
+  with `fearless_simd = "=1.0.0"` in a disposable Cargo package,
   compile the following function under Rust 1.89 or later:
 
   ```rust
@@ -131,14 +126,12 @@ are:
 - Retain the old x86 kernel on feature-subset CPUs.
   Tradeoff:
   mixed implementation and dependency cost remain;
-  the local target-feature call
-  still needs a proof for the old narrow gate.
+  the local target-feature call still needs a proof for the old narrow gate.
 - Use the core crate's safe `u8x64::load_array_ref` with a valid lower-tier token,
   then its native conversion to `__m512i` inside the current narrowly gated function.
   Upstream `fearless_simd/src/generated/simd_trait.rs:9652-9654` and
   `src/generated/avx512.rs:17687-17700` expose these pieces;
-  the consumer's table elements are `[u8; 64]` in
-  `package/forbidden-strings/core/src/dfa/sheng.rs:99-117`.
+  the consumer's table elements are `[u8; 64]` in `package/forbidden-strings/core/src/dfa/sheng.rs:99-117`.
   Tradeoff:
   only raw-pointer load obligations move into the dependency;
   the target-feature call remains and emitted loads may differ.
@@ -166,8 +159,7 @@ for `AVX512 VBMI token` and `Ice Lake dispatch` returned no matches on 2026-09-2
     and this report does not establish a bug or a violated API promise.
 2.  **Could upstream change the API?
     Yes in principle.**
-    A separate narrow token would
-    require upstream design and auditing;
+    A separate narrow token would require upstream design and auditing;
     the feasibility has not been assessed.
 3.  **Is this exact narrow tier supported?
     No evidence.**

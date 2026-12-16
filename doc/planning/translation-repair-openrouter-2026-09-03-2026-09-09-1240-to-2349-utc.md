@@ -12,8 +12,7 @@ which lists every file of this record.
 
 `TALLY noname status=SETTLED slices=13 repairStatus=repaired repairIssues=71 repairAccepted=58 repairResolved=32
 repairFindings=199 repairChanged=9 translateStatus=unfilled translateChanged=5 documentsDiffer=11 pageChanged=8
-pageSilent=1 alignmentFindings=8 selection=contested ms=2010335`
-at 12:32 UTC on `efc9a4f3c`,
+pageSilent=1 alignmentFindings=8 selection=contested ms=2010335` at 12:32 UTC on `efc9a4f3c`,
 33.5 minutes,
 `~/temp/agent/noname2-20260909`,
 launched on Bedrock and OpenRouter and finished on Bedrock alone after the 12:22 UTC payment refusal
@@ -98,8 +97,7 @@ and no launch at all until a meter besides Bedrock's moves.
 The third `hulicaijia` (pid 712107) runs on to its tally
 (71 repair and 70 translate slices computed by 12:33 UTC,
 46 `winner short of the minimum vote weight`,
-56 slices shipping unchanged)
-and is read for its shapes and its findings,
+56 slices shipping unchanged) and is read for its shapes and its findings,
 not its wording.
 When OpenRouter moves,
 `noname` relaunches first,
@@ -341,11 +339,9 @@ The seated roster's reading of the same fourteen is bought beside it
 (`judge-fidelity-probe --cap 48` over a second copy of the same artifacts,
 detached,
 pid 875777,
-log `~/temp/agent/probe-seated-20260909.log`)
-and recorded here when it lands,
+log `~/temp/agent/probe-seated-20260909.log`) and recorded here when it lands,
 for the record's sake rather than the decision's.
-Its writing seats wait on
-`producer-calibrate 40 --candidates inception/mercury-2.5`
+Its writing seats wait on `producer-calibrate 40 --candidates inception/mercury-2.5`
 (detached at 17:06 UTC,
 pid 875801,
 frozen build `3224ff347`,
@@ -365,8 +361,7 @@ Everything else pending
 (Mercury's writing seats,
 its completion cap,
 the prompt-volume lever,
-the launch order)
-is decided by measurement or already answered,
+the launch order) is decided by measurement or already answered,
 so nothing else was asked.
 The answers:
 
@@ -497,8 +492,7 @@ two em dashes where the archive has none,
 one carrying the source's own `ーー` in the memorial tweet and one a comma,
 inside the archive's convention (38 of the 92 archive pages use one).
 The two passages the archive paraphrased read faithful on the page:
-"They may not even have been transgender themselves" for
-"ta 们或许甚至未必是跨性别本身",
+"They may not even have been transgender themselves" for "ta 们或许甚至未必是跨性别本身",
 and "Nine days later,
 on March 18" where the archive added a year the source does not state.
 Refusal vocabulary in the log:
@@ -627,8 +621,7 @@ not a reason to alter the running pass.
 
 ## The eighth Mio launches with picture support before archive review, 2026-09-09, 21:58 UTC
 
-The class-twenty-five build is frozen at
-`package/module/translation-repair/node_modules/.frozen-dist-5b228736b`.
+The class-twenty-five build is frozen at `package/module/translation-repair/node_modules/.frozen-dist-5b228736b`.
 The canonical launcher started `Mio` alone at pid `1178354`,
 runs `~/temp/agent/Mio8-20260909`,
 log `~/temp/agent/Mio8-20260909.log`.
@@ -856,6 +849,5 @@ heard 5,
 re-asked the three refused seats over four rounds and threw `provider-unavailable` at 382 seconds:
 INCOMPLETE with four seats able to answer.
 Fixed in `40aba2fdb` (`stage-reachable-quorum.ts`),
-which sizes every gather's quorum on the reachable bench with a two-voice floor and never re-asks a
-refused seat;
+which sizes every gather's quorum on the reachable bench with a two-voice floor and never re-asks a refused seat;
 the addendum is in `doc/decision/translation-repair-short-bench-share.md`.

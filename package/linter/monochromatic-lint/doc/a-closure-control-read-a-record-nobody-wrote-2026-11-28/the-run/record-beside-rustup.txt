@@ -1,0 +1,1 @@
+show|show active-toolchain| RUSTUP_AUTO_INSTALL=0

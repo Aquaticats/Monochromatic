@@ -194,8 +194,7 @@ The advisor must remain configured and operational.
 Use disposable configuration fixtures;
 do not test policy mutations against shared real state.
 Host verification must use human-supervised interactive sessions,
-following the [Claude Code boundary](../decision/general-purpose-subagent-ban.md)
-as it stood on 2026-06-12.
+following the [Claude Code boundary](../decision/general-purpose-subagent-ban.md) as it stood on 2026-06-12.
 That supervision requirement was lifted on 2026-10-29,
 so keep this requirement only if host verification needs it on its own merits.
 

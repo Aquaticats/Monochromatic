@@ -24,8 +24,7 @@ Its stated reason for rejecting `this.constructor.name` is minification safety.
 The exception applies to this declaration only,
 with the rule enabled immediately after the class.
 
-The installed release source was inspected at Oxc commit
-`6941b4ed45ead21c45bc2164cb80a180eed85b43`,
+The installed release source was inspected at Oxc commit `6941b4ed45ead21c45bc2164cb80a180eed85b43`,
 tag `oxlint_v1.88.0`:
 
 - `crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs:84`

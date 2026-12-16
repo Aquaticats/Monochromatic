@@ -31,11 +31,10 @@ The source trace uses these exact releases:
 - `rolldown/rolldown` tag `v1.1.5`,
    commit `f09947ab017d6df74299f691853dcfc4f4f0f86e`.
 - `sxzz/rolldown-plugin-dts` tag `v0.27.1`,
-   commit
-  `f2d002e954a9b8cc14610ca6bc80548323043d22`.
+   commit `f2d002e954a9b8cc14610ca6bc80548323043d22`.
 
 First,
- tsdown delegates a non-watch build to Rolldown and receives already-written output.
+tsdown delegates a non-watch build to Rolldown and receives already-written output.
 `rolldown/tsdown` `src/build.ts:167-175` contains:
 
 ```ts
@@ -52,7 +51,7 @@ if (watch) {
 ```
 
 Second,
- Rolldown's convenience `build` API writes by default.
+Rolldown's convenience `build` API writes by default.
 `rolldown/rolldown` `package/rolldown/src/api/build.ts:58-68` contains:
 
 ```ts
@@ -70,7 +69,7 @@ if (Array.isArray(options)) {
 ```
 
 Third,
- Rolldown joins generated sources with LF only between sources.
+Rolldown joins generated sources with LF only between sources.
 It does not append an LF after the final source.
 `rolldown/rolldown` `crates/rolldown_sourcemap/src/source_joiner.rs:41-62` contains:
 
@@ -86,8 +85,7 @@ if !self.enable_sourcemap {
 }
 ```
 
-The source-map branch has the same boundary rule in
-`crates/rolldown_sourcemap/src/source_joiner.rs:72-81`:
+The source-map branch has the same boundary rule in `crates/rolldown_sourcemap/src/source_joiner.rs:72-81`:
 
 ```rust
 ret_source.push_str(source.content());
@@ -102,7 +100,7 @@ An unminified generator result that already carries an LF keeps it.
 A minified result without one gets no LF from `SourceJoiner`.
 It also explains the rejected footer workaround:
 `footer: '\n'` becomes another source,
- so Rolldown inserts one separator LF before the footer's own LF.
+so Rolldown inserts one separator LF before the footer's own LF.
 
 Declarations have a separate generator but the same pass-through behavior.
 `rolldown-plugin-dts` `src/fake-js.ts:1-5` imports its parser and printer:
@@ -115,8 +113,7 @@ import { print } from 'yuku-codegen'
 import { parse, walk, type ParseResult } from 'yuku-parser'
 ```
 
-Its declaration `renderChunk` returns printer output unchanged at
-`src/fake-js.ts:546-557`:
+Its declaration `renderChunk` returns printer output unchanged at `src/fake-js.ts:546-557`:
 
 ```ts
 const result = print(program, {
@@ -139,7 +136,7 @@ The verified printer output had no final LF.
 Neither the plugin return nor Rolldown's join step adds one.
 
 Finally,
- Rolldown writes chunk bytes without a final-newline transformation.
+Rolldown writes chunk bytes without a final-newline transformation.
 `rolldown/rolldown` `crates/rolldown/src/bundle/bundle.rs:216-223` contains:
 
 ```rust
@@ -151,9 +148,8 @@ self
 
 An earlier idea was that tsdown itself removed a final LF after Rolldown wrote the files.
 The call chain disproves that reading:
- tsdown delegates writing to `rolldownBuild`,
- and Rolldown writes each chunk's
-existing bytes unchanged.
+tsdown delegates writing to `rolldownBuild`,
+and Rolldown writes each chunk's existing bytes unchanged.
 
 ## Verification
 
@@ -247,8 +243,7 @@ export default [
 
 Run from this repository root.
 The existing package supplies a working TypeScript project for declaration generation;
- the entry itself remains the
-single-line scratch fixture:
+the entry itself remains the single-line scratch fixture:
 
 ```sh
 mkdir --parents /tmp/tsdown-final-newline/src
@@ -320,8 +315,8 @@ and multi-entry completion coordination before it was removed in favor of compac
 
 This hook is supported by tsdown's documented lifecycle.
 `rolldown/tsdown` `src/build.ts:306-317` invokes it after copy,
- executable processing,
- and completion work:
+executable processing,
+and completion work:
 
 ```ts
 async function postBuild() {
@@ -358,18 +353,18 @@ The current repository intentionally chooses the opposite byte policy and does n
 
 The fixture produced two final LF bytes in both minified JavaScript and declarations.
 Rolldown inserts one LF between the generated chunk and footer,
- then preserves the footer's own LF.
+then preserves the footer's own LF.
 
 ### Disable minifier code generation
 
 `minify.codegen: false` produced one final LF in JavaScript but still produced zero in declarations.
 It also changes JavaScript formatting,
- so it is not a final-newline-only correction.
+so it is not a final-newline-only correction.
 
 ### Disable minification
 
 Unminified JavaScript happened to carry one final LF,
- while its declaration still carried zero.
+while its declaration still carried zero.
 Disabling minification changes artifact size and formatting without solving every output path.
 
 ### Edit committed output only
@@ -384,8 +379,8 @@ the correct response is instead to keep producer output and exclude its director
 
 `perEntryNodeConfig` builds entries as separate configs sharing one output directory.
 An initial hook ran once per entry,
- scanned the same files twice,
- and logged the same four rewrites twice.
+scanned the same files twice,
+and logged the same four rewrites twice.
 A shared completion gate now runs normalization after the final entry completion and resets for watch-mode rebuilds.
 
 ## Upstream filing decision
@@ -396,20 +391,19 @@ The only tsdown mention is the unrelated TypeScript project-reference discussion
 
 Searches covered open and closed issues and pull requests in `rolldown/tsdown` for `final newline`,
 `trailing newline`,
- `EOF newline`,
- and `footer newline`.
+`EOF newline`,
+and `footer newline`.
 No matching report exists.
 Pull request [#932](https://github.com/rolldown/tsdown/pull/932) matched a broad trailing-newline search but concerns
 shim banner placement,
- not final output bytes.
+not final output bytes.
 
 The six filing constraints resolve as follows:
 
 1.  **Is it really upstream's fault?
     ** No.
     tsdown and Rolldown document JavaScript and declaration generation,
-     but no reviewed source promises exactly one
-    final LF.
+     but no reviewed source promises exactly one final LF.
     The observed bytes are consistent with Rolldown preserving generator output.
 2.  **Can upstream fix it?
     ** Yes.
@@ -419,8 +413,7 @@ The six filing constraints resolve as follows:
 3.  **Are they supporting this use case?
     ** Partly.
     The README explicitly supports library bundles and declaration generation,
-     and the hook documentation supports
-    post-processing.
+     and the hook documentation supports post-processing.
     Exact final-LF canonicalization is not documented.
 4.  **Would the repo welcome our contribution?
     ** Yes,
@@ -436,8 +429,7 @@ The six filing constraints resolve as follows:
      with no active rejection.
     `v0.22.4` is the latest release,
      tracker searches found no decision,
-     and recent `src/build.ts` history concerns
-    config dependency tracking rather than byte endings.
+     and recent `src/build.ts` history concerns config dependency tracking rather than byte endings.
     No documented non-goal or maintainer rejection was found.
 6.  **Have we prototyped a minimal fix compatible with their architecture?
     ** No upstream patch.

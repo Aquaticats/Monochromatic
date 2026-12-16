@@ -1,0 +1,16 @@
+step snapshot: 2026-11-29T22:29:45-05:00 to 2026-11-29T22:30:10-05:00
+2026-11-29T23:00:31-05:00 the container build holds <round folder>/slot-two after 1420 s
+2026-11-29T23:00:50-05:00 the listing before the create: 12 machines, 0 of this round's
+step create: 2026-11-29T23:00:50-05:00 to 2026-11-29T23:03:04-05:00
+step machine-facts: 2026-11-29T23:03:04-05:00 to 2026-11-29T23:03:21-05:00
+step harness-check: 2026-11-29T23:03:21-05:00 to 2026-11-29T23:05:41-05:00
+step prepare: 2026-11-29T23:05:41-05:00 to 2026-11-29T23:19:10-05:00
+step guest-facts-after-prepare: 2026-11-29T23:19:10-05:00 to 2026-11-29T23:19:21-05:00
+step source-push: 2026-11-29T23:19:21-05:00 to 2026-11-29T23:19:39-05:00
+2026-11-29T23:19:39-05:00 the container build exited 0; memory.peak 10033500160 bytes; cargo log 318206 bytes
+step artifacts-push: 2026-11-29T23:19:39-05:00 to 2026-11-29T23:20:15-05:00
+step binary-starts-check: 2026-11-29T23:20:15-05:00 to 2026-11-29T23:20:29-05:00
+step pull: 2026-11-29T23:20:29-05:00 to 2026-11-29T23:21:05-05:00
+step destroy: 2026-11-29T23:21:05-05:00 to 2026-11-29T23:21:34-05:00
+2026-11-29T23:21:40-05:00 the listing after the destroy: 14 machines, 0 of this round's
+2026-11-29T23:21:40-05:00 summary	outside-standing	run1	b3-8-flex	4	1244.000	3114.946		9798340	not-run		

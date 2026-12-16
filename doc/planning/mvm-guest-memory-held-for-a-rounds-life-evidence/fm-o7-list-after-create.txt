@@ -1,0 +1,1 @@
+fm-o7                    active  (4 vCPUs, 16 GiB)

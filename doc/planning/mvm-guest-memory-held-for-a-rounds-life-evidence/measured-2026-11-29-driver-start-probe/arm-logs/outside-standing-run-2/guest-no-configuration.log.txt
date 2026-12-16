@@ -1,0 +1,103 @@
+the start-time ZFS compatibility gate is compatible: target x86_64, module release text 2.4.4-1, kernel type information 6101041 bytes (header 24), module type information 579806 bytes (header 24), so the loaded module's declared layout and request numbers match this build and raw requests may be made
+start probe passed: every arm passed, so managed attaches are enabled for this boot and module identity and the result is in /run/git-worktree-clone-mount-probe
+v1
+kind probe-result
+state finished
+boot <instance id>
+kernel 6.8.0-136-generic
+module 2.4.4-1
+srcversion B2C6D65530FF8F5A7105ACC
+build-id 040000001400000003000000474e550010e470fff375438ba65ffb0b346053ad9c24d0da
+handler /opt/git-policy-cli-start-probe/package/git-policy/cli/target/release/monochromatic-git-policy-cli	32543272	1796023735.0	1796023760.550592629	2049	812887
+time 2026-11-30T07<ipv6>.808Z
+verdict passed
+verdict-step none
+last-finished teardown
+in-flight none
+worker-namespace mnt:[4026532359]
+holder-namespace mnt:[4026532360]
+source zpcachyos/nosnap/git-worktree-probe@ready
+source-refusal none
+source-existed yes
+skip-reason none
+arm namespace passed errno none
+arm walk passed errno none
+arm source passed errno none
+arm attach passed errno none
+arm verify passed errno none
+arm holder passed errno none
+arm scan passed errno none
+arm move-unmount passed errno none
+arm teardown passed errno none
+step unshare passed errno none
+step propagate-private passed errno none
+step scratch-tmpfs passed errno none
+step scratch-tree passed errno none
+step walk-slot passed errno none
+step walk-refusal-controls passed errno none
+step checkout-root passed errno none
+step read-source-name passed errno none
+step attach-context passed errno none
+step attach-source passed errno none
+step attach-options passed errno none
+step attach-exclusive-create passed errno none
+step attach-mount-descriptor passed errno none
+step attach-place passed errno none
+step verify-mount passed errno none
+step holder-attach passed errno none
+step scan-while-held passed errno none
+step holder-wait passed errno none
+step scan-after-holder passed errno none
+step move passed errno none
+step unmount passed errno none
+step closing-scan passed errno none
+step teardown passed errno none
+NO-CONFIGURATION passed-with-no-file
+NO-CONFIGURATION source-is-the-designs-name
+the start-time ZFS compatibility gate is compatible: target x86_64, module release text 2.4.4-1, kernel type information 6101041 bytes (header 24), module type information 579806 bytes (header 24), so the loaded module's declared layout and request numbers match this build and raw requests may be made
+start probe did not run its `attach` arm, so managed attaches stay blocked, an unused slot takes the reflink or ordinary Git route, and which arm did not run and why is in /run/git-worktree-clone-mount-probe. The source that step asked for does not exist in this pool: this release carries no setup that creates it, so create it with `zfs create -o mountpoint=legacy -o canmount=off -o com.sun:auto-snapshot=false <pool>/nosnap/git-worktree-probe` and its empty snapshot with `zfs snapshot <pool>/nosnap/git-worktree-probe@ready`, naming the pool that holds the checkout.
+v1
+kind probe-result
+state finished
+boot <instance id>
+kernel 6.8.0-136-generic
+module 2.4.4-1
+srcversion B2C6D65530FF8F5A7105ACC
+build-id 040000001400000003000000474e550010e470fff375438ba65ffb0b346053ad9c24d0da
+handler /opt/git-policy-cli-start-probe/package/git-policy/cli/target/release/monochromatic-git-policy-cli	32543272	1796023735.0	1796023760.550592629	2049	812887
+time 2026-11-30T07<ipv6>.987Z
+verdict blocked
+verdict-step none
+last-finished attach-exclusive-create
+in-flight none
+worker-namespace mnt:[4026532359]
+holder-namespace none
+source zpcachyos/nosnap/git-worktree-probe@ready
+source-refusal none
+source-existed no
+skip-reason none
+arm namespace passed errno none
+arm walk passed errno none
+arm source passed errno none
+arm attach not-exercised errno none
+arm verify not-exercised errno none
+arm holder not-exercised errno none
+arm scan not-exercised errno none
+arm move-unmount not-exercised errno none
+arm teardown not-exercised errno none
+step unshare passed errno none
+step propagate-private passed errno none
+step scratch-tmpfs passed errno none
+step scratch-tree passed errno none
+step walk-slot passed errno none
+step walk-refusal-controls passed errno none
+step checkout-root passed errno none
+step read-source-name passed errno none
+step attach-context passed errno none
+step attach-source passed errno none
+step attach-options passed errno none
+step attach-exclusive-create not-exercised errno ENOENT reason missing-source
+NO-CONFIGURATION absent-dataset-blocks
+NO-CONFIGURATION absent-dataset-names-its-cause
+NO-CONFIGURATION absent-dataset-names-the-setup-commands
+NO-CONFIGURATION done

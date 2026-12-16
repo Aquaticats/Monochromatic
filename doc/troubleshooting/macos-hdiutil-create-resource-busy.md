@@ -11,8 +11,7 @@ hdiutil create -volname 'Music Player' -srcfolder "$stage" -fs HFS+ -format UDZO
 ```
 
 In dry run 38658350643 (job `build-desktop (macos, arm64, aarch64-apple-darwin, macos-15)`,
-step
-`Package (macOS disk image)`) it printed:
+step `Package (macOS disk image)`) it printed:
 
 ```text
 hdiutil: create failed - Resource busy
@@ -49,12 +48,10 @@ none of it reproduced here:
   and suggested a retry or stopping that service.
 - A maintainer (2024-08-20) reproduced it with `create-dmg`,
   whose default filesystem is HFS+,
-  and reported
-  consistent results after switching the image filesystem to APFS.
+  and reported consistent results after switching the image filesystem to APFS.
   A later commenter still saw intermittent failures with APFS.
 - The closing comment (2026-01-23) calls it a known,
-  intermittent `hdiutil` condition caused by sensitivity to disk I/O
-  state and background activity (security scanning,
+  intermittent `hdiutil` condition caused by sensitivity to disk I/O state and background activity (security scanning,
   indexing,
   delayed flushes),
   and not specific to the runner images.
@@ -100,8 +97,7 @@ The retry hides an intermittent failure instead of explaining it.
 - Not tried:
   `--filesystem APFS` (the 2024 maintainer suggestion),
   `sync` before `hdiutil create`,
-  and stopping
-  `XProtectBehaviorService`.
+  and stopping `XProtectBehaviorService`.
   Switching the filesystem would change the format of the shipped image.
 
 ## Upstream filing decision
@@ -110,8 +106,7 @@ The retry hides an intermittent failure instead of explaining it.
 no exemption names `hdiutil` or the macOS runner images.
 A duplicate exists:
 [actions/runner-images#7522][runner-images-7522],
-whose maintainers already describe the cause as
-known and give retry as the workaround.
+whose maintainers already describe the cause as known and give retry as the workaround.
 
 1.  Is it upstream's fault:
     undetermined;
@@ -130,8 +125,7 @@ known and give retry as the workaround.
 
 Nothing additive:
 a single `macos-15` arm64 occurrence with HFS+ and UDZO,
-without a recorded image version or
-volume state,
+without a recorded image version or volume state,
 adds nothing to a thread with dozens of reports.
 No comment is drafted and no new issue is filed.
 

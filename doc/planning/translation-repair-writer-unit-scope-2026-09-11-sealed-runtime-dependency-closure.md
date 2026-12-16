@@ -115,8 +115,7 @@ and runs all 629 test-entry processes against a copy of the actual sealed artifa
 The manifest digest is `c6375af734890a5f224e472c5e5e25bb2bd5ed73ee1635cd58a380f3ed742273`.
 The normal artifact is restored by asynchronous disposal after the sealed test run.
 
-A second main-created worktree at
-`/var/home/user/temp/agent/translation-repair-sealed-location-20260913`
+A second main-created worktree at `/var/home/user/temp/agent/translation-repair-sealed-location-20260913`
 uses source `382dfe702` and the same bounded build environment.
 `sealed-location-comparison-20260913.out` confirms identical names and bytes for all 192 emitted files,
 including the manifest and declarations.
@@ -141,8 +140,7 @@ The durable proof is `/var/home/user/temp/agent/sealed-runtime-proof-20260913`:
 Native policy trust and its recursive authority were revoked before cleanup.
 Empty container bind-target directories required checked,
 nonrecursive user-namespace ownership repair after Git's partial removal;
-the [cleanup observation][input-cleanup-observation]
-retains the details and proposed `GCL` clarification.
+the [cleanup observation][input-cleanup-observation] retains the details and proposed `GCL` clarification.
 Both worktree directories and registrations are absent at `2026-09-13T08:34:22.034Z`.
 
 A pre-import gate and native correspondence-root/phase owner remain unfinished.

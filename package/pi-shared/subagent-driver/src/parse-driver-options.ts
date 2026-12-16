@@ -1,17 +1,22 @@
 /**
- Reads the driver's command line. Every limit is required, so a run is always bounded and no default stands in for a decision.
+ Reads the driver's command line. The wall clock and turn cap are required, so a run is always bounded.
 
  @module
  */
 
+import { isAbsolute, } from 'node:path';
 import { parseArgs, } from 'node:util';
 import {
+  IDLE_SECONDS_OF_A_RUN,
+  MILLISECONDS_PER_SECOND,
   MODEL_ERROR_RETRY_BASE_SECONDS,
   MODEL_ERROR_RETRY_CAP,
+  START_PAUSE_MILLISECONDS,
 } from './driver-constants.ts';
 import type { DriverOptions, } from './driver-types.ts';
 import {
   type RequiredOption,
+  requiredNonNegativeSeconds,
   requiredPositiveNumber,
   requiredSeconds,
   requiredText,
@@ -21,7 +26,7 @@ import {
  The driver's command line, for the error message.
  */
 export const DRIVER_USAGE =
-  'drive-pi-subagent --run-folder=<folder> --working-folder=<folder> --prompt-file=<file> --provider=<name> --model=<name> --wall-seconds=<n> --idle-seconds=<n> --turn-cap=<n> [--session=<file>] [--retry-cap=<n>] [--retry-base-seconds=<n>] [--pi-argument=<word>]...';
+  'drive-pi-subagent --run-folder=<folder> --working-folder=<folder> --prompt-file=<file> --provider=<name> --model=<name> --wall-seconds=<n> --turn-cap=<n> [--scratch-folder=<folder>] [--idle-seconds=<n>] [--session=<file>] [--retry-cap=<n>] [--retry-base-seconds=<n>] [--start-pause-seconds=<n>] [--pi-argument=<word>]...';
 
 /**
  A command line the driver cannot use.
@@ -128,6 +133,54 @@ function retryCapOf({
 }
 
 /**
+ Reads the scratch folder a launcher made for a run.
+
+ A launcher names the folder it made, absolute: the path is read by the run as the place everything it writes outside its worktree
+ goes, and a name that is no place would send that work to whichever folder Pi happened to start in. A driver started by hand is
+ handed none, which is the empty answer here rather than an absent member.
+
+ @param value - the option's value as the command line parser read it
+
+ @param name - the option's name, without the leading dashes
+
+ @param usage - the command's usage, for the message
+
+ @param errorOf - builds the error this command answers a refused option with
+
+ @returns the option's value under the member it fills, which is nothing at all when this run was not handed one
+
+ @throws the error this command answers a refused option with, when the value is not an absolute path
+
+ @example
+ ```ts
+ const option = scratchFolderOfAnOption({ value: '/home/a/temp/agent/a-scratch', name: 'scratch-folder', usage, errorOf, },);
+ ```
+ */
+function scratchFolderOfAnOption({
+  value,
+  name,
+  usage,
+  errorOf,
+}: RequiredOption,): { readonly scratchFolder?: string } {
+  if (value === undefined) {
+    return {};
+  }
+  /**
+   The option's text.
+   */
+  const text = requiredText({
+    value,
+    name,
+    usage,
+    errorOf,
+  },);
+  if (!isAbsolute(text,)) {
+    throw errorOf(`--${name} must be an absolute path, because the run writes there whatever folder it starts in; it was "${text}".\nUsage: ${usage}`,);
+  }
+  return { scratchFolder: text, };
+}
+
+/**
  Reads the command line.
 
  @param commandLine - arguments after the program name
@@ -154,6 +207,7 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         'run-folder': { type: 'string', },
         'working-folder': { type: 'string', },
         'prompt-file': { type: 'string', },
+        'scratch-folder': { type: 'string', },
         provider: { type: 'string', },
         model: { type: 'string', },
         session: { type: 'string', },
@@ -166,6 +220,7 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         'turn-cap': { type: 'string', },
         'retry-cap': { type: 'string', },
         'retry-base-seconds': { type: 'string', },
+        'start-pause-seconds': { type: 'string', },
       },
     },);
     return {
@@ -181,6 +236,10 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         value: values['prompt-file'],
         name: 'prompt-file',
       },),),
+      ...scratchFolderOfAnOption(optionOf({
+        value: values['scratch-folder'],
+        name: 'scratch-folder',
+      },),),
       provider: requiredText(optionOf({
         value: values.provider,
         name: 'provider',
@@ -195,10 +254,12 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         value: values['wall-seconds'],
         name: 'wall-seconds',
       },),),
-      idleSeconds: requiredSeconds(optionOf({
-        value: values['idle-seconds'],
-        name: 'idle-seconds',
-      },),),
+      idleSeconds: (values['idle-seconds'] === undefined)
+        ? IDLE_SECONDS_OF_A_RUN
+        : requiredNonNegativeSeconds(optionOf({
+          value: values['idle-seconds'],
+          name: 'idle-seconds',
+        },),),
       turnCap: requiredPositiveNumber(optionOf({
         value: values['turn-cap'],
         name: 'turn-cap',
@@ -215,6 +276,12 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
           name: 'retry-base-seconds',
         },),
       ),
+      startPauseSeconds: (values['start-pause-seconds'] === undefined)
+        ? START_PAUSE_MILLISECONDS / MILLISECONDS_PER_SECOND
+        : requiredSeconds(optionOf({
+          value: values['start-pause-seconds'],
+          name: 'start-pause-seconds',
+        },),),
     };
   }
   catch (error) {

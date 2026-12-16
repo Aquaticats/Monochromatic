@@ -36,8 +36,7 @@ which is precisely the state that produced the false-citation chain that `transl
 `run-config` 1,
 `damage-region-v2` 1.
 
-`ab507eb76` then did the three that had been written down as named follow-ups rather than folded in
-silently,
+`ab507eb76` then did the three that had been written down as named follow-ups rather than folded in silently,
 plus one absence check sitting beside them.
 
 Gate on both,

@@ -14,8 +14,7 @@ Three of them are not alternatives at all.
 
 -   A,
     ask a roster whether the whole translation carries the passage,
-    is the only one that
-    PRODUCES an absence verdict.
+    is the only one that PRODUCES an absence verdict.
     Nothing else here can.
 -   C,
     require corroboration beyond the matcher's refusal,
@@ -29,8 +28,7 @@ Three of them are not alternatives at all.
 -   D,
     park both landings,
     is the only genuinely exclusive option,
-    and maximum quality rules it
-    out:
+    and maximum quality rules it out:
     entries measured this session run at 0.37 and 1.88 English characters per source
     character against a corpus median of 2.65,
     so the gaps are real and large.
@@ -43,17 +41,14 @@ and land B as well.
 
 -   THE COVERAGE ROSTER SUPPLIES THE VERDICT.
     It never consults the pairing,
-    so the mispairings
-    this question was opened over cannot reach it,
+    so the mispairings this question was opened over cannot reach it,
     and one mechanism answers both scales.
 -   NO INSERTION WITHOUT DETERMINISTIC CORROBORATION.
     The roster must call the passage absent
     AND the page must be measurably too short to hold it.
-    A false insertion duplicates text in
-    a memorial page,
+    A false insertion duplicates text in a memorial page,
     which is the expensive error;
-    a missed insertion leaves a gap the archive
-    already had.
+    a missed insertion leaves a gap the archive already had.
 -   ALIGNMENT WORK LANDS TOO,
     because it decides which passages are ever asked about.
 
@@ -64,15 +59,12 @@ over six entries:
 
 -   It notices a deleted rendering.
     Absence votes appeared on 8 of 9 targeted cuts,
-    where the
-    cut removed exactly the spans the roster itself had anchored on.
+    where the cut removed exactly the spans the roster itself had anchored on.
 -   It does not simply react to damage.
-    An equally sized cut taken where the roster had not
-    pointed produced absence votes on 0 of 9.
+    An equally sized cut taken where the roster had not pointed produced absence votes on 0 of 9.
 -   It reproduces.
     The targeted arm returned identical verdicts on two runs,
-    and the coverage
-    path holds no cache,
+    and the coverage path holds no cache,
     so the agreement was bought rather than replayed.
 
 ## Why corroboration is required anyway
@@ -87,10 +79,8 @@ p75 3.00,
 p95 4.52.
 
 The three entries where the roster refused to call any candidate covered rank 2,
-11 and 12
-from the short end.
-The three where it called passages carried and noticed their deletion rank
-55,
+11 and 12 from the short end.
+The three where it called passages carried and noticed their deletion rank 55,
 77 and 80.
 No overlap.
 
@@ -111,8 +101,7 @@ On `shi_Yumiaoya`,
 rank 2,
 the roster called 7 of 8 blocks absent with 4 to 6 of 6 voices.
 
-Block candidates remain the noisier population and the merge-versus-omission ambiguity is
-sharpest there,
+Block candidates remain the noisier population and the merge-versus-omission ambiguity is sharpest there,
 which is precisely what the corroboration gate is for:
 a merge leaves the content somewhere in a page of normal length,
 so a merged pair fails the length test even when the roster is unsure.
@@ -164,8 +153,7 @@ Logs:
 Whole-package suite passed 834 cases with zero failures after names-only inventory correction;
 log `~/temp/agent/buildAndTest-toka-gap-fix-v2-20260827.log`.
 The widened current production roster passed live absence control on 2026-08-27.
-Over three damageable cases it moved two targeted cuts from `carried` to `absent`
-with 10 and 9 of 10 absence votes,
+Over three damageable cases it moved two targeted cuts from `carried` to `absent` with 10 and 9 of 10 absence votes,
 moved third to `partly-carried`,
 and cast zero absence votes on all three equal-size decoys.
 Both providers were wet throughout.
@@ -286,8 +274,7 @@ where the bound has already said the tail cannot be on the page,
 a minority claim does not stand it down,
 and the slice is admitted with `insertion-split-in-tail` naming the tallies.
 A verdict a majority carried
-(`carried` or `partly-carried`)
-still stays out of the admission,
+(`carried` or `partly-carried`) still stays out of the admission,
 as does a split outside the tail,
 which the whole-page budget never spends on.
 
@@ -328,8 +315,7 @@ Class sixty-nine,
 XingZ618.
 The same third paragraph the deficit admitted on XingZ612 came back a split verdict on XingZ618
 (one voice anchoring a claim on an archive sentence,
-the rest absent)
-and stayed unresolved,
+the rest absent) and stayed unresolved,
 because the deficit spent itself on absent verdicts and unanchored splits alone,
 the clause the class sixty-one addendum wrote.
 That is the class sixty shape inside a container instead of the tail:
@@ -337,8 +323,7 @@ a split is no majority for coverage,
 and a block the archive measurably lacks is the second signal the deficit was adopted for.
 So inside a container the archive carries short of blocks,
 every row no majority found carried
-(absent or split)
-is admitted while the deficit lasts,
+(absent or split) is admitted while the deficit lasts,
 in document order,
 a split with an anchored claim named by `insertion-split-in-container-deficit` with its tallies.
 A verdict a majority carried still stays out,
@@ -367,8 +352,7 @@ Nothing had told the writer of the neighbour that its archive span also renders 
 So a carried insertion is folded into its carrier at the admission
 (`foldCarriedInsertions`,
 `corpus-run/insertion-carried-fold.ts`,
-run right after `decidePassInsertionAdmission`)
-when the shape is unambiguous:
+run right after `decidePassInsertionAdmission`) when the shape is unambiguous:
 every evidence region locates inside exactly one paired slice's target span,
 that slice stands one position away,
 the carried slice is the insertion the admission names,
@@ -467,6 +451,5 @@ an original the roster placed nothing beside while the archive rendered it insid
 `doc/planning/translation-repair-open-decisions.md` question 28,
 whose ranking was A > C > B > D
 and which framed the four as exclusive.
-The gate that held back wiring the absence verdict is released by this
-decision,
+The gate that held back wiring the absence verdict is released by this decision,
 and the stopgap copy in `doc/handover/translation-repair-history.md` is replaced by this file.

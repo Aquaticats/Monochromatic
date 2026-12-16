@@ -1,0 +1,99 @@
+Running as unit: run-p2225404-i10627703.scope; invocation ID: ace6e49672cb4eb08179515095a002bc
+
+== the image, its polkit, and the two files as the page prints them ==
+polkit: pkaction version 128
+9d5a27a47e302fa40feb1a0ac576a9599af2a29b0789127a731149cea9050021  /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+polkitd may read the rule file
+polkitd as: polkitd
+the requester, pid 105: 0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/libpod-59b973bf697cb12a1dbab8eb4278535d045a574331194f94819a663e5c43edf5.scope/container
+
+== the rule without its helper: what a broken install answers, and what it writes ==
+  org.freedesktop.systemd1.manage-units      exit 2      13 ms  polkit\56result=auth_admin|Authorization requires authentication but n
+  org.freedesktop.login1.reboot              exit 2      26 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_c
+
+== now the helper the page prints, at the path the page names ==
+4a64950e1790ddf878fa2e9bfef35a113bb4be0827bf5735a49ef4e4f468435f  /usr/local/libexec/an-agent-run-asked-polkit
+the helper parses under sh
+the helper on the requester: run
+
+== the actions the rule lists, from a process inside a run's slice ==
+  org.freedesktop.systemd1.manage-units      exit 1      11 ms  polkit\56result=no|Not authorized.
+  org.freedesktop.systemd1.manage-unit-files exit 1       7 ms  polkit\56result=no|Not authorized.
+  org.freedesktop.login1.reboot              exit 1      19 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_c
+  org.freedesktop.login1.hibernate           exit 1      11 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_c
+  org.freedesktop.policykit.exec             exit 1       9 ms  polkit\56result=no|Not authorized.
+
+== an action the rule does not list, from the same process ==
+  org.freedesktop.login1.set-self-linger     exit 0      18 ms  
+  org.freedesktop.login1.lock-sessions       exit 2       8 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_c
+
+== an action the rule lists, from a process the rule does not match on uid ==
+  org.freedesktop.login1.reboot              exit 2      12 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_c
+
+== what polkitd wrote ==
+  08:23:00.291: Loaded and executed script in file /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+  08:23:03.280: Loaded and executed script in file /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+  08:23:03.282: Loaded and executed script in file /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-units uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: the helper did not run, so this request is answered as it was before the rule was installed: Error: Error spawning helper: Error spawning: Failed to execute child process “/usr/local/libexec/an-agent-run-asked-polkit” (No such file or directory) (g-exec-error-quark, 8)
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-unit-files uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: the helper did not run, so this request is answered as it was before the rule was installed: Error: Error spawning helper: Error spawning: Failed to execute child process “/usr/local/libexec/an-agent-run-asked-polkit” (No such file or directory) (g-exec-error-quark, 8)
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: the helper did not run, so this request is answered as it was before the rule was installed: Error: Error spawning helper: Error spawning: Failed to execute child process “/usr/local/libexec/an-agent-run-asked-polkit” (No such file or directory) (g-exec-error-quark, 8)
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: the helper did not run, so this request is answered as it was before the rule was installed: Error: Error spawning helper: Error spawning: Failed to execute child process “/usr/local/libexec/an-agent-run-asked-polkit” (No such file or directory) (g-exec-error-quark, 8)
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: the helper did not run, so this request is answered as it was before the rule was installed: Error: Error spawning helper: Error spawning: Failed to execute child process “/usr/local/libexec/an-agent-run-asked-polkit” (No such file or directory) (g-exec-error-quark, 8)
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: the helper did not run, so this request is answered as it was before the rule was installed: Error: Error spawning helper: Error spawning: Failed to execute child process “/usr/local/libexec/an-agent-run-asked-polkit” (No such file or directory) (g-exec-error-quark, 8)
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: the helper did not run, so this request is answered as it was before the rule was installed: Error: Error spawning helper: Error spawning: Failed to execute child process “/usr/local/libexec/an-agent-run-asked-polkit” (No such file or directory) (g-exec-error-quark, 8)
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-units uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.systemd1.manage-units from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-unit-files uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.systemd1.manage-unit-files from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-unit-files uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.systemd1.manage-unit-files from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.login1.reboot from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.login1.set-reboot-to-firmware-setup from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.login1.set-reboot-parameter from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.login1.set-reboot-to-boot-loader-entry from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.login1.set-reboot-to-boot-loader-menu from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.hibernate uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.login1.hibernate from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.hibernate-multiple-sessions uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.hibernate-ignore-inhibit uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.policykit.exec uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  an-agent-run-is-refused: org.freedesktop.policykit.exec from pid 105 was refused
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-self-linger uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.lock-sessions uid=1000 pid=105 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=1001 pid=254 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=1001 pid=254 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=1001 pid=254 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=1001 pid=254 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=1001 pid=254 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=1001 pid=254 session=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=1001 pid=254 session=[null] system_unit=[null] local=false active=false
+
+== its last lines that are neither ==
+  
+  ** (polkitd:82): WARNING **: 08:23:09.447: Error looking up info for uid 1001
+  
+  ** (polkitd:82): WARNING **: 08:23:09.448: Error looking up info for uid 1001
+  
+  ** (polkitd:82): WARNING **: 08:23:09.449: Error looking up info for uid 1001
+  
+  ** (polkitd:82): WARNING **: 08:23:09.450: Error looking up info for uid 1001
+  
+  ** (polkitd:82): WARNING **: 08:23:09.450: Error looking up info for uid 1001
+  
+  ** (polkitd:82): WARNING **: 08:23:09.451: Error looking up info for uid 1001

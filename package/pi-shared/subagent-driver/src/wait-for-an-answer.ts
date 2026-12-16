@@ -11,6 +11,10 @@ import type {
   CompactionOfPi,
   RunFailure,
 } from './driver-types.ts';
+import {
+  type Clock,
+  machineClock,
+} from './the-clock-a-connection-reads.ts';
 
 /**
  How a wait for one command's answer is bounded, and what tells it Pi's session is being compacted.
@@ -22,7 +26,8 @@ export type StartWaitingRequest = {
   readonly answerMilliseconds: number;
 
   /**
-   When the wait must be over whatever Pi is doing, as milliseconds since the epoch.
+   When the wait must be over whatever Pi is doing, as milliseconds since the epoch on the clock the connection was given
+   (`the-clock-a-connection-reads.ts`).
    */
   readonly deadline: number;
 
@@ -30,6 +35,12 @@ export type StartWaitingRequest = {
    The compaction Pi reports, read whenever a bound is due, so a compaction that begins or ends meanwhile moves the bounds.
    */
   readonly compactionOfPi: () => CompactionOfPi;
+
+  /**
+   The clock the bounds are counted on. A caller that owns a clock hands one in, so the silence served and the deadline are
+   decided by its own time rather than by how the host scheduled this process; absent, the machine's clock is read.
+   */
+  readonly now?: Clock;
 };
 
 /**
@@ -66,6 +77,8 @@ export type WaitingForAnAnswer = {
 
  @param compactionOfPi - what Pi reports of its own session, read whenever a bound is due
 
+ @param now - the clock the bounds are counted on
+
  @returns the wait, and the promise that settles when it is over
 
  @example
@@ -78,6 +91,7 @@ export function startWaitingForAnAnswer(
     answerMilliseconds,
     deadline,
     compactionOfPi,
+    now = machineClock,
   }: StartWaitingRequest,
 ): WaitingForAnAnswer {
   /**
@@ -94,7 +108,7 @@ export function startWaitingForAnAnswer(
     over: boolean;
     timer?: NodeJS.Timeout;
   } = {
-    silentSince: Date.now(),
+    silentSince: now(),
     compactionFailure: NO_RUN_FAILURE,
     over: false,
   };
@@ -135,7 +149,7 @@ export function startWaitingForAnAnswer(
     const compaction = compactionOfPi();
     return compaction.compacting
       ? 0
-      : Date.now() - state.silentSince;
+      : now() - state.silentSince;
   }
 
   /**
@@ -153,7 +167,7 @@ export function startWaitingForAnAnswer(
     }
     return {
       failed: true,
-      problem: `Pi was still compacting (${compaction.reason}) after ${String(Date.now() - compaction.since,)} ms`,
+      problem: `Pi was still compacting (${compaction.reason}) after ${String(now() - compaction.since,)} ms`,
     };
   }
 
@@ -209,7 +223,7 @@ export function startWaitingForAnAnswer(
     /**
      How long is left before the wait must be over whatever Pi does.
      */
-    const untilDeadline = deadline - Date.now();
+    const untilDeadline = deadline - now();
     if (untilDeadline <= 0) {
       settleAtDeadline(compactionProblemNow(),);
       return;
@@ -267,7 +281,7 @@ export function startWaitingForAnAnswer(
       return;
     }
     // The silence starts afresh: Pi was at work until now, so what it did not answer before then is not this wait's silence.
-    state.silentSince = Date.now();
+    state.silentSince = now();
     state.compactionFailure = compaction.failed
       ? compaction
       : state.compactionFailure;

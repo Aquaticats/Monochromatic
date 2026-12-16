@@ -1,21 +1,18 @@
 # agent-harness-shared-session-discovery
 
-Shared process-tree and PID-directory session discovery for agent harness
-spawners.
+Shared process-tree and PID-directory session discovery for agent harness spawners.
 
 This package lives under `package/agent-harness-shared/` because Pi spawn and
-Claude Code spawn both resolve the calling parent session with the same deep
-mechanism:
+Claude Code spawn both resolve the calling parent session with the same deep mechanism:
 walk parent PIDs,
 look up `.by-pid/<pid>` mapping files,
-then fall back to the most recently written mapping when sandboxed process trees
-hide the host PID namespace.
+then fall back to the most recently written mapping when sandboxed process trees hide the host PID namespace.
 
 ## Pi dependency trust
 
 PJD:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Interface

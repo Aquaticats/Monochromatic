@@ -1,0 +1,7 @@
+clang: warning: '-mbranch-protection=' option is incompatible with the 'armv7' architecture [-Wbranch-protection]
+flag -mbranch-protection=standard status=0
+[...]
+clang: warning: '-mbranch-protection=' option is incompatible with the 'armv7' architecture [-Wbranch-protection]
+[...]
+clang: warning: '-mbranch-protection=' option is incompatible with the 'armv7' architecture [-Wbranch-protection]
+flag -mbranch-protection=standard status=0

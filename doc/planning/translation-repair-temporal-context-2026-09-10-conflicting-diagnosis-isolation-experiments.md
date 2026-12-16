@@ -9,8 +9,7 @@ isolated and clustered panel review,
 and the selector evidence checks;
 the claim-extent and editor responsibility treatments were not integrated,
 while the evidence roles,
-cluster packets and selector evidence they measured were implemented later
-in the cluster panel file.
+cluster packets and selector evidence they measured were implemented later in the cluster panel file.
 
 Part of [Temporal and participant source context](translation-repair-temporal-context-2026-09-10.md),
 which lists every file of this record.

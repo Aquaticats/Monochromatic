@@ -153,7 +153,8 @@ function fakeTheme(): Theme {
     bold(text: string): string {
       return text;
     },
-  } as Theme;
+    // A stand-in that answers the two styling calls this renderer makes; it is not an instance of the host class.
+  } as unknown as Theme;
 }
 
 //endregion Harness

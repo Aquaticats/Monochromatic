@@ -15,6 +15,12 @@ references and definition openers move together,
 and changed target text is prepared again.
 The [archive-original decision][original] additionally protects sealed English-original spans byte for byte.
 
+Note 2026-12-15T18:17:11-05:00:
+the nineteenth-class account left the package README on 2026-09-16 (`bc00503664`,
+which split the README into the package's `doc/` directory) and now stands in
+`package/translation-repair/doc/status-pass-path-rules-by-commit-2026-09-02-to-2026-09-16.md`
+(moved there on 2026-10-18 in `5cd4ae3ec6`).
+
 ## Measured collision
 
 The selected `Y1Ran` input has source labels `1` and `2`,
@@ -92,8 +98,7 @@ A provider-free probe on frozen `895843508` found additional deciding behavior:
   Rewriting must not derive a raw span length from a normalized or decoded label.
 
 Evidence:
-`footnote-syntax-probe.json` in the owned workspace and
-`~/temp/agent/writer-footnote-syntax-probe-20260911.out`.
+`footnote-syntax-probe.json` in the owned workspace and `~/temp/agent/writer-footnote-syntax-probe-20260911.out`.
 The fixtures are invented.
 These observations are about this package's scanner/application composition,
 not an upstream parser defect.
@@ -174,8 +179,7 @@ correspondence,
 syntax,
 protection,
 definition-order and existing relabel tests pass.
-Logs are `footnote-{correspondence,syntax,protection}-{build,types,green}-20260911.out`
-in `~/temp/agent`.
+Logs are `footnote-{correspondence,syntax,protection}-{build,types,green}-20260911.out` in `~/temp/agent`.
 The source tree recorded as `75b769026` also passed the full unit process,
 with `footnote-full-unit-20260911.out` ending at line 9253.
 That direct invocation did not append a separate `unit exit 0` marker;
@@ -301,8 +305,7 @@ with source code recorded by `2cc8cfec1`,
 build,
 types,
 zero-warning lint and the complete unit suite pass.
-The actual final unit log ends with `unit exit 0` at line 9308 of
-`~/temp/agent/footnote-final-unit-20260912.out`.
+The actual final unit log ends with `unit exit 0` at line 9308 of `~/temp/agent/footnote-final-unit-20260912.out`.
 The corrected MDX/Markdown indentation contrast and all real pass/cache lifecycle cases pass in that run.
 
 The current frozen `Y1Ran` rerun passes on `.frozen-dist-086fd9f6e`,

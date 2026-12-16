@@ -1,0 +1,582 @@
+// What: every figure the record states, recomputed from the two runs' kept output, and each one compared with
+// what the record says.
+// Why: a page of numbers a reader cannot recompute is a claim; this script is how every number on the page is
+// checked against the program's own output, and how a later round can re-check it after anything changes.
+// Run: node check-the-records-numbers.ts.txt, from the folder this file is in.
+// Prints one line per figure that disagrees and a count of the figures checked; no path and no name of any
+// process of this account is printed.
+import { readFileSync } from "node:fs";
+
+interface AnArm {
+  arm: string;
+  wallMicroseconds: number;
+  cpuMicroseconds: number;
+  totals: Record<string, number>;
+  partMicroseconds?: Record<string, number>;
+}
+
+interface ARound {
+  round?: number;
+  reading?: number;
+  takenAtTheClock: string;
+  arms: AnArm[];
+}
+
+interface TheCensus {
+  processesOfThisAccount: number;
+  inTheCommandsMountNamespace: number;
+  inAnotherMountNamespace: number;
+  couldNotBePlaced: number;
+  inAUserNamespaceThisAccountDoesNotOwn: number;
+  threadsWhoseNamespaceLinkWasRefused: number;
+  refusedByCode: Record<string, number>;
+}
+
+interface TheRun {
+  takenAtTheClock: string;
+  processorsOnThisMachine: number;
+  theLoadAverageWhenTheProgramStarted: number[];
+  warmup: AnArm[];
+  spread: ARound[];
+  theRounds: ARound[];
+  theCensus: TheCensus;
+  fixtureProcessesStarted: number;
+  fixtureProcessesStopped: number;
+}
+
+interface AStatistic {
+  median: number;
+  smallest: number;
+  largest: number;
+}
+
+// What: the claims, each with the figure the record states and the figure the output gives.
+const claims: { name: string; said: number; found: number }[] = [];
+
+/**
+ * What: one claim collected, with its comparison left to the end.
+ * Why: every figure is checked the same way, and a script that stopped at the first disagreement would hide
+ * the rest of them.
+ */
+function claim(name: string, said: number, found: number): void {
+  claims.push({ name, said, found });
+}
+
+/**
+ * What: one list's median and its two ends.
+ * Why: the record quotes a median and a range for every arm, and both have to be recomputed the same way.
+ */
+function statistics(values: readonly number[]): AStatistic {
+  const sorted: number[] = [...values].sort((left: number, right: number): number => {
+    return left - right;
+  });
+  const middle: number = Math.floor(sorted.length / 2);
+  const median: number =
+    sorted.length % 2 === 0
+      ? ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2
+      : (sorted[middle] as number);
+  return { median, smallest: sorted[0] as number, largest: sorted[sorted.length - 1] as number };
+}
+
+/**
+ * What: one arm's wall clock, in milliseconds, over a phase.
+ * Why: every duration the record states is one arm of one phase of one run.
+ */
+function theWalls(rounds: readonly ARound[], arm: string): number[] {
+  const walls: number[] = [];
+  for (const round of rounds) {
+    for (const one of round.arms) {
+      if (one.arm === arm) {
+        walls.push(one.wallMicroseconds / 1000);
+      }
+    }
+  }
+  return walls;
+}
+
+/**
+ * What: one arm's own CPU clock, in milliseconds, over a phase.
+ * Why: the record states that the wall clock and the CPU clock agree, which only this comparison shows.
+ */
+function theCpus(rounds: readonly ARound[], arm: string): number[] {
+  const cpus: number[] = [];
+  for (const round of rounds) {
+    for (const one of round.arms) {
+      if (one.arm === arm) {
+        cpus.push(one.cpuMicroseconds / 1000);
+      }
+    }
+  }
+  return cpus;
+}
+
+/**
+ * What: one arm's ratio to another, taken inside each round and answered as a median and a range.
+ * Why: the record's ratios are same-round ratios, so a ratio taken across a phase would not be the claim.
+ */
+function theRatiosInTheSameRound(rounds: readonly ARound[], above: string, below: string): AStatistic {
+  const ratios: number[] = [];
+  for (const round of rounds) {
+    const top: AnArm | undefined = round.arms.find((one: AnArm): boolean => {
+      return one.arm === above;
+    });
+    const bottom: AnArm | undefined = round.arms.find((one: AnArm): boolean => {
+      return one.arm === below;
+    });
+    if (top !== undefined && bottom !== undefined) {
+      ratios.push(top.wallMicroseconds / bottom.wallMicroseconds);
+    }
+  }
+  return statistics(ratios);
+}
+
+/**
+ * What: one part's share of the pass that carried it, as a median and a range over the rounds.
+ * Why: the record states each part as a share, and a share taken across rounds would carry the drift.
+ */
+function thePartShares(rounds: readonly ARound[], arm: string, part: string): AStatistic {
+  const shares: number[] = [];
+  for (const round of rounds) {
+    for (const one of round.arms) {
+      if (one.arm === arm && one.partMicroseconds !== undefined) {
+        shares.push((one.partMicroseconds[part] as number) / one.wallMicroseconds);
+      }
+    }
+  }
+  return statistics(shares);
+}
+
+/**
+ * What: one part's own duration in milliseconds, as a median over the rounds.
+ * Why: the record states the parts both as shares and in milliseconds, and the two must agree.
+ */
+function thePartMilliseconds(rounds: readonly ARound[], arm: string, part: string): number {
+  const parts: number[] = [];
+  for (const round of rounds) {
+    for (const one of round.arms) {
+      if (one.arm === arm && one.partMicroseconds !== undefined) {
+        parts.push((one.partMicroseconds[part] as number) / 1000);
+      }
+    }
+  }
+  return statistics(parts).median;
+}
+
+/**
+ * What: one arm's residual, the pass minus the sum of its parts, as a median over the rounds.
+ * Why: the residual is the proof that the parts were attributed inside the pass and not guessed.
+ */
+function theResidual(rounds: readonly ARound[], arm: string): AStatistic {
+  const residuals: number[] = [];
+  for (const round of rounds) {
+    for (const one of round.arms) {
+      if (one.arm === arm && one.partMicroseconds !== undefined) {
+        const sum: number = Object.values(one.partMicroseconds).reduce((all: number, spent: number): number => {
+          return all + spent;
+        }, 0);
+        residuals.push((one.wallMicroseconds - sum) / 1000);
+      }
+    }
+  }
+  return statistics(residuals);
+}
+
+/**
+ * What: one count of one arm, as a median over the rounds.
+ * Why: the record's counts are medians over the five rounds, so one round's count is not the claim.
+ */
+function theCount(rounds: readonly ARound[], arm: string, field: string): number {
+  const counts: number[] = [];
+  for (const round of rounds) {
+    for (const one of round.arms) {
+      if (one.arm === arm) {
+        counts.push(one.totals[field] as number);
+      }
+    }
+  }
+  return statistics(counts).median;
+}
+
+/**
+ * What: one arm of one named round.
+ * Why: the record quotes one round in full so that its parts can be added up by hand.
+ */
+function oneArm(rounds: readonly ARound[], round: number, arm: string): AnArm {
+  const found: ARound | undefined = rounds.find((one: ARound): boolean => {
+    return one.round === round;
+  });
+  if (found === undefined) {
+    throw new Error(`the kept output has no round ${String(round)}`);
+  }
+  const theArm: AnArm | undefined = found.arms.find((one: AnArm): boolean => {
+    return one.arm === arm;
+  });
+  if (theArm === undefined) {
+    throw new Error(`round ${String(round)} has no arm ${arm}`);
+  }
+  return theArm;
+}
+
+const first: TheRun = JSON.parse(
+  readFileSync("the-first-runs-arms-and-counts.json", "utf8"),
+) as TheRun;
+const second: TheRun = JSON.parse(
+  readFileSync("the-second-runs-arms-and-counts.json", "utf8"),
+) as TheRun;
+const runs: readonly TheRun[] = [first, second];
+
+// region: the spread on unchanged input
+
+const theSpreadArms: readonly (readonly [string, readonly number[]])[] = [
+  ["the walk", [38.37, 34.77]],
+  ["the pass", [114.54, 101.17]],
+  ["the pass with the part clock", [114.75, 100.00]],
+  ["the pass without the mappings step", [81.65, 72.98]],
+  ["the walk read again at the round's end", [38.34, 33.72]],
+];
+const theSpreadRanges: readonly (readonly [string, readonly number[], readonly number[]])[] = [
+  ["the walk", [35.11, 32.99], [40.45, 37.69]],
+  ["the pass", [109.28, 98.96], [129.52, 110.92]],
+  ["the pass with the part clock", [109.19, 97.65], [126.78, 105.88]],
+  ["the pass without the mappings step", [76.22, 70.53], [84.35, 77.14]],
+  ["the walk read again at the round's end", [34.92, 32.35], [44.25, 35.93]],
+];
+const theSpreadLargestOverSmallest: readonly (readonly [string, readonly number[]])[] = [
+  ["the pass", [1.185, 1.121]],
+  ["the walk", [1.152, 1.142]],
+  ["the pass without the mappings step", [1.107, 1.094]],
+  ["the pass with the part clock", [1.161, 1.084]],
+  ["the walk read again at the round's end", [1.267, 1.111]],
+];
+// What: the spread phase's arm names as the program wrote them.
+const theSpreadArmNames: Record<string, string> = {
+  "the walk": "enumerate",
+  "the pass": "read",
+  "the pass with the part clock": "readWithParts",
+  "the pass without the mappings step": "readWithoutMappings",
+  "the walk read again at the round's end": "enumerateAtTheEnd",
+};
+
+// region: every figure, taken from the output by the name the program printed
+
+for (const [index, run] of runs.entries()) {
+  const which: string = `run ${String(index + 1)}`;
+  for (const [name, said] of theSpreadArms) {
+    const found: AStatistic = statistics(theWalls(run.spread, theSpreadArmNames[name] as string));
+    claim(`the spread, ${name}, median, ${which}`, said[index] as number, found.median);
+  }
+  for (const [name, saidSmallest, saidLargest] of theSpreadRanges) {
+    const found: AStatistic = statistics(theWalls(run.spread, theSpreadArmNames[name] as string));
+    claim(`the spread, ${name}, smallest, ${which}`, saidSmallest[index] as number, found.smallest);
+    claim(`the spread, ${name}, largest, ${which}`, saidLargest[index] as number, found.largest);
+  }
+  for (const [name, said] of theSpreadLargestOverSmallest) {
+    const found: AStatistic = statistics(theWalls(run.spread, theSpreadArmNames[name] as string));
+    claim(
+      `the spread, ${name}, largest over smallest, ${which}`,
+      said[index] as number,
+      found.largest / found.smallest,
+    );
+  }
+}
+
+const theRoundsArms: readonly (readonly [string, readonly number[], readonly number[], readonly number[]])[] = [
+  ["the walk", [39.40, 35.41], [35.01, 34.44], [40.53, 40.55]],
+  ["the pass", [107.21, 102.36], [101.93, 99.75], [117.81, 106.95]],
+  ["the pass without the mappings step", [77.35, 73.09], [73.45, 72.44], [86.24, 73.97]],
+  ["the pass with the part clock", [109.09, 101.67], [102.96, 100.58], [119.00, 110.75]],
+  ["the small fixture's walk", [0.241, 0.236], [0.233, 0.227], [0.318, 0.331]],
+  ["the small fixture's pass", [1.901, 1.898], [1.870, 1.870], [2.179, 2.272]],
+  ["the large fixture's walk", [0.904, 0.915], [0.884, 0.854], [0.937, 0.928]],
+  ["the large fixture's pass", [7.369, 7.324], [7.247, 7.276], [8.185, 8.232]],
+];
+const theRoundsArmNames: Record<string, string> = {
+  "the walk": "enumerate",
+  "the pass": "read",
+  "the pass without the mappings step": "readWithoutMappings",
+  "the pass with the part clock": "readWithParts",
+  "the small fixture's walk": "fixtureSmallWalk",
+  "the small fixture's pass": "fixtureSmallRead",
+  "the large fixture's walk": "fixtureLargeWalk",
+  "the large fixture's pass": "fixtureLargeRead",
+};
+for (const [index, run] of runs.entries()) {
+  const which: string = `run ${String(index + 1)}`;
+  for (const [name, saidMedian, saidSmallest, saidLargest] of theRoundsArms) {
+    const found: AStatistic = statistics(theWalls(run.theRounds, theRoundsArmNames[name] as string));
+    claim(`the rounds, ${name}, median, ${which}`, saidMedian[index] as number, found.median);
+    claim(`the rounds, ${name}, smallest, ${which}`, saidSmallest[index] as number, found.smallest);
+    claim(`the rounds, ${name}, largest, ${which}`, saidLargest[index] as number, found.largest);
+  }
+  const walked: AStatistic = statistics(theWalls(run.theRounds, "enumerate"));
+  const passed: AStatistic = statistics(theWalls(run.theRounds, "read"));
+  claim(`the walk's median over the pass's median, ${which}`, (index === 0 ? 0.368 : 0.346),
+    walked.median / passed.median);
+  claim(`the whole read over the pass, ${which}`, (index === 0 ? 1.368 : 1.346),
+    (walked.median + passed.median) / passed.median);
+  const whole: AStatistic = statistics([
+    ...theWalls(run.theRounds, "enumerate"),
+  ].map((walk: number, at: number): number => {
+    return walk + (theWalls(run.theRounds, "read")[at] as number);
+  }));
+  claim(`the whole read, median, ${which}`, (index === 0 ? 146.60 : 136.80), whole.median);
+  claim(`the whole read, smallest, ${which}`, (index === 0 ? 136.94 : 135.43), whole.smallest);
+  claim(`the whole read, largest, ${which}`, (index === 0 ? 158.33 : 147.50), whole.largest);
+
+  const cheaper: AStatistic = theRatiosInTheSameRound(run.theRounds, "readWithoutMappings", "read");
+  claim(`the pass without mappings over the pass, median, ${which}`, (index === 0 ? 0.726 : 0.719),
+    cheaper.median);
+  claim(`the pass without mappings over the pass, smallest, ${which}`, (index === 0 ? 0.675 : 0.677),
+    cheaper.smallest);
+  claim(`the pass without mappings over the pass, largest, ${which}`, (index === 0 ? 0.759 : 0.735),
+    cheaper.largest);
+  const clocked: AStatistic = theRatiosInTheSameRound(run.theRounds, "readWithParts", "read");
+  claim(`the pass with the part clock over the pass, median, ${which}`, (index === 0 ? 1.010 : 1.008),
+    clocked.median);
+  claim(`the pass with the part clock over the pass, smallest, ${which}`, (index === 0 ? 0.955 : 0.945),
+    clocked.smallest);
+  claim(`the pass with the part clock over the pass, largest, ${which}`, (index === 0 ? 1.046 : 1.037),
+    clocked.largest);
+  const fixtures: AStatistic = theRatiosInTheSameRound(run.theRounds, "fixtureSmallRead", "fixtureLargeRead");
+  claim(`the small fixture over the large, median, ${which}`, (index === 0 ? 0.258 : 0.259), fixtures.median);
+  claim(`the small fixture over the large, smallest, ${which}`, (index === 0 ? 0.256 : 0.249),
+    fixtures.smallest);
+  claim(`the small fixture over the large, largest, ${which}`, (index === 0 ? 0.270 : 0.276),
+    fixtures.largest);
+  const against: AStatistic = theRatiosInTheSameRound(run.theRounds, "fixtureLargeRead", "read");
+  claim(`the large fixture over the account's pass, median, ${which}`, (index === 0 ? 0.069 : 0.073),
+    against.median);
+  claim(`the large fixture over the account's pass, smallest, ${which}`, (index === 0 ? 0.062 : 0.068),
+    against.smallest);
+  claim(`the large fixture over the account's pass, largest, ${which}`, (index === 0 ? 0.077 : 0.077),
+    against.largest);
+
+  for (const part of ["cwd", "root", "descriptors", "exe", "mappings", "threadCwds"]) {
+    const share: AStatistic = thePartShares(run.theRounds, "readWithParts", part);
+    const said: Record<string, readonly number[]> = {
+      cwd: [0.029, 0.028, 0.033],
+      root: [0.019, 0.018, 0.021],
+      descriptors: [0.460, 0.444, 0.461],
+      exe: [0.023, 0.021, 0.023],
+      mappings: [0.274, 0.273, 0.304],
+      threadCwds: [0.192, 0.179, 0.193],
+    };
+    const other: Record<string, readonly number[]> = {
+      cwd: [0.029, 0.029, 0.030],
+      root: [0.019, 0.018, 0.019],
+      descriptors: [0.461, 0.443, 0.463],
+      exe: [0.023, 0.022, 0.023],
+      mappings: [0.273, 0.269, 0.298],
+      threadCwds: [0.190, 0.187, 0.194],
+    };
+    const saidHere: readonly number[] = index === 0 ? (said[part] as readonly number[]) : (other[part] as readonly number[]);
+    claim(`the part ${part}'s share, median, ${which}`, saidHere[0] as number, share.median);
+    claim(`the part ${part}'s share, smallest, ${which}`, saidHere[1] as number, share.smallest);
+    claim(`the part ${part}'s share, largest, ${which}`, saidHere[2] as number, share.largest);
+  }
+  const thePartMillisecondsSaid: Record<string, readonly number[]> = {
+    descriptors: [50.22, 47.03],
+    mappings: [29.90, 27.80],
+    threadCwds: [20.95, 19.54],
+    cwd: [3.26, 3.02],
+    exe: [2.44, 2.31],
+    root: [2.05, 1.94],
+  };
+  for (const [part, said] of Object.entries(thePartMillisecondsSaid)) {
+    claim(
+      `the part ${part} in milliseconds, ${which}`,
+      said[index] as number,
+      thePartMilliseconds(run.theRounds, "readWithParts", part),
+    );
+  }
+  const residual: AStatistic = theResidual(run.theRounds, "readWithParts");
+  claim(`the residual of the part arm, median, ${which}`, (index === 0 ? 0.348 : 0.305), residual.median);
+  const fixtureResidual: AStatistic = theResidual(run.theRounds, "fixtureLargeReadWithParts");
+  claim(`the residual of the large fixture's part arm, ${which}`, (index === 0 ? 0.064 : 0.063),
+    fixtureResidual.median);
+
+  const wallOverCpu: Record<string, readonly number[]> = {
+    enumerate: [1.023, 1.002],
+    read: [1.003, 1.000],
+    readWithoutMappings: [1.022, 1.003],
+  };
+  for (const [arm, said] of Object.entries(wallOverCpu)) {
+    const walls: number[] = theWalls(run.theRounds, arm);
+    const cpus: number[] = theCpus(run.theRounds, arm);
+    claim(
+      `the wall clock over the CPU clock, ${arm}, ${which}`,
+      said[index] as number,
+      statistics(walls.map((wall: number, at: number): number => {
+        return wall / (cpus[at] as number);
+      })).median,
+    );
+  }
+
+  claim(`the processors the machine reported, ${which}`, 32, run.processorsOnThisMachine);
+  claim(`the load average, one minute, ${which}`, (index === 0 ? 8.79 : 9.13),
+    run.theLoadAverageWhenTheProgramStarted[0] as number);
+
+  claim(`the entries in the table, ${which}`, (index === 0 ? 1472 : 1470),
+    theCount(run.theRounds, "enumerate", "processesInTable"));
+  claim(`the entries of this account, ${which}`, (index === 0 ? 765 : 766),
+    theCount(run.theRounds, "enumerate", "processesOfThisAccount"));
+  claim(`the processes in the command's namespace, ${which}`, (index === 0 ? 757 : 758),
+    theCount(run.theRounds, "enumerate", "processesInTheCommandsNamespace"));
+  claim(`the threads of those processes, ${which}`, (index === 0 ? 5057 : 5038),
+    theCount(run.theRounds, "enumerate", "threadsInTheCommandsNamespace"));
+  claim(`the namespace links the walk read, ${which}`, (index === 0 ? 5233 : 5214),
+    theCount(run.theRounds, "enumerate", "namespaceLinksRead"));
+  claim(`the walk's refused reads, ${which}`, 173, theCount(run.theRounds, "enumerate", "refusals"));
+  claim(`the processes the pass read, ${which}`, (index === 0 ? 629 : 630),
+    theCount(run.theRounds, "read", "foldersListed"));
+  claim(`the descriptors the pass read, ${which}`, (index === 0 ? 11542 : 11492),
+    theCount(run.theRounds, "read", "descriptorsRead"));
+  claim(`the links the pass read, ${which}`, (index === 0 ? 18357 : 18301),
+    theCount(run.theRounds, "read", "linksRead"));
+  claim(`the mapping paths the pass read, ${which}`, (index === 0 ? 10151 : 10202),
+    theCount(run.theRounds, "read", "mappingPathsRead"));
+  claim(`the tables past the bound, ${which}`, 0, theCount(run.theRounds, "read", "mappingsPastTheLimit"));
+  claim(`the pass's refused reads, ${which}`, (index === 0 ? 14 : 31),
+    theCount(run.theRounds, "read", "refusals"));
+  claim(`the descriptors of the one largest process, ${which}`, (index === 0 ? 453 : 451),
+    theCount(run.theRounds, "read", "mostDescriptorsOfOneProcess"));
+  claim(`the mapping paths of the one largest process, ${which}`, 40,
+    theCount(run.theRounds, "read", "mostMappingPathsOfOneProcess"));
+  claim(`the large fixture's descriptors, ${which}`, 384,
+    theCount(run.theRounds, "fixtureLargeRead", "descriptorsRead"));
+  claim(`the large fixture's mapping paths, ${which}`, 2304,
+    theCount(run.theRounds, "fixtureLargeRead", "mappingPathsRead"));
+
+  claim(`the census's processes of this account, ${which}`, (index === 0 ? 628 : 640),
+    run.theCensus.processesOfThisAccount);
+  claim(`the census's processes in the command's namespace, ${which}`, (index === 0 ? 620 : 632),
+    run.theCensus.inTheCommandsMountNamespace);
+  claim(`the census's processes in another mount namespace, ${which}`, 3,
+    run.theCensus.inAnotherMountNamespace);
+  claim(`the census's processes it could not place, ${which}`, 5, run.theCensus.couldNotBePlaced);
+  claim(`the census's processes in a user namespace this account does not own, ${which}`, 32,
+    run.theCensus.inAUserNamespaceThisAccountDoesNotOwn);
+  claim(`the census's refused thread links, ${which}`, 173,
+    run.theCensus.threadsWhoseNamespaceLinkWasRefused);
+  claim(`the census's refusals under the namespace link's own name, ${which}`, 173,
+    run.theCensus.refusedByCode.EACCES as number);
+  claim(`the census's refusals under the user namespace's own name, ${which}`, 5,
+    run.theCensus.refusedByCode["user EACCES"] as number);
+  claim(`the fixture's processes started, ${which}`, 128, run.fixtureProcessesStarted);
+  claim(`the fixture's processes stopped, ${which}`, 128, run.fixtureProcessesStopped);
+}
+
+// region: the arithmetic the record does on those figures
+
+for (const [index, run] of runs.entries()) {
+  const which: string = `run ${String(index + 1)}`;
+  const walked: AStatistic = statistics(theWalls(run.theRounds, "enumerate"));
+  const passed: AStatistic = statistics(theWalls(run.theRounds, "read"));
+  claim(`the descriptors a process of this account holds, ${which}`, 18.3,
+    theCount(run.theRounds, "read", "descriptorsRead") / theCount(run.theRounds, "read", "foldersListed"));
+  claim(`the mapping paths a process of this account has, ${which}`, index === 0 ? 16.1 : 16.2,
+    theCount(run.theRounds, "read", "mappingPathsRead") / theCount(run.theRounds, "read", "foldersListed"));
+  claim(`the links a process of this account costs, ${which}`, index === 0 ? 29.2 : 29.0,
+    theCount(run.theRounds, "read", "linksRead") / theCount(run.theRounds, "read", "foldersListed"));
+  claim(`the threads a process of this account holds, ${which}`, index === 0 ? 6.7 : 6.65,
+    theCount(run.theRounds, "enumerate", "threadsInTheCommandsNamespace")
+      / theCount(run.theRounds, "enumerate", "processesInTheCommandsNamespace"));
+  const small: AStatistic = statistics(theWalls(run.theRounds, "fixtureSmallRead"));
+  const large: AStatistic = statistics(theWalls(run.theRounds, "fixtureLargeRead"));
+  const smallWalk: AStatistic = statistics(theWalls(run.theRounds, "fixtureSmallWalk"));
+  const largeWalk: AStatistic = statistics(theWalls(run.theRounds, "fixtureLargeWalk"));
+  claim(`the microseconds one more fixture process costs the pass, ${which}`,
+    (index === 0 ? 57.0 : 56.5), ((large.median - small.median) / 96) * 1000);
+  claim(`the microseconds one more fixture process costs the walk, ${which}`,
+    (index === 0 ? 6.9 : 7.1), ((largeWalk.median - smallWalk.median) / 96) * 1000);
+  claim(`the mappings' share of the pass as its complement, ${which}`,
+    (index === 0 ? 0.241 : 0.265),
+    1 - theRatiosInTheSameRound(run.theRounds, "readWithoutMappings", "read").largest);
+  claim(`the mappings' share of the pass as its complement from the other end, ${which}`,
+    (index === 0 ? 0.325 : 0.323),
+    1 - theRatiosInTheSameRound(run.theRounds, "readWithoutMappings", "read").smallest);
+  claim(`the threads the blind processes hold each, ${which}`, 34.6,
+    run.theCensus.threadsWhoseNamespaceLinkWasRefused / run.theCensus.couldNotBePlaced);
+  claim(`the account's pass over the large fixture's pass, ${which}`,
+    (index === 0 ? 14.5 : 14.0), passed.median / large.median);
+}
+
+// endregion: the arithmetic the record does on those figures
+
+// region: the one round the record quotes in full
+
+const theQuotedRound: AnArm = oneArm(first.theRounds, 1, "readWithParts");
+claim("the quoted round's working folder", 3.118, (theQuotedRound.partMicroseconds?.cwd as number) / 1000);
+claim("the quoted round's root", 1.943, (theQuotedRound.partMicroseconds?.root as number) / 1000);
+claim("the quoted round's descriptors", 47.940, (theQuotedRound.partMicroseconds?.descriptors as number) / 1000);
+claim("the quoted round's executable", 2.344, (theQuotedRound.partMicroseconds?.exe as number) / 1000);
+claim("the quoted round's mappings", 28.372, (theQuotedRound.partMicroseconds?.mappings as number) / 1000);
+claim("the quoted round's thread working folders", 19.928,
+  (theQuotedRound.partMicroseconds?.threadCwds as number) / 1000);
+claim("the quoted round's parts' sum", 103.645,
+  Object.values(theQuotedRound.partMicroseconds ?? {}).reduce((all: number, spent: number): number => {
+    return all + spent;
+  }, 0) / 1000);
+claim("the quoted round's pass", 103.965, theQuotedRound.wallMicroseconds / 1000);
+claim("the quoted round's residual", 0.320,
+  (theQuotedRound.wallMicroseconds
+    - Object.values(theQuotedRound.partMicroseconds ?? {}).reduce((all: number, spent: number): number => {
+      return all + spent;
+    }, 0)) / 1000);
+
+// endregion: the one round the record quotes in full
+
+// region: the warmup, the fixture's parts and the clock the two runs were taken at
+
+claim("the warmup's first walk", 44.68, (first.warmup[0] as AnArm).wallMicroseconds / 1000);
+claim("the warmup's first pass", 117.79, (first.warmup[1] as AnArm).wallMicroseconds / 1000);
+claim("the warmup's second walk", 37.42, (first.warmup[3] as AnArm).wallMicroseconds / 1000);
+claim("the warmup's second pass", 110.39, (first.warmup[4] as AnArm).wallMicroseconds / 1000);
+claim("the first run's clock", 0, first.takenAtTheClock === "2026-12-01T13:04:36.692Z" ? 0 : 1);
+claim("the second run's clock", 0, second.takenAtTheClock === "2026-12-01T13:04:42.448Z" ? 0 : 1);
+claim("the quoted round's clock", 0,
+  (first.theRounds[0] as ARound).takenAtTheClock === "2026-12-01T13:04:35.106Z" ? 0 : 1);
+
+const theFixtureShares: Record<string, readonly number[]> = {
+  mappings: [0.472, 0.437, 0.486],
+  descriptors: [0.263, 0.259, 0.325],
+  cwd: [0.071, 0.066, 0.079],
+  threadCwds: [0.069, 0.063, 0.074],
+  exe: [0.055, 0.055, 0.057],
+  root: [0.050, 0.045, 0.051],
+};
+for (const [part, said] of Object.entries(theFixtureShares)) {
+  const share: AStatistic = thePartShares(first.theRounds, "fixtureLargeReadWithParts", part);
+  claim(`the large fixture's part ${part}, median`, said[0] as number, share.median);
+  claim(`the large fixture's part ${part}, smallest`, said[1] as number, share.smallest);
+  claim(`the large fixture's part ${part}, largest`, said[2] as number, share.largest);
+}
+const theFixtureMilliseconds: Record<string, number> = {
+  mappings: 3.702,
+  descriptors: 1.986,
+  cwd: 0.559,
+  threadCwds: 0.539,
+  exe: 0.423,
+  root: 0.383,
+};
+for (const [part, said] of Object.entries(theFixtureMilliseconds)) {
+  claim(`the large fixture's part ${part} in milliseconds`, said,
+    thePartMilliseconds(first.theRounds, "fixtureLargeReadWithParts", part));
+}
+
+// endregion: the warmup, the fixture's parts and the clock the two runs were taken at
+
+// region: the comparison
+
+let disagreed: number = 0;
+for (const one of claims) {
+  const tolerance: number = Math.max(0.006, Math.abs(one.said) * 0.004);
+  if (Math.abs(one.said - one.found) > tolerance) {
+    disagreed += 1;
+    console.log(`MISMATCH ${one.name}: the record says ${String(one.said)}, the output gives ${one.found.toFixed(4)}`);
+  }
+}
+console.log(`${String(claims.length)} figures checked, ${String(disagreed)} mismatched`);
+process.exitCode = disagreed === 0 ? 0 : 1;
+
+// endregion: the comparison

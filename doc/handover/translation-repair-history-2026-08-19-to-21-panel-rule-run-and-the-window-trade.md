@@ -17,8 +17,7 @@ and the stop condition in the index applies.
 Recorded 2026-08-20 BEFORE the run settles,
 so the reading cannot be fitted afterwards.
 Build under test carries `3da812110`,
-which makes a panelist voting unsupported on
-relocation grounds quote the nearby wording that holds the content.
+which makes a panelist voting unsupported on relocation grounds quote the nearby wording that holds the content.
 
 ### The state it has to move
 
@@ -80,14 +79,12 @@ rosters                lintong   30 / 29 / 30 / 29   min 6 / 5 / 5 / 5
 ```
 
 Flat to falling on both entries,
-which is the outcome recorded as
-"wording is NOT what drives the rejections".
+which is the outcome recorded as "wording is NOT what drives the rejections".
 Every rule added made panel support monotonically worse,
 and `lintong`'s rejections tripled from five to fourteen.
 
 SO THE PANEL RULE WORDING IS NOT THE LEVER,
-and no further rewording of it is worth
-buying.
+and no further rewording of it is worth buying.
 `#44`'s non-literal translation policy is the next suspect,
 as recorded.
 

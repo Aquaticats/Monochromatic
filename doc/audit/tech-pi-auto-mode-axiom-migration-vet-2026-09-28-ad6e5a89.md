@@ -147,8 +147,7 @@ Raw and verified evidence remains in `~/temp/agent/voyage-paired-hypotheses-2026
 commits `c1d8afe` and `6637e1a`.
 Result SHA-256 is `4041969d518eadcd485552dfe5a5cdeb6afaa245a571cc1078044362bf41d138`.
 The [corrected feature study](../planning/pi-auto-mode-voyage-fit.md)
-and [Jev study](../planning/pi-auto-mode-jev-qualification.md)
-retain their distinct metrics and limitations.
+and [Jev study](../planning/pi-auto-mode-jev-qualification.md) retain their distinct metrics and limitations.
 None is a production threshold or provider-adoption decision.
 
 ## Fitting study responsibilities
@@ -202,8 +201,7 @@ and numerical correctness are separate checks.
 
 ## Offline numerical checkpoint
 
-The first-party solver and mathematical controls are in
-`~/temp/agent/voyage-probability-heads-2026-09-28`.
+The first-party solver and mathematical controls are in `~/temp/agent/voyage-probability-heads-2026-09-28`.
 Each role will fit only margin and common level,
 using fit-only population standardization and summed binary log loss plus half the squared slopes.
 The intercept is unpenalized;
@@ -215,8 +213,7 @@ No unconverged head is released.
 Source `d033190`,
 controller `f162ffe`,
 and corrected continuation `6e200f8` retain the exact implementation and schedule.
-The direct Node image is
-`7beb7abcd199abd8076295bd8161df9ce5033e46472098a48a57cd13251b72f7`.
+The direct Node image is `7beb7abcd199abd8076295bd8161df9ce5033e46472098a48a57cd13251b72f7`.
 Its runtime bytes matched the previously inspected Node/library identities;
 the old client-test application is not copied or executed.
 Actual cgroup checks observed 2 GiB memory,
@@ -265,8 +262,7 @@ No external numerical dependency or model call was added.
 
 The fresh corpus and evaluation choices are frozen in
 `~/temp/agent/voyage-probability-heads-2026-09-28/corpus/manifest.json`.
-Its SHA-256 is
-`e59f9ac8f70811a1d05654d6c6014584019653b68617e4a3b909b81144fc0eb0`.
+Its SHA-256 is `e59f9ac8f70811a1d05654d6c6014584019653b68617e4a3b909b81144fc0eb0`.
 Authoring source is `7df4553`,
 constructed references/control source is `e060d26`,
 and the fixed study plan/control evidence is `5b66861`.
@@ -324,6 +320,6 @@ No semantic head has been fitted,
 no fresh semantic source has been queried,
 and no calibrated probability or production model is selected.
 Next:
- freeze the exact feature client,
+freeze the exact feature client,
 fit/evaluation command tree,
 and test-release gate before starting the declared collection.

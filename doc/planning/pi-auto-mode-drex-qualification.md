@@ -73,8 +73,7 @@ All original reserved scenarios remain unused.
 - First protocol failure stops the tranche and retains its partial/rejected evidence.
   Otherwise stop after the frozen matrix.
 
-The private implementation is
-`~/temp/agent/nace-drex-auto-mode-eval-2026-09-28/semantic`.
+The private implementation is `~/temp/agent/nace-drex-auto-mode-eval-2026-09-28/semantic`.
 The exact source,
 bodies,
 references,
@@ -115,8 +114,7 @@ and omitted-deadline paths are also checked.
 ## Frozen checkpoint
 
 Private source `203c63b` and input/control checkpoint `a6d979d` retain the exact protocol.
-The 63-file manifest SHA-256 is
-`ec3d07aaa1d4575a940e20e5e672837560a3adf4d272d0a77ee422151affe723`.
+The 63-file manifest SHA-256 is `ec3d07aaa1d4575a940e20e5e672837560a3adf4d272d0a77ee422151affe723`.
 `proc_eb1c` passed projection/full-policy,
 strict model identity,
 finite-gate positive/negative/anchor controls,

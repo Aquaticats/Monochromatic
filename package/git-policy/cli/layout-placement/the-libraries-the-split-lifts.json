@@ -1,0 +1,16 @@
+{
+  "lifted, in the order of the lifts": [
+    "disposable-test-folders",
+    "parallel-work-within-a-budget",
+    "dependent-version-bump-check",
+    "starting-and-watching-programs",
+    "fix-packages-after-copying-a-folder"
+  ],
+  "folded into the program": [
+    "safe-file-saving",
+    "linux-file-and-disk-calls",
+    "text-time-and-log-line-formats",
+    "talking-to-the-systemd-user-manager"
+  ],
+  "decided": "doc/planning/cli-git-source-layout-target-tree.md, section \"Which libraries are lifted\""
+}

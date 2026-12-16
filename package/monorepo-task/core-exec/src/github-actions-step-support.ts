@@ -53,7 +53,7 @@ export class StepExitError extends Error {
 /**
  Exit status of a program the shell cannot find, which `bash` reports as 127.
  */
-const COMMAND_NOT_FOUND_STATUS = 127;
+export const COMMAND_NOT_FOUND_STATUS = 127;
 
 /**
  Added to a signal number to make the status a shell reports for a program a signal ended.
@@ -234,7 +234,7 @@ const JQ_INVALID_JSON_STATUS = 5;
 
  @example
  ```ts
- const text = await readUnreadableAsExit('toolchain.lock.json',);
+ const text = await readUnreadableAsExit('chromapm.lock.json',);
  ```
  */
 async function readUnreadableAsExit(path: string,): Promise<string> {
@@ -262,7 +262,7 @@ async function readUnreadableAsExit(path: string,): Promise<string> {
 
  @example
  ```ts
- const lock = await readJsonFile('toolchain.lock.json',);
+ const lock = await readJsonFile('chromapm.lock.json',);
  ```
  */
 export async function readJsonFile(path: string,): Promise<unknown> {
@@ -275,7 +275,7 @@ export async function readJsonFile(path: string,): Promise<unknown> {
   }
   catch (error) {
     process.stderr
-      .write(`::error::${path} is not valid JSON (${String(error,)}). Restore the file from git, or regenerate it with 'mpm-shadow update'; the step reads nothing else from it until it parses.\n`,);
+      .write(`::error::${path} is not valid JSON (${String(error,)}). Restore the file from git, or regenerate it with 'chromapm update'; the step reads nothing else from it until it parses.\n`,);
     throw new StepExitError(JQ_INVALID_JSON_STATUS,);
   }
 }
@@ -291,7 +291,7 @@ export async function readJsonFile(path: string,): Promise<unknown> {
 
  @example
  ```ts
- const url = jsonAt({ value: lock, keys: ['tools', 'mpm-shadow', 'artifacts', 'linux-x64', 'url',], },);
+ const url = jsonAt({ value: lock, keys: ['tools', 'chromapm', 'artifacts', 'linux-x64', 'url',], },);
  ```
  */
 export function jsonAt(
@@ -551,6 +551,11 @@ export type ProgramResult = {
    Standard output, when it was captured rather than passed through to the step's own output; otherwise empty.
    */
   readonly stdout: string;
+  /**
+   The error code that kept the program from starting at all, as `ENOENT` for a program `PATH` does not hold and `E2BIG`
+   for an argument list the kernel refused, or nothing when it started.
+   */
+  readonly startErrorCode?: string;
 };
 
 /**
@@ -577,6 +582,11 @@ export type ProgramRequest = {
    Directory to run in.
    */
   readonly cwd: string;
+  /**
+   Whether a program that could not be started is reported as an error annotation; a caller that reads the failure code
+   itself passes false and says its own line.
+   */
+  readonly reportStartFailure?: boolean;
 };
 
 /**
@@ -595,6 +605,8 @@ export type ProgramRequest = {
 
  @param cwd - Directory to run in
 
+ @param reportStartFailure - Whether a program that could not be started is reported as an error annotation
+
  @returns The status and, when captured, the standard output
 
  @example
@@ -609,6 +621,7 @@ export async function runProgram(
     input,
     captureStdout = false,
     cwd,
+    reportStartFailure = true,
   }: ProgramRequest,
 ): Promise<ProgramResult> {
   /**
@@ -666,12 +679,24 @@ export async function runProgram(
     };
   }
   catch (error) {
-    // `once` rejects when the program could not be started (a missing file, no permission to run it).
-    process.stderr
-      .write(`::error::The program ${file} could not be started (${String(error,)}). Install it on the runner or put it on PATH before this step; the step ends with status ${String(COMMAND_NOT_FOUND_STATUS,)}, as a shell does for a missing command.\n`,);
+    // `once` rejects when the program could not be started (a missing file, no permission to run it, an argument list the
+    // kernel refused), and the error's own `code` says which.
+    /**
+     The error code of a program that never started, when the failure carries one.
+     */
+    const startErrorCode = ((typeof error) === 'object') && (error !== null)
+      && ('code' in error)
+      && ((typeof error.code) === 'string')
+      ? error.code
+      : undefined;
+    if (reportStartFailure) {
+      process.stderr
+        .write(`::error::The program ${file} could not be started (${String(error,)}). Install it on the runner or put it on PATH before this step; the step ends with status ${String(COMMAND_NOT_FOUND_STATUS,)}, as a shell does for a missing command.\n`,);
+    }
     return {
       status: COMMAND_NOT_FOUND_STATUS,
       stdout: '',
+      ...(startErrorCode === undefined ? {} : { startErrorCode, }),
     };
   }
 }

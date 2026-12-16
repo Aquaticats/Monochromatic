@@ -15,11 +15,9 @@ and the stop condition in the index applies.
 ## SUPERSEDED: the deepseek zero-content anomaly, first reading (2026-08-25)
 
 RESOLVED LATER THE SAME DAY.
-The heading this section used to carry said the anomaly was not
-resolvable from the log.
+The heading this section used to carry said the anomaly was not resolvable from the log.
 That is no longer true,
-and the resolution is in
-`doc/audit/every-volume-guard-is-blind-to-one-model.md` and in the section named
+and the resolution is in `doc/audit/every-volume-guard-is-blind-to-one-model.md` and in the section named
 "Two more findings from the same run".
 The counts here were right;
 what was wrong was the conclusion drawn from them.
@@ -28,25 +26,18 @@ WHAT THIS SECTION STILL GETS RIGHT,
 and why it is kept rather than deleted:
 
 -   The method lesson.
-    The instrument used for CAUSE here was a 40-line scan
-    window,
-    and a positive control on `hf:openai/gpt-oss-120b` showed it fired on
-    39 percent of healthy calls.
-    Nine samples against that baseline separate
-    nothing.
+    The instrument used for CAUSE here was a 40-line scan window,
+    and a positive control on `hf:openai/gpt-oss-120b` showed it fired on 39 percent of healthy calls.
+    Nine samples against that baseline separate nothing.
     That reasoning was correct and is worth keeping.
 -   The `hf:zai-org/GLM-5.2` distinction,
     which the later measurement depends on:
     its zero-content count EQUALS its cut count,
-    so those zeros are unfinished
-    calls rather than the `#211` signature.
-    The later count reads only COMPLETED
-    streams,
-    which is why GLM shows zero there and why
-    `deepseek-v4-pro-0813`,
+    so those zeros are unfinished calls rather than the `#211` signature.
+    The later count reads only COMPLETED streams,
+    which is why GLM shows zero there and why `deepseek-v4-pro-0813`,
     with 12 zero-content against 0 cuts,
-    is the real
-    anomaly.
+    is the real anomaly.
 
 Re-measured over the calibration's first 13 slices,
 1176 stream lines parsed and none skipped.
@@ -122,11 +113,9 @@ and not one of them puts its response schema into that message.
 That is true of the PROMPT BUILDERS and false of what a model actually receives on Charm Hyper.
 
 `anthropic-request.ts` routes every schema-bearing call through `renderToolSystemPrompt`,
-which prints the whole schema into the Anthropic `system` field under
-"THE EXACT SCHEMA OF THAT OBJECT",
+which prints the whole schema into the Anthropic `system` field under "THE EXACT SCHEMA OF THAT OBJECT",
 followed by seven format rules.
-One of those rules reads
-"Pass the object itself.
+One of those rules reads "Pass the object itself.
 Do not pass a string that contains JSON,
 and do not escape its braces",
 which is exactly the failure `#216` cited as evidence that the schema was missing.
@@ -146,18 +135,15 @@ and a later session would have believed it.
 ### What was genuinely missing
 
 The Synthetic path had nothing of the kind.
-`synthetic-client.ts` builds an OpenAI-compatible body carrying only the API-level
-`response_format` field,
+`synthetic-client.ts` builds an OpenAI-compatible body carrying only the API-level `response_format` field,
 which a model that does not honour it never sees.
 That is a real gap against the instruction,
 and it is the half that was built.
 
-`src/schema-prompt.ts` renders a block from the same `JsonSchemaResponseFormat`
-the request puts on the wire,
+`src/schema-prompt.ts` renders a block from the same `JsonSchemaResponseFormat` the request puts on the wire,
 so the prompt and the wire cannot drift.
 It is idempotent,
-it adds a system message where a call has none
-rather than dropping the schema on the calls that state least,
+it adds a system message where a call has none rather than dropping the schema on the calls that state least,
 and it handles a system message carrying parts
 so a call that also sends a picture is not the one that loses its schema.
 Its rules list is carried over from the Anthropic renderer,
@@ -200,12 +186,10 @@ Found by reading the running calibration's warnings rather than by suspecting an
 ```
 
 All four are `panel gemma-4-26b-a4b-it`,
-all four say
-`anthropic stream ended without message_stop, voice lost`.
+all four say `anthropic stream ended without message_stop, voice lost`.
 The two `SyntaxError` are the critic schema mismatches already recorded.
 With the 13 straggler cuts in the same log,
-the three classes account for every voice
-the run never heard,
+the three classes account for every voice the run never heard,
 which is how this class was separated from the other two at all.
 
 ### Why it never retried, which is more interesting than that it did not
@@ -247,8 +231,7 @@ The only `return bodyText` in `stream-drain.ts` is the normal completion path.
 ### Measured from source, without a build
 
 `dist/final/node` is held by the calibration,
-so the boundary proof ran under
-`node --experimental-strip-types` against `src/`,
+so the boundary proof ran under `node --experimental-strip-types` against `src/`,
 with a fake transport and no key.
 Both providers,
 four cells each:
@@ -267,25 +250,21 @@ Rows three and four are the controls,
 and row four is the one worth naming:
 `wholeMessage` checks `isSuccessStatus` first,
 so a non-success reply is never read as a stream.
-Without that guard a 400 carrying an error page would report a parse failure
-instead of the HTTP code,
+Without that guard a 400 carrying an error page would report a parse failure instead of the HTTP code,
 which sends a reader to the prompt rather than to the provider.
 
 ### What the suites now assert, and what is still owed
 
 Landed in `38a5178d7` (fix) and `05928328e` (tests).
 Each client suite gained the two cases,
-and the Hyper suite's existing terminator test
-gained the attempt count it had been missing:
+and the Hyper suite's existing terminator test gained the attempt count it had been missing:
 it ran on the production ladder,
-paying about seven seconds of real backoff
-to assert something the count now states outright.
+paying about seven seconds of real backoff to assert something the count now states outright.
 
 The third path needs no new test.
 Each suite already refuses a non-success reply whose body carries no terminator,
 `out of credits` and `{"error":"slow down"}`,
-so removing the `isSuccessStatus` guard inside `wholeMessage`
-turns both into a parse failure about an error page.
+so removing the `isSuccessStatus` guard inside `wholeMessage` turns both into a parse failure about an error page.
 
 NOT YET RUN.
 The suites import `../dist/final/node/index.mjs`,
@@ -332,8 +311,7 @@ only the scanner that feeds the progress line and the runaway guard is fooled.
 
 ### The fix, and why this shape rather than the other one
 
-`ANSWER_DELTAS` in `anthropic-delta-scan.ts` now exempts `input_json_delta`
-from the thinking-block override.
+`ANSWER_DELTAS` in `anthropic-delta-scan.ts` now exempts `input_json_delta` from the thinking-block override.
 A tool-call argument fragment cannot be deliberation:
 it is the structured answer by construction,
 filling a schema this pipeline sent.

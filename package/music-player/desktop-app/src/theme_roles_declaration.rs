@@ -87,8 +87,7 @@ define_role_set! {
     deck => "deck",
     /// Background of the playing row.
     current_row => "currentRow",
-    /// Menus,
-    /// search header and snackbar surface.
+    /// Menus and search header surface.
     surface_high => "surfaceHigh",
     /// Primary text and icons.
     on_surface => "onSurface",
@@ -170,18 +169,42 @@ pub(super) enum Role {
 /// ```ts
 /// const neutral = (lightness, chroma, hueOffset) => ({ neutral: { lightness, chroma, hueOffset } });
 /// ```
-const fn neutral(lightness: f64, chroma: f64, hue_offset: f64) -> Role {
-    return Role::Neutral(RoleSpec { lightness, chroma, hue_offset });
+const fn neutral(
+    lightness: f64,
+    chroma: f64,
+    hue_offset: f64,
+) -> Role {
+    return Role::Neutral(RoleSpec {
+        lightness,
+        chroma,
+        hue_offset,
+    });
 }
 
 /// See `neutral`.
-const fn accent(lightness: f64, chroma: f64, hue_offset: f64) -> Role {
-    return Role::Accent(RoleSpec { lightness, chroma, hue_offset });
+const fn accent(
+    lightness: f64,
+    chroma: f64,
+    hue_offset: f64,
+) -> Role {
+    return Role::Accent(RoleSpec {
+        lightness,
+        chroma,
+        hue_offset,
+    });
 }
 
 /// See `neutral`.
-const fn fixed(red: u8, green: u8, blue: u8) -> Role {
-    return Role::Fixed(Srgb8 { red, green, blue });
+const fn fixed(
+    red: u8,
+    green: u8,
+    blue: u8,
+) -> Role {
+    return Role::Fixed(Srgb8 {
+        red,
+        green,
+        blue,
+    });
 }
 
 /// What:
@@ -202,8 +225,7 @@ pub(super) struct SchemeSpec {
     pub(super) deck: Role,
     /// The background of the playing row.
     pub(super) current_row: Role,
-    /// Menus,
-    /// search header and snackbar surface.
+    /// Menus and search header surface.
     pub(super) surface_high: Role,
     /// Primary text and icons.
     pub(super) on_surface: Role,
@@ -282,7 +304,8 @@ pub(super) const LIGHT_SPEC: SchemeSpec = SchemeSpec {
     outline: neutral(0.5706, 0.0140, 7.3),
     outline_variant: neutral(0.8288, 0.0139, 12.9),
     primary: accent(0.4545, 0.0753, 0.0),
-    // Pure white, not tinted: its chroma is 0, so the accent leaves it white.
+    // Pure white, not tinted: the accent floor raises its chroma for every non-neutral root,
+    // but at lightness 1.0 gamut mapping returns chroma 0.
     on_primary: accent(1.0, 0.0, 0.0),
     secondary_container: accent(0.9159, 0.0317, 7.4),
     on_secondary_container: accent(0.2260, 0.0341, 2.4),
@@ -293,8 +316,7 @@ pub(super) const LIGHT_SPEC: SchemeSpec = SchemeSpec {
 
 /// What:
 ///      `fn gray_tint_ceiling(spec: &SchemeSpec) -> f64`:
-/// the largest chroma among the gray (`Neutral`) rows of one
-///  scheme's table.
+/// the largest chroma among the gray (`Neutral`) rows of one scheme's table.
 /// Why:
 ///       D118's reading that an accent is never grayer than the grays needs one number per scheme:
 ///       the strongest tint any gray of that scheme carries

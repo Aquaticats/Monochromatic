@@ -1,0 +1,368 @@
+The five probes of the read-only round of 2026-12-07 on the fault sweeps' red, kept as text and not as programs of this repository, each followed in this file by the logs the round kept. They were run on throwaway repositories with the repository's own Git. Unapproved and non-final.
+
+==================== probe-a-stale-multi-pack-index-lock.sh ====================
+#!/bin/sh
+# What: asks what a stale `objects/pack/multi-pack-index.lock` and a stale `tmp_pack_*` do to the
+# commands a person and the wrapper run next: a commit, a status, and the automatic maintenance.
+# Why: the failing pack directories held `multi-pack-index.lock` beside the temporary packs, and the
+# report must say whether that class blocks work or only upkeep.
+set -u
+root=~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-stale-locks
+rm -r -f ~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-stale-locks
+export HOME=$root/home
+export XDG_RUNTIME_DIR=$root/runtime
+export PATH=$root/bin:/usr/bin:/bin
+mkdir --parents "$HOME" "$XDG_RUNTIME_DIR" "$root/bin"
+chmod 700 "$XDG_RUNTIME_DIR"
+ln --symbolic /usr/bin/git "$root/bin/git"
+unset DBUS_SESSION_BUS_ADDRESS || true
+
+work=$root/repo
+mkdir --parents "$work"
+cd -- "$work"
+git init --quiet --initial-branch=main
+git config user.name Probe
+git config user.email probe@example.invalid
+git config maintenance.autoDetach false
+printf 'one\n' > a.txt
+git add -- a.txt
+git commit --quiet --message=one
+packdir=$work/.git/objects/pack
+git repack --quiet -a -d --write-midx
+: > "$packdir/multi-pack-index.lock"
+: > "$packdir/tmp_pack_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+printf 'a status on a repository in that state exits '
+git status --porcelain >/dev/null 2>&1; printf '%s\n' "$?"
+printf 'a commit on it exits '
+printf 'two\n' > b.txt
+git add -- b.txt
+git commit --quiet --message=two -- b.txt >"$root/commit.out" 2>&1; printf '%s\n' "$?"
+sed --quiet '1,8p' "$root/commit.out"
+printf 'the maintenance a landing runs says:\n'
+git maintenance run --auto --no-detach >"$root/maintenance.out" 2>&1; printf 'exit %s\n' "$?"
+sed --quiet '1,8p' "$root/maintenance.out"
+printf 'the pack directory holds: '
+ls -1 "$packdir" | tr '\n' ' '; printf '\n'
+printf 'git count-objects -v says: '
+git count-objects -v 2>/dev/null | grep '^garbage'
+
+==================== probe-the-garbage-count.sh ====================
+#!/bin/sh
+# What: fills the pack directory with the two shapes Git's own maintenance leaves mid-write
+# and reads what `git count-objects -v` says about them, then asks whether a repack removes them.
+# Why: the fault_trace assertion reads `garbage: 0`, and the failing pack directories held
+# `tmp_pack_*`, `tmp_idx_*`, `tmp_rev_*` and `.tmp-<pid>-pack-*` beside real packs.
+# This changes nothing outside the folder named here.
+set -eu
+work=~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-repository
+rm -r -f ~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-repository
+mkdir --parents "$work"
+export HOME=~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-home
+export XDG_RUNTIME_DIR=~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-runtime
+mkdir --parents "$HOME" "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+unset DBUS_SESSION_BUS_ADDRESS || true
+cd -- "$work"
+git --version
+git init --quiet --initial-branch=main
+git config user.name Probe
+git config user.email probe@example.invalid
+git config maintenance.autoDetach false
+printf 'one\n' > a.txt
+git add -- a.txt
+git -c maintenance.auto=false commit --quiet --message=one -- a.txt
+echo "PROBE: before the temp files"
+git count-objects -v | sed -n '1,12p'
+packdir=$work/.git/objects/pack
+: > "$packdir/tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+: > "$packdir/tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+: > "$packdir/tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+: > "$packdir/.tmp-$$-pack-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.pack"
+echo "PROBE: after the temp files"
+git count-objects -v | sed -n '1,12p'
+echo "PROBE: what git fsck says"
+git fsck --strict --no-dangling; echo "PROBE: fsck exit $?"
+echo "PROBE: what a further commit says"
+printf 'two\n' > b.txt
+git add -- b.txt
+git -c maintenance.auto=false commit --quiet --message=two -- b.txt; echo "PROBE: commit exit $?"
+echo "PROBE: after the commit"
+git count-objects -v | sed -n '1,12p'
+echo "PROBE: what a repack -a -d says"
+git repack -a -d --write-midx; echo "PROBE: repack exit $?"
+echo "PROBE: after the repack"
+git count-objects -v | sed -n '1,12p'
+ls -1 "$packdir"
+
+==================== probe-whether-git-prune-expire-now-clears-the-three-temporary-files.sh ====================
+#!/bin/sh
+# What: plants the four temporary shapes in a repository's pack directory and asks whether
+# `git prune --expire=now` clears them, with the real Git and not the installed wrapper.
+# Why: the brief says which command, if any, removes the files the kill sweeps meet; the SPEC
+# names `git prune --expire=now` as a maintenance that is not supported during a commit.
+set -u
+root=~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-prune
+rm -r -f ~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-prune
+export HOME=$root/home
+export XDG_RUNTIME_DIR=$root/runtime
+export PATH=$root/bin:/usr/bin:/bin
+mkdir --parents "$HOME" "$XDG_RUNTIME_DIR" "$root/bin"
+chmod 700 "$XDG_RUNTIME_DIR"
+ln --symbolic /usr/bin/git "$root/bin/git"
+unset DBUS_SESSION_BUS_ADDRESS || true
+cd -- "$root"
+mkdir --parents "$root/repo"
+cd -- "$root/repo"
+git init --quiet --initial-branch=main
+git config user.name Probe
+git config user.email probe@example.invalid
+git config maintenance.autoDetach false
+git config maintenance.auto false
+printf 'one\n' > a.txt
+git add -- a.txt
+git commit --quiet --message=one
+packdir=$root/repo/.git/objects/pack
+: > "$packdir/tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+: > "$packdir/tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+: > "$packdir/tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+: > "$packdir/.tmp-999999-pack-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.pack"
+printf 'before: '
+git count-objects -v 2>/dev/null | grep '^garbage'
+printf 'git prune --expire=now exits '
+git prune --expire=now >"$root/prune.out" 2>&1
+printf '%s\n' "$?"
+printf 'after: '
+git count-objects -v 2>/dev/null | grep '^garbage'
+printf 'the pack directory holds: '
+ls -1 "$packdir" | tr '\n' ' '
+printf '\n'
+
+==================== probe-which-command-removes-the-temp-files-through-the-installed-wrapper.sh ====================
+#!/bin/sh
+# What: asks which Git command, if any, removes the temp files a killed repack leaves in
+# `objects/pack`, and whether an old modification time changes that.
+# Why: the fault_trace assertion reads `garbage: 0`; the report needs to say whether any
+# command a person or the wrapper runs clears that state.
+set -u
+root=~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-cleaners
+rm -r -f ~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-cleaners
+export HOME=$root/home
+export XDG_RUNTIME_DIR=$root/runtime
+mkdir --parents "$HOME" "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+unset DBUS_SESSION_BUS_ADDRESS || true
+
+make_repository() {
+  repo=$root/$1
+  mkdir --parents "$repo"
+  cd -- "$repo"
+  git init --quiet --initial-branch=main
+  git config user.name Probe
+  git config user.email probe@example.invalid
+  git config maintenance.autoDetach false
+  printf 'one\n' > a.txt
+  git add -- a.txt
+  git -c maintenance.auto=false commit --quiet --message=one -- a.txt
+  packdir=$repo/.git/objects/pack
+  : > "$packdir/tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  : > "$packdir/tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+  : > "$packdir/tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+  : > "$packdir/.tmp-999999-pack-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.pack"
+  printf '  %s starts at: ' "$1"
+  git count-objects -v | grep '^garbage'
+}
+
+report() {
+  printf '  %s leaves: ' "$1"
+  git count-objects -v | grep '^garbage'
+}
+
+make_repository fresh
+git maintenance run --task=gc; report 'maintenance run --task=gc'
+git gc --quiet; report 'git gc'
+git repack -a -d -f --write-midx; report 'git repack -a -d -f'
+
+make_repository old
+find .git/objects/pack -name 'tmp_*' -o -name '.tmp-*' | while read -r file; do touch --date='2 hours ago' -- "$file"; done
+git maintenance run --task=gc; report 'maintenance run --task=gc (old temp files)'
+git gc --quiet; report 'git gc (old temp files)'
+git repack -a -d --write-midx; report 'git repack -a -d (old temp files)'
+git prune --expire=now; report 'git prune --expire=now (old temp files)'
+ls -1 .git/objects/pack
+
+==================== probe-with-real-git.sh ====================
+#!/bin/sh
+# What: asks, with the real Git and not the installed wrapper, which command removes the
+# temporary pack files a repack killed at a system call leaves in `objects/pack`, and what
+# `git count-objects -v` says about them before and after each command.
+# Why: the fault_trace assertion reads `garbage: 0`, and the report has to say whether a
+# repository in that state is one ordinary Git recovers by itself.
+set -u
+root=~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-real-git
+rm -r -f ~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-real-git
+export HOME=$root/home
+export XDG_RUNTIME_DIR=$root/runtime
+export PATH=$root/bin:/usr/bin:/bin
+mkdir --parents "$HOME" "$XDG_RUNTIME_DIR" "$root/bin"
+chmod 700 "$XDG_RUNTIME_DIR"
+ln --symbolic /usr/bin/git "$root/bin/git"
+unset DBUS_SESSION_BUS_ADDRESS || true
+git --version
+command -v git
+
+seed=$root/seed
+mkdir --parents "$seed"
+cd -- "$seed"
+git init --quiet --initial-branch=main
+git config user.name Probe
+git config user.email probe@example.invalid
+git config maintenance.autoDetach false
+git config maintenance.auto false
+printf 'one\n' > a.txt
+git add -- a.txt
+git commit --quiet --message=one
+printf 'two\n' > b.txt
+git add -- b.txt
+git commit --quiet --message=two
+
+one() {
+  name=$1
+  shift
+  work=$root/$name
+  cp --reflink=always --recursive "$seed" "$work"
+  cd -- "$work"
+  packdir=$work/.git/objects/pack
+  : > "$packdir/tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  : > "$packdir/tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+  : > "$packdir/tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+  : > "$packdir/.tmp-999999-pack-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.pack"
+  printf '%s: before ' "$name"
+  git count-objects -v 2>/dev/null | grep '^garbage'
+  printf '%s: command %s exits ' "$name" "$*"
+  "$@" >"$root/$name.out" 2>&1
+  printf '%s\n' "$?"
+  printf '%s: after  ' "$name"
+  git count-objects -v 2>/dev/null | grep '^garbage'
+  printf '%s: left   ' "$name"
+  ls -1 "$packdir" | tr '\n' ' '
+  printf '\n'
+  sed --quiet '1,6p' "$root/$name.out"
+}
+
+one repack git repack --quiet -a -d
+one gc git gc --quiet
+one maintenance-gc git maintenance run --task=gc
+one maintenance-auto git maintenance run --auto --no-detach
+one fsck git fsck --strict --no-dangling
+one stash-only-git-status git status --porcelain
+
+==================== log-of-the-probe-that-a-stale-multi-pack-index-lock-leaves-the-repository-working.log ====================
+Running as unit: run-p1554697-i77051671.scope; invocation ID: d08e662e1aa04e09b8097dff21beaa58
+a status on a repository in that state exits 0
+a commit on it exits 0
+the maintenance a landing runs says:
+exit 0
+the pack directory holds: multi-pack-index multi-pack-index.lock pack-0c3a01252902506f2e021254836be591c638edcd.idx pack-0c3a01252902506f2e021254836be591c638edcd.pack pack-0c3a01252902506f2e021254836be591c638edcd.rev tmp_pack_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ 
+git count-objects -v says: garbage: 2
+
+==================== log-of-the-probe-that-count-objects-calls-four-planted-temporary-files-garbage.log ====================
+Running as unit: run-p1554735-i77051673.scope; invocation ID: 81d3153009af46499b3e13c22db50016
+git version 2.56.1
+monochromatic-git-policy-cli 0.6.1-alpha.67, shadowing git at /usr/bin/git
+PROBE: before the temp files
+count: 3
+size: 13
+in-pack: 0
+packs: 0
+size-pack: 0
+prune-packable: 0
+garbage: 0
+size-garbage: 0
+PROBE: after the temp files
+warning: garbage found: .git/objects/pack/tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+warning: garbage found: .git/objects/pack/tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+warning: garbage found: .git/objects/pack/tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+warning: no corresponding .idx: .git/objects/pack/.tmp-1554735-pack-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.pack
+count: 3
+size: 13
+in-pack: 0
+packs: 0
+size-pack: 0
+prune-packable: 0
+garbage: 4
+size-garbage: 0
+PROBE: what git fsck says
+PROBE: fsck exit 0
+PROBE: what a further commit says
+PROBE: commit exit 0
+PROBE: after the commit
+warning: garbage found: .git/objects/pack/tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+warning: garbage found: .git/objects/pack/tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+warning: garbage found: .git/objects/pack/tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+warning: no corresponding .idx: .git/objects/pack/.tmp-1554735-pack-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.pack
+count: 6
+size: 27
+in-pack: 0
+packs: 0
+size-pack: 0
+prune-packable: 0
+garbage: 4
+size-garbage: 0
+PROBE: what a repack -a -d says
+PROBE: repack exit 0
+PROBE: after the repack
+warning: garbage found: .git/objects/pack/tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+warning: garbage found: .git/objects/pack/tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+warning: garbage found: .git/objects/pack/tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+warning: no corresponding .idx: .git/objects/pack/.tmp-1554735-pack-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.pack
+count: 0
+size: 0
+in-pack: 6
+packs: 1
+size-pack: 1
+prune-packable: 0
+garbage: 4
+size-garbage: 0
+multi-pack-index
+pack-689cc5cde0fed6db1fd79d765bf863c7baf427da.idx
+pack-689cc5cde0fed6db1fd79d765bf863c7baf427da.pack
+pack-689cc5cde0fed6db1fd79d765bf863c7baf427da.rev
+tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+
+==================== log-of-the-probe-that-git-prune-expire-now-clears-the-three-tmp-files-and-not-the-tmp-pack-file.log ====================
+Running as unit: run-p1576492-i77074719.scope; invocation ID: c064da9f81994f399f787536094a39b4
+before: garbage: 4
+git prune --expire=now exits 0
+after: garbage: 1
+the pack directory holds: 
+
+==================== log-of-the-real-git-probe-which-commands-clear-the-temporary-packs.log ====================
+Running as unit: run-p1554572-i77051660.scope; invocation ID: b524fa5e07c949d6a6f80063181d254e
+git version 2.56.1
+~/temp/agent/survey-briefs-for-find-why-a-service-killed-at-a-system-call-sometimes-leaves-the-repository-unrec-of-2026-12-07-night-scratch/probe-real-git/bin/git
+repack: before garbage: 4
+repack: command git repack --quiet -a -d exits 0
+repack: after  garbage: 4
+repack: left   pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.idx pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.pack pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.rev tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC 
+gc: before garbage: 4
+gc: command git gc --quiet exits 0
+gc: after  garbage: 4
+gc: left   pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.idx pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.pack pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.rev tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC 
+maintenance-gc: before garbage: 4
+maintenance-gc: command git maintenance run --task=gc exits 0
+maintenance-gc: after  garbage: 4
+maintenance-gc: left   pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.idx pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.pack pack-0e6006726ac4f756d5bc31d0a7b55595f99fd9dc.rev tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC 
+maintenance-auto: before garbage: 4
+maintenance-auto: command git maintenance run --auto --no-detach exits 0
+maintenance-auto: after  garbage: 4
+maintenance-auto: left   tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC 
+fsck: before garbage: 4
+fsck: command git fsck --strict --no-dangling exits 0
+fsck: after  garbage: 4
+fsck: left   tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC 
+stash-only-git-status: before garbage: 4
+stash-only-git-status: command git status --porcelain exits 0
+stash-only-git-status: after  garbage: 4
+stash-only-git-status: left   tmp_idx_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB tmp_pack_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA tmp_rev_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC 

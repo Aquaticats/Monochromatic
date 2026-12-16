@@ -12,7 +12,7 @@ no escalation.
 Recorded while terminating JetBrains Qure so the `wg-quicker` exemption watcher could be refreshed without marking a
 shared cgroup.
 See `doc/handover/wg-quicker.md`,
- section "Qure deployment on 2026-10-08".
+section "Qure deployment on 2026-10-08".
 
 ## Symptom
 
@@ -58,11 +58,11 @@ and `/proc/mounts` held no `mount_qure` entry.
 ## Root cause
 
 The runtime is a two-process design,
- and only one of the two is safe to signal.
+and only one of the two is safe to signal.
 
 AppImageKit's type2 runtime forks once.
 The child becomes the FUSE server,
- and the parent becomes the application:
+and the parent becomes the application:
 
 ```c
 // src/runtime.c:826-845 at effcebc1d81c5e174a48b870cb420f490fb5fb4d
@@ -92,7 +92,7 @@ The child becomes the FUSE server,
 ```
 
 The parent then replaces itself with the payload,
- so the application keeps the runtime's own lower process id:
+so the application keeps the runtime's own lower process id:
 
 ```c
 // src/runtime.c:936-941 at effcebc1d81c5e174a48b870cb420f490fb5fb4d
@@ -112,7 +112,7 @@ and was reparented to `systemd --user` after the daemonizing fork was reaped,
 which identifies it as the FUSE server.
 
 Retirement runs in the other direction,
- from the payload to the server.
+from the payload to the server.
 The FUSE server keeps a thread blocked writing into a pipe whose read end the payload holds:
 
 ```c
@@ -139,7 +139,7 @@ write_pipe_thread (void *arg)
 ```
 
 So the supported shutdown is:
- the payload exits,
+the payload exits,
 its read end of `keepalive_pipe` closes,
 the server's write fails,
 and the server signals itself,
@@ -172,13 +172,11 @@ and says nothing about signalling the server of a running payload.
 Version under test:
 
 - AppImageKit type2 runtime reporting `Version: effcebc`,
-   resolved in a full clone to
-  `effcebc1d81c5e174a48b870cb420f490fb5fb4d`,
+   resolved in a full clone to `effcebc1d81c5e174a48b870cb420f490fb5fb4d`,
    dated 2019-05-01;
 - payload application JetBrains Qure `261002.1.0`,
    Electron `40.8.5`,
-   packaged as
-  `~/AppImages/qure.appimage`,
+   packaged as `~/AppImages/qure.appimage`,
    `221322431` bytes;
 - host Bazzite,
    kernel `7.2.8-ogc4.1.fc44.x86_64`.
@@ -194,7 +192,7 @@ Version: effcebc
 ```
 
 Resolve that abbreviation against upstream source,
- since a shallow clone cannot see it:
+since a shallow clone cannot see it:
 
 ```sh
 gh repo clone AppImage/AppImageKit "${HOME}/temp/agent/appimagekit-20261008" -- --depth 1
@@ -266,12 +264,12 @@ kill -TERM "$(pgrep -f '/tmp/\.mount_.*qure-ai-assistant' | head -1)"
 ```
 
 Tradeoff:
- the payload's own shutdown path runs,
+the payload's own shutdown path runs,
 so an application that blocks in its own quit handler still needs escalation,
 and the server lingers for as long as that takes.
 
 If the server was already killed and the payload is in `D`,
- escalate and expect delayed delivery.
+escalate and expect delayed delivery.
 
 ```sh
 kill -KILL $(pgrep -f '/tmp/\.mount_')
@@ -280,7 +278,7 @@ grep -c mount_ /proc/mounts
 ```
 
 Tradeoff:
- `SIGKILL` skips the payload's shutdown handlers,
+`SIGKILL` skips the payload's shutdown handlers,
 so an Electron payload can leave a write-ahead log or a lock file behind,
 and the signal takes effect only when the blocked kernel operation returns,
 which makes an immediate follow-up check report the process as still alive.
@@ -303,8 +301,8 @@ which makes an immediate follow-up check report the process as still alive.
 ## Upstream filing decision
 
 Nothing to file.
- Default policy is not to file,
- and two constraints fail outright.
+Default policy is not to file,
+and two constraints fail outright.
 
 1.  Is it really upstream's fault?
     No.

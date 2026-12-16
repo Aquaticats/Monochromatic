@@ -57,8 +57,7 @@ It does not mean that two deployments were installed.
 
 ### The large install list is the complete layering transaction
 
-`src/libpriv/rpmostree-rpm-util.cxx:1016-1044` asks libdnf for every package in the
-install,
+`src/libpriv/rpmostree-rpm-util.cxx:1016-1044` asks libdnf for every package in the install,
 reinstall,
 downgrade,
 or update goal and prints that complete list:
@@ -162,8 +161,7 @@ static GOptionEntry install_option_entry[]
         { NULL } };
 ```
 
-`rust/src/builtins/apply_live.rs:12-24` defines `--allow-replacement` on the separate
-`apply-live` command:
+`rust/src/builtins/apply_live.rs:12-24` defines `--allow-replacement` on the separate `apply-live` command:
 
 ```rust
 #[derive(Debug, Parser)]
@@ -183,15 +181,13 @@ struct Opts {
 }
 ```
 
-The syntactically valid command is therefore
-`rpm-ostree apply-live --allow-replacement`,
+The syntactically valid command is therefore `rpm-ostree apply-live --allow-replacement`,
 not another `install` invocation.
 It should not be run before identifying the three removed packages.
 
 ## Verification
 
-Source verification used rpm-ostree v2026.2 at
-`d5ef5f0cb5ace53f40a8d92933cc87e69ad8c7f4`.
+Source verification used rpm-ostree v2026.2 at `d5ef5f0cb5ace53f40a8d92933cc87e69ad8c7f4`.
 The upstream destructive test at `tests/kolainst/destructive/apply-live:85-96`
 asserts the same default refusal and then verifies that the option succeeds on the separate live command:
 

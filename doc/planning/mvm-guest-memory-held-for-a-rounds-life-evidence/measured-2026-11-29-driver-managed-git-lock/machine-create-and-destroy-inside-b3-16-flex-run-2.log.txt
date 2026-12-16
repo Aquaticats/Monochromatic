@@ -1,0 +1,17 @@
+[info] [2026-11-30T08:02:33.390Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T08:02:35.011Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.179685 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <region>
+[info] [2026-11-30T08:02:35.011Z] [mvm] [ovhCreate] creating mvm-yf-l2 (flavor b3-16-flex, image Ubuntu 24.04) in <region>
+[info] [2026-11-30T08:02:42.228Z] [mvm] [waitUntilRunning] instance yf-l2 is BUILD
+[info] [2026-11-30T08:03:41.936Z] [mvm] [ovhCreate] instance yf-l2 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T08:04:01.071Z] [mvm] [ovhCreate] VM yf-l2 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yf-l2
+
+== the destroy
+[info] [2026-11-30T08:18:00.170Z] [mvm] [ovhDestroy] destroying yf-l2 (id <instance id>)
+[info] [2026-11-30T08:18:01.987Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yf-l2; waiting for the project's listing to let it go
+[info] [2026-11-30T08:18:10.599Z] [mvm] [waitUntilDeleted] instance yf-l2 is DELETING
+[info] [2026-11-30T08:18:19.783Z] [mvm] [ovhDestroy] VM yf-l2 destroyed and gone from the project's listing
+
+== the listing after the destroy
+machines listed: 10
+lines holding vCPUs: 10
+lines beginning yf-: 0

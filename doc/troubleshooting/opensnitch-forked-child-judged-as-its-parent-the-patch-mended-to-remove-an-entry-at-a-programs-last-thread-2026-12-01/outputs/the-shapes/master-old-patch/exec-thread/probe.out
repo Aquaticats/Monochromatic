@@ -1,0 +1,5 @@
+probe pid 73547 mode exec-from-a-thread
+thread execs /root/threadtable/probe/bin/connects-once
+target pid 73547 argv0 /root/threadtable/probe/bin/connects-once
+connect-1 failed: errno 103 (Software caused connection abort)
+target ending

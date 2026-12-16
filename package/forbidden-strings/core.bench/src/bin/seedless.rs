@@ -8,11 +8,11 @@
 //! that this engine parses but finds seedless,
 //!  prints its `ours` source and node.
 //! Why:
-//!  the CsA work needs the exact shapes of the literal-free rules that force
-//! the second pass,
+//!  the CsA work needs the exact shapes of the literal-free rules that force the second pass,
 //!  so it can decide how to fold or determinize them.
 
-/// The corpus module is unused here but the bench crate shares one module tree.
+/// The dialect normalizer the port module uses;
+/// the bench crate shares one module tree.
 #[path = "../normalize.rs"]
 mod normalize;
 

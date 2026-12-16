@@ -52,7 +52,7 @@ load the temporary config.
 Use the target tool's native directory option.
 
 Tradeoff:
- this works only when the target tool can address its working tree explicitly.
+this works only when the target tool can address its working tree explicitly.
 It is preferable for one command because it adds no persistent trust record.
 
 ### Declare the inspected config path for the process
@@ -65,7 +65,7 @@ MISE_TRUSTED_CONFIG_PATHS=/path/to/temporary-worktree/mise.toml command
 ```
 
 Tradeoff:
- this authorizes that config for the process.
+this authorizes that config for the process.
 Use an exact path and do not widen it to an uninspected directory tree.
 
 ### Persist trust for the temporary config
@@ -75,7 +75,7 @@ mise trust /path/to/temporary-worktree/mise.toml
 ```
 
 Tradeoff:
- this creates persistent trust state for a disposable path that will soon disappear.
+this creates persistent trust state for a disposable path that will soon disappear.
 It is appropriate only when the worktree will be reused and its config has been inspected.
 
 ## What does not work

@@ -1,0 +1,4 @@
+[info] [2026-11-30T04:52:56.389Z] [mvm] [ovhDestroy] destroying yu-probe-1 (id <masked-uuid>)
+[info] [2026-11-30T04:52:56.714Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yu-probe-1; waiting for the project's listing to let it go
+[info] [2026-11-30T04:53:01.891Z] [mvm] [waitUntilDeleted] instance yu-probe-1 is DELETING
+[info] [2026-11-30T04:53:20.202Z] [mvm] [ovhDestroy] VM yu-probe-1 destroyed and gone from the project's listing

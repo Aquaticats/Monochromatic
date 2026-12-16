@@ -1,0 +1,5 @@
+# The round's own `mise run //package/mvm/cli:run -- --backend ovh destroy yd-o1`, issued at
+# 2026-11-30T01:29:58-05:00 after the artifacts step failed in the round's own script. These are the lines that command
+# printed; the round's transcript does not hold the rest of it.
+[info] [2026-11-30T06:30:09.156Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yd-o1; waiting for the project's listing to let it go
+[info] [2026-11-30T06:30:30.330Z] [mvm] [ovhDestroy] VM yd-o1 destroyed and gone from the project's listing

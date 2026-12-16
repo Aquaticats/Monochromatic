@@ -6,28 +6,21 @@
 //!  `scale`).
 //! The physical framebuffer,
 //!  which screenshots and recordings capture,
-//!  is the logical size
-//! multiplied by the scale and rounded half away from zero,
-//!  the rounding
-//! `wp_fractional_scale_v1` prescribes for toplevel surfaces.
-//!  Changing only the scale keeps the
-//! logical size,
-//!  the way a window keeps its size when it moves to an output with another
-//! scale,
+//!  is the logical size multiplied by the scale and rounded half away from zero,
+//!  the rounding `wp_fractional_scale_v1` prescribes for toplevel surfaces.
+//!  Changing only the scale keeps the logical size,
+//!  the way a window keeps its size when it moves to an output with another scale,
 //!  so a hosted client sees a scale change without a resize.
-//!  Input coordinates stay
-//! logical at every scale.
+//!  Input coordinates stay logical at every scale.
 
 /// What:
 ///      `use smithay::output::Scale;`.
 ///  Smithay's description of an output scale:
-///  an
-///           `Integer`,
+///  an `Integer`,
 ///  a `Fractional`,
 ///  or a `Custom` pair of both.
 /// Why:
-///       `advertised` returns the value Smithay turns into the `wl_output.scale` and
-///           `xdg_output.logical_size` events,
+///       `advertised` returns the value Smithay turns into the `wl_output.scale` and `xdg_output.logical_size` events,
 ///  so tests can check what clients are told.
 ///
 /// In TS you'd write (pseudocode):
@@ -45,8 +38,7 @@ use smithay::output::Scale;
 ///  signed `i32`,
 ///  wider `u64`).
 /// Why:
-///       `wp_fractional_scale_v1.preferred_scale` carries "the numerator of a fraction
-///           with a denominator of 120",
+///       `wp_fractional_scale_v1.preferred_scale` carries "the numerator of a fraction with a denominator of 120",
 ///  so a scale is exact only in 120ths.
 ///  `u32` matches
 ///           that event's `uint` argument,
@@ -67,8 +59,7 @@ pub const SCALE_DENOMINATOR: u32 = 120;
 /// Why:
 ///       KDE's display settings offer 50 % to 300 % in 5 % steps of 120ths
 ///           (`KDE/kscreen` `kcm/ui/OutputPanel.qml` lines 113 to 132 at `3df1d1238e`),
-///  so
-///           this range covers every scale a real KDE output can have.
+///  so this range covers every scale a real KDE output can have.
 pub const MIN_SCALE_120THS: u32 = 60;
 
 /// Largest accepted scale,
@@ -79,8 +70,7 @@ pub const MIN_SCALE_120THS: u32 = 60;
 ///      `pub const MAX_SCALE_120THS: u32 = 360;`.
 /// Why:
 ///       The upper end of the same KDE range;
-///  it also bounds the framebuffer to three
-///           times the logical size.
+///  it also bounds the framebuffer to three times the logical size.
 pub const MAX_SCALE_120THS: u32 = 360;
 
 /// How far a typed scale may sit from a whole number of 120ths and still name that step.
@@ -93,8 +83,7 @@ pub const MAX_SCALE_120THS: u32 = 360;
 ///  32-bit `f32`).
 /// Why:
 ///       Steps such as 4/3 have no finite decimal spelling;
-///  `1.3333` is within 0.004
-///           of step 160 and is accepted as it,
+///  `1.3333` is within 0.004 of step 160 and is accepted as it,
 ///  while `1.333` (0.04 away) is rejected.
 const STEP_TOLERANCE: f64 = 0.01;
 
@@ -105,12 +94,10 @@ const STEP_TOLERANCE: f64 = 0.01;
 ///  A record with one private field.
 ///           `#[derive(...)]` asks the compiler to generate copying,
 ///  debug printing,
-///  and
-///           equality comparison.
+///  and equality comparison.
 /// Why:
 ///       Storing the wire numerator keeps every comparison exact;
-///  a float field would
-///           make `1.25 == 1.25` depend on how each value was computed.
+///  a float field would make `1.25 == 1.25` depend on how each value was computed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,12 +122,13 @@ impl OutputScale {
     ///
     /// What:
     ///      `pub const ONE: Self = Self { per_120: SCALE_DENOMINATOR };`.
-    ///  A named
-    ///           constant value of this type.
+    ///  A named constant value of this type.
     /// Why:
     ///       The default for `--scale`,
     ///  matching the behavior before scaling existed.
-    pub const ONE: Self = Self { per_120: SCALE_DENOMINATOR };
+    pub const ONE: Self = Self {
+        per_120: SCALE_DENOMINATOR,
+    };
 
     /// Parse a decimal scale such as `1`,
     ///  `1.25`,
@@ -148,12 +136,10 @@ impl OutputScale {
     ///
     /// What:
     ///      `pub fn parse(text: &str) -> Result<Self, String>`.
-    ///  Borrows the text and
-    ///           returns the scale or a message.
+    ///  Borrows the text and returns the scale or a message.
     ///  `Result<T, String>` is success-or-failure,
     ///           because Rust has no exceptions;
-    ///  `String` lets the message travel straight
-    ///           back as a control-socket `err` line or a CLI error.
+    ///  `String` lets the message travel straight back as a control-socket `err` line or a CLI error.
     /// Why:
     ///       The `--scale` option and the `scale` control verb share one grammar.
     ///
@@ -180,14 +166,20 @@ impl OutputScale {
         // ```
         let value = match text.parse::<f64>() {
             Ok(number) => number,
-            Err(_) => return Err(format!("scale must be a decimal number such as 1, 1.25, or 2, got: {text}")),
+            Err(_) => {
+                return Err(format!(
+                    "scale must be a decimal number such as 1, 1.25, or 2, got: {text}"
+                ));
+            }
         };
 
         // What:     `.is_finite()` is false for infinity and NaN, which the float parser
         //           accepts as the words `inf` and `NaN`.
         // Why:      Neither can be converted to 120ths.
         if !value.is_finite() {
-            return Err(format!("scale must be a finite number such as 1, 1.25, or 2, got: {text}"));
+            return Err(format!(
+                "scale must be a finite number such as 1, 1.25, or 2, got: {text}"
+            ));
         }
 
         // What:     `value * f64::from(SCALE_DENOMINATOR)` converts to 120ths; `f64::from`
@@ -229,7 +221,9 @@ impl OutputScale {
         // ```ts
         // return { per120: nearest };
         // ```
-        return Ok(Self { per_120: nearest as u32 });
+        return Ok(Self {
+            per_120: nearest as u32,
+        });
     }
 
     /// The scale numerator over 120,
@@ -263,13 +257,11 @@ impl OutputScale {
     /// What:
     ///      `pub fn advertised(self) -> Scale`.
     ///  Returns `Scale::Fractional(factor)`,
-    ///  one
-    ///           variant of Smithay's scale enum.
+    ///  one variant of Smithay's scale enum.
     /// Why:
     ///       Smithay sends `wl_output.scale` as this value rounded up to an integer and
     ///           `xdg_output.logical_size` as the mode divided by it;
-    ///  the fractional value
-    ///           itself reaches clients through `wp_fractional_scale_v1`.
+    ///  the fractional value itself reaches clients through `wp_fractional_scale_v1`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -285,14 +277,12 @@ impl OutputScale {
 ///  a logical size plus the output scale.
 ///
 /// What:
-///      `pub struct ScreenGeometry { ... }` with two `i32` logical dimensions and an
-///           `OutputScale`.
+///      `pub struct ScreenGeometry { ... }` with two `i32` logical dimensions and an `OutputScale`.
 ///  `i32` is signed 32-bit (sibling:
 ///  unsigned `u32`).
 /// Why:
 ///       `i32` matches Smithay's geometry types and the existing `--size` parser,
-///  so no
-///           conversion is needed where the size meets the compositor.
+///  so no conversion is needed where the size meets the compositor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -355,17 +345,13 @@ impl ScreenGeometry {
     ///
     /// What:
     ///      `pub fn parent_request(self, parent_scale: f64) -> (u32, u32)`.
-    ///  The parent
-    ///           compositor sizes the nested window in its own logical pixels,
-    ///  then multiplies
-    ///           by its own scale (the host output's,
+    ///  The parent compositor sizes the nested window in its own logical pixels,
+    ///  then multiplies by its own scale (the host output's,
     ///  unrelated to this screen's scale).
     /// Why:
-    ///       Rounding up guarantees the framebuffer is never smaller than
-    ///           `physical_size`,
+    ///       Rounding up guarantees the framebuffer is never smaller than `physical_size`,
     ///  so no client pixel is cut off;
-    ///  at most a strip narrower than
-    ///           the parent's scale shows the background at the right and bottom edges.
+    ///  at most a strip narrower than the parent's scale shows the background at the right and bottom edges.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -375,7 +361,10 @@ impl ScreenGeometry {
     /// }
     /// ```
     #[must_use]
-    pub fn parent_request(self, parent_scale: f64) -> (u32, u32) {
+    pub fn parent_request(
+        self,
+        parent_scale: f64,
+    ) -> (u32, u32) {
         let divisor = usable_parent_scale(parent_scale);
         let (width, height) = self.physical_size();
         // `as u32` saturates: a negative or oversized float becomes 0 or `u32::MAX`.
@@ -387,39 +376,37 @@ impl ScreenGeometry {
     /// Whether a framebuffer of this size is the parent's rounding of `physical_size`.
     ///
     /// What:
-    ///      `pub fn fits_framebuffer(self, framebuffer: (i32, i32), parent_scale: f64) ->
-    ///           bool`.
+    ///      `pub fn fits_framebuffer(self, framebuffer: (i32, i32), parent_scale: f64) -> bool`.
     ///  Allows each dimension to differ by up to the parent's scale rounded up.
     /// Why:
     ///       A parent at scale 2 or 3 can only produce multiples of its scale,
-    ///  so an exact
-    ///           match is impossible for some sizes;
-    ///  anything farther off means the parent
-    ///           kept its own size (for example a maximized window).
+    ///  so an exact match is impossible for some sizes;
+    ///  anything farther off means the parent kept its own size (for example a maximized window).
     #[must_use]
-    pub fn fits_framebuffer(self, framebuffer: (i32, i32), parent_scale: f64) -> bool {
+    pub fn fits_framebuffer(
+        self,
+        framebuffer: (i32, i32),
+        parent_scale: f64,
+    ) -> bool {
         let tolerance = usable_parent_scale(parent_scale).ceil() as i32;
         let (width, height) = self.physical_size();
         // `abs_diff` returns the unsigned distance between two signed integers without overflow.
         let width_distance = framebuffer.0.abs_diff(width);
         let height_distance = framebuffer.1.abs_diff(height);
-        return width_distance <= tolerance.unsigned_abs() && height_distance <= tolerance.unsigned_abs();
+        return width_distance <= tolerance.unsigned_abs()
+            && height_distance <= tolerance.unsigned_abs();
     }
 
     /// The geometry after the parent window changed size by itself.
     ///
     /// What:
-    ///      `pub fn after_parent_resize(self, framebuffer: (i32, i32), parent_scale: f64)
-    ///           -> Self`.
-    ///  Keeps this geometry when the new framebuffer is only the parent's
-    ///           rounding;
+    ///      `pub fn after_parent_resize(self, framebuffer: (i32, i32), parent_scale: f64) -> Self`.
+    ///  Keeps this geometry when the new framebuffer is only the parent's rounding;
     ///  otherwise derives the logical size from the framebuffer.
     /// Why:
     ///       A parent-initiated resize (a user dragging the window edge,
-    ///  a tiling
-    ///           layout) changes the screen,
-    ///  but rounding must never nudge the logical size by
-    ///           a pixel and so resize the hosted client for nothing.
+    ///  a tiling layout) changes the screen,
+    ///  but rounding must never nudge the logical size by a pixel and so resize the hosted client for nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -429,7 +416,11 @@ impl ScreenGeometry {
     /// }
     /// ```
     #[must_use]
-    pub fn after_parent_resize(self, framebuffer: (i32, i32), parent_scale: f64) -> Self {
+    pub fn after_parent_resize(
+        self,
+        framebuffer: (i32, i32),
+        parent_scale: f64,
+    ) -> Self {
         if self.fits_framebuffer(framebuffer, parent_scale) {
             return self;
         }
@@ -437,7 +428,11 @@ impl ScreenGeometry {
         // `.max(1)` keeps a degenerate framebuffer from producing a zero-sized screen.
         let logical_width = ((f64::from(framebuffer.0) / factor).round() as i32).max(1);
         let logical_height = ((f64::from(framebuffer.1) / factor).round() as i32).max(1);
-        return Self { logical_width, logical_height, scale: self.scale };
+        return Self {
+            logical_width,
+            logical_height,
+            scale: self.scale,
+        };
     }
 }
 
@@ -449,8 +444,7 @@ impl ScreenGeometry {
 ///  Private helper.
 /// Why:
 ///       winit reports a positive finite scale,
-///  but a zero or NaN here would turn a size
-///           request into infinity;
+///  but a zero or NaN here would turn a size request into infinity;
 ///  1 is the scale a parent has before it reports one.
 fn usable_parent_scale(parent_scale: f64) -> f64 {
     if parent_scale.is_finite() && parent_scale > 0.0 {

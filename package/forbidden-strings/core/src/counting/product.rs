@@ -1,5 +1,4 @@
-//! Synchronized-product back-end for intersection and complement over counting
-//! NFAs.
+//! Synchronized-product back-end for intersection and complement over counting NFAs.
 //!
 //! What:
 //!  a [`ProductProgram`] holds positive operands (each must match the same
@@ -7,12 +6,9 @@
 //!  the `~(...)` operands),
 //! matched by running every operand NFA in lockstep per start position.
 //!  Why:
-//!  under
-//! `Σ*·(A & ~B)` the SAME substring must satisfy `A` and fail `B`,
-//!  so the operands
-//! cannot be run as independent search automata (they would match different spans);
-//! one thread per start keeps them synchronized while each operand's counts still
-//! live in a counter-set,
+//!  under `Σ*·(A & ~B)` the SAME substring must satisfy `A` and fail `B`,
+//!  so the operands cannot be run as independent search automata (they would match different spans);
+//! one thread per start keeps them synchronized while each operand's counts still live in a counter-set,
 //!  so alternation and bounded repetition never blow up.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,21 +21,22 @@
 /// Why:
 ///      The code below uses `Deserialize`,
 ///  `Serialize` directly;
-///  importing from `serde`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `serde` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Deserialize, Serialize } from "serde";
 /// ```
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// What:
 ///     Imports the node algebra the builder reads.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,8 +48,7 @@ use crate::ast::node::Node;
 ///     Imports the boundary context threaded through the closure.
 /// Why:
 ///      The code below uses `Ctx` directly;
-///  importing from `crate/context` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/context` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,14 +101,18 @@ use crate::counting::nfa::CountingNfa;
 ///   step_into,
 /// } from "crate/counting/sim";
 /// ```
-use crate::counting::sim::{State, boundary_ctx, closure, step_into};
+use crate::counting::sim::{
+    State,
+    boundary_ctx,
+    closure,
+    step_into,
+};
 
 /// What:
 ///     Imports the error type for validating a decoded program.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,12 +124,10 @@ use crate::error::CompileError;
 ///  some of them complemented.
 ///
 /// What:
-///  the positives that must all match one span and the negatives that must all
-/// fail that same span.
+///  the positives that must all match one span and the negatives that must all fail that same span.
 ///  Why:
 ///  the serializable,
-///  counter-aware back-end for `&`/`~`
-/// patterns;
+///  counter-aware back-end for `&`/`~` patterns;
 ///  its size is linear in the pattern,
 ///  never in any repetition bound.
 ///
@@ -145,9 +143,7 @@ pub struct ProductProgram {
     ///     Operands that must each match the same span.
     /// Why:
     ///      `positives` stores operands that must each match the same span,
-    ///  so matcher code
-    ///          reads that precomputed state by name instead of recomputing or passing it
-    ///          separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -157,10 +153,8 @@ pub struct ProductProgram {
     /// What:
     ///     Operands whose match would veto the span (the `~(...)` operands).
     /// Why:
-    ///      `negatives` stores operands whose match would veto the span (the `~(...)`
-    ///          operands),
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///      `negatives` stores operands whose match would veto the span (the `~(...)` operands),
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -172,8 +166,7 @@ pub struct ProductProgram {
 /// What:
 ///     Matching and decode validation for a product program.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +178,7 @@ impl ProductProgram {
     /// What:
     ///  runs the synchronized-product simulation.
     ///  Why:
-    ///  the boolean answer for an
-    /// intersection-with-complement pattern;
+    ///  the boolean answer for an intersection-with-complement pattern;
     ///  the prefilter lives one level up.
     ///
     /// In TS you'd write (pseudocode):
@@ -195,8 +187,11 @@ impl ProductProgram {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn is_match(&self, line: &[u8]) -> bool {
-        return run_product(self, line)
+    pub fn is_match(
+        &self,
+        line: &[u8],
+    ) -> bool {
+        return run_product(self, line);
     }
 
     /// Checks that a decoded product program is safe to run on untrusted input.
@@ -222,7 +217,7 @@ impl ProductProgram {
         for operand in self.positives.iter().chain(&self.negatives) {
             operand.validate()?;
         }
-        return Ok(())
+        return Ok(());
     }
 }
 
@@ -230,10 +225,8 @@ impl ProductProgram {
 ///
 /// What:
 ///  a `Node::Inter` whose operands each build into an NFA,
-///  splitting `Comp`
-/// operands into the negatives and the rest into the positives;
-///  returns `None` for
-/// anything else or when no positive remains.
+///  splitting `Comp` operands into the negatives and the rest into the positives;
+///  returns `None` for anything else or when no positive remains.
 ///  Why:
 ///  those shapes need the eager DFA,
 /// so the caller falls back to it;
@@ -267,18 +260,19 @@ pub fn build_product(node: &Node) -> Option<ProductProgram> {
     if positives.is_empty() {
         return None;
     }
-    return Some(ProductProgram { positives, negatives })
+    return Some(ProductProgram {
+        positives,
+        negatives,
+    });
 }
 
 /// The per-operand simulation states for one side of a thread at one instant.
 ///
 /// What:
 ///  one `State` per positive operand and one per negative operand,
-///  in their
-/// program order.
+///  in their program order.
 ///  Why:
-///  a thread keeps two of these as ping-pong buffers so the byte
-/// step writes into the spare and swaps,
+///  a thread keeps two of these as ping-pong buffers so the byte step writes into the spare and swaps,
 ///  never allocating per byte.
 ///
 /// In TS you'd write (pseudocode):
@@ -294,8 +288,7 @@ struct Operands {
     /// Why:
     ///      `positives` stores per-positive-operand simulation state,
     ///  in `positives` order,
-    ///          so matcher code reads that precomputed state by name instead of recomputing or
-    ///          passing it separately.
+    ///          so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -308,8 +301,7 @@ struct Operands {
     /// Why:
     ///      `negatives` stores per-negative-operand simulation state,
     ///  in `negatives` order,
-    ///          so matcher code reads that precomputed state by name instead of recomputing or
-    ///          passing it separately.
+    ///          so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -337,8 +329,7 @@ struct Thread {
     ///     Live operand states for this start.
     /// Why:
     ///      `cur` stores live operand states for this start,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -351,9 +342,7 @@ struct Thread {
     /// Why:
     ///      `next` stores spare buffer the byte step writes into,
     ///  then swaps with `cur`,
-    ///  so
-    ///          matcher code reads that precomputed state by name instead of recomputing or
-    ///          passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -367,15 +356,12 @@ struct Thread {
 ///
 /// What:
 ///  seed a fresh thread at each boundary (the `Σ*` prefix),
-///  close every live
-/// thread,
+///  close every live thread,
 ///  test acceptance,
 ///  then advance all threads by the next byte.
 ///  Why:
-///  a match
-/// may begin at any position,
-///  and each thread carries the joint operand state for
-/// its own start so acceptance tests one shared span.
+///  a match may begin at any position,
+///  and each thread carries the joint operand state for its own start so acceptance tests one shared span.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -383,7 +369,10 @@ struct Thread {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn run_product(prog: &ProductProgram, line: &[u8]) -> bool {
+fn run_product(
+    prog: &ProductProgram,
+    line: &[u8],
+) -> bool {
     let mut threads: Vec<Thread> = Vec::new();
     for i in 0..=line.len() {
         threads.push(new_thread(prog));
@@ -400,7 +389,7 @@ fn run_product(prog: &ProductProgram, line: &[u8]) -> bool {
         let b = line[i];
         keep_advancing_threads(prog, &mut threads, b);
     }
-    return false
+    return false;
 }
 
 /// Builds a thread seeded for a start at the current boundary.
@@ -409,8 +398,7 @@ fn run_product(prog: &ProductProgram, line: &[u8]) -> bool {
 ///  seeded current states plus empty spare buffers,
 ///  one per operand.
 ///  Why:
-///  each
-/// start gets its own anchored run,
+///  each start gets its own anchored run,
 ///  seeded once;
 ///  the spare is reused every byte.
 ///
@@ -430,7 +418,7 @@ fn new_thread(prog: &ProductProgram) -> Thread {
             positives: empty_states(&prog.positives),
             negatives: empty_states(&prog.negatives),
         },
-    }
+    };
 }
 
 /// The state of one operand with its start positions seeded.
@@ -457,7 +445,11 @@ fn any_thread_accepts(threads: &[Thread]) -> bool {
 
 /// Advances every thread by a byte and drops the ones that died,
 /// keeping the survivors in their order and allocating nothing.
-fn keep_advancing_threads(prog: &ProductProgram, threads: &mut Vec<Thread>, b: u8) {
+fn keep_advancing_threads(
+    prog: &ProductProgram,
+    threads: &mut Vec<Thread>,
+    b: u8,
+) {
     let mut kept: usize = 0;
     for index in 0..threads.len() {
         if advance_thread(prog, &mut threads[index], b) {
@@ -473,8 +465,7 @@ fn keep_advancing_threads(prog: &ProductProgram, threads: &mut Vec<Thread>, b: u
 /// What:
 ///  one `State` per operand with its start positions active.
 ///  Why:
-///  the current
-/// side of a fresh thread starts poised at every operand's start set.
+///  the current side of a fresh thread starts poised at every operand's start set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -483,7 +474,7 @@ fn keep_advancing_threads(prog: &ProductProgram, threads: &mut Vec<Thread>, b: u
 /// }
 /// ```
 fn seeded_states(operands: &[CountingNfa]) -> Vec<State> {
-    return operands.iter().map(seeded_state).collect()
+    return operands.iter().map(seeded_state).collect();
 }
 
 /// Builds an empty state for each operand.
@@ -491,8 +482,7 @@ fn seeded_states(operands: &[CountingNfa]) -> Vec<State> {
 /// What:
 ///  one `State::new` sized to each operand's positions.
 ///  Why:
-///  the spare side of
-/// a fresh thread is the reusable byte-step destination.
+///  the spare side of a fresh thread is the reusable byte-step destination.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -501,7 +491,7 @@ fn seeded_states(operands: &[CountingNfa]) -> Vec<State> {
 /// }
 /// ```
 fn empty_states(operands: &[CountingNfa]) -> Vec<State> {
-    return operands.iter().map(empty_state).collect()
+    return operands.iter().map(empty_state).collect();
 }
 
 /// Takes the zero-width closure of every operand in one side.
@@ -517,7 +507,11 @@ fn empty_states(operands: &[CountingNfa]) -> Vec<State> {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn close_operands(prog: &ProductProgram, ops: &mut Operands, ctx: Ctx) {
+fn close_operands(
+    prog: &ProductProgram,
+    ops: &mut Operands,
+    ctx: Ctx,
+) {
     for (state, nfa) in ops.positives.iter_mut().zip(&prog.positives) {
         closure(&nfa.elements, &nfa.follow, state, ctx);
     }
@@ -532,8 +526,7 @@ fn close_operands(prog: &ProductProgram, ops: &mut Operands, ctx: Ctx) {
 /// What:
 ///  conjunction over positives with a negation over negatives.
 ///  Why:
-///  this is
-/// `A & ~B` evaluated on the one span the thread represents.
+///  this is `A & ~B` evaluated on the one span the thread represents.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -542,7 +535,7 @@ fn close_operands(prog: &ProductProgram, ops: &mut Operands, ctx: Ctx) {
 /// }
 /// ```
 fn accepts(ops: &Operands) -> bool {
-    return ops.positives.iter().all(State::accepts) && !ops.negatives.iter().any(State::accepts)
+    return ops.positives.iter().all(State::accepts) && !ops.negatives.iter().any(State::accepts);
 }
 
 /// Advances one thread by a byte,
@@ -553,11 +546,9 @@ fn accepts(ops: &Operands) -> bool {
 ///  then steps negatives
 /// and swaps the buffers.
 ///  Why:
-///  a dead positive can never match again so the thread
-/// is dropped,
+///  a dead positive can never match again so the thread is dropped,
 ///  which bounds the live-thread count by the longest positive;
-///  negatives
-/// are kept even when dead (a dead negative means `~B` holds).
+///  negatives are kept even when dead (a dead negative means `~B` holds).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -565,14 +556,28 @@ fn accepts(ops: &Operands) -> bool {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn advance_thread(prog: &ProductProgram, thread: &mut Thread, b: u8) -> bool {
-    step_states(&prog.positives, &thread.cur.positives, &mut thread.next.positives, b);
+fn advance_thread(
+    prog: &ProductProgram,
+    thread: &mut Thread,
+    b: u8,
+) -> bool {
+    step_states(
+        &prog.positives,
+        &thread.cur.positives,
+        &mut thread.next.positives,
+        b,
+    );
     if thread.next.positives.iter().any(State::is_dead) {
         return false;
     }
-    step_states(&prog.negatives, &thread.cur.negatives, &mut thread.next.negatives, b);
+    step_states(
+        &prog.negatives,
+        &thread.cur.negatives,
+        &mut thread.next.negatives,
+        b,
+    );
     std::mem::swap(&mut thread.cur, &mut thread.next);
-    return true
+    return true;
 }
 
 /// Steps every operand state of one side from `src` into `dst`.
@@ -581,8 +586,7 @@ fn advance_thread(prog: &ProductProgram, thread: &mut Thread, b: u8) -> bool {
 ///  runs the byte step per operand,
 ///  source to reused destination.
 ///  Why:
-///  the
-/// shared advance for both the positive and negative lists.
+///  the shared advance for both the positive and negative lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -590,7 +594,12 @@ fn advance_thread(prog: &ProductProgram, thread: &mut Thread, b: u8) -> bool {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn step_states(operands: &[CountingNfa], src: &[State], dst: &mut [State], b: u8) {
+fn step_states(
+    operands: &[CountingNfa],
+    src: &[State],
+    dst: &mut [State],
+    b: u8,
+) {
     for ((nfa, source), destination) in operands.iter().zip(src).zip(dst.iter_mut()) {
         step_into(&nfa.elements, &nfa.follow, source, b, destination);
     }
@@ -599,11 +608,9 @@ fn step_states(operands: &[CountingNfa], src: &[State], dst: &mut [State], b: u8
 /// Differential tests against the eager DFA plus a serialized-size proof.
 ///
 /// What:
-///  lives in a separate `*_tests.rs` file (exempt from the line and rustdoc
-/// budgets).
+///  lives in a separate `*_tests.rs` file (exempt from the line and rustdoc budgets).
 ///  Why:
-///  keeps the product file within budget while proving it against the
-/// trusted oracle.
+///  keeps the product file within budget while proving it against the trusted oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

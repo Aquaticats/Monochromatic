@@ -78,8 +78,7 @@ Each of the `Option 1`,
      so no runtime code runs in the child.
     The host glibc is 2.43
      (`ldd --version`,
-     measured)
-     and exports `pidfd_spawn@@GLIBC_2.39` and `posix_spawnattr_setcgroup_np@@GLIBC_2.39`
+     measured) and exports `pidfd_spawn@@GLIBC_2.39` and `posix_spawnattr_setcgroup_np@@GLIBC_2.39`
      (`nm --dynamic`,
      measured).
   - A launcher:
@@ -182,8 +181,7 @@ Each of the `Option 1`,
 ### X2: the repository's non-TypeScript comment rule treats FFI as a stop-and-ask construct
 
 - `.claude/skills/dum-dum-non-ts/SKILL.md` applies to Kotlin.
-  For "FFI" it says "stop and ask the user"
-   (lines 95-97,
+  For "FFI" it says "stop and ask the user" (lines 95-97,
    verified),
    and it requires a What,
    Why,
@@ -200,8 +198,7 @@ Each of the `Option 1`,
 Each page was fetched once with the required `curl` command and user agent.
 Every page loaded with text present
 (status 200,
-no block markers)
-unless noted.
+no block markers) unless noted.
 
 - kotlinx.serialization,
    <https://kotlinlang.org/docs/serialization-json-elements.html>:
@@ -237,8 +234,7 @@ unless noted.
 - systemd,
    used only by the `systemd-run` placement variant:
    <https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html> and `systemctl.html` returned HTTP 418
-   with "Checking you are not a bot" (go-away)
-   (measured).
+   with "Checking you are not a bot" (go-away) (measured).
   The local `man systemd-run` works.
   It says that after `systemd-run` passes the command to the service manager,
    "the manager performs variable expansion".
@@ -334,8 +330,7 @@ so X3 does not show that Kotlin fares worse than those stacks.
   version 'GLIBC_2.34'".
   A JetBrains engineer answered that the toolchain can't change without breaking the library ecosystem,
    that "the proper solution here is to rework the cinterop",
-   and "I can't give any timeframe"
-   (2024-04-16).
+   and "I can't give any timeframe" (2024-04-16).
   On 2026-04-14 the suggestion was "this dirty hack":
    `--unresolved-symbols=ignore-all`.
   The issue state is "Answered",
@@ -363,8 +358,7 @@ so X3 does not show that Kotlin fares worse than those stacks.
 - The `v2.4.20` `linux.def` includes `sys/inotify.h` (line 22),
    `sys/epoll.h` (line 19),
    `sys/eventfd.h` (line 20),
-   and `sys/signalfd.h` (line 26)
-   (verified).
+   and `sys/signalfd.h` (line 26) (verified).
   `inotify_init1`,
    `IN_Q_OVERFLOW`,
    and `IN_CLOEXEC` are present in the bindings
@@ -396,23 +390,18 @@ so X3 does not show that Kotlin fares worse than those stacks.
    verified).
 - Its Unix-like native selector uses `pselect`
    (`ktor-network/nix/src/io/ktor/network/selector/SelectUtilsNix.kt:87`,
-   verified)
-   and fails any descriptor at or above `FD_SETSIZE`:
-   "File descriptor ... is larger or equal to FD_SETSIZE"
-   (`:201-203`,
+   verified) and fails any descriptor at or above `FD_SETSIZE`:
+   "File descriptor ... is larger or equal to FD_SETSIZE" (`:201-203`,
    verified).
   Every fd the daemon holds counts toward that limit:
    pipes,
    pidfds,
    watches on `cgroup.events`,
    and clients.
-- The Ktor sockets doc says sockets "use an experimental API"
-   (<https://ktor.io/docs/server-sockets.html>,
-   verified)
-   and doesn't mention Unix domain sockets.
+- The Ktor sockets doc says sockets "use an experimental API" (<https://ktor.io/docs/server-sockets.html>,
+   verified) and doesn't mention Unix domain sockets.
 - `kotlinx-io` has no sockets.
-  Its README marks it Alpha and "experimental"
-   (README lines 3,
+  Its README marks it Alpha and "experimental" (README lines 3,
   38,
    verified).
 - Design choice:
@@ -424,8 +413,7 @@ so X3 does not show that Kotlin fares worse than those stacks.
    (components-stability page;
    GitHub release `v1.11.0`,
    2026-04-09,
-   verified)
-   and supports Kotlin/Native.
+   verified) and supports Kotlin/Native.
 
 ### R4 btrfs
 
@@ -541,10 +529,8 @@ so X3 does not show that Kotlin fares worse than those stacks.
    (measured).
 - Builds go through Gradle wrappers pinned to 9.5.1,
    with Kotlin JVM 2.4.0 in the linter
-   (`package/linter/kotlin/build.gradle.kts:23`)
-   and the Compose plugin 2.2.10 in the Android app
-   (`package/music-player/android-app/build.gradle.kts:6`)
-   (verified).
+   (`package/linter/kotlin/build.gradle.kts:23`) and the Compose plugin 2.2.10 in the Android app
+   (`package/music-player/android-app/build.gradle.kts:6`) (verified).
 - Kotlin/Native adds a toolchain download to `~/.konan` on first build
    (101,793,914-byte GCC/glibc tarball plus LLVM;
    the tarball size is measured,
@@ -590,8 +576,7 @@ so X3 does not show that Kotlin fares worse than those stacks.
    verified).
 - Debugging:
    "Expression evaluation in debugger tools is not supported,
-   and currently there are no plans for implementing it"
-   (<https://kotlinlang.org/docs/native-debugging.html>,
+   and currently there are no plans for implementing it" (<https://kotlinlang.org/docs/native-debugging.html>,
    verified).
 
 ### R9 documentation
@@ -636,11 +621,9 @@ Triggers:
    (<https://api.ktor.io/ktor-network/io.ktor.network.sockets/-unix-socket-address/index.html>
    has no class description).
 - <https://kotlinlang.org/api/kotlinx-io/> shows version 0.8.1,
-   while the latest GitHub release is `v0.9.1` (2026-06-26)
-   (verified).
+   while the latest GitHub release is `v0.9.1` (2026-06-26) (verified).
 - Status labels:
-   "Kotlin/Native interop with C and Objective-C Beta" and "cinterop klib binaries Beta"
-   (components-stability page).
+   "Kotlin/Native interop with C and Objective-C Beta" and "cinterop klib binaries Beta" (components-stability page).
   `linuxX64` is Tier 2:
    "tested on CI to be able to compile but may not be automatically tested to be able to run"
    (<https://kotlinlang.org/docs/native-target-support.html>).
@@ -847,8 +830,7 @@ The first two are disqualifying.
    so there is no `FILE_TREE` recursion
    (`:228-236`,
    verified).
-  `ENOSPC` becomes "User limit of inotify watches reached"
-   (`:256-257`,
+  `ENOSPC` becomes "User limit of inotify watches reached" (`:256-257`,
    verified).
 - Overflow:
    `IN_Q_OVERFLOW` signals `OVERFLOW` to every key
@@ -869,16 +851,14 @@ The first two are disqualifying.
   After that the service stops delivering events,
    and no key is cancelled
    (inference from the loop exit).
-- The `WatchService` javadoc says detection details are "highly implementation specific"
-   and names no Linux mechanism
+- The `WatchService` javadoc says detection details are "highly implementation specific" and names no Linux mechanism
    (<https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/WatchService.html>,
    verified).
   The behavior above comes only from source.
 - Design choice:
    inotify through FFM,
    with the same algorithm as Option 1 R2 but no binding gaps.
-- `gmethvin/directory-watcher` last pushed 2025-06-23 (verified)
-   and wraps `WatchService` on Linux (unverified),
+- `gmethvin/directory-watcher` last pushed 2025-06-23 (verified) and wraps `WatchService` on Linux (unverified),
    so it inherits the same issues.
 
 ### R3 Unix socket JSON-RPC server
@@ -937,8 +917,7 @@ The first two are disqualifying.
    with `Linker.Option.firstVariadicArg`
    (Linker javadoc,
    "Variadic functions",
-   verified)
-   and hand-built `MemoryLayout` structs.
+   verified) and hand-built `MemoryLayout` structs.
   Alternatively,
    the `btrfs` CLI as a task.
 
@@ -995,8 +974,7 @@ The first two are disqualifying.
 - Closest to the existing Kotlin linter:
    Kotlin/JVM with Gradle 9.5.1.
 - Requires JDK 25 alongside the repository-wide `temurin-21`.
-  The linter notes "only JDK 21 is provisioned"
-   (`package/linter/kotlin/build.gradle.kts:61`,
+  The linter notes "only JDK 21 is provisioned" (`package/linter/kotlin/build.gradle.kts:61`,
    verified).
   AGP 9.2.1 on JDK 25 is unverified;
    a per-package pin or a Gradle toolchain avoids touching the Android build (unverified).
@@ -1014,8 +992,7 @@ The first two are disqualifying.
    (band 20.2 to 24.9,
    15 runs).
   `node -e 0` took a median 19.5 ms
-   (band 18.0 to 24.6)
-   (measured).
+   (band 18.0 to 24.6) (measured).
   The bands overlap,
    so this probe resolves no startup difference.
   A real Kotlin client loading coroutines and serialization is unmeasured.
@@ -1038,8 +1015,7 @@ The first two are disqualifying.
 - JDK javadoc pages loaded with text present.
   The "JavaScript is disabled" banner is cosmetic.
   The `Linker` javadoc and the FFM guide index
-   (<https://docs.oracle.com/en/java/javase/25/core/foreign-function-and-memory-api.html>)
-   and the errno page
+   (<https://docs.oracle.com/en/java/javase/25/core/foreign-function-and-memory-api.html>) and the errno page
    (<https://docs.oracle.com/en/java/javase/25/core/checking-native-errors-using-errno.html>)
    read coherently in the sections consumed.
 - Triggers:
@@ -1076,8 +1052,7 @@ The first two are disqualifying.
    Oracle wrote on 2025-09-15 that "GraalVM Early Adopter technology,
    including Native Image,
    is being discontinued for Java SE Product customers".
-  It added that "The GraalVM team are transitioning to focus on non-Java Graal Languages"
-   (fetched page).
+  It added that "The GraalVM team are transitioning to focus on non-Java Graal Languages" (fetched page).
   GraalVM Community still ships:
    "GraalVM Community 25 Innovation 3 (graal 25.3.4.1,
   jdk 25.0.4.1)",
@@ -1143,8 +1118,7 @@ Ranked by severity.
 
 - Runtime choice:
    the Option 2 JVM core on JDK 25 FFM.
-  A Kotlin/Native core would carry every yike of Option 1
-   except the file-enforcer port.
+  A Kotlin/Native core would carry every yike of Option 1 except the file-enforcer port.
 - file-enforcer runs as ordinary daemon tasks:
    `node package/file-enforcer/core/src/cli.ts --evaluate <config>` in a task cgroup,
    placed with the same `pidfd_spawn` path.
@@ -1279,8 +1253,7 @@ Ranked by severity.
 Commands run in this session,
 with the load-bearing output.
 
-- `mise which java --cd /var/home/user/Monochromatic`
-   printed `.../java/temurin-21.0.12+8.0.LTS/bin/java`;
+- `mise which java --cd /var/home/user/Monochromatic` printed `.../java/temurin-21.0.12+8.0.LTS/bin/java`;
    `ls ~/.konan` printed `kotlin-native-prebuilt-linux-x86_64-1.9.21`.
 - `ldd --version`:
    `ldd (GNU libc) 2.43`.

@@ -1,0 +1,22 @@
+Running as unit: run-p1493992-i9896568.scope; invocation ID: <an-identifier-withheld>
+STEP19-CONTAINER tools rustc=rustc 1.100.0 (0ef1bc386 2026-11-09) cargo=cargo 1.100.0 (3acc79c0c 2026-11-05) zig=0.17.1 zigbuild=cargo-zigbuild 0.24.1
+STEP19-CONTAINER release-start=2026-11-30T07:04:51+00:00
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-step19/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 5m 04s
+STEP19-CONTAINER release-end=2026-11-30T07:09:57+00:00
+STEP19-CONTAINER tests-start=2026-11-30T07:09:57+00:00
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-step19/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 5m 01s
+STEP19-CONTAINER tests-end=2026-11-30T07:15:00+00:00
+bin	monochromatic-git-policy-cli	/opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/c030be0766400f43/out/monochromatic_git_policy_cli-c030be0766400f43
+bin	monochromatic-git-policy-cli	/opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+lib	git_policy_cli	/opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/b7336381d1cd4608/out/git_policy_cli-b7336381d1cd4608
+test	native_binary	/opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/bd08c84a78321edf/out/native_binary-bd08c84a78321edf
+test	native_candidates	/opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/5ad234770a2915e8/out/native_candidates-5ad234770a2915e8
+e61b5709b9552a1f1e409e83bbd496052ba8f87d851ecd9ca4c0b911aa7ed451  target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+bcb0ef82fa406b2e5242a7e1cb4b74de2aa5012b859a77e0740e7a8a6c508459  target/x86_64-unknown-linux-gnu/release/step19-lib-tests
+-rw-r--r-- 1 root root 46280155 Nov 30 07:15 /artifacts/step19-artifacts.tar.gz
+STEP19-CONTAINER glibc-floor-release=skipped
+STEP19-CONTAINER finished=2026-11-30T07:15:05+00:00
+STEP19-CONTAINER memory-peak=10047942656

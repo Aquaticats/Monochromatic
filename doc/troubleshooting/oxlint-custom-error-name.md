@@ -39,8 +39,7 @@ if is_valid_name_property(name_property, name) {
 }
 ```
 
-The deciding helper at `custom_error_definition.rs:377`
-accepts only a string literal equal to the class identifier:
+The deciding helper at `custom_error_definition.rs:377` accepts only a string literal equal to the class identifier:
 
 ```rust
 // crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs
@@ -53,8 +52,7 @@ if let Some(prop) = name_property
 
 Constructor assignment uses the same literal requirement through
 `is_expected_string_literal` at `custom_error_definition.rs:387`.
-The upstream explanation at `custom_error_definition.rs:83`
-ties the literal to minification stability:
+The upstream explanation at `custom_error_definition.rs:83` ties the literal to minification stability:
 
 ```javascript
 // crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs
@@ -62,8 +60,7 @@ ties the literal to minification stability:
 this.name = this.constructor.name;
 ```
 
-The installed schema at `node_modules/oxlint/configuration_schema.json:8912`
-exposes no per-rule behavior options:
+The installed schema at `node_modules/oxlint/configuration_schema.json:8912` exposes no per-rule behavior options:
 
 ```json
 "unicorn/custom-error-definition": {
@@ -93,8 +90,7 @@ export class GoverningRuleBindingError extends Error {
 }
 ```
 
-Its actual diagnostic is retained in
-`${HOME}/temp/agent/pi-native-governing-bindings-format-fourth-20261015.log`.
+Its actual diagnostic is retained in `${HOME}/temp/agent/pi-native-governing-bindings-format-fourth-20261015.log`.
 The passing catalog uses the literal class category:
 
 ```typescript
@@ -109,8 +105,7 @@ The focused formatter/linter reports zero diagnostics across 14 source and consu
 
 `src/native-governing-boundary.unit.test.ts`
 checks ordinary construction and `Reflect.construct` with `TypeError` as `newTarget`.
-The original derived-name expectation failed against the literal version with
-`AssertionError [ERR_ASSERTION]`,
+The original derived-name expectation failed against the literal version with `AssertionError [ERR_ASSERTION]`,
 actual `GoverningRuleBindingError` versus expected `TypeError`,
 in `${HOME}/temp/agent/pi-native-governing-error-category-before-20261015.log`.
 The saved original implementation passed that expectation in

@@ -2,8 +2,7 @@
 //!
 //! What:
 //! `wire` registers the feedback dismiss and action callbacks and the first-run actions,
-//! and starts
-//! the expiry timer;
+//! and starts the expiry timer;
 //! `show_error` and `show_undo` add messages from other modules.
 //! Why:
 //! the feedback queue is a pure value (`feedback.rs`);
@@ -16,24 +15,46 @@ use std::path::PathBuf;
 /// Imports the shared ownership type that shares the engine with the callbacks.
 use std::rc::Rc;
 /// Imports the duration and instant types that time the message expiry.
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
 /// Imports the feedback kinds,
 /// messages and queue that the overlays show.
-use music_player::feedback::{FeedbackKind, FeedbackMessage, FeedbackQueue};
+use music_player::feedback::{
+    FeedbackKind,
+    FeedbackMessage,
+    FeedbackQueue,
+};
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
 /// Imports the file error type and the restore action.
-use crate::ui_files::{FileActionError, restore_from_trash};
+use crate::ui_files::{
+    FileActionError,
+    restore_from_trash,
+};
 /// Imports the pure models of the overlays.
-use crate::ui_overlays_model::{Hold, feedback_rows, first_run_view, visible_time_ms};
+use crate::ui_overlays_model::{
+    Hold,
+    first_run_view,
+    visible_time_ms,
+};
+/// Imports the one model that carries the overlay's rows to the window.
+use crate::ui_overlays_rows::{
+    feedback_items,
+    publish_feedback_rows,
+};
 /// Imports the model builder and the state reader of the screen.
-use crate::ui_screen::{model_of, read_state};
-/// Imports the window and the generated feedback row type.
-use crate::{AppWindow, FeedbackItem};
+use crate::ui_screen::{
+    model_of,
+    read_state,
+};
+/// Imports the window the overlay is drawn in.
+use crate::AppWindow;
 
 /// What:
 /// `OverlayState` is the feedback queue,
@@ -101,12 +122,21 @@ fn now_ms() -> i64 {
 /// Why:
 /// every feedback path goes through this,
 /// so ids and timestamps stay consistent;
-/// a long message or one with an action
-/// stays longer than the fixed 4 s the queue would give it.
-fn add_message(kind: FeedbackKind, text: &str, hold: Hold, action_label: Option<&str>, undo_path: Option<PathBuf>) -> Option<String> {
+/// a long message or one with an action stays longer than the fixed 4 s the queue would give it.
+fn add_message(
+    kind: FeedbackKind,
+    text: &str,
+    hold: Hold,
+    action_label: Option<&str>,
+    undo_path: Option<PathBuf>,
+) -> Option<String> {
     let mut state = overlays().borrow_mut();
     state.next_id += 1;
-    let prefix = if kind == FeedbackKind::Undo { "undo" } else { "error" };
+    let prefix = if kind == FeedbackKind::Undo {
+        "undo"
+    } else {
+        "error"
+    };
     let id = format!("{prefix}-{}", state.next_id);
     let message = FeedbackMessage::new(&id, text, kind, action_label).ok()?;
     let duration_ms = visible_time_ms(text, hold);
@@ -140,7 +170,10 @@ pub(crate) fn first_message_expires_in_ms() -> Option<i64> {
 /// `show_error` shows an error message with the failure text.
 /// Why:
 /// a failed file action must be reported instead of looking successful.
-pub(crate) fn show_error(window: &AppWindow, text: &str) {
+pub(crate) fn show_error(
+    window: &AppWindow,
+    text: &str,
+) {
     add_message(FeedbackKind::Error, text, Hold::Brief, None, None);
     project(window);
 }
@@ -149,7 +182,10 @@ pub(crate) fn show_error(window: &AppWindow, text: &str) {
 /// `show_file_error` shows the text of a file action failure.
 /// Why:
 /// the error variants already name the detail in plain words.
-pub(crate) fn show_file_error(window: &AppWindow, error: &FileActionError) {
+pub(crate) fn show_file_error(
+    window: &AppWindow,
+    error: &FileActionError,
+) {
     show_error(window, &error.to_string());
 }
 
@@ -159,8 +195,18 @@ pub(crate) fn show_file_error(window: &AppWindow, error: &FileActionError) {
 /// Why:
 /// D8 offers Undo for Move to trash;
 /// the target path is kept so Undo can find the trashed copy.
-pub(crate) fn show_undo(window: &AppWindow, text: &str, path: PathBuf) {
-    add_message(FeedbackKind::Undo, text, Hold::Long, Some("Undo"), Some(path));
+pub(crate) fn show_undo(
+    window: &AppWindow,
+    text: &str,
+    path: PathBuf,
+) {
+    add_message(
+        FeedbackKind::Undo,
+        text,
+        Hold::Long,
+        Some("Undo"),
+        Some(path),
+    );
     project(window);
 }
 
@@ -169,7 +215,10 @@ pub(crate) fn show_undo(window: &AppWindow, text: &str, path: PathBuf) {
 /// Why:
 /// a platform that cannot restore from the trash still reports the move,
 /// without offering Undo.
-pub(crate) fn show_trash_notice(window: &AppWindow, text: &str) {
+pub(crate) fn show_trash_notice(
+    window: &AppWindow,
+    text: &str,
+) {
     add_message(FeedbackKind::Undo, text, Hold::Brief, None, None);
     project(window);
 }
@@ -178,10 +227,12 @@ pub(crate) fn show_trash_notice(window: &AppWindow, text: &str) {
 /// `show_notice` shows a plain message with no action.
 /// Why:
 /// a keyboard action such as File details reports its result as a message;
-/// this is the same message kind as the
-/// trash notice,
+/// this is the same message kind as the trash notice,
 /// named for what it is used for.
-pub(crate) fn show_notice(window: &AppWindow, text: &str) {
+pub(crate) fn show_notice(
+    window: &AppWindow,
+    text: &str,
+) {
     add_message(FeedbackKind::Undo, text, Hold::Brief, None, None);
     project(window);
 }
@@ -192,7 +243,10 @@ pub(crate) fn show_notice(window: &AppWindow, text: &str) {
 /// File details lists a file name,
 /// its size and its folder,
 /// which takes longer to read than a one-line confirmation.
-pub(crate) fn show_long_notice(window: &AppWindow, text: &str) {
+pub(crate) fn show_long_notice(
+    window: &AppWindow,
+    text: &str,
+) {
     add_message(FeedbackKind::Undo, text, Hold::Long, None, None);
     project(window);
 }
@@ -232,11 +286,30 @@ fn take_undo_target(id: &str) -> Option<PathBuf> {
 }
 
 /// What:
+/// `set_pill_in_use` stops or restarts the visible time of the message `id`.
+/// Why:
+/// the overlay reports the pointer over the pill or keyboard focus inside it,
+/// and D8's 2026-12-04 amendment keeps the pill while the user is on it
+/// and gives it the whole visible time again once both have left.
+fn set_pill_in_use(
+    id: &str,
+    in_use: bool,
+) {
+    let mut state = overlays().borrow_mut();
+    state.queue = if in_use {
+        state.queue.hold(id)
+    } else {
+        state.queue.release(id, now_ms())
+    };
+}
+
+/// What:
 /// `expire` drops messages whose time has run out,
 /// and reprojects when any were removed.
 /// Why:
 /// the timer calls this periodically,
-/// so messages leave without a user action.
+/// so messages leave without a user action;
+/// a message the user is on is kept by the queue itself.
 fn expire(window: &AppWindow) {
     let changed = {
         let mut state = overlays().borrow_mut();
@@ -267,24 +340,16 @@ fn expire(window: &AppWindow) {
 /// both sit above the track area,
 /// so they are projected from the same state read.
 pub(crate) fn project(window: &AppWindow) {
-    let rows = feedback_rows(&overlays().borrow().queue);
-    let mut items: Vec<FeedbackItem> = Vec::with_capacity(rows.len());
-    for row in rows {
-        items.push(FeedbackItem {
-            id: row.id.as_str().into(),
-            text: row.text.as_str().into(),
-            kind: row.kind,
-            action_label: row.action_label.as_str().into(),
-        });
-    }
-    window.set_feedback_items(model_of(items));
+    let items = feedback_items(&overlays().borrow().queue);
+    publish_feedback_rows(window, items);
     let first_run = read_state(first_run_view);
     window.set_first_run_state(if first_run.is_some() { 1 } else { 0 });
     if let Some(view) = first_run {
         window.set_first_run_title(view.title.as_str().into());
         window.set_first_run_body(view.body.as_str().into());
         window.set_first_run_primary_label(view.primary_label.as_str().into());
-        let mut secondary_labels: Vec<slint::SharedString> = Vec::with_capacity(view.secondary_labels.len());
+        let mut secondary_labels: Vec<slint::SharedString> =
+            Vec::with_capacity(view.secondary_labels.len());
         for label in &view.secondary_labels {
             secondary_labels.push(label.as_str().into());
         }
@@ -294,12 +359,26 @@ pub(crate) fn project(window: &AppWindow) {
 }
 
 /// What:
+/// `wire_pill_hold` registers the overlay's report that the user is on the pill.
+/// Why:
+/// the report stops and restarts the pill's visible time,
+/// and it is wired on its own so a window test can register it without an engine.
+pub(crate) fn wire_pill_hold(app: &AppWindow) {
+    app.on_feedback_pill_in_use(move |id, in_use| {
+        set_pill_in_use(id.as_str(), in_use);
+    });
+}
+
+/// What:
 /// `wire` registers the feedback,
 /// first-run and expiry behaviour on the window.
 /// Why:
 /// the first-run primary action opens the folder dialog (D10 wording),
 /// and Undo restores from the trash.
-pub(crate) fn wire(app: &AppWindow, engine: &Rc<Engine>) {
+pub(crate) fn wire(
+    app: &AppWindow,
+    engine: &Rc<Engine>,
+) {
     let dismiss_weak = app.as_weak();
     app.on_feedback_dismiss(move |id| {
         if let Some(window) = dismiss_weak.upgrade() {
@@ -325,6 +404,7 @@ pub(crate) fn wire(app: &AppWindow, engine: &Rc<Engine>) {
             crate::ui_settings::open_settings(&window);
         }
     });
+    wire_pill_hold(app);
     start_expiry_timer(app);
 }
 
@@ -334,7 +414,10 @@ pub(crate) fn wire(app: &AppWindow, engine: &Rc<Engine>) {
 /// Why:
 /// Undo restores the trashed file,
 /// and a failed restore is reported as its own error.
-fn run_feedback_action(window: &AppWindow, id: &str) {
+fn run_feedback_action(
+    window: &AppWindow,
+    id: &str,
+) {
     let Some(path) = take_undo_target(id) else {
         dismiss(id);
         project(window);
@@ -355,10 +438,14 @@ fn run_feedback_action(window: &AppWindow, id: &str) {
 fn start_expiry_timer(app: &AppWindow) {
     let timer = slint::Timer::default();
     let tick_weak = app.as_weak();
-    timer.start(slint::TimerMode::Repeated, Duration::from_millis(250), move || {
-        if let Some(window) = tick_weak.upgrade() {
-            expire(&window);
-        }
-    });
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(250),
+        move || {
+            if let Some(window) = tick_weak.upgrade() {
+                expire(&window);
+            }
+        },
+    );
     EXPIRY_TIMER.set(Some(timer));
 }

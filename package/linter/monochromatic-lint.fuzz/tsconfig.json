@@ -9,5 +9,10 @@
     "bin/**/*.ts",
     "../../git-policy/cli/bin/native-nextest-snapshot.ts",
     "../../git-policy/cli/bin/native-verification-process.ts",
+    // The base image module, and the two files the process helper imports in turn: every file of the program has to be
+    // listed, or `tsc --build` refuses the project with TS6307.
+    "../../git-policy/cli/bin/native-fuzz-base-image.ts",
+    "../../git-policy/cli/bin/command-deadline.ts",
+    "../../git-policy/cli/bin/process-group-stop.ts",
   ],
 }

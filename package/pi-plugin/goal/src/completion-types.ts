@@ -16,6 +16,9 @@ import type {
   ActiveGoalState,
   GoalRuntimeEpoch,
 } from './types.ts';
+import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
+
+//region Reviewer contracts
 
 /**
  Strict private secondary-review decision.
@@ -50,10 +53,16 @@ type GoalReviewEvidence = {
 type GoalReviewerCandidate = {
   readonly model: ForeignBorrowed<Model<Api>>;
   readonly auth: ForeignBorrowed<StructuredReviewAuth>;
-  readonly systemPrompt: string;
-  readonly userContent: string;
-  readonly transcriptTruncated: boolean;
+  /**
+   Prompt this attempt sends and shortens, carrying the candidate's own output cap
+   and the evidence room its window left.
+   */
+  readonly prompt: BudgetedGoalReviewPrompt;
 };
+
+//endregion Reviewer contracts
+
+//region Settlement contracts
 
 /**
  Successful independent review with transport audit.
@@ -84,6 +93,8 @@ type GoalSettlementDisposition =
     | 'continued'
     | 'review_unavailable'
     | 'stale';
+
+//endregion Settlement contracts
 
 export type {
   GoalReviewerCandidate,

@@ -1,0 +1,12 @@
+Running as unit: run-p3517016-i20313510.scope; invocation ID: 7aef8e4454334591ada5bb3488904111
+
+== G1: a listed policy id this wrapper does not know, add from the main checkout ==
+{"schemaVersion":1,"sequence":0,"type":"engine-failure","code":"config-invalid","message":"/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two/monochromatic-git-policy-cli.config.jsonc: Unknown policy ID: worktree-place. Shipped policies: require-root, linked-worktree-only, branch-worktree-only, add-explicit, final-newline, markdown/autofix, mono/forbidden-root-context, mono/dependent-version-bump, mono/catalog-specifiers, security/forbidden-strings.","hint":"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs."}
+G1 exit 2
+
+== G2: the same file, a read-only command in the same checkout ==
+?? monochromatic-git-policy-cli.config.jsonc
+G2 exit 0
+
+== G3: remove the settings file ==
+G3 exit 0

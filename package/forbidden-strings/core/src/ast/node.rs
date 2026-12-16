@@ -2,8 +2,7 @@
 //!     The derivative-regex node algebra.
 //! Why:
 //!      This file is the Rust module that groups the node implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +13,7 @@
 ///     Imports the byte-set leaf type used by `Class` nodes.
 /// Why:
 ///      The code below uses `ByteSet` directly;
-///  importing from `crate/charset` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,19 +25,15 @@ use crate::charset::ByteSet;
 ///
 /// What:
 ///  a small algebra closed under Brzozowski derivatives,
-///  including the
-/// boolean operators `Inter` (intersection) and `Comp` (complement) plus the
+///  including the boolean operators `Inter` (intersection) and `Comp` (complement) plus the
 /// distinguished constants `Empty` (epsilon),
 ///  `Fail` (the empty language),
-///  and
-/// `Top` (every string).
+///  and `Top` (every string).
 ///  Why:
 ///  derivatives map each variant to another node,
-///  so
-/// the same type represents both the parsed pattern and every residual state;
+///  so the same type represents both the parsed pattern and every residual state;
 /// `Eq`/`Ord`/`Hash` let smart constructors dedup and sort,
-///  and let the DFA
-/// builder intern states.
+///  and let the DFA builder intern states.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,8 +45,7 @@ pub enum Node {
     /// What:
     ///     Matches the empty string (epsilon).
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -63,8 +56,7 @@ pub enum Node {
     ///     Matches nothing (the empty language);
     ///  arises as a dead derivative.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -73,11 +65,9 @@ pub enum Node {
     Fail,
     /// What:
     ///     Matches every string (sigma star);
-    ///  arises from complement and as the
-    ///          unanchored-search prefix.
+    ///  arises from complement and as the unanchored-search prefix.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -90,11 +80,9 @@ pub enum Node {
     ///  literals,
     ///  `.`,
     ///  `[...]`,
-    ///  and the
-    ///          shorthands all reduce to this.
+    ///  and the shorthands all reduce to this.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -104,8 +92,7 @@ pub enum Node {
         /// What:
         ///     Byte set the matched byte must belong to.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -117,8 +104,7 @@ pub enum Node {
     ///     Sequence:
     ///  each child matches in order.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -128,8 +114,7 @@ pub enum Node {
         /// What:
         ///     Ordered factors matched one after another.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -141,8 +126,7 @@ pub enum Node {
     ///     Alternation:
     ///  any one child matches.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -153,8 +137,7 @@ pub enum Node {
         ///     Branches,
         ///  any one of which may match.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -166,8 +149,7 @@ pub enum Node {
     ///     Intersection:
     ///  every child must match the same input.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -177,8 +159,7 @@ pub enum Node {
         /// What:
         ///     Operands that must all match the same input.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -190,8 +171,7 @@ pub enum Node {
     ///     Complement:
     ///  matches exactly the strings the child does not.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -201,8 +181,7 @@ pub enum Node {
         /// What:
         ///     Inner expression whose language is complemented.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -216,11 +195,9 @@ pub enum Node {
     /// What:
     ///  kept un-unrolled so a counter register,
     ///  not DFA states,
-    ///  carries the
-    /// count.
+    ///  carries the count.
     ///  Why:
-    ///  unrolling `{n,m}` bakes the count into the automaton and blows
-    /// it up exponentially under unanchored search.
+    ///  unrolling `{n,m}` bakes the count into the automaton and blows it up exponentially under unanchored search.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -231,8 +208,7 @@ pub enum Node {
         ///     Repeated sub-expression.
         /// Why:
         ///      `node` stores repeated sub-expression,
-        ///  so matcher code reads that
-        ///          precomputed state by name instead of recomputing or passing it separately.
+        ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -243,9 +219,7 @@ pub enum Node {
         ///     Minimum number of repetitions still required.
         /// Why:
         ///      `min` stores minimum number of repetitions still required,
-        ///  so matcher code
-        ///          reads that precomputed state by name instead of recomputing or passing it
-        ///          separately.
+        ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -256,9 +230,7 @@ pub enum Node {
         ///     Maximum number of repetitions still allowed.
         /// Why:
         ///      `max` stores maximum number of repetitions still allowed,
-        ///  so matcher code
-        ///          reads that precomputed state by name instead of recomputing or passing it
-        ///          separately.
+        ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -270,8 +242,7 @@ pub enum Node {
     ///     Zero-width `^`:
     ///  nullable only at a line start.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -282,8 +253,7 @@ pub enum Node {
     ///     Zero-width `$`:
     ///  nullable only at a line end.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -294,8 +264,7 @@ pub enum Node {
     ///     Zero-width `\b`:
     ///  nullable only where word-ness changes.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -1,0 +1,1424 @@
+# What the held cargo-shadow branch of issue 6440 does that `main` does not
+
+Unapproved and non-final:
+a read-only survey for issue 6440,
+written by an agent on 2026-12-02.
+The owner declares completion.
+Nothing was built,
+run from source,
+or changed:
+every verdict rests on reading the code,
+the controls and the repository's records,
+and each claim names which.
+No repository file was written,
+so no commit of this round exists.
+
+`main` here is this worktree's copy at `8133ffb5a2`,
+read between 2026-12-02T18:22:48-05:00 and 2026-12-02T18:44:07-05:00,
+and `origin/main` was `c5a6301791` at the last of those readings.
+Every line this table cites in the package was printed again from `origin/main` at that commit and is byte-identical
+(`keep/citation-check-against-latest-main.txt`,
+61 of 61),
+so the line numbers are `origin/main`'s too.
+
+Every path written `src/...` is under `package/cargo-shadow/cli/`,
+and is `main`'s copy unless it is written `branch:src/...`,
+which is the branch's own tree.
+Every `branch:` path is read with
+
+```sh
+BRANCH=feat/cargo-shadow-cli-removes-by-itself-the-build-folders-of-old-toolchains-by-size-and-last-modified-time
+git show origin/$BRANCH:package/cargo-shadow/cli/<path>
+```
+
+`branch:README.md` is read the same way.
+
+The branch this issue names is cited as "the branch" throughout:
+
+- `origin/feat/cargo-shadow-cli-removes-by-itself-the-build-folders-of-old-toolchains-by-size-and-last-modified-time`,
+  tip `b4984b5749`,
+  2026-11-16T05:56:49-05:00,
+  6 commits ahead of `main`,
+  14,758 behind,
+  merge base `7406a1aa3a`.
+
+A second branch of the same work exists only in this repository's own refs, under this name:
+
+```text
+refs/heads/test/review-cargo-shadow-cli-removes-by-itself-the-build-folders-of-old-toolchains-by-size-and-last-modified-time
+```
+
+Its tip is `744824fdc2`,
+4 commits ahead,
+16,114 behind,
+and it was never pushed.
+It is the state the review of 2026-11-13 examined,
+two commits short of the tip,
+and it is not a merge candidate;
+step 2 gives it one line.
+
+The measurements this table rests on are in `keep/branch-facts.txt`
+(the counts,
+the diffstats,
+the dry merge),
+`keep/test-name-presence-on-main.txt` (the 20 test names `git grep` finds in no file of `main`)
+and `keep/issue-6440-body.json.txt` (the issue verbatim).
+
+## The count of states by verdict
+
+Eighteen state rows,
+each a heading of this file beginning `### S` and a number.
+Every issue sentence and every branch test is filed under one of them,
+and a state the issue and a test both name is counted once,
+under the heading it is defined at.
+
+- `KEPT` (main covers it today):
+  12 rows,
+  `S1`, `S5`, `S6`, `S7`, `S8`, `S9`, `S10`, `S11`, `S13`, `S14`, `S16`, `S17`.
+- `ROUND` (a real run met it,
+  or it loses work,
+  or a recorded decision requires it):
+  4 rows,
+  `S2`, `S3`, `S4`, `S15`.
+- `SENTENCE` (nothing is lost and no record shows a real run meeting it):
+  2 rows,
+  `S12`, `S18`.
+
+The counts are read from this file's own headings,
+which alone begin with `### S` and a number:
+
+```sh
+# counted from this file's own headings
+rg --count '^### S[0-9]+:.*\| KEPT$' keep/table.md      # 12
+rg --count '^### S[0-9]+:.*\| ROUND$' keep/table.md     # 4
+rg --count '^### S[0-9]+:.*\| SENTENCE$' keep/table.md  # 2
+rg --count '^### S[0-9]+:' keep/table.md                # 18
+```
+
+## Step 1: the issue's own asks, read on `main` as it stands
+
+The issue's sentences,
+in its order,
+each with the code path on `main` and the control that asserts it,
+or `NONE`.
+A sentence that names two states is two sections,
+and the split is said where it happens.
+
+### S1: The tool removes the build trees of a toolchain nothing pins | KEPT
+
+The issue:
+"cargo-shadow the build folders of old toolchains,
+chosen by size and last-modified time".
+The first half is this state,
+the second is `S2`.
+
+`main`:
+the trees pass removes a whole tree of the host build base when the dated nightly it is filed under is one no
+checkout pins and the tree's own last write is more than seven days old
+(`src/lean_idle_trees/tree_qualification.rs:188`,
+the retired-toolchain arm,
+asked before the workspace arm at `:249`;
+seven days is `TREE_IDLE_SECONDS`,
+`src/lean_policy.rs:88`).
+The retirement itself is `src/lean_run/retired_toolchains.rs:44`:
+a dated nightly whose keyed folder exists and whose short or long name no pin names,
+frozen when a pin file could not be read (`:75`).
+The same pass also uninstalls the nightly through rustup
+(`src/lean_run/toolchain_step.rs:185`,
+`RealRustup` at `:142`).
+
+Control:
+`src/lean_idle_trees_tests.rs:403`,
+`a_retired_toolchains_tree_goes_even_when_its_workspace_exists_and_a_current_ones_stays`,
+which builds `toolchain/nightly-old/ab/00000000000008` and `toolchain/nightly-new/ab/00000000000008` with the same
+live workspace and 5 days of age,
+retires `nightly-old`,
+and asserts
+
+```rust
+matches!(
+    verdict_of(&outcomes, &retired_tree),
+    TreeVerdict::Removed { .. }
+),
+```
+
+and
+
+```rust
+matches!(
+    verdict_of(&outcomes, &current_tree),
+    TreeVerdict::Keep(_)
+)
+```
+
+So the build folders of an old,
+unpinned toolchain do go on `main`,
+one tree at a time.
+`main` departs from the issue's "chosen by size" here:
+no size of a folder is read at all (see `S2`).
+
+### S2: A short volume removes whole toolchain folders, oldest first | ROUND
+
+The issue:
+the existing cleaner "decides about one build tree at a time and never about a toolchain's folder";
+the branch "adds a mechanism to `cargo-shadow lean run`, first in its order:
+while the volume's free space is under a bound,
+the toolchain folder with the oldest modified time goes first";
+"Removal is a rename into a retiring folder and then one shard at a time".
+
+`main`:
+`NONE`.
+No mechanism of a run reads a free-space bound:
+`free_bytes` (`src/lean_run_report.rs:29`) is called only by `measure_places` (`:67`)
+and `space_lines` (`:88`),
+which report the space before and after (`src/lean_run.rs:214` and `:311`).
+`RUN_ORDER` holds five mechanisms and no folder-level step
+(`src/lean_run/mechanisms_and_options.rs:76`,
+the enum at `:28`),
+and no source file of the package names a retiring directory or a toolchain-folder mechanism:
+
+```sh
+rg --count-matches 'RETIRING_DIRECTORY_NAME|lean_toolchain' package/cargo-shadow/cli/src
+# no file
+```
+
+`main` decides per tree and only after its seven-day bar (`S1`),
+so on 2026-11-13,
+when every tree was inside that bar,
+two passes judged 60,400 and 62,259 trees and gave the volume nothing back
+(the issue's figures,
+which this round did not re-read from the journal).
+
+The branch's mechanism is `branch:src/lean_toolchain_folders.rs`:
+`keep_reason` (`:166`) keeps the pass's own toolchain,
+anything younger than `age_seconds`,
+and anything a process scan blocks;
+`retire_toolchain_folders` (`:260`) reads the volume's free space,
+returns when it is at or over the bound (`:323`),
+lists the folders oldest first (`branch:src/lean_toolchain_folder_candidates.rs:85`),
+claims a folder into `<base>/.cargo-shadow-retiring` (`branch:src/lean_toolchain_folder_pieces.rs:75`)
+and removes it a shard at a time,
+finishing an earlier pass's claim before it judges anything new (`branch:src/lean_toolchain_folders.rs:283`).
+
+Controls on the branch (19 tests,
+`branch:src/lean_toolchain_folders_tests.rs`;
+none of their names exists in any file of `main`,
+`keep/test-name-presence-on-main.txt`):
+`:108` `a_folder_over_the_bound_goes_oldest_first_and_the_ones_a_build_uses_stay` asserts
+`assert!(oldest < newer, "the folders go in the order of their own modification time: {log:?}");`;
+`:137` `a_volume_with_its_free_space_back_removes_nothing_and_says_nothing` asserts
+`assert_eq!(outcome.lines.len(), 0, "a run that removed nothing and kept nothing says nothing: {outcome:?}");`;
+`:311` `the_folders_are_listed_oldest_first_by_their_own_time` asserts the three names in order;
+`:281` `a_volume_that_has_its_space_back_after_one_piece_stops_the_removal_under_the_bound`;
+`:244` `a_dry_run_names_the_folders_it_would_remove_and_removes_nothing`.
+
+### S3: A pinned toolchain's old folder is removed too | ROUND
+
+The issue:
+"a bare-name folder that 53 checkouts still pin was not counted as retired",
+and the bounds approved on 2026-11-15 include "pinned toolchains included when old".
+
+`main`:
+`NONE`,
+by construction:
+a nightly a pin names is not retired (`src/lean_run/retired_toolchains.rs:62`,
+`pinned_name_naming`),
+so its trees are kept by the workspace arm at `src/lean_idle_trees/tree_qualification.rs:249` while the workspace
+exists,
+and by `KeepCause::RetirementFrozen` (`src/lean_idle_trees/idle_policy_and_verdicts.rs:46`) when a pin file could
+not be read.
+The pin is a keep for the toolchain step as well (`src/lean_rustup_toolchains.rs:355`,
+control `src/lean_rustup_toolchains_tests.rs:596`).
+
+The branch's `keep_reason` says the pins are deliberately not a reason
+(`branch:src/lean_toolchain_folders.rs:145`,
+"The names a checkout pins are deliberately not a reason"),
+and no test of the branch holds that:
+`git show origin/$BRANCH:package/cargo-shadow/cli/src/lean_toolchain_folders_tests.rs | rg 'pin'` has no output,
+so the state rests on the owner's answer and the README text only.
+
+### S4: The three approved bounds gate the removal | ROUND
+
+The issue:
+"The three bounds (296 GiB free,
+six hours of age,
+thirty minutes for a pass,
+with pinned toolchains included when old) were the author's proposals;
+the owner approved them on 2026-11-15 ...
+and the branch cites the answer beside each value in `src/lean_policy.rs`".
+
+`main`:
+`NONE`.
+`src/lean_policy.rs` on `main` ships no free-space bound,
+no six-hour age and no half-hour pass:
+the bars it ships are `UNIT_AGE_BAR_SECONDS` = two days (`:50`),
+`GRACE_SECONDS` = seven days (`:83`),
+`TREE_IDLE_SECONDS` = seven days (`:88`),
+`UNIDENTIFIED_TREE_IDLE_SECONDS` = twenty-one days (`:95`),
+and `RUN_DEADLINE_SECONDS` = five hours (`:192`).
+
+The branch's three constants are at `branch:src/lean_policy.rs` in its own tree:
+`TOOLCHAIN_FOLDER_FREE_SPACE_BOUND_BYTES` (`:180`),
+`TOOLCHAIN_FOLDER_AGE_SECONDS` (`:198`),
+`TOOLCHAIN_FOLDER_PASS_SECONDS` (`:217`),
+each beside its measurement and the owner's answer of 2026-11-15.
+Control on the branch:
+`branch:src/lean_toolchain_folders_tests.rs:330` `a_folder_younger_than_the_age_stays_even_when_the_volume_is_short`
+asserts
+
+```rust
+assert!(outcome.lines.iter().any(|line| { return line.contains("kept toolchain folder") && line.contains("within the 86400 s age"); }), "{:?}", outcome.lines);
+```
+
+with the test's own one-day age.
+
+### S5: Anything younger than an age is kept | KEPT
+
+The issue:
+"Kept are" four things, all in one sentence:
+
+- "the pass's own toolchain",
+- "anything younger than an age",
+- "anything a running process works in or holds open",
+- "anything changed since it was looked at".
+
+`main`:
+every mechanism weighs an age and keeps what is inside it.
+The tree rule's bars are `TREE_IDLE_SECONDS` (seven days, `src/lean_policy.rs:88`)
+and `UNIDENTIFIED_TREE_IDLE_SECONDS` (`:95`),
+applied at `src/lean_idle_trees/tree_qualification.rs:305`
+(`if idle <= needed {`),
+and the toolchain step keeps a nightly whose directory changed inside `GRACE_SECONDS`
+(`src/lean_rustup_toolchains.rs:374`).
+
+Control:
+`src/lean_idle_trees_tests.rs:271` `a_tree_within_its_idle_period_is_kept`,
+a tree one day old with a gone workspace,
+asserting `verdict_of(&collect(&base, &[], false), &tree), TreeVerdict::Keep(_)` and `assert!(tree.exists());`.
+
+### S6: The toolchain the pass itself runs under is kept | KEPT
+
+The issue:
+"Kept are the pass's own toolchain".
+
+`main`:
+`named_in_environments` reads `RUSTUP_TOOLCHAIN` out of every readable process's environment
+(`src/lean_rustup_toolchains.rs:202`,
+the read at `:211` to `:219`,
+with no exclusion of the pass's own process),
+and `judge` keeps a nightly that name matches (`:365` to `:369`).
+A nightly that is kept is not retired,
+so its trees stay as well (`S1`).
+
+Control:
+`src/lean_rustup_toolchains_tests.rs:596` `a_nightly_a_process_names_in_its_environment_is_kept`,
+which starts a standing `sleep` with `RUSTUP_TOOLCHAIN` in its environment and asserts
+`assert!(asked.is_empty(), "{verdicts:?}");` and `assert!(named.exists());`.
+The control uses a stand-in process,
+not the pass's own,
+and the pass's own process is one of the entries the code reads.
+
+The branch keeps the same state by a different reading:
+`std::env::var("RUSTUP_TOOLCHAIN")` of the pass itself (`branch:src/lean_toolchain_folders.rs:432`),
+asserted in `branch:src/lean_toolchain_folders_tests.rs:122` to `:126`.
+
+### S7: A folder a running process works in or holds open is kept | KEPT
+
+The issue, its third kept item:
+"anything a running process works in or holds open".
+
+`main`:
+`collect_one` scans every process against the tree before it claims it
+(`src/lean_idle_trees/qualified_tree_removal.rs:139`),
+and `ScanReport::blocks` answers the process and how it uses the path.
+
+Control:
+`src/lean_idle_trees_tests.rs:307` `a_tree_a_process_uses_is_kept`,
+a `sleep` whose working directory is in the tree,
+asserting
+`matches!(verdict_of(&outcomes, &tree), TreeVerdict::Skip(ref why) if why.contains("uses"))` and
+`assert!(tree.exists());`.
+The program a process runs from is the second arm, controlled at `:342`
+`a_tree_a_process_runs_a_program_from_is_kept_even_through_a_link`.
+
+The branch uses the same scan, once for every folder it judges
+(`branch:src/lean_toolchain_folders.rs:192`),
+and its control is `branch:src/lean_toolchain_folders_tests.rs:152` `the_folder_a_running_process_works_in_stays`.
+
+### S8: A folder changed since it was judged is kept | KEPT
+
+The issue, its fourth kept item:
+"anything changed since it was looked at".
+
+`main`:
+two checks stand between the judgement and the removal:
+the tree's activity is read again under the locks and a write skips the tree
+(`src/lean_idle_trees/qualified_tree_removal.rs:115` to `:121`,
+the sentence at `:119` "a write happened while the locks were being taken"),
+and the claim compares the identity it judged against the entry at the path
+(`src/lean_removal/claim_into_trash.rs:98`).
+
+Controls:
+`src/lean_removal_tests.rs:162` `a_path_swapped_for_another_entry_is_not_claimed`
+asserts `matches!(outcome, Err(Refusal::Changed { .. }))` and
+`assert!(path.join("precious").exists(), "the other entry stays where it is");`;
+`:182` `a_claimed_entry_that_changed_before_the_unlink_is_not_deleted`
+asserts the same refusal and `assert!(claimed.join("precious").exists());`.
+The activity arm at `src/lean_idle_trees/qualified_tree_removal.rs:119` has `NONE` for a control of its own:
+no test of `main` asserts that sentence,
+`rg --line-number 'a write happened while the locks' package/cargo-shadow/cli/src` finds the one source line
+and no test.
+
+The branch re-reads the folder's device,
+inode and own modification time in nanoseconds before its claim
+(`changed_since`, `branch:src/lean_toolchain_folders.rs:212`),
+and its control is `branch:src/lean_toolchain_folders_tests.rs:179`
+`the_folder_a_build_changed_while_the_pass_judged_it_is_kept`.
+
+### S9: A removal is an atomic claim into a trash folder | KEPT
+
+The issue:
+"Removal is a rename into a retiring folder".
+The "one shard at a time" half is `S2`'s unit and is not a separate state.
+
+`main`:
+every mechanism removes through one primitive:
+the item's identity is read,
+it is renamed into `.cargo-shadow-trash` beside what it came from,
+the identity is read again,
+and only then is it deleted (`src/lean_removal.rs:41`,
+`claim_into_trash`, `src/lean_removal/claim_into_trash.rs:98`).
+
+Control:
+`src/lean_removal_tests.rs:144` `an_item_is_claimed_and_deleted_and_its_bytes_are_reported`,
+asserting `assert!(!path.exists());`, `assert!(deleted.bytes >= 8192, "{}", deleted.bytes);` and
+`assert!(!claimed.exists());`.
+The branch calls this same function for its claim
+(`branch:src/lean_toolchain_folders.rs:374`),
+into a second trash directory of its own,
+`.cargo-shadow-retiring` (`branch:src/lean_toolchain_folder_pieces.rs:75`).
+
+### S10: A removal stopped midway is finished by the next pass | KEPT
+
+The issue:
+a removal "then one shard at a time",
+with the folder renamed first,
+so a stopped removal waits for the next pass.
+
+`main`:
+`empty_trash` deletes what an earlier run claimed and did not finish,
+under the same identity check,
+and names every entry it deletes and every entry it leaves
+(`src/lean_removal/trash_sweep.rs:223`),
+called at the start of the trees pass (`src/lean_idle_trees.rs:176`).
+
+Control:
+`src/lean_sweep_tests.rs:423` `what_an_earlier_stopped_run_left_in_the_trash_is_deleted_by_the_next_sweep`,
+which writes a leftover claim named `1234-1712345678901234567-1-unit` and asserts
+`assert!(!leftover.exists());`.
+The branch's own finish is `branch:src/lean_toolchain_folders.rs:283`,
+controlled at `branch:src/lean_toolchain_folders_tests.rs:200`
+`a_removal_stopped_between_two_pieces_is_finished_by_the_next_pass_and_never_built_into_between`.
+
+### S11: A build that meets a removal makes a fresh folder | KEPT
+
+The branch's README says, at `branch:README.md:1315` to `:1317`,
+that a folder being removed "is never built into again",
+and that "a build that meets it makes a fresh folder there and rebuilds into that".
+
+`main`:
+the claim is a rename, so the keyed folder's place is empty afterwards,
+and `leave_ledger` makes the folder again (`fs::create_dir_all`,
+`src/lean_keyed_folder.rs:244`) on every run through the shadow.
+
+Control:
+`src/lean_keyed_folder_tests.rs:104`
+`a_ledger_the_cleanup_deleted_or_emptied_is_written_again_by_the_next_run_through_the_shadow`,
+asserting `read_ledger(&folder), Some(workspace.clone()), "a deleted ledger is written again"`.
+
+### S12: The drive is read around each piece and a slow one stops the pass | SENTENCE
+
+The issue:
+"with the drive read before and after each,
+stopping on two slow readings in a row".
+
+`main`:
+`NONE`.
+There is no drive reading anywhere in the package,
+and no probe file:
+`rg --count-matches 'READING_FILE_PREFIX' package/cargo-shadow/cli/src` finds no file.
+The only free-space reading is reported (`src/lean_run_report.rs:29`),
+never used to time anything.
+
+The branch:
+one write and `fsync` of a 1 MiB file at `<base>/.cargo-shadow-drive-reading-<pid>`
+(`branch:src/lean_toolchain_folder_pieces.rs:85` and `:215`),
+`DRIVE_SLOW_READING_MILLIS` = 5,000 and `DRIVE_SLOW_READINGS_IN_A_ROW` = 2
+(`branch:src/lean_policy.rs`),
+control `branch:src/lean_toolchain_folders_tests.rs:261`,
+`a_slow_drive_stops_the_pass_between_two_pieces_and_the_next_pass_continues`,
+asserting
+
+```rust
+assert!(log.iter().any(|line| { return line.contains("the drive answered over 1000 ms 2 times in a row"); }), "{log:?}");
+```
+
+Nothing is lost by its absence today because `main` removes no folder of hundreds of shards.
+The sentence belongs in `src/lean_policy.rs` beside such a constant if `S2` is built,
+and in the README's mechanism section then.
+
+### S13: A dry run writes nothing into the base and removes nothing | KEPT
+
+The issue:
+the review's first low:
+"a dry run writes its 1 MiB probe file into the build base and leaves it",
+answered by the tip.
+
+`main`:
+a dry run writes nothing into the base because there is no write to make:
+the only write a pass makes there is the claim,
+and the trees pass sweeps the trash and claims only when the run is not a dry run
+(`src/lean_idle_trees.rs:176`, `if !dry_run {`).
+
+Controls:
+`src/lean_idle_trees_tests.rs:467` `a_dry_run_removes_nothing_and_reports_the_bytes`,
+and the same sentence per mechanism:
+`:1578` `assert!(tree.exists(), "a dry run removes nothing");`,
+`src/lean_sweep_tests.rs:374` `a_dry_run_removes_nothing_and_reports_what_would_go`,
+`src/lean_run_records_tests.rs:334` `a_dry_run_reports_and_removes_nothing`.
+No control of `main` counts the base's own entries after a dry run,
+because no code writes there in one.
+
+The branch's control is `branch:src/lean_toolchain_folders_tests.rs:502` `a_dry_run_writes_nothing_into_the_base`,
+asserting
+
+```rust
+assert_eq!(base_entries(&base), before, "a dry run leaves the base's entries exactly as they were: {:?}", outcome.lines);
+```
+
+and, as its positive control,
+`assert!(loud.readings.get() >= 1, "a pass that is not a dry run reads the drive: {second_log:?}");`.
+
+### S14: An entry of someone else's at a reading's name is untouched | KEPT
+
+The issue:
+the review's second low:
+"the probe is opened without `O_EXCL`,
+so a regular file or hard link already at its name has its first megabyte zeroed",
+answered by the tip with five arms.
+
+`main`:
+`NONE` of the five arms can be reached,
+because no lean pass of `main` writes a file at a name derived from a process id inside the base.
+The one file `main` writes there is the ledger of a keyed folder,
+written by a build through the shadow inside that folder
+(`leave_ledger`, `src/lean_keyed_folder.rs:229`),
+and its read waits on nothing,
+takes a regular file only and follows no link
+(`src/lean_keyed_folder.rs:291` to `:337`).
+
+The branch:
+the open carries the exclusive, no-follow and create flags
+(`branch:src/lean_toolchain_folder_pieces.rs:218`,
+`OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC`),
+and a leftover is replaced only when its first bytes are the tool's own signature (`:241`, `:267`).
+Controls `branch:src/lean_toolchain_folders_tests.rs:386`, `:524`, `:537`, `:552`, `:565`, `:580`.
+
+### S15: A directory that is not a build folder is left alone | ROUND
+
+The issue:
+An earlier commit of the branch, `744824fdc2`, already narrowed the removal to a folder that holds only build shards.
+
+`main`:
+`NONE` at the level the state is about.
+`list_trees_with_the_folders_not_listed` requires the two-hex-digit shard name only in the legacy layout
+(`src/lean_build_trees/list_trees.rs:158`, `name.len() == 2 && all_hex(&name)`);
+under `toolchain/` it takes every child directory as a shard and every directory below it as a tree
+(`:146` to `:157`).
+A tree nothing identifies is removed once it is idle longer than twenty-one days
+(`src/lean_idle_trees/tree_qualification.rs:299`,
+`UNIDENTIFIED_TREE_IDLE_SECONDS`, `src/lean_policy.rs:95`),
+and a directory holding no Cargo profile directory is not kept by the lockless-profile arm,
+which needs a profile directory to find
+(`profile_without_a_lock_file`, `src/lean_build_trees/profile_directories.rs:206`,
+where a profile directory is one holding a lock file or one of `build`, `deps`, `incremental`, `.fingerprint`,
+`examples`, `:109` to `:126` and `:70`).
+So `<base>/toolchain/<any name>/<any name>/` and `<base>/ab/<any name>/` are judged as trees,
+and a directory of a person's there is removed after twenty-one idle days with no copy.
+
+Control:
+`NONE` for this state.
+The nearest control is `src/lean_idle_trees_tests.rs:544`
+`trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree`,
+which asserts that the trash is not a tree and says nothing about a directory of a person's.
+
+The branch:
+`holds_only_shards` refuses a folder of `toolchain/` that holds anything but two-hex-digit directories or nothing
+(`branch:src/lean_toolchain_folder_candidates.rs:62`),
+and `candidates` names such a folder and leaves it (`:103`).
+Control `branch:src/lean_toolchain_folders_tests.rs:348`
+`a_directory_under_the_toolchain_folder_that_is_not_a_build_folder_is_left_alone`,
+asserting
+
+```rust
+assert!(keep.exists(), "a person's file under the toolchain folder is not this tool's to remove: {outcome:?}");
+```
+
+### S16: A build moves the toolchain folder's own time | KEPT
+
+The branch's README says, at `branch:README.md:1264` to `:1268`, that the time it reads is the folder's own,
+"which the shadow sets to now on every build it hands to that toolchain".
+
+`main`:
+it does not move that time, and it does not need to:
+the ages `main` weighs for a build folder are the tree's own newest write (`last_activity`,
+`src/lean_build_trees.rs:260`)
+and, for a toolchain installation, that directory's own time
+(`src/lean_rustup_toolchains.rs:370` to `:378`),
+never the toolchain folder's own.
+
+The branch:
+`note_build_in` (`branch:src/lean_keyed_folder.rs:238`) is one `utimensat` after the ledger write,
+called at `:274`,
+control `branch:src/lean_keyed_folder_tests.rs:73`
+`a_build_sets_the_time_of_the_toolchains_folder_and_a_missing_one_is_no_error`,
+asserting `assert!(after > before, "the folder's own time moved to the build: {before} then {after}");`.
+
+`main` loses nothing by not having it,
+and a rebuilt folder step (`S2`) needs it,
+because `S2` is the only state that reads that time.
+
+### S17: A date-first name in the trash is not a claim | KEPT
+
+The branch's README says, at `branch:README.md:1297`:
+"and so is anything in the retiring directory whose name is not a claim".
+
+`main`:
+the sweep asks each of a claim's three numbers
+(`is_a_claim_name`, `src/lean_removal/trash_sweep.rs:103`):
+a process id of at most seven digits,
+a time in nanoseconds of exactly nineteen digits,
+and a serial,
+so a name like `2026-11-28-notes` is left and named (`:230` to `:233`).
+
+Control:
+`src/lean_sweep_tests.rs:436` `a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes`,
+which puts `2026-11-28-notes` and `1700000000-20261128-7-meeting` in the trash and asserts
+`assert!(left.exists(), "the entry this tool never wrote stays");` and
+`assert!(!claimed.exists(), "the claimed entry went");`.
+
+The branch's rule is looser and this is the one state where the branch is behind `main`:
+`is_claim_name` accepts three runs of digits and a rest and asks nothing of their length
+(`branch:src/lean_toolchain_folder_pieces.rs:378`),
+so `2026-11-28-notes` in `.cargo-shadow-retiring` would be deleted and reported as a finished claim.
+Its control `branch:src/lean_toolchain_folders_tests.rs:370`
+`a_directory_in_the_retiring_folder_that_is_not_a_claim_is_left_alone` uses
+`someone-elses-directory`,
+a name the loose rule refuses for the wrong reason.
+
+### S18: The mechanism reaches a machine through a release and the lock | SENTENCE
+
+The issue:
+"It needs a release of cargo-shadow and `toolchain:update` to take effect",
+and the issue's "What would count as done" section repeats it.
+
+`main`:
+the release pipeline is live and the mechanism is absent.
+The package's `Cargo.toml` on `main` says `version = "0.1.5-alpha.33"`,
+`git tag --list 'monochromatic-cargo-shadow-v*'` lists 38 tags, one of them
+`monochromatic-cargo-shadow-v0.1.5-alpha.33`, which is the version `Cargo.toml` names,
+and `toolchain.lock.json:685` still names `"version": "0.1.5-alpha.25"`,
+so the lock lags the source by eight alphas even for what is already merged.
+The branch's own tree says `0.1.5-alpha.10`.
+
+Nothing is lost by the lag itself,
+and no release of the branch's mechanism has ever existed,
+so this is one sentence rather than a round.
+The sentence:
+"cargo-shadow reaches a machine through its release and a `toolchain:update` that moves the lock's row,
+and the row names `0.1.5-alpha.25` where the source is `0.1.5-alpha.33`."
+It belongs in the package `README.md` beside the release instructions,
+and the lock's own revalidation task is what would hold it.
+
+## Step 2: each branch
+
+### The branch the issue names
+
+Commits `main` does not hold: 6 (`git rev-list --count origin/main..origin/feat/...`).
+They are
+
+```text
+b4984b5749 fix(cargo-shadow): a dry run writes no drive reading, and a reading never opens a file this tool did not make
+a8d81a6f21 Merge remote-tracking branch 'origin/main' into feat/...
+744824fdc2 fix(cargo-shadow): only a folder of build shards is removed, and a reading cannot touch a file this tool did not make
+42428dff9f fix(cargo-shadow): the toolchain-folder removal is two files under the line limit, and a build pays one syscall for a folder time
+4eee3c5281 refactor(cargo-shadow): one scan of every process proves every toolchain folder of a pass is not in use
+57a78d9940 feat(cargo-shadow): the build folders of old toolchains are removed by the toolchain, by free space and own time
+```
+
+Four of the six are the work;
+one is a merge of `main` of 2026-11-16 and one is the split of two files for the line limit.
+
+Files changed against its merge base `7406a1aa3a` (13,
+2,221 insertions,
+12 deletions):
+
+```text
+ package/cargo-shadow/cli/README.md                 |  89 ++-
+ package/cargo-shadow/cli/src/cli.rs                |  18 +
+ package/cargo-shadow/cli/src/lean_command.rs       |  38 +-
+ package/cargo-shadow/cli/src/lean_keyed_folder.rs  |  29 +
+ .../cli/src/lean_keyed_folder_tests.rs             |  25 +-
+ package/cargo-shadow/cli/src/lean_policy.rs        |  89 +++
+ package/cargo-shadow/cli/src/lean_run.rs           |  29 +-
+ package/cargo-shadow/cli/src/lean_run_tests.rs     |  11 +-
+ .../cli/src/lean_toolchain_folder_candidates.rs    | 128 ++++
+ .../cli/src/lean_toolchain_folder_pieces.rs        | 716 +++++++++++++++++++++
+ .../cargo-shadow/cli/src/lean_toolchain_folders.rs | 452 +++++++++++++
+ .../cli/src/lean_toolchain_folders_tests.rs        | 593 +++++++++++++++++
+ package/cargo-shadow/cli/src/lib.rs                |  16 +
+ 13 files changed, 2221 insertions(+), 12 deletions(-)
+```
+
+How far `main` moved under those same paths since the merge base:
+350 commits touch them (`git log --oneline 7406a1aa3a..origin/main -- <the nine paths main still has>`),
+and the diff is
+
+```text
+ package/cargo-shadow/cli/README.md                 | 3325 +++++++++++++++++++-
+ package/cargo-shadow/cli/src/cli.rs                |   41 +-
+ package/cargo-shadow/cli/src/lean_command.rs       |  139 +-
+ package/cargo-shadow/cli/src/lean_keyed_folder.rs  |  267 +-
+ .../cli/src/lean_keyed_folder_tests.rs             |  151 +-
+ package/cargo-shadow/cli/src/lean_policy.rs        |   50 +-
+ package/cargo-shadow/cli/src/lean_run.rs           |  516 ++-
+ package/cargo-shadow/cli/src/lean_run_tests.rs     | 1212 ++++++-
+ package/cargo-shadow/cli/src/lib.rs                |  815 ++---
+ 9 files changed, 5450 insertions(+), 1066 deletions(-)
+```
+
+`main` also moved code the branch calls without touching the file the branch changed:
+`run_toolchains` now lives in `src/lean_run/toolchain_step.rs:185` and takes `&Pins`,
+where the branch imports it from `crate::lean_run_steps` with a `&HashSet<String>`,
+and `run_mechanism` now lives in `src/lean_run/mechanism_dispatch.rs:96`.
+
+It does not merge into `main` today:
+`git merge-tree --write-tree origin/main origin/feat/...` exits 1,
+with `CONFLICT (content)` in six files:
+
+```text
+package/cargo-shadow/cli/src/cli.rs
+package/cargo-shadow/cli/src/lean_command.rs
+package/cargo-shadow/cli/src/lean_keyed_folder.rs
+package/cargo-shadow/cli/src/lean_keyed_folder_tests.rs
+package/cargo-shadow/cli/src/lean_run.rs
+package/cargo-shadow/cli/src/lean_run_tests.rs
+```
+
+`README.md`, `src/lean_policy.rs` and `src/lib.rs` auto-merge.
+The full output is in `keep/branch-facts.txt`.
+
+### The review branch, which is not on `origin`
+
+`refs/heads/test/review-cargo-shadow-cli-removes-by-itself-...` is the tip of 2026-11-13,
+`744824fdc2`,
+4 commits ahead of `main` and 16,114 behind,
+its merge base `33ba2a906b`.
+It holds the same 13 files with 1,865 insertions and none of the tip's two fixes,
+and it was never pushed,
+so it is not a candidate for a merge and no dry merge was run for it.
+It is named here only so that a reader who meets the ref knows what it is.
+
+## Step 3: the states the branch's tests name
+
+The 20 test names the branch adds against its merge base,
+which `git grep` finds in no file of `main` (`keep/test-name-presence-on-main.txt`,
+20 of 20 with 0 hits):
+19 in `branch:src/lean_toolchain_folders_tests.rs`
+and 1 in `branch:src/lean_keyed_folder_tests.rs`.
+The five tests of `src/lean_run_tests.rs` the branch edits are not new names:
+two assertions and three option structs there gain `Mechanism::ToolchainFolders` or its limits.
+
+Each group below is one state of step 1,
+read against the same code path and control,
+with the branch tests that assert it.
+Each of the 20 names is in exactly one group,
+and the groups hold 5, 0, 1, 1, 1, 1, 1, 1, 1, 1, 6 and 1 names in the order they are written.
+A name missing from `main` proves nothing by itself,
+so each test's body was read on the branch before the group was judged.
+
+### T1: A short volume removes whole toolchain folders, oldest first | ROUND
+
+Same state as `S2`.
+Branch tests (5;
+the group's sixth test is `S4`'s, below):
+`a_folder_over_the_bound_goes_oldest_first_and_the_ones_a_build_uses_stay`,
+`a_volume_with_its_free_space_back_removes_nothing_and_says_nothing`,
+`the_folders_are_listed_oldest_first_by_their_own_time`,
+`a_volume_that_has_its_space_back_after_one_piece_stops_the_removal_under_the_bound`,
+`a_dry_run_names_the_folders_it_would_remove_and_removes_nothing`.
+
+`main`:
+`NONE`,
+code path and control in `S2`.
+The first test also holds the pass's own toolchain (`S6`),
+which `main` does have.
+
+### T2: A pinned toolchain's old folder is removed too | ROUND
+
+Same state as `S3`.
+Branch tests: none.
+The branch's tests never name it,
+and no test of the branch would fail if the pin rule were added back:
+`git show origin/$BRANCH:package/cargo-shadow/cli/src/lean_toolchain_folders_tests.rs | rg 'pin'` finds no line.
+
+`main`:
+`NONE`,
+code path and control in `S3`.
+The branch's own `keep_reason` comment and the README are the only places the state is stated,
+and the owner's answer of 2026-11-15 is the record it rests on.
+
+### T3: The three approved bounds gate the removal | ROUND
+
+Same state as `S4`.
+Branch tests (1):
+`a_folder_younger_than_the_age_stays_even_when_the_volume_is_short`.
+
+`main`:
+`NONE`,
+code path and control in `S4`.
+The other two bounds have no control of their own on the branch:
+the free-space bound is only ever a fixture value,
+and `TOOLCHAIN_FOLDER_PASS_SECONDS` is held by no test.
+
+### T4: A folder a running process works in or holds open is kept | KEPT
+
+Same state as `S7`.
+Branch tests (1):
+`the_folder_a_running_process_works_in_stays`.
+
+`main`:
+the same proof at `src/lean_idle_trees/qualified_tree_removal.rs:139`,
+control `src/lean_idle_trees_tests.rs:307`.
+
+### T5: A folder changed since it was judged is kept | KEPT
+
+Same state as `S8`.
+Branch tests (1):
+`the_folder_a_build_changed_while_the_pass_judged_it_is_kept`.
+
+`main`:
+the second activity read and the identity check,
+`src/lean_idle_trees/qualified_tree_removal.rs:115` to `:121` and
+`src/lean_removal/claim_into_trash.rs:98`,
+controls `src/lean_removal_tests.rs:162` and `:182`;
+the activity arm's own sentence has no control (`S8`).
+
+### T6: A removal stopped midway is finished by the next pass | KEPT
+
+Same state as `S10`,
+and it also asserts `S11`.
+Branch tests (1):
+`a_removal_stopped_between_two_pieces_is_finished_by_the_next_pass_and_never_built_into_between`.
+
+`main`:
+`empty_trash` (`src/lean_removal/trash_sweep.rs:223`),
+control `src/lean_sweep_tests.rs:423`,
+and the folder remade by `leave_ledger` (`src/lean_keyed_folder.rs:244`),
+control `src/lean_keyed_folder_tests.rs:104`.
+The branch's extra half,
+that the claim stays in a directory the shadow never hands to a build,
+holds on `main` by the same rename.
+
+### T7: The drive is read around each piece and a slow one stops the pass | SENTENCE
+
+Same state as `S12`.
+Branch tests (1):
+`a_slow_drive_stops_the_pass_between_two_pieces_and_the_next_pass_continues`.
+
+`main`:
+`NONE`,
+and nothing is lost,
+`S12`.
+
+### T8: A directory that is not a build folder is left alone | ROUND
+
+Same state as `S15`.
+Branch tests (1):
+`a_directory_under_the_toolchain_folder_that_is_not_a_build_folder_is_left_alone`.
+
+`main`:
+`NONE` at the keyed layout's shard level,
+`S15`,
+with `NONE` for a control.
+
+### T9: A date-first name in the retiring folder is not a claim | KEPT
+
+Same state as `S17`.
+Branch tests (1):
+`a_directory_in_the_retiring_folder_that_is_not_a_claim_is_left_alone`.
+
+`main`:
+`is_a_claim_name` (`src/lean_removal/trash_sweep.rs:103`),
+control `src/lean_sweep_tests.rs:436`.
+`main` covers this state and the branch does not,
+`S17`.
+
+### T10: A dry run writes nothing into the base and removes nothing | KEPT
+
+Same state as `S13`.
+Branch tests (1):
+`a_dry_run_writes_nothing_into_the_base`.
+
+`main`:
+no write into the base on a dry run (`src/lean_idle_trees.rs:176`),
+controls `src/lean_idle_trees_tests.rs:467` and `:1578`,
+`src/lean_sweep_tests.rs:374`,
+`src/lean_run_records_tests.rs:334`.
+
+### T11: An entry of someone else's at a reading's name is untouched | KEPT
+
+Same state as `S14`.
+Branch tests (6):
+`a_drive_reading_refuses_a_link_at_its_own_name_and_leaves_what_the_link_names`,
+`a_regular_file_at_the_readings_name_is_left_byte_for_byte_and_the_pass_ends`,
+`a_hard_link_at_the_readings_name_leaves_what_it_names_alone`,
+`a_directory_at_the_readings_name_is_left_alone`,
+`a_pipe_at_the_readings_name_is_left_and_the_pass_ends`,
+`a_reading_file_a_killed_pass_left_is_removed_by_the_later_pass`.
+
+`main`:
+the name these six are about does not exist on `main`,
+so no entry of anyone's can be written through,
+`S14`.
+The second half of the last test,
+that the later pass finishes the removal a killed pass left,
+is `S10` and is covered.
+
+### T12: A build moves the toolchain folder's own time | KEPT
+
+Same state as `S16`.
+Branch tests (1):
+`a_build_sets_the_time_of_the_toolchains_folder_and_a_missing_one_is_no_error`.
+
+`main`:
+not done and not needed,
+`S16`.
+
+## Step 4: each state `main` does not cover
+
+For every `ROUND` and `SENTENCE` row:
+how the state is reached without a person forcing anything,
+what exactly is lost,
+whether a real run has met it,
+and the verdict with the cheapest change and the one control.
+
+### S2, a short volume and no folder-level step
+
+Reached without forcing:
+the volume that holds the base falls under whatever free space a build needs while old toolchain folders stand.
+That is the ordinary state of a machine whose build base grows:
+on 2026-11-11 the build volume held 6.5 MB free at 13:13
+(`doc/planning/lean-build-dirs.md:806`),
+and on 2026-11-13 the logical bytes held by `toolchain/nightly-2026-11-10`, `-11`, `-12` and `-13` were 1,090, 885, 583
+and 107 GiB
+(the issue's figures).
+Every pass then walks tree by tree,
+and a tree inside its seven-day bar is kept (`src/lean_policy.rs:88`).
+
+Lost:
+the space itself,
+and with it the runs that need it.
+The 2026-11-11 record says a manual pass hit its own deadline before it reached every profile directory,
+with 6.5 MB free;
+the issue says the volume had filled the build volume and that none of the runs going held a worktree pinned to the
+two oldest toolchains.
+Nothing of a person's files is lost by the state itself;
+what is lost is the volume.
+
+Met by a real run:
+yes.
+`doc/planning/lean-build-dirs.md:806`,
+the issue's own measurements,
+and `src/lean_policy.rs:141` to `:159` on `main`,
+which records the 6.5 MB free of 2026-11-11 as the reason the service exists.
+The hand deletion was ordered and recorded:
+`doc/decision/owner-instructions-for-nights-away-and-reboots-2026-11-15-to-2026-11-19.md:235` to `:238` names
+"the deletion of the two old toolchains' build folders, going since 18:30:32".
+No issue other than 6440 is open about it
+(`gh issue list --state all --search 'build volume full disk'` returns 6440).
+
+Verdict `ROUND`.
+Cheapest safe change:
+one folder-level step in `lean run`, before the trees pass,
+that runs only while `free_bytes(base)` (`src/lean_run_report.rs:29`) is under the bound,
+takes the `toolchain/<name>` folders oldest first,
+keeps any folder a scan of every process blocks and any folder whose own time moved since it was judged,
+and removes through the existing claim and trash primitive (`src/lean_removal.rs:41`).
+The one control:
+a base whose volume is under the bound with two folders older than the age and no process using them has the older
+one gone whole and the newer one still there,
+which is the branch's `a_folder_over_the_bound_goes_oldest_first_and_the_ones_a_build_uses_stay`
+with the free space read as short.
+
+### S3, a pinned toolchain's folder
+
+Reached without forcing:
+a checkout pins a dated nightly and does not build with it (any worktree still carrying
+`nightly-2026-11-10` in its `rust-toolchain` file does this),
+and the folder is older than the bound while the volume is short.
+No process need be running for it.
+
+Lost:
+the build artifacts of that folder, which costs a rebuild to anyone who pins it and builds into it again.
+The owner accepted that price on 2026-11-15
+(`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:53` to `:57`,
+"pinned toolchains included when old").
+No source file is lost.
+
+Met by a real run:
+yes,
+53 of this machine's worktrees pinned `nightly-2026-11-10` on 2026-11-13 while none of them built (the issue),
+and the branch's README says the same at `branch:README.md:1275` to `:1283`:
+"fifty-three of this machine's worktrees still pinned `nightly-2026-11-10` while none of them built,
+and that is what kept its 1.17 TB of build folders through every pass of the day."
+The repository's own record of the answer is the 2026-11-15 decision.
+
+Verdict `ROUND`.
+Cheapest safe change:
+the folder-level step of `S2` does not consult the pin set;
+the pin set stays the toolchain step's own question, where it already is
+(`src/lean_run/retired_toolchains.rs:62`).
+The one control:
+a folder a checkout pins, older than the age, no process using it, goes under the short volume,
+and the same folder with a process in it stays.
+
+### S4, the three approved bounds
+
+Reached without forcing:
+every pass of the mechanism acts on them;
+they are its own parameters.
+
+Lost:
+nothing by themselves.
+A recorded decision names them:
+`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:53` to `:57`,
+cargo-shadow's cleanup limits as the record names them, "(296 GiB free,
+six hours,
+thirty minutes,
+pinned toolchains included when old)", answered "Approve as proposed (Recommended)".
+The branch cites that line beside each value in its `branch:src/lean_policy.rs`.
+
+Met by a real run:
+the values are the author's proposals the owner approved;
+no run has yet acted on them,
+which is why they are counted as a row that rides with `S2` rather than a round of their own.
+
+Verdict `ROUND`,
+riding with `S2` and `S3`.
+Cheapest safe change:
+three constants in `src/lean_policy.rs` beside their measurements and the answer's line,
+as the branch has them,
+with the pass's own bound winning where the run's deadline is shorter
+(the branch does this at `branch:src/lean_toolchain_folders.rs:278`).
+The one control:
+a folder five hours old stays under a short volume,
+which is the branch's `a_folder_younger_than_the_age_stays_even_when_the_volume_is_short`.
+
+### S15, a directory that is not a build folder
+
+Reached without forcing:
+a directory a person or another tool made below `<base>/toolchain/<any name>/` (or below `<base>/<2 hex>/`)
+that holds a subdirectory and nothing of Cargo's is listed as a tree
+(`src/lean_build_trees/list_trees.rs:146` to `:157`);
+nothing identifies it (`src/lean_idle_trees/tree_qualification.rs:299`),
+no profile directory is there to keep it (`src/lean_build_trees/profile_directories.rs:206`),
+and after twenty-one idle days with no process using it the pass claims and deletes it whole.
+No flag, no option and no override is involved.
+
+Lost:
+whatever that directory holds, with no copy:
+the claim is deleted by the same walk (`src/lean_removal/deletion_walk.rs`).
+`main` does keep a tree whose profile directory exists and holds no lock file
+(`src/lean_idle_trees_tests.rs:635`,
+`assert!(tree.exists(), "a profile directory nothing proves quiescent keeps its tree");`),
+which covers a directory that looks like a Cargo profile directory and not one that does not.
+
+Met by a real run:
+no record found.
+`gh issue list --state all --search 'cargo-shadow toolchain folder'` and
+`--search 'cargo-shadow cleanup'` return nothing about a directory of a person's being removed,
+and no file under `doc/` names such a removal.
+
+Verdict `ROUND`.
+Cheapest safe change:
+refuse to judge a directory whose own name is not a build layout's,
+keeping it and naming it in the pass's lines,
+which is one predicate beside `list_trees_with_the_folders_not_listed`
+(`src/lean_build_trees/list_trees.rs:158` already has the shard reading for the legacy layout,
+and `doc/decision/cargo-build-dir-host-cache.md:88` to `:96` records the two-hex plus fourteen-hex shape both layouts
+have).
+The one control:
+a directory of a person's below `toolchain/`, holding a subdirectory and named for nothing cargo builds,
+stays at thirty idle days,
+beside the existing `a_tree_whose_rules_list_no_prerequisite_is_unidentified` as the pair that shows a real tree
+still goes.
+
+### S12, the drive reading
+
+Reached without forcing:
+only by the mechanism of `S2`.
+No code of `main` removes enough at once for a drive reading to have anything to time.
+
+Lost:
+nothing today.
+
+Met by a real run:
+the slow drive itself was met by a hand deletion on 2026-11-13
+(six readings between 6,104 ms and 15,201 ms, the comment in `branch:src/lean_policy.rs`),
+but no run of the tool has met it,
+because no run of the tool reads the drive.
+
+Verdict `SENTENCE`.
+The sentence:
+"A pass that removes a folder's pieces reads the drive with one write and barrier before the first piece and after
+each, and stops when two readings in a row are over five seconds."
+It belongs in `src/lean_policy.rs` beside such a constant and in the README's mechanism section,
+and it is a requirement of `S2`'s round rather than a round of its own.
+
+### S18, the release and the lock
+
+Reached without forcing:
+a person runs `mise run toolchain:update` and the lock's row moves.
+Nothing a run does makes the lock move.
+
+Lost:
+nothing.
+No release of the branch's mechanism exists,
+and the lag for what is already merged costs a newer build, not work.
+
+Met by a real run:
+the lag is the ordinary state:
+the lock names `0.1.5-alpha.25` while the source is `0.1.5-alpha.33`.
+
+Verdict `SENTENCE`,
+the sentence and its place in `S18`.
+
+## Step 5: the recorded decisions that bear on the branches' design
+
+The words of the subject were searched for in both families:
+
+```sh
+rg --line-number -i 'toolchain folder|free space|296|pinned toolchain|last.modified' doc/decision doc/planning
+rg --line-number -i 'cargo-shadow' doc/decision/*.md | rg -i 'clean|itself|size|space|toolchain'
+rg --line-number -i 'cargo-shadow' doc/planning/*.md | rg -i 'clean|toolchain|free space|age'
+```
+
+The hits outside the pages below are other subjects' or another kind of record:
+`296` matches unrelated numbers (run ids, line counts),
+`free space` matches the wrapper's floor and the pool's own page,
+`toolchain folder` appears once in an mpm-shadow answer
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1877`),
+and one owner-instruction record names the hand deletion of the two folders
+(`doc/decision/owner-instructions-for-nights-away-and-reboots-2026-11-15-to-2026-11-19.md:235` to `:238`),
+which is evidence of the state rather than a rule about it.
+Each decision below is quoted with its path and lines,
+and each is followed by where the branch's shape rests on it and where it departs.
+
+### The cleanup is the tool's own, by size and last-modified time
+
+`doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17` to `:36`:
+
+> - Asked at about 18:28 whether the folders of 2026-11-10 and 2026-11-11 may be deleted
+>   (both watched,
+>   the older alone,
+>   or wait for the new drive):
+>   "Delete both,
+>   watched.
+>   and make our mpm-shadow auto cleanup old toolchains by size + last modified time."
+> - Asked which of the two tools should own that cleanup
+>   (the session offered mpm-shadow or cargo-shadow's cleaner as alternatives,
+>   which they are not):
+>   "What?
+>   Shouldn't it be both?
+>   mpm-shadow cleans up after itself,
+>   cargo-shadow also cleans up after itself."
+> - So each tool removes,
+>   by itself,
+>   what it itself made,
+>   chosen by size and last-modified time:
+>   mpm-shadow the old versions it installed,
+>   cargo-shadow the build folders of old toolchains.
+
+The branch rests on this decision for the toolchain folder as the unit and for the last-modified time of the folder.
+It departs from it in one respect:
+no size of any folder is measured,
+and the "size" half is read as the volume's free space instead.
+`main` departs from it too:
+it removes by tree and by age,
+with no free space and no folder size anywhere.
+
+### The three bounds and pinned toolchains
+
+`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:53` to `:57`:
+
+> - cargo-shadow's cleanup limits (296 GiB free,
+>   six hours,
+>   thirty minutes,
+>   pinned toolchains included when old):
+>   **"Approve as proposed (Recommended)"**.
+
+The branch rests on this for all three constants and for the pinned case,
+and cites it beside each value.
+`main` carries none of the four,
+and its own bars are the older coordinator picks of 2026-11-07.
+
+### Removal by age inside the cleanup tool, per unit and under cargo's own lock
+
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:2499`
+is the section, its answer's heading at `:2524` is "Suspend, propose it in lean (Recommended)",
+and the answer is at `:2534` to `:2545`:
+
+> How:
+> I take the rule's line out of ~/.config/user-tmpfiles.d/cargo-build.conf (a copy is kept),
+> so the 18:31 sweep deletes nothing under ~/.cargo/build.
+> Then I write a proposal for cargo-shadow's cleanup to remove a build unit whole
+> (fingerprint and outputs together) once it was not built for a day,
+> under cargo's own lock,
+> have it gate-read,
+> and bring it to you.
+
+The branch rests on this decision for the idea that age-based removal belongs inside `cargo-shadow lean`,
+which is where the owner sent it,
+and departs from it in two ways:
+it removes whole toolchain folders rather than one build unit,
+and it takes no lock at all.
+Its own doc says so at `branch:src/lean_toolchain_folders.rs:39` to `:41`:
+A lock the shadow's start would hold for a build's life would close the moment, and there is none.
+The decision itself leaves undecided what "not built for a day" reads and which lock is taken
+(`:2564` to `:2565`),
+so a rebuilt `S2` has to answer both,
+and `main`'s shipped answer is the profile directory's own lock files
+(`src/lean_idle_trees/qualified_tree_removal.rs:109` to `:114`).
+
+### The bar by age reads two days, not one
+
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:1235`:
+
+> "not used for a day" is read as an access time more than two days old
+
+`main` rests on this for `UNIT_AGE_BAR_SECONDS` (`src/lean_policy.rs:50`, with `:41` to `:48` naming this line).
+A rebuilt folder step must say whether its age is this bar's kind of age or the folder's own build time;
+the branch's six hours is the second kind,
+and the owner's 2026-11-15 answer is what it rests on.
+
+### The tree rule the tool ships, and the six mechanisms
+
+`doc/planning/lean-build-dirs.md:711` to `:726`:
+
+> - "A to F,
+>   B allowed (Recommended)":
+>   all six mechanisms in order,
+>   in cargo-shadow (`package/cargo-shadow/cli`),
+>   with `doc/decision/cargo-build-dir-host-cache.md` amended so the sweep (B) may read Cargo's fingerprint files,
+>   for that sweep only;
+>   the tools' first run,
+>   under their own locks,
+>   cleans what exists today;
+>   grace periods and size caps are measured and recorded as coordinator picks with the owner's veto open.
+> - "Rust toolchains (Recommended)" and "Podman images,
+>   volumes (Recommended)":
+>   remove nightlies that no checkout's lock,
+>   environment file or `rust-toolchain` file pins,
+>   and images and volumes no container uses and no current image tag of this repository names,
+>   each after the grace period.
+
+`main` rests on this: five mechanisms in `RUN_ORDER` (`src/lean_run/mechanisms_and_options.rs:76`) plus the units
+pass's two rules,
+with the toolchain step removing unpinned nightlies after the grace.
+The branch adds a sixth mechanism and names it G,
+which the same page already uses for another subject:
+`doc/planning/lean-build-dirs.md:1523`, "G: split container builds' intermediates away from the tree".
+That is a naming departure and not a behaviour one,
+and it would leave the README's "Seven mechanisms" list sharing a letter with the plan's option G.
+
+### The tree rule's fate is open, and the retired-toolchain arm is what ships
+
+`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md:1741` to `:1750`:
+
+> The owner's answer of 2026-11-28 leaves its fate open in so many words
+> ("Whether the cleanup service keeps its other rule for build trees,
+> a worktree gone and seven idle days,
+> beside removal by age").
+> This decision needs nothing from decision 1,
+> and decision 3 assumes an answer to it,
+> because a bar's planner and the tree rule are two rules over the same bytes.
+
+The same page records at `:511` to `:520` that the retired-toolchain arm is shipped and that switching the service
+on arms it.
+The branch's `S1` rests on that arm,
+and its `S2` is a third rule over the same bytes,
+which that page's decision 2 does not settle.
+A round that builds `S2` therefore has to say what happens to the tree rule and to the toolchain step beside it,
+and the page's own note at `:486` to `:487` is the reason:
+dropping the tree rule "would leave the toolchain step of the same pass uninstalling the nightly whose trees B keeps".
+
+### The host build cache and what a removed tree leaves behind
+
+`doc/decision/cargo-build-dir-host-cache.md:302` to `:307`:
+
+> A worktree at its own path gets its own build dir.
+> When the worktree is removed,
+>  its intermediates stay behind in `~/.cargo/build/`.
+> Worktrees created and discarded by cli-git accumulate this way.
+
+and the same decision at `:324` to `:326`:
+
+> - Delete `~/.cargo/build/<shard>/<hash>/` for workspace paths no longer built,
+>    such as removed worktrees.
+>    The shard directories are left behind empty and are harmless.
+
+The branch rests on this for the unit it removes (a toolchain's folder, and its shards),
+and it goes further than the decision:
+it removes the toolchain folder itself,
+where `main` removes the trees and leaves the shards empty.
+That difference is byte-free,
+which is why it is not a state of this table.
+The same decision at `:88` to `:96` records the two-hex and fourteen-hex shape `S15` would rest on.
+
+### The hold, and its lifting
+
+`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md:263` to `:276`:
+
+> ## The owner's answer of 2026-12-02: the hold is over
+> ...
+> Asked on 2026-12-02 whether the sentence of 2026-11-18 still binds issues 6377,
+> 6386,
+> 6425 and 6440,
+> the owner chose "Hold is over (Recommended)".
+
+Nothing in the branch's design rests on this,
+and it is the decision that lets a round of this issue start in a worktree at all.
+
+## Step 6: my reading of the issue
+
+What a closing would have to show,
+by the issue's own "What would count as done" section:
+the branch's tip reviewed by a reviewer from another model vendor than its author,
+merged,
+cargo-shadow released,
+and `toolchain:update` carrying it.
+The table adds what the review would have to name:
+that four states of the branch are absent from `main` (`S2`, `S3`, `S4`, `S15`),
+that one state the branch names is worse on the branch than on `main` (`S17`),
+and that the branch no longer merges.
+
+### The branch merged as it stands, once brought up to `main`
+
+Evidence:
+it holds 6 commits and 2,221 insertions in 13 files;
+`main` moved 350 commits and 5,450 insertions under those files,
+and moved `run_toolchains` and `run_mechanism` into files of their own;
+`git merge-tree --write-tree` exits 1 with six conflicted files.
+So bringing it up to `main` is not a rebase but a rewrite of the wiring in
+`src/lean_run.rs`,
+`src/lean_command.rs`,
+`src/cli.rs`
+and `src/lean_keyed_folder.rs`,
+plus a resolution of the two test files.
+What the table says it would bring:
+`S2`, `S3` and `S4` (three of the four unmet states),
+`S15` (the fourth),
+and its own versions of `S5` to `S11`, `S13`, `S14` and `S16`,
+ten states `main` already covers.
+It would take away part of `S17`:
+`is_claim_name` (`branch:src/lean_toolchain_folder_pieces.rs:378`) accepts `2026-11-28-notes`,
+which `main`'s `is_a_claim_name` (`src/lean_removal/trash_sweep.rs:103`) refuses and
+`src/lean_sweep_tests.rs:436` holds.
+Nothing verifies that the branch compiles or that its 885 tests pass today;
+this round built nothing.
+
+### Its states rebuilt on `main` by a fix round from this table
+
+Evidence:
+every safety the branch's states need already exists on `main`,
+and the table names each one:
+the claim and identity check (`src/lean_removal/claim_into_trash.rs:98`),
+the sweep (`src/lean_removal/trash_sweep.rs:223`),
+the process scan (`src/lean_idle_trees/qualified_tree_removal.rs:139`),
+the activity re-check (`:115`),
+the bars (`src/lean_policy.rs`),
+the free-space read (`src/lean_run_report.rs:29`),
+and the pin set the folder step would not consult (`src/lean_run/retired_toolchains.rs:44`).
+The round would build four states (`S2`, `S3`, `S4`, `S15`),
+three of them one mechanism,
+and each has one control named in step 4.
+The branch is then the specification of those states rather than a patch:
+its 20 tests name the order,
+the free-space stop,
+the resumed removal,
+the slow drive,
+the reading's five arms and the layout refusal,
+and its last two commits answer the two review lows,
+which `main` does not have to answer because it writes no reading.
+The round also has to answer the two questions the owner's 2026-11-28 answer leaves open
+(what "not built for a day" reads,
+which lock),
+and name what happens to the tree rule and the toolchain step beside the new rule.
+The evidence that this is smaller than a merge:
+one new mechanism of three source files, a policy block and its wiring, and one predicate,
+against 13 files and six conflicts.
+
+### The branch left where it is
+
+Evidence:
+`main` keeps every tree of a pinned toolchain and every tree inside its seven-day bar
+(`S1`, `S3`, `S5`),
+so the volume's 6.5 MB state of 2026-11-11 and the 1.17 TB of 2026-11-13 have no answer on `main`;
+the owner's 2026-11-13 decision has no implementation for the folder as a unit;
+and the branch ages:
+14,758 commits behind at this measurement,
+six conflicts,
+and a version file 23 alphas behind the source.
+The issue then stays open,
+and the next round that reaches it starts from a larger gap.
+
+The table does not choose among the three,
+and this round recommends none.
+
+## What I could not reach by reading
+
+- Whether the branch compiles or its 885 tests pass today.
+  This round built nothing, by its brief.
+  A build and `cargo nextest` in a worktree of the branch after a merge of `main`,
+  or `cargo check` on its own merge-base commit in a guest,
+  is what would settle it.
+- Whether any real run has removed a directory of a person's under the build base (`S15`).
+  No record under `doc/` names one and no issue does,
+  and the cleanup unit is installed and disabled on this machine
+  (`systemctl --user --no-ask-password list-unit-files 'cargo-shadow*'` prints `cargo-shadow-lean.service disabled`),
+  so a pass of the service is not running now.
+  A read of the journaled `lean run` passes and of the tool's own state records for a removal line naming a path that
+  is not a build tree is what would settle it;
+  this round read neither.
+- Whether the issue's figures for 2026-11-13 (60,400 and 62,259 trees judged,
+  and 1,090, 885, 583 and 107 GiB held) are right.
+  They are the issue's own,
+  and the branch cites the same evening's measurements;
+  the journal of the service that day is what would settle it.
+- Whether a merged tree would pass the package's lint and type checks,
+  and whether the repository's format check would pass on it.
+  No build was run.
+
+## Seen on the way
+
+- The issue's sentence "On `main` nothing under `package/cargo-shadow/cli/src` has changed since 2026-11-14"
+  no longer holds:
+  430 files under `package/cargo-shadow/cli` changed and 150,879 lines were added between the branch's merge base and
+  `origin/main`.
+- `cargo-shadow lean run` prints the free space of each place before and after a pass
+  (`src/lean_run_report.rs:88`) and acts on none of it,
+  which a reader of a run's summary can take for a bound it does not have.
+- The branch names its mechanism G,
+  and `doc/planning/lean-build-dirs.md:1523` already used G for another subject,
+  so the two lists would share a letter after a merge.

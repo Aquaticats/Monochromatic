@@ -1,0 +1,17 @@
++ yes ''
++ make oldconfig
+  HOSTCC  scripts/basic/fixdep
+  HOSTCC  scripts/kconfig/conf.o
+[...]
+  Test memcat_p() helper function (TEST_MEMCAT_P) [N/m/y/?] n
+  Test livepatching (TEST_LIVEPATCH) [N/m/?] (NEW) 
+  Perform selftest on object aggreration manager (TEST_OBJAGG) [N/m/?] n
+  Test heap/page initialization (TEST_MEMINIT) [N/m/y/?] n
+  Test HMM (Heterogeneous Memory Management) (TEST_HMM) [N/m/y/?] n
+  Test freeing pages (TEST_FREE_PAGES) [N/m/y/?] n
+  Test floating point operations in kernel space (TEST_FPU) [N/m/y/?] n
+  Test clocksource watchdog in kernel space (TEST_CLOCKSOURCE_WATCHDOG) [N/m/y/?] n
+#
+# configuration written to .config
+#
+oldconfig status=141

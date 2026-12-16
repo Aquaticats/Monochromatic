@@ -1,11 +1,13 @@
 //! Waiting in the native language tests:
 //!  advancing timers until a state holds,
-//!  and waiting for
-//! the scripted server to finish its start within the product's start deadline.
+//!  and waiting for the scripted server to finish its start within the product's start deadline.
 
 /// The reader whose binding reports the server's state,
 ///  and the server's name.
-use super::test_support::{LanguageReader, SERVER};
+use super::test_support::{
+    LanguageReader,
+    SERVER,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
 use crate::native::waiting_tests::Waiting;
 /// Server states as the binding reports them.
@@ -17,11 +19,8 @@ use std::time::Duration;
 ///  Longest wait for the scripted server to become ready or to fail its start.
 /// Why:
 ///  This is the product's start deadline for the server these tests define:
-///  `initialize`
-///      gets three request timeouts of 5 s (`START_FACTOR` in `src/language/config.rs`),
-///  and the
-///      worker reports the start failed 2 s after that (`START_MARGIN` in
-///      `src/language/attach/start.rs`).
+///  `initialize` gets three request timeouts of 5 s (`START_FACTOR` in `src/language/config.rs`),
+///  and the worker reports the start failed 2 s after that (`START_MARGIN` in `src/language/attach/start.rs`).
 ///  A shorter wait fails a start the product still accepts.
 ///      If either constant or the `timeout` in `definitions` changes,
 ///  this follows it.

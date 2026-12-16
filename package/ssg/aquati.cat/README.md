@@ -57,30 +57,34 @@ The parent directory name becomes the language code.
 They are derived from git history at build time in `src/lib/git-dates.ts`:
 
 - `published`:
-   author date of the oldest commit that touched the file (`git log --follow --reverse`)
+   author date of the oldest commit that changed the file's content,
+   from `git log --follow --diff-filter=AM`
 - `updated`:
-   author date of the newest commit that touched the file (`git log --follow`)
+   author date of the newest commit that changed the file's content,
+   from the same query
 
 Full post pages render both dates with `<time datetime="...">` elements,
-Open Graph article metadata exposes `article:published_time` and
-`article:modified_time`,
- and RSS feeds use git-derived `updated` dates
+Open Graph article metadata exposes `article:published_time` and `article:modified_time`,
+and RSS feeds use git-derived `updated` dates
 for item `<pubDate>` plus channel `<pubDate>` and `<lastBuildDate>`.
 
 Legacy `date`,
- `published`,
- or `updated` frontmatter fields are ignored
+`published`,
+or `updated` frontmatter fields are ignored
 for rendering.
- When present,
- the build compares their calendar date against
-the corresponding git-derived date and logs a warning if they diverge.
-This preserves git history as the source of truth while surfacing stale
-hand-authored metadata during migrations.
+When present,
+the build compares their calendar date against the corresponding git-derived date and logs a warning if they diverge.
+This preserves git history as the source of truth while surfacing stale hand-authored metadata during migrations.
 
 Both queries use `--follow` so renames preserve the original publication date.
-Every commit touching the file bumps `updated`,
- including trivial edits;
-there is no opt-out.
+A commit bumps `updated` only when it changed the file's content:
+`--diff-filter=AM` drops the commits that only moved the file,
+and `src/lib/updated-date-skips.ts` lists the mechanical commits to drop too,
+each with a comment naming the commit it stands for.
+Adding an entry is the whole opt-out.
+One limit comes from git:
+a commit that both moved the file and changed it scores as a rename,
+so the query drops it and its date never reaches `updated`.
 
 ### Fallbacks
 
@@ -91,19 +95,19 @@ there is no opt-out.
 - Shallow clones (common in CI) lack the oldest commits needed for `published`.
   When `git rev-parse --is-shallow-repository` reports `true`,
   the oldest commit is fetched via the GitHub REST API through `gh api`
-  (requires `gh` auth and an `origin` remote on github.
-  com).
+  (requires `gh` auth and an `origin` remote on github.com).
   `updated` still comes from local git because the tip is always present.
 
 ### Caching
 
-Resolved dates are persisted in `.cache/build-manifest.json` alongside
-the current `HEAD` commit SHA.
- On the next build,
- if `HEAD` has not moved,
+Resolved dates are persisted in `.cache/build-manifest.json` alongside the current `HEAD` commit SHA.
+On the next build,
+if `HEAD` has not moved,
 cached dates are reused without re-spawning `git log`.
- When `HEAD` has moved,
+When `HEAD` has moved,
 dates are re-derived for every post.
+An edit to the skip list or to the date code re-derives them too,
+because the pipeline fingerprint covers the mtimes of `src/lib`.
 
 ## Syntax highlighting
 
@@ -112,7 +116,7 @@ Lezer parsers run **at build time** in a rehype plugin (`src/lib/rehype-highligh
 which embeds per-group character offsets as `data-hl-<group>` attributes on `<code>` elements.
 The client script (`src/client/index.ts`) reads those offsets,
 maps them to DOM Range objects,
- and registers CSS Custom Highlights.
+and registers CSS Custom Highlights.
 
 No Lezer code ships to the browser.
 The client bundle is ~1.8 KB (single file) versus ~313 KB (9 files) when parsers ran client-side.
@@ -126,53 +130,51 @@ Cache manifest lives at `.cache/build-manifest.json`.
 
 ## CloudFront mirror
 
-`amazon.aquati.cat` and `mirror.amazon.aquati.cat` reach the primary Caddy origin
-through a native origin Host/SNI override.
+`amazon.aquati.cat` and `mirror.amazon.aquati.cat` serve their own copy of each build
+from a private S3 bucket read through Origin Access Control,
+since step 17 of [`HANDOVER.first-publish-setup-and-publish.md`](HANDOVER.first-publish-setup-and-publish.md)
+switched the distribution on 2026-12-04.
+Until then they reached the primary Caddy origin through a native origin Host/SNI override.
 One certificate covers both names.
 The hostname was `aws.aquati.cat` until 2026-10-09.
 The independently deployed function,
 verification results,
-and rollback boundary are documented in
-[`cloudfront/README.md`](cloudfront/README.md).
+and rollback boundary are documented in [`cloudfront/README.md`](cloudfront/README.md).
 The site build does not deploy this CloudFront function.
 DNS and certificate authority records for both names are in
 [`doc/troubleshooting/aws-cloudfront-mirror.md`](../../../doc/troubleshooting/aws-cloudfront-mirror.md).
 
 ## Images
 
-Each photo lives under `src/content/` as a raster source paired with an AVIF counterpart
-of the same basename.
- `mise run format:images` scans for any raster format sharp can decode
+Each photo lives under `src/content/` as a raster source paired with an AVIF counterpart of the same basename.
+`mise run format:images` scans for any raster format sharp can decode
 (PNG,
- JPEG,
- TIFF,
- WebP,
- GIF,
- HEIC,
- JXL,
- JP2,
- PPM,
- PFM,
- EXR,
- HDR;
- see `RASTER_GLOB` in
-`src/image/format.ts`) and generates missing AVIFs via `src/image/convert.ts`.
+JPEG,
+TIFF,
+WebP,
+GIF,
+HEIC,
+JXL,
+JP2,
+PPM,
+PFM,
+EXR,
+HDR;
+see `RASTER_GLOB` in `src/image/format.ts`) and generates missing AVIFs via `src/image/convert.ts`.
 
 Both the source raster and its AVIF are copied to `dist/` and fingerprinted independently.
 Pages reference the AVIF for transfer efficiency;
- the source stays reachable under
-its fingerprinted URL so readers who want the original
+the source stays reachable under its fingerprinted URL so readers who want the original
 (for download,
- print,
- or closer inspection) can retrieve it directly.
+print,
+or closer inspection) can retrieve it directly.
 
 When committing an AVIF source by hand,
- encode with `yuv420p` chroma subsampling.
+encode with `yuv420p` chroma subsampling.
 `yuv444p` balloons file size with no perceivable benefit for photographic content:
 `winter-tree.avif` was originally shipped at `yuv444p` quality 100 and was 2.2 MB
 for a 2048x1365 image;
- re-encoding at CRF 28 yuv420p produced a 385 KB file with no
-visible quality loss.
+re-encoding at CRF 28 yuv420p produced a 385 KB file with no visible quality loss.
 
 ## Fonts
 
@@ -186,43 +188,35 @@ Four variable woff2 fonts ship with the site:
    icon font
 
 The full upstream files live in `fonts-source/` (committed,
- not copied to
-`dist/`).
- `mise run format:fonts` reads each upstream file,
- scans
-`src/**/*.{ts,mdx,md}` for the characters actually in use,
- runs each font
-through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
+not copied to `dist/`).
+`mise run format:fonts` reads each upstream file,
+scans `src/**/*.{ts,mdx,md}` for the characters actually in use,
+runs each font through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
 (harfbuzz subset) → `woff2-encode-wasm` (WOFF2 re-encode) pipeline,
- and
-writes the result to `public/` where `build:site` picks it up as a regular
-static asset.
- Variable axes (`wght`,
- `opsz`,
- `FILL`,
- `GRAD`) are preserved.
+and writes the result to `public/` where `build:site` picks it up as a regular static asset.
+Variable axes (`wght`,
+`opsz`,
+`FILL`,
+`GRAD`) are preserved.
 
 Subsetting is **not** part of `build`.
- It takes a few seconds and its input
+It takes a few seconds and its input
 (source files + upstream fonts) changes infrequently,
- so it is a format
-task run on demand.
- Re-run `format:fonts` when:
+so it is a format task run on demand.
+Re-run `format:fonts` when:
 
 - you add an `icon('name')` call for a new Material Symbols icon
 - you add non-ASCII characters (e.g. CJK) to MDX content or i18n strings
   that need to render in Inter or Inter Italic
 - you replace an upstream font in `fonts-source/`
 
-The subsetted `public/*.woff2` files are the artifacts the site ships and
-are committed alongside source.
+The subsetted `public/*.woff2` files are the artifacts the site ships and are committed alongside source.
 
 ### Material Symbols
 
 Icons render by **PUA codepoint**,
- not by ligature.
- A site-local helper
-at `src/lib/icon/icon.ts` resolves a ligature name (e.g. `'info'`) to
+not by ligature.
+A site-local helper at `src/lib/icon/icon.ts` resolves a ligature name (e.g. `'info'`) to
 the single-codepoint string it maps to in the upstream Material Symbols
 codepoints table (`src/lib/icon/material-symbols-outlined.codepoints`,
 one `name hex` pair per line):
@@ -239,32 +233,25 @@ h({
 
 Rendering by codepoint (rather than letting the browser shape a ligature
 from the icon name) is what makes tight subsetting possible:
- harfbuzz's
-layout closure would otherwise retain every icon whose name can be
+harfbuzz's layout closure would otherwise retain every icon whose name can be
 spelled from the letters present in source,
- which is essentially the
-whole font.
- With PUA codepoints as input,
- only the specific glyphs
-requested are retained;
- the subsetted icon font is a few KB regardless
-of how many icons the upstream font provides.
+which is essentially the whole font.
+With PUA codepoints as input,
+only the specific glyphs requested are retained;
+the subsetted icon font is a few KB regardless of how many icons the upstream font provides.
 
-`format:fonts` enumerates icons in use by scanning source for the
-literal pattern `icon('NAME')`.
- Keep call-site arguments as string
-literals (never `icon(variable)`) so the regex picks them up.
- An
-unknown icon name throws at `format:fonts` time.
+`format:fonts` enumerates icons in use by scanning source for the literal pattern `icon('NAME')`.
+Keep call-site arguments as string literals (never `icon(variable)`) so the regex picks them up.
+An unknown icon name throws at `format:fonts` time.
 
 ## Asset fingerprinting
 
 All static assets in `dist/` are renamed with a 10-character content hash
 before their extension (e.g. `styles.f1da372f3a.css`,
- `inter.693b77d4f3.woff2`).
+`inter.693b77d4f3.woff2`).
 References in HTML,
- CSS,
- and `manifest.webmanifest` are rewritten to match.
+CSS,
+and `manifest.webmanifest` are rewritten to match.
 
 This runs as a post-processing step (`src/build/postprocess.ts`) in three phases
 to respect the dependency chain between assets:
@@ -273,7 +260,6 @@ to respect the dependency chain between assets:
     images,
     fonts,
     JS,
-    PDFs,
     favicons (no outgoing references to other hashable assets)
 2. **CSS**:
     rewrite font `url()` references with hashed names from phase 1,
@@ -287,19 +273,151 @@ without needing to parse HTML.
 
 **Excluded from fingerprinting**:
 HTML (entry points),
- MDX source files,
- `pagefind/` (manages its own hashing),
+MDX source files,
+`pagefind/` (manages its own hashing),
 `robots.txt`,
- RSS feeds,
- `manifest.webmanifest` (rewritten but not renamed,
- since PWA expects a stable URL).
+RSS feeds,
+PDFs,
+`manifest.webmanifest` (rewritten but not renamed,
+since PWA expects a stable URL),
+and PDFs,
+which keep one stable address,
+because a resume or a CV is linked from a search result,
+an email or a saved page,
+and those keep pointing at the name they hold.
 
-**Cache headers** (configured in `Caddyfile`):
+**Cache headers**,
+set by the server block at [`caddy-site-block/Caddyfile`](caddy-site-block/Caddyfile):
 
 - Fingerprinted assets:
    `Cache-Control: public, max-age=31536000, immutable`
-- HTML:
+- Everything else,
+   HTML included:
    `Cache-Control: no-cache` (revalidate with ETag every request)
+- An error response:
+   `Cache-Control: no-store`,
+   so a missing fingerprinted name is not pinned for a year
+
+That file is the block the origin's Caddy holds;
+only its content is pasted there,
+never the `tls13` stand-in beside it,
+which exists so `caddy adapt` resolves the import.
+The package's own `Caddyfile` carries the same shape over `dist/` for a local preview.
+
+`mise run test:caddy-block` serves the block with Caddy over a throwaway `dist/`
+and asserts each class above,
+plus the not-found page,
+as responses.
+
+A missing or removed address answers `dist/404.html`
+(`src/page/not-found.ts`),
+written once and in English,
+since the server cannot know the language of a reader who asked for nothing.
 
 Stale fingerprinted files from previous builds are cleaned up automatically
 before each fingerprinting run.
+
+## Owner answers of 2026-11-10
+
+- Asked which colours the quiz verdicts should use (issue 1540),
+  the owner answered at 2026-11-10T08:16:10-05:00:
+  "Green and red tokens (Recommended)".
+  So the held branch `fix/ssg-aquati-cat-ready-bugs` lands as it stands.
+
+## The quiz verdict and the callout accents, built 2026-12-03
+
+Unapproved and non-final:
+a round built the design's step 6
+(`DESIGN.site-update-of-2026-12.md`,
+"Contrast and a second channel") and measured it;
+the owner has declared none of it complete.
+
+A picked quiz option names its verdict twice over:
+the theme's `--color-ok` or `--color-err` hue,
+and the locale's own word beside a Material Symbols check or close icon,
+hidden until the option is picked.
+`QuestionRadio` and `QuestionCheckbox` take the page locale the way `CalloutAlert` does,
+bound by `createMdxComponents`.
+
+Each callout kind sets a `--callout-accent` from a theme token
+and widens the leading border its prose styles already draw.
+The tip and caution callouts reuse the quiz's verdict tokens,
+so one green and one red mean the same thing site-wide,
+and note,
+important and warning name tokens of their own.
+
+Measured through `agent-browser` on a build served locally at 2026-12-03,
+as WCAG 2.1 contrast against the rendered surface for normal-size text:
+
+- Verdict label,
+  light scheme:
+  right 4.72:1,
+  wrong 6.09:1.
+- Verdict label,
+  dark scheme:
+  right 11.86:1,
+  wrong 7.47:1.
+- Callout indicator,
+  light scheme:
+  note 6.31:1,
+  tip 4.72:1,
+  important 6.68:1,
+  warning 6.67:1,
+  caution 6.09:1.
+- Callout indicator,
+  dark scheme:
+  note 11.46:1,
+  tip 11.86:1,
+  important 7.82:1,
+  warning 12.38:1,
+  caution 7.47:1.
+- Post card date:
+  3.34:1 before and 5.40:1 after in the light scheme;
+  8.90:1 before and 7.26:1 after in the dark.
+- Reference value the same probe reports for pure red on the light surface:
+  3.76:1,
+  the figure the 2026-12-02 survey gives,
+  so the probe shows a failure as well as a pass.
+
+The post card's tag links still read `--color-subtle`
+and still measure 3.34:1 in the light scheme;
+the design does not name them,
+so they are left open.
+
+## The page of other people's sites, built 2026-12-06
+
+Unapproved and non-final:
+built from the owner's answers of 2026-12-06
+(`TODO.site-update-decisions-and-open-questions.md`,
+"The page of other people's sites");
+the owner has declared none of it complete.
+
+`/<lang>/links` lists sites the owner finds worth a visit,
+once per locale,
+from `INTERESTING_SITES` in `src/page/interesting-sites.ts`.
+It is not a post:
+it has no MDX,
+dates or tags.
+Each entry is the site's own name from its main heading,
+with the site's own `<html lang>`,
+then one line in the page's language,
+then the host the link leads to
+(`src/component/site-link-list.ts`).
+
+To add a site,
+add an entry to `INTERESTING_SITES` with a line in every locale,
+read the name and language from the site itself,
+and put the lines to the owner before they are published:
+they describe real people.
+
+Every page's header links the page with a chain-link icon,
+named by the label `interestingSitesTitle` for screen readers and on hover.
+Every header control is one touch target square,
+the theme toggle included,
+and when the brand and the controls do not fit on one line the nav wraps to a line of its own,
+as it does at 320 pixels.
+
+The page shares the posts' folder,
+so the build refuses a post named like it
+(`PostNamedLikeTheSitesPageError`);
+`INTERESTING_SITES_PAGE_NAME` in `src/lib/interesting-sites-page-name.ts` holds the name.

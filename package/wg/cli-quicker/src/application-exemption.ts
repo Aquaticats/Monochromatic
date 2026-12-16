@@ -65,11 +65,11 @@ function isDecimalUid(value: string,): boolean {
  Resolves user whose `app.slice` contains Ghostty, Steam, Helium, Pale Moon, Firefox, Firefox Nightly, ChatGPT,
  Interpreter, Qure, and OdyTTY.
  
- Explicit override wins over sudo identity. A capability-based non-root caller
- can use its own UID. Direct root execution must specify an override rather
+ `SUDO_UID` wins over the non-root effective UID. A capability-based non-root caller
+ can use its own UID. Direct root execution must set `SUDO_UID` rather
  than accidentally watching root's application slice.
  
- @param environment - Explicit and sudo UID variables.
+ @param environment - Environment carrying the sudo UID.
  
  @param currentUid - Effective UID of invoking process.
  

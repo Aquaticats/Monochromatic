@@ -42,8 +42,7 @@ Ghostty maps the GDK key at `src/apprt/gtk/key.zig:448-462`:
 .{ gdk.KEY_Tab, .tab },
 ```
 
-The ordinary legacy encoder includes an unmodified Escape byte at
-`src/input/function_keys.zig:222-238`:
+The ordinary legacy encoder includes an unmodified Escape byte at `src/input/function_keys.zig:222-238`:
 
 ```zig
 result.set(.escape, &.{
@@ -79,8 +78,7 @@ or `im_len`.
 
 At tag `25.07.1`,
 commit `a05c151bb6e8e9c65ec390b0ae2afe7a5efd619b`,
-Helix probes terminal support at
-`helix-tui/src/backend/crossterm.rs:125-139`:
+Helix probes terminal support at `helix-tui/src/backend/crossterm.rs:125-139`:
 
 ```rust
 fn supports_keyboard_enhancement_protocol(&self) -> bool {
@@ -112,8 +110,7 @@ but no captured failure proves that protocol state was incorrect.
 
 ### Helix maps and handles the parsed Escape event
 
-Crossterm Escape maps directly to Helix Escape in
-`helix-view/src/keyboard.rs:330-342`:
+Crossterm Escape maps directly to Helix Escape in `helix-view/src/keyboard.rs:330-342`:
 
 ```rust
 CKeyCode::Char(character) => KeyCode::Char(character),
@@ -122,8 +119,7 @@ CKeyCode::Esc => KeyCode::Esc,
 CKeyCode::CapsLock => KeyCode::CapsLock,
 ```
 
-The keymap handles Escape specially at
-`helix-term/src/keymap.rs:329-343`:
+The keymap handles Escape specially at `helix-term/src/keymap.rs:329-343`:
 
 ```rust
 if key!(Esc) == key {
@@ -308,12 +304,10 @@ The `.out-of-scope/` directory has no exemption for Ghostty,
 Helix,
 or terminal keyboard protocols.
 
-Searches covered open and closed Ghostty issues for
-`Escape Helix Ghostty`,
+Searches covered open and closed Ghostty issues for `Escape Helix Ghostty`,
 `escape key ignored`,
 and `helix keyboard protocol`.
-They also covered open and closed Helix issues for
-`escape key terminal`,
+They also covered open and closed Helix issues for `escape key terminal`,
 `escape ignored`,
 and `ghostty`.
 No exact physical-Escape intermittent duplicate was found.

@@ -3,13 +3,32 @@
 //!  state naming,
 //!  and refusals.
 
-use super::recipe::{NO_PID_NAMESPACE, confined_settings, recipe};
-use super::{confine_with, private_state, state_directory};
-use crate::language::launch::{LaunchRequest, scratch_name};
+use super::recipe::{
+    NO_PID_NAMESPACE,
+    confined_settings,
+    recipe,
+};
+use super::{
+    confine_with,
+    private_state,
+    state_directory,
+};
+use crate::language::launch::{
+    LaunchRequest,
+    scratch_name,
+};
 use serde_json::json;
-use std::{collections::HashMap, ffi::OsStr, path::Path, path::PathBuf};
+use std::{
+    collections::HashMap,
+    ffi::OsStr,
+    path::Path,
+    path::PathBuf,
+};
 
-fn request(server: &str, environment: &[(&str, &str)]) -> LaunchRequest {
+fn request(
+    server: &str,
+    environment: &[(&str, &str)],
+) -> LaunchRequest {
     let mut variables = HashMap::new();
     for (name, value) in environment {
         variables.insert(name.to_string(), value.to_string());
@@ -135,11 +154,24 @@ fn typescript_server_runs_without_a_pid_namespace_and_without_type_acquisition()
     )
     .expect("recipe");
     assert!(
-        !launch.args.contains(&"--unshare-pid".to_string()),
+        !launch
+            .args
+            .iter()
+            .any(|argument| return argument == "--unshare-pid"),
         "the TypeScript server would exit inside a process-id namespace"
     );
-    assert!(launch.args.contains(&"--unshare-net".to_string()));
-    assert!(!launch.args.contains(&"CARGO_TARGET_DIR".to_string()));
+    assert!(
+        launch
+            .args
+            .iter()
+            .any(|argument| return argument == "--unshare-net")
+    );
+    assert!(
+        !launch
+            .args
+            .iter()
+            .any(|argument| return argument == "CARGO_TARGET_DIR")
+    );
     assert_eq!(
         launch.settings,
         Some(json!({
@@ -160,11 +192,17 @@ fn node_servers_that_watch_the_client_run_without_a_pid_namespace_but_without_ne
         let state = PathBuf::from(format!("/state/project-0/{name}"));
         let launch = recipe(&request(name, &[]), &state, "/usr/bin/bwrap", &[]).expect("recipe");
         assert!(
-            !launch.args.contains(&"--unshare-pid".to_string()),
+            !launch
+                .args
+                .iter()
+                .any(|argument| return argument == "--unshare-pid"),
             "{name} exits about 3 s after start when the client's process id is invisible"
         );
         assert!(
-            launch.args.contains(&"--unshare-net".to_string()),
+            launch
+                .args
+                .iter()
+                .any(|argument| return argument == "--unshare-net"),
             "{name} kept network access"
         );
     }
@@ -176,7 +214,10 @@ fn node_servers_that_watch_the_client_run_without_a_pid_namespace_but_without_ne
     )
     .expect("recipe");
     assert!(
-        other.args.contains(&"--unshare-pid".to_string()),
+        other
+            .args
+            .iter()
+            .any(|argument| return argument == "--unshare-pid"),
         "a server that does not watch the client lost its process-id namespace"
     );
 }

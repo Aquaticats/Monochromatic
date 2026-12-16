@@ -5,17 +5,17 @@ a llama.
 cpp distribution with the AMD ROCm runtime libraries bundled in,
 as a global mise tool through `~/.config/mise/config.toml`.
 The default target here is the `gfx110X` GPU family (RDNA3:
- RX 7600/7700/7800/7900 class);
+RX 7600/7700/7800/7900 class);
 the asset name is the only thing that changes for another target.
 
 What this proves:
- after the procedure,
- `llama-server` runs from the global tool install
+after the procedure,
+`llama-server` runs from the global tool install
 and resolves its co-located ROCm `.so` libraries on its own,
 so the bundle is usable outside the Monochromatic checkout.
 
 Bridges tried,
- so this is not an unconsidered handoff:
+so this is not an unconsidered handoff:
 the whole install is scripted through the mise CLI,
 there is no UI to click and nothing is done by hand inside the install.
 Two non-obvious obstacles are baked into the config rather than left for the operator:
@@ -26,8 +26,7 @@ Two non-obvious obstacles are baked into the config rather than left for the ope
   The install must run from a directory outside the checkout,
    where that setting does not apply.
   Toolchain migration note:
-   the monorepo's `disable_backends` retires with the `[tools]` removal
-   recorded in `doc/decision/mpm-toolchain-adoption.md`
+   the monorepo's `disable_backends` retires with the `[tools]` removal recorded in `doc/decision/chromapm-adoption.md`
    on 2026-10-26,
    so this obstacle holds only while the repository config still sets it.
 - The release `.zip` stores every entry as mode `0644` (no executable bit),
@@ -56,7 +55,7 @@ Prerequisites for a fresh machine:
 - A working directory that is **not** inside the Monochromatic checkout,
    because the checkout's `mise.toml` disables the `github` backend
    (the `disable_backends` setting retires with the toolchain migration
-   recorded in `doc/decision/mpm-toolchain-adoption.md` on 2026-10-26).
+   recorded in `doc/decision/chromapm-adoption.md` on 2026-10-26).
 
 ## Steps
 
@@ -98,10 +97,8 @@ TODO
     ```
 
     Expected:
-     the final two lines are
-     `mise github:lemonade-sdk/llamacpp-rocm@<tag> ✓ running custom postinstall hook`
-     and
-     `mise github:lemonade-sdk/llamacpp-rocm@<tag> ✓ installed`,
+     the final two lines are `mise github:lemonade-sdk/llamacpp-rocm@<tag> ✓ running custom postinstall hook`
+     and `mise github:lemonade-sdk/llamacpp-rocm@<tag> ✓ installed`,
      where `<tag>` is the resolved release (for example `b1292`).
     The download line names `llama-b1292-ubuntu-rocm-gfx110X-x64.zip`,
      confirming the `gfx110X` Linux asset was selected.
@@ -151,8 +148,7 @@ TODO
 
     Expected:
      a path ending in `/llama-server` under the install tree.
-    Inside the Monochromatic checkout this command instead resolves to the repo's own
-     `llama.cpp` tool (the CPU build),
+    Inside the Monochromatic checkout this command instead resolves to the repo's own `llama.cpp` tool (the CPU build),
      because the `github` backend is disabled there;
      that is expected and not a fault.
 
@@ -186,18 +182,17 @@ TODO
 ## Targeting a different GPU or pinning a release
 
 To build for another AMD target,
- change `gfx110X` in `asset_pattern` to one of the published variants:
- `gfx103X`,
- `gfx110X`,
- `gfx1150`,
- `gfx1151`,
- `gfx120X`,
- `gfx908`,
- `gfx90a`.
-List the current assets with
- `gh release view --repo lemonade-sdk/llamacpp-rocm --json assets --jq '.assets[].name'`.
+change `gfx110X` in `asset_pattern` to one of the published variants:
+`gfx103X`,
+`gfx110X`,
+`gfx1150`,
+`gfx1151`,
+`gfx120X`,
+`gfx908`,
+`gfx90a`.
+List the current assets with `gh release view --repo lemonade-sdk/llamacpp-rocm --json assets --jq '.assets[].name'`.
 
 `version = "latest"` tracks the newest release,
- so `mise upgrade "github:lemonade-sdk/llamacpp-rocm"` moves to it.
+so `mise upgrade "github:lemonade-sdk/llamacpp-rocm"` moves to it.
 To freeze a build,
- replace `latest` with the exact tag (for example `version = "b1292"`).
+replace `latest` with the exact tag (for example `version = "b1292"`).

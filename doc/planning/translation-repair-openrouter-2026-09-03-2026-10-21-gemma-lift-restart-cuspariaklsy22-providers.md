@@ -81,8 +81,7 @@ and `neuralwattAccountWh=40.910` used on the whole account since the day began.
   549.255 at 22:49:53.908 UTC):
   multiples of the in-flight holds,
   0.0758 and 0.3725 Wh,
-  the explanation
-  [the causes](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-causes.md)
+  the explanation [the causes](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-causes.md)
   gives for its Finding 9
   (a guess here as there).
 - The account meter is consistent with this pipeline alone:
@@ -204,8 +203,7 @@ Checks on the counts:
   and 69 mercury `SPEND` lines.
 - 373 `SPEND` lines in all (hyper 190,
   openrouter 109,
-  neuralwatt 74)
-  against 333 asks plus 33 abandoned,
+  neuralwatt 74) against 333 asks plus 33 abandoned,
   which leaves 7.
   The log's `reaskElsewhereNudged` lines show 9 second calls sent to another provider
   (OpenRouter for `gemma-4-26b-a4b-it` 3 and `minimax-m3` 3,
@@ -235,15 +233,13 @@ what is new:
   240,
   1407,
   1659,
-  1748)
-  and still asked 45 times:
+  1748) and still asked 45 times:
   `withheld=` names a model that lost at least one seat (`run-seats.ts:386`),
   and Kimi-K3 lost its select seats
   (`HYPER_SLOW_SELECT_JUDGES`,
   line 94;
   `select=6` and `slate=6` on every line,
-  against `late=7`)
-  but is seated elsewhere
+  against `late=7`) but is seated elsewhere
   (it voted in the gates and critic rounds,
   and the translate lane's writer line at 1408 names it),
   which fits Finding 10 of the causes document.
@@ -253,8 +249,7 @@ what is new:
   no seat was asked and dark.
   `google.gemma-4-31b` is named `unserved=` and has no `SEAT` line.
 - Bedrock's credential refused again on the first call:
-  `[chatText] <- google.gemma-4-e2b: HTTP 401` and
-  `SEAT CREDENTIAL REFUSED google.gemma-4-e2b on bedrock`
+  `[chatText] <- google.gemma-4-e2b: HTTP 401` and `SEAT CREDENTIAL REFUSED google.gemma-4-e2b on bedrock`
   (22:25:28.979 UTC and 22:25:28.980 UTC,
   lines 214 to 215),
   `The security token included in the request has expired`,
@@ -284,8 +279,7 @@ The stalled seat,
 in full:
 
 - `inception/mercury-2.5` (OpenRouter,
-  endpoint `Inception`) answered 36 asks in 4 to 22 s (median 6.1 s)
-  and left 33 streams with `firstByte` near 800 ms,
+  endpoint `Inception`) answered 36 asks in 4 to 22 s (median 6.1 s) and left 33 streams with `firstByte` near 800 ms,
   7300 to 10650 raw characters,
   `0 content chars`,
   `0 reasoning chars` and `opening ""` until the round's grace closed them (123 to 179 s):
@@ -300,19 +294,15 @@ in full:
   and it is a provider window and not this build.
   By half hour of UTC,
   the log of `zheermao22` (frozen build,
-  same tip) reads
-  ok 17 and cut 0 (21:00 to 21:29 UTC),
+  same tip) reads ok 17 and cut 0 (21:00 to 21:29 UTC),
   ok 46 and cut 1 (21:30 to 21:59 UTC,
   the first cut at 21:59:56 UTC),
   ok 45 and cut 10 (22:00 to 22:29 UTC);
-  this run reads
-  ok 4 and cut 1 (22:25 to 22:29 UTC),
-  ok 31 and cut 28 (22:30 to 22:59 UTC)
-  and ok 1 and cut 4 (23:00 to 23:04 UTC);
+  this run reads ok 4 and cut 1 (22:25 to 22:29 UTC),
+  ok 31 and cut 28 (22:30 to 22:59 UTC) and ok 1 and cut 4 (23:00 to 23:04 UTC);
   the `XingZ6017` log so far reads ok 2 and cut 2.
   `CuspariaKLSY21` had 0 cuts at 06:00 UTC on tip `3637592bd4`.
-  `zheermao22` ran this same tip and had no cut in its first 17 streams (21:00 to 21:29 UTC)
-  and one in the next 47,
+  `zheermao22` ran this same tip and had no cut in its first 17 streams (21:00 to 21:29 UTC) and one in the next 47,
   so the build alone does not explain the stall;
   a provider window from about 22:00 UTC is the read's reading.
 - The cost to the run is the grace:
@@ -372,8 +362,7 @@ Other seat events:
   `minimax-m3` on Hyper 3,
   `deepseek-v4.1-flash` on NeuralWatt 2,
   `hf:zai-org/GLM-5.3-Flash` on NeuralWatt 1 and on Hyper 1,
-  `glm-5.3` on Hyper 1)
-  plus 2 warns (lines 751 and 1693),
+  `glm-5.3` on Hyper 1) plus 2 warns (lines 751 and 1693),
   13 in all.
 
 Quorums:

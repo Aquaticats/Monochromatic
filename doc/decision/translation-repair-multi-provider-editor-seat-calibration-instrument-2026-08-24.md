@@ -11,8 +11,7 @@ which lists every file of this record.
 ## The editor seats get their own instrument, 2026-08-24
 
 That instrument was started on a self-correction recorded in "The forty-round pass seats the writers,
-2026-08-24"
-(its "THE INSTRUMENT IS ONE STEP FROM THE SEAT IT WAS USED ON" paragraph):
+2026-08-24" (its "THE INSTRUMENT IS ONE STEP FROM THE SEAT IT WAS USED ON" paragraph):
 the forty-round pass was described as measuring the job both stages do,
 and it does not.
 `producer-calibrate.ts` drives `runTranslateStage`,
@@ -24,8 +23,7 @@ and asked to repair what the claims name without disturbing what they do not.
 
 ### The blocker turned out not to exist
 
-The task was held because a settled artifact exposes
-neither the envelopes nor the issues an editor worked from,
+The task was held because a settled artifact exposes neither the envelopes nor the issues an editor worked from,
 so the claims could not be replayed,
 and the choice looked like extending the artifact schema
 or inventing claims as fixtures.
@@ -52,8 +50,7 @@ a narrow slate compares only the models that happened to be seated.
 
 A declined round counts.
 A standing counts votes rather than wins,
-so dropping the rounds that failed to resolve
-would keep only the slates judges found easy.
+so dropping the rounds that failed to resolve would keep only the slates judges found easy.
 
 The refiner standing is reported off the same spend,
 because the refine rounds are recorded beside the editor's
@@ -97,8 +94,7 @@ and contribute nothing to an editor standing,
 so the sample has to be drawn on the rate of ACCEPTED issues,
 not on the rate of claims.
 Both seats now report how many slices paid in beside the round count,
-because a standing drawn entirely from one slice
-reads identically to one drawn evenly from six otherwise.
+because a standing drawn entirely from one slice reads identically to one drawn evenly from six otherwise.
 
 A null from a probe never shown able to produce a non-null decides nothing,
 so the reading chain now carries a positive control:

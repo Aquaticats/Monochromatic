@@ -20,21 +20,18 @@ and the shell fixtures in `${HOME}/temp/agent/repo-read-index-audit`
 `refs.c`,
 `cache-tree.c`,
 `unpack-trees.c`).
-Git's own source is cited from the clone
-`${HOME}/temp/agent/git-v2.56.0-2026-11-03`
+Git's own source is cited from the clone `${HOME}/temp/agent/git-v2.56.0-2026-11-03`
 (tag `v2.56.0`,
 the release the gate image carries).
 Scope:
-`package/git-policy/cli/src/native/repo_read/` (61 files)
-and `package/git-policy/cli/src/native/index/` (41 files),
+`package/git-policy/cli/src/native/repo_read/` (61 files) and `package/git-policy/cli/src/native/index/` (41 files),
 about 22,600 lines with their test sidecars,
 the SPEC sections "Module seams",
 "Other processes changing files" and "Compatibility and degradation",
 and the callers that act on the answers.
 Linux only.
 Purpose:
-these two folders are the place where the wrapper reads and writes Git's own on-disk
-data instead of asking Git.
+these two folders are the place where the wrapper reads and writes Git's own on-disk data instead of asking Git.
 Each reader is a claim that the wrapper understands a Git format as well as Git does,
 so this page records,
 format by format,
@@ -115,8 +112,7 @@ each of which is a decline and not a truncation:
   (`repo_read/sequencer_marker.rs`),
   and 8 for tag peeling (`repo_read/repo_read_query_refs.rs:38`).
 
-Each of those is classed in
-`doc/planning/cli-git-shipped-limits-audit.md`,
+Each of those is classed in `doc/planning/cli-git-shipped-limits-audit.md`,
 "Exempt limits",
 as a reader fallback.
 
@@ -162,8 +158,7 @@ Read by `repo_read/repo_read_refs.rs`.
   then `<hex> <name>` lines and `^<hex>` peeled lines directly after a ref line.
   A name holding a control byte,
   a damaged object name or a peeled line out of place ends the read.
-  A well-formed line whose name is outside the plain alphabet is skipped for a
-  single lookup and ends the listing.
+  A well-formed line whose name is outside the plain alphabet is skipped for a single lookup and ends the listing.
   A missing file is an empty file.
 - A symbolic chain is followed at most five hops (`:278`,
   `resolve`),
@@ -194,22 +189,19 @@ Read by `repo_read/repo_read_layout.rs`.
   `objectformat` and `worktreeconfig` at format version 1,
   and a format version other than `0` or `1` all decline (`:171`,
   `format_of`).
-- `HEAD` must parse as `ref: refs/...` or as a hexadecimal name of the right
-  length (`:115`,
+- `HEAD` must parse as `ref: refs/...` or as a hexadecimal name of the right length (`:115`,
   `head_is_valid`).
 - Every path the walk up passes must be owned by the running user,
   and the walk stops at a device boundary.
 - `extensions.worktreeConfig` turns on the per-worktree `config.worktree`,
   which is read after the common file,
   and only if the common file names a repository format version.
-- `core.bare` must not be true in any scope and `core.worktree` must be unset
-  in every scope.
+- `core.bare` must not be true in any scope and `core.worktree` must be unset in every scope.
 
 A linked worktree,
 a bare repository,
 a `GIT_DIR`-style environment,
-a repository reached across a file system boundary and an unknown extension all
-decline,
+a repository reached across a file system boundary and an unknown extension all decline,
 which the SPEC records as the design and not as a gap.
 
 ### The plain-text configuration
@@ -250,8 +242,7 @@ merged by `repo_read/repo_read_config_list.rs`.
   pairs is listed under the `command` scope,
   with the key canonicalized (`repo_read/repo_read_config_list.rs`),
   and `GIT_CONFIG_PARAMETERS` declines.
-- The listing is `scope\0key\nvalue\0` per entry
-  in the order system,
+- The listing is `scope\0key\nvalue\0` per entry in the order system,
   global,
   local,
   worktree,
@@ -281,8 +272,7 @@ and written by `index/index_full_write.rs`.
   and a lower-case one is a decline
   (`repo_read/repo_read_index.rs:184-185`),
   which is Git's rule read the other way round:
-  Git ignores an unknown capitalised extension with a message and dies on an
-  unknown lower-case one
+  Git ignores an unknown capitalised extension with a message and dies on an unknown lower-case one
   (`read-cache.c:1773-1781`).
   So `link` (a split index) and `sdir` (a sparse index) decline,
   and so does any unknown required extension.
@@ -293,8 +283,7 @@ and written by `index/index_full_write.rs`.
   the split index is measured in the reproduction below).
 - The trailer checksum is not verified.
   That is Git's own behaviour outside `git fsck`:
-  `verify_index_checksum` is "Allow fsck to force verification of the index
-  checksum" (`read-cache.c:1710`),
+  `verify_index_checksum` is "Allow fsck to force verification of the index checksum" (`read-cache.c:1710`),
   and an all-zero trailer is accepted outright (`:1735`),
   so a repository that once set `index.skipHash` reads the same on both sides.
 - The index the update writes is Git's own shape:
@@ -330,8 +319,7 @@ and written by `index/index_full_write.rs`.
   preorder directories then the three bitmaps then the stat and name areas
   (`index/index_untracked_io.rs`).
 - `FSMN` (fsmonitor):
-  both the timestamp version and the text-token version are
-  read,
+  both the timestamp version and the text-token version are read,
   and the text-token version is written (`index/index_fsmonitor.rs`).
 - `EOIE` and `IEOT` are skipped without being read,
   as Git skips them once it has used them,
@@ -368,8 +356,7 @@ Read by `repo_read/repo_read_odb.rs`,
   (`repo_read/repo_read_odb.rs:114`).
 - Loose `refs/replace/*`,
   a `shallow` file,
-  `info/grafts` and any ` refs/replace/` line in `packed-refs`
-  decline the database (`:146`),
+  `info/grafts` and any ` refs/replace/` line in `packed-refs` decline the database (`:146`),
   because Git then answers about different objects than the names say.
 
 ### Sequencer markers
@@ -397,8 +384,7 @@ and still answers `TREE`,
 Amended on 2026-11-09 (commit `2c347b79c8`,
 its controls in `cfaa62bb64`):
 `IEOT` is not silent on any body.
-Git reads the table only when `index.threads` turns threaded loading on and a valid `EOIE`
-is present,
+Git reads the table only when `index.threads` turns threaded loading on and a valid `EOIE` is present,
 and the cross-vendor review's case holds.
 Reproduced on Git 2.56.0:
 an index written with `index.threads=4` and `index.recordOffsetTable=true`,
@@ -407,14 +393,12 @@ makes Git print `error: invalid IEOT version 2` and answer,
 where the reader answered with empty standard error.
 Two further bodies Git words or dies on came out of the same reproduction:
 a first block one byte off ends Git without a word,
-and a first block pointing into the header prints
-`fatal: unknown index entry format 0xc0110000`,
+and a first block pointing into the header prints `fatal: unknown index entry format 0xc0110000`,
 so the reader now answers an `IEOT` body only when it is version 1 and every block begins where
 this reader parsed an entry and together they cover all of them.
 
 `repo_read/repo_read_query.rs:324` returns an `Answer`
-whose `stderr` is empty for every query except the two the readers word
-themselves
+whose `stderr` is empty for every query except the two the readers word themselves
 (`repo_read/repo_read_query_refs.rs:180`,
 `:294`).
 Git writes one diagnostic line for a shape the readers answer:
@@ -441,15 +425,13 @@ The reproduction's own output,
 ```
 
 Wrong result:
-the answer reports the same standard output and exit code as Git and a standard
-error Git did not write.
+the answer reports the same standard output and exit code as Git and a standard error Git did not write.
 The reader's own documentation states the claim narrowly,
 "the same argument list the caller would give Git and returns Git's standard output and exit code"
 (`repo_read/repo_read_query.rs`,
 module doc),
 so the code keeps its promise and the type does not:
-`Answer` carries `stderr` beside them and every caller that shows or compares it
-gets a silence where Git speaks.
+`Answer` carries `stderr` beside them and every caller that shows or compares it gets a silence where Git speaks.
 No caller shows this line today,
 because the one that formats Git's standard error does so only for a failed
 command (`candidate/candidate_store.rs:273-279`),
@@ -491,14 +473,12 @@ A repository past the limit pays the layout read (0.5 ms) and the count of `pack
 before Git starts,
 where the answer cost 9.9 ms more than that start.
 
-`repo_read/repo_read_refs.rs:102` accepts a ref name only when every component is
-made of ASCII letters,
+`repo_read/repo_read_refs.rs:102` accepts a ref name only when every component is made of ASCII letters,
 digits,
 `.`,
 `_` and `-`.
 Git's own rule (`refs.c`,
-`check_refname_component`)
-forbids the bytes `~`,
+`check_refname_component`) forbids the bytes `~`,
 `^`,
 `:`,
 `?`,
@@ -512,16 +492,13 @@ and allows every other byte,
 `@` and `+` included.
 
 Sequence,
-in a fixture repository with one commit and a tag named
-`@scope/pkg@1.0.0`,
+in a fixture repository with one commit and a tag named `@scope/pkg@1.0.0`,
 which is the spelling this repository's own release tags use:
 
 1.  `git tag @scope/pkg@1.0.0`
     (measured in the reproduction below;
-    the tag is in `packed-refs` after a
-    `git pack-refs --all`).
-2.  Ask both sides for
-    `for-each-ref --format=%(refname)%00%(objectname)%00%(symref)`.
+    the tag is in `packed-refs` after a `git pack-refs --all`).
+2.  Ask both sides for `for-each-ref --format=%(refname)%00%(objectname)%00%(symref)`.
 
 The reproduction's output:
 
@@ -546,27 +523,21 @@ loose and packed:
 Wrong result:
 on any repository that carries a scoped tag,
 `for-each-ref` is never answered,
-because `list()` (`repo_read/repo_read_refs.rs:294`) requires every packed and
-loose name to be plain,
-while `lookup()` (`:241`) already skips the unplain **packed** names for exactly this
-reason
-("a repository with scoped tags would otherwise have no branch the in-process
-reader can resolve",
+because `list()` (`repo_read/repo_read_refs.rs:294`) requires every packed and loose name to be plain,
+while `lookup()` (`:241`) already skips the unplain **packed** names for exactly this reason
+("a repository with scoped tags would otherwise have no branch the in-process reader can resolve",
 `:192`).
 The listing is what `shadow/shadow_refs.rs:85` takes as the merge's ref snapshot
 and what `lfs/lfs_object_plan.rs:172` takes as the set of refs to upload,
-so a merge and an LFS-planned push each pay one Git process on such a
-repository.
+so a merge and an LFS-planned push each pay one Git process on such a repository.
 This repository is such a repository:
-`rg --count 'refs/tags/@monochromatic-dev/' "$(git rev-parse --git-common-dir)/packed-refs"`
-finds eight lines,
+`rg --count 'refs/tags/@monochromatic-dev/' "$(git rev-parse --git-common-dir)/packed-refs"` finds eight lines,
 and no tag lives loose,
 so `packed()` returns `None` and the listing declines on the main checkout too.
 The answer is never wrong,
 only absent,
 and the alphabet is narrower than Git's for no reason the reader needs:
-a name outside it could be skipped from the listing only by giving a wrong
-answer,
+a name outside it could be skipped from the listing only by giving a wrong answer,
 which is why declining is right today.
 
 Suggested fix (suggestion):
@@ -588,11 +559,9 @@ so it is the wrong shape.
 ## Reproductions
 
 Each was a control in the throwaway file,
-run with
-`mise run //package/git-policy/cli:native:test:host -- --no-capture <filter>`.
+run with `mise run //package/git-policy/cli:native:test:host -- --no-capture <filter>`.
 The controls compare the reader's `stdout`,
-`stderr` and exit code with real
-Git's in the same fixture,
+`stderr` and exit code with real Git's in the same fixture,
 and print `DISAGREE` when any of the three differs.
 
 ### The shapes that agreed
@@ -618,11 +587,9 @@ and print `DISAGREE` when any of the three differs.
   a symbolic `refs/remotes/origin/HEAD`,
   an annotated and a lightweight tag,
   loose and packed and mixed.
-- `rev-parse --verify --quiet <name>^{commit}` for a branch and for an annotated
-  tag,
+- `rev-parse --verify --quiet <name>^{commit}` for a branch and for an annotated tag,
   `symbolic-ref --quiet HEAD`,
-  and `rev-parse --abbrev-ref --symbolic-full-name @{upstream}` for a
-  differently named upstream.
+  and `rev-parse --abbrev-ref --symbolic-full-name @{upstream}` for a differently named upstream.
 - `remote get-url <name>`,
   and the two failures the readers word themselves:
   `error: No such remote 'nowhere'` with exit 2,
@@ -639,8 +606,7 @@ and print `DISAGREE` when any of the three differs.
 ### The forms left to Git
 
 - A split index,
-  measured to carry the `link` signature (`split index carries link: true`)
-  and declined.
+  measured to carry the `link` signature (`split index carries link: true`) and declined.
 - A sparse index,
   in the existing control
   (`repo_read/repo_read_query_tests.rs`,
@@ -666,8 +632,7 @@ That looked like a trust the reader places and Git does not,
 so the control edited one entry of an index in place,
 recomputed the trailer,
 and asked both sides.
-Git answered `0` for `diff-index --cached --quiet HEAD` and printed nothing for
-`--name-only`,
+Git answered `0` for `diff-index --cached --quiet HEAD` and printed nothing for `--name-only`,
 while `ls-files --stage` showed the planted blob:
 
 ```text
@@ -690,11 +655,8 @@ reached from `unpack-trees.c`,
 `all_trees_same_as_cache_tree`).
 Git's test is weaker than the reader's in two places,
 and in the safe direction:
-it accepts a node whose entry count is greater than zero without checking it
-against the index,
-and it bounds the walk only by
-"corrupted cache-tree has entries not present in index"
-(`unpack-trees.c`,
+it accepts a node whose entry count is greater than zero without checking it against the index,
+and it bounds the walk only by "corrupted cache-tree has entries not present in index" (`unpack-trees.c`,
 `traverse_by_cache_tree`),
 whereas the reader declines unless the count equals the index entries below.
 So the reader answers exactly where Git does and leaves the rest to Git.
@@ -742,8 +704,7 @@ so it is here and not in the findings.
   A configuration value Git types but the reader cannot prove declines the
   layout (`repo_read/repo_read_config_typed.rs`),
   except for the callers that follow a command that already succeeded.
-- The configuration listing matches Git byte for byte on every shape listed in
-  "The shapes that agreed",
+- The configuration listing matches Git byte for byte on every shape listed in "The shapes that agreed",
   including the scope names and the order.
 - The two messages the readers word (`No such remote`,
   `no upstream configured`) match Git's text and exit codes,
@@ -752,12 +713,10 @@ so it is here and not in the findings.
   `messages_are_english`).
 - `for-each-ref` matches Git for loose,
   packed and mixed storage,
-  including `%(symref)` for a symbolic ref and `%(objectname)` for an annotated
-  tag.
+  including `%(symref)` for a symbolic ref and `%(objectname)` for an annotated tag.
   A name outside the plain alphabet and a ref with a missing object decline.
 - `rev-parse --verify --quiet <name>^{commit}` peels tags to a commit or declines,
-  and `symbolic-ref --quiet HEAD` answers the branch or the silent failure a
-  detached `HEAD` gives.
+  and `symbolic-ref --quiet HEAD` answers the branch or the silent failure a detached `HEAD` gives.
 - `@{upstream}` follows the fetch refspec,
   refuses a remote of `.`,
   refuses more than one `branch.<name>.merge`,
@@ -768,12 +727,9 @@ so it is here and not in the findings.
   a bare repository,
   a linked worktree,
   an unknown extension and any `GIT_*` variable that moves discovery,
-  which is the list in
-  `repo_read/repo_read_layout_environment_rules.rs`.
-- The index reader and writer agree with Git on the shapes the reproductions
-  cover,
-  and the writer's output is proved equal to Git's own bytes for the private
-  index the landing writes:
+  which is the list in `repo_read/repo_read_layout_environment_rules.rs`.
+- The index reader and writer agree with Git on the shapes the reproductions cover,
+  and the writer's output is proved equal to Git's own bytes for the private index the landing writes:
   round trips of files real Git wrote
   (`index/index_full_tests.rs`,
   versions 2 and 4 with `TREE` and `UNTR`),
@@ -791,12 +747,10 @@ so it is here and not in the findings.
   (`read-cache.c:1729`),
   and the one path that does verify it,
   the landing's private index,
-  declines a
-  wrong trailer (`index/index_reset_file.rs:170`).
+  declines a wrong trailer (`index/index_reset_file.rs:170`).
 - The cache-tree invalidation is `do_invalidate_path`'s,
   ancestors included,
-  so the index the wrapper writes never hands Git a tree name that contradicts
-  its entries (`index/index_reset.rs`,
+  so the index the wrapper writes never hands Git a tree name that contradicts its entries (`index/index_reset.rs`,
   `remove` and `put`,
   `index/index_cache_tree.rs`).
 - `REUC`,
@@ -809,11 +763,9 @@ so it is here and not in the findings.
   grafts,
   quoted alternates and a version 1 pack index,
   and answers from loose objects and version 2 packs otherwise.
-- A concurrent writer cannot be read half done for the two formats where it
-  matters,
+- A concurrent writer cannot be read half done for the two formats where it matters,
   because both sides replace by rename:
-  Git writes a loose ref through `refs/**.lock` and `packed-refs` through
-  `packed-refs.lock`,
+  Git writes a loose ref through `refs/**.lock` and `packed-refs` through `packed-refs.lock`,
   and both orders Git uses leave the reader's preference correct
   (a loose file wins over a packed line;
   Git commits the loose update before it deletes any packed version,
@@ -822,26 +774,21 @@ so it is here and not in the findings.
   and `pack-refs` writes the packed file before it prunes the loose ones,
   `refs/files-backend.c:1565-1573`).
   The one window that remains is the listing's own:
-  a `pack-refs` that runs between the `packed-refs` read and the directory walk
-  can hide a ref from `for-each-ref`,
-  which is the race the owner's decision of 2026-11-03T00:15:33-05:00 leaves
-  outside the wrapper's duty
+  a `pack-refs` that runs between the `packed-refs` read and the directory walk can hide a ref from `for-each-ref`,
+  which is the race the owner's decision of 2026-11-03T00:15:33-05:00 leaves outside the wrapper's duty
   (`package/git-policy/cli/SPEC.md`,
   "Other processes changing files").
 - The sequencer-marker proof cannot say "absent" when a marker might exist:
-  it treats any entry of any kind and any occurrence of the name in
-  `packed-refs` as "maybe",
+  it treats any entry of any kind and any occurrence of the name in `packed-refs` as "maybe",
   and reftable as "maybe" for every name.
 
 ## What I could not determine
 
 - Whether finding 1's silence has a caller today.
-  The crate's `Answer` carries standard error and the query docs promise only
-  standard output and the exit code,
+  The crate's `Answer` carries standard error and the query docs promise only standard output and the exit code,
   so the fix is cheap either way,
   but I did not trace every caller that could print it.
-- Whether any of the answered queries is asked in a repository whose index was
-  written by a Git newer than 2.56.0.
+- Whether any of the answered queries is asked in a repository whose index was written by a Git newer than 2.56.0.
   The gate image's Git is the only one the tests use,
   so the shape finding 1 measures is built by hand.
 - How often the listing in finding 2 matters in practice:
@@ -858,20 +805,14 @@ so it is here and not in the findings.
 Inspect,
 in this order:
 
-1.  finding 1 against
-    `repo_read/repo_read_index.rs:184-190`
-    and `read-cache.c:1773-1781` in
-    `${HOME}/temp/agent/git-v2.56.0-2026-11-03`,
+1.  finding 1 against `repo_read/repo_read_index.rs:184-190`
+    and `read-cache.c:1773-1781` in `${HOME}/temp/agent/git-v2.56.0-2026-11-03`,
     then decide whether the answer should decline or word the line itself;
-2.  finding 2 against
-    `repo_read/repo_read_refs.rs:102`,
+2.  finding 2 against `repo_read/repo_read_refs.rs:102`,
     `:192` and `:294`,
-    with `shadow/shadow_refs.rs:85` and `lfs/lfs_object_plan.rs:172` as the
-    callers that pay for it,
-    and the `rg --count` over the common directory's `packed-refs` as the
-    measurement that this repository is affected;
-3.  the reproduction scripts in
-    `${HOME}/temp/agent/repo-read-index-audit`
+    with `shadow/shadow_refs.rs:85` and `lfs/lfs_object_plan.rs:172` as the callers that pay for it,
+    and the `rg --count` over the common directory's `packed-refs` as the measurement that this repository is affected;
+3.  the reproduction scripts in `${HOME}/temp/agent/repo-read-index-audit`
     (`stale-cache-tree.sh`,
     `dot-component.sh`),
     which rebuild the two index and ref shapes without the throwaway test.

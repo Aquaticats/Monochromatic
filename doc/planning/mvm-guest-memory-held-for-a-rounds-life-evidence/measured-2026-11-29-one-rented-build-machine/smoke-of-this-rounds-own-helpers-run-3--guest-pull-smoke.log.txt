@@ -1,0 +1,2 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh pull yz-s3 /mnt/shared/smoke-file.txt <round folder>/logs/smoke-of-this-rounds-own-helpers-run-3/smoke-file.txt
+pulled /mnt/shared/smoke-file.txt -> <round folder>/logs/smoke-of-this-rounds-own-helpers-run-3/smoke-file.txt from VM yz-s3

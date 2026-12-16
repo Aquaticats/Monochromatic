@@ -97,6 +97,18 @@ object SessionStore {
     /** Selected-track content URI key. */
     private const val KEY_SELECTED: String = "selected"
 
+    // What:     `private const val KEY_SELECTED_DISPLAY: String = "selected_display"` names the key that holds the
+    //           display path the library showed for the selected track.
+    // Why:      The resume that answers a Play key on a dead process happens before any scan, so the name to show has
+    //           to come from the store; a file without the key reads as null, so an old store loads unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_SELECTED_DISPLAY = "selected_display";
+    // ```
+    /** Selected-track display-path key. */
+    private const val KEY_SELECTED_DISPLAY: String = "selected_display"
+
     /** Raw Double-bit resume-position key. */
     private const val KEY_POSITION: String = "position_bits"
 
@@ -220,6 +232,7 @@ object SessionStore {
         }
         return Session(
             selected = preferences.getString(KEY_SELECTED, null),
+            selectedDisplay = preferences.getString(KEY_SELECTED_DISPLAY, null),
             positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
             volume = preferences.getFloat(KEY_VOLUME, 1.0f),
             playbackMode = playbackMode,
@@ -238,6 +251,7 @@ object SessionStore {
     fun save(context: Context, session: Session) {
         prefs(context).edit {
             putString(KEY_SELECTED, session.selected)
+            putString(KEY_SELECTED_DISPLAY, session.selectedDisplay)
             putLong(KEY_POSITION, session.positionSecs.toRawBits())
             putFloat(KEY_VOLUME, session.volume)
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)

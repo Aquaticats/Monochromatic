@@ -171,9 +171,17 @@ measured 2026-10-29 with a scratch script:
   flow-style steps or multi-document file.
   `defaults.run.shell` (a mapping named `run`,
   not a step) occurs once,
-  at
-  `.github/workflows/music-player-release.yml:1539`,
+  at `.github/workflows/music-player-release.yml:1539`,
   so the extractor must tell a step's `run` from it.
+
+Note added 2026-12-15T18:58:50-05:00:
+these counts disagree on their populations.
+The Evidence section's 142 `run: |` blocks count the 20 workflow files alone.
+The 147 block literals and 86 plain single-line values here are stated to cover the workflows and the composite action,
+and 147 plus 86 is 233 against the 230 `run:` steps this section states;
+adding or removing the composite action's 5 steps named under Results does not reconcile them either.
+This record holds no log or scratch script output that decides which figure is off,
+so both readings stand.
 
 - **`run:` forms read:**
   block literal (`run: |`) and plain single-line only.
@@ -303,8 +311,7 @@ and stay open to veto.
   Other YAML is never read,
   so a stray `run:` key elsewhere cannot fail a run.
 - **Virtual file numbering:**
-  the number in `<workflow>/<n>.<suffix>` counts the extracted steps
-  in file order,
+  the number in `<workflow>/<n>.<suffix>` counts the extracted steps in file order,
   not the line,
   as for fenced Rust.
 - **Dialect sources** (fetched 2026-10-29):
@@ -371,8 +378,7 @@ Measured on 2026-10-29 with the debug build of the implementation.
   and the pinned binary over `.github` (exit 0,
   unaffected).
 - Negative controls in a scratch copy:
-  a new workflow with a three-line step containing `&&` is reported for
-  `shell/max-lines` and `shell/no-and-chain`,
+  a new workflow with a three-line step containing `&&` is reported for `shell/max-lines` and `shell/no-and-chain`,
   and a third pipe added to a ratcheted workflow is reported.
 - Guard check:
   with the path guard in `is_actions_yaml` removed,

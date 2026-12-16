@@ -3,8 +3,7 @@
 ## Installed artwork at 2026-11-03T02:59:20-05:00
 
 The user requested the supplied Firefox 2017 SVG everywhere Firefox ESR's application icon appears.
-The downloaded artwork is installed at
-`~/.local/share/icons/hicolor/scalable/apps/firefox-esr.svg`.
+The downloaded artwork is installed at `~/.local/share/icons/hicolor/scalable/apps/firefox-esr.svg`.
 Its SHA-256 is `6795eab92a70e063f3d8a2d4d463b6cb4fae860857e54055a3c8bc15d01f447f`.
 The source is the [user-supplied Wikimedia SVG][artwork].
 
@@ -33,14 +32,12 @@ The separate Nightly installation and the browser profiles were not edited.
 ## Verification
 
 `desktop-file-validate` accepted both launchers.
-It reported the pre-existing warning
-`key "Encoding" in group "Desktop Entry" is deprecated`
+It reported the pre-existing warning `key "Encoding" in group "Desktop Entry" is deprecated`
 for `userapp-Firefox-42E8S3.desktop`.
 
 `kbuildsycoca6 --noincremental` rebuilt KDE's application cache.
 The session received `org.kde.KIconLoader.iconChanged` with group `0` at `/KIconLoader`.
-KRunner's rendered search result for `Firefox ESR`
-was inspected and displayed the supplied orange fox and blue globe.
+KRunner's rendered search result for `Firefox ESR` was inspected and displayed the supplied orange fox and blue globe.
 The search popup was closed after inspection.
 
 `pgrep --list-full firefox` found no Firefox process during verification.
@@ -58,8 +55,7 @@ The handover was rendered through Pandoc's CommonMark reader and its HTML output
 
 Original launcher and PNG files,
 their installed paths,
-and replacement hashes are recorded under
-`~/.local/state/firefox-esr-icon/2026-11-03T07-54-27.307Z/`.
+and replacement hashes are recorded under `~/.local/state/firefox-esr-icon/2026-11-03T07-54-27.307Z/`.
 `manifest.json` identifies each original file;
 the SVG was newly created and has no previous copy.
 

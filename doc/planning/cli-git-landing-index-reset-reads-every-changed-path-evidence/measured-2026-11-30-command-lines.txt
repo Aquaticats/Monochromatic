@@ -1,0 +1,217 @@
+# The commands of the landing measurement, 2026-11-30
+
+Every path below the home folder is written as `~`.
+Every command ran in the worktree of branch
+`docs/git-policy-cli-the-landings-cost-is-measured-beside-native-git-its-cause-found-and-the-pages-questions-rebuilt-on-it`,
+in its own `systemd-run --user --scope` on `--slice=agent-work.slice`
+with `MemoryMax`, `CPUQuota`, `TasksMax`, `IOWeight=1` and `RuntimeMaxSec`
+(the build with `MemoryMax=24G`, `CPUQuota=700%`, `TasksMax=1024`;
+the measurement runs with `MemoryMax=8G`, `CPUQuota=700%`, `TasksMax=512`).
+
+## The release build the timings used
+
+```sh
+# in the worktree, 2026-11-30T07:42Z to 07:47Z
+mise run //package/git-policy/cli:build
+#   = cargo build --release --locked --offline --bins
+# output: Finished `release` profile [optimized] target(s) in 5m 05s
+# the binary: package/git-policy/cli/target/release/monochromatic-git-policy-cli
+#   version 0.6.1-alpha.58, commit c245963e4e, mtime 2026-11-30T07:47:25-05:00
+# copied to ~/temp/agent/<the run's scratch>/bin/monochromatic-git-policy-cli-pristine
+#   so that the later instrumented builds could not move it
+```
+
+## The three shapes, 8 passes each
+
+```sh
+# the run's scratch folder is ~/temp/agent/<the run's name>-scratch, written S below
+# the runtime directory of every service is ~/temp/agent/lc-xQg (a socket path holds about 107 bytes)
+
+node "$S/driver/landing-cost-beside-native-git.ts" \
+  --binary "$S/bin/monochromatic-git-policy-cli-pristine" \
+  --root "$S/run-a" --runtime ~/temp/agent/lc-xQg \
+  --shape a --passes 8 --label a
+# exit 0; output measured-2026-11-30-paired-commits-beside-native-git.out
+
+node "$S/driver/landing-cost-beside-native-git.ts" \
+  --binary "$S/bin/monochromatic-git-policy-cli-pristine" \
+  --root "$S/run-b" --runtime ~/temp/agent/lc-xQg \
+  --shape b --passes 8 --label b
+# exit 0
+
+node "$S/driver/landing-cost-beside-native-git.ts" \
+  --binary "$S/bin/monochromatic-git-policy-cli-pristine" \
+  --root "$S/run-c" --runtime ~/temp/agent/lc-xQg \
+  --shape c --passes 8 --label c
+# exit 0
+```
+
+The shapes:
+
+- `a`: the fixture holds `a.txt`, `many/f0.txt` (34,603,008 bytes) and `many/f1.txt` to `many/f4096.txt`.
+  Each pass rewrites `many/f1.txt` to `many/f4096.txt` and runs
+  `git commit --quiet --message=pass <n> --all`
+  (the wrapper's arm adds `--no-enforce-only --no-enforce-bulk-add`, the native arm does not).
+- `b`: the same fixture; each pass rewrites `many/f0.txt` to `many/f4096.txt`,
+  stages them with `git add --all` outside the timer, and runs
+  `git commit --quiet --message=pass <n>`
+  (the wrapper's arm adds `--no-enforce-only`).
+- `c`: the record's shape; each pass runs `git reset --quiet --hard base` and rebuilds 4,200 staged paths
+  (4,196 files under `many/`, `c.txt` replaced by a directory holding `c.txt/inner.txt`,
+  `run.sh` at 0755, a symbolic link `link`, and a gitlink `sub`),
+  then `git commit --quiet --message=pass <n>` with the same opt-out.
+
+Both arms of every pass are prepared by the same function before the timer starts,
+and the order alternates by pass.
+
+## The counters
+
+```sh
+# the worktree's package folder is copied to $S/instrument, its two relative
+#   path dependencies in Cargo.toml rewritten to absolute paths into the worktree,
+#   and the counter hunks and the cache hunks of counters-and-a-cached-walk.patch.txt applied there
+cargo build --release --offline --bins      # in $S/instrument, 1m 06s then 1m 23s
+
+node "$S/driver/landing-cost-beside-native-git.ts" \
+  --binary "$S/bin-instrumented/wrapper-with-counters" \
+  --root "$S/cnt-a" --runtime ~/temp/agent/lc-xQg \
+  --shape a --passes 1 --label cnt-a
+# exit 0; the counters are on the service's standard error, $S/cnt-a/service.log
+#   output measured-2026-11-30-counters-per-landing.txt
+```
+
+The service's standard error is a file the run opened,
+so no journal read was made.
+
+## The control: the same release with each tree parsed once per walk
+
+```sh
+# the same instrumented copy, with the cache hunks of the patch applied
+cargo build --release --offline --bins      # in $S/instrument, 1m 23s
+
+for shape in a b c; do
+  node "$S/driver/landing-cost-beside-native-git.ts" \
+    --binary "$S/bin-cached-walk/wrapper-walk-cached" \
+    --root "$S/cached-$shape" --runtime ~/temp/agent/lc-xQg \
+    --shape "$shape" --passes 6 --label "cached-$shape"
+done
+# exit 0 for each; output measured-2026-11-30-walk-made-cheap.out
+```
+
+## The load average read beside the runs
+
+```text
+2026-11-30T07:42:03-05:00   12.16 18.00 20.99
+2026-11-30T07:48:40-05:00   37.75 32.47 26.52
+2026-11-30T08:21:14-05:00   17.09 20.10 22.28
+```
+
+## The two departures from the record's own shapes
+
+```text
+# the record's change list held a name that is not UTF-8; this filesystem refused it
+$ /bin/sh -c 'printf '\''not text\n'\'' > "$(printf '\''caf\351.txt'\'')"'
+/bin/sh: line 1: caf?.txt: Invalid or incomplete multibyte or wide character
+# so shape c has 4,200 changed paths and no such name
+
+# the socket the commit service binds needs a runtime directory shorter than the
+#   run's scratch folder allows; it is ~/temp/agent/lc-xQg, made and removed by the run
+```
+
+## What was not run
+
+No test suite, no `podman`, no `mvm` guest, no `sudo`, no `systemctl` verb,
+no call to a provider's API, and no `mise run toolchain:install` or `pnpm install`.
+
+## The second round's commands, 2026-11-30
+
+Every path below the home folder is written as `~`.
+Each command ran in the worktree of branch
+`docs/git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit`,
+in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`, `CPUQuota`, `TasksMax`,
+`IOWeight=1` and `RuntimeMaxSec` (the build with `MemoryMax=6G`, `CPUQuota=400%`, `TasksMax=1024`;
+the probes with `MemoryMax=4G` to `6G`, `CPUQuota=300%` to `600%`, `TasksMax=512`).
+
+The commit service's socket cannot live under this run's scratch folder, whose path is longer than a socket address
+holds, so every service bound in `~/temp/agent/glp-b3q`, a directory of this run's own that it made and removed.
+Every service under it was started and stopped by the run.
+
+### The release build the counts used
+
+```sh
+# in the worktree, 2026-11-30T09:52Z to 10:16Z
+mise run //package/git-policy/cli:build
+#   = cargo build --release --locked --offline --bins
+# output: Finished `release` profile [optimized] target(s) in 18m 06s
+# the binary: package/git-policy/cli/target/release/monochromatic-git-policy-cli
+#   version 0.6.1-alpha.58, mtime 2026-11-30T10:16:20-05:00
+```
+
+### The status probe, the round that is kept
+
+```sh
+# S is this run's scratch folder and W its worktree
+node "$W/doc/planning/cli-git-landing-index-reset-reads-every-changed-path-evidence/landing-cost-beside-native-git.ts" \
+  --binary "$W/package/git-policy/cli/target/release/monochromatic-git-policy-cli" \
+  --root "$S/measure" --runtime ~/temp/agent/glp-b3q \
+  --shape a,b,c,cap,past,one,half --passes 1 --label round --probe-status
+# exit 0 after 123 s; output measured-2026-11-30-status-probe.out
+# the load average read 11.56 at 2026-11-30T14:03:37-05:00 and 8.87 at 2026-11-30T14:05:40-05:00
+```
+
+The seven shapes are `a` (4,096 files of twelve bytes, `git commit -a`), `b` (4,097 staged), `c` (the record's
+4,200-path shape), `cap` (4,096 files of 8 KiB, exactly `CONTENT_LIMIT`), `past` (8,192 files of 8 KiB),
+`one` (one file of 8 KiB) and `half` (2,048 files of 8 KiB), each prepared as the first round prepared its shapes.
+
+### The rounds that came before it, and why each was cut
+
+```sh
+# 1. one pass of shape b, 10:17: failed before any landing, because `--binary` was relative and the link the script
+#    makes for `git` was relative too (ENOENT). The script now resolves the binary it is given.
+# 2. a,b,c,cap,past with 2 passes, 10:53 to 12:0x: cut after two hours. Its fixtures ran automatic maintenance on
+#    every commit, and one `git maintenance run --auto --no-detach` step took minutes under a load average of 150 to
+#    336, so the round had reached only the fifth shape of its first pass.
+#    Its first pass is kept as measured-2026-11-30-status-probe-two-pass-round-cut-short.out.
+# 3. a,b,c,cap,past,one,half with 1 pass, 12:56 to 13:20: finished, and all four 8 KiB shapes recorded no stat data
+#    at all. Kept as measured-2026-11-30-status-probe-with-the-unfixed-fixture.out, and explained by the probe below.
+# 4. this round, 14:03 to 14:05: the fixtures' 8 KiB files now end in a newline, so no fixer touches them.
+```
+
+### The probe that explained the four shapes with no stat data
+
+```sh
+# one 8 KiB file without a final newline, one wrapped `git commit -a`, the service under
+#   strace -f -y -e trace=openat,read
+node "$S/probe/one-landing-strace.ts"
+# output measured-2026-11-30-fix-rewrites-a-file-under-the-proof.json
+#   sizeBefore=8192 sizeAfter=8193 headBlobSize=8193
+#   commitStderr: {"type":"fix-summary","trigger":"pre-forward","passes":1,"changedPaths":["many/f0.txt"]}
+#   the landed entry: ctime 0:0, mtime 0:0, dev 0 ino 0, uid 0 gid 0, size 0
+#   the service read 8,192 bytes of the file during the landing
+```
+
+### A gitlink written with `git update-index --cacheinfo`, and what `git add --all` does to it
+
+```sh
+# in a throwaway repository with plain Git 2.56.1
+git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),sub"
+git add --all
+git ls-files --stage -- sub     # no line: the gitlink is gone
+git ls-files --stage | wc -l    # 2
+# output measured-2026-11-30-gitlink-probe.txt
+```
+
+### Recounting one kept trace
+
+```sh
+node "$W/doc/planning/cli-git-landing-index-reset-reads-every-changed-path-evidence/landing-cost-beside-native-git.ts" \
+  --recount "$S/measure/cap/probe/pass-0/cap-pass0-recorded-own.trace" \
+  --recount-directory "$S/measure/cap/wrapped-repo" --recount-shape cap
+# {"opens":4097,"bytes":33554439,"changedOpens":4096,"changedBytes":33554432}
+# the cap shape's recorded arm: 4,096 changed files opened and 32 MiB read from them, plus one base file
+```
+
+### What was not run
+
+No test suite, no `podman`, no `mvm` guest, no `sudo`, no `systemctl` verb that changes a unit,
+no call to a provider's API, and no `mise run toolchain:install` or `pnpm install`.

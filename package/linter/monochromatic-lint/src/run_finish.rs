@@ -4,8 +4,7 @@
 //!  debug notes and the semantic engine.
 //! Why:
 //!  File mode and standard-input mode differ in where source comes from,
-//!  not in how findings
-//! are routed,
+//!  not in how findings are routed,
 //!  how debug notes are printed,
 //!  or how the Cargo-backed engine is created.
 //!
@@ -21,7 +20,11 @@ use crate::{
     cli_options::CliOptions,
     diagnostic::Diagnostic,
     run_modes::SetupError,
-    run_output::{OutputOptions, RunOutput, run_output},
+    run_output::{
+        OutputOptions,
+        RunOutput,
+        run_output,
+    },
     rust_file_engine::RustFileEngine,
     rust_manifest::WorkspacePreparation,
 };
@@ -161,8 +164,7 @@ pub(crate) fn finish(
 ///  Create the invocation's semantic engine without opening any workspace.
 /// Why:
 ///  A workspace is loaded only when a selected rule needs it.
-///  Source-only preparation never
-/// runs build scripts;
+///  Source-only preparation never runs build scripts;
 ///  no command-line option requests generated-source preparation yet.
 ///
 /// In TS you'd write (pseudocode):

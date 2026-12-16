@@ -1,8 +1,7 @@
 //! The table this build embeds:
 //!  every digest holds,
 //!  the table is sorted,
-//!  every listed grammar and
-//! its notices are present,
+//!  every listed grammar and its notices are present,
 //!  and every language on a bundled grammar compiles from the table alone,
 //! unpacking into a disposable cache,
 //!  with a shadowing user Helix query present.
@@ -10,10 +9,21 @@
 use crate::embedded_runtime::EMBEDDED_RUNTIME;
 use helix_core::syntax::config::Configuration;
 use ide_app::{
-    runtime::{self, RuntimeSource},
-    syntax::{SyntaxEngine, provisioned_grammars_from},
+    runtime::{
+        self,
+        RuntimeSource,
+    },
+    syntax::{
+        SyntaxEngine,
+        provisioned_grammars_from,
+    },
 };
-use std::{collections::HashSet, fs, path::Path, process::Command};
+use std::{
+    collections::HashSet,
+    fs,
+    path::Path,
+    process::Command,
+};
 
 /// Set in the child process,
 ///  which performs the compile check instead of starting another child.
@@ -106,7 +116,8 @@ fn every_language_on_a_bundled_grammar_compiles_from_the_embedded_table_alone() 
         );
         return;
     }
-    let directory = crate::test_scratch::scratch().expect("disposable cache and configuration homes");
+    let directory =
+        crate::test_scratch::scratch().expect("disposable cache and configuration homes");
     let cache = directory.path().join("cache");
     let queries = directory.path().join("config/helix/runtime/queries/sql");
     fs::create_dir_all(&queries).expect("user Helix query folder");

@@ -1,0 +1,118 @@
+NAME: pnpm-shadow-resolves-a-relative-launch-record-target-beside-the-record
+KIND: fix
+ISSUES: 6768
+TITLE: A launch record whose real field is a relative path is resolved against the folder the record lies in, so a launcher that leads to a shadow is skipped
+PROCESSOR: 800
+MEMORY: 24G
+QUOTE: package/pnpm-shadow/cli/README.md :: The lookup skips a candidate that carries it, or a launcher whose record leads to one, without starting it, and the start checks the open file again.
+REPORT: whether the finding held and what showed it; what a record's target is resolved against before and after; the two fixtures' answers verbatim; each control red and then green; what a record this code cannot read now does; the four crates and their copies; what you did not verify
+BODY:
+## What this is
+
+`package/pnpm-shadow/cli` is `pnpm-shadow`, one of the four shadow tools of this repository: a program that stands in front of another on `PATH`.
+The toolchain links `pnpm` through a launcher: a small executable that starts the shadow under the name `pnpm`,
+with a record beside it (`<launcher>.launch`, a JSON object whose `real` field names what it starts).
+A launcher is judged by where its record leads, not by what its own bytes are,
+because the launcher program is itself a copy of a shadow and carries identity text.
+The rule and its three parts are `package/search-shadow/cli/README.md:104` to `162`;
+this package's own summary is `package/pnpm-shadow/cli/README.md:166` to `195`.
+Its record for how the lookup treats a candidate is the sentence quoted in this brief's `QUOTE` line.
+The package has no `SPEC.md` and no `doc/` folder.
+
+The project decided on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-11-30 at about 07:40",
+subsection at line 2712):
+"every finding of the two reads is filed as an issue and gets a round,
+and each fix goes out as an alpha with a read" (lines 2725 and 2726).
+
+The finding is issue 6768,
+which carries the state, the lines and what was measured.
+Read it whole before you design,
+then `package/pnpm-shadow/cli/src/shadow_identity/launcher_chain.rs` whole,
+and `.agents/skills/dum-dum-non-ts/SKILL.md` before your first change.
+
+## Your task
+
+One thing: a record whose `real` field is a relative path.
+
+A launcher whose record names a shadow beside it by a relative name is started today,
+and the real pnpm behind it never runs,
+because the relative target is resolved against the process's current directory rather than the folder the record lies in,
+and the failed resolve is read as "cannot tell".
+What has to hold is the promise of the `QUOTE` line: a launcher whose record leads to a shadow is skipped.
+How that is met is yours to design.
+Two candidates, which the issue puts forward and this brief offers as suggestions:
+
+- resolve a relative target against the folder the record lies in,
+  which makes the record mean what its writer meant;
+- treat a relative target as a record this code cannot read,
+  and refuse to start the candidate as a launcher it cannot judge.
+
+The second is smaller and costs a start the first would allow;
+the first is more useful and needs a control for a name that climbs out of the record's folder.
+Say which you chose and what the other would have given.
+
+One thing this brief does not decide and your report must:
+what a record that names a missing file should do,
+which the module's doc today calls "cannot tell" and starts.
+Changing that is a change to the shared rule and reaches four crates;
+if you judge it worth doing, propose it and say so,
+and keep this round's change to the relative target.
+
+## What the build has to meet
+
+- **A control shown red first**: a copy of a program that is not a shadow, named `pnpm`, with a record reading `{"real":"<a shadow's name>"}` and a link of that name to this shadow beside it,
+  run from a working folder that holds neither name.
+  Before your change the launcher runs and the stand-in behind it never does;
+  after it the launcher is skipped and the stand-in runs.
+  The control that proves the fixture can tell the difference: the same launcher with an absolute path in its record, which is skipped today and must stay skipped.
+  Quote the failing answer before and the answer after.
+- **A fixture with its own `HOME` and `PATH`**: every run happens in a folder of the round's own under its scratch folder,
+  with `HOME`, `XDG_RUNTIME_DIR` and `PATH` made for it,
+  `DBUS_SESSION_BUS_ADDRESS` unset,
+  and no use of the account's real home.
+  The package's own tests build launchers already
+  (`package/pnpm-shadow/cli/tests/shim/launcher.rs` and `launcher_tests.rs`),
+  and the permanent control belongs there;
+  the toolchain's own launchers are never run in a fixture.
+- **What a person sees afterwards**: for the relative record, the launcher is skipped or refused as your design says,
+  the stand-in behind it runs, and nothing is printed when the launcher is skipped;
+  for the absolute record, nothing changes;
+  and a launcher whose record cannot be read at all behaves exactly as it did.
+- **The package tasks, once after the last change**: `mise run //package/pnpm-shadow/cli:lint`,
+  `mise run //package/pnpm-shadow/cli:lint:clippy` and `mise run //package/pnpm-shadow/cli:test`.
+  Run no other package's tests and no whole-repository task.
+- **The change reaches four crates**: `launcher_chain.rs` is one of the nine files `cargo-shadow`,
+  `mpm-shadow`,
+  `pnpm-shadow` and `search-shadow` carry byte for byte,
+  and each package's test task compares its copy (`tests/shadow_identity_copies.rs`).
+  Change all four copies,
+  name the four crates in your report,
+  and say what each package's test task answered.
+
+## What the report must say
+
+Whether 6768 held and what showed it;
+what a record's target is resolved against before and after, with the lines;
+the two fixtures' answers, verbatim, before and after;
+the control that shows the fixture can tell the two apart;
+what a record this code cannot read now does, and why that is unchanged or changed;
+the four crates and each package's test-task answer;
+your answer on a record that names a missing file, and why;
+what you did not verify, and why;
+and that every process and unit your round started is gone.
+
+**The rules this brief keeps**,
+quoted from `AGENTS.md`:
+
+- `BRQ`: "Briefs and notes carry as requirements only what the user decided, stated as the project's own, citing its record, implying no human owner; own ideas are suggestions; inferred ones: ask first."
+- `DQB`: "Before briefing work on a component, grep `doc/decision/` and `doc/planning/` for its records; state each decision and amendment bearing on the task as the project's own, with path and lines."
+- `DQK`: "Before briefing work on a package, grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches; a brief never contradicts them, and quotes the lines that decide."
+- `NHX`: "Never rush an agent or give it a due date, not even by hint ("asap", "urgent", a release waiting on it); any sense of hurry lowers its work. Briefs ask for the best result."
+- `A1T`: "One agent gets one thing: a brief holds a single task, and a different task goes to a fresh agent, never into a running or resumed one."
+
+This brief leaves out every rule that `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` already carries,
+which you read first.
+Write no commit line that closes an issue, and close no issue:
+the owner declares completion.

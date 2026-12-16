@@ -1,0 +1,28 @@
+// Four diagnostic rules, one per answer, so that the exit status of an ask tells which
+// path the shipped rule would have taken. Placed instead of the page's rule for one probe.
+function answerFor(action, subject, wanted) {
+  var verdict;
+  try {
+    verdict = polkit.spawn(["/usr/local/libexec/an-agent-run-asked-polkit", String(subject.pid)]);
+  } catch (error) {
+    return wanted === "threw" ? polkit.Result.NO : polkit.Result.NOT_HANDLED;
+  }
+  verdict = verdict.replace(/[ \t\r\n]+$/, "");
+  return verdict === wanted ? polkit.Result.NO : polkit.Result.NOT_HANDLED;
+}
+
+polkit.addRule(function (action, subject) {
+  if (action.id === "org.freedesktop.login1.reboot") {
+    return answerFor(action, subject, "");
+  }
+  if (action.id === "org.freedesktop.login1.halt") {
+    return answerFor(action, subject, "leave");
+  }
+  if (action.id === "org.freedesktop.login1.suspend") {
+    return answerFor(action, subject, "run");
+  }
+  if (action.id === "org.freedesktop.login1.hibernate") {
+    return answerFor(action, subject, "threw");
+  }
+  return polkit.Result.NOT_HANDLED;
+});

@@ -3,8 +3,7 @@
 //! Why:
 //!  `fixtures/lfs-url-parity.json` records what `lfsObjectBase` and `parseLfsConfig` returned
 //! under Node for 868 endpoints and 73 `.lfsconfig` texts,
-//!  plus the native rejection each
-//! out-of-contract input must get.
+//!  plus the native rejection each out-of-contract input must get.
 //!  Self-authored expectations alone would not establish parity.
 //!
 //! In TS you'd write (pseudocode):
@@ -14,8 +13,14 @@
 
 /// Import the normalizer,
 ///  its rejection type and the config-level reader.
-use super::{LfsUrlRejection, lfs_object_base};
-use crate::markdown_lfs_config::{parse_lfs_config, read_lfs_object_base};
+use super::{
+    LfsUrlRejection,
+    lfs_object_base,
+};
+use crate::markdown_lfs_config::{
+    parse_lfs_config,
+    read_lfs_object_base,
+};
 use crate::test_fs::Fixture;
 /// Import the existing typed JSON decoder for the committed measured fixture.
 use serde::Deserialize;

@@ -3,27 +3,33 @@
 ## Status
 
 Accepted,
- 2026-07-11;
- implemented in full,
- 2026-07-12.
+2026-07-11;
+implemented in full,
+2026-07-12.
 The stale-negation cleanup landed first
- (its hunks shipped inside commit `078d1bcd3`;
- a scope-note comment on that commit documents them).
+(its hunks shipped inside commit `078d1bcd3`;
+a scope-note comment on that commit documents them).
 The three restructures then landed:
- seeds in #364 (commit `e02ae3974`),
- plugin bundles in #365 (commit `d6a858fb7`),
- embedded baseline in #366 (commit `44c4ab9bc`),
- repo de-rooting in #367 (commit `58995afff`).
-The only remaining `.gitignore` negations are the two KWin ones
- discussed in the closing section.
+seeds in #364 (commit `e02ae3974`),
+plugin bundles in #365 (commit `d6a858fb7`),
+embedded baseline in #366 (commit `44c4ab9bc`),
+repo de-rooting in #367 (commit `58995afff`).
+The only remaining `.gitignore` negations are the two KWin ones discussed in the `Remaining negations and their root causes` section.
+Note 2026-12-15T17:39:33-05:00:
+the `.gitignore` now carries further negations beyond the KWin pair,
+namely the Design Component runtime files in the `Music player design runtime (2026-10-18)` section,
+the Java archive exceptions,
+the Optique evidence log and context meta file,
+the Plasma plasmoid metadata file,
+and the ssg CloudFront and Fastly JavaScript files.
 
 ## Goal
 
 `.gitignore` negations (`!` re-includes) exist only where a broad ignore pattern
- collides with something the repo genuinely tracks.
+collides with something the repo genuinely tracks.
 Every negation is therefore a symptom:
- either the broad pattern is too broad,
- or the tracked thing lives in a place shaped like scratch output.
+either the broad pattern is too broad,
+or the tracked thing lives in a place shaped like scratch output.
 This decision removes the collisions themselves instead of patching them with re-includes.
 
 ## Landed cleanup
@@ -41,28 +47,42 @@ Four negation lines protected nothing and were deleted outright:
   Replaced by a plain `/.vscode` (root sandbox sentinel file) and `.vscode/` (any editor dir).
 - `!/packages/rust-module/forbidden-regex.fuzz/corpus/*/seed-*`:
   the corpus directories exist but contain zero committed seeds.
-  The seeds design below makes the pattern permanently unnecessary.
+  The design in the `Design: fuzz seed corpora move to` section makes the pattern permanently unnecessary.
 - `!/packages/claude-code-plugin/*/dist/final/*.js`:
   the committed bundles are `.mjs` files under `dist/final/node/`,
   so this pattern never matched anything.
 
 ## Design: fuzz seed corpora move to `seeds/<target>/`
 
+Note 2026-12-15T17:39:33-05:00:
+the landed packages use `seed/<target>/` (singular);
+`package/forbidden-strings/cli.fuzz` tracks its seeds there,
+the fuzz tasks pass `corpus/<target> seed/<target>`,
+and no `seeds/` directory exists.
+
 Applies to `package/forbidden-strings/cli.fuzz` (1344 committed seeds)
- and `package/forbidden-strings/core.fuzz` (none yet).
+and `package/forbidden-strings/core.fuzz` (none yet).
+Note 2026-12-15T17:39:33-05:00:
+the tracked tree holds 51 seed files under `package/forbidden-strings/cli.fuzz/seed`,
+and none under `core.fuzz/seed` or either package's `corpus/`.
 
 Committed seeds move out of `corpus/<target>/` into a sibling `seeds/<target>/` directory
- that is tracked plainly.
+that is tracked plainly.
 `cargo fuzz run` accepts multiple corpus directories
- (verified against the installed cargo-fuzz 0.13.2:
- `cargo-fuzz run [OPTIONS] <TARGET> [CORPUS]...`);
+(verified against the installed cargo-fuzz 0.13.2:
+`cargo-fuzz run [OPTIONS] <TARGET> [CORPUS]...`);
 libFuzzer reads every listed directory and writes new discoveries only to the first,
- so invocations become `cargo fuzz run <target> corpus/<target> seeds/<target>`.
+so invocations become `cargo fuzz run <target> corpus/<target> seeds/<target>`.
 `corpus/` then holds only fuzzer scratch output and is ignored with no re-include.
 
 Consequences:
 
 - The seeder (`src/bin/seed-from-tests.rs`) writes to `seeds/<target>/`.
+  Note 2026-12-15T17:39:33-05:00:
+  `src/bin/seed-from-tests.rs` does not exist in `package/forbidden-strings/cli.fuzz`;
+  the seeder was deleted on 2026-07-17 (`e60a8cbfe7`),
+  and there is no automated seeder anymore (`package/forbidden-strings/cli.fuzz/README.md`);
+  the seeds are hand-curated under `seed/<target>/`.
 - The mise `smoke` and `run` tasks pass both directories explicitly
   (passing explicit corpus args replaces cargo-fuzz's default `corpus/<target>`).
 - `package/forbidden-strings/cli.fuzz/README.md` and `doc/handover/forbidden-strings-fuzzing.md`
@@ -80,21 +100,21 @@ Rejected alternatives:
 ## Design: plugin bundles move out of `dist/`
 
 The committed Claude Code plugin bundles leave `dist/` for a distinct tracked directory
- (provisional name `bundle/`,
- subject to the NCD check at implementation time).
+(provisional name `bundle/`,
+subject to the NCD check at implementation time).
 Each plugin's tsdown config already spreads the shared base config,
- so the change per plugin is a one-line `outDir` override.
+so the change per plugin is a one-line `outDir` override.
 
 This retires the `!/packages/claude-code-plugin/*/dist/` carve-out
- and makes `dist/` mean the same thing everywhere in the repo:
- regenerable scratch output,
- always ignored.
+and makes `dist/` mean the same thing everywhere in the repo:
+regenerable scratch output,
+always ignored.
 
 The constraints in `doc/decision/dist-in-git.md` stand unchanged:
- Claude Code copies plugin sources into a per-user cache without any install step,
- so built bundles must remain committed.
+Claude Code copies plugin sources into a per-user cache without any install step,
+so built bundles must remain committed.
 Only their directory name changes;
- that decision is superseded solely in its gitignore-carve-out mechanism.
+that decision is superseded solely in its gitignore-carve-out mechanism.
 
 Reference updates required:
 
@@ -127,25 +147,21 @@ Three coupled changes:
   `mise.port-betterleaks.ts` regenerates the betterleaks-ported baseline
   into `package/forbidden-strings/cli/` instead of the repo root;
   `lib.rs` embeds it via `include_str!` and exports it as a public constant,
-  so the crates.io binary carries it and
-  `package/forbidden-strings/core.bench` consumes the constant
+  so the crates.io binary carries it and `package/forbidden-strings/core.bench` consumes the constant
   instead of an `include_str!` with a fragile `../../../../` path.
 - **The baseline is pure opt-in.**
   A new flag activates it;
   resolution without any rules file still errors.
   Rationale:
   nobody invokes a secret scanner with zero configuration and expects it to work,
-  and silently adding baseline rules to existing users' scans would be a behavioral break
-  on a published 0.1.9 CLI.
+  and silently adding baseline rules to existing users' scans would be a behavioral break on a published 0.1.9 CLI.
   The published resolution order
   (`--rules`,
    then `FORBIDDEN_STRINGS_RULES`,
-   then `./forbidden-strings.local.txt`)
-  is untouched.
+   then `./forbidden-strings.local.txt`) is untouched.
 - **The repo stops materializing rules at the root.**
   file-enforcer concatenates only `forbidden-strings.append.txt`
-  and `forbidden-strings.append.local.txt`
-  into a file under an already-ignored scratch directory
+  and `forbidden-strings.append.local.txt` into a file under an already-ignored scratch directory
   (proposal:
    `.cache/`),
   and the generated root `mise.toml` `[env]` points `FORBIDDEN_STRINGS_RULES` at it.
@@ -159,8 +175,7 @@ Implementation cautions:
   `scan-candidates.ts` in the git-policies packages falls back to the cwd default when the env var is absent.
 - The self-skip path lists
   (`package/forbidden-strings/cli/src/lib.rs`
-  and both `scan-candidates.ts` copies)
-  reference the root example file and must follow the baseline into the package.
+  and both `scan-candidates.ts` copies) reference the root example file and must follow the baseline into the package.
   The package-anchored skip entry for it already exists and currently points at a nonexistent path.
 
 Rejected alternatives:
@@ -182,10 +197,9 @@ Rejected alternatives:
 ## Remaining negations and their root causes
 
 With the three restructures landed,
- the file contains no re-includes from the families above.
+the file contains no re-includes from the families this record retired.
 Two newer negations arrived independently
- (commits `dd6a8c973` and `078d1bcd3`)
- and are out of scope here:
+(commits `dd6a8c973` and `078d1bcd3`) and are out of scope here:
 
 - `!/packages/kwin/key-helper/kwin-script/contents/code/main.js`,
   colliding with the blanket `*.js` ignore.
@@ -193,19 +207,18 @@ Two newer negations arrived independently
   colliding with the blanket `metadata.json` ignore from the search-index family.
 
 KWin's KPackage layout mandates both paths,
- so these cannot be renamed away.
+so these cannot be renamed away.
 Observation for any future pass:
- blanket basename ignores (`*.js`,
- `metadata.json`,
- `meta.json`)
- are the repo's remaining negation generators;
- eliminating these two at the source would mean scoping those blanket patterns instead,
- which is undecided and deliberately not designed here.
+blanket basename ignores (`*.js`,
+`metadata.json`,
+`meta.json`) are the repo's remaining negation generators;
+eliminating these two at the source would mean scoping those blanket patterns instead,
+which is undecided and deliberately not designed here.
 
 ## Music player design runtime (2026-10-18)
 
 Four more negations were added for the Design Component runtime files that 97 tracked music player design pages load
- (`support.js` in `design/` and `design/candidates/`,
+(`support.js` in `design/` and `design/candidates/`,
 plus `artists.js` and `buckets.js` in `design/candidates/`).
 The pages name the files by relative path (`./support.js`),
 so renaming them is not possible without editing every page.

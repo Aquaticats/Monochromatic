@@ -36,8 +36,7 @@ The practical distinction is:
 - SOPS cannot encrypt native HCL values individually or preserve HCL structure in the encrypted document.
 - SOPS can manage `*.tfvars.json` as structured JSON and encrypt its leaf values individually.
 
-Native HCL support remains open as
-[getsops/sops#292](https://github.com/getsops/sops/issues/292).
+Native HCL support remains open as [getsops/sops#292](https://github.com/getsops/sops/issues/292).
 
 ## Root cause
 
@@ -270,8 +269,7 @@ SOPS_AGE_KEY_FILE=identity.txt \
 ```
 
 The plan succeeded and rendered the list and object values from the decrypted HCL fixture.
-The same harness succeeded for structured JSON after changing both source and temporary names to
-`secrets.tfvars.json`.
+The same harness succeeded for structured JSON after changing both source and temporary names to `secrets.tfvars.json`.
 
 ### Patterns that work
 
@@ -294,8 +292,7 @@ then passed through `exec-file` with `--filename secrets.tfvars.json`.
 
 - Passing encrypted `secrets.tfvars` directly to `-var-file` fails at the opening JSON `{`.
 - Naming the encrypted file `probe.auto.tfvars` makes OpenTofu auto-load it and fail at the same opening `{`.
-- `--input-type dotenv` rejects native HCL objects with
-  `Error unmarshalling file: invalid dotenv input line: }`.
+- `--input-type dotenv` rejects native HCL objects with `Error unmarshalling file: invalid dotenv input line: }`.
 - `--input-type hcl` does not enable HCL parsing.
   An unknown type string maps to `Binary`.
 - A root `_comment` in `*.tfvars.json` is an undeclared variable assignment,
@@ -458,8 +455,7 @@ Open and closed issues and pull requests were searched for `tfvars`,
 `HCL`,
 `Terraform`,
 and format support.
-The matching thread is the open enhancement
-[getsops/sops#292](https://github.com/getsops/sops/issues/292),
+The matching thread is the open enhancement [getsops/sops#292](https://github.com/getsops/sops/issues/292),
 "Support HCL files".
 Its body and all comments were read.
 [getsops/sops#761](https://github.com/getsops/sops/pull/761) is the merged change that added `--filename` to

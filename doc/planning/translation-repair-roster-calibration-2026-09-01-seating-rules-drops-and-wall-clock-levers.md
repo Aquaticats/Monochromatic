@@ -11,14 +11,12 @@ which lists every file of this record.
 ## Seating rules, written before the 40-slice numbers arrive
 
 Revised at 22:10Z on the reviewer's points,
-while the 40-slice run stood at slice 6 of 40 with no refiner round
-printed yet,
+while the 40-slice run stood at slice 6 of 40 with no refiner round printed yet,
 so still before any number they decide on existed.
 Revised again at 22:25Z (slice 12 of 40) to remove the numeric gates on the owner's note that testing against a
 magic number is discouraged:
 the rules now rank and report,
-and the numbers beside a rank are evidence a reader
-weighs,
+and the numbers beside a rank are evidence a reader weighs,
 not thresholds a rule trips on.
 
 1.  Editors are seated from the 40-slice EDITOR standing alone.
@@ -32,12 +30,10 @@ not thresholds a rule trips on.
     Two readings go beside the rank that the ballot-level z cannot give:
     the slice-clustered round-win bootstrap
     (round-win share and top-three inclusion probability),
-    and production-window reliability from the
-    180000 ms instrument (voices lost per ask in the producer calibration,
+    and production-window reliability from the 180000 ms instrument (voices lost per ask in the producer calibration,
     by role).
     Where the third and fourth seats are not separated by the bootstrap,
-    the seat goes to the one that lost
-    fewer voices under the production window,
+    the seat goes to the one that lost fewer voices under the production window,
     and the record says the seat was decided on reliability.
 3.  Refiners:
     the REFINER rounds of the 6-slice and 40-slice runs are pooled as slice clusters
@@ -85,13 +81,11 @@ The owner wrote mid-run:
 "I authorize you to drop any model from any role,
 as long as you have evidence.
 These doesn't count as design decisions."
-That settles the question rule 5 had put to the owner and narrows the owner-blocklist-only clause to roster
-membership:
+That settles the question rule 5 had put to the owner and narrows the owner-blocklist-only clause to roster membership:
 a role drop on measured evidence is part of this seating.
 
 Latency of completed streams per model,
-from the two logs (`>180 s` counts completed streams that ran past the
-production window's length,
+from the two logs (`>180 s` counts completed streams that ran past the production window's length,
 an upper bound on further cuts under it,
 since the window starts at quorum):
 
@@ -126,21 +120,18 @@ since the window starts at quorum):
 Schema-mismatch lines by model and stage,
 recovery re-asks included:
 `deepseek-v4-flash-0731` at select 8 (producer) and 4 (editor),
-every one a numeric string where the guard wants
-a number (`"best": "8"`);
+every one a numeric string where the guard wants a number (`"best": "8"`);
 `Qwen3.8-27B` at select 2 (editor run,
 one answer with a bad control character).
 
 Drops made before the 40-slice standing:
 
 -   Translator seat:
-    `hf:openai/gpt-oss-120b` and `deepseek-v4-flash-0731` leave
-    `RUN_TRANSLATE_MODELS.translatorModelIds`.
+    `hf:openai/gpt-oss-120b` and `deepseek-v4-flash-0731` leave `RUN_TRANSLATE_MODELS.translatorModelIds`.
     Evidence:
     the 40-round producer standing,
     5 of 207 and 5 of 208 disinterested ballots,
-    z -4.53 and -4.55
-    against the pooled null,
+    z -4.53 and -4.55 against the pooled null,
     at 40 of 40 candidates each,
     so the finding is about writing,
     not availability.
@@ -164,11 +155,9 @@ Drops made before the 40-slice standing:
     the four-entry pass logs abandons by role
     and supplies that evidence.
 -   Not dropped:
-    `deepseek-v4-flash-0731` as a judge loses about a tenth of its select ballots to the numeric
-    string shape,
+    `deepseek-v4-flash-0731` as a judge loses about a tenth of its select ballots to the numeric string shape,
     a parser tolerance question filed as follow-up rather than evidence about its judgment;
-    `GLM-5.3-Flash` as a judge lost 6 of 83 asks (7 percent) under the production window and none under
-    300000 ms,
+    `GLM-5.3-Flash` as a judge lost 6 of 83 asks (7 percent) under the production window and none under 300000 ms,
     and stays.
 
 ## Wall clock, and the owner's fast-iteration principle
@@ -177,8 +166,7 @@ The owner,
 on seeing the pass's `hard=25200000ms` (the 420-minute per-entry cap raised on 2026-08-17 after
 entries were measured clearing at seven hours):
 "A 7h run is pretty unacceptable,
-since it goes against the
-principle of fast iteration at this early stage of the project."
+since it goes against the principle of fast iteration at this early stage of the project."
 Recorded as the `FIT` rule in `AGENTS.md`.
 
 Where the time goes,
@@ -204,27 +192,22 @@ measured on the two calibration logs and the first hours of the 40-slice run
     90 s in 62 to 72,
     120 s in 74 to 82;
     the voices a shorter window drops are the two GLM models,
-    whose completed streams run
-    p50 52 to 66 s and p90 153 to 199 s against p90s under 110 s for every other seat.
+    whose completed streams run p50 52 to 66 s and p90 153 to 199 s against p90s under 110 s for every other seat.
 
 Levers applied on that measurement,
-all within the role-drop authorization or the launch-time overrides the
-drivers already carry:
+all within the role-drop authorization or the launch-time overrides the drivers already carry:
 
 -   `glm-5.3` leaves every nine-wide seat (critic,
     panel,
     judge),
-    landed at the commit that introduced
-    `RUN_WIDE_SEATS`;
+    landed at the commit that introduced `RUN_WIDE_SEATS`;
     the eight remaining reach quorum at 4.
 -   The four-entry pass launches with `TRANSLATION_REPAIR_STRAGGLER_GRACE_MS=60000` and
     `TRANSLATION_REPAIR_SLICE_OVERLAP=4`,
-    the owner's original 60 s figure of 2026-08-14 now backed by the
-    last-voice distribution,
+    the owner's original 60 s figure of 2026-08-14 now backed by the last-voice distribution,
     and the overlap the calibration arms measured at half the wall clock.
     The built-in constants are untouched;
-    `doc/decision/translation-repair-straggler-grace.md` keeps the 180 s
-    built-in until a decision moves it,
+    `doc/decision/translation-repair-straggler-grace.md` keeps the 180 s built-in until a decision moves it,
     and the pass prints both overrides at launch.
 -   The two launches run concurrently rather than one after the other.
 -   The 40-slice calibration in flight is left to finish (about two hours at its 300 s window);
@@ -244,6 +227,5 @@ and the standing of the pass's own rounds says whether the dropped voices were t
 -   The quorum paragraph stops at ten;
     nine needs 5 voices and puts `minBallotWeight` at 3 of 9.
 -   If two GLM-family models take editor seats,
-    the provider-coverage paragraph must also name the family
-    correlation,
+    the provider-coverage paragraph must also name the family correlation,
     since it currently argues from providers alone.

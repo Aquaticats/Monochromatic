@@ -1,0 +1,27 @@
+recorded: 2026-11-29T19:27:17-05:00
+--- the driver path the built cargo-dylint carries (strings, the constant DYLINT_DRIVER_MANIFEST_DIR) ---
+invalid match spanregex: thread ID allocation space exhausted-VCould not determine driver version6.4.0Could not get parent directoryCould not get grandparent directoryDYLINT_LIBRARY_PATH`DYLINT_LIBRARY_PATH` is deprecated; use workspace metadata to name librariesversion = "=6.4.0"/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint/../driverCargo.tomlrust-toolchain.tomlsrcmain.rs
+--- the registry path the same check looks for in the released cargo-dylint ---
+212
+--- dylint-link --version with the toolchain named ---
+cc (GCC) 16.2.1 20261122
+Copyright (C) 2026 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+recorded: 2026-11-29T20:01:31-05:00
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin/cargo-dylint
+  occurrences of `registry/src/index.crates.io`: 213
+  occurrences of the checkout driver path: 4
+  the driver spec text it carries: version = "=6.4.0"
+  paths of the checkout it names: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint/../driver
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root-head/bin/cargo-dylint
+  occurrences of `registry/src/index.crates.io`: 213
+  occurrences of the checkout driver path: 4
+  the driver spec text it carries: version = "=6.4.0"
+  paths of the checkout it names: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/dylint/../driver
+/home/user/Monochromatic/.cache/toolchain-bin/cargo-dylint
+  occurrences of `registry/src/index.crates.io`: 212
+  occurrences of the checkout driver path: 0
+  the driver spec text it carries: version = "=6.4.0"
+  paths of the checkout it names: 

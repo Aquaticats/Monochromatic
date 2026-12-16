@@ -7,7 +7,7 @@ The Aquaticat blog content moves to a new sibling package (`site-aquaticat`).
 ## Phase 1: Define the config schema and `defineConfig`
 
 **Goal**:
- Create a Zod schema for site config and export a `defineConfig` helper.
+Create a Zod schema for site config and export a `defineConfig` helper.
 
 The SSG looks for `site.config.ts` in the current working directory by convention.
 
@@ -63,7 +63,7 @@ These are standard web conventions or internal implementation details:
 ### typesafe-i18n UI strings: SSG defaults, user-overridable
 
 The SSG ships these as defaults.
- Users can override any of them per language
+Users can override any of them per language
 via `config.languages[lang].i18n`:
 
 - `chooseALang` (default:
@@ -86,7 +86,7 @@ via `config.languages[lang].i18n`:
 ## Phase 2: Thread config through the build pipeline
 
 **Goal**:
- Replace every hardcoded site-specific constant with a value read from the config object.
+Replace every hardcoded site-specific constant with a value read from the config object.
 
 ### `src/build.ts`
 
@@ -153,7 +153,7 @@ Approximately 10 functions across these files:
 ## Phase 3: Separate content into site-aquaticat
 
 **Goal**:
- Create `package/webapp-content/site-aquaticat/` containing only Aquaticat-specific content and config.
+Create `package/webapp-content/site-aquaticat/` containing only Aquaticat-specific content and config.
 
 - [ ] Create `package/webapp-content/site-aquaticat/` with:
   - `package.json` depending on `@monochromatic-dev/ssg` via `workspace:*`
@@ -211,7 +211,7 @@ export default defineConfig({
 ## Phase 4: Rename and restructure the SSG package
 
 **Goal**:
- Rename `ssg-test` to `ssg` and update all references.
+Rename `ssg-test` to `ssg` and update all references.
 
 - [ ] Rename directory `package/ssg/aquati.cat/` to `package/webapp-content/ssg/`
 - [ ] Update `package.json` name to `@monochromatic-dev/ssg`
@@ -225,7 +225,7 @@ export default defineConfig({
 ## Phase 5: Publish preparation
 
 **Goal**:
- Make the package publishable to npm.
+Make the package publishable to npm.
 
 - [ ] Add `README.md` documenting:
        what it is,
@@ -257,7 +257,7 @@ export default defineConfig({
    ~2 hours
 
 **Total**:
- roughly 1.5 days of focused work.
+roughly 1.5 days of focused work.
 The risk is low:
- no architectural changes,
- just plumbing a config object through existing code.
+no architectural changes,
+just plumbing a config object through existing code.

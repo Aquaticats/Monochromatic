@@ -178,8 +178,7 @@ and the command exits with status 0.
   `helix-lsp`'s `force_shutdown` does send both back to back,
   but awaiting the answer first gives the same line and status in every run.
 - **Confinement.**
-  The line appears with the server inside bubblewrap (the IDE's lifecycle check)
-  and outside it (the probe,
+  The line appears with the server inside bubblewrap (the IDE's lifecycle check) and outside it (the probe,
   which starts the server directly).
 - **The Node launcher.**
   A server built from the tagged source and started directly behaves the same.
@@ -367,8 +366,7 @@ and the probe ran against both builds (`TSGO_BINARY`).
 - Unmodified build:
   identical to the published package in all six sequences.
 - Changed build:
-  status 0 and empty standard error for
-  `shutdown` then `exit`,
+  status 0 and empty standard error for `shutdown` then `exit`,
   both back to back,
   and `exit` without `shutdown`;
   the two standard-input sequences stay clean;

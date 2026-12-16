@@ -238,8 +238,7 @@ PR #667 no longer applies to v0.39.1 (`git apply --check`: patch failed at `cli/
 1.  **Upstream fault?**
     Yes in effect:
     the success message hides where the file went;
-    whether the decoupling was
-    intended is not stated,
+    whether the decoupling was intended is not stated,
     and no documentation of relative-path semantics was found in `README.md`.
 2.  **Can upstream fix it?**
     Yes;
@@ -262,8 +261,7 @@ PR #667 no longer applies to v0.39.1 (`git apply --check`: patch failed at `cli/
 6.  **Minimal fix prototyped?**
     Not by us.
     The fix already exists as PR 667 (stale),
-    and the only artifact is an additive
-    comment,
+    and the only artifact is an additive comment,
     not a new issue,
     so a duplicate prototype in a disposable clone would add nothing the thread lacks.
     No new-issue draft is kept.

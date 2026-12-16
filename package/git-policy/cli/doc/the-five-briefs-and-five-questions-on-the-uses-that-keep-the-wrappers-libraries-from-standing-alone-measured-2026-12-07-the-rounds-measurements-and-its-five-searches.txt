@@ -1,0 +1,217 @@
+The measurements of the read-only round of 2026-12-07 on the uses that keep the wrapper's libraries from standing alone, and the five searches behind them, as the round kept them. Unapproved and non-final.
+
+==================== measurements.txt ====================
+# The measurements behind the report and the briefs
+
+Unapproved and non-final: the owner declares completion.
+Every command below was run in the worktree
+`.claude/worktrees/pi-survey-briefs-for-close-the-uses-that-keep-the-wrapper-s-libraries-from-standing-alone-split-round-of-2026-12-07-night`,
+made from `main`, whose `HEAD` was `c6f34e4d0d` at the last read.
+Nothing was built, no `cargo`, no `mise run`, no container and no guest was started,
+and no file of the repository was changed.
+
+## The list the split's command keeps
+
+Read with `python3 -I` over
+`package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07-every-path-the-split-command-counts-for-round-5.json`,
+which is the whole list the split's command printed (322 entries, `libraryFiles` 262).
+The script `byfile.py` in the scratch folder groups the entries by the file that makes the use.
+
+- `program` entries: 322. Entries whose `test` is true: 218. Entries outside a test file: 104.
+- `unplaced`: 3, of which 1 is in a test file
+  (`native/process/captured_child_run_to_its_end_callers_tests.rs: crate::source_guard::source_scan_tests`)
+  and 2 are `crate::service_error` in `native/repair/package_repair_toolchain_copy_removal.rs`.
+- The 104 outside a test, by the module they name. The crate column is the crate the plan places the named module
+  in; `folds` marks the four crates the plan folds into the program:
+
+  - 26 `diagnostic_log` (`text-time-and-log-line-formats`, folds).
+  - 11 `plain_file` 7, `rename_that_never_replaces` 3 and `private_storage` 1 (`safe-file-saving`, folds).
+  - 10 `js_text` 8 and `json_record` 2 (`text-time-and-log-line-formats`, folds).
+  - 6 `forwarding`.
+  - 9 `scratch_step_look_below` 2, `scratch_step_stall_decided_once` 3 and `scratch_step_held_by_the_kernel` 4.
+  - 1 `transaction_git_request_and_reply_types`.
+  - 4 `start_directory`.
+  - 5 `wait_ceilings`: 3 in the repair, 1 in the child wait, 1 in `push/push_progress.rs`.
+  - 3 `bounded_push` and 2 `stopped_git_locks`.
+  - 2 `push_deadline_and_patience_settings` (one of them `positive_seconds`, which a recorded decision keeps
+    until the mover's sweep) and 1 `push_limit_held_for_an_ordering`.
+  - 4 `panic_notice`.
+  - 2 `lock_holder_records`.
+  - 2 `holder_scan_evidence`.
+  - 9 `package_repair_prewarm` 2, `package_repair_prewarm_job` 4, `package_repair_relink_notice` 2 and
+    `package_repair_relink_hand_over` 1.
+  - 1 `proc_fd_holder_scan`.
+  - 2 `test_only_switches`.
+  - 1 `path_bytes_in_records`, 1 `standard_error_descriptor` and 1 `shown_so_it_cannot_rewrite_the_line`
+    (a folding crate each).
+  - 1 `worktree_copy_stage`.
+
+  The sum is 104, checked by adding these lines with the same script that grouped them.
+  `child_class` and `hexadecimal_of_bytes` name no path outside a test file at all.
+
+- What closes each of the 104:
+
+  - 10 by the running round
+    `git-policy-cli-the-watcher-takes-its-step-records-and-abandoned-marker-from-its-caller-so-no-library-file-names-a-program-file`:
+    the 9 `scratch_step_*` paths and the `transaction_git_request_and_reply_types` one.
+  - 4 by the written round
+    `git-policy-cli-the-program-s-ceilings-and-its-name-arrive-as-the-caller-s-arguments-and-no-library-file-writes-the-program-s-name`:
+    `push_deadline`, `push_limit_held_for_an_ordering`, `wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW` and
+    `test_only_switches::value_in`.
+  - 5 by the running re-export round: the 4 `panic_notice` paths, whose item is defined in
+    `foundation/call_catching_panics.rs:62` and re-exported by `invocation/panic_notice.rs:32`, and
+    `bounded_push::STOP_GRACE`, a re-export of `push/child_watch_clock_marks_and_stopping::STOP_GRACE`.
+  - 8 by a recorded decision: `forwarding` 6 (until the lift), `positive_seconds` 1 (until the mover's sweep of
+    `push/`) and `worktree_copy_stage::copy_file_exclusive` 1 (until the lift).
+  - 59 by this round's five briefs: the tracing 26, the file saving 11, the text 10, the repair's request 7 and the
+    child wait 5.
+  - 18 named in the report and closed by nothing yet: `lock_holder_records` 2, `holder_scan_evidence` 2,
+    `proc_fd_holder_scan` 1, `test_only_switches::text` 1, `path_bytes_in_records` 1,
+    `standard_error_descriptor` 1, `shown_so_it_cannot_rewrite_the_line` 1 and the repair's program folder 9.
+
+## The state, confirmed file by file
+
+Each brief carries its own search, one run per file with the pattern set once, so a round types exactly what the brief
+prints. Run from the repository's top level, the five print
+`keep/the-five-searches-and-what-they-print.txt` (28, 10, 11, 7 and 4 lines).
+The first of them, the shape all five take:
+
+```sh
+pattern='crate::foundation::diagnostic_log|crate::service_error'
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/foundation/work_awaited_within_a_ceiling.rs
+```
+
+and so on through the nineteen files of that brief. The per-file line numbers the briefs quote come from exactly those
+runs.
+
+## The re-export round already closes five paths
+
+`crate::invocation::panic_notice::while_panics_are_expected` is not defined in `invocation/panic_notice.rs`:
+that file re-exports it from a library file.
+
+```sh
+rg --line-number 'fn while_panics_are_expected' package/git-policy/cli/src/native/foundation/call_catching_panics.rs
+# :62, and the file's plan row puts it in parallel-work-within-a-budget
+rg --line-number -B4 -A2 'pub use crate::foundation::call_catching_panics::' \
+  package/git-policy/cli/src/native/invocation/panic_notice.rs
+# :32, the re-export the round git-policy-cli-every-use-names-the-module-... deletes
+rg --line-number 'STOP_GRACE' package/git-policy/cli/src/native/push/bounded_push.rs
+# :62, a re-export of crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE
+```
+
+So 4 of the 104 paths (the `panic_notice` ones) and 1 (the `bounded_push::STOP_GRACE` one) name a library item
+through a program file, and the running re-export round closes them by naming the defining module.
+
+## The decided row `holder_scan_evidence` is unreachable
+
+```sh
+python3 -c "import json;print(json.load(open('package/git-policy/cli/layout-placement/decided/native__lock.json'))
+  ['native/lock/holder_scan_evidence.rs'])"
+# crate starting-and-watching-programs, folder which_programs_are_running_and_since_when
+```
+
+The reading places it in `cli` instead, because the split rule takes the longest placed module name that is a start of
+this one on an underscore boundary over *every* module the plan knows, not over the file's own source folder:
+
+```sh
+# in the plan's placements, the module 'holder_scan' is placed cli/finding_who_holds_a_zfs_clone_folder
+python3 -c "import json;d=json.load(open('doc/planning/cli-git-source-layout-groups.json'));\
+print(d['after_the_reformat']['placements']['holder_scan'])"
+```
+
+`holder_scan_evidence` starts with `holder_scan_`, so the rule wins at its second source and the decided row, which is
+the fourth and last source, is never read. `the-crate-split-rounds-left-placement-rules.ts` says so in its own words:
+"The planning data keys its rows by module name and says nothing about the source folder, so this is the rule as the
+names answer it, over every module the plan knows."
+
+## The repair's program folder has no change that closes it
+
+`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md:292` to `:301`
+("The repair's program folder, 9 uses") says the plan keeps that folder a program folder and that the choice of
+libraries decides which crate owns it, so "no change of this section closes these".
+
+## The quotations
+
+`check_quotes.py` in the scratch folder reads every blockquote paragraph of every brief,
+normalizes its whitespace, and looks for it in
+`doc/planning/cli-git-source-layout-target-tree.md`,
+`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`
+and the other records the briefs cite.
+Its last run printed `checked 14 quotes; 0 not found`.
+
+## The file
+
+`python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d), [b['name'] for b in d])" keep/briefs.json`
+prints 5 and the five names.
+
+==================== the-five-searches-and-what-they-print.txt ====================
+===== brief 1
+112:        crate::foundation::diagnostic_log::debug(
+121:            crate::foundation::diagnostic_log::debug(
+283:        crate::foundation::diagnostic_log::warn(
+293:        crate::foundation::diagnostic_log::warn(
+300:        crate::foundation::diagnostic_log::warn("signalRelay", format!("the relay could not be pointed at the child ({error}), so signals will not be relayed to it").as_str());
+329:        crate::foundation::diagnostic_log::warn(
+248:                crate::foundation::diagnostic_log::warn("stepOutput", sentence.as_str());
+316:                crate::foundation::diagnostic_log::warn("childWatch", refusal.as_str());
+405:        crate::foundation::diagnostic_log::debug(
+246:                    crate::foundation::diagnostic_log::debug("childWatch", format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
+148:        crate::foundation::diagnostic_log::warn(
+170:    crate::foundation::diagnostic_log::warn(
+272:            crate::foundation::diagnostic_log::debug(
+22:use crate::foundation::diagnostic_log::warn;
+46:use crate::foundation::diagnostic_log::debug;
+60:use crate::foundation::diagnostic_log::debug;
+33:use crate::foundation::diagnostic_log::debug;
+67:use crate::foundation::diagnostic_log::debug;
+23:use crate::foundation::diagnostic_log::debug;
+145:        crate::foundation::diagnostic_log::debug(
+158:        crate::foundation::diagnostic_log::debug(
+251:    crate::foundation::diagnostic_log::debug(
+47:use crate::foundation::diagnostic_log::debug;
+430:        crate::service_error!(
+450:        crate::service_error!(
+41:use crate::foundation::diagnostic_log::debug;
+38:use crate::foundation::diagnostic_log::debug;
+38:use crate::foundation::diagnostic_log::debug;
+  ---- end brief 1
+===== brief 2
+57:    let trimmed: &str = crate::foundation::js_text::trim_javascript(text);
+148:            pid: crate::foundation::js_text::decimal_attempt(&group[0][1..]),
+199:        let line: &str = crate::foundation::js_text::trim_javascript(raw);
+207:        let Some(pid) = crate::foundation::js_text::decimal_attempt(
+208:            crate::foundation::js_text::trim_javascript(pid_text),
+27:use crate::foundation::js_text::trim_javascript;
+93:    let fields: Vec<&str> = crate::foundation::js_text::trim_javascript(after)
+102:    if ticks > crate::foundation::json_record::MAX_SAFE_INTEGER {
+133:    let trimmed: &str = crate::foundation::js_text::trim_javascript(first);
+34:use crate::foundation::json_record::quote;
+  ---- end brief 2
+===== brief 3
+130:    //  (`crate::foundation::plain_file::MOUNT_TABLE_LIMIT`).
+131:    let table: String = crate::foundation::plain_file::read_plain_text_at(
+133:        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+75:        let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
+24:use crate::foundation::private_storage::{
+146:        if !crate::foundation::rename_that_never_replaces::rename_unsupported(&error) {
+182:    return crate::foundation::rename_that_never_replaces::exchange(from, to);
+272:    if let Err(error) = crate::foundation::rename_that_never_replaces::exchange(displaced, path) {
+40:use crate::foundation::plain_file::read_plain_file_through_links;
+22:use crate::foundation::plain_file::SMALL_FILE_LIMIT;
+41:use crate::foundation::plain_file::read_plain_text_at;
+  ---- end brief 3
+===== brief 4
+258:    pub start_directory: crate::foundation::start_directory::StartDirectory,
+281:                crate::foundation::start_directory::StartDirectory::read_from_the_process(),
+102:use crate::service::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER;
+262:        crate::service::wait_ceilings::REPAIR_TOOL_START_CEILING,
+36:use crate::service::wait_ceilings::REPAIR_NOTICE_WRITE_CEILING;
+145:    crate::foundation::start_directory::StartDirectory,
+45:    start: &crate::foundation::start_directory::StartDirectory,
+  ---- end brief 4
+===== brief 5
+59:use crate::lock::stopped_git_locks::LockLedger;
+89:use crate::push::bounded_push::stop_push;
+281:            while_the_kernel_holds_it: crate::service::wait_ceilings::stall_ceiling_of(ceiling),
+46:            crate::push::bounded_push::stop_push(owned, crate::push::bounded_push::STOP_GRACE, crate::lock::stopped_git_locks::LockLedger::none()).await;
+  ---- end brief 5

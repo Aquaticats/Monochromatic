@@ -15,13 +15,10 @@
 > wrapper under `package/git-policy/cli/src/native/` serves its job today.
 
 Note 2026-10-13:
-the TypeScript wrapper this document names under `package/git-policy/cli/src`
-was deleted by `642b6d72cb`,
+the TypeScript wrapper this document names under `package/git-policy/cli/src` was deleted by `642b6d72cb`,
 and the four authoring packages by `a2b56c548c`.
-That covered `package/git-policy/cli/src/bin.ts`
-`package/git-policy/cli/src/optional`
-`package/git-policy/cli/src/parser`
-`package/git-policy/cli/src/policy-engine`
+That covered `package/git-policy/cli/src/bin.ts` `package/git-policy/cli/src/optional`
+`package/git-policy/cli/src/parser` `package/git-policy/cli/src/policy-engine`
 and `package/git-policy/cli/src/rule`;
 no `.ts` path under `package/git-policy` survives,
 and that work is Rust under `package/git-policy/cli/src/native/`.
@@ -41,17 +38,14 @@ This record keeps the names of its time.
 ## Purpose and how to respond
 
 This branch ports the Git-specific command token classification of the TypeScript wrapper
-(`package/git-policy/cli/src/parser/`)
-and the pure decision cores of six static rules
-(`package/git-policy/cli/src/rule/`)
-to Rust leaf modules under `package/git-policy/cli/src/native/`.
+(`package/git-policy/cli/src/parser/`) and the pure decision cores of six static rules
+(`package/git-policy/cli/src/rule/`) to Rust leaf modules under `package/git-policy/cli/src/native/`.
 The modules spawn no process and read no file;
 every repository fact a rule needs is a typed input or a typed "needs" result.
 Only Git 2.56.0 is supported,
 only shipped policies are ported,
 and the TypeScript executable stays active until cutover.
-The accepted scope is in
-[`cli-git-rust-implementation.md`](../planning/cli-git-rust-implementation.md).
+The accepted scope is in [`cli-git-rust-implementation.md`](../planning/cli-git-rust-implementation.md).
 
 Inspect the divergences from the incumbent first:
 each is a place where the shipped TypeScript reads an argument differently from Git 2.56.0,
@@ -93,9 +87,7 @@ One table-driven tokenizer reproduces `parse_options_step`,
 `parse_short_opt`,
 `parse_long_opt`,
 `get_arg`
-and `check_typos`
-of Git 2.56.0 `parse-options.c`
-over unchanged `OsString` arguments.
+and `check_typos` of Git 2.56.0 `parse-options.c` over unchanged `OsString` arguments.
 Each command module declares the command's complete option table,
 copied from `builtin/*.c` in source order,
 and reads final option states,
@@ -130,8 +122,7 @@ This replaces the injected asynchronous checkers of the TypeScript rules.
   and `command_options_query.rs` (final-state questions and wrapper-flag positions).
 - `src/parser/commit.ts`,
   `commit-normalise.ts`
-  and `commit-flag-aliases.ts`
-  become `command_commit.rs` and `command_commit_table.rs`;
+  and `commit-flag-aliases.ts` become `command_commit.rs` and `command_commit_table.rs`;
   alias lists are replaced by the table.
 - `src/parser/push.ts` becomes `command_push.rs`.
 - `src/parser/status.ts` becomes `command_status.rs`,
@@ -140,11 +131,9 @@ This replaces the injected asynchronous checkers of the TypeScript rules.
 - `src/parser/reset.ts` becomes `command_reset.rs`.
 - `src/parser/clean.ts`,
   `clean-options.ts`
-  and `clean-option-order.ts`
-  become `command_clean.rs`.
+  and `clean-option-order.ts` become `command_clean.rs`.
 - `src/parser/stash.ts` becomes `command_stash.rs` and `command_stash_table.rs`.
-- The eight `src/parser/branch-create*.ts` files become
-  `command_branch_create.rs` (entry),
+- The eight `src/parser/branch-create*.ts` files become `command_branch_create.rs` (entry),
   `command_branch_mode.rs` (the `git branch` action count),
   `command_branch_target.rs` (explicit creation and the remote-guess candidate),
   `command_branch_table.rs`
@@ -168,8 +157,7 @@ This replaces the injected asynchronous checkers of the TypeScript rules.
 
 `command_test_support.rs` (disposable real-Git fixtures),
 `command_test_parseopt.rs` (the `git rev-parse --parseopt` differential)
-and `command_test_completion.rs` (the `--git-completion-helper-all` table oracle)
-compile only under `cfg(test)`.
+and `command_test_completion.rs` (the `--git-completion-helper-all` table oracle) compile only under `cfg(test)`.
 
 ## Public API
 
@@ -234,9 +222,13 @@ where `region` is the tokens after the subcommand word:
 - `parse_status_region` returns `StatusRegion` (`machine_readable`,
   `wrapper`);
   `has_status_hints_override(global_prefix)` reads the global options.
-- `parse_add_region` returns `AddRegion` (`bulk_matches: Vec<BulkMatch>`,
+- `parse_add_region` returns `AddRegion` (`all_token: Option<usize>`,
+  `update_token: Option<usize>`,
+  `pathspec_tokens`,
   `resolved`,
-  `wrapper`).
+  `wrapper`);
+  `add_explicit_question` keeps the tokens that may stage in bulk and
+  `decide_add_explicit` judges them against what Git lists.
 - `parse_reset_region` returns `ResetRegion` (`mode: Option<ResetMode>`,
   `wrapper`);
   `reset_changes_worktree` reads it.
@@ -246,8 +238,7 @@ where `region` is the tokens after the subcommand word:
   `clean_changes_worktree` reads it.
 - `parse_stash_region` returns `StashRegion` (`subcommand: StashSubcommand`,
   `wrapper`).
-- `parse_branch_creation_region(command: BranchCreationCommand, region, wrapper_flags)`
-  returns `BranchCreationRegion`
+- `parse_branch_creation_region(command: BranchCreationCommand, region, wrapper_flags)` returns `BranchCreationRegion`
   (`creates_branch`,
   `implicit_creation_target: Option<usize>`,
   `wrapper`);
@@ -293,15 +284,13 @@ or as a divergence test whose expectation a real-Git control confirms:
   5 cases where an undeclared option consumed the next token now expect Git's refusal.
 - `src/parser/commit.unit.test.ts` (17 cases) to `command_commit_tests.rs`.
 - `src/rule/commit-only.unit.test.ts` (24 cases,
-  several parameterized)
-  to `rule_commit_only_tests.rs`,
+  several parameterized) to `rule_commit_only_tests.rs`,
   with readings Git differs on in `rule_commit_only_divergence_tests.rs`.
 - `src/rule/atomic-push.unit.test.ts` (5 cases) to `rule_atomic_push_tests.rs`.
 - `src/rule/status-hints-off.unit.test.ts` (10 cases) to `rule_status_hints_tests.rs`.
 - `src/rule/require-root.unit.test.ts` (9 cases) to `rule_require_root_tests.rs`:
   each repository shape on disk becomes the measured root it produces.
-- `src/policy-engine/branch-worktree-check.unit.test.ts` (8 cases)
-  and the escape-hatch case of `src/bin.unit.test.ts`
+- `src/policy-engine/branch-worktree-check.unit.test.ts` (8 cases) and the escape-hatch case of `src/bin.unit.test.ts`
   to `command_branch_create_tests.rs`.
 - `add.ts`,
   `push.ts`,
@@ -342,8 +331,7 @@ Rust tests per file in the owned modules (177 in all):
 
 ## Divergences from the incumbent
 
-Line numbers refer to the Git 2.56.0 source at commit
-`a018953688f1b10bddf91bff8747068f5f4746a4`.
+Line numbers refer to the Git 2.56.0 source at commit `a018953688f1b10bddf91bff8747068f5f4746a4`.
 
 ### Tokenizer readings
 
@@ -444,15 +432,13 @@ Line numbers refer to the Git 2.56.0 source at commit
   `--sort`,
   `-i`,
   `--abbrev`,
-  `--column`)
-  do not select listing,
+  `--column`) do not select listing,
   so `git branch -v topic` creates `topic`
   (`branch.c:1083-1097`).
 - `-a` or `-r` with a name,
   the `--set-upstream` tracking mode,
   `--dry-run` without `--delete-merged`,
-  and `--recurse-submodules` with an action
-  make Git refuse,
+  and `--recurse-submodules` with an action make Git refuse,
   so nothing is created (`branch.c:1099-1107`,
   `1294-1299`).
 - `git checkout --no-track origin/topic` and `git switch --no-track origin/topic` create `topic`
@@ -509,14 +495,12 @@ Line numbers refer to the Git 2.56.0 source at commit
 
 ### Gate
 
-`GIT_POLICY_NATIVE_IMAGE_TAG=command-parser mise run //package/git-policy/cli:native:test:container`
-at `ee6e3c484`:
+`GIT_POLICY_NATIVE_IMAGE_TAG=command-parser mise run //package/git-policy/cli:native:test:container` at `ee6e3c484`:
 186 tests passed,
 0 failed;
 Clippy passed (`{"tests":true,"clippy":true}`).
 Image `f157e220fd2bd272df9f09f5a12f19e3befe1cdbb2c089fe9c5ae2fd42db7edb`,
-built from the audited Git 2.56.0 base
-`6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a`,
+built from the audited Git 2.56.0 base `6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a`,
 run with `--network=none`,
 `--memory=2g`,
 `--cpus=2` and `--pids-limit=128`.
@@ -658,8 +642,7 @@ never when only compilation or Clippy fails.
   The recommended engine handling is to forward the command unchanged,
   so Git prints its own error and exits 129.
 - Pass every wrapper-only spelling the engine recognizes
-  (the `--no-enforce-<policy>` flags and `--cli-git-keep-going`)
-  as `wrapper_flags` to every parser;
+  (the `--no-enforce-<policy>` flags and `--cli-git-keep-going`) as `wrapper_flags` to every parser;
   otherwise Git's tables refuse them as unknown options.
   `parse_stash_region` and `parse_config_region` skip leading wrapper flags
   before choosing a subcommand or form,

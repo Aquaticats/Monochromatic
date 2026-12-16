@@ -19,9 +19,9 @@ No account-wide usage,
 invoice,
 subscription or settings endpoint was inspected.
 
-The [live browser capture](../audit/depot-live-public-pricing-2026-10-18.evidence.json.gz)
+The live browser capture (`../audit/depot-live-public-pricing-2026-10-18.evidence.json.gz`)
 retains the expanded pricing FAQs and all compute tabs at `2026-10-18T09:35:35.469Z`.
-The [fresh source archive](../audit/depot-included-allowance-2026-10-18.sources.json.gz)
+The fresh source archive (`../audit/depot-included-allowance-2026-10-18.sources.json.gz`)
 adds the unauthenticated pricing HTML and rendered text at `2026-10-18T12:23:28.074Z`,
 current deployed deciding Markdown,
 and the public schema inspection.
@@ -29,6 +29,10 @@ The [machine-readable reconciliation](../audit/depot-included-allowance-2026-10-
 provides exact members,
 selectors,
 source hashes and arithmetic boundaries.
+`depot-included-allowance-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
+`depot-live-public-pricing-2026-10-18.evidence.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ## Separate named monthly entitlements
 
@@ -86,8 +90,7 @@ That comparison concerns native CI alone.
 
 ## GitHub Actions normalization and mixed operating systems
 
-The current [runner catalog][runners] defines billed minutes as elapsed minutes times
-the catalog's minutes multiplier,
+The current [runner catalog][runners] defines billed minutes as elapsed minutes times the catalog's minutes multiplier,
 then subtracts the plan's included minutes.
 Keep each class's cash rate separately:
 
@@ -130,8 +133,7 @@ but do not settle macOS normalized debit or credit treatment.
 The uncapped retained search covered all deployed documentation pages and the captured context/supplemental pages.
 It found no deciding current macOS allowance-exclusion clause.
 The owned platform note's `Live plan eligibility and autoscaling boundary`
-and the capabilities note's `Plan and independent usage pools`
-describe Developer tier ineligibility;
+and the capabilities note's `Plan and independent usage pools` describe Developer tier ineligibility;
 their current macOS paragraphs did not assert an allowance exclusion.
 Their new reconciliation links make this correction explicit beside that separate tier statement.
 The withdrawn claim also appeared in the researcher's earlier cross-agent pricing framing.
@@ -143,8 +145,7 @@ Developer's lack of macOS eligibility remains unchanged.
 
 ## Builder, storage and Tests meters
 
-The live `Container Builds` tab publishes default 16-CPU/32-GB builders at
-USD 0.04/elapsed minute with multiplier 1.
+The live `Container Builds` tab publishes default 16-CPU/32-GB builders at USD 0.04/elapsed minute with multiplier 1.
 The 32-CPU/64-GB rate is USD 0.08 with multiplier 2;
 64-CPU/128-GB is USD 0.16 with multiplier 4.
 Larger builders require Startup or Business.
@@ -187,8 +188,7 @@ Standard registry CDN transfer is free;
 Fast CDN costs USD 0.10/GB from its first GB.
 No Fast CDN setting was changed.
 
-The expanded `How are test results billed?` FAQ grants both Developer and Startup
-1,000,000 passing results/month.
+The expanded `How are test results billed?` FAQ grants both Developer and Startup 1,000,000 passing results/month.
 Extra passing results cost USD 0.000001 each.
 Failed,
 errored and skipped results are free.
@@ -205,9 +205,7 @@ The [remote agent overview][agents] separately publishes USD 0.01/minute
 and no included usage for remote AI agents.
 The published rate relationship does not establish shared credit eligibility.
 
-The captured public `depot/core/v1/usage.proto`
-at `01dc47fdd504fe88697aec8b3033ce887588d302`
-has separate build,
+The captured public `depot/core/v1/usage.proto` at `01dc47fdd504fe88697aec8b3033ce887588d302` has separate build,
 GitHub Actions,
 storage and agent-sandbox output families.
 It exposes no included-credit apportionment algorithm.

@@ -22,20 +22,17 @@ Pattern (after option byte): {8,}\b\w+\r
 ```
 
 On ARM64,
- replayed in 6986ms. On x86_64,
- this pattern is rejected as a parse
-error (`{8,}` with no preceding element).
+replayed in 6986ms. On x86_64,
+this pattern is rejected as a parse error (`{8,}` with no preceding element).
 
 ## Observed behaviour
 
-The cargo-fuzz `compile` target on pristine ARM64 reported a slow-unit for
-this input.
- Replay confirms 6986ms compile time on ARM64.
+The cargo-fuzz `compile` target on pristine ARM64 reported a slow-unit for this input.
+Replay confirms 6986ms compile time on ARM64.
 
 On x86_64,
- `Regex::new(r"{8,}\b\w+\r")` returns a parse error in ~10µs.
- This
-discrepancy suggests either:
+`Regex::new(r"{8,}\b\w+\r")` returns a parse error in ~10µs.
+This discrepancy suggests either:
 1.  The ARM64 parser accepts `{8,}` as a valid regex where x86_64 does not,
      or
 2.  The option byte 0x7b selects a configuration where the pattern parses
@@ -45,43 +42,34 @@ discrepancy suggests either:
 3.  The compile path on ARM64 takes a different branch for this input.
 
 This needs further investigation:
- the fuzz input's option byte 0x7b means the
-compiler uses config index `0x7b % 6 = 5`,
- which is the flag bundle.
- The flag
-bundle includes `ignore_whitespace(true)`,
- which could change how `{8,}` is
-parsed (whitespace in the pattern body is ignored,
- potentially altering the
-tokenisation).
+the fuzz input's option byte 0x7b means the compiler uses config index `0x7b % 6 = 5`,
+which is the flag bundle.
+The flag bundle includes `ignore_whitespace(true)`,
+which could change how `{8,}` is parsed (whitespace in the pattern body is ignored,
+potentially altering the tokenisation).
 
 ## Expected behaviour
 
 Either the pattern is rejected as a parse error (consistent with x86_64),
- or
+or
 if it is accepted,
- compilation completes in well under a second.
+compilation completes in well under a second.
 
 ## Root cause
 
 Under investigation.
- Two hypotheses:
+Two hypotheses:
 
 1.  **Whitespace-flag parsing difference**:
-     the `ignore_whitespace` flag may
-    alter how the leading `{8,}` is tokenised on ARM64,
-     causing a valid (but
-    slow-to-compile) parse.
+     the `ignore_whitespace` flag may alter how the leading `{8,}` is tokenised on ARM64,
+     causing a valid (but slow-to-compile) parse.
 2.  **Common root with ARM64-BUG-1**:
      if the pattern does compile,
-     the `\b\w+`
-    portion triggers the same Unicode property class / word boundary minterm
+     the `\b\w+` portion triggers the same Unicode property class / word boundary minterm
     enumeration cost that causes ARM64-BUG-1.
 
 ## Relationship to 06-04 campaign
 
 This is likely a new trigger for the same root cause as BUG-11/17/ARM64-BUG-1
 (super-linear derivative construction for large character classes),
- but
-specifically exposed by the ARM64 flag-bundle configuration that changes
-parsing behaviour.
+but specifically exposed by the ARM64 flag-bundle configuration that changes parsing behaviour.

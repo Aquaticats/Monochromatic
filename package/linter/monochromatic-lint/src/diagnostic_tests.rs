@@ -11,8 +11,17 @@
 
 /// Import the production model,
 ///  renderer and internal fix type.
-use super::{Diagnostic, Severity, Span, render};
-use crate::edits::{Edit, Fix, FixClass};
+use super::{
+    Diagnostic,
+    Severity,
+    Span,
+    render,
+};
+use crate::edits::{
+    Edit,
+    Fix,
+    FixClass,
+};
 
 /// One finding with a source span whose fields are deliberately distinct.
 fn fixture() -> Diagnostic {
@@ -88,6 +97,29 @@ fn processing_failure_state_is_internal() {
     let output: String = render(&[finding]).expect("encode processing diagnostic");
     let record: serde_json::Value = serde_json::from_str(output.as_str()).expect("diagnostic JSON");
     assert!(record.get("processing_failure").is_none());
+}
+
+/// What:
+///  A driver gap informs the exit status and adds no key to the printed record.
+/// Why:
+///  The owner's answer of 2026-11-29 chose the status by cause and not the marker field,
+///  so the record a skip prints stays exactly the one every skip printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(JSON.parse(render([gap]))).not.toHaveProperty('closure_driver_gap');
+/// ```
+#[test]
+fn driver_gap_state_is_internal() {
+    let mut finding: Diagnostic = fixture();
+    assert!(!finding.closure_driver_gap);
+    finding.closure_driver_gap = true;
+    let plain: String = render(&[fixture()]).expect("encode an ordinary finding");
+    let marked: String = render(&[finding]).expect("encode a driver-gap diagnostic");
+    assert_eq!(marked, plain, "the mark changes no printed byte");
+    let record: serde_json::Value = serde_json::from_str(marked.as_str()).expect("diagnostic JSON");
+    assert!(record.get("closure_driver_gap").is_none());
+    assert!(record.get("checked").is_none());
 }
 
 /// A clean run prints no records,

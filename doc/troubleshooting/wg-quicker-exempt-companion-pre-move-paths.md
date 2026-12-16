@@ -45,8 +45,7 @@ because the probe never looks where the build lands.
 
 ### Step 2: the resolver probes four sources in order
 
-`package/wg/cli-quicker/src/application-exemption-command.ts:272` prefers the explicit
-`WG_QUICKER_EXEMPT_COMMAND`,
+`package/wg/cli-quicker/src/application-exemption-command.ts:272` prefers the explicit `WG_QUICKER_EXEMPT_COMMAND`,
 then the paired repository build,
 then a root-owned installation on the privileged `PATH`,
 then a caller installation on the captured caller `PATH`.
@@ -103,20 +102,16 @@ and the binary its build produces is `target/release/wg-quicker-exempt`
 ### Step 5: the fallbacks cannot see `target/release`
 
 With every workspace probe missing,
-the two `PATH` lookups find nothing because the companion only exists inside the repository
-`target` trees,
+the two `PATH` lookups find nothing because the companion only exists inside the repository `target` trees,
 and the final diagnostic throws
-(`package/wg/cli-quicker/src/application-exemption-command.ts:336`)
-before interface creation.
+(`package/wg/cli-quicker/src/application-exemption-command.ts:336`) before interface creation.
 
 ### Step 6: why it stayed broken
 
 `113633b259` updated this file's TSDoc
-("Directory expected to be `package/wg/cli-quicker`")
-and the unit test expectation to the moved layout,
+("Directory expected to be `package/wg/cli-quicker`") and the unit test expectation to the moved layout,
 but not the constants or the sibling join.
-The same commit's message records
-"Known breakage at this commit:
+The same commit's message records "Known breakage at this commit:
 ... no lint,
 type,
 or test task has run.
@@ -248,7 +243,5 @@ Walking the six constraints anyway:
 5.  **Will they likely fix it?**
     Not applicable.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
-    `34df734099` corrects the three layout literals and
-    `03ca61953c` locks every discovery branch,
-    with the guard-removal experiment recorded in
-    [Verification](#verification).
+    `34df734099` corrects the three layout literals and `03ca61953c` locks every discovery branch,
+    with the guard-removal experiment recorded in [Verification](#verification).

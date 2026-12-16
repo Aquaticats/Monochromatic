@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+
+/**
+ The drift checks of `.github/workflows/push-checks.yml`: one step each, and the sentence that repairs what it finds.
+
+ The checks, their commands and their remedies are `ci-push-checks-drift-check-logic.ts` beside this file; this entry reads
+ the workflow's `DRIFT_CHECK` and turns the failing command's status into the step's. Imports only `node:` modules and
+ sibling files that do, because the job runs it with the runner's Node.
+
+ @example
+ ```bash
+ DRIFT_CHECK=committed-file-outputs node package/monorepo-task/core-exec/src/ci-push-checks-drift-check.ts
+ ```
+ */
+
+import {
+  checkNamed,
+  runDriftCheck,
+} from './ci-push-checks-drift-check-logic.ts';
+import {
+  requiredEnvironment,
+  runProgram,
+  runStep,
+  say,
+  sayOnStandardError,
+  StepExitError,
+} from './github-actions-step-support.ts';
+
+/**
+ Runs this step's drift check.
+
+ @throws {@link StepExitError} With the failing command's own status
+
+ @example
+ ```ts
+ await runDriftStep();
+ ```
+ */
+async function runDriftStep(): Promise<void> {
+  /**
+   The check the workflow named.
+   */
+  const check = checkNamed({ name: requiredEnvironment('DRIFT_CHECK',), },);
+  /**
+   The status the check ended with.
+   */
+  const status = await runDriftCheck({
+    check,
+    cwd: process.cwd(),
+    run: async function runCommand(command, cwd,) {
+      /**
+       What the command left; its own output is the step's.
+       */
+      const outcome = await runProgram({
+        file: command.file,
+        args: command.args,
+        cwd,
+      },);
+      return outcome.status;
+    },
+  },);
+  if (status !== 0) {
+    sayOnStandardError(`::error::${check.remedy}`,);
+    throw new StepExitError(status,);
+  }
+  say(`${check.title} agrees with what its tool renders`,);
+}
+
+await runStep(runDriftStep,);

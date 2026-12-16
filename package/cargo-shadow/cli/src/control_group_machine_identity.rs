@@ -11,32 +11,26 @@
 
 /// Error text built only on failure,
 /// from a `format_args!` value.
-use crate::lazy_error_text::{ExplainedError};
+use crate::lazy_error_text::ExplainedError;
 
 /// Imports `std::fs` for this file.
 use std::fs;
 
-
 /// Imports `std::io::{Read, Write}` for this file.
-use std::io::{Read};
+use std::io::Read;
 
 /// Imports `std::os::fd::OwnedFd` for this file.
 use std::os::fd::OwnedFd;
 
-
 /// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{Path};
-
-
-
-
-
-
+use std::path::Path;
 
 /// Imports `rustix::fs::{AtFlags, CWD, StatxFlags, statx}` for this file.
-use rustix::fs::{AtFlags, StatxFlags, statx};
-
-
+use rustix::fs::{
+    AtFlags,
+    StatxFlags,
+    statx,
+};
 
 /// Who ran:
 /// the machine and the boot of the kernel that held the processes of a run.
@@ -57,20 +51,56 @@ thread_local! {
     static IDENTITY_OVERRIDE: std::cell::RefCell<Option<Result<Identity, String>>> = const { std::cell::RefCell::new(None) };
 }
 
-/// What:
-/// `pub(crate) fn use_identity_for_test(identity: Option<Result<Identity, String>>)` makes this thread read `identity` as its own.
-/// Why:
-/// A recovery after a reboot,
-/// on another machine,
-/// or with an unreadable identity is made without rebooting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function useIdentityForTest(identity?: Identity | Error): void
-/// ```
+/// The machine on which a recovery test wrote its journal.
+/// Simulate a reboot even when the pod has no `/etc/machine-id`.
+/// The file reader has separate tests with real files.
 #[cfg(test)]
-pub(crate) fn use_identity_for_test(identity: Option<Result<Identity, String>>) {
-    IDENTITY_OVERRIDE.with(|slot| { *slot.borrow_mut() = identity; });
+pub(crate) struct JournalMachine {
+    /// A suspended machine returns to the same boot and machine.
+    original: Identity,
+    /// Restore this thread's previous reading even if the test unwinds.
+    previous: Option<Result<Identity, String>>,
+}
+
+/// Install the journal's initial identity and model later readings on the same test thread.
+#[cfg(test)]
+impl JournalMachine {
+    /// Build nonzero hexadecimal fields from the reader's grammar.
+    /// The tests change a leading digit to model a different boot or machine.
+    pub(crate) fn start() -> Self {
+        let original = Identity {
+            boot: BOOT_ID_GROUPS
+                .iter()
+                .map(|size| return "b".repeat(*size))
+                .collect::<Vec<_>>()
+                .join("-"),
+            machine: "c".repeat(MACHINE_ID_GROUPS[0]),
+        };
+        assert!(original.is_well_formed());
+        let previous = IDENTITY_OVERRIDE.replace(Some(Ok(original.clone())));
+        return Self {
+            original,
+            previous,
+        };
+    }
+
+    /// `None` means the machine that wrote the journal is still on the same boot.
+    pub(crate) fn read_as(
+        &self,
+        identity: Option<Result<Identity, String>>,
+    ) {
+        let reading = identity.unwrap_or_else(|| return Ok(self.original.clone()));
+        IDENTITY_OVERRIDE.set(Some(reading));
+    }
+}
+
+/// A later test on this thread must never inherit an earlier machine.
+#[cfg(test)]
+impl Drop for JournalMachine {
+    /// Put back the reading the test found before it created this machine.
+    fn drop(&mut self) {
+        IDENTITY_OVERRIDE.set(self.previous.take());
+    }
 }
 
 /// What:
@@ -91,7 +121,10 @@ pub(crate) fn use_identity_for_test(identity: Option<Result<Identity, String>>) 
 /// ```ts
 /// function isHexId(text: string, groups: number[]): boolean
 /// ```
-pub(crate) fn is_hex_id(text: &str, groups: &[usize]) -> bool {
+pub(crate) fn is_hex_id(
+    text: &str,
+    groups: &[usize],
+) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
     if parts.len() != groups.len() {
         return false;
@@ -152,7 +185,8 @@ impl Identity {
     /// isWellFormed(): boolean
     /// ```
     pub(crate) fn is_well_formed(&self) -> bool {
-        return is_hex_id(&self.boot, &BOOT_ID_GROUPS) && is_hex_id(&self.machine, &MACHINE_ID_GROUPS);
+        return is_hex_id(&self.boot, &BOOT_ID_GROUPS)
+            && is_hex_id(&self.machine, &MACHINE_ID_GROUPS);
     }
 }
 
@@ -161,8 +195,7 @@ impl Identity {
 /// Why:
 /// The header of the record is part of the format the identity is read from (round 12,
 /// 11a);
-/// a leading sign or space is not a number
-/// of the record.
+/// a leading sign or space is not a number of the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,7 +221,9 @@ pub(crate) fn split_at_colon(rest: &str) -> Option<(&str, &str)> {
 /// Why:
 /// The two numbers of a view line are checked alike.
 pub(crate) fn is_decimal_number(number: &str) -> bool {
-    return !number.is_empty() && number.bytes().all(is_digit_byte) && number.parse::<u64>().is_ok();
+    return !number.is_empty()
+        && number.bytes().all(is_digit_byte)
+        && number.parse::<u64>().is_ok();
 }
 
 /// What:
@@ -236,7 +271,10 @@ pub(crate) fn read_identity_text(text: &str) -> Option<Identity> {
             }
         }
     }
-    let identity: Identity = Identity { boot: boot_text?, machine: machine_text? };
+    let identity: Identity = Identity {
+        boot: boot_text?,
+        machine: machine_text?,
+    };
     return identity.is_well_formed().then_some(identity);
 }
 
@@ -261,29 +299,53 @@ pub(crate) fn read_identity_text(text: &str) -> Option<Identity> {
 /// the file is opened without following a final symbolic link (a link to a genuine procfs file is a replacement that
 /// the checks of the target would pass),
 /// and the checks and the read are made on the one descriptor,
-/// so a mount that appears after
-/// the checks cannot change what is read.
+/// so a mount that appears after the checks cannot change what is read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function readAuthoritativeBootId(path: string): string  // throws the reason
 /// ```
 pub(crate) fn read_authoritative_boot_id(path: &Path) -> Result<String, String> {
-    let opened: OwnedFd = rustix::fs::open(path, rustix::fs::OFlags::RDONLY | rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::CLOEXEC, rustix::fs::Mode::empty())
-        .explained(format_args!("{} cannot be opened without following a link", path.display()))?;
-    let found = rustix::fs::fstatfs(&opened).explained(format_args!("{} cannot be examined", path.display()))?;
+    let opened: OwnedFd = rustix::fs::open(
+        path,
+        rustix::fs::OFlags::RDONLY | rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::CLOEXEC,
+        rustix::fs::Mode::empty(),
+    )
+    .explained(format_args!(
+        "{} cannot be opened without following a link",
+        path.display()
+    ))?;
+    let found = rustix::fs::fstatfs(&opened)
+        .explained(format_args!("{} cannot be examined", path.display()))?;
     if u64::try_from(found.f_type).unwrap_or(0) != PROC_MAGIC {
-        return Err(format!("{} is not served by procfs, so it may be a file put over the kernel's", path.display()));
+        return Err(format!(
+            "{} is not served by procfs, so it may be a file put over the kernel's",
+            path.display()
+        ));
     }
-    let attributes = statx(&opened, "", AtFlags::EMPTY_PATH, StatxFlags::TYPE).explained(format_args!("{} cannot be examined", path.display()))?;
-    if !attributes.stx_attributes_mask.contains(rustix::fs::StatxAttributes::MOUNT_ROOT) {
-        return Err("the kernel does not say whether the boot id file is the root of a mount".to_string());
+    let attributes = statx(&opened, "", AtFlags::EMPTY_PATH, StatxFlags::TYPE)
+        .explained(format_args!("{} cannot be examined", path.display()))?;
+    if !attributes
+        .stx_attributes_mask
+        .contains(rustix::fs::StatxAttributes::MOUNT_ROOT)
+    {
+        return Err(
+            "the kernel does not say whether the boot id file is the root of a mount".to_string(),
+        );
     }
-    if attributes.stx_attributes.contains(rustix::fs::StatxAttributes::MOUNT_ROOT) {
-        return Err(format!("{} is the root of a mount of its own, so it was put over the kernel's file", path.display()));
+    if attributes
+        .stx_attributes
+        .contains(rustix::fs::StatxAttributes::MOUNT_ROOT)
+    {
+        return Err(format!(
+            "{} is the root of a mount of its own, so it was put over the kernel's file",
+            path.display()
+        ));
     }
     let mut text: String = String::new();
-    fs::File::from(opened).read_to_string(&mut text).explained(format_args!("the boot id cannot be read"))?;
+    fs::File::from(opened)
+        .read_to_string(&mut text)
+        .explained(format_args!("the boot id cannot be read"))?;
     return Ok(text);
 }
 
@@ -300,19 +362,29 @@ pub(crate) fn single_line(text: String) -> String {
 /// boot id and the machine id from the given files.
 /// Why:
 /// The boot file must pass the authority check (made on the descriptor that is read) and both ids must have their format;
-/// the paths are parameters so a test can show
-/// each refusal on a file it controls.
+/// the paths are parameters so a test can show each refusal on a file it controls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function readCurrentIdentity(bootPath: string, machinePath: string): Identity  // throws the reason
 /// ```
-pub(crate) fn read_current_identity(boot_path: &Path, machine_path: &Path) -> Result<Identity, String> {
+pub(crate) fn read_current_identity(
+    boot_path: &Path,
+    machine_path: &Path,
+) -> Result<Identity, String> {
     let boot: String = single_line(read_authoritative_boot_id(boot_path)?);
-    let machine: String = single_line(fs::read_to_string(machine_path).explained(format_args!("the machine id cannot be read"))?);
-    let identity: Identity = Identity { boot, machine };
+    let machine: String = single_line(
+        fs::read_to_string(machine_path)
+            .explained(format_args!("the machine id cannot be read"))?,
+    );
+    let identity: Identity = Identity {
+        boot,
+        machine,
+    };
     if !identity.is_well_formed() {
-        return Err("the boot id or the machine id is empty or not in the format of an id".to_string());
+        return Err(
+            "the boot id or the machine id is empty or not in the format of an id".to_string(),
+        );
     }
     return Ok(identity);
 }
@@ -333,7 +405,9 @@ pub(crate) fn read_current_identity(boot_path: &Path, machine_path: &Path) -> Re
 /// ```
 pub(crate) fn current_identity() -> Result<Identity, String> {
     #[cfg(test)]
-    if let Some(chosen) = IDENTITY_OVERRIDE.with(|slot| { return slot.borrow().clone(); }) {
+    if let Some(chosen) = IDENTITY_OVERRIDE.with(|slot| {
+        return slot.borrow().clone();
+    }) {
         return chosen;
     }
     return read_current_identity(Path::new(BOOT_ID_PATH), Path::new(MACHINE_ID_PATH));

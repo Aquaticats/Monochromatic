@@ -31,13 +31,13 @@ It is named `.unit.test.ts` because `.e2e.test.ts` is reserved for Playwright in
 It uses sequential test structure because VM lifecycle tests share expensive external state.
 
 Flow:
- creates Ubuntu VM via mvm,
- pushes tsdown bundle via virtiofs,
+creates Ubuntu VM via mvm,
+pushes rolldown bundle via virtiofs,
 installs mise+Node inside guest,
- runs all vmsync subcommands.
+runs all vmsync subcommands.
 
 Run:
- `mise run //package/cli/vmsync:test:e2e`
+`mise run //package/cli/vmsync:test:e2e`
 
 ### Windows lifecycle e2e test
 
@@ -89,7 +89,7 @@ The test assumes VirtioFsSvc maps the `mvm-shared` virtiofs tag to `Z:\`.
    added `./file-transfer` export
 
 Performance:
- 95 MB in ~90 ms via virtiofs (vs minutes via guest agent protocol).
+95 MB in ~90 ms via virtiofs (vs minutes via guest agent protocol).
 
 ### Windows template changes
 
@@ -110,12 +110,12 @@ Performance:
 `import.ts` was missing `mkdir` for the VM directory before calling `qemu-img convert`.
 Added `import { mkdir } from 'node:fs/promises'` and `await mkdir(dir, { recursive: true })`
 before `convertSourceImage`.
- This is a real bug,
- not test-specific.
+This is a real bug,
+not test-specific.
 
 ## Build setup
 
-- `tsdown.node.config.ts`:
+- `tsdown.node.config.ts` (renamed 2026-07-15 to `rolldown.node.config.ts`):
    bundles `@monochromatic-dev/*`,
    `@optique/*`,
    `nano-spawn`
@@ -123,7 +123,7 @@ before `convertSourceImage`.
    `build:js:node` task,
    `test:e2e` depends on it
 - `package.json`:
-   added `@monochromatic-dev/config-tsdown`,
+   added `@monochromatic-dev/config-tsdown` (renamed 2026-07-15 to `@monochromatic-dev/config-rolldown`),
    `find-up` as devDependencies
 
 ## Key files
@@ -153,7 +153,8 @@ before `convertSourceImage`.
 <td>Linux + Windows expensive lifecycle</td>
 </tr>
 <tr>
-<td>`package/cli/vmsync/tsdown.node.config.ts`</td>
+<td>`package/cli/vmsync/tsdown.node.config.ts`
+(renamed 2026-07-15 to `package/vmsync/cli/rolldown.node.config.ts`)</td>
 <td>Bundle config</td>
 </tr>
 <tr>

@@ -4,8 +4,8 @@
 
 h-css is a string-returning function that constructs CSS from declarative options objects.
 Same pattern as h-xml and h-html:
- call `$()` with named parameters,
- get a string back.
+call `$()` with named parameters,
+get a string back.
 
 ```ts
 $({ rule: '.card', decls: { display: 'flex', gap: '1rem', }, },);
@@ -15,14 +15,14 @@ $({ rule: '.card', decls: { display: 'flex', gap: '1rem', }, },);
 ### Why not template literals
 
 Template literals in CSS-in-JS (Lit's `css`,
- styled-components,
- Emotion) treat CSS as opaque strings.
+styled-components,
+Emotion) treat CSS as opaque strings.
 Editors see them as plain text:
- no property name autocomplete,
- no value validation,
- no type checking.
+no property name autocomplete,
+no value validation,
+no type checking.
 Composition requires string interpolation,
- which breaks structure and makes refactoring fragile.
+which breaks structure and makes refactoring fragile.
 
 h-css uses object keys for property names and object values for property values.
 TypeScript types the keys via `csstype`'s `PropertiesHyphen` (auto-generated from MDN browser compatibility data),
@@ -32,25 +32,24 @@ Custom properties (`--*`) are also accepted via a template literal index signatu
 ### Why not external CSS files
 
 External CSS files (CSS Modules,
- vanilla-extract,
- Tailwind,
- UnoCSS) generate stylesheets
+vanilla-extract,
+Tailwind,
+UnoCSS) generate stylesheets
 that attach to the document's global scope.
 Shadow DOM encapsulation prevents these global stylesheets from reaching shadow roots.
 Injecting external CSS into each shadow root requires either duplicating the file content
 or using `adoptedStyleSheets` with constructable stylesheets.
- Both add machinery
+Both add machinery
 that h-css eliminates by generating CSS strings directly where they're needed.
 
 ### Why not runtime CSS-in-JS
 
 Runtime CSS-in-JS libraries (Emotion,
- styled-components,
- Goober) inject styles into `<style>` elements
-at runtime in the browser:
- the browser parses JavaScript,
- generates CSS strings,
- creates DOM elements,
+styled-components,
+Goober) inject styles into `<style>` elements at runtime in the browser:
+the browser parses JavaScript,
+generates CSS strings,
+creates DOM elements,
 and inserts them into the document.
 h-css generates the same CSS strings at build time (or SSR time) as part of the JS bundle.
 The browser receives pre-built CSS strings that need no generation step.
@@ -59,15 +58,14 @@ The browser receives pre-built CSS strings that need no generation step.
 
 PostCSS and Lightning CSS process `.css` files through a build pipeline with custom syntax
 (`@mixin`,
- `@apply`,
- nesting transforms,
- vendor prefixes).
+`@apply`,
+nesting transforms,
+vendor prefixes).
 This adds a build dependency,
- a separate compilation step,
- and a custom syntax that editors
-may not fully support.
+a separate compilation step,
+and a custom syntax that editors may not fully support.
 h-css needs no build step:
- it's a pure function that runs wherever TypeScript runs.
+it's a pure function that runs wherever TypeScript runs.
 
 ## Mixins as functions
 
@@ -103,18 +101,17 @@ Each web component generates its styles as a CSS string (via h-css calls joined 
 and injects them into a `<style>` element in its shadow root.
 Global styles are generated as a TypeScript module exporting a CSS string,
 bundled into the client JS entry point,
- and injected via `injectCSS()`.
+and injected via `injectCSS()`.
 
 No separate CSS build step,
- no CSS file output,
- no `<link>` elements.
+no CSS file output,
+no `<link>` elements.
 CSS lives alongside the component code that uses it.
 
 ## Design token system
 
 All colors use CSS custom properties defined in a token layer.
-Light and dark themes use `@media (prefers-color-scheme: dark)` at-rules
-generated via h-css's `at`/`params` split:
+Light and dark themes use `@media (prefers-color-scheme: dark)` at-rules generated via h-css's `at`/`params` split:
 
 ```ts
 $({
@@ -127,4 +124,4 @@ $({
 ```
 
 No `var()` fallbacks:
- the token system guarantees every custom property is defined.
+the token system guarantees every custom property is defined.

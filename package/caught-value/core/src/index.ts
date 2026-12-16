@@ -23,6 +23,8 @@
  
  @returns Error message or string-coerced thrown value.
  
+ @throws TypeError when `value` is not an Error and cannot be converted to a primitive, such as a null-prototype object.
+ 
  @mutates value - Reading an Error message or string conversion may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
  
  @example
@@ -43,6 +45,8 @@ export function caughtValueText(value: unknown,): string {
  @param value - Caught value to render.
  
  @returns Error stack, Error message, or string-coerced thrown value.
+ 
+ @throws TypeError when `value` is not an Error and cannot be converted to a primitive, such as a null-prototype object.
  
  @mutates value - Reading Error fields or string conversion may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
  

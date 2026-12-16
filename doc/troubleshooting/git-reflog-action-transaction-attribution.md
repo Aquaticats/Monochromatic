@@ -78,8 +78,7 @@ if (!transaction ||
     ref_transaction_commit(transaction, err)) {
 ```
 
-The Git manual documents the intended extension point at `Documentation/git.adoc:954` to
-`Documentation/git.adoc:961`:
+The Git manual documents the intended extension point at `Documentation/git.adoc:954` to `Documentation/git.adoc:961`:
 
 ```adoc
 `GIT_REFLOG_ACTION`::
@@ -90,8 +89,7 @@ The Git manual documents the intended extension point at `Documentation/git.adoc
 ## Verification
 
 The behavior was reproduced with `/usr/bin/git` 2.54.0 on Linux.
-The upstream source was cloned from `https://github.com/git/git.git` at
-`f60db8d575adb79761d363e026fb49bddf330c73`.
+The upstream source was cloned from `https://github.com/git/git.git` at `f60db8d575adb79761d363e026fb49bddf330c73`.
 
 Run this catalog in a disposable directory:
 

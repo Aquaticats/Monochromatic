@@ -137,8 +137,7 @@ TODO
 17. Leave the deployment log open until it finishes.
     The final deployment line reports success rather than an unhealthy dependency.
 18. Open `https://penpot.c.aquati.cat/js/config.js?public-uri-check=20260903` in a new browser tab.
-    The cache-busting URL returns
-    `var penpotPublicURI = "https://penpot.c.aquati.cat";` without `:8080`.
+    The cache-busting URL returns `var penpotPublicURI = "https://penpot.c.aquati.cat";` without `:8080`.
 19. Open a new private browser window with **Ctrl+Shift+N** in Chromium-based browsers.
     A private window appears with a separate browser cache.
 20. Open `https://penpot.c.aquati.cat` in the private window.
@@ -154,8 +153,7 @@ TODO
 25. Reload the page with **Ctrl+R**.
     New Penpot requests populate the list.
 26. Filter for `get-enabled-flags`.
-    Its request URL starts with
-    `https://penpot.c.aquati.cat/api/main/methods/get-enabled-flags` and has no `:8080`.
+    Its request URL starts with `https://penpot.c.aquati.cat/api/main/methods/get-enabled-flags` and has no `:8080`.
 
 Only one recreation branch in steps 15 and 16 applies.
 Do not run both.

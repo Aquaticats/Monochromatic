@@ -1,0 +1,14 @@
+Running as unit: run-p3476727-i20221489.scope; invocation ID: ce104d862e554fcbaa481ab332bb1e98
+
+== F1: make a bare clone ==
+F1 exit 0
+
+== F2: an invalid settings file at the bare repository top level, add from it ==
+Preparing worktree (new branch 'topicF')
+HEAD is now at ec3717c two
+F2 exit 0
+
+== F3: remove the invalid file, add from the bare repository again ==
+Preparing worktree (new branch 'topicF2')
+HEAD is now at ec3717c two
+F3 exit 0

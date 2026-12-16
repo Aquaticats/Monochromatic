@@ -1,0 +1,19 @@
+# the guest gb-i2's steps, on the ovh backend, one run
+#
+# `milliseconds` is this host's clock around each step. `prepare` builds OpenZFS 2.4.4 and installs the Rust
+# toolchain and `cargo-nextest` inside the machine, so a guest that runs no compiler for its arm still runs one here.
+#
+# step                       start                          end                            milliseconds
+gate-before-create         2026-11-28T16:36:14-05:00      2026-11-28T16:36:19-05:00                5064
+create                     2026-11-28T16:36:19-05:00      2026-11-28T16:37:47-05:00               88129
+count-after-create         2026-11-28T16:37:47-05:00      2026-11-28T16:37:53-05:00                5958
+release-and-size           2026-11-28T16:37:53-05:00      2026-11-28T16:37:59-05:00                6483
+prepare                    2026-11-28T16:37:59-05:00      2026-11-28T16:49:52-05:00              712784
+shared-folder              2026-11-28T16:49:52-05:00      2026-11-28T16:49:57-05:00                4634
+push-source                2026-11-28T16:49:57-05:00      2026-11-28T16:50:07-05:00               10277
+build-inside               2026-11-28T16:50:07-05:00      2026-11-28T17:06:08-05:00              960609
+pull-build-log             2026-11-28T17:06:08-05:00      2026-11-28T17:06:14-05:00                6512
+destroy                    2026-11-28T17:06:14-05:00      2026-11-28T17:06:40-05:00               26043
+list-after-destroy         2026-11-28T17:06:40-05:00      2026-11-28T17:06:47-05:00                6810
+
+# the round's own failure line: none

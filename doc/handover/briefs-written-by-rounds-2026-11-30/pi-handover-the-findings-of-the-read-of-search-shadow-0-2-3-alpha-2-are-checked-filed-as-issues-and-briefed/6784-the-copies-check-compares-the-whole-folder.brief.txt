@@ -1,0 +1,41 @@
+```text
+NAME: search-shadow-the-copies-check-compares-the-whole-shared-folder
+KIND: test
+ISSUES: 6784
+TITLE: The shared-copies check fails when a part of one crate's identity folder differs from another's, by name as well as by content, and the container check's result is recorded with its commit
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: as byte-identical copies of `src/shadow_identity.rs` and its parts under `src/shadow_identity/`:
+REPORT: the red with one part added to one crate, quoted; how the check now enumerates; what the container check printed and the commit it ran at, or what stopped it; each control red and green; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. Its crate shares one rule with three sibling crates in this repository, `package/cargo-shadow/cli`, `package/mpm-shadow/cli` and `package/pnpm-shadow/cli`: a shadow never starts a shadow. The crates share no dependency, so the rule is carried as byte-identical copies of `src/shadow_identity.rs`, the files under `src/shadow_identity/`, `src/shadow_identity_tests.rs` and `tests/shadow_identity_copies.rs`, and the last of those is itself a copy that compares the others. Read `package/search-shadow/cli/README.md` whole first, especially "Never starts a shadow", then `tests/shadow_identity_copies.rs` and the crate's `mise.toml`.
+
+GitHub issue 6784 is open. The comparison walks a list of nine names (`COPIED_FILES`, about lines 26 to 36). A tenth file added to `src/shadow_identity/` in one crate alone is in no list and every suite stays green, although the README says the parts of the folder are copies. The same issue carries two more gaps: no test in `package/search-shadow/cli/tests/shim.rs` runs a failed start in the mode a search uses (the only end-to-end one is the spawn path of a single `--version` in `tests/announce.rs`), and the container check's last recorded result in this repository is `search-shadow/cli` `b2b8297ff6` (test:container 44 PASS, in `doc/handover/cachyos-base-distro.md`), of 2026-10-29, before the arrival marker of 2026-11-07.
+
+The test of a failed start in exec mode belongs to the round that fixes what that line says, and the container check cannot pass for `egrep` and `fgrep` until the round that fixes the arrival stop has landed. Both stay there.
+
+## Your task
+
+One thing: the shared-copies check holds the whole folder, by name and by content, and the container check's result is recorded with the commit it ran at.
+
+1. Show it red first, without changing any committed file: copy the four crates' `src/shadow_identity/` folders and their `tests/shadow_identity_copies.rs` into a scratch folder, add one file to this crate's copy, and show that today's comparison passes over it. Quote what it printed.
+2. Make the check enumerate: every file under this crate's `src/shadow_identity/` must exist under each sibling's and have the same bytes, and every file under each sibling's must exist here. A file present in one crate only, a file whose name differs, and a file whose bytes differ each fail, and the failure names the file and the crate. Keep the list of files outside the folder (`src/shadow_identity.rs`, `src/shadow_identity_tests.rs`) as a listed set, or enumerate those too if it costs nothing.
+3. The file is one of the nine the four crates carry byte-identically, so the change goes into all four crates in the same commit, and each crate's own test task compares them. Say which four files changed and why nothing else in the folder did.
+4. Run the container check once, `mise run //package/search-shadow/cli:test:container`, and record in your report its result with the commit it ran at (`git log --format=%cI -1`) and the clock's time: how many checks passed, and which failed. It builds a podman image from a CachyOS base with `--pull=never` and installs packages inside it, so it needs a network and a local image: if the machine or the image stops it, quote what stopped it and leave the check unrun, which the report says. It may fail for `egrep` and `fgrep` and for the exec-mode line, which are other rounds' work; name the failures and change nothing for them.
+5. If the crate's own docs say what a suite holds, or how many checks the container run makes, bring that sentence up to date with what you ran. Quote it before and after.
+
+## What the build has to meet
+
+- The red first, quoted, from step 1.
+- After the change, in a scratch copy of the four folders: a part added to one crate fails the comparison and names the file and the crate; a part removed from one fails the same way; a part whose bytes differ fails; and the four crates' real folders pass. These are the crate's own tests where they can be, and a control that goes red on today's comparison.
+- The four crates stay byte-identical, and each of the four test tasks names the new behaviour.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`, `mise run //package/cargo-shadow/cli:test`, `mise run //package/mpm-shadow/cli:test` and `mise run //package/pnpm-shadow/cli:test`, one at a time.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red, quoted. How the check enumerates now, and what it does with a file present in one crate only. The four files changed and the four crates' test results. The container check's result with the commit it ran at, the clock's time and its pass and fail counts, or what stopped it. Any doc sentence changed, with file and line. What you did not verify, and why.

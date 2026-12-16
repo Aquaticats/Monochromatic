@@ -6,8 +6,7 @@ so a dependency bump can land while consumers still compile against the previous
 This file records the 2026-10-20 batch for the dependencies outside the Pi extension API.
 The same class hit `@earendil-works/pi-coding-agent` `1.3.0` twice
 (`TS2740` on the verify fakes and the `hiddenTools` plus `before_agent_start` drift);
-those incidents live in
-[`pi-0-87-extension-api-breakage.md`](pi-0-87-extension-api-breakage.md),
+those incidents live in [`pi-0-87-extension-api-breakage.md`](pi-0-87-extension-api-breakage.md),
 whose `## Open questions` section first named the missing sweep.
 
 Each incident in this file was diagnosed against the installed dependency declarations or data,
@@ -52,8 +51,7 @@ src/visit-node.ts(92,23): error TS2339: Property 'command' does not exist on typ
 src/visit-node.ts(97,20): error TS2339: Property 'command' does not exist on type '(Negation & { readonly [FOREIGN_BORROWED_MARKER]?: true; }) | (Time & { readonly [FOREIGN_BORROWED_MARKER]?: true; })'.
 ```
 
-Because `package/pi-plugin/guardrail` and `package/pi-plugin/terminal-title` type-check
-against this analyzer,
+Because `package/pi-plugin/guardrail` and `package/pi-plugin/terminal-title` type-check against this analyzer,
 their `lint:types` tasks stayed red until the analyzer passed.
 
 ### Root cause
@@ -61,8 +59,7 @@ their `lint:types` tasks stayed red until the analyzer passed.
 Installed `unbash` `6.0.0` reshaped the parsed tree,
 and the installed declarations decide the shape
 (`unbash/dist/types.d.ts`,
-reachable as
-`package/agent-harness-shared/shell-command-analyzer/node_modules/unbash/dist/types.d.ts`).
+reachable as `package/agent-harness-shared/shell-command-analyzer/node_modules/unbash/dist/types.d.ts`).
 `TestLogicalExpression` is now n-ary with `operands` and no `left` or `right`
 (`:464` to `:470`):
 
@@ -99,8 +96,7 @@ so `tsc` rejected every `left`,
 `right`,
 and `command` access.
 This is the second unbash reshape in this consumer;
-the version 5 redirect and word-shape migration is recorded in
-[`unbash-5-ast-adapter.md`](unbash-5-ast-adapter.md).
+the version 5 redirect and word-shape migration is recorded in [`unbash-5-ast-adapter.md`](unbash-5-ast-adapter.md).
 
 ### Fix
 
@@ -130,8 +126,7 @@ mise run //package/agent-harness-shared/shell-command-analyzer:test:unit
 
 `TS2339` naming `TestLogicalExpression`,
 `Time`,
-or `Negation`
-means the tree moved again;
+or `Negation` means the tree moved again;
 diff `unbash/dist/types.d.ts` against
 `package/agent-harness-shared/shell-command-analyzer/src/visit-expression.ts` and `src/visit-node.ts`.
 Because guardrail and terminal-title consume the analyzer,
@@ -141,8 +136,7 @@ their `lint:types` tasks are the downstream signal.
 
 ### Symptom
 
-`mise run //package/mutation-test/cli-unused-export:lint:types` failed
-with `tsc` reporting `TS2339` three times
+`mise run //package/mutation-test/cli-unused-export:lint:types` failed with `tsc` reporting `TS2339` three times
 (measured at pre-fix `b710410e81`):
 
 ```text
@@ -185,8 +179,7 @@ interface Diagnostic {
 
 ### Fix
 
-Commit `ea2812babc` rewrites the three call sites in
-`package/mutation-test/cli-unused-export/src/find-unused.ts`:
+Commit `ea2812babc` rewrites the three call sites in `package/mutation-test/cli-unused-export/src/find-unused.ts`:
 `analyzer.setFile(...)` replaces `analyzer.addFile(...)`,
 the debug line prints `diagnostic.path`,
 and `local.findReferences()` replaces `analyzer.referencesOf(local)`.
@@ -208,8 +201,7 @@ mise run //package/mutation-test/cli-unused-export:lint:types
 
 `TS2339` naming `Analyzer`,
 `Binding`,
-or `Diagnostic` members
-means the API renamed again;
+or `Diagnostic` members means the API renamed again;
 diff `yuku-analyzer/index.d.ts` and `@yuku-toolchain/types/index.d.ts`
 against `package/mutation-test/cli-unused-export/src/find-unused.ts`.
 
@@ -265,8 +257,7 @@ until the diff is reviewed and the fixture is regenerated.
 
 ### Fix
 
-Commit `22f130ed5b` regenerated
-`package/pi-plugin/model-retirement/src/retirement-table.fixture.json`
+Commit `22f130ed5b` regenerated `package/pi-plugin/model-retirement/src/retirement-table.fixture.json`
 with `mise run //package/pi-plugin/model-retirement:fixture:retirement-table`
 after reviewing the retirement diff,
 as the test's own procedure demands.
@@ -290,22 +281,24 @@ After any `@earendil-works/pi-ai` bump run:
 ```sh
 # Repository root; separate commands preserve task boundaries
 mise run //package/pi-plugin/model-retirement:test:unit
+mise run //package/pi-plugin/model-retirement:verify:host
+mise run //package/pi-plugin/model-retirement:read:installed-catalog
 ```
 
-On failure,
-diff the pinned and regenerated retirement rows,
-and review each movement category (provider re-keys,
-keeper upgrades,
-added records,
-dropped records) before running
-`mise run //package/pi-plugin/model-retirement:fixture:retirement-table`
-and re-running the test.
-The failing assertions cover entry count,
-catalog stamp,
-abstention tally,
-retirement count,
-and the exact table,
-and the regeneration task prints the resulting counts and catalog stamp.
+`read:installed-catalog` prints the stamp,
+the chat model and retirement counts,
+and the abstention tally of the catalog the checks just ran against.
+
+The round of 2026-12-06 removed the fixture this incident's fix regenerated,
+because a catalog pi legitimately ships failed five assertions until the fixture caught up,
+and that failure named no defect in this package.
+What the checks report now is a claim about the package's own rule,
+asserted over whatever catalog pi has installed,
+plus the filtering claims the disposable host makes against that same catalog.
+So a bump that moves the catalog and keeps the rule's contract leaves both tasks green,
+and a red run points at code that must change rather than at a copy of the catalog.
+Read the catalog's own stamp in `read:installed-catalog`'s output when a record of which
+catalog a green run saw is needed.
 
 ## Recurrence check after any dependency bump
 
@@ -313,13 +306,13 @@ The class root cause is the missing sweep,
 so the class-level check is the sweep itself:
 run every package `lint:types` task after a bump lands,
 either per package
-(`mise run //package/<path>:lint:types`)
-or through the root fanout
+(`mise run //package/<path>:lint:types`) or through the root fanout
 (`mise run lint`,
 whose per-package `lint` includes `lint:types`).
 A bump that moves a dependency with a bundled data snapshot
-(for example `@earendil-works/pi-ai`) also needs its characterization run,
-which is the `model-retirement` check named in the pi-ai incident's recurrence check.
+(for example `@earendil-works/pi-ai`) also needs the two `model-retirement` checks named in
+the pi-ai incident's recurrence check,
+and its `read:installed-catalog` reading when a record of the catalog is needed.
 
 ## Verification
 
@@ -342,8 +335,7 @@ mise run //package/pi-plugin/model-retirement:test:unit
 
 The failing catalog is the three incidents recorded here
 plus the two `@earendil-works/pi-coding-agent` incidents in
-[`pi-0-87-extension-api-breakage.md`](pi-0-87-extension-api-breakage.md)
-(`TS2740` on the verify fakes
+[`pi-0-87-extension-api-breakage.md`](pi-0-87-extension-api-breakage.md) (`TS2740` on the verify fakes
 and the `hiddenTools` plus `before_agent_start` drift).
 Build-artifact noise in the same runs
 (`TS2307` for `../dist/final/node/index.mjs` in unit tests,
@@ -365,20 +357,17 @@ not this drift class.
 ## What does not work
 
 - Treating a green unit suite as evidence that a bump is safe:
-  the model-review tests in
-  [`pi-0-87-extension-api-breakage.md`](pi-0-87-extension-api-breakage.md)
+  the model-review tests in [`pi-0-87-extension-api-breakage.md`](pi-0-87-extension-api-breakage.md)
   passed while the drift landed,
   and only `lint:types` or the characterization run exposed it.
-- Downgrading the dependency or loosening the consumer's types
-  to silence `TS2339` or `TS2740`:
+- Downgrading the dependency or loosening the consumer's types to silence `TS2339` or `TS2740`:
   the installed declarations are the current API,
   and widening hides the next reshape instead of adopting it.
 - Hand-writing fixture rows to quiet the characterization suite:
   the row set is generated by `decideRetirements`,
   so manual edits drift from the generator and the exact-table assertion re-fails on the next run.
 - Reading `event.prompt` or similar union members without narrowing on the discriminant:
-  the terminal-title handler titled custom runs
-  `π Received prompt: undefined` before it narrowed,
+  the terminal-title handler titled custom runs `π Received prompt: undefined` before it narrowed,
   recorded in [`pi-0-87-extension-api-breakage.md`](pi-0-87-extension-api-breakage.md).
 
 ## Upstream filing decision
@@ -415,6 +404,5 @@ No upstream issue or comment is being drafted or filed:
 the upstream-fault condition fails,
 so no tracker search runs and there is no additive comment to prepare.
 The class-level action item is internal,
-the missing `deps-update` sweep recorded in the
-`## Open questions` section of
+the missing `deps-update` sweep recorded in the `## Open questions` section of
 [`pi-0-87-extension-api-breakage.md`](pi-0-87-extension-api-breakage.md).

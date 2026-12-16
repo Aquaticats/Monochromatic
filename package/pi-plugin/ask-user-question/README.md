@@ -10,8 +10,8 @@ so Pi keeps its normal transcript controls while the answer is pending.
 ## Pi dependency trust
 
 PJQ:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Installation
@@ -51,8 +51,7 @@ and print modes receive an unavailable-tool error rather than opening a desktop 
 
 ## Answer workflow
 
-The extension resolves the preferred terminal through
-`@monochromatic-dev/terminal-exec-cli`.
+The extension resolves the preferred terminal through `@monochromatic-dev/terminal-exec-cli`.
 It resolves the editor in this order:
 
 1. `editor` in `~/.pi/agent/extensions/pi-ask-user-question.json`
@@ -174,6 +173,6 @@ see [the startup investigation](../../../doc/troubleshooting/pi-ask-user-questio
 
 End-to-end verification must also call the installed tool from a fresh interactive Pi session,
 inspect the transcript while the editor remains open,
-then exercise `:wq`,
+then exercise the configured editor's save-and-exit keys,
 empty cancellation,
 and an overflowing question.

@@ -3,7 +3,7 @@ and `promise/prefer-await-to-callbacks` matches parameter names only,
 so implementing a Node `Writable` trips two rules with no configurable escape
 
 Two rules fire on the same small piece of code,
- a Node stream test double,
+a Node stream test double,
 and neither offers the escape its message implies.
 `no-restricted-syntax/no-class` is ours and advertises a configurable allowlist that never took effect;
 `promise/prefer-await-to-callbacks` is oxlint's and has no options at all.
@@ -32,20 +32,20 @@ Writing a `Writable` test double to exercise stdout backpressure in
 ```
 
 Both are warnings,
- and the repo's lint task exits non-zero on warnings,
+and the repo's lint task exits non-zero on warnings,
 so either one fails `mise run //package/mcp/stdio:lint`.
 
 The `no-class` message names "a configured suffix",
 which reads as an invitation to add `Writable` to the list.
 Doing so changes nothing,
- with no error and no warning that the option was discarded.
+with no error and no warning that the option was discarded.
 
 ## Root cause
 
 ### `no-class`: options read at a moment when oxlint has not populated them
 
 Ours,
- in `package/oxlint-plugin/no-restricted-syntax/src/rule/no-class.ts`.
+in `package/oxlint-plugin/no-restricted-syntax/src/rule/no-class.ts`.
 The rule declares a real schema and a real default:
 
 ```ts
@@ -67,8 +67,8 @@ The rule declares a real schema and a real default:
 ```
 
 and,
- before this investigation,
- resolved the option list once inside `createOnce`:
+before this investigation,
+resolved the option list once inside `createOnce`:
 
 ```ts
 // package/oxlint-plugin/no-restricted-syntax/src/rule/no-class.ts, before the fix
@@ -92,7 +92,7 @@ Its own context factory documents the lifecycle:
 ```
 
 and the declared type deliberately hides it,
- so TypeScript raises nothing:
+so TypeScript raises nothing:
 
 ```ts
 // apps/oxlint/src-js/plugins/context.ts:479
@@ -104,7 +104,7 @@ and the declared type deliberately hides it,
 ```
 
 So `options` was `null`,
- `null ?? []` gave `[]`,
+`null ?? []` gave `[]`,
 and `readSuffixes([])` fell through its `Array.isArray(suffixes)` guard to the defaults:
 
 ```ts
@@ -135,8 +135,8 @@ with no oxlint upgrade in between.
 Scope of the defect across the repo:
 three first-party rules declare a `schema`
 (`no-class`,
- `stylistic/comma-dangle`,
- `stylistic/semi`),
+`stylistic/comma-dangle`,
+`stylistic/semi`),
 `no-class` was the only one that ever read `context.options`,
 and it read them at the wrong time.
 The other two never read options at all,
@@ -145,7 +145,7 @@ so no first-party rule in this repo was configurable before this fix.
 ### `promise/prefer-await-to-callbacks`: a name match, with no options
 
 Oxlint's own rule,
- unchanged by anything local.
+unchanged by anything local.
 It reports the last parameter of any function whose identifier is literally `callback` or `cb`:
 
 ```rust
@@ -163,7 +163,7 @@ It reports the last parameter of any function whose identifier is literally `cal
 ```
 
 There is no type analysis,
- no check for whether the function implements an external interface,
+no check for whether the function implements an external interface,
 and no configuration:
 `pub struct PreferAwaitToCallbacks;` is a unit struct,
 the file contains no `from_configuration`,
@@ -176,7 +176,7 @@ The practical consequence is that `_write(chunk, encoding, callback)`,
 whose parameter name is fixed by Node's stream contract only by convention,
 is indistinguishable to this rule from a hand-rolled callback API.
 Renaming the parameter to `done` silences it,
- which is why renaming is a trap rather than a fix.
+which is why renaming is a trap rather than a fix.
 
 ## Verification
 
@@ -240,7 +240,7 @@ node_modules/.bin/oxlint -c oxlint.config.ts "$HARNESS/fixture.ts"
 ### Patterns that fail, by rule
 
 `no-restricted-syntax(no-class)`,
- reported at the class declaration:
+reported at the class declaration:
 
 -   `class BackpressuredSink extends Writable { ... }` (fixture line 4).
 -   `class LoggingWritable extends Writable {}` (fixture line 11):
@@ -248,7 +248,7 @@ node_modules/.bin/oxlint -c oxlint.config.ts "$HARNESS/fixture.ts"
      which is not a default suffix.
 
 `promise(prefer-await-to-callbacks)`,
- reported twice per construct,
+reported twice per construct,
 once at the parameter and once at the call:
 
 -   The `callback` parameter of a class `_write` method (fixture line 5,
@@ -259,9 +259,8 @@ once at the parameter and once at the call:
     and its call (line 16).
 
 Note what this catalog settles:
-moving from a class to `new Writable({ ... })` clears `no-class` but **not**
-`prefer-await-to-callbacks`,
- because the parameter survives the move.
+moving from a class to `new Writable({ ... })` clears `no-class` but **not** `prefer-await-to-callbacks`,
+because the parameter survives the move.
 
 ### Positive control for the `no-class` option fix
 
@@ -286,9 +285,9 @@ node_modules/.bin/oxlint -c "$HARNESS/empty-suffixes.oxlintrc.json" "$HARNESS/er
 ```
 
 Before the fix:
- `0` reports.
+`0` reports.
 After the fix:
- `1` report.
+`1` report.
 
 And with `suffixes: ['Error', 'Element', 'Writable']` against a three-class probe:
 
@@ -299,11 +298,11 @@ class SomethingElse {}                       // line 5
 ```
 
 Before the fix,
- lines 3,
- 4,
- and 5 are all reported.
+lines 3,
+4,
+and 5 are all reported.
 After it,
- only lines 4 and 5 are:
+only lines 4 and 5 are:
 line 3 is allowed by the new suffix,
 while line 4 stays reported because it has no `extends` clause at all
 and the rule reports superclass-less classes before it ever consults the class's own name.
@@ -315,8 +314,7 @@ and the rule reports superclass-less classes before it ever consults the class's
 What this repo shipped in `package/mcp/stdio/src/transport.unit.test.ts`.
 A `PassThrough` with a one-byte high-water mark refuses writes until something consumes it,
 which is all a backpressure test needs,
- so no `_write` implementation exists to carry a
-`callback` parameter and no class is declared:
+so no `_write` implementation exists to carry a `callback` parameter and no class is declared:
 
 ```ts
 const sink = new PassThrough({ highWaterMark: 1, },);
@@ -328,13 +326,13 @@ expect(await pending,).toBe(1025,);
 ```
 
 Tradeoff:
- it tests the writer rather than the whole `serve` loop.
+it tests the writer rather than the whole `serve` loop.
 The loop-level property,
- that `serve` does not return with replies still buffered,
+that `serve` does not return with replies still buffered,
 follows from this plus the existing `await` in `writeSerializedMessage`,
 but is inferred rather than measured.
 Measuring it directly needs a slow consumer,
- which reintroduces timing dependence.
+which reintroduces timing dependence.
 
 ### Configure `suffixes` (only works after the fix below)
 
@@ -344,18 +342,15 @@ Measuring it directly needs a slow consumer,
 ```
 
 Tradeoff,
- and the reason this repo did not adopt it:
+and the reason this repo did not adopt it:
 the suffix is matched with `String.prototype.endsWith` against the direct superclass identifier
 or the class's own name,
- so allowlisting `Writable` also permits any class merely **named**
-`*Writable` that extends something else entirely,
- and permits every `Writable` subclass in the
-workspace,
- not only test doubles.
+so allowlisting `Writable` also permits any class merely **named** `*Writable` that extends something else entirely,
+and permits every `Writable` subclass in the workspace,
+not only test doubles.
 It also does nothing for `prefer-await-to-callbacks`,
- which still fires on the `_write`
-parameter,
- so the class route needs a second escape regardless.
+which still fires on the `_write` parameter,
+so the class route needs a second escape regardless.
 
 ### Scoped disable for `prefer-await-to-callbacks`
 
@@ -366,15 +361,15 @@ If a Node interface implementation is unavoidable:
 ```
 
 Tradeoff:
- `LN3` requires a written justification proving configuration cannot work
+`LN3` requires a written justification proving configuration cannot work
 before a suppression stands,
- which for this rule is provable (it has no options)
+which for this rule is provable (it has no options)
 but still leaves a permanent local exception where a design change removed the need entirely.
 
 ## The fix applied to `no-class`
 
 Read the options where oxlint has populated them,
- per file rather than per rule:
+per file rather than per rule:
 
 ```diff
 --- a/package/oxlint-plugin/no-restricted-syntax/src/rule/no-class.ts
@@ -396,8 +391,8 @@ Read the options where oxlint has populated them,
 
 Verification command and result are the positive control above:
 `0` reports before,
- `1` after,
- with no oxlint change in between.
+`1` after,
+with no oxlint change in between.
 `mise run //package/oxlint-plugin/no-restricted-syntax:test:unit` passes,
 and `mise run //package/mcp/stdio:lint` still reports `0 warnings and 0 errors`,
 confirming the repo's own linting is unchanged because its config sets no `suffixes`.
@@ -405,10 +400,10 @@ confirming the repo's own linting is unchanged because its config sets no `suffi
 Landed as commit `50eeca98b`.
 
 A pre-existing,
- unrelated `prefer-readonly-parameter-types` error in
+unrelated `prefer-readonly-parameter-types` error in
 `package/oxlint-plugin/no-restricted-syntax/src/rule/prefer-caught-value-text.syntax.ts`
 makes that package's full `lint` task fail;
- it is untouched by this change.
+it is untouched by this change.
 
 ## What does not work
 
@@ -432,21 +427,21 @@ makes that package's full `lint` task fail;
 
 `.out-of-scope/` was checked before considering any filing.
 The directory holds `bun-install.md`,
- `cargo-workspace.md`,
- `claude-code-upstream-bugs.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
 `codex-harness.md`,
- `jsr.md`,
- `lightningcss.md`,
- `low-impact-typescript-formatting.md`,
+`jsr.md`,
+`lightningcss.md`,
+`low-impact-typescript-formatting.md`,
 `module-es-monolith.md`,
- `pi-gpt55-long-context.md`,
+`pi-gpt55-long-context.md`,
 `terminal-title-fork-parity-tests.md`,
- and `typescript-project-references.md`.
+and `typescript-project-references.md`.
 None covers oxlint or oxc,
- so no exemption applies and the six constraints are walked below.
+so no exemption applies and the six constraints are walked below.
 
 The `no-class` half is ours and needs no upstream anything;
- it is fixed above.
+it is fixed above.
 The remaining candidate is `promise/prefer-await-to-callbacks` matching parameter names
 without regard to whether the function implements an externally dictated interface.
 
@@ -462,10 +457,8 @@ without regard to whether the function implements an externally dictated interfa
 2.  **Can upstream fix it?**
      Yes.
     Adding options to a rule is routine in oxc;
-     many rules already carry
-    `from_configuration`.
-     Nothing architectural blocks an `allowedNames` or
-    `ignorePattern` option.
+     many rules already carry `from_configuration`.
+     Nothing architectural blocks an `allowedNames` or `ignorePattern` option.
 3.  **Are they supporting this use case?**
      Not established.
     The rule is a port of `eslint-plugin-promise`'s rule,
@@ -479,12 +472,10 @@ without regard to whether the function implements an externally dictated interfa
      subject to three conditions:
      disclose AI usage,
      accept responsibility for what you submit,
-     and expect that
-    "Low-quality or unreviewed AI content will be closed immediately".
+     and expect that "Low-quality or unreviewed AI content will be closed immediately".
     No ban exists,
      so the constraint passes,
-     but any filing must disclose assistance and name the
-    reproduction and source trace a human verified.
+     but any filing must disclose assistance and name the reproduction and source trace a human verified.
 5.  **Will they likely fix it?**
      No signal in either direction,
      which per this check's own wording passes rather than fails.
@@ -492,8 +483,7 @@ without regard to whether the function implements an externally dictated interfa
      `gh search issues --repo oxc-project/oxc prefer-await-to-callbacks`,
      the same query against `gh search prs`,
      and the widened terms `createOnce options null` and `js plugin rule options`.
-    The nearest hit is
-    [oxc#20343](https://github.com/oxc-project/oxc/issues/20343),
+    The nearest hit is [oxc#20343](https://github.com/oxc-project/oxc/issues/20343),
      closed,
      reporting that the rule flags `Promise.resolve()`.
     That is a detection false positive,
@@ -504,20 +494,18 @@ without regard to whether the function implements an externally dictated interfa
      No.
 
 Constraint 3 is unmet and constraint 6 is unmet,
- so the auto-prototype trigger
+so the auto-prototype trigger
 ("constraints 1 through 5 hold or sorta-hold") never fires,
- and **nothing is filed**.
+and **nothing is filed**.
 The local need evaporated independently once the test stopped implementing `_write` at all,
- so there is no live incident to report even if the gate had opened.
+so there is no live incident to report even if the gate had opened.
 No draft issue is kept:
- with no upstream-visible failure left on our side,
- a draft would describe a problem we no longer have.
-A future session that genuinely needs an escape from this rule should start at
-constraint 3,
- look for oxc docs,
- tests,
- or examples covering rule options on ported
-`eslint-plugin-promise` rules,
- then prototype the `from_configuration` change before drafting anything.
+with no upstream-visible failure left on our side,
+a draft would describe a problem we no longer have.
+A future session that genuinely needs an escape from this rule should start at constraint 3,
+look for oxc docs,
+tests,
+or examples covering rule options on ported `eslint-plugin-promise` rules,
+then prototype the `from_configuration` change before drafting anything.
 The duplicate search and contribution-policy read are done and recorded here;
- redoing them is only worthwhile if the tracker has moved.
+redoing them is only worthwhile if the tracker has moved.

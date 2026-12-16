@@ -32,8 +32,7 @@ The `an1298` host is what the account served when this record was written.
 On 2026-10-01 the account's `workers.dev` subdomain changed,
 so the same Worker,
 the same R2 bucket,
-and the same object oids now serve from
-`https://monochromatic-lfs.aquaticat.workers.dev`,
+and the same object oids now serve from `https://monochromatic-lfs.aquaticat.workers.dev`,
 and the `an1298` host no longer resolves.
 
 Answer:
@@ -370,8 +369,14 @@ the extracted repository's image store.
 
 ```sh
 # doc/planning/lfs-readme-image-rendering.md
+# Note 2026-12-15T18:20:44-05:00: android-page-controls.png was deleted in the 2026-10-13 gallery retake
+# (c6a3f9fde2); the final 2026-12-03 gallery (3d2f97da76) holds no page-controls image, and its
+# Android cover display views are package/music-player/asset/readme/android-*-fold-cover-*.avif.
 git show HEAD:package/music-player/asset/readme/android-page-controls.png | head --lines 3
 git lfs ls-files --long --size
+# Note 2026-12-15T18:20:44-05:00: desktop-wide-empty.png was deleted in the 2026-10-13 gallery retake
+# (c6a3f9fde2); its current equivalent is
+# package/music-player/asset/readme/desktop-empty-two-pane-light.avif (final gallery 2026-12-03, 3d2f97da76).
 curl --silent --location --output /dev/null --write-out '%{http_code} %{content_type} %{url_effective}\n' \
   'https://github.com/Aquaticat/Monochromatic/blob/main/package/music-player/asset/readme/desktop-wide-empty.png?raw=true'
 # The an1298 host below is the 2026-09-06 record and no longer resolves.

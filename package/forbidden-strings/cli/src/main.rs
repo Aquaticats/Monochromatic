@@ -73,16 +73,17 @@ fn initialized_cli() -> anyhow::Result<i32> {
 // catch (e) { console.error(`forbidden-strings: ${e}`); process.exit(2); }
 // ```
 fn main() -> ExitCode {
-    // What:     `match run_cli_from_env() { Ok(code) => ..., Err(e) => ... }`
-    //           destructures the `Result<i32>`. `Ok(code)`
-    //           binds the inner `i32` and the arm converts it to
-    //           `ExitCode::from(code as u8)` -- the cast is safe in
-    //           practice because every `Ok` arm in the lib returns
-    //           a value in `{0, 1, 2}`, well inside `u8` range.
-    //           `Err(e)` binds the error message, prints it to
-    //           stderr with the conventional prefix, and exits 2.
-    // Why:      Bridge the lib's testable return shape to the OS-
-    //           expected `ExitCode`.
+    // What:     `process_boundary::run(initialized_cli)` runs the logger setup
+    //           and `run_cli_from_env` inside `catch_unwind` and returns the OS
+    //           `ExitCode`. `Ok(Ok(code))` converts the `i32` with
+    //           `ExitCode::from(code as u8)` -- the cast is safe in practice
+    //           because every `Ok` code in the lib is in `{0, 1, 2}`, well inside
+    //           `u8` range. `Ok(Err(error))` prints `forbidden-strings: {error}`
+    //           to stderr and returns 2; a caught panic prints the fixed redacted
+    //           failure and returns 2.
+    // Why:      Install the payload-free panic hook before logger initialization
+    //           or worker creation, then bridge the lib's testable return shape to
+    //           the OS-expected `ExitCode`.
     //
     // In TS you'd write (pseudocode):
     // ```ts

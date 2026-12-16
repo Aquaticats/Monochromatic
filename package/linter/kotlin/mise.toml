@@ -1,11 +1,12 @@
 # Monorepo-wide Kotlin linter (custom detekt rule set), the Kotlin sibling of
-# package/linter/monochromatic-lint. The whole-tree scan lives in the root `lint:detekt` task (in
-# mise.toml), not here, so the fanout-discovered package `lint` below stays a
-# local compile check and does not scan the repo twice.
+# package/linter/monochromatic-lint. The root `lint:detekt` task (in mise.toml) fans out to each
+# package's own `lint:detekt`, so this package's `lint:detekt` below is a unit of the monorepo scan,
+# while the fanout-discovered package `lint` below stays a local compile check.
 #
-# Gradle is the committed wrapper (gradle 9.5.1), matching the android-app pattern;
-# java is inherited from the root mise manifest. detekt and the detekt CLI resolve
-# from mavenCentral.
+# Gradle is the committed wrapper, matching the android-app pattern; the version is whatever
+# gradle/wrapper/gradle-wrapper.properties pins, so this comment does not repeat it (issue #2327).
+# java comes from the root `chromapm.lock.json` entry, installed by `mise run chromapm:install`,
+# not from a mise manifest. detekt and the detekt CLI resolve from mavenCentral.
 
 [tasks.build]
 description = "Build the require-kdoc plugin jar"

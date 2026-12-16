@@ -1,8 +1,7 @@
 # Reference-name authority in full repair
 
 Task 21 follows the completed temporal repair verification on `b9d3b2ea0`.
-The [temporal record](translation-repair-temporal-context-2026-09-10.md)
-contains the preceding packet,
+The [temporal record](translation-repair-temporal-context-2026-09-10.md) contains the preceding packet,
 merge and selection evidence.
 Whole-page readiness remains false.
 
@@ -22,8 +21,7 @@ The untranslated-role diagnosis is rejected and now excluded correctly.
 
 `~/temp/agent/temporal-authority-path-replay-20260910.json`
 records all 78 calls with zero cache misses and identical selected text.
-`~/temp/agent/temporal-authority-slates-20260910.out`
-contains every editor draft and selection ballot.
+`~/temp/agent/temporal-authority-slates-20260910.out` contains every editor draft and selection ballot.
 Several selector rationales retain only `Harunome`
 and describe replacing the rest of the existing name as a literal translation correction.
 No good full-name candidate reaches selection.
@@ -60,8 +58,7 @@ No one-off glossary entry is proposed.
 
 ## Completed shared-wording measurement
 
-`proc_43b4` completed `translation-repair-reference-name-scope-probe-20260910`
-in 261 seconds with 25 live requests.
+`proc_43b4` completed `translation-repair-reference-name-scope-probe-20260910` in 261 seconds with 25 live requests.
 
 - Script:
   `~/temp/agent/probe-reference-name-scope-20260910.mjs`.
@@ -72,8 +69,7 @@ in 261 seconds with 25 live requests.
 - Report:
   `~/temp/agent/reference-name-scope-probe-20260910/report.json`.
 
-The baseline reconstructs the actual critic output and name-touching cluster
-through the compiled public APIs:
+The baseline reconstructs the actual critic output and name-touching cluster through the compiled public APIs:
 fifteen cached calls,
 zero misses or client errors,
 five members in the name cluster.
@@ -132,8 +128,7 @@ This is not rejected-claim promotion:
 these individual name claims actually win their votes.
 The expanded shared paragraph is not integrated.
 
-`~/temp/agent/reference-name-scope-results-20260910.out`
-records the claims and tallies.
+`~/temp/agent/reference-name-scope-results-20260910.out` records the claims and tallies.
 Bedrock logged 0.00301138 USD;
 two OpenRouter calls reported zero,
 with ten Hyper and seven Synthetic calls unpriced.
@@ -162,15 +157,13 @@ it does not prove that quote breadth causes one.
 If name claims are rejected but fresh editors still rename under the pure role issue,
 inspect this authoring boundary rather than declaring adjudication sufficient.
 
-Web searches for `"Harunome Hanbai"` and `"春の芽" "工作室"`
-returned relevant corpus mirrors alongside unrelated results.
+Web searches for `"Harunome Hanbai"` and `"春の芽" "工作室"` returned relevant corpus mirrors alongside unrelated results.
 Those mirror references do not establish independent official naming evidence.
 No external naming override was inferred or injected.
 
 ## Completed archive-role measurement
 
-`proc_7b51` completed `translation-repair-archive-input-role-probe-20260910`
-in 187 seconds with 24 calls.
+`proc_7b51` completed `translation-repair-archive-input-role-probe-20260910` in 187 seconds with 24 calls.
 
 - Script:
   `~/temp/agent/probe-archive-input-role-20260910.mjs`.
@@ -256,8 +249,7 @@ Results:
 
 ## Completed name-claim minimization
 
-`proc_33c7` completed `translation-repair-name-claim-isolation-probe-20260910`
-in 74 seconds with eighteen calls,
+`proc_33c7` completed `translation-repair-name-claim-isolation-probe-20260910` in 74 seconds with eighteen calls,
 including six reused control calls.
 
 - Script:
@@ -304,8 +296,7 @@ as the reviewer's proposed replacement.
 That is not naming evidence from the source or an identity declaration.
 Whether reviewers are nevertheless treating it as such is now a testable hypothesis.
 
-`proc_41a7` completed `translation-repair-name-verdict-basis-probe-20260910`
-in 98 seconds with thirty requests.
+`proc_41a7` completed `translation-repair-name-verdict-basis-probe-20260910` in 98 seconds with thirty requests.
 
 - Script:
   `~/temp/agent/probe-name-verdict-basis-20260910.mjs`.
@@ -391,8 +382,7 @@ Its first controls preserved the explicit English-name correction
 and wrong-entity correction.
 The official-title retention control tied three-to-three,
 which produced needs-human rather than an accepted rename.
-The harness incorrectly required the exact status `rejected`
-instead of testing whether a rename was authorized.
+The harness incorrectly required the exact status `rejected` instead of testing whether a rename was authorized.
 
 - Script:
   `~/temp/agent/probe-name-authority-ladders-20260910.mjs`.
@@ -455,8 +445,7 @@ two OpenRouter calls reporting zero,
 and six Hyper plus six Synthetic calls unpriced.
 The daily helper ran afterward.
 
-`proc_fcb6` completed `translation-repair-name-authority-ladders-resume-20260910`
-in 251 seconds with 66 calls,
+`proc_fcb6` completed `translation-repair-name-authority-ladders-resume-20260910` in 251 seconds with 66 calls,
 including the eighteen cached calls from the stopped attempt.
 
 - Script:
@@ -502,16 +491,13 @@ The daily helper ran afterward.
 ## New archive-revision evidence
 
 Read-only corpus history provides a documented local naming replacement:
-commit `33a9d3d9995a985f0df67f877a61e0238c0769a3`
-changes the English QQ-group line from source-script `春の芽工作室`
+commit `33a9d3d9995a985f0df67f877a61e0238c0769a3` changes the English QQ-group line from source-script `春の芽工作室`
 to `Harunome Hanbai`.
 The rest of that line is unchanged.
-The revision is an ancestor of pinned corpus commit
-`a41fc607ea5a70d8a7625cc67d5ed8c444f53379`,
+The revision is an ancestor of pinned corpus commit `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`,
 verified with `git merge-base --is-ancestor`.
 
-The source-script form was already present in the entry's initial
-`57b82adc57fb498883efe76f504eefb19750bb10` revision.
+The source-script form was already present in the entry's initial `57b82adc57fb498883efe76f504eefb19750bb10` revision.
 The repository is not shallow.
 These facts document an archive naming choice;
 they do not establish an official English name,
@@ -526,8 +512,7 @@ a hand-inserted mapping for this one name is not a remedy.
 
 ## Completed archive-revision diagnostic
 
-`proc_b062` completed `translation-repair-archive-name-revision-probe-20260910`
-in 304 seconds with 31 requests.
+`proc_b062` completed `translation-repair-archive-name-revision-probe-20260910` in 304 seconds with 31 requests.
 
 - Script:
   `~/temp/agent/probe-archive-name-revision-20260910.mjs`.
@@ -617,8 +602,7 @@ It retests the pure name allegation with current policy
 and with the previously measured separate-authority policy.
 It also retains the compound allegation,
 pure administrator correction and explicit-English-name override control.
-The ownership control changes only `started to manage` to `owned`
-in a disposable input;
+The ownership control changes only `started to manage` to `owned` in a disposable input;
 the source still says administrator and the history still contains only the name change.
 Fresh critics and the role-touching panel must expose whether that factual error remains discoverable.
 The real archive also receives fresh critic and name-panel checks with fragment-only evidence.
@@ -640,8 +624,7 @@ The daily helper ran afterward.
 ## Completed fragment-only measurement
 
 The failed combined arm does not establish the result of fragment evidence alone.
-`proc_d09d` completed `translation-repair-narrow-name-revision-plain-20260910`
-in 548 seconds with 49 requests,
+`proc_d09d` completed `translation-repair-narrow-name-revision-plain-20260910` in 548 seconds with 49 requests,
 under unchanged production policy.
 No failed policy-ladder treatment is applied.
 
@@ -672,8 +655,7 @@ This arm passes the deciding admission checks:
 - The genuine administrator correction remains accepted five-to-one.
 - Fresh critics diagnose the stronger `owned` role error;
   two anchored ownership claims are each accepted six-to-zero.
-  Raw replies are inspected in
-  `~/temp/agent/narrow-name-revision-critic-raw-20260910-r2.out`.
+  Raw replies are inspected in `~/temp/agent/narrow-name-revision-critic-raw-20260910-r2.out`.
   Other malformed target quotes remain findings,
   not accepted evidence.
 - Fresh review of the actual archive again raises administrator and participant corrections.
@@ -691,8 +673,7 @@ Unreported usage is not asserted free.
 
 ## Completed editor and selector boundary check
 
-`proc_103d` completed `translation-repair-revision-editor-selection-probe-20260910`
-in 212 seconds with 34 requests.
+`proc_103d` completed `translation-repair-revision-editor-selection-probe-20260910` in 212 seconds with 34 requests.
 
 - Script:
   `~/temp/agent/probe-revision-editor-selection-20260910.mjs`.
@@ -755,8 +736,7 @@ so those rationales are not credited as accurate historical accounts.
 The selected wording and the exact diff provide the verification evidence.
 
 `~/temp/agent/revision-editor-selection-results-20260910.out`
-and `~/temp/agent/revision-selector-decisions-20260910.out`
-record the generated texts,
+and `~/temp/agent/revision-selector-decisions-20260910.out` record the generated texts,
 constructed composite provenance and per-ballot reasons.
 Bedrock logged 0.00296591 USD;
 six OpenRouter calls reported zero,
@@ -803,14 +783,12 @@ All three editors retain `Harunome Hanbai`
 and propose correct administrator wording and disclosure direction.
 The GLM-flash chunk wins six votes without fallback.
 The selected list keeps both friendship items and says
-`She once served as an administrator of the QQ group *Harunome Hanbai*.`
-Regional ties leave a weaker composite,
+`She once served as an administrator of the QQ group *Harunome Hanbai*.` Regional ties leave a weaker composite,
 but the whole-chunk vote selects the complete editor draft.
 
 `~/temp/agent/temporal-revision-path-replay-20260910.json`
 replays all 58 calls with zero misses and identical selected text.
-`~/temp/agent/temporal-revision-boundary-20260910.out`
-records valid strict grammar and paragraph/list structure.
+`~/temp/agent/temporal-revision-boundary-20260910.out` records valid strict grammar and paragraph/list structure.
 Several reasons incorrectly call source-supported date and friend-name expansions unauthorized;
 they are not factual support for the result.
 The selected summary itself avoids the incorrect childhood-time attachment.

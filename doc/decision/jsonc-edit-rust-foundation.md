@@ -3,24 +3,22 @@
 ## Status
 
 Accepted,
- 2026-09-24.
- Foundation adoption was authorized by the user in this session after both vet reports recorded
- saturated discovery,
- equal-depth validation,
- frozen-rubric scores,
- sensitivity reruns and full rankings.
+2026-09-24.
+Foundation adoption was authorized by the user in this session after both vet reports recorded saturated discovery,
+equal-depth validation,
+frozen-rubric scores,
+sensitivity reruns and full rankings.
 
 ## Context
 
 `doc/planning/jsonc-edit-rust-port.md` defines the port:
- a native Rust crate named `monochromatic-jsonc-edit` that keeps the maintained TypeScript package's identity
- (JSONC container roots,
- canonical output,
- immutable edits,
- separately queryable comments on keys and values)
- while adding exact mathematical number comparison,
- retained unedited spelling,
- escaped unpaired UTF-16 surrogate support and mandatory memory safety.
+a native Rust crate named `monochromatic-jsonc-edit` that keeps the maintained TypeScript package's identity
+(JSONC container roots,
+canonical output,
+immutable edits,
+separately queryable comments on keys and values) while adding exact mathematical number comparison,
+retained unedited spelling,
+escaped unpaired UTF-16 surrogate support and mandatory memory safety.
 
 Two selection runs under `.agents/skills/choosing-technology/SKILL.md` produced the evidence:
 
@@ -33,11 +31,11 @@ Two selection runs under `.agents/skills/choosing-technology/SKILL.md` produced 
    and every published alternative exited on a source-verified hard gate.
 
 Both survivors were validated at equal depth:
- the shared TypeScript conformance corpus,
- independent UTF-16 and comment-owner oracles,
- an external consumer lifecycle at depth 512,
- bounded malformed and over-depth inputs,
- and Windows GNU plus macOS ARM64 cross-target checks.
+the shared TypeScript conformance corpus,
+independent UTF-16 and comment-owner oracles,
+an external consumer lifecycle at depth 512,
+bounded malformed and over-depth inputs,
+and Windows GNU plus macOS ARM64 cross-target checks.
 
 ## Decision
 
@@ -55,7 +53,7 @@ The native crate implements its own JSONC foundation:
 - No `unsafe` block anywhere in the crate.
 
 These behavior gates are mandatory in the product crate,
- not scratch-prototype conveniences:
+not scratch-prototype conveniences:
 
 - Accept 512 nested containers and reject the 513th **before** constructing deeper state.
 - Retain escaped unpaired UTF-16 surrogates as code units,
@@ -70,12 +68,12 @@ These behavior gates are mandatory in the product crate,
    LF or CRLF.
 
 The maintained TypeScript package stays supported.
- Shared language-neutral fixtures and the confirmed defect fixes land in both implementations:
- the comma-after-trivia rejection,
- multi-line value-comment ownership,
- CR-only line comments,
- clean-input number spelling loss,
- and the clean `JSON.parse` fast-path depth bypass.
+Shared language-neutral fixtures and the confirmed defect fixes land in both implementations:
+the comma-after-trivia rejection,
+multi-line value-comment ownership,
+CR-only line comments,
+clean-input number spelling loss,
+and the clean `JSON.parse` fast-path depth bypass.
 
 ## Consequences
 

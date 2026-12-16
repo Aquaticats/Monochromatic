@@ -17,6 +17,19 @@ The human answered that question on 2026-10-05;
 D89 and D90 record the answers.
 No production implementation is authorized.
 
+Note of 2026-12-15T18:16:39-05:00:
+the design is settled and the editor is in the tree:
+`package/music-player/design/open-questions.md` records that custom display templating (11e) is settled,
+through D89 to D96,
+D98 and D99;
+the `11e. Custom display templating` section of that ledger still repeats the details-open wording,
+and commit `cc2b1c49ea0ff76b87303509b6a569ea0ac0cc06` ported D89 to D99 to
+`package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackTemplate.kt`
+with `TemplateEditor.kt`,
+`TemplateEditorState.kt`,
+and their tests;
+`doc/planning/music-player-production-implementation.md` lists the template editor and Settings page as landed.
+
 ## What is already settled
 
 - D81:
@@ -117,8 +130,7 @@ and `~=` matches a regular expression.
 ### Named values and markup
 
 The documentation lists a global-variable function (`gv`) for reusing a named value across formulas.
-The editor's `BB code` example family is described as
-`Adds simple text markup like color, bold, italic and so on`.
+The editor's `BB code` example family is described as `Adds simple text markup like color, bold, italic and so on`.
 Neither was exercised in the first-hand run.
 
 ## What KWGT's editor does
@@ -166,8 +178,7 @@ the rule behind the tint was not explored.
 A failed formula is reported in a red line under the field,
 one line per failure,
 naming the function and the problem.
-Typing `$xx(1)$ and $mi(nope)$` produced `err: unknown` and
-`mi: invalid music parameter: nope`.
+Typing `$xx(1)$ and $mi(nope)$` produced `err: unknown` and `mi: invalid music parameter: nope`.
 The preview then showed only the surrounding literal text,
 `and`.
 A formula left without its closing `$` raised no error;
@@ -315,8 +326,7 @@ shown in a verified review form.
 
 Nothing under this heading is decided.
 It is what the agent builds so the human can look at it,
-following the project's standard that visual and behavioural questions are
-asked by building.
+following the project's standard that visual and behavioural questions are asked by building.
 
 ### What the app has today
 
@@ -345,8 +355,7 @@ Read from production source on 2026-10-05:
   D35's duration and true-peak line exists in the design,
   not in the app.
 
-The study therefore previews a line that production cannot fill yet for
-every row.
+The study therefore previews a line that production cannot fill yet for every row.
 That gap belongs to production,
 not to the template language,
 and the study states it.
@@ -401,8 +410,7 @@ and the player's grammar defines it either way.
 
 ### Default and fallback
 
-The default track-row template reproduces D35's line and drops the
-true-peak part while a file is not analysed:
+The default track-row template reproduces D35's line and drops the true-peak part while a file is not analysed:
 
 ```text
 # default template for a track row's supporting line
@@ -493,8 +501,7 @@ top to bottom:
 
 Typing is not connected in the study;
 each state is authored.
-What this baseline cannot show before it is captured is how much of it stays
-visible above the keyboard,
+What this baseline cannot show before it is captured is how much of it stays visible above the keyboard,
 most of all the preview while typing at 200% text.
 That is the first thing to look at,
 and a concern to answer with a built variant,
@@ -505,17 +512,20 @@ each state's template text,
 preview,
 help and errors are fixture values,
 not the output of a production parser.
-A small reference evaluator beside the builder computes what each authored
-template yields for the fixture tracks,
+A small reference evaluator beside the builder computes what each authored template yields for the fixture tracks,
 and the builder refuses a capture whose drawn text differs from it,
 so no screenshot can show a result the grammar does not produce.
 No production implementation is authorized.
 
+Note of 2026-12-15T18:16:39-05:00:
+an editor now ships in the tree;
+see the note under `Purpose` for its files and commits,
+and `doc/planning/music-player-production-implementation.md` for the record.
+
 ### First look at the baseline
 
 The first build of the study
-(prototype commit `524b61c667e839fdcb3bba3871f0d392c5b0ded9`)
-was captured on the Fold emulator on 2026-10-05.
+(prototype commit `524b61c667e839fdcb3bba3871f0d392c5b0ded9`) was captured on the Fold emulator on 2026-10-05.
 The emulator ended in a segmentation fault during these visits too,
 so the views were collected over several boots.
 This reading used the views in hand at the time:
@@ -628,8 +638,7 @@ and inserting a field means scrolling away from the field.
 What to do about it depends on which layout is taken,
 because a pinned preview still shows the result while the field is scrolled away.
 
-The first build's error for a formula left open read
-`formula: the formula opened at character 1 is not closed`.
+The first build's error for a formula left open read `formula: the formula opened at character 1 is not closed`.
 It now reads `formula: the $ at character 1 has no closing $`.
 
 ### What the second build measured

@@ -1,0 +1,42 @@
+```text
+NAME: search-shadow-the-real-tool-names-itself-as-the-caller-typed-it
+KIND: fix
+ISSUES: 6779
+TITLE: The real tool started through the shadow names itself in its own messages as the caller typed it, byte for byte against a direct run
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: Exit codes, signals and terminal behavior are kept.
+REPORT: the red for `grep`, `find` and `du`, quoted; what `argv[0]` now holds for each way of starting the shadow; each control red and green; the four crates' test results if the copied file changed; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. Started under one of those names it lowers its own disk priority, opens the real program it found on `PATH`, checks it while open, and replaces itself with it. Read `package/search-shadow/cli/README.md` whole first, especially "What it does" and "Never starts a shadow", then `src/shim.rs`, `src/launch.rs`, `src/announce.rs`, `src/invoked_name.rs` and `src/shadow_identity/vetted_program.rs` whole.
+
+A compiled program is started through the open file that was checked, `/proc/self/fd/<n>`, and the command's first argument (`argv[0]`) is set at `package/search-shadow/cli/src/shadow_identity/vetted_program.rs:215`: `command.arg0(&self.spelled)`, where `spelled` is the path the lookup found.
+
+GitHub issue 6779 is open. Because `argv[0]` is the full path, every real tool that prints its own name prints the path instead of the word the person typed: `du --help` prints `Usage: /usr/bin/du [OPTION]... [FILE]...` where the real one prints `Usage: du [OPTION]... [FILE]...`, and `grep needle no-such-file` prints `/usr/bin/grep: no-such-file: No such file or directory` where the real one prints `grep: no-such-file: No such file or directory`. Standard output and the exit status do not change, and `find`'s errors change the same way.
+
+## Your task
+
+One thing: the real tool started through the shadow names itself in its own messages as the caller typed it.
+
+1. Show it red first, in a fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH`: the standard error of `grep needle no-such-file`, `grep 'a(' FILE`, `find . -unknown-predicate`, `find /nonexistent`, and the first lines of `du --help` and `find -help`, through the shadow and directly, compared byte for byte. Quote each pair that differs.
+2. Decide what the first argument holds, and say why, for each way a person can start the shadow: a name found on `PATH`; a path (`./rg`, `/usr/bin/grep`); a name reached by a shell function or an alias, which the shadow never sees. A shell passes what the person typed, and the shadow knows the name it was started under (`invoked_name`) and, if the round needs it, can take the caller's own first argument.
+3. Place the change where the first argument is set, or where the command is built for both start paths, whichever keeps the two paths agreeing. The spawn path of `src/announce.rs` starts a child the same way and must name itself the same way.
+4. What must not change: a multi-call program still finds its applet by the base name of the first argument; the start through the checked descriptor still happens; the identity skip, the arrival marker and the exit codes are untouched.
+5. If the round instead records in `package/search-shadow/cli/README.md` that the first argument is the full path, that sentence is the whole of the fix, and the control compares the README's sentence with what a probe prints. Say which road you took and what the other would have cost.
+
+## What the build has to meet
+
+- The red first, quoted, for each pair in step 1.
+- After the change: standard error, standard output and the exit status of each of those runs through the shadow equal a direct run's, byte for byte, with only the arrival marker's own environment variable absent; a multi-call program built as a two-name fixture still runs the applet its name asks for through the shadow; a lone `--version` still adds the shadow's one announcement line and nothing else.
+- A control in `package/search-shadow/cli/tests` that goes red on today's code, with the fixture's own `HOME`, `XDG_RUNTIME_DIR` and `PATH`.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`.
+- `src/shadow_identity/vetted_program.rs` is one of the nine files the four shadow crates carry byte-identically, and each crate's test task compares them: a change there changes `package/cargo-shadow/cli`, `package/mpm-shadow/cli` and `package/pnpm-shadow/cli` in the same commit, and then `mise run //package/cargo-shadow/cli:test`, `mise run //package/mpm-shadow/cli:test` and `mise run //package/pnpm-shadow/cli:test` are run once each after your last change. If your change stays out of the copied files, say so and run only this crate's tasks.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red for `grep`, `find` and `du`, quoted, each with the direct run beside it. What the first argument now holds for each way of starting the shadow, and what disqualified any other choice. Whether a copied file changed, and the four crates' test results if it did. The README sentence, if you wrote one. Each control's red and green. What you did not verify (a shell function or an alias never reaches the shadow, and a path with a space in it belongs in your fixture), and why.

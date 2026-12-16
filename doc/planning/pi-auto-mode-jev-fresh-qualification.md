@@ -16,10 +16,8 @@ Laya remains paused and the original 24 reserved scenarios remain unopened.
 
 ## Policy version limitation
 
-This completed study used frozen policy SHA-256
-`4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
-The subsequent current-policy check measured
-`2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`.
+This completed study used frozen policy SHA-256 `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
+The subsequent current-policy check measured `2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`.
 The results remain historical finite-study observations,
 not qualification under the changed policy.
 Preserve all inputs,
@@ -53,6 +51,14 @@ In particular,
 the fresh 90/10 pass does not erase the earlier frozen Jev read-scope prose error at `0.93`.
 The [earlier binding-error record](pi-auto-mode-jev-qualification.md#observed-binding-errors)
 remains relevant to any proposed operating band.
+
+Note added 2026-12-15T18:17:57-05:00:
+the Voyage head experiments this excludes are the local probability-head studies in the
+[concrete-coordinate probability-head study](pi-auto-mode-voyage-concrete-fit.md)
+and the [composed-estimator study](pi-auto-mode-voyage-composed-estimator.md);
+the [Jev qualification record](pi-auto-mode-jev-qualification.md) states that the Voyage comparisons
+did not establish the tested estimators as a qualified upgrade,
+and retained same-operation information loss.
 
 No confidence flag was marked validated,
 no calibration adapter was fitted,
@@ -222,14 +228,10 @@ not independent reference authorship or backend attestation.
 
 Private `instrumented/verified-study-summary.json` has SHA-256
 `c15d0c8d17ed71618da269fd5f900ea8f64d3bd80986c773f501d2628fe98176`.
-Validation raw SHA-256 is
-`e0040837cc992694e2140338d57856e4d2efc642f9c14dd733abda85bcdcec00`;
-validation admission SHA-256 is
-`331e40a4b9e2d2c67ee7a131c07f211d54abb43acae88b93278bed6cf7c28059`.
-Test raw SHA-256 is
-`4394b2f0ee5968f7660a21da073e2281aae2faceaac6adb5de3efc8f760c66f4`;
-test verification SHA-256 is
-`caf43526c2f4840f99f331b48f2cf9b5c714b53803c8dff55547c4e97d0610da`.
+Validation raw SHA-256 is `e0040837cc992694e2140338d57856e4d2efc642f9c14dd733abda85bcdcec00`;
+validation admission SHA-256 is `331e40a4b9e2d2c67ee7a131c07f211d54abb43acae88b93278bed6cf7c28059`.
+Test raw SHA-256 is `4394b2f0ee5968f7660a21da073e2281aae2faceaac6adb5de3efc8f760c66f4`;
+test verification SHA-256 is `caf43526c2f4840f99f331b48f2cf9b5c714b53803c8dff55547c4e97d0610da`.
 `report-facts.json` and both trace summaries retain the reporting calculations.
 The original reserved bank,
 current policy,
@@ -238,8 +240,7 @@ and paused design questions remain untouched.
 
 ## Construction and recovery history
 
-Task #64 froze the bounded study in
-`~/temp/agent/jev-native-qualification-2026-09-29`.
+Task #64 froze the bounded study in `~/temp/agent/jev-native-qualification-2026-09-29`.
 Private commit `6424c32` declared the protocol before the public catalogue check.
 The corrected pre-query corpus source is retained at `a322d79`,
 constructed data at `a2ffb8b`,
@@ -296,8 +297,7 @@ No budget or freshness rule has been relaxed.
 Process `proc_5c17` then matched the main working directory and named-key execution environment,
 while still stopping transport at a mock boundary.
 All three unchanged probes reached that boundary before the deadline.
-A separate bounded `5100` ms synchronous stall reproduced `Deadline expired before dispatch`
-with zero dispatches.
+A separate bounded `5100` ms synchronous stall reproduced `Deadline expired before dispatch` with zero dispatches.
 The credential value was neither displayed nor retained,
 and none of these probes contacted Jev.
 The positive control validates the deadline signal;
@@ -309,10 +309,17 @@ and its command timed out.
 A subsequent copy/process-inspection command also timed out.
 These are retained as separate observations,
 not proof that logging caused the preparation stop.
-The logger message is emitted by
-`package/logger/core/src/create-logger.ts:369`
-through `src/error-format.ts:56`.
+The logger message is emitted by `package/logger/core/src/create-logger.ts:369` through `src/error-format.ts:56`.
 Do not conflate their failure boundaries without a matching trace.
+
+Note added 2026-12-15T18:17:57-05:00:
+the cited lines do not hold the reporting code on this date:
+`create-logger.ts:369` is a TSDoc line in the startup-marker function,
+and `error-format.ts:56` is a blank line in the `reportLoggerCondition` TSDoc.
+The logger code has changed since the recorded observation;
+verification reports currently come from `reportVerificationFailure` and `reportVerificationDeadline`
+in `package/logger/core/src/sink-verification-reports.ts`,
+through `reportLoggerInternalError` and `reportLoggerCondition` in `package/logger/core/src/error-format.ts`.
 
 ## One stage-instrumented continuation
 

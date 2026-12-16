@@ -2,14 +2,10 @@
 
 Tool:
 Slint 1.17.0 from crates.io.
-The `slint` checksum is
-`a54a407d1a0cbaa71d830ae7c236064b171368ea18db3b51ea3f2ce3f19519ee`.
-The `i-slint-compiler` checksum is
-`290c2247e87d3653b9b7c3bc1cbe19647b2f93a4b99a40aae6a7140717700d37`.
-The `i-slint-core` checksum is
-`1b7d306bc9d6fe1d1fd5e775837ec1fa1e41d1c8063789181b7de631bd5db41c`.
-The matching upstream tag is `v1.17.0` at
-`fdde7a535305d2ab2d4072dee637bad186a49723`.
+The `slint` checksum is `a54a407d1a0cbaa71d830ae7c236064b171368ea18db3b51ea3f2ce3f19519ee`.
+The `i-slint-compiler` checksum is `290c2247e87d3653b9b7c3bc1cbe19647b2f93a4b99a40aae6a7140717700d37`.
+The `i-slint-core` checksum is `1b7d306bc9d6fe1d1fd5e775837ec1fa1e41d1c8063789181b7de631bd5db41c`.
+The matching upstream tag is `v1.17.0` at `fdde7a535305d2ab2d4072dee637bad186a49723`.
 
 Note 2026-11-09T16:56:27-05:00:
 these citations in this record name paths that no longer exist.
@@ -137,8 +133,7 @@ It observed valid geometry at the wrong lifecycle boundary.
 
 ## Verification
 
-The executable regression is
-`package/music-player/desktop-app/src/ui_binding_tests.rs:150-214`.
+The executable regression is `package/music-player/desktop-app/src/ui_binding_tests.rs:150-214`.
 That file is gone:
 commit `f36cef6b43` (2026-10-11) replaced the page-tab window this regression drove,
 and `ui_binding_tests.rs` went with it.
@@ -151,16 +146,14 @@ and confirms both wrapped-row membership and full-width plate size before and af
 
 `package/music-player/desktop-app/src/ui_binding_tests.rs` was removed on 2026-10-11 in `f36cef6b43`
 (feat(music-player-desktop-app):
-replace the page-tab window with the accepted design (cover and
-two-pane layouts,
+replace the page-tab window with the accepted design (cover and two-pane layouts,
 Search,
 Settings,
 template editor,
 menu,
 overlays,
 keyboard));
-no file in the
-working tree carries it now.
+no file in the working tree carries it now.
 
 Run it through the package task:
 
@@ -282,8 +275,7 @@ Tradeoffs:
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers Slint geometry or layout callbacks.
-Searches across open and closed Slint issues and pull requests used
-`init callback layout geometry`,
+Searches across open and closed Slint issues and pull requests used `init callback layout geometry`,
 `absolute-position changed callback`,
 and broader `absolute-position` terms.
 Issue #7402 and PR #11397 were the only directly relevant lifecycle result.

@@ -24,12 +24,14 @@ use serde_json::Value;
 /// ```ts
 /// import { env } from 'node:process';
 /// ```
-use std::{env, path::PathBuf};
+use std::{
+    env,
+    path::PathBuf,
+};
 
 /// What:
 ///  A closed set of names for the column unit of protocol positions.
-///  `Copy` lets a value
-///       be passed like a number.
+///  `Copy` lets a value be passed like a number.
 /// Why:
 ///  The client must convert positions for whichever unit the server announces.
 ///
@@ -89,16 +91,15 @@ pub enum Hover {
 }
 
 /// What:
-///  What the server does with one inlay-hint or pull-diagnostics request,
-///  chosen by the
-///       request's number among the requests of its kind.
+///  What the server does with one inlay-hint request, or one pull-diagnostics request
+///  where only `Silent` leaves the request unanswered and every other step sends the full result,
+///  chosen by the request's number among the requests of its kind.
 ///  `Copy` lets a value be passed like a number.
 /// Why:
 ///  A test names exactly which request is left unanswered,
 ///  held back,
 ///  or superseded,
-///  so the
-///      client's reaction is the same however busy the machine is.
+///  so the client's reaction is the same however busy the machine is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,7 +173,10 @@ fn steps(name: &str) -> Vec<Step> {
 /// ```ts
 /// const stepFor = (steps: Step[], seen: number) => steps[seen - 1] ?? 'answer';
 /// ```
-pub fn step_for(steps: &[Step], seen: u64) -> Step {
+pub fn step_for(
+    steps: &[Step],
+    seen: u64,
+) -> Step {
     // What: `usize::try_from` converts the count to an index and returns `Result`; `get` returns
     //       `Option<&Step>`; `copied` turns the borrow into a value; `unwrap_or` substitutes "answer".
     // Why: Request zero does not exist, so a count of zero means "answer" too.
@@ -213,8 +217,7 @@ pub struct Script {
     /// Announced `textDocumentSync.change` (0 none,
     ///  1 full,
     ///  2 incremental);
-    ///  absent means the
-    /// capability is omitted entirely.
+    ///  absent means the capability is omitted entirely.
     pub sync: Option<u64>,
     /// Behavior on `initialize`.
     pub init: Init,
@@ -234,13 +237,11 @@ pub struct Script {
     pub push_after_hover: bool,
     /// What:
     ///  A file whose existence lets the server answer `initialize`;
-    ///  `Option<PathBuf>` is "an
-    ///       owned path,
+    ///  `Option<PathBuf>` is "an owned path,
     ///  or nothing" (sibling:
     ///  borrowed `&Path`).
     /// Why:
-    ///  A test that must act while the server is still starting creates the file only after
-    ///      it acted,
+    ///  A test that must act while the server is still starting creates the file only after it acted,
     ///  so the start cannot overtake it however busy the machine is.
     pub init_gate: Option<PathBuf>,
     /// Milliseconds to wait before answering `initialize`.
@@ -249,7 +250,8 @@ pub struct Script {
     ///  in order (`IDE_SCRIPTED_HINT_STEPS`).
     pub hint_steps: Vec<Step>,
     /// What each pull-diagnostics request gets,
-    ///  in order (`IDE_SCRIPTED_PULL_STEPS`).
+    ///  in order (`IDE_SCRIPTED_PULL_STEPS`),
+    ///  where only `Silent` leaves it unanswered and every other step sends the full result.
     pub pull_steps: Vec<Step>,
     /// Announce and answer pull diagnostics.
     pub pull_diagnostics: bool,
@@ -268,8 +270,7 @@ pub struct Script {
     /// Why:
     ///  When present,
     ///  the definition answer is exactly this result,
-    ///  so a test can name its
-    ///      targets;
+    ///  so a test can name its targets;
     ///  absent keeps the fixed list of same-file and unavailable targets.
     ///
     /// In TS you'd write (pseudocode):
@@ -282,15 +283,12 @@ pub struct Script {
     ///  absent keeps the fixed failure.
     pub references: Option<Value>,
     /// Ignore `exit` and stay alive after the client closed standard input,
-    ///  so that only a
-    /// kill ends the process.
+    ///  so that only a kill ends the process.
     pub linger: bool,
     /// One line written to standard error when `shutdown` arrives,
-    ///  as a real server reports its
-    /// own shutdown there,
+    ///  as a real server reports its own shutdown there,
     ///  and right before the hover crash ends the process,
-    ///  as a crashing
-    /// server's last words;
+    ///  as a crashing server's last words;
     ///  nothing when absent.
     pub stderr_at_shutdown: Option<String>,
     /// File watchers registered with the client after `initialized`,
@@ -300,8 +298,7 @@ pub struct Script {
 
 /// What:
 ///  Decode the JSON text of one variable.
-///  `Option<Value>` is nothing when the variable is
-///       unset or does not hold valid JSON.
+///  `Option<Value>` is nothing when the variable is unset or does not hold valid JSON.
 /// Why:
 ///  A test passes a whole protocol result through the server definition's environment.
 ///
@@ -327,7 +324,10 @@ fn json(name: &str) -> Option<Value> {
 /// ```ts
 /// const read = (name: string, fallback: string) => env['IDE_SCRIPTED_' + name] ?? fallback;
 /// ```
-fn read(name: &str, fallback: &str) -> String {
+fn read(
+    name: &str,
+    fallback: &str,
+) -> String {
     // What: `env::var` returns `Result<String, _>`; `unwrap_or_else` substitutes the closure's
     //       value on failure. `|_|` is a closure that ignores its argument.
     // Why: An unset or non-text variable simply means "use the default".

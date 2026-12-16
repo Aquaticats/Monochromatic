@@ -6,7 +6,8 @@
 //! each with the measurement or decision it rests on.
 //! Why:
 //! The owner decided on 2026-11-07 that these are measured and recorded as coordinator picks with the owner's veto open
-//! (`doc/handover/questions-for-the-owner.md`);
+//! (`doc/planning/lean-build-dirs.md`,
+//! "Owner decision and what was built");
 //! a shipped limit cites its measurement beside the value.
 //! The measurements and their dates are in `doc/planning/lean-build-dirs.md`,
 //! section "Measured picks,
@@ -22,6 +23,54 @@ pub const DAY_SECONDS: i64 = 86_400;
 
 /// One gibibyte.
 pub const GIB: u64 = 1 << 30;
+
+/// The window in which the file system may hide a read of a file:
+/// one day,
+/// which is what `relatime` may leave unrecorded.
+/// The installed manual's own words (`man zfsprops`,
+/// the entry `relatime`):
+/// "Access time is only updated if the previous access time was earlier than the current modify or change time or if the
+/// existing access time hasn't been updated within the past 24 hours."
+/// So a read is recorded at most once a day,
+/// and an access time less than that window inside the bar proves nothing about the last day.
+pub const RELATIME_WINDOW_SECONDS: i64 = DAY_SECONDS;
+
+/// The bar of removal by age:
+/// two days,
+/// the day the owner named plus the window in which `relatime` may hide a read
+/// (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+/// "Suspend,
+/// propose it in lean (Recommended)":
+/// "once it was not built for a day";
+/// and `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "Whether a copied tree's units count as fresh",
+/// where the session took "an access time more than two days old" as the bar,
+/// open to the owner's veto).
+/// A unit whose access and status-change times are both older than this never counts as used within the day the owner named.
+pub const UNIT_AGE_BAR_SECONDS: i64 = DAY_SECONDS + RELATIME_WINDOW_SECONDS;
+
+/// The seconds the wall clock and this machine's own boot clock may move apart without the wall clock having been set.
+/// A pass weighs ages against the wall clock less the step the two clocks show,
+/// so this is the drift below which there is no step to subtract.
+/// Measured on this machine on 2026-12-01,
+/// eleven readings a minute apart between 14:38:46-05:00 and 14:48:46-05:00,
+/// `date +%s.%N` beside the first field of `/proc/uptime`:
+/// over the 600 s the wall clock moved 600.044 s while the boot clock moved 600.05 s,
+/// so the two drifted less than the hundredth of a second `/proc/uptime` reports with,
+/// which is under 0.01 s in 600 s
+/// (`doc/the-drift-of-the-two-clocks-2026-12-01.tsv` holds every reading).
+/// The tolerance is 60 s,
+/// which is what the two clocks must move apart by before the move is counted as a step.
+/// The measurement above spans 600 s,
+/// so the tolerance is more than six thousand times the drift that span saw;
+/// the span the tolerance is used for is the time between two passes,
+/// which is usually hours and may be days,
+/// and the drift over a span that long was not measured.
+/// At the rate the reading above saw,
+/// which is at most 0.01 s in 600 s,
+/// the drift would reach the tolerance in about six weeks.
+/// The tolerance is also 2880 times smaller than the two days the bar of the state it catches is written in.
+pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 
 /// The grace period of units,
 /// toolchains,
@@ -88,10 +137,57 @@ pub const IN_TREE_PROFILE_CAP_BYTES: u64 = 12 * GIB;
 /// rounded up.
 pub const HOST_PROFILE_CAP_BYTES: u64 = 24 * GIB;
 
+/// The pause between two passes of the systemd user service:
+/// sixty seconds.
+/// Measured 2026-11-11 on this machine with the release binary,
+/// best and median of five runs each:
+/// a pass over a world with nothing at all to clean cost 0.052 s best and 0.054 s median,
+/// and the same pass over 500 in-tree profile directories it kept cost 0.177 s,
+/// 0.25 ms per profile directory,
+/// so a minute keeps that loop at work under a thousandth of the time,
+/// where systemd's default restart delay of 100 ms would put it at work about a third of the time
+/// (`0.054 / (0.054 + 0.1)`).
+/// On this machine a pass that finds nothing is not short:
+/// it pays the machine-wide listings the README records,
+/// 398 s for the run records (2026-11-08),
+/// 334 s for Podman and 880 s to list 68,755 profile directories (2026-11-10),
+/// so an idle pass costs at least 27 minutes here and the pause is a twenty-seventh of the shortest one.
+/// The owner,
+/// 2026-11-11:
+/// "Make the cleanups a systemd service that runs continuously",
+/// and the volume had 6.5 MB free that day hours before the daily pass,
+/// so the pause is a minute rather than the hours between the timer's passes it replaced.
+pub const PAUSE_BETWEEN_PASSES_SECONDS: u64 = 60;
+
 /// The longest a whole `cargo-shadow lean run` may take:
-/// three hours.
-/// Measured 2026-11-07:
-/// listing 4313 images alone took 209 s,
-/// and the first run removes terabytes of build trees,
-/// so the bound is generous and every step also obeys it.
-pub const RUN_DEADLINE_SECONDS: u64 = 3 * 3_600;
+/// five hours.
+/// Measured 2026-11-10:
+/// the idle-trees pass judged 14,850 of 33,804 trees in 10,475 s,
+/// 0.71 s per tree including the removal of 511.49 GiB,
+/// so a pass over every tree costs about 6.6 h at today's size
+/// (`journalctl --user --unit=cargo-shadow-lean.service`,
+/// the run that ended 2026-11-10T07:37:24-05:00);
+/// the units pass judged 1,782 of 68,755 profile directories in the 921 s a planning pass had left after listing them,
+/// 0.52 s each,
+/// so a pass over every profile directory costs about 9.9 h
+/// (`lean run --dry-run --only units --deadline-minutes 30`,
+/// same day);
+/// and run records,
+/// toolchains and Podman took 24 s,
+/// under a second and 334 s in that journaled run,
+/// 193 s,
+/// 6 s and 1,944 s in the one before it.
+/// A whole pass over both lists is therefore about seventeen hours today,
+/// which no single pass may take on a volume a person also commits to,
+/// so the bound is set below it and the two passes record where they stopped
+/// (`lean_progress.rs`):
+/// a pass ends by its own bound,
+/// the service kills one that outlasts the bound by more than thirty minutes,
+/// and the next pass starts `PAUSE_BETWEEN_PASSES_SECONDS` after it,
+/// so the trees pass at 6.6 h needs a second pass,
+/// which leaves that second pass about 3.4 h for the units pass,
+/// and so on while a pass over both lists costs more than the bound.
+/// The run's own share of the disk is small beside that:
+/// systemd recorded `2min 22s CPU time over 3h 30min wall clock` for the run that ended 2026-11-09T08:00:00-05:00,
+/// and the unit holds `IOWeight=5` against the default 100 and `IOSchedulingClass=idle`.
+pub const RUN_DEADLINE_SECONDS: u64 = 5 * 3_600;

@@ -19,8 +19,9 @@ another reaches an HTTP transport exception before any final answer is admitted.
 ## Storage ownership
 
 The shared logger owns the file sink and destination selection.
-Auto-mode's `mise.toml` sets `MONOCHROMATIC_LOG_DIRECTORY` to
-`${HOME}/temp/agent/pi-auto-mode-diagnostics` for package tasks.
+The root `mise.toml` sets `MONOCHROMATIC_LOG_DIRECTORY` to
+a per-run directory under `${HOME}/temp/agent/module-test-logs` for test subprocesses
+unless the caller already set one.
 This preserves diagnostic records outside package source and release artifacts.
 Other consumers can select their own directory.
 Published logger `0.4.4` keeps nearest-ancestor `node_modules/.monochromatic` as its default,
@@ -69,8 +70,7 @@ No whole-directory cleanup is used.
 
 The archive contains 12,626 files totaling 7,064,174,193 original bytes
 and 194,896,137 gzip bytes.
-Its private location is
-`${HOME}/temp/agent/pi-mimo-lint-approval-20261017/diagnostic-archive`.
+Its private location is `${HOME}/temp/agent/pi-mimo-lint-approval-20261017/diagnostic-archive`.
 The adjacent `archive-manifest.jsonl` records original paths,
 archive paths,
 SHA-256,

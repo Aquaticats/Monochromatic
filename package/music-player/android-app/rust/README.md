@@ -1,11 +1,9 @@
 # musicplayer-native
 
 The native audio engine of the Android music player,
-built as `libmusicplayer_native.so` and loaded by the Kotlin
-app with `System.loadLibrary("musicplayer_native")`.
+built as `libmusicplayer_native.so` and loaded by the Kotlin app with `System.loadLibrary("musicplayer_native")`.
 The crate is private (`publish = false`) and standalone:
-the empty `[workspace]` table in `Cargo.toml` keeps it its own
-workspace root,
+the empty `[workspace]` table in `Cargo.toml` keeps it its own workspace root,
 because the Android package is a Gradle build that no parent cargo workspace owns.
 
 ## What it provides
@@ -22,20 +20,20 @@ because the Android package is a Gradle build that no parent cargo workspace own
   a worker thread owns the decode source and feeds an AAudio realtime callback
   (`src/engine.rs`,
   `src/engine_worker.rs`,
-  `src/output.rs`).
+  `src/output.rs`),
+  driven by the JNI entries in `src/engine_jni.rs`.
 - The track fingerprint used as the analysis cache key (`src/fingerprint.rs`),
-  computed by the shared
-  `truepeak-core` crate so the desktop app and this crate agree on the value.
+  computed by the shared `truepeak-core` crate so the desktop app and this crate agree on the value.
 - The true-peak service and its cache:
   one opaque handle held by Kotlin (`src/service.rs`,
   `src/truepeak.rs`,
   `src/peak_cache.rs`),
-  which drives the shared policy resolver of `truepeak-core`.
+  which drives the shared policy resolver of `truepeak-core`;
+  the entries Kotlin calls are in `src/service_jni.rs`.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
 - The JNI glue (`src/lib.rs`,
   `src/jni_call.rs`):
-  every `Java_dev_monochromatic_..._native...` function is a method of
-  the Kotlin `NativeBridge` class,
+  every `Java_dev_monochromatic_..._native...` function is a method of the Kotlin `NativeBridge` class,
   found by its mangled name.
 
 ## Build
@@ -54,6 +52,5 @@ Run `prepare:android` once on a new machine to provision the NDK that `build:nat
 - `mise run //package/music-player/android-app:lint:clippy` runs Clippy over every Android-native target for both ABIs;
   `:format:clippy` applies its machine-applicable suggestions.
 - The crate has no Rust unit tests of its own.
-  Its behavior is covered through the Kotlin side (`:test:unit`) and the
-  instrumented tests (`:test:instrumented`).
+  Its behavior is covered through the Kotlin side (`:test:unit`) and the instrumented tests (`:test:instrumented`).
   The shared logic it calls is tested in `package/music-player/truepeak-core`.

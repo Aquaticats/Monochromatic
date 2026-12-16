@@ -1,8 +1,7 @@
 # A run stops starting entries once it has spent its allowance on OpenRouter, and, since 2026-10-22, on DeepSeek or Xiaomi
 
 Decided by the owner on 2026-09-04 ("Add a per-run USD ceiling"),
-asked with two options after the
-OpenRouter fallback landed and the only spend guard was the credits meter.
+asked with two options after the OpenRouter fallback landed and the only spend guard was the credits meter.
 The section "The rule" is that decision as made,
 for OpenRouter alone;
 the amendment of 2026-10-22 extends it to DeepSeek and Xiaomi.
@@ -16,19 +15,16 @@ the amendment of 2026-10-22 extends it to DeepSeek and Xiaomi.
     ceiling (`corpus-run/spend-ceiling.ts`,
   through the queue's `stopBeforeNext`).
   Past it,
-  the run prints
-    `SPEND CEILING reached: <spent> of <ceiling> USD spent on openrouter this run; not starting new
+  the run prints `SPEND CEILING reached: <spent> of <ceiling> USD spent on openrouter this run; not starting new
     entries` and starts nothing more;
   entries already running finish.
 - The built-in ceiling is 20 USD:
   the 2026-09-03 planning record priced a day of three to four entries on
     OpenRouter alone without Kimi-K3 at about that,
   and the recommended auto top-up threshold is the same.
-- `TRANSLATION_REPAIR_RUN_SPEND_CEILING_USD` overrides it for one launch and prints `SPEND CEILING
-    OVERRIDDEN`;
+- `TRANSLATION_REPAIR_RUN_SPEND_CEILING_USD` overrides it for one launch and prints `SPEND CEILING OVERRIDDEN`;
   unset and blank are the built-in;
-  anything else unreadable or negative is refused at
-    launch,
+  anything else unreadable or negative is refused at launch,
   as the entry ceiling's override is (`cap-override.ts`);
   zero is allowed and means start nothing,
     which is how the guard is shown to fire live at no cost.
@@ -48,10 +44,8 @@ the amendment of 2026-10-22 extends it to DeepSeek and Xiaomi.
 - Shown live the same day at no cost:
   a keyword233 launch with the ceiling at zero printed
     `SPEND CEILING OVERRIDDEN ... 0 USD ... rather than the built-in 20`,
-  then
-    `SPEND CEILING reached: 0 of 0 USD spent on openrouter this run; not starting new entries`,
-  and ended
-    `DONE processed=0 of pending=1` with no `SPEND` line (`~/temp/agent/ceiling-zero-20260904.log`).
+  then `SPEND CEILING reached: 0 of 0 USD spent on openrouter this run; not starting new entries`,
+  and ended `DONE processed=0 of pending=1` with no `SPEND` line (`~/temp/agent/ceiling-zero-20260904.log`).
 - Guards shown to fail with the predicate and the meter feed neutralised,
   restored and passing.
 
@@ -60,8 +54,7 @@ the amendment of 2026-10-22 extends it to DeepSeek and Xiaomi.
 - Meter and top-up amount only:
   no code,
   but auto top-up repeats,
-  so a runaway spends every top-up until
-    someone notices,
+  so a runaway spends every top-up until someone notices,
   and the meter only stops a pass at zero.
 
 ## Amendment of 2026-10-22: each USD-billed provider, on its own
@@ -109,8 +102,7 @@ and DeepSeek's prepaid balance can be topped up.
   an entry in flight finishes,
   so a run's worst case is the ceiling plus the entries
     that had already started.
-  The entry ceiling in minutes (`TRANSLATION_REPAIR_HARD_CAP_MINUTES`) bounds
-    those.
+  The entry ceiling in minutes (`TRANSLATION_REPAIR_HARD_CAP_MINUTES`) bounds those.
 - Not a bound on NeuralWatt,
   Synthetic,
   Bedrock or Hyper:

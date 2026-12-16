@@ -1,0 +1,9 @@
+Running as unit: run-p2554958-i27679636.scope; invocation ID: b4640d2a88464eea86efc74bc53c1b5f
+measured_at=2026-11-30T21:26:21-05:00
+--- typed names (no shadow on PATH)
+typed_find_line=[/usr/bin/find: ‘./closed’: Permission denied] bytes=49
+typed_grep_line=[/usr/bin/grep: ./closed: Permission denied] bytes=43
+--- the same through the built shadow (absolute real path as the tool sees it)
+shadowed_find_line=[find: ‘./closed’: Permission denied] bytes=40
+shadowed_grep_line=[grep: ./closed: Permission denied] bytes=34
+shadowed_rg_line=[rg: ./closed: IO error for operation on ./closed: Permission denied (os error 13)] bytes=82

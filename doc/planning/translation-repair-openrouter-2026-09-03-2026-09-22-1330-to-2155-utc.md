@@ -74,8 +74,7 @@ fixed in da02857b1:
 the empty-standing exits in `consolidate-slice-buy.ts` and `consolidate-settle.ts` apply only when no lane text is on offer;
 with one,
 the producers are still not asked (they write from the standing,
-and there is none)
-and the settlement runs the class forty path over the lane texts alone:
+and there is none) and the settlement runs the class forty path over the lane texts alone:
 the empty standing withheld as an ineligible one is,
 the slate judged through `judgeSlateWithRetry`,
 the winner gated and polished,
@@ -108,8 +107,7 @@ Baimao Suki (slice 79) and the memorial ceremony line (slice 88).
 Whether the page carries them one way each is `XingZ624`'s read.
 
 Before the stop,
-the log carried
-181 abstention lines,
+the log carried 181 abstention lines,
 eight unendorsed standings (5,
 11,
 15,
@@ -137,16 +135,14 @@ consolidation 20:36 to 21:32 UTC.
 
 `XingZ624` (frozen `da02857b1`,
 pid 2237613,
-overlap 8)
-launched 21:43 UTC on Bedrock and OpenRouter
+overlap 8) launched 21:43 UTC on Bedrock and OpenRouter
 (meters 98.03 USD Bedrock,
 145.35 OpenRouter at launch),
 waiter bmu8s7wec.
 Read for class eighty-seven live (slice 89 or wherever the bare TextRing slices this run:
 the "lane texts alone go to the slate judges" line,
 the tag on the page,
-no `no-standing-text` stop)
-and class eighty-three live on the page (Part Ten heading and signature "Jinxin",
+no `no-standing-text` stop) and class eighty-three live on the page (Part Ten heading and signature "Jinxin",
 the song credits "Yuli" one way,
 "by Jiecheng Tianzou Official",
 the parenthesised gloss at first appearance),
@@ -209,8 +205,7 @@ so the rendered page shows the same space before the superscript;
 
 `XingZ623` (frozen `40679244d`,
 pid 2184330,
-overlap 8)
-launched 18:31 UTC on Bedrock and OpenRouter
+overlap 8) launched 18:31 UTC on Bedrock and OpenRouter
 (meters 102.73 USD Bedrock,
 151.09 OpenRouter at launch),
 waiter bpl8gb3gq.
@@ -218,8 +213,7 @@ Read for class eighty-three live
 (Part Ten heading and signature "Jinxin",
 the song credits "Yuli" one way,
 "by Jiecheng Tianzou Official" on the Caged Bird attribution,
-the literal gloss in parentheses at each handle's first appearance)
-beside every check of `XingZ622`
+the literal gloss in parentheses at each handle's first appearance) beside every check of `XingZ622`
 (fourteen headings,
 both links,
 nine definitions,
@@ -282,8 +276,7 @@ fixed in `40679244d`:
 `linked-title-declared-name.ts` (new) pairs the front matter's declared forms
 (name and aliases,
 source to target by position,
-a count mismatch pairing nothing)
-and,
+a count mismatch pairing nothing) and,
 for a link pair whose source title carries a declared Han name the archive's title renders otherwise,
 appends to the glossary line
 `; names 樱樱, declared "Yingying": the declared form inside the title, the archive's words for the rest`;
@@ -304,8 +297,7 @@ the page's link text cannot be corrected by rule since "Sakura" is not derivable
 
 `yingying4` (frozen `40679244d`,
 pid 2180429,
-overlap 8)
-launched 18:07 UTC on Bedrock and OpenRouter
+overlap 8) launched 18:07 UTC on Bedrock and OpenRouter
 (meters 102.81 USD Bedrock,
 151.24 OpenRouter at launch),
 waiter binj7npur.
@@ -354,8 +346,7 @@ The Arts letter stands as the archive wrote it ("Actually,
 Arts is also a cat-like person."
 and the twelve lines that follow,
 the "Good night,
-ArtsEpiphany" close)
-where `zheermao3` had revised it from the transcript;
+ArtsEpiphany" close) where `zheermao3` had revised it from the transcript;
 the One Among Us reply is revised from the transcript
 (six longer lines and a "Sincerely,
 wishing you a happy spring."
@@ -384,8 +375,7 @@ and the standing is a faithful sentence short of one adverb.
 
 `yingying3` (frozen `7ad1b8ec7`,
 pid 2155878,
-overlap 8)
-launched 17:42 UTC on Bedrock and OpenRouter
+overlap 8) launched 17:42 UTC on Bedrock and OpenRouter
 (meters 102.89 USD Bedrock,
 151.32 OpenRouter at launch),
 waiter `b07ha4fr0`.
@@ -414,8 +404,7 @@ glm-5.3 dark.
 
 Class eighty-five live.
 Slice 1 settled with no gate-kept and no unendorsed standing on the page (no finding line of either kind on any slice),
-the three lines `CuspariaKLSY6` shipped in the present now read
-"She really valued her friends.",
+the three lines `CuspariaKLSY6` shipped in the present now read "She really valued her friends.",
 "She was an Eastern Orthodox Christian.",
 "She didn’t believe in God all that much.",
 and the archive's gloss stands beside the nickname line:
@@ -445,8 +434,7 @@ every line of the life in the past.
 `zheermao4` (frozen `7ad1b8ec7`,
 pid 2151756,
 overlap 8,
-entry `zheermao101`)
-launched 17:08 UTC on Bedrock and OpenRouter
+entry `zheermao101`) launched 17:08 UTC on Bedrock and OpenRouter
 (meters 103.17 USD Bedrock,
 151.74 OpenRouter at launch),
 waiter `bktsyyo1o`.
@@ -537,8 +525,7 @@ class seventy-six's wording on a sheet that fix did not reach.
 Corpus census:
 the same shape stands on `Futajuhuacha` ("Huacha means flower-scented tea.",
 archive-only,
-inside the first paragraph)
-and `Kotori` (the Latin motto's gloss).
+inside the first paragraph) and `Kotori` (the Latin motto's gloss).
 
 Fix (`7ad1b8ec7`):
 `page-apparatus-clause.ts` (new) carries one wording,
@@ -578,8 +565,7 @@ not fixed.
 
 `CuspariaKLSY7` (frozen `7ad1b8ec7`,
 pid 2147965,
-overlap 8)
-launched 16:46 UTC on Bedrock,
+overlap 8) launched 16:46 UTC on Bedrock,
 OpenRouter and Synthetic
 (meters 103.20 USD Bedrock,
 151.83 OpenRouter at launch),
@@ -643,8 +629,7 @@ no repeat or run-off finding.
 
 `CuspariaKLSY6` (frozen `59fe52b51`,
 pid 2121546,
-overlap 8)
-launched 16:22 UTC on Bedrock and OpenRouter
+overlap 8) launched 16:22 UTC on Bedrock and OpenRouter
 (meters 103.31 USD Bedrock,
 151.94 OpenRouter at launch),
 waiter `btbbvt2r4`.
@@ -744,8 +729,7 @@ exit 0).
 
 `hulicaijia13` (frozen `59fe52b51`,
 pid 2112448,
-overlap 8)
-launched 15:08 UTC on Bedrock and OpenRouter
+overlap 8) launched 15:08 UTC on Bedrock and OpenRouter
 (meters 105.39 USD Bedrock,
 154.76 OpenRouter at launch),
 waiter `b6vsy9ha7`.
@@ -802,8 +786,7 @@ under always-kill-and-relaunch
 0.04 USD).
 `hulicaijia12` (frozen `4e5cf65e0`,
 pid 2066905,
-overlap 8)
-launched 13:38 UTC on Bedrock and OpenRouter
+overlap 8) launched 13:38 UTC on Bedrock and OpenRouter
 (meters 107.56 USD Bedrock,
 157.55 OpenRouter at launch),
 waiter `brc9j43qv`.
@@ -836,15 +819,13 @@ a person's handle with no declared,
 archive or corpus rendering
 (a signer,
 a cited author,
-an account name the ORIGINAL writes in Han)
-is romanised as the handle is read,
+an account name the ORIGINAL writes in Han) is romanised as the handle is read,
 pinyin for a Chinese handle,
 as one capitalised word (锦心 is Jinxin,
 雨狸 is Yuli,
 洁澄天奏 is Jiechengtianzou),
 with its literal meaning in parentheses the first time it appears on the page
-(Jinxin (Brocade Heart))
-and the romanisation alone after that;
+(Jinxin (Brocade Heart)) and the romanisation alone after that;
 never left in Han,
 never rendered by its meaning alone,
 the same way everywhere on the page;
@@ -907,8 +888,7 @@ exit 0).
 ### What this does not cover
 
 A handle in running prose or in a link's text ("by 洁澄天奏Official" on the Caged Bird attribution,
-which is no signature line)
-is covered by the rule on the sheets alone;
+which is no signature line) is covered by the rule on the sheets alone;
 the mechanical restore reaches headings and signature lines.
 The next XingZ60 read checks "by Jiechengtianzou Official" and the song credits.
 
@@ -923,8 +903,7 @@ under always-kill-and-relaunch once `fa014fc55` landed
 0.28 USD).
 `hulicaijia11` (frozen `fa014fc55`,
 pid 2057750,
-overlap 8)
-launched 13:28 UTC on Bedrock and OpenRouter
+overlap 8) launched 13:28 UTC on Bedrock and OpenRouter
 (meters 107.57 USD Bedrock,
 157.58 OpenRouter at launch),
 waiter `bfokdo0kk`.

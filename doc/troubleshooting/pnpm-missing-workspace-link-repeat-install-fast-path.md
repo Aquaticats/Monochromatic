@@ -36,8 +36,7 @@ Done in 9.7s using pnpm v12.16.1
 `package/file-enforcer/core/package.json` was removed on 2026-10-31 in `e7b5130459` (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
 pnpr names its own generator);
-no
-file in the working tree carries it now.
+no file in the working tree carries it now.
 
 and the link was still missing afterwards.
 Nothing failed:
@@ -413,8 +412,7 @@ skipped optional and excluded dependencies have none."
 The prototype
 ([`pnpm-missing-workspace-link-repeat-install-fast-path.v11.patch`](pnpm-missing-workspace-link-repeat-install-fast-path.v11.patch),
 the source file plus a new test file,
-99 insertions and 9 deletions)
-treats a missing entry as stale when it is a non-optional `workspace:` dependency,
+99 insertions and 9 deletions) treats a missing entry as stale when it is a non-optional `workspace:` dependency,
 the linker is isolated,
 and `dedupeDirectDeps` is off.
 
@@ -525,8 +523,7 @@ The issue type `Bug` that the form sets could not be set through the API by a no
 so the type is empty;
 the triage automation added the label `area: monorepo`.
 The form's checkbox "I am working on a fix" (field `working-on-fix`,
-which says ticking it assigns the issue to the poster)
-was left unticked.
+which says ticking it assigns the issue to the poster) was left unticked.
 No reason was recorded for that.
 It should have been ticked,
 because this doc already held a prototyped and verified fix for both stacks,
@@ -544,8 +541,7 @@ read on 2026-10-29 from the issue timeline and the pull request:
 the report was fixed upstream by someone else,
 and no pull request from this account was needed.
 About 40 minutes after the filing,
-`snmsoodan` opened
-[pnpm/pnpm#17487](https://github.com/pnpm/pnpm/pull/17487) with `Closes pnpm/pnpm#17485`,
+`snmsoodan` opened [pnpm/pnpm#17487](https://github.com/pnpm/pnpm/pull/17487) with `Closes pnpm/pnpm#17485`,
 and `zkochan` merged it at 21:19 UTC (merge commit `39bb7b93c5`,
 review decision `APPROVED`),
 which closed the issue.

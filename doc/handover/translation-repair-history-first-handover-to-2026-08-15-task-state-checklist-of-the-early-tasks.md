@@ -35,19 +35,16 @@ and the stop condition in the index applies.
 3.  Issue model and span/anchor validation:
     done
     (`issue-taxonomy.ts`:
-    closed MQM-derived category union with `policy` and
-    `extension` families,
+    closed MQM-derived category union with `policy` and `extension` families,
     severities including `neutral`,
     runtime guards;
     `issue-model.ts`:
-    `SpanAnchor` with side/nodeId/nodeHash/absolute offsets/exact
-    quote,
+    `SpanAnchor` with side/nodeId/nodeHash/absolute offsets/exact quote,
     zero-width insertion anchors,
     atomic multi-span `IssueClaim`,
     deterministic `computeIssueClaimId` over canonical serialization;
     `validate-issue.ts`:
-    rejection-as-data `validateIssueClaim` with kinds
-    anchorless-issue,
+    rejection-as-data `validateIssueClaim` with kinds anchorless-issue,
     malformed-offset,
     inverted-span,
     unknown-node,
@@ -63,8 +60,7 @@ and the stop condition in the index applies.
     done
     (`synthetic-catalog.ts` verified catalog and request-weight estimator;
     `synthetic-transport.ts` injectable transport seam,
-    fetch receives only
-    locally owned values plus a dependent signal;
+    fetch receives only locally owned values plus a dependent signal;
     `synthetic-quota.ts` typed `/v2/quotas` snapshots;
     `completion-shape.ts` protocol parsing with first-class `refusal` field;
     `refusal.ts` deterministic opening-window marker scan;
@@ -86,26 +82,20 @@ and the stop condition in the index applies.
     so no UNLICENSED content is committed),
     `critic-wire.ts` (quote-based wire format,
     `CRITIC_RESPONSE_FORMAT` JSON schema,
-    quote-to-anchor resolution failing closed on absent/ambiguous/cross-block
-    quotes,
+    quote-to-anchor resolution failing closed on absent/ambiguous/cross-block quotes,
     final `validateIssueClaim` gate),
     `critic-prompt.ts` (strict system prompt with closed vocabularies),
     `scorecard.ts` (pure aggregation;
     per-model schema-ok,
     refusal,
-    effective
-    seeded recall;
-    `ensembleRecall` over the entry+seed universe is the go/no-go
-    number;
-    precision is deliberately not graded against seeded truth because the
-    MT-seeded corpus carries genuine errors),
+    effective seeded recall;
+    `ensembleRecall` over the entry+seed universe is the go/no-go number;
+    precision is deliberately not graded against seeded truth because the MT-seeded corpus carries genuine errors),
     `benchmark.ts` (`runCriticBenchmark`:
     entries and models parallel,
     HTTP failures as attempt data,
     aborts propagate,
-    and one
-    fresh-deadline second attempt per transient-shaped failure via
-    `attempt-retry.ts`).
+    and one fresh-deadline second attempt per transient-shaped failure via `attempt-retry.ts`).
     First real run:
     entries Huasheng and DarlinChit,
     2 derived omission seeds each,
@@ -129,14 +119,11 @@ and the stop condition in the index applies.
     done
     (`aggregate-claims.ts`,
     commit `8818f27fd`:
-    dedupe by
-    `computeIssueClaimId`,
+    dedupe by `computeIssueClaimId`,
     transitive same-family span-overlap clustering
     via work-stack walk,
-    zero-width anchors expand by
-    `CLUSTER_ANCHOR_TOLERANCE` 30,
-    deterministic cluster ids over sorted
-    member ids,
+    zero-width anchors expand by `CLUSTER_ANCHOR_TOLERANCE` 30,
+    deterministic cluster ids over sorted member ids,
     clusters in document order;
     nine unit tests,
     lint 0/0.

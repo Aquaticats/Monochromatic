@@ -105,9 +105,9 @@ export function personNumberKey(
  Capitalization mode applied to the first emitted token of a render result.
  
  `preserve` leaves the raw surface unchanged; `firstLetter` uppercases the
- first character of the first token, except for tokens with a casing
- invariant (English `I`, external proper names) which always preserve
- their surface form.
+ first character of the first token, except for tokens in the locale's
+ case-invariant set (English ships `I`; Catalan and Chinese ship none),
+ which always preserve their surface form.
  */
 export type Capitalization = 'preserve' | 'firstLetter';
 

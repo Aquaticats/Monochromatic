@@ -15,13 +15,22 @@ use crate::diagnostic::Diagnostic;
 /// Fix groups stay atomic across every extraction layer.
 use crate::edits::Fix;
 /// Hide implementation records behind VirtualSource's small interface.
-use crate::processors_model::{Guard, Mapping};
+use crate::processors_model::{
+    Guard,
+    Mapping,
+};
 /// Internal registration is deliberately not a stable public library contract.
-pub use crate::processors_model::{ProcessorError, ProcessorLanguage};
+pub use crate::processors_model::{
+    ProcessorError,
+    ProcessorLanguage,
+};
 /// Reuse typed selected Rust settings rather than another rule registry.
 use crate::rust_rule_settings::RustRuleSettings;
 /// Shared immutable owned snapshots use Arc instead of duplicating hosts per virtual file.
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    OnceLock,
+};
 
 /// Build a direct-parent map whose payload lines are filled by one native extractor.
 pub(crate) fn child(
@@ -40,6 +49,7 @@ pub(crate) fn child(
         parent: Some(Arc::clone(parent)),
         guard,
         anchor,
+        positions: OnceLock::new(),
     };
 }
 
@@ -74,6 +84,26 @@ impl VirtualSource {
     /// Whether Markdown should use Rustdoc-specific rule behavior such as unlabeled Rust fences.
     pub fn is_rustdoc(&self) -> bool {
         return matches!(self.mapping.guard, Guard::Docs { .. });
+    }
+
+    /// What:
+    ///  The most characters the host file writes before one line of this virtual source's text.
+    /// Why:
+    ///  A rule that bounds a line it writes needs the length the reader of the host sees,
+    ///  and the marker,
+    ///  decoration or indent the host repeats before each line is that difference;
+    ///  the widest prefix is a bound no written line can pass.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function hostPrefixChars(source: VirtualSource): number { return Math.max(0, ...lines.map(l => [...l.prefix].length)); }
+    /// ```
+    pub fn host_prefix_chars(&self) -> usize {
+        let mut widest: usize = 0;
+        for line in &self.mapping.lines {
+            widest = widest.max(line.prefix.chars().count());
+        }
+        return widest;
     }
 
     /// What:
@@ -112,7 +142,11 @@ impl VirtualSource {
     pub fn skips_rustdoc(&self) -> bool {
         let mut current: Option<&Arc<Mapping>> = Some(&self.mapping);
         while let Some(mapping) = current {
-            if let Guard::Fence { skips_rustdoc, .. } = mapping.guard {
+            if let Guard::Fence {
+                skips_rustdoc,
+                ..
+            } = mapping.guard
+            {
                 return skips_rustdoc;
             }
             current = mapping.parent.as_ref();
@@ -122,7 +156,10 @@ impl VirtualSource {
 
     /// Map a whole atomic fix,
     ///  or refuse it without returning a partial edit group.
-    pub fn project_fix(&self, fix: &Fix) -> Result<Fix, ProcessorError> {
+    pub fn project_fix(
+        &self,
+        fix: &Fix,
+    ) -> Result<Fix, ProcessorError> {
         return crate::processors_projection::project(&self.mapping, fix);
     }
 
@@ -223,6 +260,7 @@ pub fn extract(
         parent: None,
         guard: Guard::Root,
         anchor: 0,
+        positions: OnceLock::new(),
     });
     let mut pending: Vec<Pending> = vec![Pending {
         mapping: root,
@@ -267,7 +305,9 @@ pub fn extract(
                 let raw: Arc<Mapping> = Arc::new(mapping);
                 let hidden: Arc<Mapping> = Arc::new(crate::processors_prepare::hidden(&raw));
                 let prepared: Arc<Mapping> = Arc::new(crate::processors_prepare::wrap(&hidden));
-                output.push(VirtualSource { mapping: prepared });
+                output.push(VirtualSource {
+                    mapping: prepared,
+                });
                 next.push(Pending {
                     mapping: hidden,
                     depth: work.depth + 1,

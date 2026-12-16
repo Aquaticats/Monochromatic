@@ -1,8 +1,7 @@
 //! The rules-list grammar:
 //! how `--rules`,
 //! `FORBIDDEN_STRINGS_RULES`,
-//! and `compile-rules --rules` name several rules
-//! files in one value.
+//! and `compile-rules --rules` name several rules files in one value.
 //!
 //! The grammar is one function of the value,
 //! with no escape syntax:
@@ -21,12 +20,10 @@
 //!   an empty entry (`a,,b`,
 //!   a leading or trailing comma,
 //!   a bare `?`),
-//!   and a path named twice are
-//!    errors,
+//!   and a path named twice are errors,
 //!   never silently dropped.
 //! - A value with no `,` and no trailing `?` is one required entry equal to the whole value,
-//!   which is the meaning
-//!    it had before lists existed.
+//!   which is the meaning it had before lists existed.
 //!    A path holding a `,`,
 //!   or a required path ending in `?`,
 //!   cannot be named;
@@ -82,16 +79,29 @@ pub enum RulesListError {
 impl std::fmt::Display for RulesListError {
     /// Writes the refusal with the entry position,
     /// so a long list stays diagnosable.
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         match self {
-            Self::Empty => return write!(formatter, "the rules list is empty; name at least one rules file"),
-            Self::EmptyEntry { position } => {
+            Self::Empty => {
+                return write!(
+                    formatter,
+                    "the rules list is empty; name at least one rules file"
+                );
+            }
+            Self::EmptyEntry {
+                position,
+            } => {
                 return write!(
                     formatter,
                     "rules list entry {position} names no file (an empty entry between commas, or a bare '?')",
                 );
             }
-            Self::DuplicatePath { first, position } => {
+            Self::DuplicatePath {
+                first,
+                position,
+            } => {
                 return write!(
                     formatter,
                     "rules list entry {position} names the same file as entry {first}",
@@ -112,8 +122,7 @@ impl std::error::Error for RulesListError {}
 ///
 /// [`RulesListError::Empty`] for an empty value,
 /// [`RulesListError::EmptyEntry`] for an entry without a path,
-/// and
-/// [`RulesListError::DuplicatePath`] when two entries name the same path.
+/// and [`RulesListError::DuplicatePath`] when two entries name the same path.
 pub fn parse_rules_list(value: &str) -> Result<Vec<RulesEntry>, RulesListError> {
     if value.is_empty() {
         return Err(RulesListError::Empty);
@@ -128,13 +137,21 @@ pub fn parse_rules_list(value: &str) -> Result<Vec<RulesEntry>, RulesListError> 
             None => (raw, false),
         };
         if name.is_empty() {
-            return Err(RulesListError::EmptyEntry { position });
+            return Err(RulesListError::EmptyEntry {
+                position,
+            });
         }
         if let Some(&first) = first_positions.get(name) {
-            return Err(RulesListError::DuplicatePath { first, position });
+            return Err(RulesListError::DuplicatePath {
+                first,
+                position,
+            });
         }
         first_positions.insert(name, position);
-        entries.push(RulesEntry { path: PathBuf::from(name), optional });
+        entries.push(RulesEntry {
+            path: PathBuf::from(name),
+            optional,
+        });
     }
     return Ok(entries);
 }

@@ -4,8 +4,7 @@ Companion to `slopo-cluster-review-ledger-2026-10-07.jsonl` in this directory.
 
 ## What it is
 
-One JSON row per cluster in the report that slopo `0.8.0` generated on 2026-10-07 22:36:47 from the
-repository index,
+One JSON row per cluster in the report that slopo `0.8.0` generated on 2026-10-07 22:36:47 from the repository index,
 1008 rows covering 4377 code units.
 It is the per-cluster rationale behind the 50 issues numbered #611 through #660,
 and behind the four dismissal issues #656,
@@ -111,5 +110,4 @@ read `evidence`,
 then open the source,
 because `mode` says whether the reviewer did.
 To re-run the family measurements that this file's verdicts lacked,
-use the recipes in `doc/troubleshooting/slopo-threshold-tuning.md` under
-"Measuring a family instead of a pair".
+use the recipes in `doc/troubleshooting/slopo-threshold-tuning.md` under "Measuring a family instead of a pair".

@@ -14,6 +14,11 @@ import type {
 } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
 import {
+  ADVISOR_INITIAL_RECOVERY,
+  ADVISOR_NO_TEXT_RECOVERY,
+} from './constants.ts';
+import type { AdvisorRequestRecovery, } from './operation-types.ts';
+import {
   advisorDeadlineEndError as deadlineEndError,
   type AdvisorDeadline,
   createAdvisorDeadline,
@@ -57,10 +62,20 @@ export type CompleteAdvisorAttemptsOptions = {
    */
   readonly providerOptions: Readonly<Omit<SimpleStreamOptions, 'signal' | 'timeoutMs'>>;
   /**
+   Whether a second request could differ from a successful answer with no text.
+
+   True when the selected model advertises a reasoning level strictly below the
+   one the first request asks at, because the recovery request asks for that
+   lower level. False leaves an empty answer terminal here instead of repeating
+   the identical request, which is what issue 412 asks for.
+   */
+  readonly emptyAnswerMayRecover: boolean;
+  /**
    Provider invocation boundary supplied by Advisor client.
    */
   readonly complete: ForeignHostCapability<(options: {
     readonly providerOptions: ForeignHostCapability<SimpleStreamOptions>;
+    readonly recovery: AdvisorRequestRecovery;
   }) => Promise<AssistantMessage>>;
 };
 
@@ -106,9 +121,20 @@ export async function completeAdvisorAttempts(
     deadline,
     modelSlug: options.modelSlug,
     attempt: 1,
+    recovery: ADVISOR_INITIAL_RECOVERY,
   },);
   if (responseHasText(firstResponse,))
     return firstResponse;
+  if (!options.emptyAnswerMayRecover) {
+    throwIfDeadlineEnded({
+      deadline,
+      modelSlug: options.modelSlug,
+      attempt: 1,
+    },);
+    throw new AdvisorCompletionError(
+      `advisor: provider ${options.modelSlug} answered successfully with no visible text and advertises no reasoning level below the one it was asked at, so a second request would repeat the first`,
+    );
+  }
   /**
    Second terminal provider response after one successful no-text response.
    */
@@ -118,6 +144,7 @@ export async function completeAdvisorAttempts(
     deadline,
     modelSlug: options.modelSlug,
     attempt: MAX_ADVISOR_ATTEMPTS,
+    recovery: ADVISOR_NO_TEXT_RECOVERY,
   },);
   if (responseHasText(secondResponse,))
     return secondResponse;
@@ -149,6 +176,8 @@ export async function completeAdvisorAttempts(
  
  @param attempt - current attempt number
  
+ @param recovery - why this attempt is sent
+ 
  @returns successful terminal response, which may contain no text
  
  @mutates complete - provider callback can consume or retain supplied host capabilities
@@ -164,12 +193,14 @@ async function completeAdvisorAttempt(
     deadline,
     modelSlug,
     attempt,
+    recovery,
   }: ForeignBorrowed<Readonly<{
     complete: CompleteAdvisorAttemptsOptions['complete'];
     sharedProviderOptions: CompleteAdvisorAttemptsOptions['providerOptions'];
     deadline: AdvisorDeadline;
     modelSlug: string;
     attempt: number;
+    recovery: AdvisorRequestRecovery;
   }>>,
 ): Promise<AssistantMessage> {
   throwIfDeadlineEnded({
@@ -192,6 +223,7 @@ async function completeAdvisorAttempt(
     try {
       return await complete({
         providerOptions: attemptOptions,
+        recovery,
       },);
     }
     catch (error) {

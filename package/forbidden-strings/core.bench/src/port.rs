@@ -2,19 +2,15 @@
 //!
 //! What:
 //!  strips the boundary/context around a secret,
-//!  wraps `|` branches and `&`
-//! operands as single atoms,
+//!  wraps `|` branches and `&` operands as single atoms,
 //!  and hands `regex` the complement-stripped positive;
 //! normalization (quantifier bounding,
 //!  case flags,
-//!  POSIX classes) lives in the
-//! sibling module.
+//!  POSIX classes) lives in the sibling module.
 //!  Why:
-//!  the real ruleset is written in a richer dialect than this
-//! engine accepts,
+//!  the real ruleset is written in a richer dialect than this engine accepts,
 //!  so each rule is adapted;
-//!  whatever fails to compile is dropped by
-//! the caller's compile-filter,
+//!  whatever fails to compile is dropped by the caller's compile-filter,
 //!  so soundness is preserved.
 
 /// Imports the dialect normalizer.
@@ -23,17 +19,14 @@ use crate::normalize::normalize;
 /// Ports one rule body into `(ours, bare)`.
 ///
 /// What:
-///  extracts just the secret from the positive operand (the capturing group's
-/// content,
+///  extracts just the secret from the positive operand (the capturing group's content,
 ///  or the boundary-stripped whole),
 ///  keeps any `&`/`~` operands,
-///  and yields
-/// `ours` (with operands wrapped to single atoms) and `bare` (the positive alone,
+///  and yields `ours` (with operands wrapped to single atoms) and `bare` (the positive alone,
 /// for `regex`).
 ///  Why:
 ///  a secret is just as leaky surrounded,
-///  so the ruleset carries
-/// no boundary or context wrappers,
+///  so the ruleset carries no boundary or context wrappers,
 ///  only the secret shape and its set algebra.
 pub fn port(inner: &str) -> (String, String) {
     let operands = split_top_level(inner, b'&');
@@ -47,7 +40,7 @@ pub fn port(inner: &str) -> (String, String) {
         let normalized = normalize(operand);
         ours_ops.push(wrap_operand(&normalized));
     }
-    return (ours_ops.join("&"), bare)
+    return (ours_ops.join("&"), bare);
 }
 
 /// Strips the leading and trailing context that surrounds a secret.
@@ -80,16 +73,12 @@ fn strip_context(s: &str) -> String {
 /// What:
 ///  a leading `\b`,
 ///  a nullable class-repeat `[...]{0,N}`,
-///  or such a class-repeat
-/// nested right after a leading `(?:` group open;
+///  or such a class-repeat nested right after a leading `(?:` group open;
 ///  a leading `^` is kept.
 ///  Why:
-///  `\b` and
-/// the class-repeats are pure context (the engine flattens the kept `(?:` groups,
-///  so
-/// the keyword inside becomes the leading literal),
-///  but `^` is a real line-start
-/// anchor that lets the engine check the rule only at line starts.
+///  `\b` and the class-repeats are pure context (the engine flattens the kept `(?:` groups,
+///  so the keyword inside becomes the leading literal),
+///  but `^` is a real line-start anchor that lets the engine check the rule only at line starts.
 fn strip_leading(s: &str) -> String {
     if let Some(rest) = s.strip_prefix("\\b") {
         return rest.to_string();
@@ -102,7 +91,7 @@ fn strip_leading(s: &str) -> String {
     {
         return format!("(?:{after}");
     }
-    return s.to_string()
+    return s.to_string();
 }
 
 /// Strips a leading nullable class-repeat such as `[\w.-]{0,50}`.
@@ -110,8 +99,7 @@ fn strip_leading(s: &str) -> String {
 /// What:
 ///  a class at the start immediately followed by `{0,N}`.
 ///  Why:
-///  it is pure
-/// preceding context under unanchored search,
+///  it is pure preceding context under unanchored search,
 ///  never part of the secret.
 fn strip_leading_class_repeat(s: &str) -> Option<&str> {
     if !s.starts_with('[') {
@@ -123,7 +111,7 @@ fn strip_leading_class_repeat(s: &str) -> Option<&str> {
         let brace = rest.find('}')?;
         return Some(&rest[brace + 1..]);
     }
-    return None
+    return None;
 }
 
 /// Returns the index just past a class starting at index 0.
@@ -132,8 +120,7 @@ fn strip_leading_class_repeat(s: &str) -> Option<&str> {
 ///  scans to the closing `]`,
 ///  honoring escapes and a leading `]`.
 ///  Why:
-///  a
-/// leading class-repeat's bound starts right after its class.
+///  a leading class-repeat's bound starts right after its class.
 fn class_span_end(b: &[u8]) -> Option<usize> {
     let mut i = 1;
     if b.get(i) == Some(&b'^') {
@@ -145,7 +132,11 @@ fn class_span_end(b: &[u8]) -> Option<usize> {
     while i < b.len() && b[i] != b']' {
         i += if b[i] == b'\\' { 2 } else { 1 };
     }
-    if i < b.len() { return Some(i + 1) } else { return None }
+    if i < b.len() {
+        return Some(i + 1);
+    } else {
+        return None;
+    }
 }
 
 /// Strips one trailing context element.
@@ -155,8 +146,7 @@ fn class_span_end(b: &[u8]) -> Option<usize> {
 ///  `$`,
 ///  or context group `(?:…|$)`.
 ///  Why:
-///  these are the
-/// end-context idioms betterleaks appends to a secret.
+///  these are the end-context idioms betterleaks appends to a secret.
 fn strip_trailing(s: &str) -> String {
     if let Some(rest) = s.strip_suffix("\\b") {
         return rest.to_string();
@@ -177,8 +167,7 @@ fn strip_trailing(s: &str) -> String {
 /// (`$` or `\z`).
 ///  Why:
 ///  betterleaks closes a rule with such a delimiter group,
-///  which
-/// is context,
+///  which is context,
 ///  not secret.
 fn trailing_context_group(s: &str) -> Option<usize> {
     let b = s.as_bytes();
@@ -213,7 +202,7 @@ fn trailing_context_group(s: &str) -> Option<usize> {
         }
         i += 1;
     }
-    return None
+    return None;
 }
 
 /// Wraps one `&` operand so it is a single atom.
@@ -226,9 +215,9 @@ fn trailing_context_group(s: &str) -> Option<usize> {
 ///  the grammar requires single-atom operands.
 fn wrap_operand(operand: &str) -> String {
     if operand.trim_start().starts_with('~') {
-        return wrap_branches(operand)
+        return wrap_branches(operand);
     } else {
-        return format!("(?:{})", wrap_branches(operand))
+        return format!("(?:{})", wrap_branches(operand));
     }
 }
 
@@ -249,18 +238,16 @@ fn wrap_branches(s: &str) -> String {
         .iter()
         .map(|branch| format!("(?:{})", process_seq(branch)))
         .collect::<Vec<_>>()
-        .join("|")
+        .join("|");
 }
 
 /// Re-emits a branch,
 ///  recursing into groups and complements.
 ///
 /// What:
-///  copies escapes and classes verbatim and rewraps the contents of each
-/// `(?:...)` group and `~(...)` complement.
+///  copies escapes and classes verbatim and rewraps the contents of each `(?:...)` group and `~(...)` complement.
 ///  Why:
-///  branch wrapping must reach every
-/// nesting level,
+///  branch wrapping must reach every nesting level,
 ///  not just the top.
 fn process_seq(s: &str) -> String {
     let b = s.as_bytes();
@@ -296,7 +283,7 @@ fn process_seq(s: &str) -> String {
             i += 1;
         }
     }
-    return out
+    return out;
 }
 
 /// Returns the index just past a class that starts at `open`.
@@ -305,16 +292,17 @@ fn process_seq(s: &str) -> String {
 ///  scans to the closing `]`,
 ///  honoring escapes.
 ///  Why:
-///  class contents must be
-/// copied verbatim so their `(`/`|`/`*` are not misread as operators;
-///  shared with
-/// the normalizer.
-pub(crate) fn class_end(b: &[u8], open: usize) -> usize {
+///  class contents must be copied verbatim so their `(`/`|`/`*` are not misread as operators;
+///  shared with the normalizer.
+pub(crate) fn class_end(
+    b: &[u8],
+    open: usize,
+) -> usize {
     let mut i = open + 1;
     while i < b.len() && b[i] != b']' {
         i += if b[i] == b'\\' { 2 } else { 1 };
     }
-    return (i + 1).min(b.len())
+    return (i + 1).min(b.len());
 }
 
 /// Returns the index of the `)` matching the `(` at `open`.
@@ -322,10 +310,12 @@ pub(crate) fn class_end(b: &[u8], open: usize) -> usize {
 /// What:
 ///  tracks paren depth while skipping escapes and classes.
 ///  Why:
-///  recursion into
-/// a group needs its exact extent;
+///  recursion into a group needs its exact extent;
 ///  shared with the case-expansion module.
-pub(crate) fn matching_close(b: &[u8], open: usize) -> usize {
+pub(crate) fn matching_close(
+    b: &[u8],
+    open: usize,
+) -> usize {
     let mut depth = 0i32;
     let mut i = open;
     let mut in_class = false;
@@ -355,7 +345,7 @@ pub(crate) fn matching_close(b: &[u8], open: usize) -> usize {
         }
         i += 1;
     }
-    return b.len().saturating_sub(1)
+    return b.len().saturating_sub(1);
 }
 
 /// Returns the index where a group's inner content starts after its prefix.
@@ -364,14 +354,16 @@ pub(crate) fn matching_close(b: &[u8], open: usize) -> usize {
 ///  skips `(?:` when present,
 ///  else just the `(`.
 ///  Why:
-///  only the content is
-/// rewrapped;
+///  only the content is rewrapped;
 ///  the prefix is copied as-is.
-fn group_inner_start(b: &[u8], open: usize) -> usize {
+fn group_inner_start(
+    b: &[u8],
+    open: usize,
+) -> usize {
     if open + 2 < b.len() && b[open + 1] == b'?' && b[open + 2] == b':' {
-        return open + 3
+        return open + 3;
     } else {
-        return open + 1
+        return open + 1;
     }
 }
 
@@ -383,9 +375,11 @@ fn group_inner_start(b: &[u8], open: usize) -> usize {
 ///  class-,
 ///  and depth-aware split.
 ///  Why:
-///  `&` operands and `|`
-/// branches must be separated only at the current level.
-fn split_top_level(s: &str, delim: u8) -> Vec<String> {
+///  `&` operands and `|` branches must be separated only at the current level.
+fn split_top_level(
+    s: &str,
+    delim: u8,
+) -> Vec<String> {
     let b = s.as_bytes();
     let mut parts = Vec::new();
     let mut start = 0;
@@ -418,5 +412,5 @@ fn split_top_level(s: &str, delim: u8) -> Vec<String> {
         i += 1;
     }
     parts.push(s[start..].to_string());
-    return parts
+    return parts;
 }

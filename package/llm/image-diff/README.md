@@ -11,7 +11,7 @@ A similarity score near 1 means the images are perceptually identical;
 a score near 0 means they share little visual content.
 
 By default,
- all available providers are called concurrently with their latest models,
+all available providers are called concurrently with their latest models,
 giving you results from multiple perspectives.
 
 ## Setup

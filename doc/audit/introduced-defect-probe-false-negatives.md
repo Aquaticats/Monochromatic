@@ -13,8 +13,7 @@ Two pieces of damage were established earlier by reading shipped output,
 not by grading a sheet:
 
 -   `lintong` ships a farewell that offers the same thing twice,
-    counted as two occurrences of each of two distinguishing noun phrases
-    against one occurrence in the translate lane
+    counted as two occurrences of each of two distinguishing noun phrases against one occurrence in the translate lane
 -   `saurikissa` slice 7 ships a sentence severed after its preposition,
     spliced onto an unrelated independent clause
 
@@ -94,13 +93,19 @@ so the pipeline can now discuss a relocation while its damage instrument still c
     for the same measured reason `#107` gives,
     and with the same one-section bound.
 2.  A DOCUMENT-SCALE repetition check belongs beside it rather than inside it.
-    The `lintong` case is detectable with no model at all
-    once the whole assembled document is in view,
+    The `lintong` case is detectable with no model at all once the whole assembled document is in view,
     and `window-gates.mjs` already does exactly that by deriving repeated phrases.
     That derivation is the prototype;
     it wants to become a stage.
 3.  Only then is a false-negative RATE worth computing,
     because a rate over an instrument with a known blind spot measures the blind spot.
+
+Note added 2026-12-15T18:15:28-05:00:
+`window-gates.mjs` never stood in the repository;
+the handover records it as a scratch script outside it
+(`doc/handover/translation-repair-history-2026-08-19-to-21-window-in-repair-lane-and-verify-instruments.md`).
+The repository check later built from this derivation is `findIntroducedRepetitions` in
+`package/translation-repair/assembly/src/assembly-repetition.ts`.
 
 ## What this does not claim
 
@@ -117,13 +122,11 @@ landed 2026-08-20.
 No model,
 no roster,
 no quota.
-A phrase the archive says once and the shipped document says twice is a repetition this
-pipeline added,
+A phrase the archive says once and the shipped document says twice is a repetition this pipeline added,
 which is a fact about two strings.
 
 Run over the five settled artifacts,
-taking the archive from the comparison rows'
-`incumbentText` since these predate the stored archive field:
+taking the archive from the comparison rows' `incumbentText` since these predate the stored archive field:
 
 ```text
 entry            lane        introduced repetitions
@@ -140,20 +143,16 @@ wangzihao980     translate                        0
 ```
 
 IT REPRODUCES THE KNOWN CASE AND THE KNOWN LANE SPLIT.
-`lintong`'s repair lane is the
-document that ships the duplicated farewell,
+`lintong`'s repair lane is the document that ships the duplicated farewell,
 and its translate lane is the one that does not.
 That split was found by reading the finished text;
-the check now derives it from the
-artifacts without being told what to look for.
+the check now derives it from the artifacts without being told what to look for.
 
 TWO FINDINGS NOBODY HAD,
 both in the translate lane,
-which had not been suspected of this at
-all.
+which had not been suspected of this at all.
 `dogesir_`'s is the more interesting shape:
-the archive never carried the wording and
-the shipped document says it twice,
+the archive never carried the wording and the shipped document says it twice,
 so the lane invented a passage and then said it again.
 
 `saurikissa`'s REPAIR lane reads zero,
@@ -161,18 +160,24 @@ correctly.
 Its defect is a severed sentence rather
 than a repetition,
 so this check is silent on it by design,
-and that remains the in-scope
-false negative belonging to the probe.
+and that remains the in-scope false negative belonging to the probe.
 
 ### What is still owed
+
+Note added 2026-12-15T18:15:28-05:00:
+paid;
+`repetitionLogLines` in `package/translation-repair/assembly/src/assembly-damage-log.ts`
+calls `findIntroducedRepetitions`,
+and both production assemblies call `repetitionLogLines`:
+`package/translation-repair/assembly/src/repair-assemble.ts` and
+`package/translation-repair/translate-lane/src/translate-assemble.ts`.
+The check runs during a run now.
 
 The check is a function with tests,
 not yet a stage.
 Nothing calls it during a run,
-so it
-reports on artifacts after the fact rather than putting a finding in one.
-Wiring it into the
-document driver,
+so it reports on artifacts after the fact rather than putting a finding in one.
+Wiring it into the document driver,
 beside the existing assembly guards,
 is the remaining step,
 and it is cheap

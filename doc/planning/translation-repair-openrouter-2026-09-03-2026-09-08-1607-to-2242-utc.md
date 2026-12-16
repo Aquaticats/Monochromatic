@@ -11,8 +11,7 @@ which lists every file of this record.
 `producer-calibrate 40 --candidates google.gemma-4-e2b` (pid 87207,
 launched 13:07:14 UTC on `5462257b4`,
 log `~/temp/agent/producer-calibrate-e2b-20260908.log`,
-runs dir beside it holding only the candidate ledger)
-printed `STANDING over 40 rounds` at 16:07:09 UTC,
+runs dir beside it holding only the candidate ledger) printed `STANDING over 40 rounds` at 16:07:09 UTC,
 10795 s wall clock,
 about four and a half minutes a slice.
 Read by the scratch `read-standing.mjs`,
@@ -365,8 +364,7 @@ an `InStreamProviderError` line with `code unnamed` is the class caught.
 
 `TALLY hakureico status=SETTLED slices=17 repairStatus=repaired repairIssues=78 repairAccepted=52 repairResolved=47
 repairFindings=223 repairChanged=13 translateStatus=complete translateChanged=13 documentsDiffer=16 pageChanged=15
-pageSilent=0 alignmentFindings=4 selection=contested ms=6504858`
-at 20:10 UTC:
+pageSilent=0 alignmentFindings=4 selection=contested ms=6504858` at 20:10 UTC:
 108.4 minutes,
 against the ninth's 83.3 on a whole bench.
 Every seat line of the six phases read
@@ -461,8 +459,7 @@ the two closing wishes included,
 was written in English,
 the Chinese is a back-translation,
 fix only what misleads or is plainly unintended grammar,
-no heavy revision)
-ships on the page,
+no heavy revision) ships on the page,
 and the page still rewrote the English original in five places:
 `I am never gone` became `I am never really gone`;
 `If you happen to see this` became `If you happen to see this little poem`;
@@ -485,8 +482,7 @@ the twelfth keeps `From ground to heaven owo`,
 The page's first note
 (`本文的大部分引用原文都是英文，引用部分请仅修语法和可能造成误解的错误`:
 most quoted passages were English,
-fix only grammar and what misleads)
-is followed for the two short quotes,
+fix only grammar and what misleads) is followed for the two short quotes,
 which ship verbatim
 (`Finally went to hell as a devil.` with `updated 18-08-09`,
 and `May the world treat you well.` with `At least better than me.`),
@@ -494,8 +490,7 @@ and not for the letter.
 The notes reach the slices (the sixth class's fix carries them with their position),
 so this is the models' judgment on a long quoted span,
 not a missing note;
-nothing on the pipeline's side makes the archive the authority for a span whose note says the archive is the
-original,
+nothing on the pipeline's side makes the archive the authority for a span whose note says the archive is the original,
 which is the front-matter rule's shape (the archive's text is the original and ships as it stands) applied to a
 span instead of the front matter.
 Measured across the pinned corpus:
@@ -521,8 +516,7 @@ recorded at the sixth pass;
 softer than the source.
 The rest reads true to the source:
 the Giftia paragraph,
-the transponder quote with three and two Maydays as the source (the archive's four and three) and the archive's
-bold,
+the transponder quote with three and two Maydays as the source (the archive's four and three) and the archive's bold,
 `Hanasaka’s Letter` for 千歌的信 under the name rendering,
 the departure paragraphs.
 
@@ -678,8 +672,7 @@ Third,
 `超天酱`,
 the KAngel character of *Needy Streamer Overload*,
 rendered `Choco-chan` where the archive named the game.
-The second and third are regressions of correct archive renderings by a bench that does not know the community's
-words;
+The second and third are regressions of correct archive renderings by a bench that does not know the community's words;
 they are the glossary question put to the owner in the handover.
 
 The fix for the nineteenth class,
@@ -829,8 +822,7 @@ The fourth `yuki418330012` launch (`e5ff6c4f8`,
 (`paired 6 of 8 original and 10 of 12 translation blocks across 10 relations, from 8 usable voices of 9 heard`,
 the one refusal `google.gemma-4-e2b returned an unusable pairing: pairing pairs a footnote definition with a
 body block at position 5`,
-the right refusal)
-and then a relabel bug:
+the right refusal) and then a relabel bug:
 `FOOTNOTES entry=yuki418330012 relabelled [^2]->[^1] off the definitions the roster paired`,
 one pair,
 not two.
@@ -849,8 +841,7 @@ and refuses as open any map that lands on a label the archive carries and does n
 naming the labels and how many stand unaccounted for on each side;
 the pass applies only a closed map,
 skips the reorder when the map is open,
-and logs
-`FOOTNOTES entry=<id> archive labels stand, since the map read off <basis> does not close: ...`.
+and logs `FOOTNOTES entry=<id> archive labels stand, since the map read off <basis> does not close: ...`.
 The suite failed first (`does not provide an export named 'closeFootnoteRelabel'`),
 then passed;
 full suite 975 `PASS` and 0 `FAIL`,

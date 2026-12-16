@@ -91,16 +91,13 @@ pull request and manual dispatch.
 - Manual dispatch qualifies without consuming the push budget.
 - Static and build continue on failure;
   unit runs after a successful build;
-  one final enforce step
-  fails the job if any profile failed.
+  one final enforce step fails the job if any profile failed.
 - Results are advisory check runs and a step summary.
-  No required checks and no branch-protection
-  change.
+  No required checks and no branch-protection change.
 - Manual qualification run `39202293518` passed the gate,
   build,
   unit and enforce steps.
-- The first admitted push run `39201617300` found a changed-file static failure in
-  `doc/handover/slint-ide-0x.md`.
+- The first admitted push run `39201617300` found a changed-file static failure in `doc/handover/slint-ide-0x.md`.
 
 ### 3. Admission, caps and fallback
 
@@ -125,8 +122,7 @@ The first paid reservation remains part of work item 4.
 - Gate scenarios `39267811638`,
   `39267816590`,
   `39267822418`,
-  `39267853939` and
-  `39267860138` exercised the admit,
+  `39267853939` and `39267860138` exercised the admit,
   fallback,
   incomplete,
   ceiling and invalid decisions.
@@ -143,8 +139,7 @@ Done.
   evidence format and acceptance.
 - The dispatch-only workflow is `.depot/workflows/weekly-native.yml` (deleted on 2026-11-01) with a single-use
   [reservation](depot-weekly-native-reservation.json).
-- First dispatch `dmjf38bcz0` completed in 14 minutes 22 seconds within its 120-minute
-  reservation.
+- First dispatch `dmjf38bcz0` completed in 14 minutes 22 seconds within its 120-minute reservation.
 - The fast subset and Android consumer passed.
   Static checks reproduced the known baseline.
 - The vmsync end-to-end test initially failed on a doubled module path,
@@ -165,8 +160,7 @@ Done.
   fast subset,
   Android,
   BuildKit and the Linux VM lifecycle.
-  The Windows guest block is excluded from the Linux matrix with
-  `VMSYNC_E2E_GUEST=linux`.
+  The Windows guest block is excluded from the Linux matrix with `VMSYNC_E2E_GUEST=linux`.
 - Static checks reproduce the known baseline.
   Categories without a qualified command remain incomplete.
 - The clean re-dispatch `r2mxbc40rh` reproduced the first category outcomes.
@@ -236,10 +230,8 @@ with the complete profile residual.
   job wall 0.48.
 - Provisional targets are adopted:
   0.75 for build plus unit,
-  0.75 for install tools and
-  0.90 for job wall.
-- Native weekly repeats `dmjf38bcz0` and `r2mxbc40rh` completed in 14 minutes 22 seconds and
-  14 minutes 39 seconds,
+  0.75 for install tools and 0.90 for job wall.
+- Native weekly repeats `dmjf38bcz0` and `r2mxbc40rh` completed in 14 minutes 22 seconds and 14 minutes 39 seconds,
   a 2 percent spread.
 - The complete build and unit profile is not measured because the build is still not known-good.
 - There is one GitHub sample;

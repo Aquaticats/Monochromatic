@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Observe committed language-navigation regressions failing after guard removal in a disposable package copy.
-// Guards: the window's reply checks (request identity, displayed text), dropping requests overtaken by a
-// reload, closing surfaces whose text changed, storing only current snapshots, dropping a waiting target
-// on a later open, and keeping outside-project files out of the history.
+// Guards: the window's reply checks (request identity, displayed text), repainting accepted hints and
+// diagnostics, the popup staying above its line's virtual rows, virtual rows being over no character,
+// dropping requests overtaken by a reload, a pointer hover answer never replacing the location list,
+// closing surfaces whose text changed, dropping a waiting target on a later open, keeping
+// outside-project files out of the history, the location list's accessible selection and names,
+// explaining a refused launch, and the resting pointer explaining missing support once per file.
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,

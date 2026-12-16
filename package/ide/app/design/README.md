@@ -191,8 +191,7 @@ it is not built.
 
 - `a`:
   editord's wording,
-  `error(ts): Type 'string' is not assignable to type 'number'.`
-  Gains:
+  `error(ts): Type 'string' is not assignable to type 'number'.` Gains:
   shorter;
   line 8's information message fits one row instead of two in this scene.
   Costs:
@@ -202,8 +201,7 @@ it is not built.
 - `b`,
   shipped:
   the wording of the earlier caret card,
-  `Error 2322 (ts): Type 'string' is not assignable to type 'number'.`
-  Gains:
+  `Error 2322 (ts): Type 'string' is not assignable to type 'number'.` Gains:
   keeps the code;
   the capitalized severity word is the row's second channel besides ink;
   the same text starts the accessible description.
@@ -395,8 +393,7 @@ with the slug used in file names:
 
 The frames show the assembled application directory of the package's `bundle` task
 running from a copy outside the repository.
-[Its production section](#how-the-2026-10-05-packaged-check-screenshots-were-produced)
-gives the build,
+[Its production section](#how-the-2026-10-05-packaged-check-screenshots-were-produced) gives the build,
 the sessions,
 and what each frame shows.
 
@@ -415,8 +412,7 @@ the four consumer sessions,
 the start without a folder,
 "open with" on a folder,
 and a damaged embedded part.
-[Its production section](#how-the-2026-10-06-single-file-check-screenshots-were-produced)
-gives the build,
+[Its production section](#how-the-2026-10-06-single-file-check-screenshots-were-produced) gives the build,
 the sessions,
 and what each frame shows.
 
@@ -447,19 +443,16 @@ Option `a` is what the application does now.
   selected text inside the find and search boxes
   in the toolkit's colors (`a`) or in the ink chosen from the selection fill (`b`).
 - `selected-row-tint`:
-  a hovered or keyboard-focused selected tree row
-  tinted away from its ink (`a`) or not tinted (`b`).
+  a hovered or keyboard-focused selected tree row tinted away from its ink (`a`) or not tinted (`b`).
 - `trailing-cell`:
   the box's trailing cell
   shrinks to 12 px of padding while the clear control is hidden (`a`) or always keeps 48 px (`b`).
 - `divider-focus`:
-  the keyboard-focused divider
-  with three accent columns and a 5 px by 48 px handle (`a`),
+  the keyboard-focused divider with three accent columns and a 5 px by 48 px handle (`a`),
   a 5 px by 96 px handle (`b`),
   or five accent columns over the whole height and no handle (`c`).
 - `clear-plate`:
-  the clear control's hover and press
-  on a 32 px plate inside the 48 px cell (`a`) or on the whole cell (`b`).
+  the clear control's hover and press on a 32 px plate inside the 48 px cell (`a`) or on the whole cell (`b`).
 - `padding-click`:
   a click on the search panel's padding
   keeps keyboard focus in the query box (`a`) or moves it to the panel and hides the clear control (`b`).
@@ -621,8 +614,7 @@ so the variable has no effect and a repeat of a command leaves it out.
   (`src/index.ts`,
   `README.md`,
   `package.json`,
-  `an-extremely-long-file-name-that-reaches-the-divider.ts`)
-  and asserts the resulting tree order.
+  `an-extremely-long-file-name-that-reaches-the-divider.ts`) and asserts the resulting tree order.
 - Sessions:
   one per question,
   option,
@@ -709,8 +701,7 @@ in the dark and the light scheme.
 
 ### How the applied frames were produced
 
-Every frame comes from a fresh session of the package's native inspection task
-in the nested compositor,
+Every frame comes from a fresh session of the package's native inspection task in the nested compositor,
 one session per scene and scheme:
 
 ```sh
@@ -820,8 +811,7 @@ with `-2x` for the scale 2 frames.
 
 ### Build and copy
 
-`mise run //package/ide/app:bundle` assembled `dist/monochromatic-ide`
-from the application sources of `aab809c54`.
+`mise run //package/ide/app:bundle` assembled `dist/monochromatic-ide` from the application sources of `aab809c54`.
 The binary's SHA-256 starts with `522415c723cc2156`.
 It was built with a 10 s safety sweep,
 a 150 ms quiet time for an open write,
@@ -830,8 +820,7 @@ and a 250 ms limit on that wait
 `WRITE_QUIET`,
 and `WRITE_WAIT_LIMIT` in `src/refresh_policy.rs`).
 Those are the values `aab809c54` held.
-Commit `601ec387fa` (2026-10-05) changed them in that same file
-to a 1 s safety sweep,
+Commit `601ec387fa` (2026-10-05) changed them in that same file to a 1 s safety sweep,
 a 50 ms quiet time for an open write,
 and a 100 ms limit on that wait.
 The directory was copied to a scratch directory below `~/temp/agent`,
@@ -946,7 +935,7 @@ and a resting-pointer hover.
 
 ### Sessions
 
-Every frame comes from the package's native inspection task on `feat/ide-hint-rows` at `BUILD_COMMIT`,
+Every frame comes from the package's native inspection task on `feat/ide-hint-rows` at `397d40092`,
 with injected annotations unless stated:
 
 ```sh
@@ -1021,8 +1010,7 @@ IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 IDE_NATIVE_ANNOTATION_DELAYS=
   so every annotated line stays where it was in the text.
 - The wheel recording sends one `wheel 700 400 0 1` notch every 240 ms for 10 s.
 - The arrival was recorded for 18 s in a session of its own,
-  because the slow start under host load
-  left the first 9 s recording without the arrival.
+  because the slow start under host load left the first 9 s recording without the arrival.
 - Recorded frames:
   arrival 327 kept and 700 dropped;
   reload 158 kept and 114 dropped;
@@ -1545,11 +1533,14 @@ a `-2x` frame is cut at the doubled rectangle and enlarged by half the factor.
   (`src/change_watch/watch_thread.rs`).
   That text and that location are the ones the `aab809c54` build logged.
   Commit `5bccc12ba7` (2026-10-06) moved the message to `src/change_watch/watch_ops.rs`,
-  where it reads
-  `Cannot watch <path>: the inotify watch limit (fs.inotify.max_user_watches) is reached`.
+  where it reads `Cannot watch <path>: the inotify watch limit (fs.inotify.max_user_watches) is reached`.
 - A real watch limit:
   `b` shows the message from the injected trigger,
   not from exhausted inotify watches.
+- The `zone-width` outside frames:
+  the eight `zone-width-<option>-<scheme>-outside.png` frames that `capture-record.json` lists with `"kept": false`
+  are not stored;
+  each session's outside reading is the `lineColumnOutside` value in the record.
 
 ### What the frames show
 
@@ -1683,8 +1674,7 @@ one fresh session per question and scheme.
 - The focus line under the cell keeps its color in all three states,
   `#60CDFF` in the dark scheme and `#005FB8` in the light one,
   because it is drawn after the plate.
-  Its WCAG contrast ratio against the fill right above it is
-  9.37 at rest,
+  Its WCAG contrast ratio against the fill right above it is 9.37 at rest,
   7.02 hovered,
   and 4.28 pressed in the dark scheme,
   and 6.31,
@@ -1696,8 +1686,7 @@ one fresh session per question and scheme.
 
 ## Applied frames of the 2026-10-12 soft wrap
 
-`screenshots/2026-10-12-soft-wrap-applied/` holds frames of the application built from the branch
-`feat/ide-soft-wrap`,
+`screenshots/2026-10-12-soft-wrap-applied/` holds frames of the application built from the branch `feat/ide-soft-wrap`,
 in the light and the dark scheme,
 for the always-on soft wrap.
 
@@ -1735,16 +1724,14 @@ so the selection frames use the Shift+click path instead.
 
 A probe on 2026-10-12 found why a held-button drag can fail to start.
 `button down` presses where the compositor's pointer already is,
-and a pointer that was never moved has no surface
-under it.
+and a pointer that was never moved has no surface under it.
 With `move 400 56`,
 then `button down`,
 then `move` to two points further down,
 the application logged the press
 and the screenshot with the button held showed a selection from the first wrapped row across the rows below it.
 With `button down` first and the same two `move` commands after it,
-the application logged no press and no selection
-appeared.
+the application logged no press and no selection appeared.
 So the application drags correctly and the driver needs a `move` to the starting point before `button down`.
 The sequence of the earlier session was not recorded,
 so whether it lacked that first `move` is not known.
@@ -1775,8 +1762,7 @@ The user decided on 2026-10-05 that hints and messages stand on rows over the co
 the frames show that decision on lines that wrap,
 and the one place where the built behavior differs from IntelliJ's:
 a block stands over the first visual row of its line,
-and IntelliJ's block inlay over the visual row that holds its
-offset.
+and IntelliJ's block inlay over the visual row that holds its offset.
 
 ### File names of the hints and messages frames
 
@@ -1814,8 +1800,7 @@ node design/wrap-annotation-shots.ts target/debug/monochromatic-ide "${HOME}/tem
   the hint `second:` over line 3 stands at the x of `second_value`,
   which is on the second visual row.
   The blocks of lines 3 and 5 stand over their first rows,
-  and the line after a wrapped line starts under its last
-  visual row.
+  and the line after a wrapped line starts under its last visual row.
 - A message whose widest row would pass the text area from the x of its diagnostic moves left,
   as a whole:
   in `wide`,

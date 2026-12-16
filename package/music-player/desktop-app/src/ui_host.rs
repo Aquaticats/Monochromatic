@@ -4,18 +4,15 @@
 //! What:
 //! `Host` names the four things a key can ask for that leave the window:
 //! an engine command,
-//! the system folder
-//! dialog,
+//! the system folder dialog,
 //! quitting,
 //! and a file action on a track row.
 //! `Engine` is the production host.
 //! Why:
 //! the window tests press every shortcut through the real key handler and a recording host,
-//! so a shortcut that
-//! would play audio,
+//! so a shortcut that would play audio,
 //! open a dialog,
-//! trash a file or quit the process can still be checked for the exact request it
-//! made,
+//! trash a file or quit the process can still be checked for the exact request it made,
 //! and the end-to-end run checks the real effect.
 
 /// Imports the command that the host sends to the engine.
@@ -45,7 +42,10 @@ pub(crate) trait Host {
     /// mode,
     /// scope,
     /// seek and rescan keys all end as engine commands.
-    fn send(&self, command: Command);
+    fn send(
+        &self,
+        command: Command,
+    );
 
     /// What:
     /// `pick_folder` opens the system folder dialog.
@@ -65,7 +65,11 @@ pub(crate) trait Host {
     /// the row chords (Delete,
     /// copy,
     /// show) and the open menu's Enter share the menu's actions.
-    fn run_row_action(&self, window: &AppWindow, action: TrackMenuAction);
+    fn run_row_action(
+        &self,
+        window: &AppWindow,
+        action: TrackMenuAction,
+    );
 }
 
 /// The production host.
@@ -75,7 +79,10 @@ impl Host for Engine {
     /// Why:
     /// the trait method and the inherent method have the same name;
     /// the inherent one is meant.
-    fn send(&self, command: Command) {
+    fn send(
+        &self,
+        command: Command,
+    ) {
         Engine::send(self, command);
     }
 
@@ -105,7 +112,11 @@ impl Host for Engine {
     /// `run_row_action` runs the menu action for the row the screen state names.
     /// Why:
     /// it is the same function the menu's mouse path uses.
-    fn run_row_action(&self, window: &AppWindow, action: TrackMenuAction) {
+    fn run_row_action(
+        &self,
+        window: &AppWindow,
+        action: TrackMenuAction,
+    ) {
         crate::ui_menu::run_action(window, self, action);
     }
 }

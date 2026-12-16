@@ -1,0 +1,4 @@
+[info] [2026-11-30T10:11:27.102Z] [mvm] [ovhDestroy] destroying yp-z19-i2 (id <an-identifier-withheld>)
+[info] [2026-11-30T10:11:27.519Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yp-z19-i2; waiting for the project's listing to let it go
+[info] [2026-11-30T10:11:35.018Z] [mvm] [waitUntilDeleted] instance yp-z19-i2 is DELETING
+[info] [2026-11-30T10:11:43.685Z] [mvm] [ovhDestroy] VM yp-z19-i2 destroyed and gone from the project's listing

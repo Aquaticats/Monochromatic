@@ -298,8 +298,7 @@ Tradeoffs:
   Since 2026-10-06 the bridge keeps each server's last 8 lines anyway (`src/logging/stderr_tail.rs`):
   a server that crashes,
   or ends during its start,
-  leaves the worker's warning `language server process ended`
-  with them in its `stderr_tail` field,
+  leaves the worker's warning `language server process ended` with them in its `stderr_tail` field,
   and a server stopped for not answering `initialize` in time leaves them in a warning after the start-deadline error.
   Every line a server writes appears with `RUST_LOG=helix_lsp=info`.
 - The upstream fix for the end-of-stream record ("Upstream filing decision") remains worth filing;

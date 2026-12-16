@@ -1,0 +1,433 @@
+# What this account can and cannot read, measured again on 2026-11-30 from 15:38:19
+
+Every section below is the output of one read of `/proc`,
+run from this round's scratch folder under
+`systemd-run --user --scope --slice=agent-work.slice`
+with `MemoryMax`, `CPUQuota`, `TasksMax`, `IOWeight` and `RuntimeMaxSec` set,
+with no signal sent, no privilege used and no unit touched.
+The header lines of this file were written by the round and are not output.
+Counts only:
+no account name, no dataset name and no command line,
+except the program names the "own refused tasks" section prints,
+which are the `comm` file's own word.
+
+The program that produced each section is the `.py` file of the same name beside this one.
+The earlier read of the same day, at 06:50 to 07:10, is the other text file beside this one,
+and it prints the three programs that produced its sections.
+
+## Identity links, processes and their mount tables
+
+```text
+moment=2026-11-30T15:38:19-0500
+account_uid=1000
+entries=1317
+process_links_readable=578
+process_links_refused=739
+refused_kernel_threads=686
+refused_userspace=53
+refused_userspace_own=5
+refused_userspace_other=48
+readable_kernel_threads=0
+readable_userspace_own=578
+readable_userspace_other=0
+mountinfo_readable=47
+mountinfo_empty=1
+mountinfo_refused=5
+mountinfo_zfs_rows_total=405
+distinct_namespaces_readable=6
+refused_userspace_detail=pid,group,mountinfo,rows,zfs_rows
+  1,other,readable,41,9
+  1323152,other,readable,41,9
+  1344,other,readable,48,9
+  1468941,other,readable,41,9
+  1836,other,readable,59,9
+  1971,other,readable,43,9
+  1973,other,readable,59,10
+  1993157,other,readable,41,9
+  1993175,other,readable,41,9
+  1993176,other,readable,41,9
+  2300,other,readable,55,9
+  2378,other,readable,41,9
+  2409,other,readable,42,12
+  2410,other,readable,42,12
+  2411,other,readable,40,7
+  2413,other,empty,0,0
+  2414,other,readable,53,7
+  2416,other,readable,41,9
+  2418,other,readable,41,9
+  2419,other,readable,41,9
+  2422,other,readable,49,12
+  2424,other,readable,41,9
+  2426,other,readable,51,7
+  2442,other,readable,53,6
+  2562,other,readable,41,9
+  2574,other,readable,41,9
+  2576,other,readable,41,9
+  2588,own,readable,41,9
+  2599,other,readable,41,9
+  2610,own,readable,41,9
+  3197473,other,readable,41,9
+  3982321,other,readable,41,9
+  4111643,other,readable,41,9
+  4120623,other,readable,48,9
+  4120628,other,readable,48,9
+  4122593,other,readable,48,9
+  4161301,other,refused:No such file or directory,0,0
+  4161302,other,refused:No such file or directory,0,0
+  4161316,other,refused:No such file or directory,0,0
+  4161317,other,refused:No such file or directory,0,0
+  4161320,other,refused:No such file or directory,0,0
+  5011,own,readable,41,9
+  5141,other,readable,55,5
+  5210,own,readable,41,9
+  5290,other,readable,37,6
+  5436,other,readable,41,9
+  5675,own,readable,41,9
+  5715,other,readable,41,9
+  5745,other,readable,3,0
+  6517,other,readable,41,9
+  6518,other,readable,41,9
+  6519,other,readable,39,6
+  724809,other,readable,41,9
+elapsed_seconds=0.044
+```
+
+```text
+moment=2026-11-30T15:38:25-0500
+account_uid=1000
+entries=1308
+process_links_readable=571
+process_links_refused=737
+refused_kernel_threads=686
+refused_userspace=51
+refused_userspace_own=5
+refused_userspace_other=46
+readable_kernel_threads=0
+readable_userspace_own=571
+readable_userspace_other=0
+mountinfo_readable=47
+mountinfo_empty=1
+mountinfo_refused=3
+mountinfo_zfs_rows_total=405
+distinct_namespaces_readable=6
+refused_userspace_detail=pid,group,mountinfo,rows,zfs_rows
+  1,other,readable,41,9
+  1323152,other,readable,41,9
+  1344,other,readable,48,9
+  1468941,other,readable,41,9
+  1836,other,readable,59,9
+  1971,other,readable,43,9
+  1973,other,readable,59,10
+  1993157,other,readable,41,9
+  1993175,other,readable,41,9
+  1993176,other,readable,41,9
+  2300,other,readable,55,9
+  2378,other,readable,41,9
+  2409,other,readable,42,12
+  2410,other,readable,42,12
+  2411,other,readable,40,7
+  2413,other,empty,0,0
+  2414,other,readable,53,7
+  2416,other,readable,41,9
+  2418,other,readable,41,9
+  2419,other,readable,41,9
+  2422,other,readable,49,12
+  2424,other,readable,41,9
+  2426,other,readable,51,7
+  2442,other,readable,53,6
+  2562,other,readable,41,9
+  2574,other,readable,41,9
+  2576,other,readable,41,9
+  2588,own,readable,41,9
+  2599,other,readable,41,9
+  2610,own,readable,41,9
+  3197473,other,readable,41,9
+  3982321,other,readable,41,9
+  4111643,other,readable,41,9
+  4120623,other,readable,48,9
+  4120628,other,readable,48,9
+  4122593,other,readable,48,9
+  4165237,other,refused:No such file or directory,0,0
+  4165238,other,refused:No such file or directory,0,0
+  4165247,other,refused:No such file or directory,0,0
+  5011,own,readable,41,9
+  5141,other,readable,55,5
+  5210,own,readable,41,9
+  5290,other,readable,37,6
+  5436,other,readable,41,9
+  5675,own,readable,41,9
+  5715,other,readable,41,9
+  5745,other,readable,3,0
+  6517,other,readable,41,9
+  6518,other,readable,41,9
+  6519,other,readable,39,6
+  724809,other,readable,41,9
+elapsed_seconds=0.034
+```
+
+```text
+moment=2026-11-30T15:38:25-0500
+account_uid=1000
+entries=1310
+process_links_readable=569
+process_links_refused=741
+refused_kernel_threads=686
+refused_userspace=55
+refused_userspace_own=5
+refused_userspace_other=50
+readable_kernel_threads=0
+readable_userspace_own=569
+readable_userspace_other=0
+mountinfo_readable=47
+mountinfo_empty=1
+mountinfo_refused=7
+mountinfo_zfs_rows_total=405
+distinct_namespaces_readable=6
+refused_userspace_detail=pid,group,mountinfo,rows,zfs_rows
+  1,other,readable,41,9
+  1323152,other,readable,41,9
+  1344,other,readable,48,9
+  1468941,other,readable,41,9
+  1836,other,readable,59,9
+  1971,other,readable,43,9
+  1973,other,readable,59,10
+  1993157,other,readable,41,9
+  1993175,other,readable,41,9
+  1993176,other,readable,41,9
+  2300,other,readable,55,9
+  2378,other,readable,41,9
+  2409,other,readable,42,12
+  2410,other,readable,42,12
+  2411,other,readable,40,7
+  2413,other,empty,0,0
+  2414,other,readable,53,7
+  2416,other,readable,41,9
+  2418,other,readable,41,9
+  2419,other,readable,41,9
+  2422,other,readable,49,12
+  2424,other,readable,41,9
+  2426,other,readable,51,7
+  2442,other,readable,53,6
+  2562,other,readable,41,9
+  2574,other,readable,41,9
+  2576,other,readable,41,9
+  2588,own,readable,41,9
+  2599,other,readable,41,9
+  2610,own,readable,41,9
+  3197473,other,readable,41,9
+  3982321,other,readable,41,9
+  4111643,other,readable,41,9
+  4120623,other,readable,48,9
+  4120628,other,readable,48,9
+  4122593,other,readable,48,9
+  4165262,other,refused:No such file or directory,0,0
+  4165264,other,refused:No such file or directory,0,0
+  4165265,other,refused:No such file or directory,0,0
+  4165266,other,refused:No such file or directory,0,0
+  4165274,other,refused:No such file or directory,0,0
+  4165275,other,refused:No such file or directory,0,0
+  4165276,other,refused:No such file or directory,0,0
+  5011,own,readable,41,9
+  5141,other,readable,55,5
+  5210,own,readable,41,9
+  5290,other,readable,37,6
+  5436,other,readable,41,9
+  5675,own,readable,41,9
+  5715,other,readable,41,9
+  5745,other,readable,3,0
+  6517,other,readable,41,9
+  6518,other,readable,41,9
+  6519,other,readable,39,6
+  724809,other,readable,41,9
+elapsed_seconds=0.036
+```
+
+```text
+moment=2026-11-30T15:38:26-0500
+account_uid=1000
+entries=1308
+process_links_readable=570
+process_links_refused=738
+refused_kernel_threads=686
+refused_userspace=52
+refused_userspace_own=5
+refused_userspace_other=47
+readable_kernel_threads=0
+readable_userspace_own=570
+readable_userspace_other=0
+mountinfo_readable=47
+mountinfo_empty=1
+mountinfo_refused=4
+mountinfo_zfs_rows_total=405
+distinct_namespaces_readable=6
+refused_userspace_detail=pid,group,mountinfo,rows,zfs_rows
+  1,other,readable,41,9
+  1323152,other,readable,41,9
+  1344,other,readable,48,9
+  1468941,other,readable,41,9
+  1836,other,readable,59,9
+  1971,other,readable,43,9
+  1973,other,readable,59,10
+  1993157,other,readable,41,9
+  1993175,other,readable,41,9
+  1993176,other,readable,41,9
+  2300,other,readable,55,9
+  2378,other,readable,41,9
+  2409,other,readable,42,12
+  2410,other,readable,42,12
+  2411,other,readable,40,7
+  2413,other,empty,0,0
+  2414,other,readable,53,7
+  2416,other,readable,41,9
+  2418,other,readable,41,9
+  2419,other,readable,41,9
+  2422,other,readable,49,12
+  2424,other,readable,41,9
+  2426,other,readable,51,7
+  2442,other,readable,53,6
+  2562,other,readable,41,9
+  2574,other,readable,41,9
+  2576,other,readable,41,9
+  2588,own,readable,41,9
+  2599,other,readable,41,9
+  2610,own,readable,41,9
+  3197473,other,readable,41,9
+  3982321,other,readable,41,9
+  4111643,other,readable,41,9
+  4120623,other,readable,48,9
+  4120628,other,readable,48,9
+  4122593,other,readable,48,9
+  4165300,other,refused:No such file or directory,0,0
+  4165301,other,refused:No such file or directory,0,0
+  4165303,other,refused:No such file or directory,0,0
+  4165311,other,refused:No such file or directory,0,0
+  5011,own,readable,41,9
+  5141,other,readable,55,5
+  5210,own,readable,41,9
+  5290,other,readable,37,6
+  5436,other,readable,41,9
+  5675,own,readable,41,9
+  5715,other,readable,41,9
+  5745,other,readable,3,0
+  6517,other,readable,41,9
+  6518,other,readable,41,9
+  6519,other,readable,39,6
+  724809,other,readable,41,9
+elapsed_seconds=0.035
+```
+
+## Thread links
+
+```text
+moment=2026-11-30T15:38:33-0500
+thread_links_read=4048
+thread_links_refused=1108
+thread_links_ended_during_read=0
+refused_kernel_thread_links=683
+refused_userspace_thread_links=425
+detail_budget=1024 exceeded_by_refused=True
+elapsed_seconds=0.060
+```
+
+```text
+moment=2026-11-30T15:38:33-0500
+thread_links_read=4050
+thread_links_refused=1108
+thread_links_ended_during_read=0
+refused_kernel_thread_links=683
+refused_userspace_thread_links=425
+detail_budget=1024 exceeded_by_refused=True
+elapsed_seconds=0.047
+```
+
+## Every task's mount table against this account's own
+
+```text
+moment=2026-11-30T15:38:37-0500
+own_rows=41 own_distinct_ids=41 own_zfs_sources=9
+proc_entries=1317
+mountinfo_readable=1311
+mountinfo_unreadable=6
+tables_with_our_exact_id_set=555
+tables_with_a_different_id_set=756
+  of_those_this_account=46
+  of_those_another_account=710
+tables_sharing_our_ids_but_naming_our_dataset_at_another_id=0
+tables_differing_and_naming_our_dataset_at_an_id_we_lack=44
+elapsed_seconds=0.066
+```
+
+```text
+moment=2026-11-30T15:38:37-0500
+own_rows=41 own_distinct_ids=41 own_zfs_sources=9
+proc_entries=1318
+mountinfo_readable=1310
+mountinfo_unreadable=8
+tables_with_our_exact_id_set=554
+tables_with_a_different_id_set=756
+  of_those_this_account=46
+  of_those_another_account=710
+tables_sharing_our_ids_but_naming_our_dataset_at_another_id=0
+tables_differing_and_naming_our_dataset_at_an_id_we_lack=44
+elapsed_seconds=0.067
+```
+
+## Another account's working directory, root, descriptors and user namespace
+
+```text
+moment=2026-11-30T15:38:41-0500
+other_account_tasks_tried=728
+cwd_EACCES=728
+root_EACCES=728
+fd_EACCES=728
+ns_user_EACCES=728
+elapsed_seconds=0.013
+```
+
+```text
+moment=2026-11-30T15:38:42-0500
+other_account_tasks_tried=728
+cwd_EACCES=728
+root_EACCES=728
+fd_EACCES=728
+ns_user_EACCES=728
+elapsed_seconds=0.012
+```
+
+## Whether two readable mount namespaces share a mount number
+
+```text
+moment=2026-11-30T15:38:42-0500
+distinct_namespaces_readable=6
+pairs_compared=15
+pairs_sharing_a_mount_number=0
+tables_that_differ_from_ours_but_share_a_number_with_ours=0
+elapsed_seconds=0.007
+```
+
+## This account's own tasks whose identity link is refused
+
+```text
+moment=2026-11-30T15:38:48-0500
+own_tasks_with_refused_mount_link=6
+program,ns_user_link,ns_directory_owner,cap_eff,cwd_link
+  systemd,refused:Permission denied,1000:1000,0000000800000000,refused:Permission denied
+  (sd-pam),refused:Permission denied,0:0,0000000000000000,refused:Permission denied
+  kwin_wayland,refused:Permission denied,0:0,0000000000800000,refused:Permission denied
+  polkit-kde-auth,refused:Permission denied,0:0,0000000000000000,refused:Permission denied
+  keepassxc,refused:Permission denied,0:0,0000000000000000,refused:Permission denied
+  git_policy_cli-,readable,1000:1000,0000000000000000,refused:No such file or directory
+elapsed_seconds=0.005
+```
+
+## What the cgroup of each run was
+
+Every run above was one `systemd-run --user --scope` with
+`--slice=agent-work.slice`,
+`--expand-environment=no`,
+`MemoryMax=2G`,
+`CPUQuota=200%`,
+`TasksMax=256`,
+`IOWeight=1` and
+`RuntimeMaxSec` of 120 or 180 seconds.
+No run reached either bound: each printed its own `elapsed_seconds`.

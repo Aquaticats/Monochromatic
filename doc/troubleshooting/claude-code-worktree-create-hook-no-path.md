@@ -115,8 +115,7 @@ The repository's hook types already state the contract the registration breaks.
   and the title handler reads `hookEvent.name`.
   The field names were not probed against a live event in this session.
 - `.claude/settings.local.json:774` registers `cctt` on `WorktreeRemove` too.
-  The fetched reference says a command hook on that event
-  "should delete its directory and exit 0".
+  The fetched reference says a command hook on that event "should delete its directory and exit 0".
   `cctt` deletes nothing.
   Whether that leaves worktrees behind was not tested here,
   because creation never succeeded.
@@ -339,8 +338,7 @@ The second probe ran with the settings shown under "Worktree settings chosen and
 - The link is untracked and not ignored:
   `git status --short` prints `?? package/forbidden-strings/cli/target`.
   `.gitignore:54` is `target/`,
-  and the `gitignore` manual says a pattern `foo/`
-  "will not match a regular file or a symbolic link foo".
+  and the `gitignore` manual says a pattern `foo/` "will not match a regular file or a symbolic link foo".
   Explicit pathspecs are unaffected.
 - The scanner's `target` is shared.
   A scanner build inside an isolated worktree writes into the main checkout's directory,

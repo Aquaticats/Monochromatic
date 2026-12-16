@@ -1,0 +1,35 @@
+Running as unit: run-p2219553-i35630065.scope; invocation ID: f70e2ad87dd04b6f90efef47d56685b4
+{
+  "takenAt": "2026-12-01T15:41:32.707Z",
+  "tookMilliseconds": 111,
+  "entriesInTheProcessTable": 1385,
+  "mapsTablesRead": 1336,
+  "mapsTablesRefused": 49,
+  "mapsTotalBytes": 11253172,
+  "mapsTotalLines": 142924,
+  "mapsBytesPerTable": 8423,
+  "mapsLinesPerTable": 107,
+  "largestMapsTable": {
+    "pid": "1203556",
+    "bytes": 724600,
+    "lines": 7601
+  },
+  "mostMappingLines": {
+    "pid": "1203556",
+    "bytes": 724600,
+    "lines": 7601
+  },
+  "tablesPastTheOneMebibyteBound": 0,
+  "theTablesPastTheBound": [],
+  "namespacesTheProcessesStandIn": 4,
+  "theNamespaceWithMostProcesses": [
+    "mnt:[4026531832]",
+    708
+  ],
+  "namespacesTheThreadsStandIn": 4,
+  "theNamespaceWithMostThreads": [
+    "mnt:[4026531832]",
+    5275
+  ],
+  "threadLinksRefused": 998
+}

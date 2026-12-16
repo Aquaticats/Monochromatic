@@ -1,9 +1,9 @@
 /**
  Library entry point for launching a terminal from other packages.
  
- Unlike the CLI entry which replaces the current process via {@link execvp},
- {@link launchTerminal} spawns the terminal as a detached child and returns
- once it has started.
+ Unlike the CLI entry, whose {@link execvp} spawns the terminal as a child and
+ waits for its exit, {@link launchTerminal} spawns the terminal as a detached
+ child and returns once it has started.
  
  @module
  */
@@ -20,6 +20,11 @@ export { buildCommand, } from './build-command.ts';
 export { parseConfigFiles, } from './config.ts';
 export { expandEscapes, } from './desktop-entry-types.ts';
 export { stripTrailingSlashes, } from './xdg-paths.ts';
+export {
+  EXECUTABLE_NOT_ON_PATH,
+  type ExecutableAccess,
+  which,
+} from './which.ts';
 
 /**
  Logger root for terminal-exec after removing the package log shim.
@@ -38,6 +43,19 @@ const l = tagged({
   tag: 'launch',
   l: parentLogger,
 },);
+
+/**
+ Drain this bundle's diagnostics before a consumer reads the log files.
+ The caller's own logger can belong to a different module instance.
+
+ @example
+ ```ts
+ await flushTerminalLogs();
+ ```
+ */
+export async function flushTerminalLogs(): Promise<void> {
+  await l.flush();
+}
 
 /**
  Resolves the preferred terminal emulator via {@link resolveTerminal} and
@@ -106,7 +124,7 @@ export async function launchTerminal({
    */
   const [executable, ...args] = argv;
 
-  l.info(`launching: ${String(executable,)} ${args.join(' ',)}`,);
+  l.debug(`launching: ${String(executable,)}`,);
 
   /**
    Detached child reference; the Node event helper rejects if spawn fails.

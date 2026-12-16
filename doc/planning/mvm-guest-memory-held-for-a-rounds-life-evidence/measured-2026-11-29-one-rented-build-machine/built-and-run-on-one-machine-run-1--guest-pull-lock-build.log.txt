@@ -1,0 +1,1 @@
+pulled /mnt/shared/lock-build.log -> <round folder>/logs/built-and-run-on-one-machine-run-1/lock-build.log from VM yz-m1

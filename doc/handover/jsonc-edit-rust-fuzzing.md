@@ -61,15 +61,13 @@ mirroring the other `<package>.fuzz` sidecars:
 
 Each `[[bin]]` entry in `Cargo.toml` is load-bearing:
 `cargo-fuzz` discovers targets through `cargo metadata`,
-so a bare `fuzz_targets/` directory is invisible and `cargo fuzz list` prints nothing while
-exiting 0.
+so a bare `fuzz_targets/` directory is invisible and `cargo fuzz list` prints nothing while exiting 0.
 
 ## How to run a bounded campaign
 
 Resource isolation is required,
 and the mount must stay narrow.
-Mounting the whole repository with `:z` fails on `lsetxattr` inside `node_modules` and would
-relabel real user files,
+Mounting the whole repository with `:z` fails on `lsetxattr` inside `node_modules` and would relabel real user files,
 so mount only the sidecar and disable label confinement instead:
 
 ```bash
@@ -180,8 +178,7 @@ the harness or the generator.
     `package/rust-module/forbidden-regex/.cargo/mutants.toml` is the precedent to copy.
 7.  Task #19 is still open:
     no `AGENTS.md` rule states that sidecars live beside their package as `<pkgname>.<kind>`.
-    Commit `b9c0e6e48` already moved `package/fuzz/forbidden-strings` to
-    `package/cli/forbidden-strings.fuzz`,
+    Commit `b9c0e6e48` already moved `package/fuzz/forbidden-strings` to `package/cli/forbidden-strings.fuzz`,
     so task #20 is done and only the rule remains.
 
 ## Triage result, 2026-09-26
@@ -196,23 +193,18 @@ one was an over-strict harness expectation.
     LF or CRLF,
     but both emitters decided trailing form from LF alone (`isSingleLineComment` in
     `package/module/jsonc-edit/src/emit-comment.ts`,
-    `single_line` in `package/rust-module/jsonc-edit/src/comment_merge.rs`) and split leading bodies
-    on LF alone.
-    A block comment body containing a bare CR was therefore emitted as a line comment that
-    terminated early,
+    `single_line` in `package/rust-module/jsonc-edit/src/comment_merge.rs`) and split leading bodies on LF alone.
+    A block comment body containing a bare CR was therefore emitted as a line comment that terminated early,
     leaving the rest of the body as code:
     the Rust port reported `unterminated block comment (at offset 242)` on its own emission,
-    and the TypeScript package reproduced it as
-    `unexpected character "b" (at offset 12)`.
+    and the TypeScript package reproduced it as `unexpected character "b" (at offset 12)`.
     Fixed by counting every terminator for trailing form,
     preferring a block in leading form when the body carries CR and can be one,
     and splitting the block-unsafe fallback on every terminator.
     Guard tests:
-    `block_comment_body_with_cr_survives_round_trip` and
-    `merged_comment_body_with_cr_survives_round_trip` in
+    `block_comment_body_with_cr_survives_round_trip` and `merged_comment_body_with_cr_survives_round_trip` in
     `package/rust-module/jsonc-edit/src/parse_tests.rs`,
-    and two round-trip cases in
-    `package/module/jsonc-edit/src/stringify.unit.test.ts`.
+    and two round-trip cases in `package/module/jsonc-edit/src/stringify.unit.test.ts`.
     Both were shown failing before the fix.
 2.  **Product defect,
     fixed in both implementations.**
@@ -223,8 +215,7 @@ one was an over-strict harness expectation.
     the fuzzer drew an empty address plus a scalar replacement.
     `jsonc_set` in `package/rust-module/jsonc-edit/src/edit_apply.rs` and `jsoncSet` in
     `package/module/jsonc-edit/src/edit-set.ts` now refuse a non-container root replacement.
-    Guard test `root_set_to_a_scalar_is_refused` was shown failing with the guard removed and
-    passing with it restored.
+    Guard test `root_set_to_a_scalar_is_refused` was shown failing with the guard removed and passing with it restored.
 3.  **Harness defect,
     fixed twice over.**
     `assert_comments_preserved` compared a whole merged body against the emission,
@@ -273,8 +264,8 @@ Same bounds,
    panicking on `deleted address still resolves`.
 
 **Finding 4,
- harness defect,
- fixed.**
+harness defect,
+fixed.**
 Deleting an array element shifts every later element down,
 so the same index legitimately resolves afterwards to a different element.
 The assertion was written as if deletion always vacated the address,
@@ -351,15 +342,13 @@ compare the current byte against `*` when the outer condition already fixed it t
 and replacing it with `offset - 1` asks whether the byte *before* the slash is `*`,
 which is unreachable because a block comment's `*/` is consumed as one unit by `comment()`.
 Either way the arm narrows to `//` only,
-and when it declines a `/*` the caller's next `trivia()` call captures the identical comment and
-comma.
+and when it declines a `/*` the caller's next `trivia()` call captures the identical comment and comma.
 That was measured,
 not only reasoned:
 twelve inputs covering same-line and later-line trivia,
 comment-then-comma,
 tabs,
-a lone star and a lone slash produced byte-identical outcomes under the unmutated build and under
-each mutant,
+a lone star and a lone slash produced byte-identical outcomes under the unmutated build and under each mutant,
 by temporarily applying the mutation,
 running the probe,
 diffing and reverting.

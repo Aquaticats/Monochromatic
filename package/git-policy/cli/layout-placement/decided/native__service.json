@@ -1,0 +1,68 @@
+{
+  "native/service/service_files_a_gone_instance_left.rs": {
+    "crate": "cli",
+    "folder": "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",
+    "file": "service_files_a_gone_instance_left",
+    "why": "The note, socket file and claim a gone instance left are removed under the take-over claim and the proof that no service stands there, both of which that folder holds."
+  },
+  "native/service/service_host_of_a_worktree.rs": {
+    "crate": "cli",
+    "folder": "reaching_the_service_of_a_worktree",
+    "file": "service_host_of_a_worktree",
+    "why": "What a command knows about a worktree's service is the address, the instance record, the journal folder and the unit name that folder names."
+  },
+  "native/service/service_protocol_decode_a_zfs_retry.rs": {
+    "crate": "cli",
+    "folder": "reading_the_line_a_client_sent_as_a_message",
+    "file": "service_protocol_decode_a_zfs_retry",
+    "why": "The commit service reads the retry claim from the message sent by its client."
+  },
+  "native/service/service_release_order.rs": {
+    "crate": "cli",
+    "folder": "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
+    "file": "service_release_order",
+    "why": "Which of two release texts is the newer one is a question about the names of this release and the one before, which is that folder's job."
+  },
+  "native/service/service_step_instants.rs": {
+    "crate": "cli",
+    "folder": "log_lines_of_the_commit_service",
+    "file": "service_step_instants",
+    "why": "The instants at which the named steps of one request were reached belong with the timing records and log lines of the commit service."
+  },
+  "native/service/service_step_instants_kept_while_the_process_runs.rs": {
+    "crate": "cli",
+    "folder": "log_lines_of_the_commit_service",
+    "file": "service_step_instants_kept_while_the_process_runs",
+    "why": "It is a test-only module: the list of step instants a test build keeps, beside the step record whose release build it is left out of."
+  },
+  "native/service/service_stop_clauses_of_a_note_it_could_not_prove.rs": {
+    "crate": "cli",
+    "folder": "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",
+    "file": "service_stop_clauses_of_a_note_it_could_not_prove",
+    "why": "The clauses a service stop prints for a note it could not act on are the words of the ending whose note that folder writes."
+  },
+  "native/service/service_sweep_of_the_markers_at_the_stop.rs": {
+    "crate": "cli",
+    "folder": "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",
+    "file": "service_sweep_of_the_markers_at_the_stop",
+    "why": "The thread that removes the markers a service made ahead is started by the stop of the service, which that folder holds."
+  },
+  "native/service/service_unit_manager_recorder_test_support.rs": {
+    "crate": "cli",
+    "folder": "reaching_the_service_of_a_worktree",
+    "file": "service_unit_manager_recorder_test_support",
+    "why": "It is a test-only module: a manager that records the stops a control asks for, beside the instance and unit records of one worktree's service that name them."
+  },
+  "native/service/service_warm_request_control_window.rs": {
+    "crate": "cli",
+    "folder": "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
+    "file": "service_warm_request_control_window",
+    "why": "The one instant a control may hold the warm request at, and the two files it leaves and waits for there, are read by the client's request to a running service that the folder holds, and by no file of the commit service."
+  },
+  "native/service/service_zfs_retry_request.rs": {
+    "crate": "cli",
+    "folder": "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
+    "file": "service_zfs_retry_request",
+    "why": "The client offers a retry to the running commit service without waiting for a reply."
+  }
+}

@@ -13,23 +13,22 @@ This record keeps the names of its time.
 
 Note 2026-11-09:
 `package/git-policy/repository` was deleted on 2026-10-13 in `642b6d72cb`
- (`refactor(*): delete the TypeScript Git policy wrapper`),
- and the native wrapper owns the dependent-bump policy at
- `package/git-policy/cli/src/native/dependent_version/`.
- Every `package/git-policy/repository` path below names the tree as it stood then.
- The `git cli-git trust` and `git cli-git untrust` commands below are retired in the native program,
- which names the retirement and changes nothing when either runs.
+(`refactor(*): delete the TypeScript Git policy wrapper`),
+and the native wrapper owns the dependent-bump policy at `package/git-policy/cli/src/native/dependent_version/`.
+Every `package/git-policy/repository` path below names the tree as it stood then.
+The `git cli-git trust` and `git cli-git untrust` commands below are retired in the native program,
+which names the retirement and changes nothing when either runs.
 
 ## Status
 
 Implementation plan for the owner decision recorded 2026-09-15 in
- `doc/decision/private-npm-registry.md` ("Versions change only by manual bumps"):
- extend the cli-git commit transaction so a policy pass can add paths to the commit
- and write those fixes to the worktree when the worktree copy still matches `HEAD`.
+`doc/decision/private-npm-registry.md` ("Versions change only by manual bumps"):
+extend the cli-git commit transaction so a policy pass can add paths to the commit
+and write those fixes to the worktree when the worktree copy still matches `HEAD`.
 The first consumer is the dependent-bump policy.
 
 Implemented 2026-09-15 on `main`;
- see "Implementation state" for what landed and what remains.
+see "Implementation state" for what landed and what remains.
 
 ## Requirements carried from the decision
 
@@ -52,8 +51,7 @@ Implemented 2026-09-15 on `main`;
 ## Current engine limits (measured 2026-09-15)
 
 - Policies see only candidates:
-   `LazyPolicyGitFacts` in `package/git-policy/cli/src/api/context-types.ts` exposes
-   `candidates`,
+   `LazyPolicyGitFacts` in `package/git-policy/cli/src/api/context-types.ts` exposes `candidates`,
    `headOid`,
    `landedCommitOid`,
    and `pushUpdates`;
@@ -91,8 +89,7 @@ Implemented 2026-09-15 on `main`;
     `headFiles` over the `HEAD` tree,
     because `git ls-tree` rejects `:(glob)` pathspec magic
     (`fatal: ... pathspec magic not supported by this command: 'glob'`,
-     measured 2026-09-15)
-    and because reading the current index spares policies from merging candidates over `HEAD`.
+     measured 2026-09-15) and because reading the current index spares policies from merging candidates over `HEAD`.
 - A `PolicyPatch` whose `targetId` names a tracked file that is not a candidate asks the engine to add that path.
 - Post-commit and manual-push lifecycles return no tracked files;
    only `pre-forward` commit transactions and direct fix apply added-path patches.
@@ -132,10 +129,10 @@ Implemented 2026-09-15 on `main`;
 ### Recovery
 
 A journal left behind after the index install checks each added path:
- intended bytes means done,
- original bytes means write the intended bytes,
- and anything else is kept with a warning naming the path,
- as in the normal path.
+intended bytes means done,
+original bytes means write the intended bytes,
+and anything else is kept with a warning naming the path,
+as in the normal path.
 
 ### Dependent-bump policy
 
@@ -177,17 +174,17 @@ A journal left behind after the index install checks each added path:
 ## Fixtures to add
 
 For each of ordinary staged commit,
- explicit-path commit,
- `--no-only`,
- amend,
- allow-empty,
- and merge,
- cherry-pick,
- and revert conclusions:
- a hand bump adds a clean dependent manifest,
- and the test asserts exact ref,
- index,
- and worktree bytes.
+explicit-path commit,
+`--no-only`,
+amend,
+allow-empty,
+and merge,
+cherry-pick,
+and revert conclusions:
+a hand bump adds a clean dependent manifest,
+and the test asserts exact ref,
+index,
+and worktree bytes.
 Also:
 
 - dirty dependent worktree manifest blocks with the named remedies;
@@ -225,8 +222,7 @@ Landed:
      amend,
      unstaged and staged conflicts,
      `--include` refusal;
-     it fails when the worktree install is removed)
-   and `built-dependent-version-bump-consumer.ts`
+     it fails when the worktree install is removed) and `built-dependent-version-bump-consumer.ts`
     (runtime and bundled dependents bumped,
      test-only importer untouched,
      clean status).
@@ -254,8 +250,7 @@ Remaining:
       and simulates an installed index,
       then asserts recovery leaves an uncommitted dependent alone
       and writes the committed dependent to index and worktree.
-      Ablating either `installAddedWorktreeFiles` call in `commit-transaction-recovery.ts`
-      made the packed fixture fail
+      Ablating either `installAddedWorktreeFiles` call in `commit-transaction-recovery.ts` made the packed fixture fail
       (`commit-created recovery worktree added path: expected bumped, got stale`
        and `index-already-installed recovery worktree added path: expected bumped, got stale`).
 3.   Closed in `a37690a0d`:
@@ -278,18 +273,18 @@ Remaining:
       and the packed `built-dependent-version-bump-consumer.ts` fixture is the functional evidence.
 
 Task 8 landed:
- root task `changeset:version` runs `mise run //package/git-policy/repository:bump:dependents`
- between `changeset version` and the lockfile refresh.
+root task `changeset:version` runs `mise run //package/git-policy/repository:bump:dependents`
+between `changeset version` and the lockfile refresh.
 That task left the tree with the package,
- and the root task `changeset:version` now runs
- `monochromatic-git-policy-cli monochromatic-git-policy-cli fix --all --policy mono/dependent-version-bump`
- between the same two steps (`mise.toml`).
+and the root task `changeset:version` now runs
+`monochromatic-git-policy-cli monochromatic-git-policy-cli fix --all --policy mono/dependent-version-bump`
+between the same two steps (`mise.toml`).
 The runner reads the worktree through `bump-dependents-worktree.ts`
- and plans through `dependent-bump-workflow.ts`,
- the module the policy also uses.
+and plans through `dependent-bump-workflow.ts`,
+the module the policy also uses.
 `bump-dependents-worktree.unit.test.ts` covers a runtime and a bundled dependent in a disposable repository,
- plus the no-bump case.
+plus the no-bump case.
 A disposable clone of `main` with `@monochromatic-dev/or-throw-core` hand-bumped planned 19 dependents
- and changed only their version lines.
+and changed only their version lines.
 The CI job itself has not run the ripple yet;
- the first Version Packages pull request after a pending changeset is its first real exercise.
+the first Version Packages pull request after a pending changeset is its first real exercise.

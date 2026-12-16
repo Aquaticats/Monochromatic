@@ -39,8 +39,7 @@ Error: fanout child tasks failed: //package/git-policy/cli:build:js:node
 
 ### Every main push is an explicit trigger
 
-The pre-fix workflow at
-`4054134fe2eb15b9cbac5b92164f28daf2fd49cf:.github/workflows/cli-git-performance.yml:3` to `9`
+The pre-fix workflow at `4054134fe2eb15b9cbac5b92164f28daf2fd49cf:.github/workflows/cli-git-performance.yml:3` to `9`
 declared `push` with only a branch filter:
 
 ```yaml
@@ -112,8 +111,7 @@ but it provides no current protection.
 "name": "@monochromatic-dev/git-policy-cli"
 ```
 
-The pre-fix workflow at
-`4054134fe2eb15b9cbac5b92164f28daf2fd49cf:.github/workflows/cli-git-performance.yml:39` to `40`
+The pre-fix workflow at `4054134fe2eb15b9cbac5b92164f28daf2fd49cf:.github/workflows/cli-git-performance.yml:39` to `40`
 still selected the removed name:
 
 ```yaml
@@ -171,8 +169,7 @@ gh run watch 30442283425 \
 
 ### Corrected hosted run
 
-Manual dispatch run `30442283425` completed successfully at revision
-`5ba6d1b8ed68b158ee669da391ea39c52c0ed937`.
+Manual dispatch run `30442283425` completed successfully at revision `5ba6d1b8ed68b158ee669da391ea39c52c0ed937`.
 The `detect-version-bump` job selected the manual exception,
 the lifecycle job installed the corrected `@monochromatic-dev/git-policy-cli...` dependency closure,
 enforced every measured budget,
@@ -192,8 +189,7 @@ confirming that changes outside `package/git-policy/cli/package.json` do not sat
 
 ### Runs that start the benchmark after the correction
 
-- A pull request targeting `main` starts detection when it changes
-  `package/git-policy/cli/package.json`.
+- A pull request targeting `main` starts detection when it changes `package/git-policy/cli/package.json`.
   The benchmark starts only when that manifest's `version` differs from the pull request base revision.
 - A push to `main` starts detection under the same manifest path filter.
   The benchmark starts only when `version` differs from the push event's before revision.
@@ -206,8 +202,7 @@ confirming that changes outside `package/git-policy/cli/package.json` do not sat
   detection job.
 - A change outside `package/git-policy/cli/package.json` creates no automatic workflow run.
 - A missing automated base revision or non-string manifest version
-  fails detection instead of silently running or skipping
-  the benchmark.
+  fails detection instead of silently running or skipping the benchmark.
 
 ### Historical runs outside the automatic scope
 
@@ -273,8 +268,7 @@ Tradeoffs:
 - A version-changing pull request followed by its merge can run the benchmark for both events.
   Keeping both preserves pull-request feedback and direct-main coverage.
 - The detector uses a full-history checkout so the event's base manifest
-  is available across multi-commit pushes and pull
-  requests.
+  is available across multi-commit pushes and pull requests.
 - Manual dispatch intentionally bypasses the version-change requirement.
 
 ### Preserve a future required check with an always-reported workflow

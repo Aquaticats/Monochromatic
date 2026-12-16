@@ -1,0 +1,74 @@
+{
+  "native/lock/git_stop_lock_tests.rs": {
+    "crate": "cli",
+    "folder": "clearing_leftover_reference_locks",
+    "file": "git_stop_lock_tests",
+    "why": "The test file controls the `<ref>.lock` files a Git child stopped at its deadline leaves behind: a real Git takes one in a disposable repository, is stopped, and the clearing that folder performs is what then removes it."
+  },
+  "native/lock/index_wait_outcome.rs": {
+    "crate": "cli",
+    "folder": "which_commands_write_the_index_and_what_came_of_a_wait",
+    "file": "index_wait_outcome",
+    "why": "What came of one wait for a hold on Git's index.lock is the record of that wait's end, which that folder holds."
+  },
+  "native/lock/lock_metadata_arm.rs": {
+    "crate": "cli",
+    "folder": "clearing_the_locks_left_by_processes_that_have_ended",
+    "file": "lock_metadata_arm",
+    "why": "It is a test-only module: the arm a control moves one term of the abandoned lock's proof with, beside the proof it changes."
+  },
+  "native/lock/next_holder_records_for_cleanup.rs": {
+    "crate": "cli",
+    "folder": "clearing_the_locks_left_by_processes_that_have_ended",
+    "file": "next_holder_records_for_cleanup",
+    "why": "Lock cleanup reads a bounded group of holder records to find locks that an exited process left behind."
+  },
+  "native/lock/proc_fd_holder_scan.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "which_programs_are_running_and_since_when",
+    "file": "proc_fd_holder_scan",
+    "why": "The scan of every process's open files is a fact about running programs, like the evidence it produces, whose row stands in this folder; the library's file on programs holding a file open calls it, and the program uses it from the library."
+  },
+  "native/lock/single_owner_claim.rs": {
+    "crate": "cli",
+    "folder": "converting_the_main_checkout",
+    "file": "single_owner_claim",
+    "why": "The right of one command to work on a worktree or checkout being converted is that folder's claim, as the plan's table already wrote it."
+  },
+  "native/lock/single_owner_claim_files.rs": {
+    "crate": "cli",
+    "folder": "converting_the_main_checkout",
+    "file": "single_owner_claim_files",
+    "why": "The numbered claim files one conversion's claim is kept in are the files the conversion's own claim is read from."
+  },
+  "native/lock/single_owner_claim_liveness.rs": {
+    "crate": "cli",
+    "folder": "converting_the_main_checkout",
+    "file": "single_owner_claim_liveness",
+    "why": "Whether the owner a claim names still runs decides whether a conversion may take the item over, which that folder's claim asks."
+  },
+  "native/lock/single_owner_claim_record.rs": {
+    "crate": "cli",
+    "folder": "converting_the_main_checkout",
+    "file": "single_owner_claim_record",
+    "why": "The text of one claim file is the record the conversion's claim is written and read as."
+  },
+  "native/lock/stale_ref_lock_killed_git.rs": {
+    "crate": "cli",
+    "folder": "clearing_leftover_reference_locks",
+    "file": "stale_ref_lock_killed_git",
+    "why": "It is a test-only module: real Git processes killed while they hold reference locks, produced for the controls of the clearing that folder performs."
+  },
+  "native/lock/stale_ref_lock_names.rs": {
+    "crate": "cli",
+    "folder": "clearing_leftover_reference_locks",
+    "file": "stale_ref_lock_names",
+    "why": "The names a reference lock and its pid file are written under are read by the judgement, the walk and the sweep of the cleared locks that folder holds."
+  },
+  "native/lock/stale_ref_lock_stage.rs": {
+    "crate": "cli",
+    "folder": "clearing_leftover_reference_locks",
+    "file": "stale_ref_lock_stage",
+    "why": "It is a test-only module: the disposable repository a control builds so a real Git takes a reference lock in it, made for the clearing's controls."
+  }
+}

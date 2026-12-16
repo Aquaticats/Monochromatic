@@ -1,25 +1,24 @@
 # WG Tunnel 5.2.1 on Android rejects a loopback `AllowedIPs` route with `Bad address`
 
 Status note:
- the log archive does not embed a config identity or config hash.
- At first inspection after the incident,
- `/var/home/user/mx-que-mx1.conf` was 90,952 bytes,
- contained 4,074 `AllowedIPs` entries,
- and included `::1/128` at entry 1,321.
- The file later changed externally to 91,118 bytes and 4,085 entries,
- with no modeled loopback or non-canonical route rejection found by the static harness.
- The archive-to-config association rests on the timeline and exact stack match,
- so rerun the harness before editing the current file.
+the log archive does not embed a config identity or config hash.
+At first inspection after the incident,
+`/var/home/user/mx-que-mx1.conf` was 90,952 bytes,
+contained 4,074 `AllowedIPs` entries,
+and included `::1/128` at entry 1,321.
+The file later changed externally to 91,118 bytes and 4,085 entries,
+with no modeled loopback or non-canonical route rejection found by the static harness.
+The archive-to-config association rests on the timeline and exact stack match,
+so rerun the harness before editing the current file.
 
 ## Symptom
 
 WG Tunnel 5.2.1 standalone on GrapheneOS refuses to establish the tunnel.
- The log archive
-`wg_tunnel_logs_2026-07-28_11-03-33_5.2.1_standalone.zip` has SHA-256
+The log archive `wg_tunnel_logs_2026-07-28_11-03-33_5.2.1_standalone.zip` has SHA-256
 `bb078848c90d0a9f1c0e43ea55015fd0ccf5fad42aa2d16d9e23fb7bd9978bf8`.
- Its member `logcat_2026-07-28_11-03-13_v5.2.1_standalone.txt` has SHA-256
+Its member `logcat_2026-07-28_11-03-13_v5.2.1_standalone.txt` has SHA-256
 `46141924311408c73c3c4e08a8354770f2fe218d644e308f14a80ad96408e508`.
- Lines 14 through 18 and lines 41 through 45 contain this stack:
+Lines 14 through 18 and lines 41 through 45 contain this stack:
 
 ```text
 java.lang.IllegalArgumentException: Bad address
@@ -36,16 +35,16 @@ The failing surface syntax is an IPv6 loopback route in peer `AllowedIPs`:
 ```
 
 A different `Bad address` variant exists for non-canonical CIDRs such as `192.168.10.0/20`.
- That variant travels through `VpnService.checkNonPrefixBytes`,
- not `VpnService.check`,
- so the exact stack line distinguishes it from the loopback failure in this incident.
+That variant travels through `VpnService.checkNonPrefixBytes`,
+not `VpnService.check`,
+so the exact stack line distinguishes it from the loopback failure in this incident.
 
 ## Root cause
 
 WG Tunnel 5.2.1 converts every peer `AllowedIPs` entry into an Android VPN route.
- In tag `5.2.1`,
- commit `f585050bf23e444007c276fb8d6c93bb0e75fa03`,
- `tunnel/src/main/java/com/zaneschepke/tunnel/service/VpnService.kt:258-266` does not filter
+In tag `5.2.1`,
+commit `f585050bf23e444007c276fb8d6c93bb0e75fa03`,
+`tunnel/src/main/java/com/zaneschepke/tunnel/service/VpnService.kt:258-266` does not filter
 loopback routes before calling Android:
 
 ```kotlin
@@ -62,7 +61,7 @@ config.peers.forEach { peer ->
 ```
 
 The parser accepts the numeric address and prefix.
- `tunnel/src/main/java/com/zaneschepke/tunnel/util/Extensions.kt:28-42` parses the address with
+`tunnel/src/main/java/com/zaneschepke/tunnel/util/Extensions.kt:28-42` parses the address with
 Android's numeric parser and checks only the mask range:
 
 ```kotlin
@@ -85,11 +84,11 @@ return address to mask
 ```
 
 GrapheneOS then rejects loopback routes.
- Branch `16`,
- commit `d697c573a824058f1067fc4b317a560d71ce937c`,
- and branch `17`,
- commit `b9fb6acfe18ae7149e3d3f05a4d8ba23f5dad6a7`,
- have the same check at `core/java/android/net/VpnService.java:459-461`:
+Branch `16`,
+commit `d697c573a824058f1067fc4b317a560d71ce937c`,
+and branch `17`,
+commit `b9fb6acfe18ae7149e3d3f05a4d8ba23f5dad6a7`,
+have the same check at `core/java/android/net/VpnService.java:459-461`:
 
 ```java
 // core/java/android/net/VpnService.java
@@ -99,8 +98,8 @@ private static void check(InetAddress address, int prefixLength) {
 ```
 
 The public string overload parses the address,
- then `addRoute(InetAddress, int)` calls `checkNonPrefixBytes` and the private route method.
- `core/java/android/net/VpnService.java:635-638` shows that path:
+then `addRoute(InetAddress, int)` calls `checkNonPrefixBytes` and the private route method.
+`core/java/android/net/VpnService.java:635-638` shows that path:
 
 ```java
 // core/java/android/net/VpnService.java
@@ -120,9 +119,9 @@ private Builder addRoute(@NonNull IpPrefix prefix, int type) {
 ```
 
 The earlier desktop validation was therefore correct but incomplete for Android.
- Linux `wg setconf` accepted `::1/128` as a WireGuard allowed IP,
- while Android's `VpnService` cannot install a loopback route.
- The config was WireGuard-valid and Android-VPN-route-invalid at the same time.
+Linux `wg setconf` accepted `::1/128` as a WireGuard allowed IP,
+while Android's `VpnService` cannot install a loopback route.
+The config was WireGuard-valid and Android-VPN-route-invalid at the same time.
 
 ## Verification
 
@@ -142,31 +141,31 @@ Versions and source identities:
 
 WG Tunnel was cloned read-only from `https://github.com/wgtunnel/android.git` into the private scratch path
 `~/temp/agent/wgtunnel-android-2026-07-28`.
- Tag `5.2.1` was fetched and inspected with `git show`.
- The clone ended with a clean `git status`,
- no upstream file was modified,
- and no patch was retained.
+Tag `5.2.1` was fetched and inspected with `git show`.
+The clone ended with a clean `git status`,
+no upstream file was modified,
+and no patch was retained.
 
 GrapheneOS `platform_frameworks_base` was cloned read-only from
 `https://github.com/GrapheneOS/platform_frameworks_base.git` into the private scratch path
 `~/temp/agent/grapheneos-frameworks-base-2026-07-28`.
- Branch `16` was checked out sparsely for `core/java/android/net/VpnService.java`,
- and branch `17` was fetched for the same file.
- The clone ended with a clean `git status`,
- no upstream file was modified,
- and no patch was retained.
+Branch `16` was checked out sparsely for `core/java/android/net/VpnService.java`,
+and branch `17` was fetched for the same file.
+The clone ended with a clean `git status`,
+no upstream file was modified,
+and no patch was retained.
 
 ### Static route harness
 
 This harness streams the config,
- checks only `AllowedIPs`,
- and exits nonzero on a modeled loopback or non-canonical route rejection.
- It does not execute Android,
- WG Tunnel,
- Binder serialization,
- or `VpnService`.
- It does not emit or persist private-key material,
- although the private-key line passes through process memory while the file streams:
+checks only `AllowedIPs`,
+and exits nonzero on a modeled loopback or non-canonical route rejection.
+It does not execute Android,
+WG Tunnel,
+Binder serialization,
+or `VpnService`.
+It does not emit or persist private-key material,
+although the private-key line passes through process memory while the file streams:
 
 ```bash
 python3 - <<'PY'
@@ -201,7 +200,7 @@ PY
 ```
 
 Against the config as first inspected after the incident,
- the harness failed with exactly one route:
+the harness failed with exactly one route:
 
 ```text
 checked=4074 android_route_rejections=1
@@ -217,18 +216,18 @@ host network-state unchanged: yes
 ```
 
 After the file changed externally,
- the same modeled checks produced:
+the same modeled checks produced:
 
 ```text
 current file: android route entries checked=4085 rejections=0
 ```
 
 A zero result means no modeled loopback or non-canonical route rejection.
- It does not prove successful Android activation,
- Binder serialization,
- DNS setup,
- handshake,
- or end-to-end traffic.
+It does not prove successful Android activation,
+Binder serialization,
+DNS setup,
+handshake,
+or end-to-end traffic.
 
 The pattern catalog was checked with the same modeled Android constraints:
 
@@ -261,12 +260,12 @@ Patterns that fail:
 ### Remove the loopback route
 
 Delete the `::1/128` token from the peer's `AllowedIPs` list.
- Do not replace it with `::/0` unless full IPv6 tunneling is intended.
+Do not replace it with `::/0` unless full IPv6 tunneling is intended.
 
 This local program writes a separate Android candidate and preserves the original.
- It assumes every `AllowedIPs` assignment is a simple single-line value without an inline comment.
- The output contains the original `PrivateKey`,
- so it is created with mode `0600` from the outset and existing output is never truncated:
+It assumes every `AllowedIPs` assignment is a simple single-line value without an inline comment.
+The output contains the original `PrivateKey`,
+so it is created with mode `0600` from the outset and existing output is never truncated:
 
 ```python
 # /tmp/remove-android-loopback-route.py
@@ -298,50 +297,49 @@ print(target)
 ```
 
 The documented program was extracted from this file and run against a disposable fixture.
- It removed `::1/128`,
- created the candidate as mode `0600`,
- and refused to overwrite that candidate on a second run.
+It removed `::1/128`,
+created the candidate as mode `0600`,
+and refused to overwrite that candidate on a second run.
 
 The source file was mode `0644` when measured,
- which exposes its `PrivateKey` to other local users.
- Both the source and generated candidate should be mode `0600`.
+which exposes its `PrivateKey` to other local users.
+Both the source and generated candidate should be mode `0600`.
 
 Static verification result:
- removing only that token reduced the first-inspected list from 4,074 entries to 4,073,
- eliminated all modeled loopback and non-canonical route rejections,
- and still passed Linux WireGuard parsing in a temporary network namespace.
- The host's interfaces,
- routes,
- routing rules,
- and `/etc/resolv.conf` were unchanged.
- This was not an end-to-end GrapheneOS activation test,
- so Android success remains to be verified through WG Tunnel.
+removing only that token reduced the first-inspected list from 4,074 entries to 4,073,
+eliminated all modeled loopback and non-canonical route rejections,
+and still passed Linux WireGuard parsing in a temporary network namespace.
+The host's interfaces,
+routes,
+routing rules,
+and `/etc/resolv.conf` were unchanged.
+This was not an end-to-end GrapheneOS activation test,
+so Android success remains to be verified through WG Tunnel.
 
 Tradeoff:
- traffic to `::1` stays on the Android device.
- That is normally the only useful behavior because loopback names the local host,
- not the WireGuard peer.
- If a remote service was intended,
- it needs a non-loopback address on the peer.
+traffic to `::1` stays on the Android device.
+That is normally the only useful behavior because loopback names the local host,
+not the WireGuard peer.
+If a remote service was intended,
+it needs a non-loopback address on the peer.
 
 Tradeoff for large route lists:
- removing the token does not reduce a large list enough to avoid Android Binder limits.
- The first-inspected candidate still had 4,073 routes,
- and the later file had 4,085 routes.
- WG Tunnel issue [#827][issue-827] documents a separate Android IPC limit for very large
-`AllowedIPs` lists.
+removing the token does not reduce a large list enough to avoid Android Binder limits.
+The first-inspected candidate still had 4,073 routes,
+and the later file had 4,085 routes.
+WG Tunnel issue [#827][issue-827] documents a separate Android IPC limit for very large `AllowedIPs` lists.
 
 ### Rerun the app with fresh logs
 
 If the current file no longer contains `::1/128`,
- import or save it again in WG Tunnel and capture a new log archive.
- A new `Bad address` stack means another route variant remains.
- A Binder or IPC error may indicate the route-count limit documented in issue [#827][issue-827].
+import or save it again in WG Tunnel and capture a new log archive.
+A new `Bad address` stack means another route variant remains.
+A Binder or IPC error may indicate the route-count limit documented in issue [#827][issue-827].
 
 Tradeoff:
- this verifies the real Android boundary,
- but it temporarily changes VPN state on the phone.
- Run it only when activating that tunnel is acceptable.
+this verifies the real Android boundary,
+but it temporarily changes VPN state on the phone.
+Run it only when activating that tunnel is acceptable.
 
 ## What does not work
 
@@ -370,19 +368,19 @@ Tradeoff:
 ### Out-of-scope check
 
 `.out-of-scope/` was checked for WireGuard,
- WG Tunnel,
- Android,
- and VPN exemptions.
- No matching exemption exists.
+WG Tunnel,
+Android,
+and VPN exemptions.
+No matching exemption exists.
 
 ### Duplicate search
 
 The upstream tracker was searched across issues and pull requests for `addRoute "Bad address"`,
 `loopback AllowedIPs`,
- `loopback`,
- and `1/128`.
- A direct quoted search for `::1/128` was rejected by GitHub search syntax,
- so broader terms were used.
+`loopback`,
+and `1/128`.
+A direct quoted search for `::1/128` was rejected by GitHub search syntax,
+so broader terms were used.
 
 Relevant existing reports:
 
@@ -436,12 +434,12 @@ No existing report specifically documented `::1/128` reaching `VpnService.check`
     End-to-end Android activation remains user-side verification.
 
 Decision:
- do not file as-is.
- The platform restriction and config-side workaround are clear,
- and the existing tracker already covers both generic `AllowedIPs` error reporting and large-list IPC limits.
+do not file as-is.
+The platform restriction and config-side workaround are clear,
+and the existing tracker already covers both generic `AllowedIPs` error reporting and large-list IPC limits.
 
 Draft,
- not fileable as-is:
+not fileable as-is:
 
 ~~~md
 Title: [BUG] - Android rejects ::1/128 in AllowedIPs with Bad address

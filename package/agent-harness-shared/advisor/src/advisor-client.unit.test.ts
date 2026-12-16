@@ -183,6 +183,7 @@ const advisorConfig: AdvisorConfig = {
 /** Fixture Advisor context. */
 const advisorContext: AdvisorContext = {
   text: 'serialized evidence',
+  serializedText: 'serialized evidence',
   maxContextChars: 1_000,
   originalChars: 19,
   finalChars: 19,
@@ -195,6 +196,18 @@ const advisorContext: AdvisorContext = {
 const fixtureModel: Model<Api> = createFixtureModel({
   id: 'reviewer',
   reasoning: false,
+},);
+
+/**
+ Fixture model that advertises reasoning levels.
+
+ The empty-answer recovery asks one level below the first request, so a case
+ that exercises it needs an endpoint advertising such a level. Advisor asks
+ `high` of this record and its recovery asks `medium`.
+ */
+const emptyAnswerFixtureModel: Model<Api> = createFixtureModel({
+  id: 'reasoning-reviewer',
+  reasoning: true,
 },);
 
 /** Fixture assistant message returned by fake provider. */
@@ -248,11 +261,9 @@ function createCapturingCompleteModel(
 ): CompleteAdvisorModel {
   return async function completeModel(
     {
-      model,
       context,
     },
   ) {
-    void model;
     contexts.push(context,);
     return assistantMessage;
   };
@@ -284,12 +295,10 @@ function createSequencedCompleteModel(
   const remainingResponses = [...responses,];
   return async function completeModel(
     {
-      model,
       context,
       providerOptions,
     },
   ) {
-    void model;
     contexts.push(context,);
     if (options !== undefined) {
       if (providerOptions === undefined)
@@ -424,8 +433,7 @@ await describe({
           /*
            * Capture provider options before returning fixture response.
            */
-          function customProviderResponse(context, streamOptions,) {
-            void context;
+          function customProviderResponse(_context, streamOptions,) {
             /** Simple provider options received through registered provider seam. */
             const simpleOptions: SimpleStreamOptions = streamOptions
               ?? {};
@@ -550,7 +558,7 @@ await describe({
 
         const result = await completeAdvisor({
           ctx: modelResolution,
-          model: fixtureModel,
+          model: emptyAnswerFixtureModel,
           config: advisorConfig,
           advisorContext,
           completeModel,

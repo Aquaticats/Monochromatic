@@ -1,21 +1,15 @@
 # Fastly CLI 16.1.0 `profile list` prints every stored API token unmasked, and its own deprecation notice names a replacement that does not
 
 Date:
- 2026-10-09.
+2026-10-09.
 Subject:
- `fastly profile list` writes the stored API token for every profile to
-standard output in cleartext,
+`fastly profile list` writes the stored API token for every profile to standard output in cleartext,
 with no masking and no confirmation,
-and in
-`--json` mode writes the entire token map including refresh tokens.
-The
-command is deprecated in favour of `fastly auth list`,
-which prints no secret
-at all.
-Discovered when the token for a live account landed in an agent
-transcript during
-[`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md)
-work.
+and in `--json` mode writes the entire token map including refresh tokens.
+The command is deprecated in favour of `fastly auth list`,
+which prints no secret at all.
+Discovered when the token for a live account landed in an agent transcript during
+[`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md) work.
 
 ## Symptom
 
@@ -39,30 +33,22 @@ The token is printed complete.
 It is not truncated,
 not masked with a prefix,
 and not gated behind a confirmation or a `--show-token` flag.
-The output goes
-to standard output,
+The output goes to standard output,
 so any redirect,
 pipe,
 `tee`,
 terminal recorder,
-or agent
-tool call that captures stdout captures the credential.
+or agent tool call that captures stdout captures the credential.
 
 The command's own first line tells the reader to use a different command,
-which
-makes the leak easy to hit by accident:
-a caller looking for "which profiles
-exist" reaches for `profile list` because the name describes that,
-reads the
-deprecation notice only after the secret is already on the terminal,
-and has no
-reason to expect a listing command to print a credential.
+which makes the leak easy to hit by accident:
+a caller looking for "which profiles exist" reaches for `profile list` because the name describes that,
+reads the deprecation notice only after the secret is already on the terminal,
+and has no reason to expect a listing command to print a credential.
 
 In JSON mode the exposure is wider.
-`fastly profile list --json` writes the
-whole `Auth.Tokens` map,
-which for an SSO profile includes the long-lived
-`access_token` and `refresh_token` alongside the legacy API token.
+`fastly profile list --json` writes the whole `Auth.Tokens` map,
+which for an SSO profile includes the long-lived `access_token` and `refresh_token` alongside the legacy API token.
 
 ## Root cause
 
@@ -73,32 +59,26 @@ gh repo clone fastly/cli "${HOME}/temp/agent/fastly-cli-2026-10-09" -- --depth 1
 ```
 
 At commit `bb93017`,
-`pkg/commands/profile/list.go:79` formats the token
-field directly into the output writer:
+`pkg/commands/profile/list.go:79` formats the token field directly into the output writer:
 
 ```go
 text.Output(out, "%s: %s", style("Token"), at.Token)
 ```
 
 `style` is a colouriser passed by the caller,
-`text.BoldRed` for the default
-profile and `text.Bold` for the others,
-so the styling argument decorates the
-value rather than redacting it.
-Nothing between the config struct and the
-writer transforms `at.Token`.
+`text.BoldRed` for the default profile and `text.Bold` for the others,
+so the styling argument decorates the value rather than redacting it.
+Nothing between the config struct and the writer transforms `at.Token`.
 
 `pkg/commands/profile/list.go:39` is the JSON path,
-and it serialises the
-entire token collection:
+and it serialises the entire token collection:
 
 ```go
 if ok, err := c.WriteJSON(out, c.Globals.Config.Auth.Tokens); ok {
 ```
 
 `pkg/commands/profile/list.go:32` emits the deprecation notice,
-and it fires
-only when neither `--quiet` nor `--json` is set:
+and it fires only when neither `--quiet` nor `--json` is set:
 
 ```go
 text.Deprecated("This command will be removed in a future release. Use 'fastly auth list' instead.\n\n")
@@ -107,8 +87,7 @@ text.Deprecated("This command will be removed in a future release. Use 'fastly a
 So in `--json` mode the caller gets the wider exposure and no notice.
 
 The named replacement does not print secrets.
-`pkg/commands/auth/list.go:73`
-is the whole of its per-profile output:
+`pkg/commands/auth/list.go:73` is the whole of its per-profile output:
 
 ```go
 text.Output(out, "%s%s (%s)%s%s\n", marker, name, info, reauthStr, expiryStr)
@@ -116,21 +95,17 @@ text.Output(out, "%s%s (%s)%s%s\n", marker, name, info, reauthStr, expiryStr)
 
 `marker` is `* ` or two spaces,
 `name` is the profile name,
-`info` is the
-token type or the account email,
+`info` is the token type or the account email,
 and the last two are a re-authentication flag
 and an expiry summary.
 No token field is read.
 
-The likely reason `profile list` prints the token at all is that a human
-setting up a second machine wants to copy it.
+The likely reason `profile list` prints the token at all is that a human setting up a second machine wants to copy it.
 That use case is already served,
 twice over,
 by commands in the replacement family,
-which makes the unmasked
-listing an inconsistency rather than a considered design.
-`fastly auth --help`
-in 16.1.0 lists:
+which makes the unmasked listing an inconsistency rather than a considered design.
+`fastly auth --help` in 16.1.0 lists:
 
 ```text
 token   Output the active API token (for use in shell substitutions)
@@ -158,19 +133,15 @@ if c.reveal {
 }
 ```
 
-So the codebase already contains both the deliberate-retrieval command and the
-mask-by-default shape.
+So the codebase already contains both the deliberate-retrieval command and the mask-by-default shape.
 The deprecated command has neither.
 
 ## Verification
 
 Fastly CLI 16.1.0,
-installed through `mise` at
-`~/.local/share/mise/installs/npm-fastly-cli/latest/bin/fastly`.
-Source read at
-commit `bb93017` of `fastly/cli`.
-Measured on 2026-10-09 against a live
-account with one SSO profile.
+installed through `mise` at `~/.local/share/mise/installs/npm-fastly-cli/latest/bin/fastly`.
+Source read at commit `bb93017` of `fastly/cli`.
+Measured on 2026-10-09 against a live account with one SSO profile.
 
 Reproduce without printing the secret by measuring lengths instead:
 
@@ -180,15 +151,13 @@ fastly auth list    2>/dev/null | grep -c -i 'token:' || echo "auth list prints 
 ```
 
 The first prints a non-zero character count.
-The second prints `0` and the
-fallback line.
+The second prints `0` and the fallback line.
 
 ### Catalog: commands that print the credential
 
 - `fastly profile list`
 - `fastly profile list --json`,
-   which additionally exposes the SSO
-  `access_token` and `refresh_token`
+   which additionally exposes the SSO `access_token` and `refresh_token`
 
 ### Catalog: commands that do not
 
@@ -198,8 +167,7 @@ fallback line.
    which prints the account display name and email only
 - `fastly domain list`,
    `fastly service list`,
-   and the other resource
-  listings
+   and the other resource listings
 
 ## Verified workarounds
 
@@ -208,20 +176,16 @@ fallback line.
 It answers the question `profile list` appears to answer,
 which profiles exist
 and which is default,
-and adds expiry and re-authentication status that
-`profile list` omits.
+and adds expiry and re-authentication status that `profile list` omits.
 
 Tradeoff:
 none for inventory purposes.
 It does not print the token,
-so a
-workflow that was copying the token out of `profile list` needs a different
-source.
+so a workflow that was copying the token out of `profile list` needs a different source.
 
 ### 2. Read the token from the config file when the value is actually needed
 
-`~/.config/fastly/config.toml` holds it under `[auth.tokens.<profile>]` as
-`token`.
+`~/.config/fastly/config.toml` holds it under `[auth.tokens.<profile>]` as `token`.
 Read it in-process and never echo it:
 
 ```bash
@@ -235,10 +199,8 @@ console.log("token loaded, length", token.length);'
 
 Tradeoff:
 it depends on the config file's layout,
-which is versioned by the
-`config_version` key at the top of the file and can change.
-It keeps the secret
-out of stdout,
+which is versioned by the `config_version` key at the top of the file and can change.
+It keeps the secret out of stdout,
 which is the point.
 
 ### 3. Rotate after an exposure
@@ -249,193 +211,135 @@ or a CI artifact should be treated
 as compromised and replaced through the Fastly control panel's API token page.
 
 Tradeoff:
-every automation using the old token must be updated in the same
-window.
+every automation using the old token must be updated in the same window.
 
 ## What does not work
 
 - **Relying on the deprecation notice as a warning.**
-   It names a
-   replacement;
+   It names a replacement;
    it does not say the current command prints a secret,
-   and
-   it is emitted after the header rather than before the token line.
+   and it is emitted after the header rather than before the token line.
 - **`--quiet` as a redaction mechanism.**
-   The guard at
-  `pkg/commands/profile/list.go:31` wraps only the `text.Deprecated` call.
+   The guard at `pkg/commands/profile/list.go:31` wraps only the `text.Deprecated` call.
    The `display` calls that print the token are unguarded,
-   so `--quiet`
-   removes the notice and keeps the secret.
+   so `--quiet` removes the notice and keeps the secret.
 - **Assuming the JSON path is safer because it is machine-readable.**
-   It
-   serialises strictly more secrets,
+   It serialises strictly more secrets,
    including the SSO refresh token,
-   and
-   skips the deprecation notice.
+   and skips the deprecation notice.
 - **Treating this as an agent-specific hazard.**
    Any shell history logger,
    terminal multiplexer capture,
-   or CI step that records stdout has the same
-   exposure.
+   or CI step that records stdout has the same exposure.
 
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
 eleven files,
 none matching Fastly,
-a CDN
-provider,
+a CDN provider,
 a credential-handling bug class,
 or a deprecated-command defect.
-The
-two whose text contains the word "token",
+The two whose text contains the word "token",
 `low-impact-typescript-formatting.md`
 and `pi-gpt55-long-context.md`,
 use it in unrelated senses,
-respectively
-lexer-level formatting and model context length.
+respectively lexer-level formatting and model context length.
 
 The upstream tracker was searched for a duplicate before drafting,
-with
-`gh search issues` and `gh search prs` against `fastly/cli` for
-"profile list token",
+with `gh search issues` and `gh search prs` against `fastly/cli` for "profile list token",
 "token cleartext",
 "mask token",
 "print api token",
-and
-"redact token".
+and "redact token".
 All seven queries returned nothing.
-Two positive controls
-confirm the search itself works rather than failing silently:
+Two positive controls confirm the search itself works rather than failing silently:
 `gh search issues --repo fastly/cli "domain"` returns five hits,
-and `"token"`
-returns five more.
+and `"token"` returns five more.
 Note that `--state all` is rejected by these commands,
-which
-accept only `open` or `closed`,
-so the searches ran with no state filter and
-cover both.
+which accept only `open` or `closed`,
+so the searches ran with no state filter and cover both.
 
 The nearest threads are related context and not duplicates.
 [fastly/cli#1709](https://github.com/fastly/cli/issues/1709)
-asks for a token-only output mode to replace the deprecated
-`fastly profile token`,
-citing
-[fastly/cli#1708](https://github.com/fastly/cli/issues/1708),
-and a maintainer
-replies that it is in progress in
-[fastly/cli#1690](https://github.com/fastly/cli/pull/1690).
+asks for a token-only output mode to replace the deprecated `fastly profile token`,
+citing [fastly/cli#1708](https://github.com/fastly/cli/issues/1708),
+and a maintainer replies that it is in progress in [fastly/cli#1690](https://github.com/fastly/cli/pull/1690).
 All three are about the ergonomics of retrieving a token deliberately.
-None is
-about a listing command emitting credentials the caller did not ask for,
-and
-none mentions `profile list`.
+None is about a listing command emitting credentials the caller did not ask for,
+and none mentions `profile list`.
 Nothing additive belongs on those threads,
- so no
-comment draft is kept for them.
+so no comment draft is kept for them.
 
-An earlier version of this section ended at "do not file" and recorded
-constraint 6 as "No".
+An earlier version of this section ended at "do not file" and recorded constraint 6 as "No".
 That audit was incomplete:
- it was written before the
-auto-prototype requirement in
-`.agents/skills/troubleshooting-doc/SKILL.md`
-had been read,
- and it treated `SECURITY.md`'s private reporting channel as a
+it was written before the auto-prototype requirement in `.agents/skills/troubleshooting-doc/SKILL.md` had been read,
+and it treated `SECURITY.md`'s private reporting channel as a
 constraint-4 failure when that channel is scoped to security vulnerabilities.
 Both are corrected below,
- and the decision changed.
+and the decision changed.
 
 1.  **Is it really upstream's fault?**
     Yes.
     The earlier reading,
-     that
-    printing a stored credential is a design choice with a foreseeable failure
-    mode,
+     that printing a stored credential is a design choice with a foreseeable failure mode,
      does not survive the successor command's source.
-    `pkg/commands/auth/show.go:109`
-    masks by default behind an explicit `--reveal`
-    documented "use with care",
-     and `fastly auth token` exists for the
-    deliberate copy-it-to-another-machine case.
-    The deprecated command is
-    inconsistent with the family replacing it,
-     not an alternative expression of
-    the same intent.
+    `pkg/commands/auth/show.go:109` masks by default behind an explicit `--reveal` documented "use with care",
+     and `fastly auth token` exists for the deliberate copy-it-to-another-machine case.
+    The deprecated command is inconsistent with the family replacing it,
+     not an alternative expression of the same intent.
     Suppressing the deprecation notice under `--json` while
     that mode serialises strictly more credentials is a second,
-     separate
-    inconsistency,
+     separate inconsistency,
      and `text.Deprecated` writes to `os.Stderr`
     (`pkg/text/text.go:229`),
-     so the suppression was not even buying clean
-    stdout.
+     so the suppression was not even buying clean stdout.
 2.  **Can upstream fix it?**
     Yes,
      in `fastly/cli`,
-     and the fix is
-    prototyped under constraint 6.
+     and the fix is prototyped under constraint 6.
 3.  **Are they supporting this use case?**
     Yes.
-    `fastly auth list` is
-    maintained,
+    `fastly auth list` is maintained,
      documented as the replacement,
-     and prints strictly more useful
-    status than the command it replaces.
-    `ISSUES.md` lists "A command produces
-    incorrect output or wrong results" and "Commands or flags don't work as
+     and prints strictly more useful status than the command it replaces.
+    `ISSUES.md` lists "A command produces incorrect output or wrong results" and "Commands or flags don't work as
     documented" as bug types,
      and this is the first:
-     the command's own
-    deprecation notice points at a replacement that behaves differently on the
-    same field.
+     the command's own deprecation notice points at a replacement that behaves differently on the same field.
 4.  **Would the repo welcome our contribution?**
     Yes,
-     through
-    the public tracker.
+     through the public tracker.
     `CONTRIBUTING.md:4` invites opening an issue to discuss
     before a pull request.
-    `SECURITY.md` routes **security issues** to a
-    private process at
+    `SECURITY.md` routes **security issues** to a private process at
     <https://www.fastly.com/security/report-security-issue>;
-    this finding is not
-    a vulnerability.
+    this finding is not a vulnerability.
     No attacker and no privilege boundary is involved:
-     the
-    command prints the invoking user's own stored credential to that user's own
-    stdout.
+     the command prints the invoking user's own stored credential to that user's own stdout.
     The defect is unmasked output where the sibling command masks,
-     so
-    the bug channel is the right one.
+     so the bug channel is the right one.
     Checked `CONTRIBUTING.md`,
      `ISSUES.md`,
     and `SECURITY.md` for a ban on external or AI-assisted reports;
-     none was
-    found.
+     none was found.
     Were this filed as a pull request rather than an issue,
-     it would
-    disclose AI assistance in preparing the patch.
+     it would disclose AI assistance in preparing the patch.
 5.  **Will they likely fix it?**
     Plausible,
-     which the skill treats as a
-    soft yes rather than a fail.
+     which the skill treats as a soft yes rather than a fail.
     Countervailing signal:
-     the command is
-    deprecated and slated for removal,
-     and #1690 is actively reworking the
-    `profile` to `auth` migration,
+     the command is deprecated and slated for removal,
+     and #1690 is actively reworking the `profile` to `auth` migration,
      so removal may overtake a patch.
-    Supporting
-    signal:
+    Supporting signal:
      #1709 shows maintainers engaging on exactly this command family,
     and the fix reuses a shape already present in `auth/show.go`.
-    Per the
-    skill,
+    Per the skill,
      absence of a definitive signal is not a fail.
 6.  **Have we prototyped a minimal fix?**
     Yes.
-    Constraints 1 to 5 hold or
-    sorta-hold,
+    Constraints 1 to 5 hold or sorta-hold,
      so the auto-prototype requirement fires.
 
     Cloned into a fresh private directory,
@@ -448,39 +352,28 @@ Both are corrected below,
     ```
 
     Origin verified as `https://github.com/fastly/cli.git` at `bb93017`,
-     the
-    commit this document cites,
+     the commit this document cites,
      before any edit.
 
     The fix adds a `--reveal` flag carrying `auth show`'s exact help text,
-    masks the token in the human-readable path with `auth/show.go`'s existing
-    shape,
+    masks the token in the human-readable path with `auth/show.go`'s existing shape,
      redacts `Token`,
      `AccessToken`,
-     and `RefreshToken` in the `--json`
-    path through a copy that leaves the caller's config untouched,
-     and drops the
-    `--json` condition from the deprecation notice.
+     and `RefreshToken` in the `--json` path through a copy that leaves the caller's config untouched,
+     and drops the `--json` condition from the deprecation notice.
     Two files change,
     `pkg/commands/profile/list.go` and its existing test,
-     which encoded the
-    leaking behaviour and now also asserts the reveal path.
+     which encoded the leaking behaviour and now also asserts the reveal path.
 
-    The diff is
-    [`fastly-cli-profile-list-prints-api-token.patch`](fastly-cli-profile-list-prints-api-token.patch),
+    The diff is [`fastly-cli-profile-list-prints-api-token.patch`](fastly-cli-profile-list-prints-api-token.patch),
     216 lines across the two files.
-    It was confirmed to forward-apply to
-    pristine `bb93017` bytes extracted with `git show`,
-     and the applied result
-    was confirmed byte-identical to the tree the tests ran against.
+    It was confirmed to forward-apply to pristine `bb93017` bytes extracted with `git show`,
+     and the applied result was confirmed byte-identical to the tree the tests ran against.
 
     Verification ran the package's own harness rather than a full build,
-     with no
-    ambient credentials involved:
-     the scenarios copy `testdata/config.toml` into
-    a disposable root and point `ConfigPath` at it,
-     and its tokens are the
-    fixtures `123` and `456`.
+     with no ambient credentials involved:
+     the scenarios copy `testdata/config.toml` into a disposable root and point `ConfigPath` at it,
+     and its tokens are the fixtures `123` and `456`.
 
     ```bash
     go test ./pkg/commands/profile/ -run TestProfileList -count=1
@@ -488,8 +381,7 @@ Both are corrected below,
 
     Pre-patch,
      with the original `list.go` and the updated test,
-     four scenarios
-    fail and the failure output is the leak itself:
+     four scenarios fail and the failure output is the leak itself:
 
     ```text
     --- FAIL: TestProfileList/validate_listing_profiles_works
@@ -511,18 +403,15 @@ Both are corrected below,
 
     The whole package passes,
      `go vet ./pkg/commands/profile/` is clean,
-     and
-    `go build ./...` succeeds,
+     and `go build ./...` succeeds,
      so nothing unrelated broke.
 
 Decision:
- all six constraints hold,
- so the draft below is fileable as-is.
-It
-has **not** been filed.
-Opening an issue on a third-party tracker is an
-external action,
- and this repository's agent guidance requires authorization
+all six constraints hold,
+so the draft below is fileable as-is.
+It has **not** been filed.
+Opening an issue on a third-party tracker is an external action,
+and this repository's agent guidance requires authorization
 for that rather than treating it as implied by writing the draft.
 
 ~~~md
@@ -575,13 +464,10 @@ The existing `TestProfileList` scenarios encode the current behaviour and need t
 A patch implementing exactly this, with pre-patch and post-patch `go test ./pkg/commands/profile/ -run TestProfileList -count=1` output, is available on request. Prepared with AI assistance; the reproduction and the test runs above were executed against a real install and a real clone at bb93017.
 ~~~
 
-The token exposed during the investigation that produced this document was a
-legacy API token for a live account,
- 32 characters.
-It reached an agent
-transcript rather than a public artifact.
-Rotation was recommended to the
-maintainer and is their decision,
+The token exposed during the investigation that produced this document was a legacy API token for a live account,
+32 characters.
+It reached an agent transcript rather than a public artifact.
+Rotation was recommended to the maintainer and is their decision,
 since it requires updating every automation
 that uses it.
 
@@ -593,8 +479,7 @@ that uses it.
 - The prototyped fix recorded under constraint 6:
   [`fastly-cli-profile-list-prints-api-token.patch`](fastly-cli-profile-list-prints-api-token.patch)
 - Fastly security issue reporting process,
-  which `SECURITY.md` names as the
-  channel for security vulnerabilities.
+  which `SECURITY.md` names as the channel for security vulnerabilities.
    Not the channel for this finding,
   for the reason given under constraint 4:
   <https://www.fastly.com/security/report-security-issue>
@@ -609,6 +494,5 @@ that uses it.
 - Related:
   [`fastly-api-reads-report-live-resources-absent.md`](fastly-api-reads-report-live-resources-absent.md),
   the API-side findings from the same investigation,
-  and
-  [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md),
+  and [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md),
   the task this surfaced during.

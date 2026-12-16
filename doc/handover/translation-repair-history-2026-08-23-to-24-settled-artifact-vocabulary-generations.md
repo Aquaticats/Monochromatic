@@ -180,11 +180,9 @@ is what caught this.
 ### The wire moved too, and generation 3 is a mixture
 
 `artifact-v2-project.ts` maps the index explicitly,
-so holding the wire still was available here
-in a way it was not for the arrays.
+so holding the wire still was available here in a way it was not for the arrays.
 It was rejected:
-a file spelling one half the new way and the other half the old way
-is the defect this work exists to end.
+a file spelling one half the new way and the other half the old way is the defect this work exists to end.
 
 So `artifact-key-vocabulary.ts` gains a fourth field and a fourth row,
 and generation 3 becomes what it always was on disk:
@@ -193,10 +191,8 @@ Confirmed against the one real generation 3 artifact:
 its `result` spells `sliceCritics` and `changedSliceIndices`,
 and every one of its twenty-odd index keys spells `chunkIndex`.
 
-`parseSettledArtifactV2` now names the generations it reads in a list
-rather than a chain of comparisons,
-and five parsers plus one lane envelope
-take the vocabulary rather than naming a key.
+`parseSettledArtifactV2` now names the generations it reads in a list rather than a chain of comparisons,
+and five parsers plus one lane envelope take the vocabulary rather than naming a key.
 
 ### Verified
 
@@ -213,8 +209,7 @@ each shown to fail with the guard removed and then restored:
     and makes the one real generation 3 artifact unreadable.
 -   Making the writer spell the ledger index the old way while stamping generation 4
     fails the end-to-end settle in `pass-entry.unit.test.ts`.
--   Letting a ledger row tolerate both spellings
-    fails the case pinning that a relabelled body is refused.
+-   Letting a ledger row tolerate both spellings fails the case pinning that a relabelled body is refused.
 
 At the boundary,
 through the shipped bundle,
@@ -260,8 +255,7 @@ and the entry settled anyway on the five that answered.
 Found sweeping for stragglers of the rename above,
 and it is the more interesting find.
 
-`readSettledArtifact` in `artifact-read.ts` is the barrel's entry point for reading an artifact
-of any generation.
+`readSettledArtifact` in `artifact-read.ts` is the barrel's entry point for reading an artifact of any generation.
 It compared the recorded version against version 1 and version 2 and nothing else,
 so a generation 3 or 4 body fell through to the final throw
 and was reported as a generation nothing reads.

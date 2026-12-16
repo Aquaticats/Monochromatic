@@ -22,6 +22,10 @@ Async timing primitives.
 <td>`withTimeout`</td>
 <td>Races a promise against a deadline; rejects with a labeled `Error` if the deadline wins</td>
 </tr>
+<tr>
+<td>`settleWithin`</td>
+<td>Races a promise against a deadline; resolves `'settled'` or `'expired'`, propagating input rejections</td>
+</tr>
 </tbody>
 </table>
 
@@ -44,28 +48,25 @@ const data = await withTimeout({
 
 ### Design decisions
 
-- **Source-only.
-  ** No build step;
-   consumers import directly from `src/index.ts`.
+- **Built root export and source subpaths.
+  ** The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+   consumers wanting source import via `./ts` and `./ts/*`.
 - **Direct named exports.
   ** No `$` aliasing.
 - **One file per helper.
   ** `wait.ts`,
-   `with-timeout.ts`;
+   `with-timeout.ts`,
+   `settle-within.ts`;
    `index.ts` re-exports.
 - **Family scope.
   ** This package owns deadline- and delay-based async primitives.
   Future additions (`debounce`,
    `throttle`,
    `retry-with-backoff`,
-   `cancelable-after`)
-  belong here as long as their core abstraction is "operate against a duration.
+   `cancelable-after`) belong here as long as their core abstraction is "operate against a duration.
   "
 - **Extracted from `module-es`.
-  ** Previously lived at
-  `t object/t promise/f/{t number/wait, t object/withTimeout}/r a/p p/index.ts`
+  ** Previously lived at `t object/t promise/f/{t number/wait, t object/withTimeout}/r a/p p/index.ts`
   and was exposed via the `./wait` and `./with-timeout` subpath exports.
-  Promoting to its own package makes the dep edge honest at the `package.json`
-  level:
-   consumers that only need an async timer no longer advertise a
-  `module-es` dependency.
+  Promoting to its own package makes the dep edge honest at the `package.json` level:
+   consumers that only need an async timer no longer advertise a `module-es` dependency.

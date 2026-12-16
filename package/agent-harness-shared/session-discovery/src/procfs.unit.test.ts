@@ -6,7 +6,7 @@ import {
 import {
   readParentPid,
   SESSION_NOT_FOUND,
-} from './index.ts';
+} from '../dist/final/node/index.mjs';
 
 await describe({
   name: readParentPid.name,

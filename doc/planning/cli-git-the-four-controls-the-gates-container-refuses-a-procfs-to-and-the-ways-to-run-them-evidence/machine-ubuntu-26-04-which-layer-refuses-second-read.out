@@ -1,0 +1,264 @@
+
+################ E: gate bounds, apparmor=unconfined, the engine own seccomp profile passed as a file
+== context: E: gate bounds, apparmor=unconfined, the engine own seccomp profile passed as a file
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=1
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm2 exit=1
+-- arm 3: user+pid+mount private, subset=pid at /proc
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm3 exit=1
+-- arm 4: user+mount private, a tmpfs
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm4 exit=1
+-- arm 5: user+pid+mount private, a full procfs at /proc
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm5 exit=1
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ E: gate bounds, apparmor=unconfined, the engine own seccomp profile passed as a file container exit=0
+
+################ F: gate bounds, apparmor=unconfined, seccomp=unconfined
+== context: F: gate bounds, apparmor=unconfined, seccomp=unconfined
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=1
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm2 exit=1
+-- arm 3: user+pid+mount private, subset=pid at /proc
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm3 exit=1
+-- arm 4: user+mount private, a tmpfs
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm4 exit=1
+-- arm 5: user+pid+mount private, a full procfs at /proc
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm5 exit=1
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ F: gate bounds, apparmor=unconfined, seccomp=unconfined container exit=0
+
+################ G: gate bounds, no apparmor option, seccomp=unconfined
+== context: G: gate bounds, no apparmor option, seccomp=unconfined
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: containers-default-0.70.0 (enforce)
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=1
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+unshare: cannot change root filesystem propagation: Permission denied
+arm3 exit=1
+-- arm 4: user+mount private, a tmpfs
+unshare: cannot change root filesystem propagation: Permission denied
+arm4 exit=1
+-- arm 5: user+pid+mount private, a full procfs at /proc
+unshare: cannot change root filesystem propagation: Permission denied
+arm5 exit=1
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ G: gate bounds, no apparmor option, seccomp=unconfined container exit=0
+
+################ H: gate bounds, apparmor=unconfined, --cap-add=SYS_ADMIN
+== context: H: gate bounds, apparmor=unconfined, --cap-add=SYS_ADMIN
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000802405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=1
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+arm3 exit=32
+-- arm 4: user+mount private, a tmpfs
+TMPFS_MOUNTED
+arm4 exit=0
+-- arm 5: user+pid+mount private, a full procfs at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+arm5 exit=32
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ H: gate bounds, apparmor=unconfined, --cap-add=SYS_ADMIN container exit=0
+
+################ I: no bounds at all, apparmor=unconfined
+== context: I: no bounds at all, apparmor=unconfined
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=1
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm2 exit=1
+-- arm 3: user+pid+mount private, subset=pid at /proc
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm3 exit=1
+-- arm 4: user+mount private, a tmpfs
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm4 exit=1
+-- arm 5: user+pid+mount private, a full procfs at /proc
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm5 exit=1
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ I: no bounds at all, apparmor=unconfined container exit=0
+
+################ J: gate bounds, apparmor=unconfined, --security-opt unmask=ALL
+== context: J: gate bounds, apparmor=unconfined, --security-opt unmask=ALL
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=1
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm2 exit=1
+-- arm 3: user+pid+mount private, subset=pid at /proc
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm3 exit=1
+-- arm 4: user+mount private, a tmpfs
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm4 exit=1
+-- arm 5: user+pid+mount private, a full procfs at /proc
+unshare: write failed /proc/self/uid_map: Operation not permitted
+arm5 exit=1
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ J: gate bounds, apparmor=unconfined, --security-opt unmask=ALL container exit=0

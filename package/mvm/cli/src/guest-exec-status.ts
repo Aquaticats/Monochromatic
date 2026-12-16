@@ -24,7 +24,10 @@ import {
   GuestExecOutputTooLargeError,
 } from './guest-exec-errors.ts';
 import type { GuestExecLimits, } from './guest-exec.ts';
-import { virsh, } from './virsh.ts';
+import {
+  DOMAIN_STOPPED_STATES,
+  virsh,
+} from './virsh.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -258,15 +261,12 @@ function interpretStatus(answer: unknown,): Extract<StatusRead, { kind: 'exited'
 /**
  Domain states in which a started command cannot still report a result.
  */
-const GONE_STATES: ReadonlySet<string> = new Set([
-  'shut off',
-  'crashed',
-],);
+const GONE_STATES: ReadonlySet<string> = DOMAIN_STOPPED_STATES;
 
 /**
  State text used when libvirt cannot report the domain's state at all.
  */
-const STATE_UNKNOWN_TO_LIBVIRT = 'unknown to libvirt';
+export const STATE_UNKNOWN_TO_LIBVIRT = 'unknown to libvirt';
 
 /**
  Asks libvirt for the domain's state after a status request got no answer.

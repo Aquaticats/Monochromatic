@@ -1,5 +1,10 @@
 # Translation repair session handover
 
+Note 2026-12-15T18:18:52-05:00:
+this work is paused by the owner's word,
+and its packages stand in `package-paused/translation-repair/`.
+[What waits for its return](../../package-paused/README.md#currently-paused).
+
 ## Trial handover to MiMo, from 2026-10-03
 
 From 2026-10-03 the owner is away for about 48 hours,
@@ -32,12 +37,10 @@ newest first;
 "Repository state" carries the worktree,
 branch and corpus pin;
 sections on the fifth to twenty-third defect classes follow,
-the later classes being in the
-[OpenRouter pass log](../planning/translation-repair-openrouter-2026-09-03.md);
+the later classes being in the [OpenRouter pass log](../planning/translation-repair-openrouter-2026-09-03.md);
 and "What to do next" carries the state each session left and the next launch.
 Since 2026-09-27 the work has been the owner's audit of the whole package,
-recorded finding by finding in the family's
-[audit ledger](../../package/translation-repair/doc/audit-ledger.md).
+recorded finding by finding in the family's [audit ledger](../../package-paused/translation-repair/doc/audit-ledger.md).
 The 2026-09-04 snapshot,
 [`translation-repair-handover-2026-09-04.md`](translation-repair-handover-2026-09-04.md),
 still carries the four earlier classes,
@@ -66,9 +69,8 @@ and never read its page as readiness evidence.
 When the fix is known before the launch,
 land it first and launch once.
 The rule is written in the family's
-[`package/translation-repair/doc/configuration.md`](../../package/translation-repair/doc/configuration.md)
-("A source change while a pass is in flight means kill and relaunch")
-and in the runbook's launch and restore steps;
+[`package/translation-repair/doc/configuration.md`](../../package-paused/translation-repair/doc/configuration.md)
+("A source change while a pass is in flight means kill and relaunch") and in the runbook's launch and restore steps;
 it is deliberately not a root `AGENTS.md` rule.
 
 ## Superseded handover, 2026-09-01
@@ -76,8 +78,7 @@ it is deliberately not a root `AGENTS.md` rule.
 ### Start here
 
 The finite redesign stopped after Candidate M failed its single pinned-Carena calibration.
-Read
-[`translation-repair-redesign-failure-2026-09-01.md`](../audit/translation-repair-redesign-failure-2026-09-01.md)
+Read [`translation-repair-redesign-failure-2026-09-01.md`](../audit/translation-repair-redesign-failure-2026-09-01.md)
 before changing code or spending another model call.
 It reconstructs Candidates A through M,
 separates evidence from hypotheses,
@@ -133,10 +134,8 @@ The redesign-scope prohibitions in this section remain in force.
   one large entry plus Carena,
   per the direction decision.
 
-The finite-prototype branch is
-`prototype/translation-repair-finite-pipelines`.
-Its local and GitHub commit is
-`d9305094fa9d02e4776c603c412b89ed14e1a890`.
+The finite-prototype branch is `prototype/translation-repair-finite-pipelines`.
+Its local and GitHub commit is `d9305094fa9d02e4776c603c412b89ed14e1a890`.
 Candidate M's foundation,
 lifecycle,
 GFP isolation,
@@ -145,16 +144,12 @@ Do not merge that branch into production.
 
 ### Candidate M terminal disposition
 
-The exact public harness SHA-256 was
-`6f0004e010d1477c3e2eea84287d03d21724495d6c2595d8fceef9131b3bb952`.
+The exact public harness SHA-256 was `6f0004e010d1477c3e2eea84287d03d21724495d6c2595d8fceef9131b3bb952`.
 Its revision-specific GitHub artifact is
 `https://gist.github.com/Aquaticat/6ff4fd2f600fc257064aa32eee4c9753/b6c9fb5ebf943a5cd8cfeebbb4c6a2fbbc1e6654`.
-The run pinned prototype commit
-`d9305094fa9d02e4776c603c412b89ed14e1a890`,
-manifest digest
-`96368249c30d54192120b9d45aaf6cc742e4b725442158d93172fed163d23aef`,
-and corpus commit
-`a80634a674f94861ea3b7056fba054ca9eab1a2c`.
+The run pinned prototype commit `d9305094fa9d02e4776c603c412b89ed14e1a890`,
+manifest digest `96368249c30d54192120b9d45aaf6cc742e4b725442158d93172fed163d23aef`,
+and corpus commit `a80634a674f94861ea3b7056fba054ca9eab1a2c`.
 
 All 14 static nodes terminated:
 
@@ -199,12 +194,9 @@ or image bytes from:
 - `~/temp/agent/audit-candidate-m-carena-20260901.mjs`;
 - `~/temp/agent/audit-candidate-m-restart-20260901.mjs`.
 
-Private post-audit summary SHA-256 is
-`557b4b79f9cc6371658cfcb21b99237813ab41c7aa116808f648918b2d646b02`.
-Private complete-page review SHA-256 is
-`0e357d4a0aa39503411c3dd83a18449b8cca35c699e978c4206dbf90a79929be`.
-Independent restart-summary SHA-256 is
-`4d3c09f6f5346f98d1baf86d3c4b4ee0f4257a47aad0ab6c69963c4e0fcc1564`.
+Private post-audit summary SHA-256 is `557b4b79f9cc6371658cfcb21b99237813ab41c7aa116808f648918b2d646b02`.
+Private complete-page review SHA-256 is `0e357d4a0aa39503411c3dd83a18449b8cca35c699e978c4206dbf90a79929be`.
+Independent restart-summary SHA-256 is `4d3c09f6f5346f98d1baf86d3c4b4ee0f4257a47aad0ab6c69963c4e0fcc1564`.
 Output-root directories and files are mode `0700` and `0600`,
 respectively.
 The external summary and audit scripts are mode `0600`.
@@ -213,8 +205,7 @@ Keep credentials,
 image bytes,
 and raw requests and responses private.
 Documentation wording redaction is deferred while the package remains unfinished and not production-ready.
-The
-[family redaction policy](../../package/translation-repair/doc/redaction-timing.md)
+The [family redaction policy](../../package-paused/translation-repair/doc/redaction-timing.md)
 makes redaction a required readiness gate before a finished or production-ready declaration.
 
 ### Spent-prompt boundary
@@ -259,8 +250,7 @@ Outside the redesign scope,
 the owner's 2026-09-01 direction decision authorizes legacy-pipeline work:
 bound the consolidation correction machinery so a normal run always terminates with a published page,
 then run one fresh pass over the four-entry completion set and read its actual output.
-See
-[`translation-repair-post-redesign-direction.md`](../decision/translation-repair-post-redesign-direction.md).
+See [`translation-repair-post-redesign-direction.md`](../decision/translation-repair-post-redesign-direction.md).
 
 ### Reading order
 

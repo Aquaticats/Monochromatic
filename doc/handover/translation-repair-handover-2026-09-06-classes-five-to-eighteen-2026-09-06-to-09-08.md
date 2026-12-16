@@ -60,16 +60,14 @@ which closes the last open item of the 2026-09-04 snapshot.
 
 Found on the 22:10 UTC page,
 where the headings held.
-Five contractions carry a straight apostrophe against thirty curly ones on a page whose archive is curly
-throughout,
+Five contractions carry a straight apostrophe against thirty curly ones on a page whose archive is curly throughout,
 and the `Uekawakuyuurei` page of 2026-09-04 carries the same mix unread.
 `restore-typography.ts` runs on every editor and refiner replacement and on nothing else,
 so a translate-lane wording,
 a consolidation proposal or a polish rewrite reached the page in whatever quote style its model wrote.
 The would-ship reading,
 which every publisher and checker derives the page from,
-now puts each non-archive wording through the restoration against the row's incumbent and the stored archive
-text;
+now puts each non-archive wording through the restoration against the row's incumbent and the stored archive text;
 the artifact keeps what the stages wrote.
 The reading steps gain the apostrophe count,
 since this is a property four shipped pages carried unmeasured.
@@ -103,8 +101,7 @@ and the apostrophe count widens to any straight quote after a letter.
 Found by the Huasheng pass before its first page,
 at the lane contest,
 70 minutes in.
-`container-extents.ts` gives a container's opening tag to the first block inside it and its closing tag to
-the last,
+`container-extents.ts` gives a container's opening tag to the first block inside it and its closing tag to the last,
 so a container whose blocks fall in different slices puts `<details>` alone at the head of one slice and
 `</details>` alone at the foot of another,
 and the strict grammar the slice floor reads under refuses either half alone
@@ -131,8 +128,7 @@ put to the owner with four options;
 the owner chose either rendering,
 landed bounded to pages whose surplus is only more blocks of the original's own kinds
 (22 of the 34),
-so that the sixth consolidation bed's dropped passage and the archive's meaningful blockquote stay
-refused.
+so that the sixth consolidation bed's dropped passage and the archive's meaningful blockquote stay refused.
 
 ## The eleventh class
 
@@ -153,8 +149,7 @@ and under it every directory-named archive at the pin stands while a bare folder
 
 Found in the meters by the fourth Huasheng pass,
 not at the publisher.
-From 17:00 to 19:54 UTC Hyper answered every call
-`You've hit your daily rate limit. Please try again in 2h25m18s`
+From 17:00 to 19:54 UTC Hyper answered every call `You've hit your daily rate limit. Please try again in 2h25m18s`
 (84 bodies,
 each counting down to the same instant)
 while its balance read wet at 909 and the hourly pacer kept the window exactly full.
@@ -289,8 +284,7 @@ The owner's answer:
 "We're not supposed to change front matter though?",
 and then option 1 of three,
 "publish the archive's front matter as is;
-render it only where the archive never translated it"
-(`doc/decision/translation-repair-front-matter-guard.md`,
+render it only where the archive never translated it" (`doc/decision/translation-repair-front-matter-guard.md`,
 addendum 2026-09-08).
 The measurement behind it:
 9 of the last 10 read pages had rewritten `desc`,

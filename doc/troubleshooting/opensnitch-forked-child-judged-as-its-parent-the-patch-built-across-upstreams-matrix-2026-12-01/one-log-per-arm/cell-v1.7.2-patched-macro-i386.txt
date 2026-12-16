@@ -1,0 +1,18 @@
+tag      v1.7.2
+variant  patched
+cell     macro-i386
+cwd      /home/ubuntu/xp/work/v1.7.2-patched/ebpf_prog
+command  make KERNEL_VER=6.0 KERNEL_DIR=/home/ubuntu/xp/kern/a-i386/linux-6.0 KERNEL_HEADERS=/home/ubuntu/xp/kern/a-i386/linux-6.0 ARCH=x86 KERNEL_ARCH=i686 CC="clang -D__i386__"
+----
+[...]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/net/ip6_fib.h:269:10: warning: default initialization of an object of type 'typeof (f6i->expires)' (aka 'const unsigned long') leaves the object uninitialized [-Wdefault-const-init-var-unsafe]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/net/ip.h:453:14: warning: default initialization of an object of type 'typeof (rt->dst.expires)' (aka 'const unsigned long') leaves the object uninitialized [-Wdefault-const-init-var-unsafe]
+opensnitch.c:350:49: error: no member named 'r8' in 'struct pt_regs'
+opensnitch.c:352:55: error: no member named 'r9' in 'struct pt_regs'
+[...]
+  352 |     struct in6_addr *daddr = (struct in6_addr *)(ctx->r9);
+      |                                                  ~~~  ^
+2 warnings and 2 errors generated.
+make: *** [Makefile:67: opensnitch.bc] Error 1
+rm opensnitch-procs.bc opensnitch-dns.bc
+exit 2

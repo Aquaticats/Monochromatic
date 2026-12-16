@@ -1,17 +1,14 @@
 # Critic's brief for the Promise lesson
 
-This brief introduces the artifact completely enough that a critic can attack it without first
-reverse-engineering it:
+This brief introduces the artifact completely enough that a critic can attack it without first reverse-engineering it:
 what it claims to do,
 what is in it,
 why each part is shaped that way,
 what the verification proves and what it cannot,
 where the weak spots are,
-and which sequences
-to run with what they actually produce.
+and which sequences to run with what they actually produce.
 It is not a defense.
-The weak-spot section is the
-intended starting point,
+The weak-spot section is the intended starting point,
 and the decisions at the end are the ones I made without asking.
 
 ## What you are looking at
@@ -24,27 +21,23 @@ and the decisions at the end are the ones I made without asking.
 - It is a single self-contained file:
   no network requests,
   no build step,
-  no dependencies at
-  read time.
+  no dependencies at read time.
   Lezer grammars and the Showify inspector are bundled inside it.
 - `*.local.*` files are ignored by the repository,
   so this artifact is local evidence rather
   than shipped package code.
   Only the planning documents around it are committed.
 - It is open in a headed Helium tab in the `promises-open-chat-present` session,
-  scrolled to
-  the top.
+  scrolled to the top.
   Four tabs are open:
-  this build plus the two predecessor builds and an earlier
-  focused review.
+  this build plus the two predecessor builds and an earlier focused review.
   None of the older tabs was reloaded,
   so their state is intact.
 - Print counterpart:
   the latest verified PDF run measured 133 Letter pages,
   2,589,705 bytes,
   with 894 teaching inventory entries and 70 appendix entries,
-  each matched against text
-  extracted from that PDF.
+  each matched against text extracted from that PDF.
 - Predecessor artifacts preserved for comparison,
   each the exact input to one repair round:
   `promises-teaching-before-ticket.local.html` (`5401b0df…`,
@@ -57,52 +50,40 @@ and the decisions at the end are the ones I made without asking.
   review scaffolding),
   `promises-teaching-before-pacing.local.html` (`e0f770f8…`,
   no sittings or takeaways),
-  and
-  `promises-teaching-before-waiting-exercise.local.html` (`33914cd2…`,
-  pacing without the
-  diagnosis exercise).
+  and `promises-teaching-before-waiting-exercise.local.html` (`33914cd2…`,
+  pacing without the diagnosis exercise).
 
 ## The contract it must meet
 
 - Assumed learner:
   can independently write a JavaScript hello-world program,
-  and build a
-  single-file HTML page whose script prompts for a name and renders `Hello <name>` in the DOM.
+  and build a single-file HTML page whose script prompts for a name and renders `Hello <name>` in the DOM.
   Nothing beyond that is assumed.
-  The lesson states this and does not claim the learner wrote
-  any particular greeting program.
+  The lesson states this and does not claim the learner wrote any particular greeting program.
 - Destination:
   independently build,
   and explain to an interviewer,
-  a dependency-free browser
-  message interface with a shared rate limit,
+  a dependency-free browser message interface with a shared rate limit,
   accepted cancellation,
-  exponential retries with
-  backoff and jitter,
+  exponential retries with backoff and jitter,
   tolerance of service faults,
   and multiple conversations.
-  Promises are
-  part of that path,
+  Promises are part of that path,
   not the whole objective.
 - Presentation requirements the user set:
   visual,
   interactive,
-  self-contained HTML with
-  automatic light and dark theming,
-  plus a print counterpart that keeps the full teaching
-  substance.
+  self-contained HTML with automatic light and dark theming,
+  plus a print counterpart that keeps the full teaching substance.
   Print may replace interactive mechanisms with static equivalents;
-  it may not
-  delete content,
+  it may not delete content,
   and printability may not be used as a reason to remove browser interactivity.
 - Explicit non-goals:
   no real AI provider,
   no credentials,
   no network calls,
-  no claim of
-  game fidelity for the Yum-Bot-inspired artwork,
-  and no claim that passing checks or liking
-  the design proves a learner can build the application.
+  no claim of game fidelity for the Yum-Bot-inspired artwork,
+  and no claim that passing checks or liking the design proves a learner can build the application.
 
 ## Map of the artifact
 
@@ -111,8 +92,7 @@ and the decisions at the end are the ones I made without asking.
 Kicker,
 a one-paragraph situation (a parcel,
 a Saturday delivery question,
-a shop support
-chat),
+a shop support chat),
 the starting profile,
 the destination,
 a chapter nav (12 links),
@@ -120,8 +100,7 @@ a sitting nav
 (6 links),
 a whole-lesson estimate computed at load,
 a usage callout,
-and then the shop
-preview as the first interactive artifact.
+and then the shop preview as the first interactive artifact.
 Orientation deliberately precedes the artifact.
 
 ### Six sittings over fourteen chapters
@@ -131,16 +110,14 @@ Orientation deliberately precedes the artifact.
     call,
     return,
     write to the DOM),
-    `wiring` (registering a
-    click listener versus observing a click),
+    `wiring` (registering a click listener versus observing a click),
     `data` (bindings,
     objects,
     arrays,
     conditions,
     `null` and `Error`).
 2.  Why a returned string is not enough:
-    `delayed` (a timer callback finishing after the caller
-    returned;
+    `delayed` (a timer callback finishing after the caller returned;
     thread,
     event loop,
     call stack,
@@ -191,15 +168,13 @@ Every chapter opens with an answer-first `The point:` paragraph placed before it
 or experiment.
 Every sitting header states its chapters,
 who needs it,
-what the learner can do
-afterwards,
+what the learner can do afterwards,
 and a derived duration;
 every sitting ends with a stop marker naming the next one.
 
 Derived numbers on the current build,
 computed in the browser from rendered text:
-sitting 1
-2,767 words and 3 hands-on blocks (25 to 35 minutes);
+sitting 1 2,767 words and 3 hands-on blocks (25 to 35 minutes);
 sitting 2 2,000 and 3 (20 to 30);
 sitting 3 3,640 and 5 (35 to 45);
 sitting 4 2,982 and 1 (15 to 25);
@@ -227,20 +202,16 @@ Run,
 Reset,
 Download,
 an isolated preview frame,
-a
-teaching monitor,
+a teaching monitor,
 and a static `.paper` counterpart for print.
-Labs whose examples write no
-page text say so instead of showing a stale result panel.
+Labs whose examples write no page text say so instead of showing a stale result panel.
 
 ### Non-lab exercises
 
 A rejection prediction quiz with both answers giving feedback,
-the live `await` trace with an
-independent-click button,
+the live `await` trace with an independent-click button,
 the manual settlement toy,
-five interview questions behind
-disclosures,
+five interview questions behind disclosures,
 and the critique notes field with a local download.
 
 ### Workshop (12 exercises)
@@ -259,8 +230,7 @@ and the critique notes field with a local download.
 `capstone`.
 Each has a task statement,
 a hint disclosure,
-and a worked
-comparison disclosure.
+and a worked comparison disclosure.
 Learner code runs in an opaque-origin,
 network-disabled frame with its
 own diagnostics (`JavaScript error:` and `Unhandled rejection:` lines) and an event record.
@@ -301,46 +271,37 @@ Print hides `nav`,
 `button`,
 `iframe`,
 and `.controls`;
-it shows every `.paper` counterpart and
-an appendix holding each lab's starter,
+it shows every `.paper` counterpart and an appendix holding each lab's starter,
 worked comparison,
 current draft,
-and observed preview
-output,
+and observed preview output,
 plus every workshop task,
 starter,
 hint,
 and comparison and the current learner draft.
 Disclosures expand on `beforeprint` and restore on `afterprint`.
-Downloads produce standalone
-offline files:
+Downloads produce standalone offline files:
 any lab example,
 the learner's current workshop code,
 the reference chat,
-and
-the critique notes.
+and the critique notes.
 
 ## Design decisions and the failure each answers
 
 - Shop opening rather than an abstract definition:
-  an earlier opening was rejected as
-  "extremely confusing and detached from any kind of real world example".
+  an earlier opening was rejected as "extremely confusing and detached from any kind of real world example".
 - Sending stays available while replies wait:
-  forced turn-taking was rejected as not how chat
-  works;
+  forced turn-taking was rejected as not how chat works;
   each send owns its controller and captured destination.
 - Achromatic long-form surfaces:
   colored reading backgrounds were rejected;
-  only bounded state
-  cues carry hue.
-- Manual settlement keeps `"Hello Ada"` and `Error("No reply")` and is labelled a manual
-  experiment,
+  only bounded state cues carry hue.
+- Manual settlement keeps `"Hello Ada"` and `Error("No reply")` and is labelled a manual experiment,
   not a service request:
   calling it a service request taught a wrong model.
 - Yum-Bot supplies artwork only,
   with an explicit disclaimer:
-  a game-faithful
-  pudding-as-Promise mapping was audited and retracted because the game's cues,
+  a game-faithful pudding-as-Promise mapping was audited and retracted because the game's cues,
   conveyor,
   laser disposal,
   and face grading contradict Promise semantics.
@@ -349,55 +310,43 @@ the critique notes.
   the user ruled that an unused control still does something when it calls the resolver.
 - Observed-outcome receipts are written by the observer,
   not by the next Create:
-  the delayed
-  version implied that Create caused the previous outcome.
+  the delayed version implied that Create caused the previous outcome.
 - Lab result panels describe what that example actually writes:
-  six frames previously showed
-  `Program result: No greeting yet.` beside a monitor full of completions.
+  six frames previously showed `Program result: No greeting yet.` beside a monitor full of completions.
 - Orientation precedes the first artifact:
   profile,
   destination,
-  and both navs were previously
-  about three viewports below a 1,267 px shop preview.
+  and both navs were previously about three viewports below a 1,267 px shop preview.
 - Review scaffolding removed from the learner surface:
-  `Tell me in Pi` and
-  `revised teaching prototype` shipped to learners and into print.
+  `Tell me in Pi` and `revised teaching prototype` shipped to learners and into print.
 - Pacing and takeaways added,
   with durations derived from rendered word and block counts:
   the measured complaint was an unannounced 23,598-word load with no stated time or short path.
 - Audience labels per sitting rather than splitting the file:
-  splitting would break the
-  confirmed single self-contained artifact requirement.
+  splitting would break the confirmed single self-contained artifact requirement.
 - Broken starters with visible failure:
   a correct reference alone does not teach diagnosis.
 - The `waiting` exercise exists because two different throwaway programs produced identical
   `Waiting…` text with an empty error record,
   one unresolved and one resolved-but-unrendered.
 - Learner code runs in an opaque frame with `connect-src 'none'`:
-  isolation was required and
-  is asserted rather than assumed.
+  isolation was required and is asserted rather than assumed.
 
 ## What the verification proves, and what it cannot
 
 Proves,
 by executed checks:
-control behavior and visible state in Chromium and Firefox ESR
-140.16.0;
+control behavior and visible state in Chromium and Firefox ESR 140.16.0;
 that resolving functions are really called (a native-call ledger,
-with a
-suppressed-call mutant failing the guard);
+with a suppressed-call mutant failing the guard);
 receipt timing,
 ordering,
 multiplicity,
-and the
-final Promise;
+and the final Promise;
 print disclosure expansion and restoration across two cycles;
-that every
-inventoried teaching passage and source block appears in extracted PDF text;
-that downloads
-reopen and run offline behind a proxy whose HTTP denial was positively tested;
-forced-colors
-legibility;
+that every inventoried teaching passage and source block appears in extracted PDF text;
+that downloads reopen and run offline behind a proxy whose HTTP denial was positively tested;
+forced-colors legibility;
 390 px width without horizontal overflow;
 and zero page errors in each session.
 
@@ -405,11 +354,9 @@ Cannot prove:
 that any learner understands,
 retains,
 or can build the application;
-that the
-derived duration estimates match a real person's pace (they come from word and block counts
+that the derived duration estimates match a real person's pace (they come from word and block counts
 at an assumed 200 words per minute and 4 minutes per hands-on block);
-that the takeaways are
-pedagogically well-chosen (the guard checks presence,
+that the takeaways are pedagogically well-chosen (the guard checks presence,
 placement,
 and length,
 not accuracy);
@@ -420,19 +367,15 @@ or that the artwork reads as bounded to a first-time viewer.
 1.  The capstone's worked comparison is 8,668 characters that the learner pastes into the same
     editor holding their own attempt.
     There is deliberately no "load comparison" button,
-    on the
-    theory that friction between trying and comparing is desirable.
+    on the theory that friction between trying and comparing is desirable.
     That is a judgment,
-    and it
-    is the one I would most expect a critic to overturn.
+    and it is the one I would most expect a critic to overturn.
 2.  The settlement scene's correctness depends on its disclaimer paragraph.
     Robot,
     belt,
-    and
-    ticket vocabulary invites the physical reading the disclaimer denies.
+    and ticket vocabulary invites the physical reading the disclaimer denies.
 3.  The shop's replies are revealed by a lesson control.
-    It is labelled teaching equipment and
-    the prose says real conversations differ,
+    It is labelled teaching equipment and the prose says real conversations differ,
     but it is still the first thing a learner touches.
 4.  Sitting 4 carries 2,982 words with one hands-on block:
     policy-heavy prose about gates,
@@ -442,16 +385,13 @@ or that the artwork reads as bounded to a first-time viewer.
     and idempotency with little to do.
 5.  Takeaways are hand-written.
     A chapter can change and its takeaway silently drift;
-    the guard
-    would still pass.
+    the guard would still pass.
 6.  Both pacing constants are assumptions presented as estimates.
     If they are wrong,
-    every
-    number on the page is wrong in the same direction.
+    every number on the page is wrong in the same direction.
 7.  Two audiences share one path.
     Labels mark interview depth,
-    but nothing stops the linear
-    order from being slow for one reader and steep for the other.
+    but nothing stops the linear order from being slow for one reader and steep for the other.
 8.  Print is 133 pages.
     Completeness was required,
     but a critic may judge that unusable on paper.
@@ -463,53 +403,43 @@ or that the artwork reads as bounded to a first-time viewer.
     250 ms jitter span,
     500 ms base backoff) are teaching choices.
     The lesson says a real service sets its own,
-    but
-    the specificity may still read as a recommendation.
+    but the specificity may still read as a recommendation.
 11. The derived estimates count hands-on blocks as `.lab` and `.exercise` elements,
-    so the
-    workshop's 12 exercises count as one block and sitting 6's 25 to 35 minutes almost
+    so the workshop's 12 exercises count as one block and sitting 6's 25 to 35 minutes almost
     certainly understates the time an independent build takes.
-    The formula is honest about its
-    inputs but the inputs are incomplete here.
+    The formula is honest about its inputs but the inputs are incomplete here.
 
 ## Reproducible sequences, with what they actually produced
 
 Every sequence below was executed against the current build in a disposable owned session
 (`mise run review:critic-tour`,
 driver `review-critic-tour.mjs`),
-at a 944 by 741 CSS px
-dark viewport unless stated.
+at a 944 by 741 CSS px dark viewport unless stated.
 Page errors were empty at the end of the run.
-Quoted strings are
-the observed DOM text,
+Quoted strings are the observed DOM text,
 trimmed.
 
 **S1 Orientation.**
 Load the page.
 Observed:
 kicker `A browser-programming workshop`;
-`Starting profile` at y 390 inside the
-first 741 px viewport;
+`Starting profile` at y 390 inside the first 741 px viewport;
 chapter nav at 629;
 sitting nav at 861;
-whole-lesson line
-`Whole lesson: estimated 145 to 155 minutes across 6 sittings (18,330 words, 14 hands-on blocks)`;
+whole-lesson line `Whole lesson: estimated 145 to 155 minutes across 6 sittings (18,330 words, 14 hands-on blocks)`;
 shop preview begins at y 1566;
 6 sitting headers and 14 takeaways present.
 
 **S2 The shop does not make you wait.**
 Send the prefilled Saturday question;
-type
-`What does delivery cost?` and send it;
+type `What does delivery cost?` and send it;
 type `An unsent draft` without sending;
-click
-`Show next simulated reply`.
+click `Show next simulated reply`.
 Observed history:
 `You Do you deliver on Saturday?`,
 `You What does delivery cost?`,
 `Shop Yes. This practice shop offers Saturday delivery.`;
-the composer still holds
-`An unsent draft`;
+the composer still holds `An unsent draft`;
 `Simulated replies waiting: 1`;
 Send is not disabled.
 
@@ -522,8 +452,7 @@ then remove the `// ` markers and Run again.
 Observed:
 first run leaves `No greeting yet.` with an empty monitor;
 after uncommenting,
-the
-page reads `Hello Ada` and the monitor holds `Function body ran with: "Ada"` and
+the page reads `Hello Ada` and the monitor holds `Function body ran with: "Ada"` and
 `Returned string stored in message: "Hello Ada"`.
 
 **S4 What removing a listener stops.**
@@ -538,20 +467,16 @@ greet.
 Observed:
 `No greeting yet.` with `No greeting listener attached`;
 then `Hello Ada`;
-after
-removal the result stays `Hello Ada` while the connection line reads
-`No greeting listener attached`.
+after removal the result stays `Hello Ada` while the connection line reads `No greeting listener attached`.
 Removal does not fake an undo.
 
 **S5 A batch rule that looks right.**
 In `callback-batch`,
 Run with `count = 4`,
-then load the
-worked comparison.
+then load the worked comparison.
 Observed starter monitor:
 `One operation completed with index: 3`,
-then
-`Report says the batch is complete; actual finished count: 1` with
+then `Report says the batch is complete; actual finished count: 1` with
 `Replies collected so far in start order: [<empty slot>, <empty slot>, <empty slot>, "Reply 3"]`,
 then indexes 2,
 1, 0.
@@ -571,10 +496,8 @@ Observed monitor:
 `Fulfillment observer receives: {"text":"Hello Ada"}`;
 page result `Hello Ada`.
 Observed snapshots:
-the returned Promise is `{}` in JSON and `Promise { <state unknown> }` in
-Showify both before and after fulfillment,
-while the observer's value is
-`{"text":"Hello Ada"}` / `{ text: "Hello Ada" }`.
+the returned Promise is `{}` in JSON and `Promise { <state unknown> }` in Showify both before and after fulfillment,
+while the observer's value is `{"text":"Hello Ada"}` / `{ text: "Hello Ada" }`.
 
 **S7 Settlement,
 ignored calls,
@@ -590,8 +513,7 @@ and one receipt `Promise 1 · observed rejected Error(“No reply”)` present i
 Resolve 1 gives `Ignored: Resolve control 1 called; Promise 1 keeps its first outcome.` with
 the receipt count still 1 and the ticket still `01`;
 Create 2 shows ticket `02`,
-face
-`Promise 2: pending from creation; no outcome observed`,
+face `Promise 2: pending from creation; no outcome observed`,
 and the earlier receipt retained once.
 
 **S8 Resolved is not fulfilled.**
@@ -602,8 +524,7 @@ Run again
 and click `Reject inner`.
 Observed:
 `Outer resolved with inner: "Neither has an outcome yet"`,
-then
-`Outer fulfilled with: "The inner reply"` in the first run and
+then `Outer fulfilled with: "The inner reply"` in the first run and
 `Outer rejected with: "The inner failure"` in the second.
 
 **S9 Suspension is not blocking.**
@@ -614,10 +535,8 @@ Observed:
 `A: before the call`,
 `B: inside receive`,
 `C: after the call`;
-the independent
-counter reads `Independent clicks: 1` while the invocation is suspended;
-after fulfillment the
-trace adds `D: received Hello Ada`.
+the independent counter reads `Independent clicks: 1` while the invocation is suspended;
+after fulfillment the trace adds `D: received Hello Ada`.
 
 **S10 An unhandled rejection leaves the UI lying.**
 In the workshop,
@@ -626,11 +545,9 @@ Run,
 click Send inside the preview;
 then load its worked comparison and repeat.
 Observed starter:
-result `Waiting…` with
-`Unhandled rejection: Permission denied. Retrying unchanged inputs will not repair this.`
+result `Waiting…` with `Unhandled rejection: Permission denied. Retrying unchanged inputs will not repair this.`
 Observed comparison:
-`Could not reply: Permission denied. Retrying unchanged inputs will not
-repair this.` and an empty error record.
+`Could not reply: Permission denied. Retrying unchanged inputs will not repair this.` and an empty error record.
 
 **S11 The new diagnosis exercise.**
 Load `waiting`,
@@ -641,23 +558,18 @@ Observed starter:
 result `Waiting…`,
 record `operation started` / `no observer registered`,
 no errors,
-and a snapshot labelled `The Promise the call returned` showing
-`Promise { <state unknown> }`.
+and a snapshot labelled `The Promise the call returned` showing `Promise { <state unknown> }`.
 Positive control:
-calling the fixture directly returned
-`Simulated reply to “control”` while the page still read `Waiting…`,
-so the silence belongs to
-the missing observer.
+calling the fixture directly returned `Simulated reply to “control”` while the page still read `Waiting…`,
+so the silence belongs to the missing observer.
 Observed comparison:
-result `Simulated reply to “Hello Ada”` with the
-record `operation started` / `operation settled` / `page updated`.
+result `Simulated reply to “Hello Ada”` with the record `operation started` / `operation settled` / `page updated`.
 
 **S12 Ownership of overlapping sends.**
 Load `ownership`,
 Run,
 click the example pair,
-then
-the oldest send's completion control;
+then the oldest send's completion control;
 repeat with the worked comparison.
 Observed starter:
 `Pending sends: 0` with Stop disabled,
@@ -666,55 +578,43 @@ Observed comparison:
 `Pending sends: 1` with Stop enabled.
 
 **S13 Real backoff and scoped cancellation.**
-In the reference chat choose
-`Fail twice, then succeed` and Send;
+In the reference chat choose `Fail twice, then succeed` and Send;
 then click `Reset and stop A during backoff`.
 Observed first run:
 attempt 1 rejected `Service temporarily unavailable.`,
 `Backoff: wait 500 ms before a NEW attempt`,
-attempt 2 started with `gap 1700.7 ms ✓ spacing
-met` and rejected,
+attempt 2 started with `gap 1700.7 ms ✓ spacing met` and rejected,
 `Backoff: wait 1000 ms`,
-attempt 3 started with `gap 2200.4 ms` and
-fulfilled,
+attempt 3 started with `gap 2200.4 ms` and fulfilled,
 then `Send fulfilled`.
 Observed second run:
 A's send 1 is rejected,
-logs
-`Lesson control activates Stop after the backoff timer was started`,
-then both A sends log
-`Cancelled: Stopped by the learner.`,
-while Thread B's send 3 starts at `gap 1003.4 ms` and
-fulfils.
+logs `Lesson control activates Stop after the backoff timer was started`,
+then both A sends log `Cancelled: Stopped by the learner.`,
+while Thread B's send 3 starts at `gap 1003.4 ms` and fulfils.
 No quick click is required.
 
 **S14 Print.**
 Click `Print the complete lesson`,
 or print from the browser.
 Observed by the guards:
-all 15 disclosures expand on `beforeprint` and return to their prior
-state on `afterprint`,
+all 15 disclosures expand on `beforeprint` and return to their prior state on `afterprint`,
 including across two consecutive print cycles;
-the produced PDF holds
-133 Letter pages with 894 teaching and 70 appendix inventory entries,
-each matched against
-extracted text;
+the produced PDF holds 133 Letter pages with 894 teaching and 70 appendix inventory entries,
+each matched against extracted text;
 `nav`,
 `button`,
 `iframe`,
 and `.controls` do not print,
-while every `.paper`
-counterpart and the appendix do.
+while every `.paper` counterpart and the appendix do.
 
 **S15 Downloads.**
 Use any lab's `Download this example`,
-the workshop's
-`Download your current HTML`,
+the workshop's `Download your current HTML`,
 `Download reference chat HTML`,
 or `Download these notes`.
 Observed by `test:exports`:
-each file reopens and runs offline behind a proxy whose HTTP
-denial was positively tested first;
+each file reopens and runs offline behind a proxy whose HTTP denial was positively tested first;
 the reference download accepts overlapping sends,
 preserves drafts,
 and cancels during backoff;
@@ -743,22 +643,19 @@ renders `rgb(255, 255, 255)` rather than transparent.
   wrong causal model,
   missing prerequisite,
   misleading affordance,
-  unusable
-  action,
+  unusable action,
   print loss,
   unverifiable claim,
   or wasted effort.
 - A finding that contradicts a measured observation above is welcome;
-  say which sequence to
-  re-run and what you saw instead.
+  say which sequence to re-run and what you saw instead.
 
 Out of scope,
 by prior decision:
 demanding a learner study as an approval gate (vetoed),
 editing `AGENTS.md`,
 connecting a real AI provider,
-and restoring game-faithful Yum-Bot
-mechanics.
+and restoring game-faithful Yum-Bot mechanics.
 
 ## Decisions I made without asking, veto invited
 

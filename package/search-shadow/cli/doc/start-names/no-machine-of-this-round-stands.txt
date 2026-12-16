@@ -1,0 +1,2 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh list --prefix zz-
+no VM begins this round's prefix

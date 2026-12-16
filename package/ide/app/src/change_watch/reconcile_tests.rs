@@ -1,24 +1,30 @@
 //! The watch limit with a fake kernel:
 //!  entered once,
 //!  no further adds in the same wake,
-//!  sweep retries
-//! only after the backoff,
+//!  sweep retries only after the backoff,
 //!  an immediate retry when what is shown changes,
 //!  and one line when it is left.
 
 /// The decisions under test and the interface the fake implements.
-use super::{Kernel, Request, Watches, reconcile};
+use super::{
+    Kernel,
+    Request,
+    Watches,
+    reconcile,
+};
 /// The backoff's first and longest waits,
 ///  and why an add failed.
 use crate::change_watch::{
-    limit::{FIRST_LIMIT_RETRY, LONGEST_LIMIT_RETRY},
+    limit::{
+        FIRST_LIMIT_RETRY,
+        LONGEST_LIMIT_RETRY,
+    },
     watch_ops::WatchFailure,
 };
 /// What:
 ///  ordered path sets;
 ///  `Path`/`PathBuf` are a borrowed and an owned path;
-///  `Duration`/`Instant`
-///       a time span and a monotonic time point.
+///  `Duration`/`Instant` a time span and a monotonic time point.
 /// Why:
 ///  Every wake gets a time the test chooses,
 ///  so the backoff is checked without waiting.
@@ -29,8 +35,14 @@ use crate::change_watch::{
 /// ```
 use std::{
     collections::BTreeSet,
-    path::{Path, PathBuf},
-    time::{Duration, Instant},
+    path::{
+        Path,
+        PathBuf,
+    },
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// A kernel with `free` watches left before it answers with the limit,
@@ -47,7 +59,10 @@ struct Fake {
 impl Kernel for Fake {
     /// Succeed while watches are free,
     ///  then answer with the limit.
-    fn add(&mut self, path: &Path) -> Result<(), WatchFailure> {
+    fn add(
+        &mut self,
+        path: &Path,
+    ) -> Result<(), WatchFailure> {
         self.adds.push(path.to_path_buf());
         if self.free == 0 {
             // What: `Err(WatchFailure::Limit)` is the failure the real kernel returns for `ENOSPC`.
@@ -64,7 +79,10 @@ impl Kernel for Fake {
     }
 
     /// A removed watch is free again.
-    fn remove(&mut self, _path: &Path) {
+    fn remove(
+        &mut self,
+        _path: &Path,
+    ) {
         self.free += 1;
     }
 }

@@ -19,8 +19,7 @@ First entry of the minimal validation,
 settled 2026-08-20 at 01:51Z after 102 minutes.
 The roster is identical on both sides,
 11 critic stages and 65 critic voices heard,
-so none
-of what follows is a voice-loss artefact.
+so none of what follows is a voice-loss artefact.
 
 ```text
 saurikissa repair lane      baseline    new
@@ -39,8 +38,7 @@ translate shipped       baseline  1,2,3,5,6,7,8,9
 
 THE TRANSLATE LANE IS UNMOVED,
 which is the control:
-the window was wired into the repair
-lane only,
+the window was wired into the repair lane only,
 and the translate lane shipped 8 slices before and 9 now.
 
 ### Gate B is NOT the clean pass it first reads as
@@ -52,25 +50,18 @@ It is not evidence of that.
 
 THE SEVERED SENTENCE WAS AT SLICE 7,
 AND SLICE 7 IS NO LONGER EDITED.
-The baseline shipped a
-repair there;
+The baseline shipped a repair there;
 this run does not.
-So the census reads zero because the lane declined to touch
-the slice,
+So the census reads zero because the lane declined to touch the slice,
 not because it edited it without severing anything.
-A gate that cannot tell those
-apart has not cleared the defect.
+A gate that cannot tell those apart has not cleared the defect.
 
 WHICH IS NOT NOTHING,
 and may be the point.
-Slice 7 is unflagged but sits beside the flagged
-run at 8 and 9,
-and `#107` recorded that its shipped text carried three passages belonging to
-neighbouring slices.
-A lane shown its neighbours declining to edit exactly there is the
-behaviour the window was built to produce.
-But "declined to edit" and "edited safely" are
-different claims and only the first is evidenced.
+Slice 7 is unflagged but sits beside the flagged run at 8 and 9,
+and `#107` recorded that its shipped text carried three passages belonging to neighbouring slices.
+A lane shown its neighbours declining to edit exactly there is the behaviour the window was built to produce.
+But "declined to edit" and "edited safely" are different claims and only the first is evidenced.
 
 ### The number that needs a decision: resolved fell 23 to 6
 
@@ -78,15 +69,12 @@ More issues now survive adjudication,
 43 to 48,
 and far fewer are resolved,
 23 to 6,
-with
-slices shipped falling 9 to 3.
+with slices shipped falling 9 to 3.
 Two readings fit and this entry cannot separate them:
 
 -   THE LANE STOPPED MAKING EDITS IT COULD NOT JUSTIFY.
-    The editor sheet now forbids removing
-    wording on the grounds that a neighbour ought to carry it,
-    and much of what it used to
-    "resolve" at relocation-adjacent slices was exactly that.
+    The editor sheet now forbids removing wording on the grounds that a neighbour ought to carry it,
+    and much of what it used to "resolve" at relocation-adjacent slices was exactly that.
     Fewer and safer changes.
 -   THE LANE LOST REAL REPAIR CAPACITY,
     failing to fix seventeen issues it previously fixed.
@@ -95,8 +83,7 @@ WHAT WOULD SEPARATE THEM:
 read the 17 issues resolved in the baseline and not now,
 and ask
 whether their baseline repairs were improvements or damage.
-That is a reading of two settled
-artifacts and needs no further quota.
+That is a reading of two settled artifacts and needs no further quota.
 It is the next thing to do and it is not done.
 
 DO NOT TUNE THE WINDOW ON THIS.
@@ -143,8 +130,7 @@ by slice
 ```
 
 THE WHOLE TAIL STOPPED BEING REPAIRED.
-Slices 7 through 10 resolved eight issues between them in the baseline and none under the
-window.
+Slices 7 through 10 resolved eight issues between them in the baseline and none under the window.
 
 ### The mechanism, localised
 
@@ -191,8 +177,7 @@ because it belongs to a neighbouring passage.
 Suppressing SOME addition claims is the window doing its job.
 Suppressing all ten,
 alongside a collapse in every other category,
-is the anchoring failure
-dragging them down with it.
+is the anchoring failure dragging them down with it.
 
 ONE STOCHASTIC RUN PER ARM,
 so read direction and magnitude,
@@ -248,10 +233,8 @@ THE QUOTE FIX DID NOT RESTORE ACCEPTANCE,
 it lowered it further.
 That is coherent rather than surprising.
 With the critic no longer quoting next door,
-its claims are better formed and survive
-to be judged,
-and the panel then rejects them on the merits
-instead of their dying earlier and invisibly at anchoring.
+its claims are better formed and survive to be judged,
+and the panel then rejects them on the merits instead of their dying earlier and invisibly at anchoring.
 
 `quote-not-found` did respond to the fix,
 at `saurikissa` 16 down to 7,
@@ -270,10 +253,8 @@ a judgement about meaning,
 which telemetry cannot settle.
 
 WHAT WOULD SETTLE IT:
-reading a sample of claims the baseline ACCEPTED and the
-windowed run REJECTED,
-and asking whether the neighbouring passage really does
-explain them.
+reading a sample of claims the baseline ACCEPTED and the windowed run REJECTED,
+and asking whether the neighbouring passage really does explain them.
 That is a reading of settled artifacts and needs no quota.
 
 ### The panel's own votes, with the roster controlled

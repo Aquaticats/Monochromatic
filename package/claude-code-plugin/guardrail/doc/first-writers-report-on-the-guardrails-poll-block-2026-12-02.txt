@@ -1,0 +1,45 @@
+# Report (unapproved, not final; written in stages; see the end for what is left)
+
+## Evidence gathered so far (all under keep/)
+- Hook input fields (real invocation, probe-events-run2-ordinary-tools.jsonl): agent_id, agent_type (subagent calls only), cwd, effort,
+  hook_event_name, permission_mode, prompt_id, session_id, tool_input, tool_name, tool_use_id, transcript_path. Reference read now:
+  https://code.claude.com/docs/en/hooks (keep/hooks-reference.txt): "transcript file is written asynchronously and may lag".
+- A subagent call carries the PARENT's transcript_path (61 of 61 events of one subagent in the set-aside shadow log, keep/ids-of-subagent-a4157.txt);
+  its own transcript is `<dir of transcript_path>/<session_id>/subagents/agent-<agent_id>.jsonl` and existed at hook time (probe runs 1 and 2).
+- At hook time the CURRENT call's tool_use row is not yet in the transcript (0 of 33 probe events had it): a tail-only guard cannot anchor on it.
+- In Code Mode (REPL) the nested calls of one running script write NO rows while it runs: hooks 3 to 6 of a six-call loop saw a transcript of unchanged
+  size (105583 bytes) whose last tool_use was the REPL call itself (keep/probe-events.jsonl, run 3). So a transcript-tail-only guard cannot see the
+  previous nested call, i.e. cannot stop the incident's wait loops.
+- Real transcripts, tails of 5 files changed since 12:00 (keep/measure-identical-pairs.txt): 6049 identical consecutive pairs with only the first call's own result
+  between (gap bytes p50 914, p99 1783, max 177291), 61 with another entry; tool_result rows p99 13231 bytes. Pairs where only the call's own hook record
+  (attachment hook_success naming its tool_use id) was extra: 0. Gap kinds: keep/survey-gaps-main.txt, survey-gaps-subagents.txt, survey-keys-main.txt.
+- The documented REPL wait helper (doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md,
+  "Wait inside the script on an exit marker") repeats an identical `cat` with only `sleep` between: this guard denies it. OPEN for the owner.
+
+## Built (branch feat/claude-code-plugin-guardrail-an-identical-tool-call-with-nothing-between-is-denied-as-a-poll)
+Commits, oldest first: controls 5766cc008b, red on main (keep/red-1-controls-on-main.log: 8 of the controls fail: 7 deny controls and the one-stderr-line control);
+BROKEN-on-purpose naive version 8aff18308b that denies any call equal to the thread's previous call and ignores the transcript
+(keep/red-2-controls-on-naive-version.log: the "allowed after ..." controls fail: user message, task notification, assistant text, thinking,
+15 harness entry kinds, another call's result); the change a9d1c06014 (keep/green-controls-on-the-change-run1..3.log, all exit 0).
+Design chosen: a small record per thread (sha256 of session id and agent id; file under ~/.local/state/monochromatic/guardrail-poll/;
+holds call key, tool_use_id, transcript size at that call's hook run; replaced by atomic rename; stale files >24 h removed when a thread's first record is made)
+PLUS the transcript bytes added since that call, read only if at most 262144 bytes (measured max own-rows gap 177291). Deny only when the added bytes are
+nothing, or only the previous call's own tool_use row and its own tool_result row. Any other row, any unparsable row, a shrunk transcript: let through.
+Unreadable transcript: let through, one warn line on stderr (tagged logger). Subagent: judged on its own file
+`<dir of transcript_path>/<session_id>/subagents/agent-<agent_id>.jsonl`, with its own record. Why not tail-only: probe run 3 shows a REPL loop writes no rows while it runs.
+Why not record-only: it cannot see a user message, a notification or the assistant's text between two calls.
+Choices not decided by the task (open to veto): (1) the call's own PreToolUse hook record (attachment hook_success naming its id) counts as an event, literal reading;
+in this build every ordinary (non-REPL) call has it, so ordinary calls are practically never denied and the guard acts on REPL-nested calls, which are the 6049 measured pairs;
+excepting it changes 0 pairs in tonight's tails. (2) identical calls inside one message (parallel) are denied when the second hook run sees the first's record. (3) the poll check
+runs before the other guardrail cases, and a call denied for another reason is still recorded. (4) The documented REPL wait helper (RPW troubleshooting doc) is denied by this guard.
+(5) two escapes of the plain reading: a two-call cycle (A, B, A, B) is never denied, and a Bash call that differs only in `description` is a different call.
+(6) a transcript flushed late can make a call look quiet that was not (hooks reference: transcript is written asynchronously): then a poll denial is wrong once; the reason says what to do.
+
+## NOT DONE (context budget reached)
+- lint:types fails: src/handler/guardrail-poll-verdict.ts(36,7) TS9010 needs `const POLL_BLOCKED_REASON: string`. lint:oxlint fails on my files (keep/lint-oxlint.log):
+  tsdoc no-types `{SyntaxError}` in guardrail-poll-transcript-delta.ts, no-regex (SAFE_ID), no-nullish-union (return types `string | undefined`), require-tsdoc on local variables,
+  stylistic one-per-line rules (`mise run //package/claude-code-plugin/source:format:oxlint` may fix those). One pre-existing error in cost-dismissal/log-lock.ts:182.
+- `mise run //package/claude-code-plugin/source:test:unit` was not run (counts missing); only `node src/handler/guardrail-poll.unit.test.ts` (3 green runs).
+- the existing guardrail.unit.test.ts was not rerun with the new wiring.
+- bundle not rebuilt, no pipe-tests, no timing ratio, no heap-capped bundle control, README not written (Solution case and the "what counts as an event" section).
+- The red log for the small-heap control does not exist: the sparse 1 GiB control passes on the change and fails on main only because main never denies.

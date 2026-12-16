@@ -6,16 +6,15 @@ with truncated responses delivered as resources.
 ## Pi dependency trust
 
 PZK:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Why
 
 The pi extension `@monochromatic-dev/search-fetch-pi-plugin` serves pi hosts.
 This server serves every other MCP host with the identical behavior:
-DeepSeek-first search (maximum results with page content) with Exa and Linkup
-fallback,
+DeepSeek-first search (maximum results with page content) with Exa and Linkup fallback,
 `gh` CLI routing for mapped GitHub URLs,
 DeepSeek fetch before Linkup and Exa,
 the global host blocklist,
@@ -53,6 +52,9 @@ Additionally this server records the full response and adds:
 
 Hosts read the full text with `resources/read`,
 or list what is available with `resources/list`.
+The resource index holds at most the 32 most recent responses (`RESPONSE_STORE_CAPACITY` in `src/index.ts`);
+recording another response evicts the oldest,
+so a host that reads an evicted URI gets a read error.
 Hosts without resource support can still use the temp path when their tools can read files.
 Hosts that render only text content show one placeholder line for the `resource_link` block;
 OpenCodeReview is such a host.
@@ -66,8 +68,7 @@ so any MCP client that launches stdio servers can register it.
 
 Register the built artifact.
 Nothing in this workspace depends on this package,
-so the bare `search-fetch-mcp` name resolves only where some `node_modules/.bin`
-on `PATH` links it,
+so the bare `search-fetch-mcp` name resolves only where some `node_modules/.bin` on `PATH` links it,
 and in a plain checkout it resolves nowhere:
 
 ```jsonc
@@ -88,8 +89,7 @@ may keep the bare `"command": "search-fetch-mcp"` form.
 
 ### open-codereview.ai
 
-OpenCodeReview registers MCP servers under `mcp_servers.<name>` in
-`~/.opencodereview/config.json`,
+OpenCodeReview registers MCP servers under `mcp_servers.<name>` in `~/.opencodereview/config.json`,
 settable as dotted keys through `ocr config set <key> <value>`.
 The registration that works in a checkout,
 verified on this machine:
@@ -111,10 +111,8 @@ ocr config set mcp_servers.search-fetch.tools '["web_search", "web_fetch"]'
 Loads the same global config file as the pi extension
 (`~/.pi/agent/extensions/pi-search-fetch.json`),
 which now holds only the blocklist.
-Provider keys come from `EXA_API_KEY` and `LINKUP_API_KEY` in the process
-environment,
-or from the repo's sops/age-encrypted `.env.local.json` through
-`@monochromatic-dev/env-local-json-core`.
+Provider keys come from `EXA_API_KEY` and `LINKUP_API_KEY` in the process environment,
+or from the repo's sops/age-encrypted `.env.local.json` through `@monochromatic-dev/env-local-json-core`.
 
 The reader locates the store in this order:
 
@@ -126,20 +124,17 @@ The reader locates the store in this order:
    the containing repository,
    or the filesystem root.
 
-Decryption needs `sops` on `PATH` and the age identity from the shared mise
-chain,
+Decryption needs `sops` on `PATH` and the age identity from the shared mise chain,
 which defaults to `~/.config/mise/age.txt`.
 The reader returns only keys the environment did not supply,
 and it never mutates `process.env`.
 
 When the store is unavailable,
-the server still starts with the blocklist and
-GitHub-routed `web_fetch` through `gh`.
+the server still starts with the blocklist and GitHub-routed `web_fetch` through `gh`.
 Calls that need a missing provider key fail with a value-free store diagnostic.
 
 The old `exaApiKey` and `linkupApiKey` fields are rejected.
-A config still carrying them raises `SearchFetchMigrationRequiredError` naming
-`mise run secrets:migrate`.
+A config still carrying them raises `SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`.
 
 ## Tests
 

@@ -1,0 +1,297 @@
+/// What:
+///  One round's measurement of the carry's own read:
+///  a landing of one changed path and a landing of many,
+///  over a repository whose index holds 34,036 entries,
+///  with the index the commit was staged through named and with none named.
+/// Why:
+///  L3 of the second-pass read of `0.6.1-alpha.60` says the carry reads,
+///  checksums and parses the whole staging index inside the landing's index lock
+///  on every landing whose request names one,
+///  and that no record measures what that costs a small commit.
+///  This is that measurement.
+///  It runs the package's own landing seam twice per pass over copies of one fixture,
+///  alternating which arm goes first,
+///  with a pause after each landing so the work a landing leaves running is over before the next one,
+///  and it reads the staging index's whole read on its own as well,
+///  because the landing's own time is far noisier than that read.
+///  It is kept in the page's evidence folder and never committed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const shape of ['one', 'many']) for (let pass = 0; pass < PASSES; pass += 1) {
+///   const carried = copyOf(fixture); const proved = copyOf(fixture);
+///   stageInto(carried); stageInto(proved);
+///   const carriedUs = time(() => landingResetCarrying(carried, staging));
+///   const provedUs = time(() => landingReset(proved));
+///   console.log({ shape, pass, carriedUs, provedUs });
+/// }
+/// ```
+#[test]
+fn scratch_measure_the_carries_staging_index_read_for_one_path_and_for_many() {
+    // The entries this repository's own index held on 2026-12-02, which the fixture copies.
+    const BIG_PATHS: usize = 34_036;
+    // The changed paths of the many-path shape: `MAX_CHANGES`, the list the page measured the saving on.
+    const BIG_CHANGED: usize = 4_096;
+    // The passes the one-path shape runs, so the landing's own noise can be read as a spread of one arm.
+    const ONE_PASSES: usize = 24;
+    // The passes the many-path shape runs.
+    const MANY_PASSES: usize = 8;
+    // How long a landing's own background work is given before the next one starts, in milliseconds,
+    //  which `bin/native-perf.ts` gives for the same reason.
+    const PAUSE_MILLISECONDS: u64 = 400;
+    // How long the copies are given to reach the disk before the first landing is timed, in milliseconds,
+    //  because the copies write 34,036 files and that write can still be running under the timer.
+    const SETTLE_MILLISECONDS: u64 = 2_000;
+
+    /// A path of the fixture at this repository's own depth and length, so its index file is of the same size.
+    fn big_path(number: usize) -> String {
+        return format!(
+            "sources/{:03}/modules/{:03}/implementation_steps/step_{:06}_of_the_landing.rs",
+            number % 97,
+            (number / 97) % 89,
+            number
+        );
+    }
+
+    // What: every file of the first commit, so the fixture's index holds `BIG_PATHS` entries.
+    let files: Vec<(String, Vec<u8>, bool)> = (0..BIG_PATHS)
+        .map(|number| return (big_path(number), b"one\n".to_vec(), false))
+        .collect();
+    // What: the paths the second commit changes, which both shapes commit a stretch of.
+    let changed: Vec<String> = (0..BIG_CHANGED).map(big_path).collect();
+    let file_refs: Vec<(&str, &[u8], bool)> = files
+        .iter()
+        .map(|(path, content, executable)| {
+            return (path.as_str(), content.as_slice(), *executable);
+        })
+        .collect();
+    let edits: Vec<Edit<'_>> = changed
+        .iter()
+        .map(|path| {
+            return Edit::Put {
+                path: path.as_str(),
+                mode: "100644",
+                content: b"two\n",
+            };
+        })
+        .collect();
+    let built: Scene = scene(
+        "index-reset-scratch-measure-staging-read",
+        &Plan {
+            files: file_refs.as_slice(),
+            edits: edits.as_slice(),
+            ..Plan::default()
+        },
+    );
+    // The worktree holds the landed bytes before each pass's staging index is made from it, as a person's file does.
+    for path in changed.iter() {
+        std::fs::write(built.repo.join(path.as_str()), b"two\n")
+            .expect("the worktree holds the landed bytes");
+        age(built.repo.join(path.as_str()).as_path());
+    }
+    let live_bytes: u64 = std::fs::metadata(built.repo.join(".git").join("index"))
+        .expect("the live index")
+        .len();
+    println!("SCRATCH-SHAPE live_index_bytes={live_bytes} files={BIG_PATHS} changed={BIG_CHANGED}");
+
+    let shapes: [(&str, &[String], usize); 2] = [
+        ("one", &changed[..1], ONE_PASSES),
+        ("many", changed.as_slice(), MANY_PASSES),
+    ];
+    for (shape, names, passes) in shapes {
+        let name_bytes: Vec<Vec<u8>> = names
+            .iter()
+            .map(|path| return path.as_bytes().to_vec())
+            .collect();
+        let staged_names: Vec<&str> = names.iter().map(String::as_str).collect();
+        // What: one landing of each arm before the passes, so a lazy runtime and a cold read are not in the figures.
+        let warm: PathBuf = built.root.join(format!("warm-{shape}"));
+        crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+            built.repo.as_path(),
+            warm.as_path(),
+            None,
+        );
+        warm_up(
+            warm.as_path(),
+            built.new.as_str(),
+            name_bytes.as_slice(),
+            staged_names.as_slice(),
+        );
+        std::fs::remove_dir_all(warm.as_path()).expect("the warm copy goes");
+        for pass in 0..passes {
+            let carried: PathBuf = built.root.join(format!("carried-{shape}-{pass}"));
+            let proved: PathBuf = built.root.join(format!("proved-{shape}-{pass}"));
+            crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+                built.repo.as_path(),
+                carried.as_path(),
+                None,
+            );
+            crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+                built.repo.as_path(),
+                proved.as_path(),
+                None,
+            );
+            let carried_staging: PathBuf = carried.join(".git").join("staging.index");
+            let proved_staging: PathBuf = proved.join(".git").join("staging.index");
+            stage_into(
+                carried.as_path(),
+                carried_staging.as_path(),
+                staged_names.as_slice(),
+            );
+            stage_into(
+                proved.as_path(),
+                proved_staging.as_path(),
+                staged_names.as_slice(),
+            );
+            std::thread::sleep(std::time::Duration::from_millis(SETTLE_MILLISECONDS));
+            let (order, carried_arm, proved_arm): (&str, (u128, u64, u64), (u128, u64, u64)) =
+                if pass % 2 == 0 {
+                    let carried_arm = timed_carried(
+                        carried.as_path(),
+                        carried_staging.as_path(),
+                        built.new.as_str(),
+                        name_bytes.as_slice(),
+                    );
+                    std::thread::sleep(std::time::Duration::from_millis(PAUSE_MILLISECONDS));
+                    let proved_arm = timed_proved(
+                        proved.as_path(),
+                        built.new.as_str(),
+                        name_bytes.as_slice(),
+                    );
+                    ("carried-first", carried_arm, proved_arm)
+                } else {
+                    let proved_arm = timed_proved(
+                        proved.as_path(),
+                        built.new.as_str(),
+                        name_bytes.as_slice(),
+                    );
+                    std::thread::sleep(std::time::Duration::from_millis(PAUSE_MILLISECONDS));
+                    let carried_arm = timed_carried(
+                        carried.as_path(),
+                        carried_staging.as_path(),
+                        built.new.as_str(),
+                        name_bytes.as_slice(),
+                    );
+                    ("proved-first", carried_arm, proved_arm)
+                };
+            // What: the staging index's whole read on its own, which the carry pays and the proof does not.
+            let read_began: std::time::Instant = std::time::Instant::now();
+            let read = crate::index_reset_file_reading::read_index(
+                carried_staging.as_path(),
+                crate::repo_read_layout::ObjectFormat::Sha1,
+            );
+            let read_us: u128 = read_began.elapsed().as_micros();
+            let (index, _stamp) = read.expect("the staging index is read");
+            let staged_bytes: u64 = std::fs::metadata(carried_staging.as_path())
+                .expect("the staging index")
+                .len();
+            if pass == 0 {
+                let name: &str = names[0].as_str();
+                assert_eq!(
+                    entry_of(carried.as_path(), name).stat,
+                    stat_of_file(carried.join(name).as_path()),
+                    "the carried entry records the file's stat data"
+                );
+                assert_eq!(
+                    entry_of(proved.as_path(), name).stat,
+                    stat_of_file(proved.join(name).as_path()),
+                    "the proved entry records the file's stat data"
+                );
+            }
+            println!(
+                "SCRATCH-LANDING shape={shape} pass={pass} order={order} carried_us={} carried_files_read={} carried_bytes_read={} proved_us={} proved_files_read={} proved_bytes_read={} ratio={:.3}",
+                carried_arm.0,
+                carried_arm.1,
+                carried_arm.2,
+                proved_arm.0,
+                proved_arm.1,
+                proved_arm.2,
+                (carried_arm.0 as f64) / (proved_arm.0 as f64)
+            );
+            println!(
+                "SCRATCH-READ shape={shape} pass={pass} staged_bytes={staged_bytes} staged_entries={} read_us={read_us}",
+                index.entries.len()
+            );
+            std::fs::remove_dir_all(carried.as_path()).expect("the pass's carried copy goes");
+            std::fs::remove_dir_all(proved.as_path()).expect("the pass's proved copy goes");
+        }
+    }
+    finish(built);
+}
+
+/// What:
+///  One landing of each arm that no figure is taken from.
+/// Why:
+///  The first landing of a process starts the runtime's threads and reads files this process has not read,
+///  so its time belongs to neither arm's spread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// landingResetCarrying(repo, staging); landingReset(repo);
+/// ```
+fn warm_up(
+    repo: &Path,
+    new: &str,
+    names: &[Vec<u8>],
+    staged: &[&str],
+) {
+    let staging: PathBuf = repo.join(".git").join("staging.index");
+    stage_into(repo, staging.as_path(), staged);
+    let _warm: (u128, u64, u64) = timed_carried(repo, staging.as_path(), new, names);
+    let _other: (u128, u64, u64) = timed_proved(repo, new, names);
+}
+
+/// What:
+///  One landing that names the staging index, timed, with the file content it read counted.
+/// Why:
+///  The carried arm's figure is the lock hold the landing takes for this commit,
+/// and the counter proves the carry answered rather than the proof.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = contentRead(); const began = now(); landingResetCarrying(repo, staging); return [micros(), delta(before)];
+/// ```
+fn timed_carried(
+    repo: &Path,
+    staging: &Path,
+    new: &str,
+    names: &[Vec<u8>],
+) -> (u128, u64, u64) {
+    let before: (u64, u64) = content_read();
+    let began: std::time::Instant = std::time::Instant::now();
+    let done: bool = landing_reset_carrying(
+        &git_context(),
+        repo,
+        new,
+        IndexPaths::Named(names),
+        Some(staging),
+    );
+    let took: u128 = began.elapsed().as_micros();
+    assert!(done, "the carried landing is the plain case");
+    let after: (u64, u64) = content_read();
+    return (took, after.0 - before.0, after.1 - before.1);
+}
+
+/// What:
+///  One landing that names no staging index, timed, with the file content it read counted.
+/// Why:
+///  This is the arm without the carry, the route of a release before the field,
+/// and its counter shows the proof read every path the landing wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = contentRead(); const began = now(); landingReset(repo); return [micros(), delta(before)];
+/// ```
+fn timed_proved(
+    repo: &Path,
+    new: &str,
+    names: &[Vec<u8>],
+) -> (u128, u64, u64) {
+    let before: (u64, u64) = content_read();
+    let began: std::time::Instant = std::time::Instant::now();
+    let done: bool = landing_reset(&git_context(), repo, new, IndexPaths::Named(names));
+    let took: u128 = began.elapsed().as_micros();
+    assert!(done, "the proved landing is the plain case");
+    let after: (u64, u64) = content_read();
+    return (took, after.0 - before.0, after.1 - before.1);
+}

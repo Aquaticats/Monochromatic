@@ -1,0 +1,2 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yz-s1 -- 'test "$(hostname)" = mvm-yz-s1 && sudo --non-interactive -- timeout 60 sh -ec '\''pkill --full guest-meminfo-sampler.sh || true'\'''
+[//package/mvm/cli:run] ERROR task failed

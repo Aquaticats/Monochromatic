@@ -20,8 +20,7 @@ Every statement about the engine is a hypothesis unless it names a measurement.
 Seen on 2026-10-20 on a public portfolio site (`chen1054/chen1054.github.io`),
 in the Home picture `youth-in-limbo-photograph-and-film-frame-trimmed.svg`.
 The SVG draws a film frame around a JPEG photograph.
-Before the workaround its root held the photo `<image>` (2048 by 1365 JPEG) inside
-`<g clip-path="url(#clip-44)">`,
+Before the workaround its root held the photo `<image>` (2048 by 1365 JPEG) inside `<g clip-path="url(#clip-44)">`,
 plus a second clipped `<image>` of the grunge frame texture (2176 by 2000 JPEG).
 After the picture had been scrolled past and back,
 the photo was blank;
@@ -102,8 +101,7 @@ not because the bug is absent:
 - One full-page capture after the scroll back (clipped version) drew the photo and the frame,
   in 1 of 1 trial.
   A full-page capture repaints everything,
-  and the session that found the bug reported that full-page passes drew
-  the photo too,
+  and the session that found the bug reported that full-page passes drew the photo too,
   so this is not evidence that the on-screen viewport was drawn.
   The bug was neither reproduced nor ruled out on Technology Preview 252.
 
@@ -124,8 +122,7 @@ and the grunge texture image was dropped (178 KB less).
 Result in the portfolio:
 the photo stayed at 1,
 4 and 12 s after scrolling back,
-and Chromium changed only inside the
-picture's box.
+and Chromium changed only inside the picture's box.
 Tradeoffs:
 the frame is no longer the exported texture,
 so its look is a measured approximation;

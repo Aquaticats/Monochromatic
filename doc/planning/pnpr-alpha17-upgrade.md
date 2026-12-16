@@ -18,13 +18,11 @@ This records the source findings needed to make that upgrade concrete.
 It does not claim deployment or runtime verification has finished.
 The Cargo registry proposal remains separate from this authorized pnpr upgrade.
 
-The published tag `pnpr@0.1.0-alpha.17` resolves to
-`6b5b8ac53a6120a644c3693ecac8aaed8af88174`.
+The published tag `pnpr@0.1.0-alpha.17` resolves to `6b5b8ac53a6120a644c3693ecac8aaed8af88174`.
 The GitHub release was published at `2026-10-27T00:33:17Z`.
 Both facts were read through `gh api` and the cloned Git tag;
 the npm registry also serves `@pnpm/pnpr/0.1.0-alpha.17`.
-The comparison baseline is our pinned fork
-`01dc1384276b91f2b5a3664b6bf8532617e4e6f9`.
+The comparison baseline is our pinned fork `01dc1384276b91f2b5a3664b6bf8532617e4e6f9`.
 
 The existing [registry decision](../decision/private-npm-registry.md)
 calls for returning to upstream when a release verifies GitHub workload tokens.
@@ -64,10 +62,8 @@ the default npm namespace becomes `default/npm/`.
 It splits scoped npm names into readable directories
 and drops the package basename from versioned blob filenames.
 For example,
-the alpha.16 shape for `@scope/pkg@1.0.0` is
-`default/packages/!40scope!2fpkg/blobs/pkg-1.0.0.tgz`;
-the alpha.17 shape is
-`default/npm/packages/@scope/pkg/blobs/1.0.0.tgz`.
+the alpha.16 shape for `@scope/pkg@1.0.0` is `default/packages/!40scope!2fpkg/blobs/pkg-1.0.0.tgz`;
+the alpha.17 shape is `default/npm/packages/@scope/pkg/blobs/1.0.0.tgz`.
 
 Both source revisions declare `LAYOUT_VERSION = 1`.
 The [marker reader][layout-marker] returns `HostedLayout::Current`
@@ -112,8 +108,7 @@ then regenerate its managed `config.yaml`.
 
 The [npm route construction][npm-routes] still mounts npm under `/npm`
 and supports the named-registry route.
-The existing consumer URL
-`https://pnpr.c.aquati.cat/npm/~monochromatic-dev/`
+The existing consumer URL `https://pnpr.c.aquati.cat/npm/~monochromatic-dev/`
 therefore requires no path change in the proposed upgrade.
 Anonymous read and authenticated publish behavior still need consumer checks on the released image.
 
@@ -138,8 +133,7 @@ It does not authorize Cargo's publication endpoint.
 The source diagnostic remains:
 `OIDC workloads require a hosted npm registry and explicit packages`.
 Upgrading alone therefore does not supply keyless Cargo publishing.
-The [Cargo protocol note](self-hosted-cargo-registry-protocol.md)
-records the other integration boundaries,
+The [Cargo protocol note](self-hosted-cargo-registry-protocol.md) records the other integration boundaries,
 including this repository's alternate-registry policy checks.
 
 ## Evidence limits and completion checks
@@ -167,8 +161,7 @@ The linked source selections were opened in `agent-browser`
 and matched against their rendered source text.
 The browser was closed after those checks.
 
-Scoped Markdown lint passed with
-`mise run lint:monochromatic-lint -- doc/planning/pnpr-alpha17-upgrade.md`.
+Scoped Markdown lint passed with `mise run lint:monochromatic-lint -- doc/planning/pnpr-alpha17-upgrade.md`.
 Pandoc rendered the GFM document to HTML with `--fail-if-warnings` and exited successfully.
 The rendered headings,
 links,
@@ -191,8 +184,7 @@ the main upgrade work owns the disposable runtime checks and implementation.
 
 ### The alpha.16 exporter reads the source store
 
-The [old binary's command dispatch][old-main]
-sends maintenance commands directly to `run_maintenance`,
+The [old binary's command dispatch][old-main] sends maintenance commands directly to `run_maintenance`,
 which loads configuration and calls `run_command`.
 The export branch calls `export_storage`.
 It does not start the server or run server startup recovery.
@@ -265,8 +257,7 @@ mounts the old volume read-only,
 and writes only export scratch and the new store.
 Its temporary anonymous publishing rules must not become production configuration.
 
-Alpha.17's [publish check][resume-check]
-rejects an attachment for a version already present,
+Alpha.17's [publish check][resume-check] rejects an attachment for a version already present,
 even when its archive bytes are identical.
 It also rejects a new version without a matching tarball attachment.
 Consequently,
@@ -290,8 +281,7 @@ These changes must be distinguished from archive or dependency changes in verifi
 
 ### Authentication files and shutdown
 
-The old export's `--include-auth` option copies configured existing files to
-`<out>/htpasswd` and `<out>/tokens.db`.
+The old export's `--include-auth` option copies configured existing files to `<out>/htpasswd` and `<out>/tokens.db`.
 It does not export SQLite journal sidecars.
 The [configuration builder][old-auth-paths] defaults the token database to a sibling of the htpasswd file.
 Explicit auth paths are not relocated by the `--storage` override;

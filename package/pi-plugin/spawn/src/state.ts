@@ -239,7 +239,7 @@ async function claimSpawn(
 }
 
 /**
- Marks child spawn as completed after first child Pi agent loop.
+ Marks child spawn as completed after a child Pi agent loop, overwriting any earlier result.
  
  @param spawnId - spawn identifier from environment.
  
@@ -289,7 +289,7 @@ async function completeSpawn(
       return;
 
     /**
-     State after first child result is ready for parent consumption.
+     State holding the latest child result for parent consumption.
      */
     const updated: SpawnState = {
       ...state,

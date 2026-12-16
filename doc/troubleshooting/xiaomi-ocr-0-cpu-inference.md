@@ -185,8 +185,7 @@ The inspected `skills/xiaomi-ocr/mcp_ocr_server.py` contradicts the transport-se
   `BACKEND`,
   or `/api/generate` in the complete file.
 - `_chat` at line 89 appends `/chat/completions` at line 90.
-- The request at lines 92 to 97 supplies `chat_template_kwargs`
-  rather than constructing the claimed raw prompt.
+- The request at lines 92 to 97 supplies `chat_template_kwargs` rather than constructing the claimed raw prompt.
 - `demo/server.py:103` loads that MCP module,
   and line 196 calls its `_chat` function.
 
@@ -252,8 +251,7 @@ and Pillow `13.0.0` in a disposable environment.
 The wheel selector was `--torch-backend cpu`.
 The existing host packages were not changed.
 
-The native checkpoint at the recorded Hugging Face revision was loaded with
-`dtype=torch.float32`,
+The native checkpoint at the recorded Hugging Face revision was loaded with `dtype=torch.float32`,
 `attn_implementation="sdpa"`,
 and `trust_remote_code=False`.
 The processor also used `trust_remote_code=False` and `enable_thinking=False`.

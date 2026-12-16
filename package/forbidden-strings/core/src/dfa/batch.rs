@@ -1,25 +1,20 @@
 //! Batched multi-line match kernels for one DFA:
 //!  a scalar reference,
-//!  an interleaved-scalar
-//! kernel,
+//!  an interleaved-scalar kernel,
 //!  and a branchless equal-length kernel.
 //!
 //! What:
 //!  a per-line scalar baseline,
-//!  an interleaved kernel advancing `N` lines in lockstep
-//! with independent scalar transition reads,
-//!  and a branchless kernel for exact-length
-//! buckets.
+//!  an interleaved kernel advancing `N` lines in lockstep with independent scalar transition reads,
+//!  and a branchless kernel for exact-length buckets.
 //!  Why:
 //!  a consumer scanning a whole file calls one DFA against many lines;
-//! advancing several at once exposes the memory-level parallelism the per-line loop's
-//! serial state dependency hides.
+//! advancing several at once exposes the memory-level parallelism the per-line loop's serial state dependency hides.
 //!  The faster across-lines win is the Sheng permute kernel
 //! (see `dfa::sheng`/`dfa::sheng2`);
 //!  the interleaved and tight kernels here reach parity to
 //! a small win and back the `is_match_batch_bucketed` opt-in for over-64-state DFAs.
-//!  A
-//! vertical SIMD gather across lines was measured and removed:
+//!  A vertical SIMD gather across lines was measured and removed:
 //!  it lost on both arches
 //! (x86 has no 16-bit gather,
 //!  even native u32 `vpgatherdd` and NEON lose to scalar loads).
@@ -34,14 +29,16 @@
 /// Why:
 ///      The code below uses `Dfa`,
 ///  `accept_bit` directly;
-///  importing from `crate/dfa/table`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/dfa/table` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Dfa, accept_bit } from "crate/dfa/table";
 /// ```
-use crate::dfa::table::{Dfa, accept_bit};
+use crate::dfa::table::{
+    Dfa,
+    accept_bit,
+};
 
 /// Lines advanced together by the interleaved kernel at the default width.
 ///
@@ -49,8 +46,7 @@ use crate::dfa::table::{Dfa, accept_bit};
 ///  the default lane count,
 ///  eight.
 ///  Why:
-///  eight independent transition reads give the
-/// out-of-order core plenty to overlap;
+///  eight independent transition reads give the out-of-order core plenty to overlap;
 ///  the bucketed opt-in sweeps wider widths.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,8 +61,7 @@ pub const LANES: usize = 8;
 /// What:
 ///  the mask bit tested once a line's bytes are exhausted.
 ///  Why:
-///  `$` and `\b` can
-/// accept at end of input,
+///  `$` and `\b` can accept at end of input,
 ///  where `word_after` is false and `line_end` is true.
 ///
 /// In TS you'd write (pseudocode):
@@ -76,7 +71,7 @@ pub const LANES: usize = 8;
 /// }
 /// ```
 fn end_bit() -> u8 {
-    return accept_bit(false, true)
+    return accept_bit(false, true);
 }
 
 /// One chunk's per-lane cursors,
@@ -101,8 +96,7 @@ struct Lanes<const N: usize> {
     ///     Current DFA state id per lane.
     /// Why:
     ///      `state` stores current DFA state id per lane,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -114,10 +108,8 @@ struct Lanes<const N: usize> {
     ///  or fell into the dead sink).
     /// Why:
     ///      `done` stores whether a lane has reached a verdict (matched,
-    ///  or fell into the
-    ///          dead sink),
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  or fell into the dead sink),
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -128,8 +120,7 @@ struct Lanes<const N: usize> {
     ///     Whether a lane's pattern matched.
     /// Why:
     ///      `hit` stores whether a lane's pattern matched,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -141,8 +132,7 @@ struct Lanes<const N: usize> {
 /// What:
 ///     Construction of a fresh chunk cursor.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +146,7 @@ impl<const N: usize> Lanes<N> {
     ///  unfinished,
     ///  not hit.
     ///  Why:
-    ///  each
-    /// chunk begins a fresh independent scan per line.
+    ///  each chunk begins a fresh independent scan per line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -170,15 +159,14 @@ impl<const N: usize> Lanes<N> {
             state: [start; N],
             done: [false; N],
             hit: [false; N],
-        }
+        };
     }
 }
 
 /// What:
 ///     Batch matching over many lines through one DFA.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,10 +180,8 @@ impl Dfa {
     ///  the scalar reference,
     ///  one [`Dfa::is_match`] per line.
     ///  Why:
-    ///  the correctness
-    /// oracle every batch kernel must match,
-    ///  and the baseline the others are timed
-    /// against.
+    ///  the correctness oracle every batch kernel must match,
+    ///  and the baseline the others are timed against.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -203,7 +189,11 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn is_match_batch_scalar(&self, lines: &[&[u8]], out: &mut [bool]) {
+    pub fn is_match_batch_scalar(
+        &self,
+        lines: &[&[u8]],
+        out: &mut [bool],
+    ) {
         for (line, slot) in lines.iter().zip(out.iter_mut()) {
             *slot = self.is_match(line);
         }
@@ -213,12 +203,10 @@ impl Dfa {
     ///  returning the byte's class.
     ///
     /// What:
-    ///  flips the lane's `hit`/`done` when its state accepts at the boundary before
-    /// `byte`,
+    ///  flips the lane's `hit`/`done` when its state accepts at the boundary before `byte`,
     ///  then returns that byte's class for the transition step.
     ///  Why:
-    ///  the interleaved
-    /// kernel runs this per-(lane,
+    ///  the interleaved kernel runs this per-(lane,
     ///  position) acceptance test for each lane in a chunk.
     ///
     /// In TS you'd write (pseudocode):
@@ -227,14 +215,19 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn step_accept<const N: usize>(&self, lanes: &mut Lanes<N>, lane: usize, byte: u8) -> usize {
+    fn step_accept<const N: usize>(
+        &self,
+        lanes: &mut Lanes<N>,
+        lane: usize,
+        byte: u8,
+    ) -> usize {
         let class = self.class_map[byte as usize] as usize;
         let mask = accept_bit(self.class_word[class], self.class_newline[class]);
         if self.accept[lanes.state[lane]] & mask != 0 {
             lanes.hit[lane] = true;
             lanes.done[lane] = true;
         }
-        return class
+        return class;
     }
 
     /// Applies the end-of-input acceptance test to every unfinished lane.
@@ -244,8 +237,7 @@ impl Dfa {
     ///  Why:
     ///  a line
     /// whose bytes ran out without matching can still match at `$`/`\b`,
-    ///  exactly as the
-    /// scalar loop's post-loop check.
+    ///  exactly as the scalar loop's post-loop check.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -253,7 +245,10 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn finish_chunk<const N: usize>(&self, lanes: &mut Lanes<N>) {
+    fn finish_chunk<const N: usize>(
+        &self,
+        lanes: &mut Lanes<N>,
+    ) {
         let end = end_bit();
         for lane in 0..N {
             if !lanes.done[lane] && self.accept[lanes.state[lane]] & end != 0 {
@@ -266,12 +261,10 @@ impl Dfa {
     ///
     /// What:
     ///  chunks by `N`,
-    ///  advances each chunk one column at a time with independent
-    /// scalar table reads,
+    ///  advances each chunk one column at a time with independent scalar table reads,
     ///  and runs the leftover lines scalar.
     ///  Why:
-    ///  overlapping `N`
-    /// independent transition loads exposes the memory-level parallelism the per-line
+    ///  overlapping `N` independent transition loads exposes the memory-level parallelism the per-line
     /// loop's serial dependency hides;
     ///  `N` is the bucket width so the benchmark can sweep it.
     ///
@@ -282,7 +275,11 @@ impl Dfa {
     /// }
     /// ```
     #[inline(always)]
-    fn interleaved_width<const N: usize>(&self, lines: &[&[u8]], out: &mut [bool]) {
+    fn interleaved_width<const N: usize>(
+        &self,
+        lines: &[&[u8]],
+        out: &mut [bool],
+    ) {
         let nc = self.nclasses as usize;
         let dead = self.dead as usize;
         let start = self.start as usize;
@@ -335,8 +332,7 @@ impl Dfa {
     /// What:
     ///  [`Dfa::interleaved_width`] at [`LANES`] lanes.
     ///  Why:
-    ///  the production-shaped
-    /// entry;
+    ///  the production-shaped entry;
     ///  the width sweep uses [`Dfa::is_match_batch_interleaved_w`].
     ///
     /// In TS you'd write (pseudocode):
@@ -345,7 +341,11 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn is_match_batch_interleaved(&self, lines: &[&[u8]], out: &mut [bool]) {
+    pub fn is_match_batch_interleaved(
+        &self,
+        lines: &[&[u8]],
+        out: &mut [bool],
+    ) {
         self.interleaved_width::<LANES>(lines, out);
     }
 
@@ -355,8 +355,7 @@ impl Dfa {
     /// What:
     ///  [`Dfa::interleaved_width`] at the caller-chosen `N`.
     ///  Why:
-    ///  lets the bench
-    /// sweep how bucket size trades memory-level parallelism against per-chunk overhead.
+    ///  lets the bench sweep how bucket size trades memory-level parallelism against per-chunk overhead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -364,7 +363,11 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn is_match_batch_interleaved_w<const N: usize>(&self, lines: &[&[u8]], out: &mut [bool]) {
+    pub fn is_match_batch_interleaved_w<const N: usize>(
+        &self,
+        lines: &[&[u8]],
+        out: &mut [bool],
+    ) {
         self.interleaved_width::<N>(lines, out);
     }
 
@@ -373,18 +376,13 @@ impl Dfa {
     ///
     /// What:
     ///  every line in `chunk` must be exactly `len` bytes;
-    ///  per column it folds the
-    /// acceptance test into `hit` with `|=` and always takes the transition,
-    ///  with no
-    /// per-lane early-exit branch.
+    ///  per column it folds the acceptance test into `hit` with `|=` and always takes the transition,
+    ///  with no per-lane early-exit branch.
     ///  Why:
-    ///  the per-lane `done`/length branches are what
-    /// capped the interleaved kernel at parity;
+    ///  the per-lane `done`/length branches are what capped the interleaved kernel at parity;
     ///  dropping them (sound,
-    ///  since the verdict
-    /// only accumulates) lets the `N` independent transition chains pipeline fully.
-    ///  The
-    /// rare matched lane scans a few extra bytes,
+    ///  since the verdict only accumulates) lets the `N` independent transition chains pipeline fully.
+    ///  The rare matched lane scans a few extra bytes,
     ///  negligible at a scanner's match rate.
     ///
     /// In TS you'd write (pseudocode):
@@ -394,7 +392,12 @@ impl Dfa {
     /// }
     /// ```
     #[inline(always)]
-    fn tight_chunk<const N: usize>(&self, chunk: &[&[u8]], len: usize, out: &mut [bool]) {
+    fn tight_chunk<const N: usize>(
+        &self,
+        chunk: &[&[u8]],
+        len: usize,
+        out: &mut [bool],
+    ) {
         let nc = self.nclasses as usize;
         let mut state = [self.start as usize; N];
         let mut hit = [false; N];
@@ -432,8 +435,7 @@ impl Dfa {
     /// (an exact-length bucket),
     ///  with the leftover lines scanned scalar.
     ///  Why:
-    ///  measures
-    /// the memory-level-parallelism ceiling once the per-lane branches are gone.
+    ///  measures the memory-level-parallelism ceiling once the per-lane branches are gone.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -441,7 +443,11 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn is_match_batch_tight_w<const N: usize>(&self, lines: &[&[u8]], out: &mut [bool]) {
+    pub fn is_match_batch_tight_w<const N: usize>(
+        &self,
+        lines: &[&[u8]],
+        out: &mut [bool],
+    ) {
         let len = match lines.first() {
             Some(line) => line.len(),
             None => 0,
@@ -456,15 +462,13 @@ impl Dfa {
             out[base + offset] = self.is_match(line);
         }
     }
-
 }
 
 /// What:
 ///     Unit tests for the batch kernels,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

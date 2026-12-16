@@ -4,23 +4,19 @@
 //! What:
 //! `TopCache` remembers,
 //! for each single-character query,
-//! the best tracks among the first `through` tracks and
-//! how many tracks matched.
+//! the best tracks among the first `through` tracks and how many tracks matched.
 //! Asking again merges that answer with the tracks appended since,
 //! and stores the merge.
 //! Why:
 //! a one-character query matches a large share of the library (tens of percent for common letters),
-//! so ranking
-//! its whole bucket costs tens of milliseconds at one million tracks.
+//! so ranking its whole bucket costs tens of milliseconds at one million tracks.
 //! The library only grows,
-//! and the result order is
-//! total,
+//! and the result order is total,
 //! so the best five hundred of the first `through` tracks plus every match among the later ones is exactly the
 //! best five hundred of all of them.
 //! The previous answer is therefore served immediately,
 //! never out of date,
-//! and
-//! the cost of a keystroke during a scan is the size of the new tracks,
+//! and the cost of a keystroke during a scan is the size of the new tracks,
 //! not of the library.
 //!
 //! In TS you'd write (pseudocode):
@@ -31,21 +27,27 @@
 /// Imports the map type of the cached answers.
 use std::collections::HashMap;
 /// Imports the shared ownership and lock types that share the cache between searches and the warm-up thread.
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// Imports the index type that the cache answers for.
 use crate::search_index::SearchIndex;
 /// Imports the ranked candidate type,
 /// the cheap tier test and the best-first selection.
-use crate::search_index_rank::{Ranked, fast_tier, select_best};
+use crate::search_index_rank::{
+    Ranked,
+    fast_tier,
+    select_best,
+};
 
 /// What:
 ///      `pub(crate) const TRACK_KEEP: usize = 500`.
 ///  How many best tracks one cached answer keeps.
 /// Why:
 ///       A result list shows at most five hundred rows,
-/// and the whole answer is the best five hundred of the cached
-///  tracks and the folders,
+/// and the whole answer is the best five hundred of the cached tracks and the folders,
 /// so five hundred tracks are enough.
 pub(crate) const TRACK_KEEP: usize = 500;
 
@@ -80,8 +82,7 @@ pub(crate) struct TopEntry {
 /// Why:
 ///       The query worker and the warm-up pass both read and store entries;
 /// the lock guards only the map,
-/// never
-///  a ranking.
+/// never a ranking.
 #[derive(Debug, Default)]
 pub(crate) struct TopCache {
     /// One entry per first character.
@@ -103,7 +104,10 @@ impl TopCache {
     /// if any.
     /// Why:
     /// the entry is cloned out so ranking never holds the map lock.
-    fn get(&self, character: char) -> Option<Arc<TopEntry>> {
+    fn get(
+        &self,
+        character: char,
+    ) -> Option<Arc<TopEntry>> {
         return match self.entries.lock() {
             Ok(map) => map.get(&character).cloned(),
             Err(poisoned) => poisoned.into_inner().get(&character).cloned(),
@@ -114,7 +118,11 @@ impl TopCache {
     /// `put` stores the entry of `character`.
     /// Why:
     /// the newest merge replaces the older one.
-    fn put(&self, character: char, entry: Arc<TopEntry>) {
+    fn put(
+        &self,
+        character: char,
+        entry: Arc<TopEntry>,
+    ) {
         match self.entries.lock() {
             Ok(mut map) => {
                 map.insert(character, entry);
@@ -130,7 +138,10 @@ impl TopCache {
     /// or `None` without an entry.
     /// Why:
     /// the warm-up pass refreshes entries that fall behind.
-    pub(crate) fn covered(&self, character: char) -> Option<usize> {
+    pub(crate) fn covered(
+        &self,
+        character: char,
+    ) -> Option<usize> {
         let entry = self.get(character)?;
         return Some(entry.through);
     }
@@ -141,7 +152,12 @@ impl TopCache {
 ///  Tiers the bucket members that match.
 /// Why:
 ///       Both a rebuild and a merge rank a list of bucket members the same way.
-fn rank_members(index: &SearchIndex, members: &[u32], terms: &[String], joined: &str) -> Vec<Ranked> {
+fn rank_members(
+    index: &SearchIndex,
+    members: &[u32],
+    terms: &[String],
+    joined: &str,
+) -> Vec<Ranked> {
     let mut ranked: Vec<Ranked> = Vec::with_capacity(members.len());
     for member in members {
         if let Some(tier) = fast_tier(index.norm(*member as usize), terms, joined) {
@@ -166,7 +182,10 @@ fn rank_members(index: &SearchIndex, members: &[u32], terms: &[String], joined: 
 /// ```ts
 /// const firstMemberFrom = (bucket: number[], through: number): number => bucket.findIndex((member) => member >= through) ?? bucket.length;
 /// ```
-fn first_member_from(bucket: &[u32], through: usize) -> usize {
+fn first_member_from(
+    bucket: &[u32],
+    through: usize,
+) -> usize {
     let mut low: usize = 0;
     let mut high: usize = bucket.len();
     while low < high {
@@ -190,7 +209,10 @@ fn first_member_from(bucket: &[u32], through: usize) -> usize {
 /// ```ts
 /// const byBucketSizeThenCharacter = (left: [string, number], right: [string, number]): number => right[1] - left[1] || compare(left[0], right[0]);
 /// ```
-fn by_bucket_size_then_character(left: &(char, usize), right: &(char, usize)) -> std::cmp::Ordering {
+fn by_bucket_size_then_character(
+    left: &(char, usize),
+    right: &(char, usize),
+) -> std::cmp::Ordering {
     return right.1.cmp(&left.1).then(left.0.cmp(&right.0));
 }
 
@@ -201,14 +223,16 @@ fn by_bucket_size_then_character(left: &(char, usize), right: &(char, usize)) ->
 /// Why:
 ///       Serves the cached answer merged with the tracks appended after it,
 /// and stores the merge,
-/// so the next
-///  keystroke starts from it.
+/// so the next keystroke starts from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function singleCharacterTracks(index: SearchIndex, c: string): [Ranked[], number] { /* cached + delta */ }
 /// ```
-pub(crate) fn single_character_tracks(index: &SearchIndex, character: char) -> (Vec<Ranked>, usize) {
+pub(crate) fn single_character_tracks(
+    index: &SearchIndex,
+    character: char,
+) -> (Vec<Ranked>, usize) {
     let terms: Vec<String> = vec![character.to_string()];
     let joined: String = character.to_string();
     let bucket: &[u32] = index.bucket_first(character);

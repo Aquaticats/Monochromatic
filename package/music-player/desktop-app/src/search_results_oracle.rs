@@ -14,21 +14,37 @@
 /// Imports the ordering type that the oracle sorts with.
 use std::cmp::Ordering;
 
+/// Imports the folder index types and builder that the oracle rebuilds on every query.
+use crate::folder_index::{
+    FolderEntry,
+    FolderListItem,
+    FolderTrackRow,
+    UNFILED_FOLDER_NAME,
+    folder_index,
+};
+/// Imports the collation key that breaks ties between equal results.
+use crate::folder_rail::collation_key;
 /// Imports the label of a track's top-level folder.
 use crate::pagination::root_level_folder_label;
 /// Imports the function that finds the folder part of a name.
 use crate::search_index_batch::folder_of;
-/// Imports the folder index types and builder that the oracle rebuilds on every query.
-use crate::folder_index::{FolderEntry, FolderListItem, FolderTrackRow, UNFILED_FOLDER_NAME, folder_index};
-/// Imports the collation key that breaks ties between equal results.
-use crate::folder_rail::collation_key;
 /// Imports the matcher helpers that split a query,
 /// normalize names and find highlights.
 use crate::search_matcher::{
-    SearchHighlight, highlight_ranges, match_tier, normalize_for_search, search_terms, trim_kotlin_whitespace,
+    SearchHighlight,
+    highlight_ranges,
+    match_tier,
+    normalize_for_search,
+    search_terms,
+    trim_kotlin_whitespace,
 };
 /// Imports the result types that the oracle returns.
-use crate::search_results::{SEARCH_RESULT_LIMIT, SearchResult, SearchResultKind, SearchState};
+use crate::search_results::{
+    SEARCH_RESULT_LIMIT,
+    SearchResult,
+    SearchResultKind,
+    SearchState,
+};
 /// Imports the track type that the oracle searches.
 use crate::track::Track;
 /// Imports the title that a result shows.
@@ -43,13 +59,11 @@ const PATH_SEPARATOR: char = '/';
 
 /// What:
 ///      `struct SearchCandidate { result, normalized_length, name_key, sort_path }`.
-///  A matched result with the
-///  keys that order it.
+///  A matched result with the keys that order it.
 /// Why:
 ///       The ordering keys are not shown,
 ///  so they stay out of `SearchResult`.
-///  The collation key is computed once
-///  per candidate,
+///  The collation key is computed once per candidate,
 ///  so the sort does not rebuild it on every comparison.
 ///
 /// In TS you'd write (pseudocode):
@@ -76,8 +90,7 @@ struct SearchCandidate {
 /// Why:
 ///       Kotlin's `String.length` counts UTF-16 units,
 ///  and the length decides order,
-///  so the same count keeps
-///  the order identical for names with characters above U+FFFF.
+///  so the same count keeps the order identical for names with characters above U+FFFF.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,12 +108,11 @@ fn utf16_length(text: &str) -> usize {
 /// Why:
 ///       The second line of a track result names its folder (D77).
 ///  A root-level track has no parent folder,
-///  so no
-///  parent is invented for it.
+///  so no parent is invented for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const parentContextFor = (path: string) => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : null;
+/// const parentContextFor = (path: string) => { const i = path.lastIndexOf("/"); return i > 0 ? path.slice(0, i) : null; };
 /// ```
 fn parent_context_for(display_path: &str) -> Option<String> {
     let parent: &str = display_path
@@ -114,12 +126,10 @@ fn parent_context_for(display_path: &str) -> Option<String> {
 
 /// What:
 ///      `fn is_unfiled_entry(entry: &FolderEntry) -> bool`.
-///  Tells the root-level Unfiled group apart from a real
-///  top-level folder that is named `Unfiled`.
+///  Tells the root-level Unfiled group apart from a real top-level folder that is named `Unfiled`.
 /// Why:
 ///       A real folder must stay searchable by its name (D60),
-///  while the root-level group must not appear as a
-///  folder result.
+///  while the root-level group must not appear as a folder result.
 ///  Real folder tracks always sit under `Unfiled/`,
 ///  and root-level tracks never do.
 ///
@@ -135,7 +145,9 @@ fn is_unfiled_entry(entry: &FolderEntry) -> bool {
     return entry.items.iter().all(|item| {
         return match item {
             FolderListItem::TrackItem(row) => !row.track.display_path.starts_with(&folder_prefix),
-            FolderListItem::SubfolderHeader { .. } => false,
+            FolderListItem::SubfolderHeader {
+                ..
+            } => false,
         };
     });
 }
@@ -151,7 +163,11 @@ fn is_unfiled_entry(entry: &FolderEntry) -> bool {
 /// ```ts
 /// function folderCandidate(entry: FolderEntry, query: string, terms: string[]): SearchCandidate | null { /* ... */ }
 /// ```
-fn folder_candidate(entry: &FolderEntry, query: &str, terms: &[String]) -> Option<SearchCandidate> {
+fn folder_candidate(
+    entry: &FolderEntry,
+    query: &str,
+    terms: &[String],
+) -> Option<SearchCandidate> {
     let normalized_name: String =
         trim_kotlin_whitespace(&normalize_for_search(&entry.name)).to_string();
     let tier: i32 = match_tier(&normalized_name, terms)?;
@@ -179,8 +195,7 @@ fn folder_candidate(entry: &FolderEntry, query: &str, terms: &[String]) -> Optio
 /// Why:
 ///       Only the final file name without its extension is matched (D60).
 ///  Its folder path is context,
-///  never a source
-///  of hits.
+///  never a source of hits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,20 +237,22 @@ fn track_candidate(
 
 /// What:
 ///      `fn candidates_for(query: &str, terms: &[String], tracks: &[Track]) -> Vec<SearchCandidate>`.
-///  Gathers every
-///  matching folder and track,
+///  Gathers every matching folder and track,
 ///  before ordering and the limit.
 /// Why:
 ///       Folders come from the folder index without its root-level group,
-///  and tracks come from every folder's track
-///  rows,
+///  and tracks come from every folder's track rows,
 ///  so each track is searched exactly once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function candidatesFor(query: string, terms: string[], tracks: Track[]): SearchCandidate[] { /* ... */ }
 /// ```
-fn candidates_for(query: &str, terms: &[String], tracks: &[Track]) -> Vec<SearchCandidate> {
+fn candidates_for(
+    query: &str,
+    terms: &[String],
+    tracks: &[Track],
+) -> Vec<SearchCandidate> {
     let entries: Vec<FolderEntry> = folder_index(tracks);
     let mut candidates: Vec<SearchCandidate> = entries
         .iter()
@@ -260,22 +277,23 @@ fn candidates_for(query: &str, terms: &[String], tracks: &[Track]) -> Vec<Search
 
 /// What:
 ///      `fn candidate_order(left: &SearchCandidate, right: &SearchCandidate) -> Ordering`.
-///  The total order that ranks
-///  candidates for display.
+///  The total order that ranks candidates for display.
 /// Why:
 ///       Ordering runs tier first,
 ///  then shorter names,
 ///  then the collation key,
 ///  then display path,
-///  then kind and
-///  library position.
+///  then kind and library position.
 ///  Two equal results therefore never swap places between repeated searches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const candidateOrder = (a, b) => a.tier - b.tier || a.len - b.len || /* ... */ 0;
 /// ```
-fn candidate_order(left: &SearchCandidate, right: &SearchCandidate) -> Ordering {
+fn candidate_order(
+    left: &SearchCandidate,
+    right: &SearchCandidate,
+) -> Ordering {
     return left
         .result
         .tier
@@ -294,8 +312,7 @@ fn candidate_order(left: &SearchCandidate, right: &SearchCandidate) -> Ordering 
 
 /// What:
 ///      `pub fn oracle_search_library(query: &str, tracks: &[Track], available: bool) -> SearchState`.
-///  Answers one Search
-///  query against the library.
+///  Answers one Search query against the library.
 /// Why:
 ///       The page must know which state applies,
 ///  and a source failure must win over the query state (D69).
@@ -304,7 +321,11 @@ fn candidate_order(left: &SearchCandidate, right: &SearchCandidate) -> Ordering 
 /// ```ts
 /// function searchLibrary(query: string, tracks: Track[], available: boolean): SearchState { /* ... */ }
 /// ```
-pub fn oracle_search_library(query: &str, tracks: &[Track], available: bool) -> SearchState {
+pub fn oracle_search_library(
+    query: &str,
+    tracks: &[Track],
+    available: bool,
+) -> SearchState {
     if !available {
         return SearchState::Unavailable;
     }
@@ -326,5 +347,8 @@ pub fn oracle_search_library(query: &str, tracks: &[Track], available: bool) -> 
         .take(SEARCH_RESULT_LIMIT)
         .map(|candidate| return candidate.result)
         .collect();
-    return SearchState::Results { items, truncated };
+    return SearchState::Results {
+        items,
+        truncated,
+    };
 }

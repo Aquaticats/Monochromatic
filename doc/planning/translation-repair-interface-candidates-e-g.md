@@ -170,8 +170,7 @@ Strict response admission discarded those 72 located findings together with 3 du
 and 2 candidate-anchor misses.
 Candidate E1 prime is rejected under whole-response admission;
 it cannot proceed to resolver or publication spend.
-Private evidence is preserved at
-`~/Downloads/Carena0442-candidate-E1-prime-calibration-rejected-20260830/`.
+Private evidence is preserved at `~/Downloads/Carena0442-candidate-E1-prime-calibration-rejected-20260830/`.
 
 ### Candidate E1 double-prime admission
 
@@ -298,8 +297,7 @@ and publication readback remained correct.
 Page image showed memorial,
 trans identity,
 and chemistry context consistent with translated content and no additional text obligation.
-Private evidence is preserved at
-`~/Downloads/Carena0442-candidate-E1-double-prime-hyper-only-output-review-20260830/`.
+Private evidence is preserved at `~/Downloads/Carena0442-candidate-E1-double-prime-hyper-only-output-review-20260830/`.
 
 This rejects E1 double-prime output and its current evidence-floor predicate,
 not reusable architecture.
@@ -361,11 +359,8 @@ Further resolver controls cannot repair absent comparative evidence.
 Running that graph would spend payloads without changing admissible outcome,
 so it is not performed.
 
-Private MiniMax evidence is preserved at
-`~/Downloads/Carena0442-minimax-reserve-validation-rejected-20260830/`.
-Technology vet report is
-`doc/audit/tech-candidate-e-hyper-reserve-model-vet-2026-08-30.md`
-on main branch.
+Private MiniMax evidence is preserved at `~/Downloads/Carena0442-minimax-reserve-validation-rejected-20260830/`.
+Technology vet report is `doc/audit/tech-candidate-e-hyper-reserve-model-vet-2026-08-30.md` on main branch.
 
 ### Rejected E1 triple-prime after Hyper roster expansion
 
@@ -397,8 +392,7 @@ No roster candidate is recommended.
 Prompt uniqueness forbids repeating any model plus canonical prompt pair from this run.
 Private artifacts and located review are retained under
 `~/Downloads/Carena0442-hyper-roster-expansion-validation-20260830/`.
-Full technology evidence is in
-`doc/audit/tech-candidate-e-hyper-roster-expansion-vet-2026-08-30.md`.
+Full technology evidence is in `doc/audit/tech-candidate-e-hyper-roster-expansion-vet-2026-08-30.md`.
 
 Candidate E1 double-prime and triple-prime are rejected under tested active-roster and expansion designs.
 Reusable components remain immutable shell,
@@ -747,8 +741,7 @@ The witness SHA-256 digests in the same order are:
 - `3ca1631bdfd98dd894a567386ad09d70bfc2278c5b3f44621cb8f19780d73f59`;
 - `88039b143e279111d27b7f7b3292314ba2694a39fd775c11e2d49b18bed011aa`.
 
-The exact tokenizer was `Qwen/Qwen3.6-27B` at commit
-`6a9e13bd6fc8f0983b9b99948120bc37f49c13e9`,
+The exact tokenizer was `Qwen/Qwen3.6-27B` at commit `6a9e13bd6fc8f0983b9b99948120bc37f49c13e9`,
 loaded directly from `tokenizer.json` through Python `tokenizers` 0.22.2,
 with no chat-template wrapper.
 The completion ceiling is 32,000 tokens.

@@ -18,7 +18,10 @@ use super::identity::ServerIdentity;
 /// `didOpen` follows readiness.
 use super::lifecycle::send_did_open;
 /// States reported to the interface thread.
-use super::status::{DocumentState, ServerState};
+use super::status::{
+    DocumentState,
+    ServerState,
+};
 /// The worker's messages to itself,
 ///  one of which carries the last standard-error lines of a server whose start failed.
 use super::worker::Internal;
@@ -34,27 +37,28 @@ use helix_lsp::LanguageServerId;
 mod start;
 
 /// Records of a server that ended unexpectedly or did not finish starting,
-///  with its last
-/// standard-error lines.
+///  with its last standard-error lines.
 mod report;
 
 /// What:
 ///  Remove one server process from helix-lsp's registry and record why.
-///  `usize` is the
-///       record's index in the session;
+///  `usize` is the record's index in the session;
 ///  `stop` says whether the process may still be running.
 /// Why:
 ///  helix-lsp never removes a client by itself.
-///  `remove_by_id` plus `force_shutdown` is used
-///      instead of `Registry::stop`,
-///  because `stop` leaves a marker that prevents every later
-///      start of that server name.
+///  `remove_by_id` plus `force_shutdown` is used instead of `Registry::stop`,
+///  because `stop` leaves a marker that prevents every later start of that server name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function retire(worker: Worker, index: number, state: ServerState, stop: boolean): void
 /// ```
-fn retire(worker: &mut Worker, index: usize, state: ServerState, stop: bool) {
+fn retire(
+    worker: &mut Worker,
+    index: usize,
+    state: ServerState,
+    stop: bool,
+) {
     let record = &mut worker.session.servers[index];
     // `take()` moves the client out of the record, leaving "nothing" behind.
     if let Some(client) = record.client.take() {
@@ -73,7 +77,10 @@ fn retire(worker: &mut Worker, index: usize, state: ServerState, stop: bool) {
 }
 
 /// Remove everything a server process contributed to the displayed document.
-fn forget_results(worker: &mut Worker, identity: &ServerIdentity) {
+fn forget_results(
+    worker: &mut Worker,
+    identity: &ServerIdentity,
+) {
     worker.session.diagnostics.server_exited(identity);
     // The entries of other servers are kept, in their order.
     let held = std::mem::take(&mut worker.session.hints);
@@ -106,7 +113,10 @@ struct SendEndCause {
 impl report::AfterEnd for SendEndCause {
     /// Send the cause;
     ///  a worker that stopped meanwhile needs none.
-    fn after_end(self, lines: Vec<String>) {
+    fn after_end(
+        self,
+        lines: Vec<String>,
+    ) {
         if let Err(error) = self.internal.send(Internal::EndCause(self.identity, lines)) {
             tracing::debug!(%error, "language worker stopped before the cause of a failed start arrived");
         }
@@ -117,15 +127,17 @@ impl report::AfterEnd for SendEndCause {
 ///  Attach already running servers to a document outside the project;
 ///  nothing is started.
 /// Why:
-///  A dependency or standard-library file opened from a definition belongs to no project
-///      root of its own;
+///  A dependency or standard-library file opened from a definition belongs to no project root of its own;
 ///  only the servers the project already runs are asked about it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function attachRunning(worker: Worker, names: string[]): void
 /// ```
-fn attach_running(worker: &mut Worker, names: &[String]) {
+fn attach_running(
+    worker: &mut Worker,
+    names: &[String],
+) {
     for index in 0..worker.session.servers.len() {
         let record = &mut worker.session.servers[index];
         if record.client.is_none() || !names.contains(&record.identity.name) {
@@ -140,8 +152,7 @@ fn attach_running(worker: &mut Worker, names: &[String]) {
 ///  Resolve the displayed document's language and attach its servers.
 /// Why:
 ///  This is the single path by which a server comes to serve a document,
-///  used when a file
-///      is displayed and when an exited server is started again.
+///  used when a file is displayed and when an exited server is started again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,14 +257,16 @@ pub(super) async fn revive(worker: &mut Worker) -> bool {
 ///  and open the document.
 /// Why:
 ///  helix-lsp injects a synthetic `initialized` notification for exactly this;
-///  Helix's
-///      editor sends `workspace/didChangeConfiguration` at the same point.
+///  Helix's editor sends `workspace/didChangeConfiguration` at the same point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function initialized(worker: Worker, server: ServerId): void
 /// ```
-pub(super) fn initialized(worker: &mut Worker, server: LanguageServerId) {
+pub(super) fn initialized(
+    worker: &mut Worker,
+    server: LanguageServerId,
+) {
     let Some(index) = worker.session.index_of(server) else {
         return;
     };
@@ -274,14 +287,16 @@ pub(super) fn initialized(worker: &mut Worker, server: LanguageServerId) {
 ///  remove it from helix-lsp's registry and from the session.
 /// Why:
 ///  Without removal the registry would hand the dead client out again,
-///  and a kept client
-///      would leave the ended process unreaped.
+///  and a kept client would leave the ended process unreaped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function exited(worker: Worker, server: ServerId): void
 /// ```
-pub(super) fn exited(worker: &mut Worker, server: LanguageServerId) {
+pub(super) fn exited(
+    worker: &mut Worker,
+    server: LanguageServerId,
+) {
     let Some(index) = worker.session.index_of(server) else {
         worker.registry.remove_by_id(server);
         return;
@@ -302,7 +317,14 @@ pub(super) fn exited(worker: &mut Worker, server: LanguageServerId) {
     } else {
         let internal = worker.internal.clone();
         let name = identity.name.clone();
-        report::ended_unexpectedly_then(name, false, SendEndCause { internal, identity });
+        report::ended_unexpectedly_then(
+            name,
+            false,
+            SendEndCause {
+                internal,
+                identity,
+            },
+        );
     }
     retire(worker, index, state, false);
     if !worker.session.servers[index].attached {
@@ -316,14 +338,16 @@ pub(super) fn exited(worker: &mut Worker, server: LanguageServerId) {
 ///  stop it.
 /// Why:
 ///  helix-lsp reports neither an error answer to `initialize` nor a missing answer;
-///  time is
-///      the only signal that the start failed.
+///  time is the only signal that the start failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function startDeadline(worker: Worker, server: ServerId): void
 /// ```
-pub(super) fn start_deadline(worker: &mut Worker, server: LanguageServerId) {
+pub(super) fn start_deadline(
+    worker: &mut Worker,
+    server: LanguageServerId,
+) {
     let Some(index) = worker.session.index_of(server) else {
         return;
     };
@@ -336,7 +360,14 @@ pub(super) fn start_deadline(worker: &mut Worker, server: LanguageServerId) {
     let summary = format!("{name} did not answer initialize within {seconds} seconds");
     let lines = report::stopped_during_start(&name);
     let reason = with_lines(summary, &lines);
-    retire(worker, index, ServerState::FailedToStart { reason }, true);
+    retire(
+        worker,
+        index,
+        ServerState::FailedToStart {
+            reason,
+        },
+        true,
+    );
     if !worker.session.servers[index].attached {
         worker.session.servers.remove(index);
     }
@@ -365,7 +396,10 @@ const CAUSE_LINE_BYTES: usize = 200;
 /// ```ts
 /// function withLines(reason: string, lines: string[]): string
 /// ```
-fn with_lines(reason: String, lines: &[String]) -> String {
+fn with_lines(
+    reason: String,
+    lines: &[String],
+) -> String {
     if lines.is_empty() {
         return reason;
     }
@@ -398,13 +432,20 @@ fn with_lines(reason: String, lines: &[String]) -> String {
 /// ```ts
 /// function endCause(worker: Worker, server: ServerIdentity, lines: string[]): void
 /// ```
-pub(super) fn end_cause(worker: &mut Worker, server: &ServerIdentity, lines: Vec<String>) {
+pub(super) fn end_cause(
+    worker: &mut Worker,
+    server: &ServerIdentity,
+    lines: Vec<String>,
+) {
     let Some(index) = worker.session.index_of_identity(server) else {
         tracing::debug!(server = %server.name, "the record of a failed start was removed before its cause arrived");
         return;
     };
     let record = &mut worker.session.servers[index];
-    let ServerState::FailedToStart { reason } = &record.state else {
+    let ServerState::FailedToStart {
+        reason,
+    } = &record.state
+    else {
         return;
     };
     if lines.is_empty() {
@@ -412,7 +453,9 @@ pub(super) fn end_cause(worker: &mut Worker, server: &ServerIdentity, lines: Vec
     }
     let updated = with_lines(reason.clone(), &lines);
     tracing::debug!(server = %server.name, lines = lines.len(), "stated the cause of a failed start");
-    record.state = ServerState::FailedToStart { reason: updated };
+    record.state = ServerState::FailedToStart {
+        reason: updated,
+    };
 }
 
 /// The reason text a failed start carries is built without a server.

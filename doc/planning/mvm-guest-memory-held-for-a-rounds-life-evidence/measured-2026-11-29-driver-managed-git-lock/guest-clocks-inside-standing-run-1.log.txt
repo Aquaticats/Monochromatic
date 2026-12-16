@@ -1,0 +1,10 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yf-i1 -- sudo --non-interactive -- sh /mnt/shared/clocks.sh
+== now
+2026-11-30T02:04:45+00:00
+== the build log's birth and last write
+lock-build.log|2026-11-30 01:49:34.889809847 +0000|2026-11-30 02:03:41.391589515 +0000|16539
+== the arm log's birth and last write
+lock-arm.log|absent
+== the build log copied for the pull
+cp: cannot stat '/root/lock-arm.log': No such file or directory
+[//package/mvm/cli:run] ERROR task failed

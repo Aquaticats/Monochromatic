@@ -1,0 +1,16 @@
+Running as unit: run-p2572080-i27775022.scope; invocation ID: 57612e7199884f2a914e92df75f870bf
+measured_at=2026-11-30T21:26:59-05:00
+refused_directories=64 folder_name_length=2
+tool=find shape=typed bytes=6016 bytes_per_refused_directory=94.000
+tool=find shape=absolute bytes=6592 bytes_per_refused_directory=103.000
+tool=find shape=shadow bytes=6016 bytes_per_refused_directory=94.000
+tool=grep shape=typed bytes=5632 bytes_per_refused_directory=88.000
+tool=grep shape=absolute bytes=6208 bytes_per_refused_directory=97.000
+tool=grep shape=shadow bytes=5632 bytes_per_refused_directory=88.000
+tool=rg shape=typed bytes=12160 bytes_per_refused_directory=190.000
+tool=rg shape=absolute bytes=12160 bytes_per_refused_directory=190.000
+tool=rg shape=shadow bytes=12160 bytes_per_refused_directory=190.000
+line_lengths:
+89
+87
+189

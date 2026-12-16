@@ -14,13 +14,12 @@ This record keeps the names of its time.
 ## Symptom
 
 An edit to git-policy plugin or CLI source has no effect on gate behavior,
-even after `mise run //package/git-policy/cli:build` rebuilds
-`package/git-policy/cli/dist/final/node/index.mjs`.
+even after `mise run //package/git-policy/cli:build` rebuilds `package/git-policy/cli/dist/final/node/index.mjs`.
 The expected bytes are visibly present in both the source file and the rebuilt dist bundle,
 yet the commit gate keeps the old behavior.
 
 Concrete incident (2026-07-17,
- #376 landing):
+#376 landing):
 `SCANNER_SELF_MATCH_PATHS` gained `package/forbidden-strings/cli/data/builtin-rules.ported.txt`,
 the dist was rebuilt and the change committed and pushed,
 but `git commit` and `git cli-git check -- <path>` still flagged the file
@@ -82,21 +81,17 @@ A snapshot mtime older than the source edit proves the gate never saw the change
 
 The native wrapper has no equivalent remedy:
 it executes only policy code compiled into the executable,
-so a rebuilt
-`monochromatic-git-policy-cli` is what the gate runs,
-and
-`git cli-git trust --yes` now prints an explanation,
+so a rebuilt `monochromatic-git-policy-cli` is what the gate runs,
+and `git cli-git trust --yes` now prints an explanation,
 changes nothing and exits `0`
 (`package/git-policy/cli/SPEC.md`,
 management commands).
 The steps below apply only to the retired TypeScript wrapper.
 
-Run `git cli-git trust --yes` in the affected worktree after changing any code reachable from
-`cli-git.config.ts`.
+Run `git cli-git trust --yes` in the affected worktree after changing any code reachable from `cli-git.config.ts`.
 Verify non-vacuously afterwards:
 re-run the exact failing invocation
-(`git cli-git check -- <path>`)
-and confirm a canary at a non-exempt path still produces a finding.
+(`git cli-git check -- <path>`) and confirm a canary at a non-exempt path still produces a finding.
 
 For throwaway worktrees created with `--no-worktree-copy`,
 the gate additionally needs the ignored state it skipped:

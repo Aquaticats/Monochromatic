@@ -2,8 +2,8 @@
  Backend abstraction shared by every mvm provider.
  
  A {@link Backend} is a record of the VM operations the CLI and MCP server
- dispatch to. The local libvirt path and the Hetzner Cloud path each export
- one. Method shapes match the existing standalone functions exactly, so the
+ dispatch to. The local libvirt path, the Hetzner Cloud path and the OVHcloud
+ Public Cloud path each export one. Method shapes match the existing standalone functions exactly, so the
  libvirt backend is a pure re-wiring of them.
  
  @module
@@ -11,6 +11,7 @@
 
 import type { ExecResult, } from '../exec.ts';
 import type { VmInfo, } from '../list.ts';
+import type { NetworkMode, } from '../network-mode.ts';
 
 //region Backend kind
 
@@ -23,9 +24,159 @@ import type { VmInfo, } from '../list.ts';
  const kind: BackendKind = 'hetzner';
  ```
  */
-export type BackendKind = 'hetzner' | 'libvirt';
+export type BackendKind = 'hetzner' | 'libvirt' | 'ovh';
 
 //endregion Backend kind
+
+//region What a machine cost and held
+
+/**
+ What a create made, in the words the line it printed uses, so a caller that
+ never sees that line (an MCP client) is told the size as well as the name.
+ 
+ @example
+ ```ts
+ const made: CreatedMachine = { sizeLine: 'size at least 2 vCPUs fits d2-8 (4 vCPUs, ...)' };
+ ```
+ */
+export type CreatedMachine = {
+  /**
+   One line naming the size the machine was made with, how much it holds and what
+   an hour of it costs, or the empty string for a clone, which keeps the source's
+   own size and made no size choice of its own.
+   */
+  readonly sizeLine: string;
+};
+
+/**
+ A one-shot run's guest output together with the machine the run made.
+ 
+ @example
+ ```ts
+ const outcome: RunOutcome = { created: { sizeLine: '...' }, machineGone: true, result: { exitCode: 0, stderr: '', stdout: 'x' } };
+ ```
+ */
+export type RunOutcome = {
+  /**
+   What the ephemeral machine was made with, before it is destroyed.
+   */
+  readonly created: CreatedMachine;
+  /**
+   Whether this run confirmed that the machine it made is gone.
+
+   Absent when the backend did not say, which a caller must read as not
+   confirmed, and false when the destroy failed: either way the machine may still
+   stand, and a rented one that stands still bills. Before it answered, such a run
+   printed the sentence naming that machine and the two commands that end it.
+
+   Optional because a backend outside this package implements `run` too, and one
+   that never says leaves a machine whose fate is unknown rather than gone. Every
+   backend here says.
+   */
+  readonly machineGone?: boolean;
+  /**
+   Captured stdout, stderr, and exit code of the command the guest ran.
+   */
+  readonly result: ExecResult;
+};
+
+/**
+ What a backend's `sizes` answers: the whole listing, one printed line per entry,
+ built from the same resolution a create runs so the two cannot disagree.
+ 
+ @example
+ ```ts
+ const answer: SizesAnswer = { lines: ['* d2-8 (4 vCPUs, ...)  <- the one a create would take'] };
+ ```
+ */
+export type SizesAnswer = {
+  /**
+   The listing's lines, in the order the command prints them.
+   */
+  readonly lines: readonly string[];
+};
+
+/**
+ How a caller asks what a create would take, which is the same set of numbers a
+ create takes and nothing else: no name, since nothing is made.
+ 
+ @example
+ ```ts
+ const ask: SizesRequest = { memoryGiB: 8, vcpus: 2 };
+ ```
+ */
+export type SizesRequest = {
+  /**
+   Image the create would boot, which decides the disk on this host and which
+   sizes on a cloud can boot it.
+   */
+  readonly image?: string;
+  /**
+   Location series or regions the create would try, in fallback order.
+   */
+  readonly location?: string;
+  /**
+   Least memory asked for, in gibibytes, or absent when none was asked.
+   */
+  readonly memoryGiB?: number;
+  /**
+   The option the calling command parses to name a size outright, or absent
+   when it parses none, so a refusal names only the ways that command has.
+   */
+  readonly overrideFlag?: string;
+  /**
+   Size named outright, which makes the size rather than the floors decide.
+   */
+  readonly serverType?: string;
+  /**
+   Fewest virtual CPUs asked for, or absent when none was asked.
+   */
+  readonly vcpus?: number;
+};
+
+//endregion What a machine cost and held
+
+//region What a destroy ends
+
+/**
+ Which reading of one word a destroy was asked to take: the machine's name, or
+ the provider's own identifier for it.
+
+ @example
+ ```ts
+ const reading: DestroyReading = 'id';
+ ```
+ */
+export type DestroyReading = 'id' | 'name';
+
+/**
+ The one word a destroy ends a machine by, and which reading of it the caller
+ asked for.
+
+ A destroy takes one word and never two, so a person who typed a word that is
+ both a machine's name and another machine's identifier says which reading they
+ meant, and a backend that has no identifier for its machines refuses the `id`
+ reading instead of ending a machine named like an identifier.
+
+ @example
+ ```ts
+ const target: DestroyTarget = { by: 'id', word: 'instance-dev' };
+ ```
+ */
+export type DestroyTarget = {
+  /**
+   Which reading of the word to take, or absent when the caller left the reading
+   to the backend.
+   */
+  readonly by?: DestroyReading;
+  /**
+   The word as the caller typed it: a machine's name, or its provider identifier
+   when `by` is `'id'`.
+   */
+  readonly word: string;
+};
+
+//endregion What a destroy ends
 
 //region Backend operations
 
@@ -45,31 +196,84 @@ export type Backend = {
   /**
    Creates and starts a VM.
    
-   @param args - Name, optional image, and cloud-only server type / location
+   @param args - Name, optional image, cloud-only server type / location, and
+   the size floors a caller asked for
+   
+   @returns what the machine was made with, in the words the create's own line
+   uses
    */
   readonly create: (args: {
     readonly name: string;
     readonly image?: string;
     readonly serverType?: string;
     readonly location?: string;
-  },) => Promise<void>;
+    /**
+     Least memory the machine may have, in gibibytes. Absent when the caller
+     asked for none, in which case the backend does exactly what it did before
+     this option existed.
+     */
+    readonly memoryGiB?: number;
+    /**
+     The option the calling command parses to name a size outright, or absent
+     when it parses none: `mvm create` passes `--server-type` and a run passes
+     nothing, so a refusal names only the ways that command has.
+     */
+    readonly overrideFlag?: string;
+    /**
+     Fewest virtual CPUs the machine may have. Absent when the caller asked for
+     none.
+     */
+    readonly vcpus?: number;
+    /**
+     Whether the guest gets a network device: `user` for QEMU user-mode networking,
+     or `none` for a guest with no network device at all. Absent when the caller
+     asked for none, in which case the backend does exactly what it did before this
+     option existed.
+
+     The libvirt backend builds its guest's definition here and can leave the device
+     out; a cloud backend's machine is an instance the provider starts with a network
+     interface, so `none` is refused there rather than dropped.
+     */
+    readonly network?: NetworkMode;
+  },) => Promise<CreatedMachine>;
 
   /**
    Clones an existing VM into a new one.
    
-   @param args - Source VM name and destination VM name
+   @param args - Source VM name, destination VM name, and the size a caller named
+   for the clone
    */
   readonly clone: (args: {
     readonly destination: string;
     readonly source: string;
+    /**
+     Whether the guest gets a network device, as {@link Backend.create} takes it. A
+     clone's definition is built from its source's disk and image with the user-mode
+     interface every guest got before the switch, so a caller that asks for `none`
+     beside a source is refused rather than given a clone that reaches the network.
+     */
+    readonly network?: NetworkMode;
+    /**
+     Size a caller named outright for the clone. A clone boots its source
+     machine's own disk and keeps that disk's size, so a cloud backend refuses
+     this and names the one way a clone's size can be named there; the libvirt
+     backend ignores it, as it ignores `--server-type` on every command.
+     */
+    readonly serverType?: string;
   },) => Promise<void>;
 
   /**
-   Destroys a single VM by name.
-   
-   @param args - VM name without the mvm- prefix
+   Destroys the machine or machines one word names.
+
+   On OVHcloud the word is a name, which ends every machine the project's listing
+   holds under it, or a provider identifier, which ends the one machine with that
+   identifier; every other backend knows its machines by name alone and refuses
+   the identifier reading with a sentence saying why.
+
+   @param args - the word without the mvm- prefix, and which reading of it the
+   caller asked for
    */
-  readonly destroy: (args: { readonly name: string; },) => Promise<void>;
+  readonly destroy: (args: DestroyTarget,) => Promise<void>;
 
   /**
    Destroys every VM this tool manages.
@@ -82,24 +286,63 @@ export type Backend = {
   readonly list: () => Promise<readonly VmInfo[]>;
 
   /**
+   Names the folders under the account's `vms` directory that no machine of this
+   backend is behind, and removes nothing.
+
+   A folder can outlive its machine: a destroy that could not undefine a domain,
+   a create or a clone that stopped halfway, or a name another program wrote a
+   file under. This is what a person reads before removing anything, because a
+   folder the backend cannot account for may hold a file somebody still wants,
+   and may belong to another backend's machine.
+   */
+  readonly leftovers: () => Promise<readonly string[]>;
+
+  /**
    Runs a command inside a named VM.
+
+   The words are what the caller gave: one word is the whole shell line the
+   guest's shell reads, several are words of their own, and the backend that
+   knows the guest's shell builds the line.
    
-   @param args - Command to run and target VM name
+   @param args - Words to run, target VM name, and whether the command may read this process's input
    */
   readonly exec: (args: {
-    readonly command: string;
     readonly name: string;
+    /**
+     `end` gives the command an input already at its end, which is the default;
+     `forward` hands it this process's own standard input. A backend that reaches
+     its guest by a route carrying input refuses `forward` rather than ignoring it.
+     */
+    readonly standardInput?: 'end' | 'forward';
+    readonly words: readonly string[];
   },) => Promise<ExecResult>;
 
   /**
    Creates an ephemeral VM, runs a command, then destroys it.
    
-   @param args - Command to run and optional source VM to clone from
+   @param args - Words to run, optional source VM to clone from, and the size
+   floors a caller asked for
+   
+   @returns the command's output and what the machine was made with
    */
   readonly run: (args: {
-    readonly command: string;
     readonly from?: string;
-  },) => Promise<ExecResult>;
+    readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
+    readonly vcpus?: number;
+    readonly words: readonly string[];
+  },) => Promise<RunOutcome>;
+
+  /**
+   Prints what a create with the same arguments would take, without making
+   anything: the sizes that fit with their whole hourly prices, the one a create
+   would take marked, or what this host would allocate.
+   
+   @param args - the same floors, named size and location a create takes
+   
+   @returns the listing's lines
+   */
+  readonly sizes: (args: SizesRequest,) => Promise<SizesAnswer>;
 
   /**
    Copies a file from the host into a VM.

@@ -1,0 +1,206 @@
+//! Which direct children of the checkout's worktree folder have clone records?
+//!
+//! An adopted folder alone says nothing about who made a worktree.
+//! Only a binding sends a slot to the per-clone checks.
+//! Keep the other files visible so an orphan does not look like a clean absence.
+//! Enumerate the account's own records without opening symlinks or creating the folder.
+
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    CLAIM_PREFIX_SEPARATOR,
+    CLAIM_WORD,
+    RETIRED_MOUNT_SUFFIX,
+    RecordKind,
+    claim_generation_of,
+    claim_prefix,
+    home_folder,
+    is_known_staging_name,
+    record_name_of,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+    entry_names,
+    open_folder,
+};
+use crate::converting_the_main_checkout::single_owner_claim::live_owner_at_generation;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
+use std::ffi::OsString;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// An incomplete listing cannot rule out a binding for an ordinary registration.
+#[derive(Default)]
+pub(super) struct SlotNames {
+    /// The per-clone checks run in slot order,
+    /// once per name.
+    pub(super) bindings: BTreeSet<String>,
+    /// A remaining inventory or a claim can be evidence of interrupted work.
+    pub(super) other_records: BTreeSet<String>,
+    /// Include each failure beside the successful reads.
+    pub(super) notes: Vec<String>,
+    /// Do not turn an unknown into a claim of absence.
+    pub(super) incomplete: bool,
+    /// Claim files can include several generations of one slot.
+    claims: usize,
+    /// Inventory files count even when the corresponding binding is missing.
+    records: usize,
+    /// Only the newest generation can still own a slot.
+    newest: BTreeMap<String, u64>,
+}
+
+impl SlotNames {
+    /// Include the exact path without letting file names supply an extra line.
+    pub(super) fn unknown(
+        &mut self,
+        why: String,
+    ) {
+        self.incomplete = true;
+        self.notes.push(format!("clone records: unknown: {why}"));
+    }
+}
+
+/// Distinguish a missing directory from a link,
+/// a file or an unreadable directory.
+/// Reuse the open descriptor for the listing so a replacement cannot redirect that read.
+pub(super) fn entries(
+    checkout: &Path,
+    path: &Path,
+) -> Result<Vec<OsString>, String> {
+    let suffix = path.strip_prefix(checkout).map_err(|error| {
+        return format!("cannot list {path:?} outside the checkout {checkout:?} ({error})");
+    })?;
+    let mut here = PathBuf::from(checkout);
+    for part in suffix {
+        here.push(part);
+        match open_folder(&here) {
+            Ok(folder) => {
+                if here == path {
+                    let mut names = entry_names(&folder).map_err(|error| {
+                        return format!("could not list {path:?} ({error})");
+                    })?;
+                    names.sort_unstable();
+                    return Ok(names);
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => {
+                return Err(format!(
+                    "could not open {here:?} to list {path:?} ({error})"
+                ));
+            }
+        }
+    }
+    return Err(format!("no folder under {checkout:?} names {path:?}"));
+}
+
+/// Split at the final generation only.
+/// A slot may itself contain the claim separator.
+fn claimed_slot(name: &str) -> Option<(&str, u64)> {
+    let (prefix, _) = name.rsplit_once(CLAIM_PREFIX_SEPARATOR)?;
+    let slot = prefix
+        .strip_suffix(CLAIM_WORD)?
+        .strip_suffix(CLAIM_PREFIX_SEPARATOR)?;
+    let generation = claim_generation_of(name, slot)?;
+    return Some((slot, generation));
+}
+
+/// Preserve unrecognized entries without ever treating their text as a path to read.
+fn read_name(
+    slots: &mut SlotNames,
+    home: &Path,
+    name: &str,
+) {
+    if is_known_staging_name(name) {
+        return;
+    }
+    if let Some((slot, generation)) = claimed_slot(name) {
+        if let Some(why) = slot_name_refusal(slot) {
+            slots.unknown(format!("refused claim {name:?} in {home:?} ({why})"));
+            return;
+        }
+        slots.claims += 1;
+        let newest = slots.newest.entry(String::from(slot)).or_default();
+        *newest = (*newest).max(generation);
+        return;
+    }
+    // A completed mount receipt needs no registration. Keep rejecting malformed names.
+    if let Some(slot) = name.strip_suffix(RETIRED_MOUNT_SUFFIX)
+        && slot_name_refusal(slot).is_none()
+    {
+        return;
+    }
+    let Some(record) = record_name_of(name) else {
+        slots.unknown(format!("unrecognized entry {name:?} in {home:?}"));
+        return;
+    };
+    if let Some(why) = slot_name_refusal(&record.slot) {
+        slots.unknown(format!("refused entry {name:?} in {home:?} ({why})"));
+        return;
+    }
+    slots.records += 1;
+    if matches!(record.kind, RecordKind::Binding) {
+        slots.bindings.insert(record.slot);
+    } else {
+        slots.other_records.insert(record.slot);
+    }
+}
+
+/// Reuse the claim owner's identity check without listing the whole folder once per claim.
+/// Released files count as claims but never identify a process.
+fn report_owners(
+    slots: &mut SlotNames,
+    home: &Path,
+) {
+    if slots.claims != 0 || slots.records != 0 {
+        slots.notes.push(format!(
+            "clone records in {home:?}: claims={}, records={}",
+            slots.claims, slots.records
+        ));
+    }
+    for (slot, generation) in std::mem::take(&mut slots.newest) {
+        let prefix = claim_prefix(&slot);
+        match live_owner_at_generation(home, &prefix, generation) {
+            Ok(Some(owner)) => {
+                slots
+                    .notes
+                    .push(format!("slot `{slot}` is claimed by process {}", owner.pid));
+                slots.other_records.insert(slot);
+            }
+            Ok(None) => {}
+            Err(error) => slots.unknown(format!(
+                "cannot identify the owner of slot `{slot}` in {home:?} ({error})"
+            )),
+        }
+    }
+}
+
+/// One list per checkout,
+/// with no pool open for an empty list.
+pub(super) fn names_in(
+    checkout: &Path,
+    common: &Path,
+) -> SlotNames {
+    let mut slots = SlotNames::default();
+    let home = home_folder(common);
+    match entries(checkout, &home) {
+        Ok(names) => {
+            for name in names {
+                match name.to_str() {
+                    Some(text) => read_name(&mut slots, &home, text),
+                    None => slots.unknown(format!("non-UTF-8 entry {name:?} in {home:?}")),
+                }
+            }
+            report_owners(&mut slots, &home);
+        }
+        Err(why) => slots.unknown(why),
+    }
+    return slots;
+}
+
+#[cfg(test)]
+#[path = "the_names_in_the_clone_record_folder_tests.rs"]
+mod tests;

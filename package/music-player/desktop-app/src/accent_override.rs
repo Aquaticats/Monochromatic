@@ -2,8 +2,7 @@
 //!
 //! What:
 //! `accent_override` maps the variable's text (`RRGGBB`,
-//! with or without a leading `#`) to the color that
-//! replaces the system accent as the theme root (A3,
+//! with or without a leading `#`) to the color that replaces the system accent as the theme root (A3,
 //! D108).
 //! Why:
 //! screenshots,
@@ -19,8 +18,7 @@ use crate::oklch::Srgb8;
 /// What:
 ///      `pub const ACCENT_ENV: &str = "MUSIC_PLAYER_ACCENT";`.
 /// `&str` is a borrowed string slice;
-/// the sibling is the
-///  owned `String`.
+/// the sibling is the owned `String`.
 /// Why:
 ///       One name is shared by the startup code and the README;
 /// a constant needs no allocation,
@@ -57,7 +55,10 @@ impl fmt::Display for AccentError {
     /// Writes the sentence that names the rejected value and the accepted forms.
     /// Why:
     /// The startup message and the log show this text.
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return match self {
             Self::Malformed(value) => formatter.write_str(&format!(
                 "MUSIC_PLAYER_ACCENT is \"{value}\", which is not a color. Use six hex digits such as 6060C0 or #6060C0, \
@@ -81,7 +82,11 @@ impl std::error::Error for AccentError {}
 /// ```ts
 /// const hexChannel = (digits: string, text: string, start: number): number => { ...throws Malformed(text) when not hex... };
 /// ```
-fn hex_channel(digits: &str, text: &str, start: usize) -> Result<u8, AccentError> {
+fn hex_channel(
+    digits: &str,
+    text: &str,
+    start: usize,
+) -> Result<u8, AccentError> {
     return match u8::from_str_radix(&digits[start..start + 2], 16) {
         Ok(channel) => Ok(channel),
         Err(error) => {
@@ -93,8 +98,7 @@ fn hex_channel(digits: &str, text: &str, start: usize) -> Result<u8, AccentError
 
 /// What:
 ///      `pub fn accent_override(value: Option<&str>) -> Result<Option<Srgb8>, AccentError>`:
-/// `None` or an empty
-///  text follows the system,
+/// `None` or an empty text follows the system,
 /// six hex digits (optionally after `#`) give that color.
 /// Why:
 ///       The caller sets `Theme.accent-override` from the result;

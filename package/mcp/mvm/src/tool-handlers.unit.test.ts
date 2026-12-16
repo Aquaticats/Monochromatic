@@ -41,6 +41,7 @@ import {
   pullTool,
   pushTool,
   runTool,
+  sizesTool,
   updateTool,
 } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
@@ -68,6 +69,21 @@ const EXEC_RESULT: ExecResult = {
 const PULLED_BYTES = Buffer.from('guest file contents',);
 
 /**
+ The size line the fake's create answers with, standing for the line a real
+ backend prints and returns for the same machine.
+ */
+const SIZE_LINE = 'size at least 2 vCPUs fits a stand-in machine';
+
+/**
+ The lines the fake's size listing answers with, standing for what a real backend
+ builds from the same resolution a create runs.
+ */
+const SIZE_ROWS = [
+  '* a stand-in type  <- the one a create would take',
+  '  another stand-in type',
+] as const;
+
+/**
  VMs the fake reports from `list`.
  A listing case that needs a different shape stubs this operation for its own run, so no
  case has to change what another one sees.
@@ -84,6 +100,12 @@ const LISTED_VMS: readonly VmInfo[] = [
 ];
 
 /**
+ Folders the inert backend says stand under the vms directory with no machine
+ behind them, which no handler below reads.
+ */
+const LISTED_FOLDERS: readonly string[] = ['left-over',];
+
+/**
  Backend whose operations resolve with fixed values and touch nothing.
  A case spies on the operations it expects and asserts the arguments the handler built.
  
@@ -96,24 +118,35 @@ const LISTED_VMS: readonly VmInfo[] = [
  */
 function inertBackend(): Backend {
   return {
-    create: async function create() {},
+    create: async function create() {
+      return { sizeLine: SIZE_LINE, };
+    },
     clone: async function clone() {},
     destroy: async function destroy() {},
     destroyAll: async function destroyAll() {},
     list: async function list() {
       return LISTED_VMS;
     },
+    leftovers: async function leftovers() {
+      return LISTED_FOLDERS;
+    },
     exec: async function exec() {
       return EXEC_RESULT;
     },
     run: async function run() {
-      return EXEC_RESULT;
+      return {
+        created: { sizeLine: SIZE_LINE, },
+        result: EXEC_RESULT,
+      };
     },
     pushFile: async function pushFile() {
       return '';
     },
     pullFile: async function pullFile() {
       return PULLED_BYTES;
+    },
+    sizes: async function sizes() {
+      return { lines: [...SIZE_ROWS,], };
     },
     update: async function update() {},
     shell: async function shell() {},
@@ -126,31 +159,48 @@ function inertBackend(): Backend {
 const fakeBackend = inertBackend();
 
 /**
- Registry entry as it was before this file replaced it, restored once the cases finish.
+ The registry entries as they were before this file replaced them, restored once the cases finish.
+ One per kind, so the replacement is undone in full.
  */
-const REAL_HETZNER_ENTRY = BACKENDS[FAKE_BACKEND_KIND];
+const REAL_ENTRIES: Readonly<Record<string, (typeof BACKENDS)[keyof typeof BACKENDS]>> = Object.fromEntries(
+  Object.keys(BACKENDS,)
+    .map(function entryOf(kind,) {
+      return [kind, BACKENDS[kind as keyof typeof BACKENDS],];
+    },),
+);
 
 /**
  Points the handlers at {@link fakeBackend} for as long as the returned value lives.
  
- @returns Disposable that puts the entry the CLI shipped back, including after a failed
-   case, so the real loader is never left replaced
+ Every registered kind is replaced, not only the one these cases name. A handler call that
+ reaches a kind this file left real is a call into this machine: on 2026-11-28 a run of this
+ suite from a branch whose resolver still answered a default for an unnamed backend started a
+ real libvirt template build on this host, because the case for a call naming no backend resolved
+ to `libvirt`, the one kind whose real entry stood here. With every kind a stand-in, no case,
+ and no branch's resolver, can reach a machine.
+ 
+ @returns Disposable that puts the entries the CLI shipped back, including after a failed
+   case, so the real loaders are never left replaced
  
  @example
  ```ts
- using registryEntry = fakeBackendInstalled();
+ using registryEntries = fakeBackendInstalled();
  ```
  */
 function fakeBackendInstalled(): Disposable {
-  BACKENDS[FAKE_BACKEND_KIND] = {
-    meta: REAL_HETZNER_ENTRY.meta,
-    load: async function loadFakeBackend() {
-      return fakeBackend;
-    },
-  };
+  for (const [kind, real,] of Object.entries(REAL_ENTRIES,)) {
+    BACKENDS[kind as keyof typeof BACKENDS] = {
+      meta: real.meta,
+      load: async function loadFakeBackend() {
+        return fakeBackend;
+      },
+    };
+  }
   return {
     [Symbol.dispose]() {
-      BACKENDS[FAKE_BACKEND_KIND] = REAL_HETZNER_ENTRY;
+      for (const [kind, real,] of Object.entries(REAL_ENTRIES,)) {
+        BACKENDS[kind as keyof typeof BACKENDS] = real;
+      }
     },
   };
 }
@@ -284,24 +334,105 @@ const SPOILED_ARGUMENT_CASES: readonly {
 
 //endregion Handler calls that carry no usable argument
 
+//region Handler calls that name no backend
+
+/**
+ One handler call per tool that resolves a backend, carrying the arguments its schema requires
+ and no `backend` at all.
+
+ The server validates arguments before dispatch, so a call like these is normally refused on the
+ advertised schema; these cases are what a caller that skipped it meets, and they hold that the
+ handler never resolves a backend the call did not name.
+ */
+const NO_BACKEND_CASES: readonly {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly tool: ToolEntry;
+}[] = [
+  { args: {}, tool: listTool, },
+  { args: {}, tool: updateTool, },
+  { args: {}, tool: sizesTool, },
+  { args: { name: 'dev-01', }, tool: createTool, },
+  { args: { name: 'dev-01', }, tool: destroyTool, },
+  {
+    args: {
+      name: 'dev-01',
+      command: 'uname -a',
+    },
+    tool: execTool,
+  },
+  { args: { command: 'uname -a', }, tool: runTool, },
+  {
+    args: {
+      name: 'dev-01',
+      hostPath: 'artifact.txt',
+      guestPath: '/root/artifact.txt',
+    },
+    tool: pushTool,
+  },
+  {
+    args: {
+      name: 'dev-01',
+      guestPath: '/etc/hostname',
+      hostPath: 'pulled-hostname.txt',
+    },
+    tool: pullTool,
+  },
+];
+
+//endregion Handler calls that name no backend
+
 using registryEntry = fakeBackendInstalled();
 
 await describe({
   name: 'mvm tool handlers',
   concurrency: 1,
   children: [
-    //region Seam: the handlers resolve through the registry entry this file installs
+    //region Seam: the handlers resolve through the registry entries this file installs
 
     it({
-      name: 'resolves its backend through the replacement registry entry',
+      name: 'resolves its backend through the replacement registry entries',
       fn: async () => {
-        const installed = BACKENDS[FAKE_BACKEND_KIND];
-
         // The handlers run from a bundle carrying its own copy of the CLI registry, so the
         // replacement only holds when it is installed on that same object. This case is the
         // positive control: without it, a case could reach a real backend unnoticed.
-        expect(installed,).toBeDefined();
-        expect(await installed?.load(),).toBe(fakeBackend,);
+        /**
+         Every kind of the replacement registry.
+         */
+        const kinds = Object.keys(BACKENDS,);
+        expect(kinds.length,).toBeGreaterThan(0,);
+        /**
+         What each replacement entry loads, taken together so no case waits on a loop of awaits.
+         */
+        const loaded = await Promise.all(kinds.map(function loadEntry(kind,) {
+          return BACKENDS[kind as keyof typeof BACKENDS].load();
+        },));
+        for (const [index, kind,] of kinds.entries()) {
+          expect(BACKENDS[kind as keyof typeof BACKENDS],).toBeDefined();
+          expect(loaded.at(index,),).toBe(fakeBackend,);
+        }
+      },
+    },),
+
+    it({
+      name: 'replaces every kind there is, so no call can reach this machine',
+      fn: async () => {
+        // The case this rests on: a handler call naming a kind this file never installed would
+        // load that kind's real backend, which is a call into this host.
+        /**
+         Every kind this host really has.
+         */
+        const kinds = Object.keys(REAL_ENTRIES,);
+        /**
+         What the replacement entry of each real kind loads, taken together so no
+         case waits on a loop of awaits.
+         */
+        const loaded = await Promise.all(kinds.map(function loadEntry(kind,) {
+          return BACKENDS[kind as keyof typeof BACKENDS].load();
+        },));
+        for (const [index, kind,] of kinds.entries()) {
+          expect(kind in BACKENDS,).toBe(true,);
+          expect(loaded.at(index,),).toBe(fakeBackend,);
+        }
       },
     },),
 
@@ -354,6 +485,40 @@ await describe({
 
     //endregion Argument refusal
 
+    //region No backend named: the refusal names the argument, and no backend is resolved
+
+    ...NO_BACKEND_CASES.map(function mapNoBackend(noBackendCase,) {
+      return it({
+        name: `${noBackendCase.tool.name} refuses a call that names no backend`,
+        fn: async () => {
+          const response = await noBackendCase.tool.handler(noBackendCase.args,);
+
+          expect(response.isError,).toBe(true,);
+          expect(firstText(response,),).toContain('no backend named',);
+          // Naming the argument is what tells a caller which field to fill in; the kinds are
+          // what it may write there.
+          expect(firstText(response,),).toContain('backend',);
+          for (const kind of Object.keys(BACKENDS,)) {
+            expect(firstText(response,),).toContain(kind,);
+          }
+        },
+      },);
+    },),
+
+    it({
+      name: 'refuses an empty backend argument rather than filling it in',
+      fn: async () => {
+        // A client that sends the argument empty has named no backend, and the variable a
+        // server process inherited is not that client's choice.
+        const response = await listTool.handler({ backend: '', },);
+
+        expect(response.isError,).toBe(true,);
+        expect(firstText(response,),).toContain('no backend named',);
+      },
+    },),
+
+    //endregion No backend named
+
     //region create_vm: create fresh or clone, and what each path forwards
 
     describe({
@@ -373,10 +538,14 @@ await describe({
             expect(create.callCount,).toBe(1,);
             // Absent optionals must not be forwarded as explicit `undefined`: a backend
             // that distinguishes "passed" from "absent" would take the wrong default.
-            expect(create.firstCall.args,).toEqual([{ name: 'dev-01', },],);
+            // The tool offers `server_type`, so a refusal from the create path names it.
+            expect(create.firstCall.args,).toEqual([{
+              name: 'dev-01',
+              overrideFlag: '`server_type`',
+            },],);
             expect(clone.callCount,).toBe(0,);
             expect(firstText(response,),).toBe(
-              'VM dev-01 created and started. Use exec_in_vm to run commands inside it.',
+              `VM dev-01 created and started.\n${SIZE_LINE}\nUse exec_in_vm to run commands inside it.`,
             );
           },
         },),
@@ -400,6 +569,7 @@ await describe({
               image: 'fedora',
               serverType: 'cx23',
               location: 'fsn1,nbg1',
+              overrideFlag: '`server_type`',
             },],);
           },
         },),
@@ -427,12 +597,12 @@ await describe({
           },
         },),
         it({
-          name: 'drops image and server_type when it clones instead of creating',
+          name: 'refuses server_type beside a source machine instead of dropping it',
           fn: async ctx => {
             const create = ctx.sinon.spy(fakeBackend, 'create',);
             const clone = ctx.sinon.spy(fakeBackend, 'clone',);
 
-            await createTool.handler({
+            const response = await createTool.handler({
               name: 'web-03',
               from: 'web-01',
               image: 'fedora',
@@ -440,20 +610,124 @@ await describe({
               backend: FAKE_BACKEND_KIND,
             },);
 
-            // A clone carries a source VM, so neither image nor server type can apply;
-            // forwarding them would promise a choice the backend cannot honour.
-            expect(clone.callCount,).toBe(1,);
-            expect(clone.firstCall.args,).toEqual([{
-              destination: 'web-03',
-              source: 'web-01',
-            },],);
+            // A clone boots its source's own disk and keeps its size, so a size named
+            // for it cannot be honoured. Refusing says so and names both words a clone's
+            // size can be named by; dropping it would hand back a machine of another size.
             expect(create.callCount,).toBe(0,);
+            expect(clone.callCount,).toBe(0,);
+            expect(firstText(response,),).toContain('cx23',);
+            expect(firstText(response,),).toContain('MVM_OVH_FLAVOR',);
+            expect(firstText(response,),).toContain('MVM_HCLOUD_SERVER_TYPE',);
+          },
+        },),
+        it({
+          name: 'refuses a floor beside a source machine instead of dropping the floor',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+            const clone = ctx.sinon.spy(fakeBackend, 'clone',);
+
+            const response = await createTool.handler({
+              name: 'web-04',
+              from: 'web-01',
+              vcpus: 2,
+              memory: 4,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            // A clone boots its source's size, so the floors cannot be honoured. Refusing
+            // says so; dropping them would hand back a machine smaller than the caller asked for.
+            expect(create.callCount,).toBe(0,);
+            expect(clone.callCount,).toBe(0,);
+            expect(firstText(response,),).toContain('keeps the source size',);
+            expect(firstText(response,),).toContain('at least 2 vCPUs',);
+            expect(firstText(response,),).toContain('at least 4 GiB of memory',);
+          },
+        },),
+        it({
+          name: 'creates a sized machine when the caller asks for floors and no source',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+
+            await createTool.handler({
+              name: 'web-05',
+              vcpus: 2,
+              memory: 4,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(create.callCount,).toBe(1,);
+            expect(create.firstCall.args,).toEqual([{
+              name: 'web-05',
+              vcpus: 2,
+              memoryGiB: 4,
+              overrideFlag: '`server_type`',
+            },],);
+          },
+        },),
+        it({
+          name: 'forwards the network mode the caller asked for',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+
+            await createTool.handler({
+              name: 'quiet-01',
+              network: 'none',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            // The mode reaches the backend's create, which is where the libvirt backend
+            // hands it to the domain definition and a rented machine refuses it.
+            expect(create.callCount,).toBe(1,);
+            expect(create.firstCall.args,).toEqual([{
+              name: 'quiet-01',
+              network: 'none',
+              overrideFlag: '`server_type`',
+            },],);
+          },
+        },),
+        it({
+          name: 'omits the network mode when the caller named none',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+
+            await createTool.handler({
+              name: 'web-06',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            const [arguments_,] = create.firstCall.args;
+            // Absent, not an explicit `undefined`: the default network device is the
+            // backend's own to apply, and a backend that cannot take the mode must not
+            // be told a caller asked for one.
+            expect(Object.hasOwn(arguments_, 'network',),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'refuses no network device beside a source machine instead of dropping it',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+            const clone = ctx.sinon.spy(fakeBackend, 'clone',);
+
+            const response = await createTool.handler({
+              name: 'web-07',
+              from: 'web-01',
+              network: 'none',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            // A clone's definition takes the user-mode interface every guest got before
+            // this argument existed, so the ask cannot be honoured. Refusing says so and
+            // names both ways on; dropping it would hand back a machine that reaches the
+            // network while the caller asked for one that cannot.
+            expect(create.callCount,).toBe(0,);
+            expect(clone.callCount,).toBe(0,);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('web-01',);
+            expect(firstText(response,),).toContain('network device',);
           },
         },),
       ],
     },),
-
-    //endregion create_vm
 
     //region destroy_vm: one VM or every VM
 
@@ -472,7 +746,7 @@ await describe({
             },);
 
             expect(destroy.callCount,).toBe(1,);
-            expect(destroy.firstCall.args,).toEqual([{ name: 'dev-01', },],);
+            expect(destroy.firstCall.args,).toEqual([{ word: 'dev-01', },],);
             expect(destroyAll.callCount,).toBe(0,);
             expect(firstText(response,),).toBe('VM dev-01 destroyed.',);
           },
@@ -516,10 +790,11 @@ await describe({
 
             expect(exec.callCount,).toBe(1,);
             expect(exec.firstCall.args,).toEqual([{
-              command: 'uname -a',
+              words: ['uname -a',],
               name: 'dev-01',
             },],);
-            expect(firstText(response,),).toBe('stdout:\nLinux dev-01\n\nexit code: 0',);            },
+            expect(firstText(response,),).toBe('stdout:\nLinux dev-01\n\nexit code: 0',);
+          },
         },),
       ],
     },),
@@ -540,27 +815,89 @@ await describe({
 
             expect(run.callCount,).toBe(1,);
             expect(run.firstCall.args,).toEqual([{
-              command: 'uname -a',
+              words: ['uname -a',],
               from: 'base-01',
             },],);
           },
         },),
         it({
-          name: 'omits from when the caller named no source VM',
+          name: 'omits from when the caller named no source VM, and carries the size line in its answer',
           fn: async ctx => {
             const run = ctx.sinon.spy(fakeBackend, 'run',);
 
-            await runTool.handler({
+            const response = await runTool.handler({
               command: 'uname -a',
               backend: FAKE_BACKEND_KIND,
             },);
 
             expect(run.callCount,).toBe(1,);
             const [arguments_,] = run.firstCall.args;
-            expect(arguments_,).toEqual({ command: 'uname -a', },);
+            expect(arguments_,).toEqual({ words: ['uname -a',], },);
             // The create-fresh path is selected by the absence of `from`, not by an
             // explicit `undefined`, so the key must not be there at all.
             expect(Object.hasOwn(arguments_, 'from',),).toBe(false,);
+            // The answer names the machine the command ran in, above its output.
+            expect(firstText(response,),).toBe(
+              `${SIZE_LINE}\n\nstdout:\nLinux dev-01\n\nexit code: 0`,
+            );
+          },
+        },),
+        it({
+          name: 'forwards the floors a fresh one-shot run asked for',
+          fn: async ctx => {
+            const run = ctx.sinon.spy(fakeBackend, 'run',);
+
+            await runTool.handler({
+              command: 'nproc',
+              vcpus: 2,
+              memory: 4,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            // The floors reach the backend's run, which is where each backend hands them
+            // to the create that makes the machine.
+            expect(run.callCount,).toBe(1,);
+            expect(run.firstCall.args,).toEqual([{
+              words: ['nproc',],
+              vcpus: 2,
+              memoryGiB: 4,
+            },],);
+          },
+        },),
+        it({
+          name: 'forwards the network mode the caller asked for',
+          fn: async ctx => {
+            const run = ctx.sinon.spy(fakeBackend, 'run',);
+
+            await runTool.handler({
+              command: 'getent hosts example.com',
+              network: 'none',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(run.callCount,).toBe(1,);
+            expect(run.firstCall.args,).toEqual([{
+              words: ['getent hosts example.com',],
+              network: 'none',
+            },],);
+          },
+        },),
+        it({
+          name: 'refuses no network device beside a source machine instead of dropping it',
+          fn: async ctx => {
+            const run = ctx.sinon.spy(fakeBackend, 'run',);
+
+            const response = await runTool.handler({
+              command: 'uname -a',
+              from: 'base-01',
+              network: 'none',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(run.callCount,).toBe(0,);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('base-01',);
+            expect(firstText(response,),).toContain('network device',);
           },
         },),
       ],
@@ -607,6 +944,55 @@ await describe({
 
             expect(update.callCount,).toBe(1,);
             expect(firstText(response,),).toBe('Templates updated successfully.',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: sizesTool.name,
+      children: [
+        it({
+          name: 'answers with the lines the backend builds for the same arguments',
+          fn: async ctx => {
+            const sizes = ctx.sinon.spy(fakeBackend, 'sizes',);
+
+            const response = await sizesTool.handler({
+              vcpus: 2,
+              memory: 4,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(sizes.callCount,).toBe(1,);
+            // The tool forwards the two floors and nothing it was not given.
+            const [arguments_,] = sizes.firstCall.args;
+            expect(arguments_,).toEqual({
+              memoryGiB: 4,
+              vcpus: 2,
+              overrideFlag: '`server_type`',
+            },);
+            expect(firstText(response,),).toBe(SIZE_ROWS.join('\n',),);
+          },
+        },),
+        it({
+          name: 'forwards a named size, a location and an image as the backend reads them',
+          fn: async ctx => {
+            const sizes = ctx.sinon.spy(fakeBackend, 'sizes',);
+
+            await sizesTool.handler({
+              server_type: 'cx23',
+              location: 'fsn1',
+              image: 'ubuntu',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            const [arguments_,] = sizes.firstCall.args;
+            expect(arguments_,).toEqual({
+              image: 'ubuntu',
+              location: 'fsn1',
+              serverType: 'cx23',
+              overrideFlag: '`server_type`',
+            },);
           },
         },),
       ],

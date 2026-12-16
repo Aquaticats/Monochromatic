@@ -1,5 +1,18 @@
 # Corpus-pass overlap measurement
 
+Note 2026-12-15T18:17:11-05:00:
+the measurement was read and the decision landed on 2026-09-06 in `doc/decision/translation-repair-pass-overlap.md`:
+`PASS_OVERLAP` in `package/translation-repair/corpus-pass/src/corpus-run/pass-overlap.ts` is `4`,
+so the built-in fallback is no longer `1`.
+The decision cites this page as the record of four matched pairs,
+but this page records results for three pairs only
+(`keyword233`,
+`Toka_ls` and the `ArtsEpiphany` null control);
+the `Zha_Ke` and `Weideriche_` results stand in the decision doc.
+Since 2026-09-19 launches set `TRANSLATION_REPAIR_SLICE_OVERLAP=8`,
+while the built-in default stays `4`.
+The instructions below that say fallback remains `1` or to proceed to remaining decision arms are historical.
+
 ## Question
 
 Choose corpus-pass slice-overlap fallback from matched live runs,
@@ -36,6 +49,11 @@ matched-arm isolation and live availability still protect measurement validity.
 The 2026-08-27 preflight did:
 `~/temp/agent/pre-overlap-pass-budget.log`.
 A provider outage voids timing from the affected pair rather than becoming evidence against its arm.
+
+Note 2026-12-15T18:17:11-05:00:
+`~/temp/agent/pre-overlap-pass-budget.log` no longer exists;
+files under `~/temp/agent` expire a day after their last change,
+and no repository record holds the preflight log's text.
 
 ## Staged entry set
 
@@ -221,5 +239,4 @@ then checked by `verify-published`,
 rendering audit and damage probe.
 Every defect is traced to artifact slice,
 lane and ballots before it is filed.
-The durable reading record remains
-`doc/audit/translation-repair-output-reading-20260826.md`.
+The durable reading record remains `doc/audit/translation-repair-output-reading-20260826.md`.

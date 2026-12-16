@@ -2,8 +2,7 @@
 
 A Coolify-managed LibreChat Service can display two `Vectordb` cards as
 `Exited` even though its Docker Compose file defines one `vectordb` service.
-A separate stale health check can show a running LibreChat container as
-`unhealthy`.
+A separate stale health check can show a running LibreChat container as `unhealthy`.
 The cards,
 the Docker container state,
 and the application health check are separate evidence sources.
@@ -18,10 +17,8 @@ The observed Coolify Service page reported:
   both as `Exited`;
 - RAG API and MongoDB as `Running (healthy)`.
 
-The Service-level **Terminal** and **Runtime Logs** pages then reported that no
-containers were running,
-which contradicted the resource cards and prevented inspection of the actual
-PostgreSQL process.
+The Service-level **Terminal** and **Runtime Logs** pages then reported that no containers were running,
+which contradicted the resource cards and prevented inspection of the actual PostgreSQL process.
 
 The configured LibreChat health check requested:
 
@@ -49,8 +46,7 @@ is present.
 
 Coolify 4.3.14,
 tag commit `51a8a97d876cdbd6beeced554dbb8b4bec5a3bb4`,
-loads stored Service applications and databases in
-`app/Livewire/Project/Service/Configuration.php:67-68`:
+loads stored Service applications and databases in `app/Livewire/Project/Service/Configuration.php:67-68`:
 
 ```php
 $this->applications = $this->service->applications->sort();
@@ -58,8 +54,7 @@ $this->databases = $this->service->databases->sort();
 ```
 
 The Service page renders every record in both collections independently.
-`resources/views/livewire/project/service/configuration.blade.php:166-174`
-contains:
+`resources/views/livewire/project/service/configuration.blade.php:166-174` contains:
 
 ```php
 @foreach ($applications as $application)
@@ -114,27 +109,21 @@ foreach ($services as $serviceName => $service) {
 ```
 
 A repository-wide search of the parser found no corresponding deletion of
-Service application or database rows whose names disappeared from the current
-Compose service keys.
+Service application or database rows whose names disappeared from the current Compose service keys.
 The only parser-side `delete()` in this function removes malformed environment
 variables at `bootstrap/helpers/parsers.php:1569-1578`.
 
-Coolify issue
-[coollabsio/coolify#9591](https://github.com/coollabsio/coolify/issues/9591)
+Coolify issue [coollabsio/coolify#9591](https://github.com/coollabsio/coolify/issues/9591)
 reproduces this exact persistent phantom-card behavior on beta.473.
 A Coolify member states in the issue that removed entries are not cleaned up
 automatically and must be deleted in Service settings.
 The issue remains open as of 2026-09-03.
 
-A related historical path created duplicate records when only a Compose image
-tag changed.
-Issue
-[coollabsio/coolify#5353](https://github.com/coollabsio/coolify/issues/5353)
+A related historical path created duplicate records when only a Compose image tag changed.
+Issue [coollabsio/coolify#5353](https://github.com/coollabsio/coolify/issues/5353)
 reported both old and new PostgreSQL image entries after editing one tag.
-PR
-[coollabsio/coolify#5579](https://github.com/coollabsio/coolify/pull/5579)
-removed `image` from the `firstOrCreate()` identity and moved image changes after
-lookup.
+PR [coollabsio/coolify#5579](https://github.com/coollabsio/coolify/pull/5579)
+removed `image` from the `firstOrCreate()` identity and moved image changes after lookup.
 Current `serviceParser()` uses name and Service as identity,
 then updates the image at `bootstrap/helpers/parsers.php:1658-1662`:
 
@@ -150,21 +139,17 @@ The fix prevents a new image edit from creating another row;
 it does not prove which historical path created this deployment's existing duplicate
 or prune an already-stale row.
 
-A Compose file cannot define two simultaneously addressable services with the
-same YAML key.
-If the active Compose has one `vectordb:` key while the Coolify page has two
-cards,
+A Compose file cannot define two simultaneously addressable services with the same YAML key.
+If the active Compose has one `vectordb:` key while the Coolify page has two cards,
 at least one card is stale metadata.
-Destination-host `docker ps --all` is still required to detect an orphaned
-container from a different Compose project.
+Destination-host `docker ps --all` is still required to detect an orphaned container from a different Compose project.
 
 ### Older Coolify status polling can mark an unseen Service resource exited
 
 In Coolify beta.465,
 commit `d2de0307bdf385ad16301851f6a416b3e2867d56`,
 `app/Actions/Docker/GetContainersStatus.php:326-355` marked each stored Service
-resource not found in the Docker query as exited without first rejecting a
-completely empty query result:
+resource not found in the Docker query as exited without first rejecting a completely empty query result:
 
 ```php
 foreach ($exitedServices as $exitedService) {
@@ -195,15 +180,12 @@ foreach ($notRunningDatabases as $database) {
 }
 ```
 
-Coolify PR
-[coollabsio/coolify#8860](https://github.com/coollabsio/coolify/pull/8860)
-identifies failed Docker queries returning empty container lists as the cause of
-false exits.
+Coolify PR [coollabsio/coolify#8860](https://github.com/coollabsio/coolify/pull/8860)
+identifies failed Docker queries returning empty container lists as the cause of false exits.
 Release `v4.0.0-beta.466`,
 published 2026-03-11,
 includes that fix.
-Issue
-[coollabsio/coolify#8826](https://github.com/coollabsio/coolify/issues/8826)
+Issue [coollabsio/coolify#8826](https://github.com/coollabsio/coolify/issues/8826)
 records the matching PostgreSQL restart symptom on beta.463 and confirmation
 that it stopped recurring after the update.
 
@@ -223,25 +205,21 @@ foreach ($exitedServices as $exitedService) {
 ```
 
 The installed Coolify version is not yet known.
-The contradiction between cards and Terminal is compatible with this fixed
-upstream bug,
+The contradiction between cards and Terminal is compatible with this fixed upstream bug,
 but compatibility is not proof that this deployment is affected.
 Attribution requires a logged or live Coolify `Exited` transition while the
 destination Docker daemon still reports the same container as running.
 
 ### LibreChat moved its health route
 
-LibreChat commit `90cdcb384eea190b3dc9ea5f3387955a4d941323`
-serves the health endpoint in `api/server/index.js:290`:
+LibreChat commit `90cdcb384eea190b3dc9ea5f3387955a4d941323` serves the health endpoint in `api/server/index.js:290`:
 
 ```js
 app.get('/health', (_req, res) => res.status(200).send('OK'));
 ```
 
-Its tests call the same endpoint in `api/server/index.metrics.spec.js:161` and
-`api/server/index.spec.js:264-270`.
-Coolify 4.3.14's LibreChat template uses `/health` in
-`templates/compose/librechat.yaml:56-68`.
+Its tests call the same endpoint in `api/server/index.metrics.spec.js:161` and `api/server/index.spec.js:264-270`.
+Coolify 4.3.14's LibreChat template uses `/health` in `templates/compose/librechat.yaml:56-68`.
 The observed `/api/health` configuration is obsolete and independently explains
 LibreChat's `unhealthy` suffix when the process is otherwise running.
 
@@ -260,8 +238,7 @@ The investigation used:
   commit `2627c5ff775ae6d7aef0c430121ccf857842d2f2`.
 
 The installed Coolify version and live Docker state remain unmeasured.
-Use
-[`doc/runbook/inspect-coolify-librechat-vectordb.md`](../runbook/inspect-coolify-librechat-vectordb.md)
+Use [`doc/runbook/inspect-coolify-librechat-vectordb.md`](../runbook/inspect-coolify-librechat-vectordb.md)
 to collect them without changing the deployment.
 
 ### PostgreSQL image compatibility harness
@@ -299,8 +276,7 @@ CREATE INDEX items_embedding_hnsw
 ANALYZE items;
 ```
 
-The incumbent container was stopped before the same directory was mounted into
-`pgvector/pgvector:0.8.0-pg15-bookworm`.
+The incumbent container was stopped before the same directory was mounted into `pgvector/pgvector:0.8.0-pg15-bookworm`.
 The bookworm image reached:
 
 ```text
@@ -325,18 +301,14 @@ selected the same HNSW index,
 returned the same row and distance,
 and still reported the index as valid and ready.
 
-The trixie positive control used another PostgreSQL 15.4 directory initialized
-by `ankane/pgvector:v0.5.1`.
+The trixie positive control used another PostgreSQL 15.4 directory initialized by `ankane/pgvector:v0.5.1`.
 After a cold stop,
-`pgvector/pgvector:0.8.0-pg15-trixie` mounted that directory and reached the
-same ready message.
-A query then reported recorded collation version `2.36` and actual version
-`2.41` for `postgres`,
+`pgvector/pgvector:0.8.0-pg15-trixie` mounted that directory and reached the same ready message.
+A query then reported recorded collation version `2.36` and actual version `2.41` for `postgres`,
 `rag`,
 and `template1`.
 
-The health-check command was Compose-rendered with doubled dollar signs and run
-inside the bookworm container:
+The health-check command was Compose-rendered with doubled dollar signs and run inside the bookworm container:
 
 ```yaml
 healthcheck:
@@ -351,13 +323,11 @@ Its output was:
 127.0.0.1:5432 - accepting connections
 ```
 
-Docker Compose documents `$$` as the escape that preserves a literal dollar
-sign for container-side expansion.
+Docker Compose documents `$$` as the escape that preserves a literal dollar sign for container-side expansion.
 
 ### Inspection command harness
 
-The destination-inspection commands were exercised against a disposable Podman
-fixture carrying these labels:
+The destination-inspection commands were exercised against a disposable Podman fixture carrying these labels:
 
 ```text
 com.docker.compose.project=agent-librechat-fixture
@@ -375,17 +345,14 @@ The `inspect` templates returned its Compose project,
 Coolify Service ID,
 resource subtype and ID,
 and the volume mounted at `/var/lib/postgresql/data`.
-The labeled-volume filter and inspection returned the same Compose project and
-volume key.
+The labeled-volume filter and inspection returned the same Compose project and volume key.
 
-The Coolify metadata queries were exercised against a disposable PostgreSQL 15
-schema with one Service,
+The Coolify metadata queries were exercised against a disposable PostgreSQL 15 schema with one Service,
 one application card,
 one database card,
 and one persistent-volume record.
 The resource query returned both cards with repeated `service_id=42`.
-The storage query returned the database record ID as owner of the PostgreSQL
-mount.
+The storage query returned the database record ID as owner of the PostgreSQL mount.
 This validates query syntax and the intended join,
 not the live deployment's schema contents.
 
@@ -395,8 +362,7 @@ not the live deployment's schema contents.
 - `pgvector/pgvector:0.8.0-pg15-bookworm` starts the PostgreSQL 15.4-created
   volume as PostgreSQL 15.14 without a collation warning.
 - The bookworm image reads vectors while the installed extension remains 0.5.1.
-- `ALTER EXTENSION vector UPDATE` moves the installed extension to 0.8.0 and
-  preserves the HNSW index plan,
+- `ALTER EXTENSION vector UPDATE` moves the installed extension to 0.8.0 and preserves the HNSW index plan,
   nearest-neighbor result,
   and index validity flags.
 - The container-variable health check returns `accepting connections`.
@@ -415,8 +381,7 @@ not the live deployment's schema contents.
 
   The incumbent and bookworm images use Debian 12 with glibc 2.36.
   The trixie image uses Debian 13 with glibc 2.41.
-  Refreshing the recorded collation version without rebuilding affected indexes
-  would only silence the warning;
+  Refreshing the recorded collation version without rebuilding affected indexes would only silence the warning;
   it would not prove index ordering correct.
 - `/api/health` does not match the current LibreChat route.
 - A Coolify release before beta.466 lacks the Service-resource empty-query guard.
@@ -445,13 +410,11 @@ this is read-only diagnosis and does not restore service by itself.
 ### Update old Coolify before trusting status
 
 If the installed version is older than `v4.0.0-beta.466`,
-update Coolify through its supported updater before interpreting another
-`Exited` transition.
+update Coolify through its supported updater before interpreting another `Exited` transition.
 Then repeat the Docker inventory and compare it with the cards.
 
 Tradeoff:
-the update fixes false exits from failed Docker queries but does not remove
-already-stored phantom resource records.
+the update fixes false exits from failed Docker queries but does not remove already-stored phantom resource records.
 A control-plane update also requires its own backup and release review.
 
 ### Delete no card until resource and volume ownership are mapped
@@ -459,8 +422,7 @@ A control-plane update also requires its own backup and release review.
 Use the inspection runbook to match:
 
 - each card URL UUID to its Coolify application or database row;
-- the real container's `coolify.service.subType` and `coolify.service.subId`
-  labels to that row;
+- the real container's `coolify.service.subType` and `coolify.service.subId` labels to that row;
 - `/var/lib/postgresql/data` to its Docker volume and Coolify storage record.
 
 A card description identifies only its model class.
@@ -469,11 +431,9 @@ Delete only a row proven absent from the current Compose identity,
 absent from the live container labels,
 and unrelated to active storage metadata.
 Before deletion,
-stop the complete Service and restore-test a cold copy of the exact vector
-volume.
+stop the complete Service and restore-test a cold copy of the exact vector volume.
 
-Current Coolify's `deleteApplication()` deletes the selected model at
-`app/Livewire/Project/Service/Index.php:419-429`.
+Current Coolify's `deleteApplication()` deletes the selected model at `app/Livewire/Project/Service/Index.php:419-429`.
 The application deletion hook also removes that model's Coolify storage metadata
 at `app/Models/ServiceApplication.php:61-67`:
 
@@ -485,18 +445,15 @@ static::deleting(function ($service) {
 });
 ```
 
-`deleteDatabase()` similarly deletes the selected model at
-`app/Livewire/Project/Service/Index.php:203-213`,
+`deleteDatabase()` similarly deletes the selected model at `app/Livewire/Project/Service/Index.php:203-213`,
 and the database hook removes persistent-storage,
 file-storage,
-and scheduled-backup metadata at
-`app/Models/ServiceDatabase.php:46-52`.
+and scheduled-backup metadata at `app/Models/ServiceDatabase.php:46-52`.
 
 Tradeoff:
 removing the wrong card can discard Coolify's active storage or backup metadata.
 A future Coolify release may also change deletion behavior.
-Do not use a direct SQL `DELETE` against Coolify's database when the supported
-Service settings action is available.
+Do not use a direct SQL `DELETE` against Coolify's database when the supported Service settings action is available.
 
 ### Correct the LibreChat health check
 
@@ -524,20 +481,16 @@ It does not repair a stopped dependency or an application startup error.
 
 ### Pin the incumbent before any migration
 
-Changing `ankane/pgvector:latest` to `ankane/pgvector:v0.5.1` currently selects
-the same published digest.
-It removes future tag movement without changing the running PostgreSQL or
-extension version.
+Changing `ankane/pgvector:latest` to `ankane/pgvector:v0.5.1` currently selects the same published digest.
+It removes future tag movement without changing the running PostgreSQL or extension version.
 
 Tradeoff:
-this cannot fix the present exit because the two tags currently resolve to the
-same image.
+this cannot fix the present exit because the two tags currently resolve to the same image.
 The repository and image are archived and receive no future maintenance.
 
 ### Validate the official bookworm candidate on a restored backup
 
-The direct synthetic test makes
-`pgvector/pgvector:0.8.0-pg15-bookworm` a compatibility candidate,
+The direct synthetic test makes `pgvector/pgvector:0.8.0-pg15-bookworm` a compatibility candidate,
 not an approved production migration.
 It keeps PostgreSQL major 15 and the Debian 12 collation provider:
 
@@ -582,8 +535,7 @@ Repeat the SQL and RAG checks afterward.
 Tradeoff:
 the candidate moves from archived packaging to the pgvector project's image and
 preserves the incumbent OS collation version,
-but it still changes PostgreSQL from 15.4 to 15.14 and pgvector from 0.5.1 to
-0.8.0.
+but it still changes PostgreSQL from 15.4 to 15.14 and pgvector from 0.5.1 to 0.8.0.
 The tested digest covers Linux amd64 only,
 and the tag can be rebuilt with PostgreSQL base-image updates.
 Rollback after the extension update requires the cold,
@@ -594,23 +546,18 @@ This migration is not the first response to an unmeasured container exit.
 
 - Treating two Coolify cards as proof of two containers.
   The page renders stored application and database records independently.
-- Treating **Terminal** saying no containers are running as proof that Docker has
-  none.
+- Treating **Terminal** saying no containers are running as proof that Docker has none.
   The same control plane supplies both status and terminal choices;
   inspect the destination Docker daemon.
 - Deleting `vectordb-data`.
-  It can contain RAG embeddings and destroys the evidence needed to diagnose the
-  startup.
+  It can contain RAG embeddings and destroys the evidence needed to diagnose the startup.
 - Switching to a PostgreSQL 16 or 17 image against the PostgreSQL 15 volume.
-  PostgreSQL data directories are not major-version portable without a supported
-  upgrade procedure.
-- Switching directly to the trixie image and running only
-  `ALTER DATABASE rag REFRESH COLLATION VERSION`.
+  PostgreSQL data directories are not major-version portable without a supported upgrade procedure.
+- Switching directly to the trixie image and running only `ALTER DATABASE rag REFRESH COLLATION VERSION`.
   The verified glibc change emits an index-rebuild warning;
   refreshing metadata alone does not rebuild affected indexes.
 - Adding `restart: unless-stopped` before obtaining exit metadata.
-  A restart loop obscures the first failing state and can repeatedly exercise a
-  damaged volume.
+  A restart loop obscures the first failing state and can repeatedly exercise a damaged volume.
 - Expecting `ankane/pgvector:v0.5.1` to repair the present exit.
   It is currently byte-identical to the observed `latest` image by digest.
 - Correcting `/api/health` to `/health` and assuming PostgreSQL is repaired.
@@ -624,8 +571,7 @@ No `.out-of-scope/` entry covers Coolify,
 LibreChat,
 PostgreSQL,
 or pgvector.
-Open and closed Coolify issues and pull requests were searched for duplicate
-resource cards,
+Open and closed Coolify issues and pull requests were searched for duplicate resource cards,
 image-change duplicates,
 empty container queries,
 false exits,
@@ -633,8 +579,7 @@ and PostgreSQL restart loops.
 
 1.  **Is it really upstream's fault?**
     Partly.
-    Coolify's persisted phantom-card behavior is upstream and reproduced in
-    issue #9591.
+    Coolify's persisted phantom-card behavior is upstream and reproduced in issue #9591.
     Historical image-change duplication was fixed by PR #5579 for issue #5353.
     The false-exit bug was upstream and is fixed by PR #8860.
     The live PostgreSQL state is still unknown,
@@ -644,8 +589,7 @@ and PostgreSQL restart loops.
     The status-query defect is already fixed.
 3.  **Are they supporting this use case?**
     Yes.
-    Docker Compose Services and PostgreSQL resources are first-class Coolify
-    features,
+    Docker Compose Services and PostgreSQL resources are first-class Coolify features,
     and LibreChat is a bundled template.
 4.  **Would the repo welcome our contribution?**
     Coolify accepts external issues and pull requests.
@@ -653,20 +597,17 @@ and PostgreSQL restart loops.
     evidence-backed report.
 5.  **Will they likely fix it?**
     No current signal supports that conclusion for phantom cards.
-    A Coolify member characterized manual deletion as expected cleanup in issue
-    #9591,
+    A Coolify member characterized manual deletion as expected cleanup in issue #9591,
     and the issue remains open.
     The false-exit defect has already shipped a fix.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     No.
     Constraint 5 fails for the remaining phantom-card behavior,
     so automatic prototyping is not triggered.
-    Safe pruning must also preserve deliberately converted resources and their
-    storage metadata,
+    Safe pruning must also preserve deliberately converted resources and their storage metadata,
     which was not validated against Coolify's full parser lifecycle.
 
-Issues #9591 and #8826 plus PR #8860 already contain the relevant upstream
-facts.
+Issues #9591 and #8826 plus PR #8860 already contain the relevant upstream facts.
 There is no additive issue or comment to file.
 The current evidence should remain in this consumer-side troubleshooting record
 until destination-host Docker output establishes a distinct defect.

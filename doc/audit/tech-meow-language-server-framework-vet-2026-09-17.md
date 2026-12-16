@@ -1,29 +1,29 @@
 # Technology vet: meow language server framework
 
 Status:
- complete.
+complete.
 Lifecycle phase:
- recommended;
- discovery saturated,
- three finalists validated and scored,
- every one-at-a-time sensitivity test preserved the order,
- recommendation `lsp-server` 0.10.0 with `gen-lsp-types` 0.11.0
- ("Recommendation").
+recommended;
+discovery saturated,
+three finalists validated and scored,
+every one-at-a-time sensitivity test preserved the order,
+recommendation `lsp-server` 0.10.0 with `gen-lsp-types` 0.11.0
+("Recommendation").
 Not adopted:
- no decision record exists.
+no decision record exists.
 
 Subject:
- meow language server framework.
+meow language server framework.
 
 Decision scope:
- select the Rust crate that carries the Language Server Protocol transport and dispatch
- for the language server that ships inside the meow single-file binary.
+select the Rust crate that carries the Language Server Protocol transport and dispatch
+for the language server that ships inside the meow single-file binary.
 
 Start date:
- 2026-09-17.
+2026-09-17.
 
 Last updated:
- 2026-09-17.
+2026-09-17.
 
 Governing skill:
 
@@ -31,21 +31,21 @@ Governing skill:
 - SHA-256 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 Compatibility fingerprint:
- `e6c575549543f9224ff7fc7056bc83cbec52e089d7016715ab222a68706f6132`.
+`e6c575549543f9224ff7fc7056bc83cbec52e089d7016715ab222a68706f6132`.
 Fingerprint input and lock tooling:
- `~/temp/agent/hcl-evaluator-2026-09-17/scripts/vet-fingerprint-lock.ts`.
+`~/temp/agent/hcl-evaluator-2026-09-17/scripts/vet-fingerprint-lock.ts`.
 
 Active audit owner:
- Claude Code session `e28ad59c-f3f5-46e9-8c8c-59a61c331610` (subagent).
+Claude Code session `e28ad59c-f3f5-46e9-8c8c-59a61c331610` (subagent).
 
 Prior compatible report:
- none.
+none.
 Related but incompatible:
- [`tech-meow-hcl-front-end-vet-2026-09-17.md`](tech-meow-hcl-front-end-vet-2026-09-17.md)
- selects the parse layer this server sits on.
+[`tech-meow-hcl-front-end-vet-2026-09-17.md`](tech-meow-hcl-front-end-vet-2026-09-17.md)
+selects the parse layer this server sits on.
 
 Process deviation recorded up front:
- written in one pass at the end of the audit rather than updated at each phase.
+written in one pass at the end of the audit rather than updated at each phase.
 
 ## Context
 
@@ -73,11 +73,11 @@ Measured or read on 2026-09-17.
 ## Classification
 
 Base category:
- inspectable open-source local technology.
+inspectable open-source local technology.
 
 Overlays:
- human auditability;
- multi-platform claim.
+human auditability;
+multi-platform claim.
 
 ## Frozen hard constraints
 
@@ -136,7 +136,7 @@ Overlays:
 
 None.
 The protocol types crate is a separate,
- smaller decision recorded in "Protocol types",
+smaller decision recorded in "Protocol types",
 and it is decided on measured evidence rather than asked.
 
 ## Discovery protocol
@@ -144,7 +144,7 @@ and it is decided on measured evidence rather than asked.
 ### Frozen query schedule
 
 Source class 1,
- crates.io:
+crates.io:
 
 1.  keyword `lsp`;
 2.  free-text `language server protocol`,
@@ -155,16 +155,16 @@ Source class 1,
      `jsonrpc stdio`.
 
 Source class 2,
- GitHub:
+GitHub:
 manifests of language servers written in Rust,
 read directly through the API to see which framework each one actually depends on.
 
 Source class 3,
- the broader web:
+the broader web:
 `opentofu/tofu-ls` and `hashicorp/hcl-lang` as the feature reference for an HCL language server.
 
 Source class 4,
- this repository:
+this repository:
 no incumbent;
 `doc/planning/monorepo-manager-from-scratch-design.md` for the distribution constraint.
 
@@ -206,102 +206,102 @@ of which 25 returned a manifest and 5 returned HTTP 404 for the guessed path.
 
 Source class 1 and 2.
 Category:
- synchronous LSP transport and dispatch,
- maintained inside `rust-lang/rust-analyzer`.
+synchronous LSP transport and dispatch,
+maintained inside `rust-lang/rust-analyzer`.
 Screening result:
- survivor,
- promoted to finalist.
+survivor,
+promoted to finalist.
 Verified metadata:
- published 2026-07-16,
- `MIT OR Apache-2.0`,
- 18327-byte crate,
- 26 versions,
+published 2026-07-16,
+`MIT OR Apache-2.0`,
+18327-byte crate,
+26 versions,
 3 releases in the past year,
- 207 reverse dependencies,
- 15822501 all-time downloads.
+207 reverse dependencies,
+15822501 all-time downloads.
 
 #### `tower-lsp-server` 0.23.0
 
 Source class 1 and 2.
 Category:
- async LSP framework,
- community fork of `tower-lsp`.
+async LSP framework,
+community fork of `tower-lsp`.
 Screening result:
- survivor,
- promoted to finalist.
+survivor,
+promoted to finalist.
 Verified metadata:
- latest `0.24.0-rc.1` published 2026-09-11,
- `MIT OR Apache-2.0`,
- 71456-byte crate,
+latest `0.24.0-rc.1` published 2026-09-11,
+`MIT OR Apache-2.0`,
+71456-byte crate,
 7 versions,
- 2 releases in the past year,
- 82 reverse dependencies,
- 2148980 all-time downloads.
+2 releases in the past year,
+82 reverse dependencies,
+2148980 all-time downloads.
 The audited and measured version is 0.23.0,
- the newest stable.
+the newest stable.
 
 #### `async-lsp` 0.2.4
 
 Source class 1 and 2.
 Category:
- async LSP framework built on `tower` layers.
+async LSP framework built on `tower` layers.
 Screening result:
- survivor,
- promoted to finalist.
+survivor,
+promoted to finalist.
 Verified metadata:
- published 2026-04-24,
- `MIT OR Apache-2.0`,
- 51303-byte crate,
- 11 versions,
+published 2026-04-24,
+`MIT OR Apache-2.0`,
+51303-byte crate,
+11 versions,
 2 releases in the past year,
- 34 reverse dependencies,
- 1496583 all-time downloads.
+34 reverse dependencies,
+1496583 all-time downloads.
 
 #### `tower-lsp` 0.20.0
 
 Source class 1 and 2.
 Category:
- async LSP framework,
- the original.
+async LSP framework,
+the original.
 Screening result:
- exit at HC5.
+exit at HC5.
 Verified:
- `cargo test` fails to compile at revision `49e1ce5` in four feature combinations
+`cargo test` fails to compile at revision `49e1ce5` in four feature combinations
 (`--all-features`,
- `runtime-tokio`,
- `runtime-agnostic`,
- and both with `proposed`),
+`runtime-tokio`,
+`runtime-agnostic`,
+and both with `proposed`),
 with `WorkspaceDiagnosticRefresh` not in scope;
 last release 2023-08-11;
 repository pushed 2024-08-15 with 41 open issues;
 the community fork `tower-lsp-server` exists because of this.
 The published 0.20.0 does build as a dependency,
- and its size was measured,
+and its size was measured,
 but a dependency whose own source tree does not build is one meow cannot fix without forking.
 
 #### `lspower` 1.5.0
 
 Source class 1.
 Category:
- earlier fork of `tower-lsp`.
+earlier fork of `tower-lsp`.
 Screening result:
- exit.
+exit.
 Verified:
- last release 2021-12-07,
- 0 releases in the past year,
- 30726 recent downloads,
+last release 2021-12-07,
+0 releases in the past year,
+30726 recent downloads,
 license `Apache-2.0 WITH LLVM-exception`.
 
 #### `auto-lsp` 0.6.2
 
 Source class 1.
 Category:
- higher-level server framework with `tree-sitter` integration.
+higher-level server framework with `tree-sitter` integration.
 Screening result:
- exit at HC4 and category.
+exit at HC4 and category.
 Verified:
- `GPL-3.0`,
- which conflicts with distribution inside this project's LGPL-3.0-or-later binary
+`GPL-3.0`,
+which conflicts with distribution inside this project's LGPL-3.0-or-later binary
 as a matter that would need legal review rather than a build flag;
 846674-byte crate;
 1 reverse dependency;
@@ -311,35 +311,35 @@ as a matter that would need legal review rather than a build flag;
 
 Source class 1.
 Category:
- small forks,
- experiments,
- or protocol codecs.
+small forks,
+experiments,
+or protocol codecs.
 Screening result:
- exit on adoption and maintenance.
+exit on adoption and maintenance.
 Verified:
- 11323,
- 25149,
- 6160,
- 1642,
- 4576,
- 840080,
- and 6469 all-time downloads respectively,
+11323,
+25149,
+6160,
+1642,
+4576,
+840080,
+and 6469 all-time downloads respectively,
 none appearing in any of the 25 language-server manifests read in source class 2.
 
 #### `lsp-types` 0.97.0, `ls-types` 0.0.6, `gen-lsp-types` 0.11.0, `lsp-textdocument` 0.5.0
 
 Source class 1 and 2.
 Category:
- protocol type definitions and document helpers,
- not transports.
+protocol type definitions and document helpers,
+not transports.
 Screening result:
- separate sub-decision,
- recorded in "Protocol types".
+separate sub-decision,
+recorded in "Protocol types".
 
 ### Adoption evidence
 
 Read from the actual manifests of 25 language servers,
- `data/lsp-adoption.jsonl`.
+`data/lsp-adoption.jsonl`.
 
 - `lsp-types`:
    `rust-lang/rust-analyzer`,
@@ -386,17 +386,16 @@ Source class 1 completed through the keyword enumeration after the free-text que
 
 Identical to the front-end vet:
 `scripts/run-box.ts`,
-image `localhost/hashvet-rusttest:2`
-digest `sha256:efe5b287e1875e44129878945b0a2cbc630bec17eec0b9b063fbf5e37822c3bf`,
+image `localhost/hashvet-rusttest:2` digest `sha256:efe5b287e1875e44129878945b0a2cbc630bec17eec0b9b063fbf5e37822c3bf`,
 bounds `--memory=2g --cpus=2 --pids-limit=512 --ulimit nofile=4096:4096 --network=none`,
 no credentials,
- no repository mount,
+no repository mount,
 host toolchain `nightly-2026-09-12-x86_64-unknown-linux-gnu` mounted read-only,
 target directories under `~/temp/agent/hcl-evaluator-target-2026-09-17/`.
 
 Consumer-boundary runs were driven from the host by `scripts/lsp-client.ts`,
 which starts the built binary,
- speaks LSP over stdio with `Content-Length` framing,
+speaks LSP over stdio with `Content-Length` framing,
 and records every reply.
 
 ## Evidence records
@@ -406,176 +405,175 @@ All dates are 2026-09-17.
 ### L1: consumer boundary
 
 Candidates:
- all four frameworks including `tower-lsp` 0.20.0.
+all four frameworks including `tower-lsp` 0.20.0.
 Method:
- build a minimal server with each framework,
+build a minimal server with each framework,
 then drive it with a scripted client that sends `initialize`,
- `initialized`,
- `didOpen`,
+`initialized`,
+`didOpen`,
 `completion`,
- `hover`,
- `definition`,
- `formatting`,
- and `shutdown`.
+`hover`,
+`definition`,
+`formatting`,
+and `shutdown`.
 Artifacts:
- `data/lsp-consumer-lsp-server.json`,
- `data/lsp-consumer-tower-lsp-server.json`,
+`data/lsp-consumer-lsp-server.json`,
+`data/lsp-consumer-tower-lsp-server.json`,
 `data/lsp-consumer-async-lsp.json`,
- `data/lsp-consumer-tower-lsp.json`.
+`data/lsp-consumer-tower-lsp.json`.
 Result:
- each server returned 7 messages and exited 0,
+each server returned 7 messages and exited 0,
 answering every request and publishing diagnostics after `didOpen`.
 HC1 passes for all four.
 
 ### L2: upstream suites
 
 Method:
- run each project's own tests in the container at the cloned revision.
+run each project's own tests in the container at the cloned revision.
 Artifact:
- `data/lsp-suites.jsonl`.
+`data/lsp-suites.jsonl`.
 Result:
 `tower-lsp-server` `a6ab04d`:
- 44 passed,
- 0 failed with `runtime-tokio`;
- 44 passed,
- 0 failed with
-`runtime-agnostic`.
+44 passed,
+0 failed with `runtime-tokio`;
+44 passed,
+0 failed with `runtime-agnostic`.
 `async-lsp` `e3d479d`:
- 4 passed with `--all-features --all-targets`,
- 2 doc tests passed,
- 0 failed.
+4 passed with `--all-features --all-targets`,
+2 doc tests passed,
+0 failed.
 `lsp-server` 0.10.0:
- `cargo test --lib` gives 10 passed,
- 0 failed.
+`cargo test --lib` gives 10 passed,
+0 failed.
 `tower-lsp` `49e1ce5`:
- compile failure in all four attempted feature combinations.
+compile failure in all four attempted feature combinations.
 
 ### L3: `lsp-server` packaging quirk
 
 Method:
- run the published crate's full test command.
+run the published crate's full test command.
 Result:
- `cargo test` fails with `unresolved import lsp_types`,
+`cargo test` fails with `unresolved import lsp_types`,
 because the crate's integration tests and examples depend on types and helpers
 that are not dev-dependencies of the published package.
 Workaround verified:
- add `gen-lsp-types` as a dev dependency to a scratch copy
+add `gen-lsp-types` as a dev dependency to a scratch copy
 and run `cargo test --lib`,
- which passes 10 tests.
+which passes 10 tests.
 This is a packaging defect in the published artifact,
- not a defect in the library meow would link.
+not a defect in the library meow would link.
 Recorded here rather than as a troubleshooting document,
 because it affects auditing the crate rather than using it.
 
 ### L4: size
 
 Method:
- one feature per framework,
- minimal server,
- `x86_64-unknown-linux-musl`,
+one feature per framework,
+minimal server,
+`x86_64-unknown-linux-musl`,
 `opt-level = 3`,
- `lto = true`,
- `codegen-units = 1`,
- `strip = true`,
- `panic = "abort"`.
+`lto = true`,
+`codegen-units = 1`,
+`strip = true`,
+`panic = "abort"`.
 Artifact:
- `data/sizes.jsonl`.
+`data/sizes.jsonl`.
 Result,
- over a 455424-byte baseline:
+over a 455424-byte baseline:
 `lsp-server` with `lsp-types` 729968 (274544 added);
 `async-lsp` with `tokio`,
- `tower`,
- `lsp-types` 0.95.1 1241984 (786560 added);
+`tower`,
+`lsp-types` 0.95.1 1241984 (786560 added);
 `tower-lsp-server` with `tokio` 1954704 (1499280 added);
 `tower-lsp` with `tokio` 2126736 (1671312 added).
 A `tokio` baseline with `rt`,
- `io-std`,
- `io-util`,
- and `macros` is 562064,
+`io-std`,
+`io-util`,
+and `macros` is 562064,
 so the runtime alone is 106640 bytes and the rest is framework and generated protocol code.
 Verified first attempt:
- the `tower-lsp-server` build initially failed with `E0063`,
+the `tower-lsp-server` build initially failed with `E0063`,
 a missing `offset_encoding` field in `InitializeResult`;
 the measurement is from the successful rebuild using `..InitializeResult::default()`.
 
 ### L5: source surface
 
 Method:
- file and line counts,
- plus pattern counts,
- over the cloned sources.
+file and line counts,
+plus pattern counts,
+over the cloned sources.
 Artifact:
- `data/lsp-source-audit.jsonl`.
+`data/lsp-source-audit.jsonl`.
 Result:
 `lsp-server` 1129 lines in 6 files,
- 10 tests,
- 0 `unsafe`,
- 0 `cancelRequest` matches;
+10 tests,
+0 `unsafe`,
+0 `cancelRequest` matches;
 `async-lsp` 2954 lines in 11 files,
- 3 tests,
- 3 `unsafe`,
- 3 `catch_unwind`,
- 3 `cancelRequest`;
+3 tests,
+3 `unsafe`,
+3 `catch_unwind`,
+3 `cancelRequest`;
 `tower-lsp` 5403 lines in 16 files,
- 14 tests,
- 0 `unsafe`,
- 9 `cancelRequest`;
+14 tests,
+0 `unsafe`,
+9 `cancelRequest`;
 `tower-lsp-server` 5949 lines in 17 files,
- 14 tests,
- 0 `unsafe`,
- 11 `cancelRequest`.
+14 tests,
+0 `unsafe`,
+11 `cancelRequest`.
 All four have zero matches for `position_encoding`,
- `positionEncoding`,
- or `PositionEncoding`,
+`positionEncoding`,
+or `PositionEncoding`,
 so UTF-16 position conversion is meow's work in every case.
 
 ### L6: maintenance
 
 Artifact:
- `data/maintenance.jsonl`.
+`data/maintenance.jsonl`.
 Result:
 `tower-lsp-community/tower-lsp-server` pushed 2026-09-11,
- 224 stars,
- 2 open issues,
+224 stars,
+2 open issues,
 releases `v0.24.0-rc.1` 2026-09-11,
- `v0.23.0` 2025-12-07,
- `v0.22.1` 2025-08-05;
+`v0.23.0` 2025-12-07,
+`v0.22.1` 2025-08-05;
 contributors show 507 commits inherited from the original author plus 60 by the active maintainer.
 `oxalica/async-lsp` pushed 2026-08-09,
- 178 stars,
- 4 open issues,
- `v0.2.4` 2026-04-24;
+178 stars,
+4 open issues,
+`v0.2.4` 2026-04-24;
 contributor list is 158 commits by one person and 1 each by three others;
 3 of the 20 sampled issues and pull requests are open.
 `ebkalderon/tower-lsp` pushed 2024-08-15,
- 1362 stars,
- 41 open issues,
- last release 2023-08-11.
+1362 stars,
+41 open issues,
+last release 2023-08-11.
 `rust-lang/rust-analyzer`,
- which contains `lsp-server`,
- pushed 2026-09-17 and releases weekly.
+which contains `lsp-server`,
+pushed 2026-09-17 and releases weekly.
 
 ### L7: async-lsp shutdown quirk
 
 Method:
- consumer-boundary run.
+consumer-boundary run.
 Result:
- a `Router` that omits `request::Shutdown` answers `-32601 No such method shutdown`,
+a `Router` that omits `request::Shutdown` answers `-32601 No such method shutdown`,
 because `LifecycleLayer` tracks lifecycle state and forwards the request rather than answering it.
 Adding the handler fixed it,
- and the rebuilt binary answered all seven messages.
+and the rebuilt binary answered all seven messages.
 Recorded as a usage foot-gun,
- not a library defect.
+not a library defect.
 
 ### L8: license
 
 `lsp-server`,
- `tower-lsp-server`,
- `async-lsp`,
- and `tower-lsp` are all `MIT OR Apache-2.0`.
+`tower-lsp-server`,
+`async-lsp`,
+and `tower-lsp` are all `MIT OR Apache-2.0`.
 `lsp-types`,
- `ls-types`,
- and `gen-lsp-types` are `MIT`.
+`ls-types`,
+and `gen-lsp-types` are `MIT`.
 `auto-lsp` is `GPL-3.0` and exits on that basis.
 HC4 is therefore not a differentiator among the finalists.
 
@@ -600,39 +598,39 @@ Computed by `scripts/score.ts`.
 
 `lsp-server` 0.10.0:
 LC1 4 high,
- LC2 4 high,
- LC3 2 high,
- LC4 4 high,
- LC5 4 high,
- LC6 4 high,
- LC7 1 high,
- LC8 4 high.
+LC2 4 high,
+LC3 2 high,
+LC4 4 high,
+LC5 4 high,
+LC6 4 high,
+LC7 1 high,
+LC8 4 high.
 Earned 98 of 112,
- normalized 87.5.
+normalized 87.5.
 
 `tower-lsp-server` 0.23.0:
 LC1 4 high,
- LC2 4 high,
- LC3 4 high,
- LC4 1 high,
- LC5 2 high,
- LC6 1 high,
- LC7 4 high,
- LC8 3 high.
+LC2 4 high,
+LC3 4 high,
+LC4 1 high,
+LC5 2 high,
+LC6 1 high,
+LC7 4 high,
+LC8 3 high.
 Earned 82 of 112,
- normalized 73.2.
+normalized 73.2.
 
 `async-lsp` 0.2.4:
 LC1 4 high,
- LC2 2 medium,
- LC3 2 high,
- LC4 2 high,
- LC5 3 high,
- LC6 1 high,
- LC7 3 medium,
- LC8 1 high.
+LC2 2 medium,
+LC3 2 high,
+LC4 2 high,
+LC5 3 high,
+LC6 1 high,
+LC7 3 medium,
+LC8 1 high.
 Earned 65 of 112,
- normalized 58.0.
+normalized 58.0.
 
 Rating justifications for the values that carry the decision:
 
@@ -654,7 +652,7 @@ Every criterion weight was moved across 1 through 5 one at a time (40 tests),
 and every medium-confidence rating was moved one step down and up (4 tests).
 
 Result:
- the order `lsp-server` then `tower-lsp-server` then `async-lsp` held in all 44 tests.
+the order `lsp-server` then `tower-lsp-server` then `async-lsp` held in all 44 tests.
 No test changed the winner or any adjacent pair.
 Stability was tested one input at a time and does not cover simultaneous changes.
 
@@ -666,38 +664,38 @@ Pros:
 smallest addition at 274544 bytes;
 1129 readable lines with zero `unsafe`;
 maintained inside rust-analyzer,
- which releases weekly;
+which releases weekly;
 used by `ruff`,
- `slint`,
- `nushell`,
- and rust-analyzer itself;
+`slint`,
+`nushell`,
+and rust-analyzer itself;
 synchronous,
- so meow's binary keeps one execution model;
+so meow's binary keeps one execution model;
 `MIT OR Apache-2.0`.
 
 Cons:
 provides framing and dispatch only,
 so cancellation,
- lifecycle state,
- and position encoding are meow's work;
+lifecycle state,
+and position encoding are meow's work;
 the published crate's own integration tests and examples do not build.
 
 ### `tower-lsp-server` 0.23.0
 
 Pros:
 the most active framework,
- with releases through 2026-09-11;
+with releases through 2026-09-11;
 44 tests passing on both runtime feature sets;
 the most protocol machinery provided,
- including `cancelRequest` handling;
+including `cancelRequest` handling;
 used by `biome`,
- `oxc`,
- `typos-lsp`,
- and `harper`.
+`oxc`,
+`typos-lsp`,
+and `harper`.
 
 Cons:
 1499280 bytes added,
- the largest of the surviving three;
+the largest of the surviving three;
 requires `tokio`;
 5949 lines to audit against 1129.
 
@@ -705,10 +703,10 @@ requires `tokio`;
 
 Pros:
 tower layers compose cancellation,
- concurrency,
- and tracing;
+concurrency,
+and tracing;
 786560 bytes,
- between the other two;
+between the other two;
 2954 lines.
 
 Cons:
@@ -742,12 +740,12 @@ Adjacent-pair reasons.
 ## Protocol types
 
 A separate,
- smaller decision,
+smaller decision,
 decided here on measured evidence rather than asked.
 
 Verified sizes,
- static musl,
- over the 455424-byte baseline,
+static musl,
+over the 455424-byte baseline,
 each linking a program that deserializes `InitializeParams` and serializes `ServerCapabilities`:
 `lsp-types` 0.97.0 at 758528 (303104 added);
 `ls-types` 0.0.6 at 770816 (315392 added);
@@ -763,15 +761,14 @@ Verified maintenance:
 Recommendation:
 `gen-lsp-types` 0.11.0,
 because rust-analyzer,
- the project that also maintains `lsp-server`,
- depends on it
+the project that also maintains `lsp-server`,
+depends on it
 (`lsp-types = { version = "0.11.0", package = "gen-lsp-types", features = ["url"] }`),
 because it is regenerated against the specification 12 times in the past year
 while `lsp-types` has not been released since 2024-06-04,
-and because the 65536-byte difference against `lsp-types` is small next to the recommendation's
-274544-byte transport.
+and because the 65536-byte difference against `lsp-types` is small next to the recommendation's 274544-byte transport.
 `ls-types` is the second choice,
- and would be first if meow ever moved to `tower-lsp-server`,
+and would be first if meow ever moved to `tower-lsp-server`,
 which depends on it.
 
 ## Confidence and evidence limits
@@ -805,4 +802,4 @@ This report recommends;
 it does not adopt.
 Adoption needs a decision record under `doc/decision/`,
 created only after the user accepts or delegates the decision,
- per rule DRR.
+per rule DRR.

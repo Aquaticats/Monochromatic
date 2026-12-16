@@ -12,8 +12,7 @@ because that owner alone coordinates review and subsequent execution.
 
 ## Judgment review
 
-`native/contract/integration/action-policy/decision-review.mjs`
-captures the original inputs,
+`native/contract/integration/action-policy/decision-review.mjs` captures the original inputs,
 assesses the applicable questions within the existing budget,
 compiles their evidence,
 and resolves automatic or manual review.
@@ -23,10 +22,10 @@ It receives an existing judgment rather than creating a second execution owner.
 ## Admission questions
 
 `native/contract/integration/action-policy/decision-scopes.mjs`
-(current path:
+(its successor,
 `native/contract/integration/action-policy/decision-scopes.ts`,
-moved October 19, 2026)
-chooses which clause,
+was removed with the native tree on 2026-10-19;
+both are retained in the pre-rebuild worktree named in the README) chooses which clause,
 heading-context and same-source incorporation questions apply.
 This calculation reads the selected policies and original candidate collections.
 It does not add message categories or a new input-validation protocol.

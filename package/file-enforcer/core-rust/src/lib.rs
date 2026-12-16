@@ -1,15 +1,13 @@
 //! What:
 //!  `monochromatic-file-enforcer` is the engine behind the `file-enforcer` command:
 //! it reads the JSONC config,
-//! plans
-//!  every rule against a virtual view of the worktree,
+//! plans every rule against a virtual view of the worktree,
 //! validates the whole run,
 //! publishes generated files one by one,
 //!  and serves all of that over a per-worktree Unix socket.
 //! Why:
 //!  The engine has no command-line parsing so that other tools (meow) can link it;
-//! the `file-enforcer` binary in
-//!  `package/file-enforcer/cli` is a thin client over it.
+//! the `file-enforcer` binary in `package/file-enforcer/cli` is a thin client over it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -89,10 +87,10 @@ pub mod config_reader;
 
 /// What:
 ///  `config_decode_rules` decodes each rule kind's object into its `RuleConfig` variant;
-/// it is private.
+/// it is private and holds the dispatch by `kind`,
+/// while the per-kind readers live in the four modules below.
 /// Why:
-///  The per-kind field lists live in one place,
-/// next to the corpus that proves them against the schema,
+///  The per-kind field lists live next to the corpus that proves them against the schema,
 /// and callers only need `decode_config`.
 ///
 /// In TS you'd write (pseudocode):
@@ -100,6 +98,64 @@ pub mod config_reader;
 /// // private module: decodeRule(reader, value, pointer): RuleConfig | undefined
 /// ```
 mod config_decode_rules;
+
+/// What:
+///  `config_decode_rules_built_in_kinds` decodes the seven kinds this crate implements itself:
+/// `concat`,
+/// `mode-only`,
+/// `package-licenses`,
+/// `mirror`,
+/// `toml-keys`,
+/// `json-keys` and `mise-path-list`;
+/// it is private and split out of `config_decode_rules`.
+/// Why:
+///  A kind's accepted keys belong next to the fields that read them,
+/// the same names the derived schema lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: decodeConcat(...), decodeModeOnly(...), decodeTomlKeys(...)
+/// ```
+mod config_decode_rules_built_in_kinds;
+
+/// What:
+///  `config_decode_rules_kinds_from_other_crates` decodes the three kinds another crate supplies a builder for:
+/// `rust-catalog`,
+/// `browserslist` and `jetbrains-harper`;
+/// it is private and split out of `config_decode_rules`.
+/// Why:
+///  This crate checks the fields those kinds accept but never implements them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: decodeRustCatalog(...), decodeBrowserslist(...), decodeJetbrainsHarper(...)
+/// ```
+mod config_decode_rules_kinds_from_other_crates;
+
+/// What:
+///  `config_decode_rules_key_edits` decodes the `edits` array that `toml-keys` and `json-keys` share;
+/// it is private and split out of `config_decode_rules`.
+/// Why:
+///  One reader keeps the accepted keys equal in both kinds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: decodeEdits(reader, object, pointer): KeyEdit[]
+/// ```
+mod config_decode_rules_key_edits;
+
+/// What:
+///  `config_decode_rules_path_and_mode_readers` decodes the repo-relative path and octal mode members several kinds read;
+/// it is private and split out of `config_decode_rules`.
+/// Why:
+///  A path outside the worktree and a mode that is not octal both fail at publish time,
+/// so both are reported while the rest of the config still decodes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: repoPath(...), modeText(...)
+/// ```
+mod config_decode_rules_path_and_mode_readers;
 
 /// What:
 ///  `config_decode` turns a loaded `ConfigDocument` into a typed `Config`,
@@ -273,6 +329,65 @@ pub mod value_eval;
 mod toml_ops;
 
 /// What:
+///  `json_compare` says what a parsed JSON value compares as
+/// and whether a config value already equals it;
+/// it is private.
+/// Why:
+///  Only the `json-keys` kind compares,
+/// and the comparison keeps its own file so it and the splice each stay inside the size one file may reach.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: type Comparable; comparableOf(value); valueMatches(found, wanted); tokenText(value)
+/// ```
+mod json_compare;
+
+/// What:
+///  `json_walk` finds a value of a parsed JSON document by its key path,
+/// walking the parse tree so no node holds a copied path;
+/// it is private.
+/// Why:
+///  Only the `json-keys` kind reads through it,
+/// and the walk is the part whose memory the release pass measured,
+/// so it changes without an API change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: type JsonNode; function locate(value, spans, cursor, wanted)
+/// ```
+mod json_walk;
+
+/// What:
+///  `json_ops` edits JSON text by splicing the bytes of one member,
+/// keeping member order,
+/// indentation and unowned members;
+/// it is private.
+/// Why:
+///  Only the `json-keys` kind needs it,
+/// and keeping it private lets its helpers change without an API change.
+/// A parsed document keeps its tree and finds an address by walking that tree,
+/// so a document's memory follows its size rather than its node count times its depth.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // private module: parseJsonText(source); node(path); replaced(node, token); withMember(node, key, token)
+/// ```
+mod json_ops;
+
+/// What:
+///  `kind_json_keys` implements the `json-keys` kind:
+/// guarded member assignments in JSON manifests.
+/// Why:
+///  The repository and homepage links of every `package.json` are derived from where the file sits,
+/// and strict JSON rules out the canonical emitter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export class JsonKeysRule implements Rule { plan(view: View): RulePlan }
+/// ```
+pub mod kind_json_keys;
+
+/// What:
 ///  `kind_concat` implements the `concat` kind:
 /// one file from literal text,
 /// other files and variables.
@@ -311,6 +426,21 @@ pub mod kind_mode_only;
 /// export class MisePathListRule implements Rule { plan(view: View): RulePlan }
 /// ```
 pub mod kind_mise_path_list;
+
+/// What:
+///  `kind_split_lines` implements the `split-lines` kind:
+/// split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
+/// optionally skipping a leading byte prefix already covered elsewhere,
+/// and prune stale files matching the rule's prefix and suffix.
+/// Why:
+///  Tools with a per-file rule cap (such as Antigravity's 24,000-byte limit) read overflow files
+/// generated from an untouched `AGENTS.md`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export class SplitLinesRule implements Rule { plan(view: View): RulePlan }
+/// ```
+pub mod kind_split_lines;
 
 /// What:
 ///  `kind_package_licenses` implements the `package-licenses` kind:
@@ -651,6 +781,21 @@ mod config_position_tests;
 #[cfg(test)]
 #[path = "kinds_tests.rs"]
 mod kinds_tests;
+
+/// What:
+///  `json_ops_tests` checks the JSON splicing and comparison helpers behind the `json-keys` kind.
+/// Why:
+///  Splicing must keep every byte it does not own and leave the original text alone when nothing is owned,
+/// and a comparison must read the decoded text,
+/// which a rule test alone cannot show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './jsonOps.test';
+/// ```
+#[cfg(test)]
+#[path = "json_ops_tests.rs"]
+mod json_ops_tests;
 
 /// What:
 ///  `run_tests` checks whole runs:

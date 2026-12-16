@@ -26,8 +26,7 @@ Reading the same option inside `Program` succeeds and exposes configured value.
 ## Root cause
 
 Source was inspected at Oxc commit `3d6ddcef3256c2de40dec417bfc20232d9d8f485`,
-whose
-`apps/oxlint/package.json` and `npm/oxlint/package.json` both identify version `1.81.0`.
+whose `apps/oxlint/package.json` and `npm/oxlint/package.json` both identify version `1.81.0`.
 
 Oxlint constructs one context and calls `createOnce` while registering each plugin rule.
 `apps/oxlint/src-js/plugins/load.ts:287-293` performs that callback before per-file linting:
@@ -116,8 +115,7 @@ The first implementation hypothesis was that `meta.schema.minItems: 1` guarantee
 `createOnce` ran.
 That reading was wrong.
 Schema validation governs configured rule options,
-while plugin registration still calls `createOnce` before Oxlint
-installs any file's validated options.
+while plugin registration still calls `createOnce` before Oxlint installs any file's validated options.
 
 ## Verification
 
@@ -220,8 +218,7 @@ mise exec -- oxlint \
 - Read `context.options` inside `before` for state needed by that file's subsequent visitors.
   `apps/oxlint/src-js/plugins/lint.ts:210-228` installs options before invoking `beforeHook`.
 - Use ESLint-compatible `create`,
-  which Oxlint invokes per file after installing options at
-  `apps/oxlint/src-js/plugins/lint.ts:212-218`.
+  which Oxlint invokes per file after installing options at `apps/oxlint/src-js/plugins/lint.ts:212-218`.
 
 ### Patterns that fail during plugin loading
 
@@ -229,8 +226,7 @@ mise exec -- oxlint \
   The verified result is `TypeError: Cannot read properties of null (reading '0')`.
 - Destructure `const { options } = context` in `createOnce` and use captured value later.
   Upstream's checked fixture records captured value as `null`,
-  so closure remains stale after context property is
-  redefined.
+  so closure remains stale after context property is redefined.
 - Assume `meta.defaultOptions` or a required options schema populates context before `createOnce`.
   Per-file installation happens later in `lintFileImpl`.
 
@@ -297,8 +293,7 @@ this abandons Oxlint's alternative lifecycle and its intended future interop opt
     No.
     Runtime behavior is explicit in `context.ts`,
     covered by upstream fixture and snapshot,
-    and follows one-context
-    `createOnce` lifecycle.
+    and follows one-context `createOnce` lifecycle.
     Consumer read occurred at wrong lifecycle boundary.
 2.  **Can upstream fix it?**
     Documentation and public typing could expose lifecycle nullability,
@@ -324,11 +319,9 @@ this abandons Oxlint's alternative lifecycle and its intended future interop opt
     Not applicable as runtime bug because source and snapshots assert behavior.
     GitHub issue and PR searches for `createOnce context options null` across open and closed state found no duplicate.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
-    No upstream patch is warranted because
-    constraint 1 fails.
+    No upstream patch is warranted because constraint 1 fails.
     Consumer-side deferred read was implemented and verified instead.
 
 Nothing should be filed upstream from this incident.
 The tested behavior matches upstream's source-level contract,
-and a report would not identify a runtime defect or add
-new evidence to an existing thread.
+and a report would not identify a runtime defect or add new evidence to an existing thread.

@@ -5,8 +5,7 @@ use std::collections::HashMap;
 
 /// What:
 ///      A grouped `use` of thread-safe primitives.
-///  `Arc<T>` is a shared owner of one heap
-///           value,
+///  `Arc<T>` is a shared owner of one heap value,
 ///  freed when its last owner goes away (siblings:
 ///  single-owner `Box<T>`,
 ///           single-thread `Rc<T>`).
@@ -16,8 +15,7 @@ use std::collections::HashMap;
 ///  which locks).
 ///           `Ordering` selects how strictly those accesses are sequenced.
 /// Why:
-///       The D-Bus service thread reads the served value while the compositor thread
-///           switches it,
+///       The D-Bus service thread reads the served value while the compositor thread switches it,
 ///  so both need the same cell.
 ///  The shared bus is owned through an `Arc` too,
 ///  because the portal and the compositor both hold it.
@@ -27,34 +25,64 @@ use std::collections::HashMap;
 /// // Arc<AtomicU32> ~ a Uint32Array over a SharedArrayBuffer, used through Atomics.
 /// ```
 use std::sync::{
-    atomic::{AtomicU32, Ordering},
     Arc,
+    atomic::{
+        AtomicU32,
+        Ordering,
+    },
 };
 
 /// The private bus this portal is served on,
 ///  shared with the compositor,
 ///  and the accent color the portal can serve beside the color scheme.
-use crate::{accent_color::AccentColor, bus_step_bound::{block_on_bounded, build_bounded}, private_bus::PrivateBus};
+use crate::{
+    accent_color::AccentColor,
+    bus_step_bound::{
+        block_on_bounded,
+        build_bounded,
+    },
+    private_bus::PrivateBus,
+};
 
 /// Imports shared error context and result channel.
 use anyhow::Result;
 
 /// What:
-///      Import the D-Bus connection and two variant types.
-///  `OwnedVariant` owns a
-///           dynamically typed D-Bus value for method replies;
-///  `Variant` is the same wrapper
-///           for a value serialized immediately,
-///  here the signal body.
+///      Import `Borrow`,
+///      the standard-library trait that lends a reference to a value another
+///           type owns (its sibling `AsRef` lends a reference for reading through a conversion).
+/// Why:
+///       A method reply must hand back an owned `OwnedVariant`,
+///  and the extra wrapper of the deprecated `Read` method has to copy the variant out of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: TS references are ordinary values, not a trait.
+/// ```
+use std::borrow::Borrow;
+
+/// What:
+///      Import the D-Bus connection and three variant types.
+///  `OwnedVariant` owns a dynamically typed D-Bus value for method replies;
+///  `Variant` is the enum of every D-Bus type,
+///  holding one value,
+///  and the wrapper a value serialized immediately takes here,
+///  in the signal body.
 /// Why:
 ///       Portal settings travel as D-Bus variants,
-///  so a typed integer must be wrapped.
+///  so a typed integer must be wrapped,
+///  and the deprecated `Read` method wraps it twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Variant = { signature: string; value: unknown };
 /// ```
-use zbus::{Connection, OwnedVariant, Structure, Variant};
+use zbus::{
+    Connection,
+    OwnedVariant,
+    Structure,
+    Variant,
+};
 
 /// Stores portal well-known bus name.
 const PORTAL_BUS_NAME: &str = "org.freedesktop.portal.Desktop";
@@ -125,15 +153,13 @@ impl ColorSchemePreference {
 ///
 /// What:
 ///      `pub enum SwitchOutcome { Changed, Unchanged }`.
-///  A closed set of two data-less
-///           variants.
+///  A closed set of two data-less variants.
 ///  `#[derive(...)]` asks the compiler to generate copying,
 ///  debug printing,
 ///           and equality comparison for it.
 /// Why:
 ///       The portal contract emits `SettingChanged` only when a setting changes,
-///  so callers
-///           need to know whether hosted clients were notified or nothing happened.
+///  so callers need to know whether hosted clients were notified or nothing happened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,19 +201,86 @@ const _: () = {
     impl PortalSettings {
         /// Serves Slint's `ReadOne` compatibility method.
         #[zbus(name = "ReadOne")]
-        fn read_one(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedVariant> {
+        fn read_one(
+            &self,
+            namespace: &str,
+            key: &str,
+        ) -> zbus::fdo::Result<OwnedVariant> {
             return self.read_setting(namespace, key);
         }
 
-        /// Serves standard XDG portal `Read` method.
+        /// Serves the deprecated XDG portal `Read` method.
+        ///
+        /// What:
+        ///      `Read` with the setting wrapped in a second variant.
+        /// Why:
+        ///      `xdg-desktop-portal` 1.22.1 answers `Read` with `v v u 1` for a color scheme
+        ///           while `ReadOne` answers `v u 1`,
+        ///  and libadwaita 1.10 unwraps both layers of the first (`adw-settings-impl-portal.c`);
+        ///  a client that finds only one layer there fails on a value that is not a variant.
         #[zbus(name = "Read")]
-        fn read(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedVariant> {
-            return self.read_setting(namespace, key);
+        fn read(
+            &self,
+            namespace: &str,
+            key: &str,
+        ) -> zbus::fdo::Result<OwnedVariant> {
+            // What:     `self.read_setting(namespace, key)?` asks for the setting, and the `?`
+            //           hands a refusal straight back to the caller as a D-Bus failure. The
+            //           result holds one variant, which the line below wraps a second time.
+            // Why:      The setting's own value is what the extra wrapper has to hold.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const setting = this.readSetting(namespace, key); // throws on a refusal
+            // ```
+            let setting: OwnedVariant = self.read_setting(namespace, key)?;
+            // What:     `Borrow::borrow(&setting)` lends the borrowed `Variant` that lives inside
+            //           the owned `OwnedVariant`,
+            //           and `.clone()` copies that nested value because
+            //           `Variant::Variant` keeps the value it wraps in a `Box` it owns.
+            //           `Variant` is the enum of every D-Bus type (its siblings are the owned
+            //           `OwnedVariant` and the primitive types it holds).
+            // Why:      The extra wrapper below needs an owned copy of the setting's variant.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const settingValue = structuredClone(setting);
+            // ```
+            let setting_value: Variant<'static> =
+                <OwnedVariant as Borrow<Variant<'static>>>::borrow(&setting).clone();
+            // What:     `Variant::Variant(Box::new(setting_value))` builds a variant that holds
+            //           that variant,
+            //           so this method's `v` reply carries a variant inside a variant.
+            //           `Box<T>` is a single-owner heap cell (siblings: shared `Arc<T>` and
+            //           single-thread `Rc<T>`);
+            //           the nested value's size is not fixed, so it lives on the heap.
+            // Why:      A client that unwraps `Read`'s reply twice, as libadwaita does, then finds
+            //           the setting itself.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const doubled = { kind: 'variant', value: settingValue };
+            // ```
+            let doubled: Variant<'static> = Variant::Variant(Box::new(setting_value));
+            // What:     `.try_to_owned()` copies the borrowed nesting into the owned form a reply
+            //           needs,
+            //           and the `?` turns its refusal (a value holding a file descriptor
+            //           cannot be copied) into the D-Bus failure the caller receives.
+            // Why:      A method reply outlives this call, so the value cannot stay borrowed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return deepCopy(doubled); // throws when the value cannot be copied
+            // ```
+            return Ok(doubled.try_to_owned()?);
         }
 
         /// Serves standard XDG portal `ReadAll` method for appearance consumers.
         #[zbus(name = "ReadAll")]
-        fn read_all(&self, namespaces: Vec<String>) -> HashMap<String, HashMap<String, OwnedVariant>> {
+        fn read_all(
+            &self,
+            namespaces: Vec<String>,
+        ) -> HashMap<String, HashMap<String, OwnedVariant>> {
             if !namespaces_match_appearance(&namespaces) {
                 return HashMap::new();
             }
@@ -211,7 +304,11 @@ impl PortalSettings {
     ///
     /// The accent color leaves as the `(ddd)` structure of doubles in `[0, 1]` the portal defines,
     ///  which Slint reads with `downcast_ref::<(f64, f64, f64)>()`.
-    fn read_setting(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedVariant> {
+    fn read_setting(
+        &self,
+        namespace: &str,
+        key: &str,
+    ) -> zbus::fdo::Result<OwnedVariant> {
         if namespace == APPEARANCE_NAMESPACE && key == COLOR_SCHEME_KEY {
             let served = self.served_value.load(Ordering::SeqCst);
             if served != NOT_SERVED {
@@ -303,8 +400,15 @@ impl AppearancePortal {
     ///  so the portal never starts a second daemon.
     /// Why:
     ///       `--color-scheme` and `--launcher-log` share one private bus.
-    pub fn start(preference: ColorSchemePreference, bus: Arc<PrivateBus>) -> Result<Self> {
-        return Self::serve(PortalStart { color_scheme: Some(preference), accent_color: None, bus });
+    pub fn start(
+        preference: ColorSchemePreference,
+        bus: Arc<PrivateBus>,
+    ) -> Result<Self> {
+        return Self::serve(PortalStart {
+            color_scheme: Some(preference),
+            accent_color: None,
+            bus,
+        });
     }
 
     /// Serves the settings `start` names on an already started private bus.
@@ -328,9 +432,13 @@ impl AppearancePortal {
         // const settings = { servedValue }; // same buffer, second reference
         // ```
         let served_value = Arc::new(AtomicU32::new(
-            start.color_scheme.map_or(NOT_SERVED, ColorSchemePreference::portal_value),
+            start
+                .color_scheme
+                .map_or(NOT_SERVED, ColorSchemePreference::portal_value),
         ));
-        let served_accent = Arc::new(AtomicU32::new(start.accent_color.map_or(NOT_SERVED, AccentColor::pack)));
+        let served_accent = Arc::new(AtomicU32::new(
+            start.accent_color.map_or(NOT_SERVED, AccentColor::pack),
+        ));
         let settings = PortalSettings {
             served_value: Arc::clone(&served_value),
             served_accent: Arc::clone(&served_accent),
@@ -345,7 +453,12 @@ impl AppearancePortal {
             accent_color = ?start.accent_color,
             "started isolated XDG appearance portal",
         );
-        return Ok(Self { connection, served_value, served_accent, bus: start.bus });
+        return Ok(Self {
+            connection,
+            served_value,
+            served_accent,
+            bus: start.bus,
+        });
     }
 
     /// Tells whether `--color-scheme` was given,
@@ -358,17 +471,14 @@ impl AppearancePortal {
     /// Serves `preference` from now on and notifies subscribed clients on the private bus.
     ///
     /// What:
-    ///      `pub fn set_color_scheme(&self, preference: ColorSchemePreference) ->
-    ///           Result<SwitchOutcome>`.
+    ///      `pub fn set_color_scheme(&self, preference: ColorSchemePreference) -> Result<SwitchOutcome>`.
     ///  `&self` lends this handle read-only;
-    ///  the shared cell
-    ///           is still writable because atomics change through a shared reference.
+    ///  the shared cell is still writable because atomics change through a shared reference.
     /// Why:
     ///       Toolkits such as Slint read the value once,
     ///  then follow `SettingChanged`.
     ///           The signal leaves on the connection that owns the portal name,
-    ///  because
-    ///           subscribers filter by that sender.
+    ///  because subscribers filter by that sender.
     ///  No other bus is ever opened here.
     ///
     /// In TS you'd write (pseudocode):
@@ -381,7 +491,10 @@ impl AppearancePortal {
     ///   return "changed";
     /// }
     /// ```
-    pub fn set_color_scheme(&self, preference: ColorSchemePreference) -> Result<SwitchOutcome> {
+    pub fn set_color_scheme(
+        &self,
+        preference: ColorSchemePreference,
+    ) -> Result<SwitchOutcome> {
         if !self.serves_color_scheme() {
             anyhow::bail!("the private appearance portal was started without --color-scheme");
         }
@@ -392,7 +505,10 @@ impl AppearancePortal {
         let previous = self.served_value.swap(value, Ordering::SeqCst);
         // The portal emits SettingChanged when a setting changes; repeating a value changes nothing.
         if previous == value {
-            tracing::debug!(?preference, "isolated appearance already served; no signal emitted");
+            tracing::debug!(
+                ?preference,
+                "isolated appearance already served; no signal emitted"
+            );
             return Ok(SwitchOutcome::Unchanged);
         }
         // What:     `emit_signal(destination, path, interface, member, body)`. `None::<&str>` is
@@ -429,7 +545,10 @@ impl AppearancePortal {
             self.served_value.store(previous, Ordering::SeqCst);
             return Err(error);
         }
-        tracing::info!(?preference, "switched isolated appearance and emitted SettingChanged");
+        tracing::info!(
+            ?preference,
+            "switched isolated appearance and emitted SettingChanged"
+        );
         return Ok(SwitchOutcome::Changed);
     }
 

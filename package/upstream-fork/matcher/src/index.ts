@@ -51,8 +51,10 @@ import {
  ```ts
  import { matcher, } from '\@monochromatic-dev/upstream-fork-matcher';
  
- matcher(['foo', 'bar', 'moo'], ['*oo', '!foo']);
- // => ['moo']
+ matcher({
+   inputs: ['foo', 'bar', 'moo'],
+   patterns: ['*oo', '!foo'],
+ }); // => ['moo']
  ```
  */
 export function matcher(
@@ -117,8 +119,14 @@ export function matcher(
  ```ts
  import { isMatch, } from '\@monochromatic-dev/upstream-fork-matcher';
  
- isMatch('unicorn', 'uni*'); // => true
- isMatch('rainbow', '!unicorn'); // => true
+ isMatch({
+   inputs: 'unicorn',
+   patterns: 'uni*',
+ }); // => true
+ isMatch({
+   inputs: 'rainbow',
+   patterns: '!unicorn',
+ }); // => true
  ```
  */
 export function isMatch(

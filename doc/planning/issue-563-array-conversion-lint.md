@@ -1,21 +1,21 @@
 # Issue 563: exact array-conversion lint policy
 
 Status:
- implemented;
- issues 563,
- 564,
- and 565 closed by commits on `main`.
+implemented;
+issues 563,
+564,
+and 565 closed by commits on `main`.
 Issue: <https://github.com/Aquaticat/Monochromatic/issues/563>.
 
 ## Problem
 
 `unicorn/no-useless-spread` (oxlint 1.85.0,
- error via `correctness`) removes the spread in `[...x.m()]`
+error via `correctness`) removes the spread in `[...x.m()]`
 whenever `m` is a method name that returns a fresh array on `Array.prototype`.
 It has no type information,
- so it also rewrites strings,
- typed arrays,
- and iterators.
+so it also rewrites strings,
+typed arrays,
+and iterators.
 `--fix` applies it because the rule emits a `SafeFix` despite its `fix_dangerous` metadata.
 
 ## Evidence gathered
@@ -47,20 +47,18 @@ It has no type information,
 ### Prototype
 
 Branch `prototype/issue-563-explicit-conversions`,
- worktree `~/temp/agent/issue-563-conversions`,
+worktree `~/temp/agent/issue-563-conversions`,
 directory `package/oxlint-plugin/no-restricted-syntax/prototype-issue-563/`.
 The branch is committed and pushed after building the forbidden-strings scanner in the worktree;
- issue 563 carries a pointer comment.
+issue 563 carries a pointer comment.
 
 - Narrow-typed helpers (`copyArray`,
    `numbersOf`,
    `collect`,
-   `codePointsOf`) make TypeScript 7.0.2 reject
-  every wrong receiver pairing tried (8 `@ts-expect-error` controls;
+   `codePointsOf`) make TypeScript 7.0.2 reject every wrong receiver pairing tried (8 `@ts-expect-error` controls;
    a TS2578 positive control proves the probe).
 - Because `copyArray` only accepts arrays,
-   a syntax-only rule can report `copyArray(x.m())` as a useless copy
-  with no false positive in code that type-checks.
+   a syntax-only rule can report `copyArray(x.m())` as a useless copy with no false positive in code that type-checks.
   It must not autofix:
    on code that fails type-checking the unwrap would recreate the silent break.
 - Learning cost of the helper vocabulary:
@@ -88,17 +86,15 @@ The branch is committed and pushed after building the forbidden-strings scanner 
 (6 `@ts-expect-error` controls):
 `iterator.toArray()` exists only on iterators;
 `.values().toArray()` covers sets,
- maps,
- arrays,
- and typed arrays but not strings;
+maps,
+arrays,
+and typed arrays but not strings;
 `array.toSpliced(0,)` copies arrays only.
 What built-ins cannot do without types:
- tell a needless `x.map(f,).values().toArray()` on an array
-from a needed one on a typed array.
+tell a needless `x.map(f,).values().toArray()` on an array from a needed one on a typed array.
 The user noted progressive enhancement applies:
- a type-free baseline,
- with type information
-narrowing messages and enabling safe fixes where the bridge can answer.
+a type-free baseline,
+with type information narrowing messages and enabling safe fixes where the bridge can answer.
 
 ## Candidate policies
 
@@ -126,21 +122,21 @@ narrowing messages and enabling safe fixes where the bridge can answer.
 
 An earlier recommendation to turn `unicorn/prefer-spread` off was retracted.
 Its `Array.from(x.m(),)` rewrite lands in the banned shape,
- but the baseline only reports,
+but the baseline only reports,
 so the author sees an error instead of a silent break and the fix loop has no second fix to oscillate with.
 Its `concat` arm only reports;
- its no-argument `toSpliced()` arm cannot type-check anyway.
+its no-argument `toSpliced()` arm cannot type-check anyway.
 Its `slice()` arm is a separate standalone defect:
- `scoopGrams.slice()` becomes `[...scoopGrams]`,
+`scoopGrams.slice()` becomes `[...scoopGrams]`,
 a `[...value]` spread the baseline does not ban.
 Repo uses of single-argument `Array.from` are 2 deliberate string code-point splits,
- each suppressing `prefer-spread`
+each suppressing `prefer-spread`
 (`package/git-policy/cli/src/parser/commit-normalise.ts:122`,
- `package/i18n-compose/core/src/render-helpers.ts:147`).
+`package/i18n-compose/core/src/render-helpers.ts:147`).
 The first site went with the TypeScript Git policy wrapper,
- deleted on 2026-10-13,
- in `642b6d72cb`,
- and only `package/i18n-compose/core/src/render-helpers.ts:147` is left in the tree.
+deleted on 2026-10-13,
+in `642b6d72cb`,
+and only `package/i18n-compose/core/src/render-helpers.ts:147` is left in the tree.
 
 ## Decisions (2026-09-25)
 
@@ -160,8 +156,7 @@ The first site went with the TypeScript Git policy wrapper,
   `x.slice()` fixes only when types prove an array.
   Without types it still reports,
    without a fix (user correction:
-   code without types holds itself to a higher
-  standard to compensate),
+   code without types holds itself to a higher standard to compensate),
    naming the unambiguous spellings:
    `[...x]` for arrays,
   `new Uint8Array(x,)` style constructors for typed arrays,

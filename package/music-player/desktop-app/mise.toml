@@ -35,13 +35,16 @@
 # see ../../../doc/decision/desktop-app-podman-build.md
 
 [env]
-# Slint's experimental builtins (FlexboxLayout in the page-tab bar) must be
-# enabled for the markup compiler on the host exactly as the Containerfile bakes
-# them for the container path; without it the UI compile fails with "Unknown
-# element". podman does not forward host env into the container, so this only
-# affects the host branch (the image sets its own copy). Needed on macOS too,
-# since the same UI markup is compiled there.
-SLINT_ENABLE_EXPERIMENTAL_FEATURES = "1"
+# Slint's experimental language features the UI uses, named for the markup
+# compiler on the host exactly as the Containerfile bakes them for the container
+# path. Slint 1.19.0 reads a comma-separated list and rejects any other value ('1'
+# was the boolean switch through 1.18.1); `internal-types` is what
+# `SlintInternal.accent-color` in `ui/theme.slint` needs. Omitting it fails the UI
+# compile in both hosts with "Cannot access id 'SlintInternal'". podman does not
+# forward host env into the container, so this only affects the host branch (the
+# image sets its own copy). Needed on macOS too, since the same UI markup is
+# compiled there.
+SLINT_ENABLE_EXPERIMENTAL_FEATURES = "internal-types"
 # NOTE: LIBCLANG_PATH was a process-wide env here but is now set inside the Linux
 # hostEnv() of cargo_dispatch below, NOT globally. On macOS it must stay UNSET so
 # bindgen finds the Command Line Tools' libclang automatically; a global Linux
@@ -79,17 +82,20 @@ const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'i
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && pkgConfigOk()
 const hostEnv = () => {
-  const clangDirs = globSync('/usr/lib/clang/*').sort()
-  const resourceDir = clangDirs[clangDirs.length - 1]
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
   return { ...process.env, LIBCLANG_PATH: '/usr/lib64', BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }
 }
 const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', limits: containerLimitArguments(cargoContainerBound), env: [], program: 'cargo' }
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive toolchain.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
 const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
@@ -158,9 +164,9 @@ const { execFileSync } = await import('node:child_process')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive toolchain.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
 const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
@@ -211,24 +217,29 @@ runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs'
 """
 
 [tasks.test]
-description = "cargo nextest run (macOS/Windows native, else Linux host if dev libs present, else container)"
+description = "cargo nextest run (macOS/Windows native, else Linux host if dev libs present, else container); words after -- go on to cargo nextest run"
+usage = '''
+arg "[args]" var=#true help="Words passed on to cargo nextest run, such as --no-fail-fast or a filter expression after -E"
+'''
 # The native (non-Linux) branch needs cargo-nextest on PATH (`cargo install
 # cargo-nextest`, or `brew install cargo-nextest` on macOS); the tests are pure
 # logic with no audio backend, so they run identically on macOS and Windows.
 # SLINT_EMIT_DEBUG_INFO=1 makes slint-build embed element ids + source locations in
-# the generated UI so src/ui_binding_tests.rs's ElementHandle locators work; the
+# the generated UI so the ElementHandle locators in the ui_*_tests.rs window tests work; the
 # testing crate refuses to run without it. It is set here (not in [env]) so the
 # size-optimized production build/run binaries stay free of the extra metadata.
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
+{{vars.parse_usage_args}}
 process.env.SLINT_EMIT_DEBUG_INFO = '1'
-runCargo(['nextest', 'run'])
+runCargo(['nextest', 'run', ...parseUsageArgs(usageArgWords())])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.notices]
 description = "Write target/THIRD-PARTY-LICENSES.txt: the license notices of every desktop release binary, checked with cargo-about against about.toml"
-# Runs on the HOST with the repository's cargo-about (toolchain.lock.json) and network for `cargo fetch`; no audio or font
+# Runs on the HOST with the repository's cargo-about (chromapm.lock.json) and network for `cargo fetch`; no audio or font
 # libraries are needed, because cargo-about and `cargo tree` read metadata and sources without compiling.
 # The alsa-fallback feature is on so the Alpine builds' extra crates (cpal, alsa) are covered too.
 # A build embeds the file only when MUSIC_PLAYER_THIRD_PARTY_LICENSES names it (build.rs, src/licenses.rs):
@@ -244,7 +255,7 @@ const { execFileSync } = await import('node:child_process')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
 const { imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
 execFileSync('podman', ['build', ...cachyosBuildArguments('music-player-windows-gnu'), ...rustToolchainBuildArguments(), ...imageBuildLimitArguments({ memory: '4g', cpus: 4 }), '-t', 'localhost/monochromatic/music-player-windows-gnu', '-f', 'Containerfile.windows-gnu', '.'], { stdio: 'inherit' })
@@ -314,17 +325,19 @@ process.env.XDG_CONFIG_HOME = join(xdgRoot, 'config')
 process.env.XDG_CACHE_HOME = join(xdgRoot, 'cache')
 process.env.XDG_DATA_HOME = join(xdgRoot, 'data')
 runCargo(['build', '--features', 'slint/mcp'])
-const extras = parseUsageArgs(process.env.usage_args ?? '')
+const extras = parseUsageArgs(usageArgWords())
 const bin = process.platform === 'win32' ? './target/debug/music-player.exe' : './target/debug/music-player'
 console.error(`music-player MCP server: http://127.0.0.1:${process.env.SLINT_MCP_PORT}/mcp (backend=${process.env.SLINT_BACKEND || 'default'})`)
 execFileSync(bin, extras, { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:slint"]
 description = "Type-check ui/app.slint with slint-viewer --check (compiles the markup, opens no window, exits non-zero on error)"
-# slint-viewer is the same 1.18 compiler family as slint-build, and
-# SLINT_ENABLE_EXPERIMENTAL_FEATURES (from [env]) enables the FlexboxLayout builtin
-# the UI uses, so this catches .slint markup errors fast without a full Rust build.
+# slint-viewer is the same 1.19 compiler family as slint-build, and
+# SLINT_ENABLE_EXPERIMENTAL_FEATURES (from [env]) names the experimental feature
+# `ui/theme.slint` uses, so this catches .slint markup errors fast without a full
+# Rust build.
 run = "slint-viewer --check ui/app.slint"
 
 [tasks."test:e2e"]
@@ -429,7 +442,7 @@ for (const target of ['build', 'smoke']) {
 }
 const bounds = [...containerLimitArguments(buildBound), '--security-opt', 'label=disable']
 const appMounts = ['--volume', `${musicPlayer}:/src:ro`, '--volume', `${join(cache, 'cargo')}:/cargo`, '--volume', `${join(cache, 'target-app')}:/target`]
-const appEnv = ['--env', 'CARGO_HOME=/cargo', '--env', 'CARGO_TARGET_DIR=/target', '--env', 'CARGO_INCREMENTAL=0', '--env', 'CARGO_PROFILE_DEV_DEBUG=0', '--env', 'SLINT_EMIT_DEBUG_INFO=1', '--env', 'SLINT_ENABLE_EXPERIMENTAL_FEATURES=1']
+const appEnv = ['--env', 'CARGO_HOME=/cargo', '--env', 'CARGO_TARGET_DIR=/target', '--env', 'CARGO_INCREMENTAL=0', '--env', 'CARGO_PROFILE_DEV_DEBUG=0', '--env', 'SLINT_EMIT_DEBUG_INFO=1', '--env', 'SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types']
 podman(['run', '--rm', ...bounds, ...appMounts, '--volume', `${join(cache, 'scratch')}:/src/desktop-app/target`, ...appEnv, '--workdir', '/src/desktop-app', 'music-player-alpine-build', 'cargo', 'nextest', 'run', '--locked', '--features', 'alsa-fallback', '--no-fail-fast'])
 podman(['run', '--rm', ...bounds, ...appMounts, ...appEnv, '--workdir', '/src/desktop-app', 'music-player-alpine-build', 'cargo', 'build', '--locked', '--features', 'alsa-fallback'])
 podman(['run', '--rm', ...bounds, '--volume', `${compositor}:/src:ro`, '--volume', `${join(cache, 'cargo')}:/cargo`, '--volume', `${join(cache, 'target-nws')}:/target`, '--env', 'CARGO_HOME=/cargo', '--env', 'CARGO_TARGET_DIR=/target', '--env', 'CARGO_INCREMENTAL=0', '--env', 'CARGO_PROFILE_RELEASE_LTO=false', '--env', 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16', '--workdir', '/src', 'music-player-alpine-build', 'cargo', 'build', '--release', '--locked'])
@@ -474,7 +487,7 @@ arg "[args]" var=#true help="File or folder paths to enqueue"
 # The host environment already provides WAYLAND_DISPLAY, XDG_RUNTIME_DIR, the
 # D-Bus session bus, PipeWire, and the XDG user dirs, so the empty-launch auto-load
 # finds the music directory, GPU GL uses /dev/dri directly, and the session file
-# lands in the real ~/.config/music-player. SLINT_BACKEND is read from the host env
+# lands in the real ~/.config/musicplayer. SLINT_BACKEND is read from the host env
 # if set (to force the software renderer). The KDE .desktop uses a bare
 # `Exec=music-player`, resolved on the systemd user PATH which includes ~/.local/bin
 # (verified via `systemctl --user show-environment`) but NOT this package's
@@ -506,8 +519,9 @@ if (process.platform !== 'linux') {
 } else {
   bin = './' + releaseBinary
 }
-const extras = parseUsageArgs(process.env.usage_args ?? '')
+const extras = parseUsageArgs(usageArgWords())
 execFileSync(bin, extras, { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."run-quick"]
@@ -533,9 +547,10 @@ process.env.CARGO_TARGET_DIR = join(process.cwd(), 'target', 'quick')
 // Off the host build, the container builds with cargo-zigbuild for glibc 2.39 (issue #1814 tracks replacing Zig), keeping this task's LTO setting and target directory.
 const viaContainer = process.platform === 'linux' && !hostOk
 if (viaContainer) { containerCargo(['zigbuild', '--release', '--target', 'x86_64-unknown-linux-gnu.2.39'], { env: ['-e', 'CARGO_PROFILE_RELEASE_LTO=off', '-e', 'CARGO_TARGET_DIR=/work/target/quick'] }) } else { runCargo(['build', '--release']) }
-const extras = parseUsageArgs(process.env.usage_args ?? '')
+const extras = parseUsageArgs(usageArgWords())
 const bin = process.platform === 'win32' ? './target/quick/release/music-player.exe' : viaContainer ? './target/quick/x86_64-unknown-linux-gnu/release/music-player' : './target/quick/release/music-player'
 execFileSync(bin, extras, { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."run-debug"]
@@ -554,9 +569,10 @@ run = """
 // Off the host build, the container builds with cargo-zigbuild for glibc 2.39 (issue #1814 tracks replacing Zig).
 const viaContainer = process.platform === 'linux' && !hostOk
 if (viaContainer) { containerCargo(['zigbuild', '--target', 'x86_64-unknown-linux-gnu.2.39']) } else { runCargo(['build']) }
-const extras = parseUsageArgs(process.env.usage_args ?? '')
+const extras = parseUsageArgs(usageArgWords())
 const bin = process.platform === 'win32' ? './target/debug/music-player.exe' : viaContainer ? './target/x86_64-unknown-linux-gnu/debug/music-player' : './target/debug/music-player'
 execFileSync(bin, extras, { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."gen:fixtures"]
@@ -602,7 +618,7 @@ const { mkdirSync } = await import('node:fs')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
 // One-shot tool containers take the bound of vm-builder's image:check commands (2 GiB, 2 CPUs, 128 processes). Measured 2026-11-08T19:37:39-05:00 for the icon tools only:
 // peak 116,862,976 bytes (111 MiB) of 2 GiB, one thread of 128, no throttling, no kill.
@@ -718,7 +734,7 @@ const { existsSync, mkdirSync } = await import('node:fs')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
 // One-shot tool containers take the bound of vm-builder's image:check commands (2 GiB, 2 CPUs, 128 processes). Measured 2026-11-08T19:37:39-05:00 for the icon tools only:
 // peak 116,862,976 bytes (111 MiB) of 2 GiB, one thread of 128, no throttling, no kill.

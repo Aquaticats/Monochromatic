@@ -1,0 +1,2 @@
+Running as unit: run-p3553535-i66394984.scope; invocation ID: c646e18b01fa4fa6a048a6512d595b73
+[//package/git-policy/cli:format:rust] $ cargo fmt --check

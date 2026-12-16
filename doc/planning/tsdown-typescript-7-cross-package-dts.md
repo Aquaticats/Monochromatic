@@ -42,8 +42,7 @@ The current task graph is:
 2.  The template in `mise.toml` calls `ensureOxlintConfig()` before invoking the oxlint wrapper.
 3.  `ensureOxlintConfig()` considers source and configuration files from `package/config/oxlint` and every package under
     `package/oxlint-plugin`.
-4.  A missing or stale output triggers
-    `mise run //package/config/oxlint:build:js:node`.
+4.  A missing or stale output triggers `mise run //package/config/oxlint:build:js:node`.
 5.  `package/config/oxlint/tsdown.node.config.ts` builds one config entry and three plugin sidecar entries.
 6.  Each sidecar re-exports a plugin package's TypeScript `/ts` source subpath so the JavaScript bundle can inline it.
 7.  Declaration generation fails for the external plugin package `src/index.ts` files before the lint process starts.
@@ -79,8 +78,7 @@ The three plugin source files reported by the failure are outside that package d
 The user-provided TSFILE list contains declarations for `package/config/oxlint` files,
 but none for the three external plugin package entry files.
 
-An independent reproduction ran at commit `ebc4a04d3c02e7dbe2c4268d14846566749a4d1d`
-in a disposable Git worktree.
+An independent reproduction ran at commit `ebc4a04d3c02e7dbe2c4268d14846566749a4d1d` in a disposable Git worktree.
 The minimized command was:
 
 ```sh
@@ -119,13 +117,11 @@ The differential probes confirmed an upstream option-resolution regression:
 
 The complete source trace,
 version catalog,
-and upstream-filing decision are recorded in
-`doc/troubleshooting/rolldown-plugin-dts-typescript-7-generator.md`.
+and upstream-filing decision are recorded in `doc/troubleshooting/rolldown-plugin-dts-typescript-7-generator.md`.
 
 ## Hypothesis results
 
-1.  **Confirmed**
-    rolldown-plugin-dts 0.27.2 chooses tsgo before reading inherited `isolatedDeclarations`.
+1.  **Confirmed** rolldown-plugin-dts 0.27.2 chooses tsgo before reading inherited `isolatedDeclarations`.
     Tsgo emits the package tsconfig project,
     while Rolldown later requests declarations for external workspace source modules included by the JavaScript bundle.
 2.  **Rejected as a repair**
@@ -136,8 +132,7 @@ and upstream-filing decision are recorded in
     consuming prebuilt plugin declarations adds build-order and freshness dependencies that the current source-driven
     sidecars intentionally avoid.
     The 0.27.4 Oxc path preserves source inlining and requires no plugin prebuild.
-4.  **Disproved**
-    TypeScript 7 is not broadly incompatible with repository declaration settings.
+4.  **Disproved** TypeScript 7 is not broadly incompatible with repository declaration settings.
     Package-local 0.27.2 builds pass,
     and Node plus neutral builds pass under the explicit 0.27.4 Oxc generator.
 

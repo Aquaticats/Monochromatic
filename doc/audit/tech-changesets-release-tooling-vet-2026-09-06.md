@@ -23,6 +23,11 @@
    `a05818ad70a40e5769a36de669697ba109891b31`
 - Governing skill SHA-256:
    `393eb68e2c7b5b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`
+
+   Note added 2026-12-15T18:16:16-05:00:
+   this value has 62 hexadecimal characters and cannot be the SHA-256 it is given as;
+   the SHA-256 of `.agents/skills/choosing-technology/SKILL.md` at the governing commit `a05818ad70a40e5769a36de669697ba109891b31` is `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`,
+   the 64-character value the other vet records carry.
 - Compatibility fingerprint:
    `9f3afc555940104cb6761c44be419f122f0f18c5037b8a7e1bc0776c6145b1e1`
 - Active audit owner:
@@ -38,8 +43,7 @@
 The workspace has never published a package to npm.
 Issue #159 asks for release versioning and publishing automation and names changesets as the recommended tool.
 The owner stated during the module-logger release grilling
-(`doc/planning/module-logger-release.md`)
-that changesets was their standing intent.
+(`doc/planning/module-logger-release.md`) that changesets was their standing intent.
 This audit vets that single candidate against the skill's hard gates,
 audits its source,
 and validates it in a throwaway workspace.
@@ -48,7 +52,7 @@ and validates it in a throwaway workspace.
 
 The owner instructed on 2026-09-06:
 "If changeset fails then we do it the hard way.
- No need to research other candidates."
+No need to research other candidates."
 Alternatives discovery,
 the query schedule,
 and comparative scoring are therefore waived by owner instruction and recorded as such.
@@ -143,12 +147,12 @@ or aggregator queries were run for alternatives.
 ## Evidence records
 
 Access date for every URL:
- 2026-09-06.
+2026-09-06.
 Host for every command:
- Linux x86_64,
- Node v26.7.0,
- pnpm 11.21.0,
- no container.
+Linux x86_64,
+Node v26.7.0,
+pnpm 11.21.0,
+no container.
 
 ### E1 License (hard gate, pass)
 
@@ -182,8 +186,7 @@ Host for every command:
    `publish/action.yml`).
 - The `main` clone has no `dist/` directory;
    the v2.1.1 tag (commit `8488615a623b1b9c987934bb89eae8af6a946ac1`,
-   dereferenced from tag object `fdf536a68c4154480c89b42547f8102cf0d8bc47`) contains
-   `dist/index.js`,
+   dereferenced from tag object `fdf536a68c4154480c89b42547f8102cf0d8bc47`) contains `dist/index.js`,
    `dist/pack.js`,
    `dist/publish.js`,
    `dist/pr-comment.js`,
@@ -345,8 +348,8 @@ Host for every command:
 ## Scores and sensitivity
 
 Single finalist;
- ratings recorded for the record,
- confidence in parentheses:
+ratings recorded for the record,
+confidence in parentheses:
 
 - pnpm workspace fit:
    5 of 5 (high;
@@ -371,7 +374,7 @@ Single finalist;
    E8).
 
 Sensitivity:
- no weight change can alter a one-candidate ordering.
+no weight change can alter a one-candidate ordering.
 
 ## Pros and cons
 
@@ -396,7 +399,7 @@ Cons:
 ## Ranking
 
 One candidate;
- no adjacent ordering to justify.
+no adjacent ordering to justify.
 
 ## Recommendation
 
@@ -408,6 +411,6 @@ using the `select-mode`,
 and `publish` sub-actions so that only the publish job holds `id-token: write`.
 Write `.changeset/config.json` by hand with `access: public` and `baseBranch: main`.
 Keep the owner's fallback:
- if the first CI publish fails at the trusted-publishing boundary,
- publish by hand from a pnpm-packed tarball.
+if the first CI publish fails at the trusted-publishing boundary,
+publish by hand from a pnpm-packed tarball.
 The decision record is `doc/decision/npm-publishing.md`.

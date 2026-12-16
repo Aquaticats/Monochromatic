@@ -1,0 +1,14 @@
+STEP19-MIGRATION section=Switch the mounts at the same path step=switch-the-mounts
+TARGET                                   SOURCE                                                FSTYPE OPTIONS
+/home/zfs-step19-migration/Monochromatic zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout zfs    rw,relatime,xattr,noacl,casesensitive
+STEP19-MIGRATION switched=yes+ zfs unmount zfsstep19mig/nosnap-vm-builder-output
+cannot unmount 'zfsstep19mig/nosnap-vm-builder-output': not currently mounted
++ true
++ zfs set mountpoint=/home/zfs-step19-migration/Monochromatic zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout
++ zfs mount zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout
+cannot mount 'zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout': filesystem already mounted
++ true
++ mount --make-rprivate /home/zfs-step19-migration/Monochromatic
++ findmnt --target /home/zfs-step19-migration/Monochromatic
++ test -f /home/zfs-step19-migration/Monochromatic/.git/HEAD
++ echo STEP19-MIGRATION switched=yes

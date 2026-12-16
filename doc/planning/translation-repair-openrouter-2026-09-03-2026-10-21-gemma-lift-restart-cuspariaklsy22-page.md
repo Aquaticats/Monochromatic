@@ -279,8 +279,7 @@ The slice each line came from (log lines in brackets):
 - [35] 她不是太信上帝。:
   "She didn’t believe in God all that much,
   though."
-  不是太 is carried by "all that much" and 信 is now "believe in"
-  (the polish moved it from "trust",
+  不是太 is carried by "all that much" and 信 is now "believe in" (the polish moved it from "trust",
   and four of five gate ballots took it,
   line 2100).
   The ",
@@ -464,8 +463,7 @@ The slice each line came from (log lines in brackets):
     (as in `CuspariaKLSY20` and `CuspariaKLSY21`).
 
   Worse than `CuspariaKLSY21` (the 又,
-  "came to" and "rushed" are new)
-  and than `CuspariaKLSY20` (which had "emergency treatment" and "already").
+  "came to" and "rushed" are new) and than `CuspariaKLSY20` (which had "emergency treatment" and "already").
 
 ### Comparison with the page of CuspariaKLSY21
 
@@ -611,8 +609,7 @@ seats and behaviours are in
   观望 and 二次元:
   carried this time.
   The cause named there
-  (the translate lane weakened the words and the lane contest picked that lane whole)
-  still holds:
+  (the translate lane weakened the words and the lane contest picked that lane whole) still holds:
   the lane contest picked the translate lane on all four slices again.
   Here the translate lane's wording was the better one for slice 2.
 - The twelve model wording choices of the read of `CuspariaKLSY21`,
@@ -689,8 +686,7 @@ seats and behaviours are in
     The repair editor was asked to remove the fabricated sentence "She swallowed lots of her meds that night"
     (issues 18,
     22,
-    28)
-    and the select round for that region (lines 972 to 1000) offered "She fell asleep",
+    28) and the select round for that region (lines 972 to 1000) offered "She fell asleep",
     "She was still upset" and "She came to";
     `minimax-m3` chose "She fell asleep",
     two voices declined every candidate,
@@ -752,8 +748,7 @@ ranked:
 
 1.  [49] "When she came to,
     she argued with her father":
-    醒来后又 loses 又 and says "came to"
-    (see trace 5 under "Traced to code";
+    醒来后又 loses 又 and says "came to" (see trace 5 under "Traced to code";
     the wording cause is the editor's filler).
 2.  [43] the "futa" gloss and "and then":
     an addition (by rule) and an additive link made a sequence.

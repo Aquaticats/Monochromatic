@@ -6,7 +6,8 @@
 const OVERRIDE_KEY = 'micromark-extension-math>katex';
 
 /**
- Thrown by every member of this shim: katex is deliberately not installed in this workspace.
+ Thrown by every function member and by the ParseError constructor:
+ katex is deliberately not installed in this workspace.
  
  The class exists so a caller (or a test) can tell "someone reached for katex rendering" apart from any other
  failure. It carries the member that was reached, never a rendered result.

@@ -6,8 +6,12 @@
 ///  source state,
 ///  and scrolling.
 use crate::native::{
-    AppWindow, State,
-    navigation::{Navigation, request_jump},
+    AppWindow,
+    State,
+    navigation::{
+        Navigation,
+        request_jump,
+    },
     ui::ReferenceEntry,
     viewport,
 };
@@ -30,7 +34,10 @@ use slint::SharedString;
 /// ```
 use std::{
     cell::RefCell,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
     rc::Rc,
 };
 
@@ -38,8 +45,7 @@ use std::{
 ///  One openable place:
 ///  a canonical file,
 ///  whether it lies outside the project,
-///  the
-///       zero-based line,
+///  the zero-based line,
 ///  and character offsets when the target text could be read.
 /// Why:
 ///  The file-open path keeps it until the file is installed,
@@ -67,15 +73,18 @@ pub(in crate::native) struct Jump {
 ///       `&Jump` lends the target.
 /// Why:
 ///  Offsets older than the displayed text are clamped to it;
-///  without offsets the line start
-///      is used,
+///  without offsets the line start is used,
 ///  so a target always lands on its line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function place(window: AppWindow, source: Shared<State>, jump: Jump): void
 /// ```
-pub(in crate::native) fn place(window: &AppWindow, source: &Rc<RefCell<State>>, jump: &Jump) {
+pub(in crate::native) fn place(
+    window: &AppWindow,
+    source: &Rc<RefCell<State>>,
+    jump: &Jump,
+) {
     let mut current = source.borrow_mut();
     let text = current.document.text();
     let length = text.len_chars();
@@ -103,8 +112,7 @@ pub(in crate::native) fn place(window: &AppWindow, source: &Rc<RefCell<State>>, 
 
 /// What:
 ///  Open one target.
-///  `Err(String)` is the sentence to show for a target that cannot be
-///       opened;
+///  `Err(String)` is the sentence to show for a target that cannot be opened;
 ///  `navigation` opens a file other than the displayed one.
 /// Why:
 ///  Unavailable locations are explained,
@@ -123,7 +131,10 @@ pub(super) fn open(
 ) -> Result<(), String> {
     let found = match target {
         Target::Open(found) => found,
-        Target::Unavailable { uri, refusal } => {
+        Target::Unavailable {
+            uri,
+            refusal,
+        } => {
             // `Err(...)` hands the sentence back for the caller to show.
             return Err(super::message::unavailable(uri, &refusal.to_string()));
         }
@@ -149,8 +160,7 @@ pub(super) fn open(
 /// What:
 ///  List rows for targets:
 ///  a path relative to the project and a one-based line,
-///  or the
-///       server's address;
+///  or the server's address;
 ///  the detail marks outside-project and unopenable entries.
 /// Why:
 ///  The list shows editord's `path:line` labels;
@@ -160,7 +170,10 @@ pub(super) fn open(
 /// ```ts
 /// function entries(targets: Target[], root: string): ReferenceEntry[]
 /// ```
-pub(super) fn entries(targets: &[Target], root: &Path) -> Vec<ReferenceEntry> {
+pub(super) fn entries(
+    targets: &[Target],
+    root: &Path,
+) -> Vec<ReferenceEntry> {
     let mut rows = Vec::new();
     for target in targets {
         let (label, detail) = match target {
@@ -174,7 +187,10 @@ pub(super) fn entries(targets: &[Target], root: &Path) -> Vec<ReferenceEntry> {
                 };
                 (format!("{}:{}", shown.display(), found.line + 1), detail)
             }
-            Target::Unavailable { uri, .. } => (uri.clone(), "Cannot open"),
+            Target::Unavailable {
+                uri,
+                ..
+            } => (uri.clone(), "Cannot open"),
         };
         rows.push(ReferenceEntry {
             label: SharedString::from(label),

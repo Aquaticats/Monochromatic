@@ -1,0 +1,300 @@
+The scripts behind the page beside this file, each beginning at a line of equals signs that names it. They read files only.
+
+==================== round-9-state-measured.py (the read-only round's, 2026-12-07) ====================
+"""What round 9's measure holds on main, and what the target folder graph holds.
+
+Run from the worktree root:
+  python3 keep/round-9-state-measured.py
+Reads only committed files: the folder-rule allow list and the planning data.
+"""
+import collections
+import itertools
+import json
+import sys
+
+ALLOW = 'package/git-policy/cli/layout-allow-list/folder-rule.txt'
+KING = 'package/git-policy/cli/layout-allow-list/file-rule.txt'
+DATA = 'doc/planning/cli-git-source-layout-groups.json'
+
+
+def entries(path):
+    """Non-comment, non-blank lines of an allow list, split on spaces."""
+    rows = []
+    with open(path) as handle:
+        for line in handle:
+            text = line.strip()
+            if not text or text.startswith('#'):
+                continue
+            rows.append(text.split())
+    return rows
+
+
+def main():
+    rows = entries(ALLOW)
+    kinds = collections.Counter(row[0] for row in rows)
+    print('== folder-rule.txt entries by first word:', len(rows))
+    for kind, count in sorted(kinds.items(), key=lambda pair: -pair[1]):
+        print(f'   {kind}: {count}')
+    print('== file-rule.txt entries by first word:', len(entries(KING)))
+    print('  ', dict(collections.Counter(r[0] for r in entries(KING))),
+          '(7 comment lines)')
+
+    uses = {(row[1], row[3]) for row in rows if row[0] == 'uses'}
+    missing = [(row[1], row[3]) for row in rows if row[0] == 'missing-link']
+    mutual = {tuple(sorted(pair)) for pair in uses if (pair[1], pair[0]) in uses}
+    in_loop = {folder for pair in uses for folder in pair}
+    print()
+    print('== the folder loop the list tolerates')
+    print('   uses lines:', len(uses))
+    print('   folders named in them:', len(in_loop))
+    print('   mutual unordered pairs:', len(mutual))
+    print('   one-way uses lines:', len(uses) - 2 * len(mutual))
+
+    print()
+    print('== the links the list says are owed, read against the record\'s condition')
+    print('   missing-link lines:', len(missing))
+    same_edge = [pair for pair in missing if pair in uses]
+    print('   whose ordered pair is itself a tolerated loop use (refused):', len(same_edge))
+    rest = [pair for pair in missing if pair not in uses]
+    print('   whose ordered pair is no tolerated loop use (edge reading allows):', len(rest))
+    for pair in sorted(rest):
+        print('     ', pair[0], '->', pair[1])
+    print('   whose from-folder is in no loop at all (folder reading allows):',
+          len([pair for pair in missing if pair[0] not in in_loop]))
+    print('   from-folders of missing-link lines:', len({pair[0] for pair in missing}))
+    print('   of those, outside every loop:',
+          len({pair[0] for pair in missing} - in_loop))
+
+    print()
+    print('== the target folder graph the placement data holds')
+    with open(DATA) as handle:
+        data = json.load(handle)['after_the_reformat']
+    edges = {key: set(value) for key, value in data['target_folder_uses'].items()}
+    nodes = set(edges) | {target for value in edges.values() for target in value}
+    cli = {node for node in nodes if node.startswith('cli/')}
+    print('   folders in the graph:', len(nodes), 'of the program crate:', len(cli))
+
+    def components(subset):
+        index, low, on_stack, stack, out, counter = {}, {}, set(), [], [], [0]
+        sys.setrecursionlimit(10000)
+
+        def strong(node):
+            index[node] = low[node] = counter[0]
+            counter[0] += 1
+            stack.append(node)
+            on_stack.add(node)
+            for other in edges.get(node, ()):
+                if other not in subset:
+                    continue
+                if other not in index:
+                    strong(other)
+                    low[node] = min(low[node], low[other])
+                elif other in on_stack:
+                    low[node] = min(low[node], index[other])
+            if low[node] == index[node]:
+                group = []
+                while True:
+                    other = stack.pop()
+                    on_stack.discard(other)
+                    group.append(other)
+                    if other == node:
+                        break
+                out.append(group)
+
+        for node in sorted(subset):
+            if node not in index:
+                strong(node)
+        return out
+
+    for crate in sorted({node.split('/')[0] for node in nodes}):
+        subset = {node for node in nodes if node.split('/')[0] == crate}
+        loops = [group for group in components(subset) if len(group) > 1]
+        inside = set().union(*loops) if loops else set()
+        pairs = {tuple(sorted((a, b)))
+                 for a in inside for b in edges.get(a, ())
+                 if b in inside and a in edges.get(b, ())}
+        ordered = sum(1 for a in inside for b in edges.get(a, ()) if b in inside)
+        print(f'   crate {crate}: folders {len(subset)}, loop members {len(inside)}, '
+              f'mutual pairs {len(pairs)}, ordered uses inside the loop {ordered}')
+
+
+if __name__ == '__main__':
+    main()
+
+==================== loops.py (the coordinating session's; it reads the output of scan.py, which is kept in the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07-the-scripts-behind-every-count.txt, 2026-12-07) ====================
+"""Reads the scan of main and says how the loops between folders divide: between files, or only between folders.
+
+python3 -I loops.py <scan json>
+"""
+import json, sys, collections
+d = json.load(open(sys.argv[1]))
+P = d["placement"]
+def is_test(f): return f.endswith("_tests.rs") or "/tests/" in f or "_test_support" in f or "fixture" in f.split("/")[-1]
+files = sorted(f for f in P if not is_test(f))
+placed = {f: P[f] for f in files if P[f]}
+print("files outside tests:", len(files), "| placed:", len(placed), "| a placement looks like:", next(iter(placed.items())))
+def scc(nodes, adj):
+    index = {}; low = {}; on = set(); st = []; out = []; n = [0]
+    for root in nodes:
+        if root in index: continue
+        work = [(root, iter(adj.get(root, ())))]
+        index[root] = low[root] = n[0]; n[0] += 1; st.append(root); on.add(root)
+        while work:
+            v, it = work[-1]
+            for w in it:
+                if w not in index:
+                    index[w] = low[w] = n[0]; n[0] += 1; st.append(w); on.add(w); work.append((w, iter(adj.get(w, ())))); break
+                elif w in on: low[v] = min(low[v], index[w])
+            else:
+                work.pop()
+                if work: low[work[-1][0]] = min(low[work[-1][0]], low[v])
+                if low[v] == index[v]:
+                    c = []
+                    while True:
+                        w = st.pop(); on.discard(w); c.append(w)
+                        if w == v: break
+                    out.append(c)
+    return out
+fadj = collections.defaultdict(set)
+for u in d["uses"]:
+    a, b = u["from_file"], u["to_file"]
+    if a != b and a in placed and b in placed: fadj[a].add(b)
+fs = scc(sorted(placed), fadj); big = sorted((c for c in fs if len(c) > 1), key=len, reverse=True)
+print("FILE GRAPH: files", len(placed), "| uses between two files:", sum(len(v) for v in fadj.values()), "| loops of more than one file:", len(big), "| their sizes:", [len(c) for c in big][:25], "| files inside a loop:", sum(len(c) for c in big))
+def key(f):
+    p = placed[f]
+    return (p[0], p[1]) if isinstance(p, (list, tuple)) else (p.get("crate"), p.get("folder"))
+gadj = collections.defaultdict(set); gcount = collections.Counter()
+for a, bs in fadj.items():
+    for b in bs:
+        ka, kb = key(a), key(b)
+        if ka != kb: gadj[ka].add(kb); gcount[(ka, kb)] += 1
+folders = sorted(set(key(f) for f in placed))
+gs = scc(folders, gadj); gbig = sorted((c for c in gs if len(c) > 1), key=len, reverse=True)
+print("FOLDER GRAPH (target folders of the placement): folders", len(folders), "| uses between two folders:", sum(len(v) for v in gadj.values()), "| loops:", [len(c) for c in gbig][:10])
+# of the files, how many sit in a file-level loop that spans more than one target folder
+span = [c for c in big if len(set(key(f) for f in c)) > 1]
+print("file loops that span more than one target folder:", len(span), "| sizes:", [len(c) for c in span][:25], "| folders each spans:", [len(set(key(f) for f in c)) for c in span][:25])
+inloop = set(f for c in big for f in c)
+# condensation of the file graph: if every file loop were kept in one folder, could the folders be ordered?
+# count mutual folder pairs, and how many of them are made only by files outside every file loop
+mutual = [(a, b) for (a, b) in gcount if a < b and (b, a) in gcount]
+print("mutual pairs of target folders:", len(mutual))
+only_free = 0
+for a, b in mutual:
+    files_ab = [(x, y) for x, ys in fadj.items() for y in ys if (key(x), key(y)) in ((a, b), (b, a))]
+    if not any(x in inloop and y in inloop and any(x in c and y in c for c in big) for x, y in files_ab): only_free += 1
+print("mutual pairs in which no two files of the pair share a file loop (re-placing files alone can end them):", only_free, "of", len(mutual))
+json.dump({"file_loops": [sorted(c) for c in big], "folder_loops": [[list(k) for k in sorted(c)] for c in gbig]}, open(sys.argv[1].replace(".json", "-loops.json"), "w"), indent=1)
+
+==================== resolve-each-use-to-the-file-that-defines-the-item.py (the coordinating session's, 2026-12-07) ====================
+"""Rewrites the scan's uses so each points at the file that DEFINES the item it names, following re-exports.
+
+python3 -I resolve-each-use-to-the-file-that-defines-the-item.py <tree root> <scan json> <output json>
+A use the script cannot follow keeps the file the scan gave it, and is counted.
+"""
+import json, os, re, sys, collections
+WT, IN, OUT = sys.argv[1:4]
+SRC = os.path.join(WT, "package/git-policy/cli/src")
+d = json.load(open(IN))
+mod_file = {}
+for u in d["uses"]: mod_file[tuple(u["to_module"])] = u["to_file"]
+def module_of(rel):
+    parts = rel[:-3].split("/")
+    if parts[0] == "native": parts = parts[1:]
+    if parts and parts[-1] in ("mod", "lib", "main"): parts = parts[:-1]
+    return tuple(parts)
+for f in d["placement"]: mod_file.setdefault(module_of(f), f)
+file_mod = {}
+for m, f in mod_file.items(): file_mod.setdefault(f, m)
+text = {}
+def read(f):
+    if f not in text:
+        try: text[f] = open(os.path.join(SRC, f), encoding="utf-8", errors="replace").read()
+        except OSError: text[f] = ""
+    return text[f]
+DEF = r"(?:^|\n)\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+|const\s+|unsafe\s+|extern\s+\"[^\"]*\"\s+)*(?:fn|struct|enum|trait|type|const|static|union|mod)\s+%s\b|macro_rules!\s+%s\b"
+defs_cache = {}
+def defines(f, item):
+    k = (f, item)
+    if k not in defs_cache: defs_cache[k] = re.search(DEF % (re.escape(item), re.escape(item)), read(f)) is not None
+    return defs_cache[k]
+REEXP = re.compile(r"(?:^|\n)\s*pub(?:\([^)]*\))?\s+use\s+([^;]+);")
+def leaves(expr):
+    expr = re.sub(r"\s+", " ", expr.strip()); out = []
+    def walk(prefix, s):
+        s = s.strip()
+        i = s.find("{")
+        if i < 0:
+            for part in [p for p in s.split(",") if p.strip()]:
+                part = part.strip(); name = None
+                if " as " in part: part, name = [x.strip() for x in part.split(" as ", 1)]
+                segs = [x for x in (prefix + part).split("::") if x]
+                if segs: out.append((segs, name or segs[-1]))
+            return
+        head = s[:i]; depth = 0; j = i
+        for j in range(i, len(s)):
+            if s[j] == "{": depth += 1
+            elif s[j] == "}":
+                depth -= 1
+                if depth == 0: break
+        inner = s[i + 1:j]; rest = s[j + 1:]
+        before = head.rsplit(",", 1)
+        if len(before) == 2: walk(prefix, before[0]); head = before[1]
+        parts = []; depth = 0; cur = ""
+        for ch in inner:
+            if ch == "{": depth += 1
+            if ch == "}": depth -= 1
+            if ch == "," and depth == 0: parts.append(cur); cur = ""
+            else: cur += ch
+        if cur.strip(): parts.append(cur)
+        for p in parts: walk(prefix + head.strip(), p)
+        if rest.strip(" ,"): walk(prefix, rest.lstrip(" ,"))
+    walk("", expr); return out
+reexp_cache = {}
+def reexports(f):
+    if f not in reexp_cache:
+        cur = file_mod.get(f, ()); res = []
+        for m in REEXP.finditer(read(f)):
+            for segs, name in leaves(m.group(1)):
+                if segs[0] == "crate": ab = tuple(segs[1:])
+                elif segs[0] == "self": ab = cur + tuple(segs[1:])
+                elif segs[0] == "super":
+                    ups = 0
+                    while ups < len(segs) and segs[ups] == "super": ups += 1
+                    base = cur if f.endswith(("mod.rs", "lib.rs")) else cur[:-1]
+                    ab = tuple(base[:len(base) - (ups - 1)] if ups > 1 else base) + tuple(segs[ups:])
+                else: ab = cur + tuple(segs) if (cur + (segs[0],)) in mod_file else tuple(segs)
+                res.append((ab, name))
+        reexp_cache[f] = res
+    return reexp_cache[f]
+def file_of_path(ab):
+    for n in range(len(ab), 0, -1):
+        if tuple(ab[:n]) in mod_file: return mod_file[tuple(ab[:n])], ab[n:]
+    return None, ab
+stats = collections.Counter()
+def resolve(f, item, depth=0):
+    if depth > 8: stats["too deep"] += 1; return f
+    if defines(f, item): return f
+    for ab, name in reexports(f):
+        if name == item or name == "*":
+            g, rest = file_of_path(ab if name != "*" else ab[:-1] if ab and ab[-1] == "*" else ab)
+            if g is None or g == f: continue
+            real = (rest[0] if rest and rest[0] != "*" else item) if name != "*" else item
+            if name == "*" and not (defines(g, item) or any(n2 in (item, "*") for _, n2 in reexports(g))): continue
+            return resolve(g, real, depth + 1)
+    stats["item not found in the file the scan reached"] += 1
+    return f
+out = []
+for u in d["uses"]:
+    segs = u["ref"].split("::"); tm = u["to_module"]; item = None
+    if tm and tm[-1] in segs:
+        i = len(segs) - 1 - segs[::-1].index(tm[-1])
+        if i + 1 < len(segs): item = segs[i + 1]
+    elif not tm and len(segs) > 1: item = segs[1]
+    v = dict(u)
+    if item and item not in ("self", "*") and item[:1] != "{":
+        g = resolve(u["to_file"], item); stats["followed to another file" if g != u["to_file"] else "stays"] += 1; v["to_file"] = g
+    else: stats["names a module, or a list"] += 1
+    out.append(v)
+d["uses"] = out; json.dump(d, open(OUT, "w")); print(dict(stats))

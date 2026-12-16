@@ -1,0 +1,7 @@
+SKIPPED by the session: git-policy-cli-issue-6373-a-removal-keeps-a-stranded-commit-a-hidden-edit-and-a-nested-wor
+REFUSED: git-policy-cli-issue-6339-an-ignored-state-copy-finishes-and-keeps-the-bytes-a-writer-put- | a prompt of this name exists
+SKIPPED by the session: pi-shared-subagent-driver-issue-6378-a-bash-call-that-writes-into-the-main-checkout-is-ref
+SKIPPED by the session: pi-shared-subagent-driver-issue-6370-each-launcher-function-is-a-tested-command-or-dropped
+SKIPPED by the session: git-policy-cli-issue-6408-the-executables-btrfs-controls-run-in-a-guest-without-cap-sys-ad
+SKIPPED by the session: git-policy-cli-issue-6358-every-commit-shape-the-issue-names-is-measured-as-a-ratio-inside
+next free order: 189

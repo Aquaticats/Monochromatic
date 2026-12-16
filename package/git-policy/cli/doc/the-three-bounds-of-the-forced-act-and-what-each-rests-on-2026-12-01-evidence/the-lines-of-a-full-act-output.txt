@@ -1,0 +1,14 @@
+Running as unit: run-p2219607-i35761650.scope; invocation ID: cc4bf0f0e19f444597c7023cc55e746b
+{
+  "takenAt": "2026-12-01T15:41:32.805Z",
+  "theSlot": "/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-issue-6819-three-bounds-of-the-forced-act-cite-no-measurement-or-decision-and-the-lines-bound-s-reason",
+  "theSlotsBytes": 163,
+  "oneEndingsSentenceBytes": 341,
+  "oneEndingsJournalLineBytes": 256,
+  "bothLinesOfOneEndingBytes": 597,
+  "aFullActsBytes": 611328,
+  "aFullActOverLinesLimit": 2.33,
+  "endingsLinesLimitHolds": 439,
+  "theEndingsLimitItself": 1024,
+  "theReasonTheFilesReasonClaims": "a few thousand holders"
+}

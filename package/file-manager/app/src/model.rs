@@ -1,15 +1,12 @@
 //! The pane-strip state machine:
 //!  a tree of panes laid out on a `(column, row)` grid.
 //!
-//! Pure and GTK-free so the Niri spawn/dedup/close rules (doc/planning/file-manager.md) unit-test
-//! directly.
+//! Pure and GTK-free so the Niri spawn/dedup/close rules (doc/planning/file-manager.md) unit-test directly.
 //!  Each pane knows its parent;
 //!  `column` is lineage depth and `row` is assigned by a tidy
-//! tree layout so a child aligns to its parent's row and a sibling starts below the previous
-//! sibling's whole subtree.
+//! tree layout so a child aligns to its parent's row and a sibling starts below the previous sibling's whole subtree.
 //!  Any spawn or close re-lays-out,
-//!  so existing panes shift down as
-//! subtrees grow.
+//!  so existing panes shift down as subtrees grow.
 //!  The UI layer renders this state and calls its mutators.
 
 /// What:
@@ -22,7 +19,10 @@ use std::collections::HashMap;
 ///  imports the pane identity and location domain types.
 /// Why:
 ///  the state machine keys panes by `PaneId` and deduplicates by `PaneLocation`.
-use crate::types::{PaneId, PaneLocation};
+use crate::types::{
+    PaneId,
+    PaneLocation,
+};
 
 /// What:
 ///  one pane in the strip:
@@ -33,8 +33,7 @@ use crate::types::{PaneId, PaneLocation};
 /// Why:
 ///  `column` is lineage depth (set at spawn);
 ///  `row` is recomputed by the tree layout;
-///  `parent`
-///      ties the tree together and orders siblings by spawn (id) order.
+///  `parent` ties the tree together and orders siblings by spawn (id) order.
 #[derive(Clone, Debug)]
 pub struct Pane {
     /// Stable identity,
@@ -63,8 +62,7 @@ pub struct Pane {
 /// Why:
 ///  panes die only on explicit close,
 ///  with no automatic pruning;
-///  `Default` gives the empty
-///      strip a fresh session starts from.
+///  `Default` gives the empty strip a fresh session starts from.
 #[derive(Default)]
 pub struct PaneStripState {
     /// Next id to mint;
@@ -94,7 +92,7 @@ impl PaneStripState {
     /// Why:
     ///  a fresh session (or a not-yet-restored one) starts with no panes.
     pub fn new() -> Self {
-        return Self::default()
+        return Self::default();
     }
 
     /// What:
@@ -102,17 +100,19 @@ impl PaneStripState {
     ///  deduplicating first.
     /// Why:
     ///  the initial directory (and any OS-detached open handled elsewhere) has no parent;
-    ///  if a
-    ///      pane already shows this location,
+    ///  if a pane already shows this location,
     ///  focus it instead of spawning a second.
-    pub fn open_root(&mut self, location: PaneLocation) -> PaneId {
+    pub fn open_root(
+        &mut self,
+        location: PaneLocation,
+    ) -> PaneId {
         if let Some(&existing) = self.dedup.get(&location) {
             self.active = Some(existing);
             return existing;
         }
         let id = self.insert_pane(location, 0, None, true);
         self.relayout();
-        return id
+        return id;
     }
 
     /// What:
@@ -130,9 +130,7 @@ impl PaneStripState {
         location: PaneLocation,
         force_duplicate: bool,
     ) -> PaneId {
-        if !force_duplicate
-            && let Some(&existing) = self.dedup.get(&location)
-        {
+        if !force_duplicate && let Some(&existing) = self.dedup.get(&location) {
             self.active = Some(existing);
             return existing;
         }
@@ -143,7 +141,7 @@ impl PaneStripState {
         let column = parent_column + 1;
         let id = self.insert_pane(location, column, Some(parent), !force_duplicate);
         self.relayout();
-        return id
+        return id;
     }
 
     /// What:
@@ -151,7 +149,10 @@ impl PaneStripState {
     /// Why:
     ///  keyboard and pointer selection move the active pane;
     ///  a stale id is ignored.
-    pub fn focus(&mut self, id: PaneId) {
+    pub fn focus(
+        &mut self,
+        id: PaneId,
+    ) {
         if self.panes.contains_key(&id) {
             self.active = Some(id);
         }
@@ -161,21 +162,27 @@ impl PaneStripState {
     ///  close one pane and re-lay-out.
     /// Why:
     ///  explicit close is the only way a pane dies;
-    ///  the layout closes the gap and any children
-    ///      of the closed pane become roots (no automatic pruning,
+    ///  the layout closes the gap and any children of the closed pane become roots (no automatic pruning,
     ///  per the plan).
-    pub fn close(&mut self, id: PaneId) {
+    pub fn close(
+        &mut self,
+        id: PaneId,
+    ) {
         self.remove_pane(id);
         self.relayout();
     }
 
     /// What:
     ///  close every pane in `column`,
-    ///  then re-lay-out once (the "close column" bulk gesture).
+    ///  then re-lay-out once.
     /// Why:
-    ///  spawn-on-descent accumulates panes,
-    ///  so bulk-close is required early.
-    pub fn close_column(&mut self, column: usize) {
+    ///  spawn-on-descent accumulates panes;
+    ///  this is the model-side bulk close,
+    ///  and no key or control is wired to it yet.
+    pub fn close_column(
+        &mut self,
+        column: usize,
+    ) {
         for id in self.ids_in_column(column) {
             self.remove_pane(id);
         }
@@ -184,11 +191,15 @@ impl PaneStripState {
 
     /// What:
     ///  close every pane right of `column`,
-    ///  then re-lay-out once ("close everything right").
+    ///  then re-lay-out once.
     /// Why:
     ///  descending then backing up leaves a tail of panes;
-    ///  one gesture clears the tail.
-    pub fn close_right_of(&mut self, column: usize) {
+    ///  this closes the tail in one model call,
+    ///  and no key or control is wired to it yet.
+    pub fn close_right_of(
+        &mut self,
+        column: usize,
+    ) {
         for id in self.ids_right_of(column) {
             self.remove_pane(id);
         }
@@ -201,15 +212,18 @@ impl PaneStripState {
     /// Why:
     ///  the renderer highlights it and routes keyboard input to it.
     pub fn active(&self) -> Option<PaneId> {
-        return self.active
+        return self.active;
     }
 
     /// What:
     ///  borrow a pane by id.
     /// Why:
     ///  the renderer reads a pane's location and position to place and fill it.
-    pub fn pane(&self, id: PaneId) -> Option<&Pane> {
-        return self.panes.get(&id)
+    pub fn pane(
+        &self,
+        id: PaneId,
+    ) -> Option<&Pane> {
+        return self.panes.get(&id);
     }
 
     /// What:
@@ -217,7 +231,7 @@ impl PaneStripState {
     /// Why:
     ///  the fixed-canvas renderer walks panes to place each at its `(column, row)` slot.
     pub fn panes(&self) -> impl Iterator<Item = &Pane> {
-        return self.panes.values()
+        return self.panes.values();
     }
 
     /// What:
@@ -230,7 +244,7 @@ impl PaneStripState {
         for pane in self.panes.values() {
             count = count.max(pane.column + 1);
         }
-        return count
+        return count;
     }
 
     /// What:
@@ -238,7 +252,10 @@ impl PaneStripState {
     ///  if any.
     /// Why:
     ///  Left/Right navigation moves focus to a column's first (lowest-row) pane.
-    pub fn first_pane_in_column(&self, column: usize) -> Option<PaneId> {
+    pub fn first_pane_in_column(
+        &self,
+        column: usize,
+    ) -> Option<PaneId> {
         let mut first: Option<&Pane> = None;
         for pane in self.panes.values() {
             if pane.column != column {
@@ -249,7 +266,7 @@ impl PaneStripState {
                 _ => first = Some(pane),
             }
         }
-        return Some(first?.id)
+        return Some(first?.id);
     }
 
     /// What:
@@ -257,7 +274,7 @@ impl PaneStripState {
     /// Why:
     ///  cheap invariant check for tests and instrumentation.
     pub fn len(&self) -> usize {
-        return self.panes.len()
+        return self.panes.len();
     }
 
     /// What:
@@ -265,19 +282,21 @@ impl PaneStripState {
     /// Why:
     ///  pairs with `len` (clippy) and gates first-open behavior.
     pub fn is_empty(&self) -> bool {
-        return self.panes.is_empty()
+        return self.panes.is_empty();
     }
 
     /// What:
     ///  remove pane `id` from the panes map,
     ///  the dedup index (when canonical),
-    ///  and the active
-    ///       slot,
+    ///  and the active slot,
     ///  without re-laying-out.
     /// Why:
     ///  the shared removal step for `close`/`close_column`/`close_right_of`,
     ///  which relayout once.
-    fn remove_pane(&mut self, id: PaneId) {
+    fn remove_pane(
+        &mut self,
+        id: PaneId,
+    ) {
         let Some(pane) = self.panes.remove(&id) else {
             return;
         };
@@ -295,14 +314,17 @@ impl PaneStripState {
     /// Why:
     ///  `close_column` mutates the map while closing,
     ///  so the ids are collected first.
-    fn ids_in_column(&self, column: usize) -> Vec<PaneId> {
+    fn ids_in_column(
+        &self,
+        column: usize,
+    ) -> Vec<PaneId> {
         let mut ids = Vec::new();
         for pane in self.panes.values() {
             if pane.column == column {
                 ids.push(pane.id);
             }
         }
-        return ids
+        return ids;
     }
 
     /// What:
@@ -311,14 +333,17 @@ impl PaneStripState {
     /// Why:
     ///  `close_right_of` mutates the map while closing,
     ///  so the ids are collected first.
-    fn ids_right_of(&self, column: usize) -> Vec<PaneId> {
+    fn ids_right_of(
+        &self,
+        column: usize,
+    ) -> Vec<PaneId> {
         let mut ids = Vec::new();
         for pane in self.panes.values() {
             if pane.column > column {
                 ids.push(pane.id);
             }
         }
-        return ids
+        return ids;
     }
 
     /// What:
@@ -326,9 +351,11 @@ impl PaneStripState {
     ///  in spawn order.
     /// Why:
     ///  the layout visits siblings top-to-bottom by spawn order;
-    ///  a pane whose parent was closed
-    ///      counts as a root.
-    fn ordered_children(&self, parent: Option<PaneId>) -> Vec<PaneId> {
+    ///  a pane whose parent was closed counts as a root.
+    fn ordered_children(
+        &self,
+        parent: Option<PaneId>,
+    ) -> Vec<PaneId> {
         let mut children: Vec<PaneId> = Vec::new();
         for pane in self.panes.values() {
             if self.effective_parent(pane) == parent {
@@ -336,7 +363,7 @@ impl PaneStripState {
             }
         }
         children.sort();
-        return children
+        return children;
     }
 
     /// What:
@@ -345,7 +372,10 @@ impl PaneStripState {
     /// Why:
     ///  closing a parent orphans its children;
     ///  they lay out as roots rather than vanish.
-    fn effective_parent(&self, pane: &Pane) -> Option<PaneId> {
+    fn effective_parent(
+        &self,
+        pane: &Pane,
+    ) -> Option<PaneId> {
         match pane.parent {
             Some(id) if self.panes.contains_key(&id) => return Some(id),
             _ => return None,
@@ -356,13 +386,10 @@ impl PaneStripState {
     ///  recompute every pane's `row` with a tidy tree layout (iterative pre-order walk).
     /// Why:
     ///  a node's row is the next free leaf-row at the moment the walk enters it,
-    ///  so it aligns
-    ///      with its leftmost leaf (its first child),
+    ///  so it aligns with its leftmost leaf (its first child),
     ///  leaves consume rows in order,
-    ///  and a node's
-    ///      whole subtree occupies a contiguous block below the previous sibling.
-    ///  Iterative with a
-    ///      work-stack so a deep lineage never recurses over a spine.
+    ///  and a node's whole subtree occupies a contiguous block below the previous sibling.
+    ///  Iterative with a work-stack so a deep lineage never recurses over a spine.
     fn relayout(&mut self) {
         let mut next_row = 0usize;
         let mut stack: Vec<PaneId> = self.ordered_children(None);
@@ -389,7 +416,7 @@ impl PaneStripState {
     fn mint_id(&mut self) -> PaneId {
         let id = PaneId(self.next_id);
         self.next_id += 1;
-        return id
+        return id;
     }
 
     /// What:
@@ -421,6 +448,6 @@ impl PaneStripState {
             },
         );
         self.active = Some(id);
-        return id
+        return id;
     }
 }

@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.30s
+────────────
+ Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (11636 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli worktree_clone_record_settling::settling_guest_arm_tests::the_settling_command_guest_arms
+
+running 1 test
+SETTLING stands=refused
+SETTLING gone=settled records=3
+SETTLING checkout=records-only registration=kept
+SETTLING done
+test worktree_clone_record_settling::settling_guest_arm_tests::the_settling_command_guest_arms ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.51s
+
+        PASS [   0.519s] (1/1) monochromatic-git-policy-cli worktree_clone_record_settling::settling_guest_arm_tests::the_settling_command_guest_arms
+────────────
+     Summary [   0.530s] 1 test run: 1 passed, 11636 skipped
+DONE=0

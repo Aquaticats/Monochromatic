@@ -54,7 +54,7 @@ resolve the same TypeScript 7.0.2 manifest.
 ## Root cause
 
 This is a TypeSlayer 0.1.32 compatibility gap with TypeScript 7,
- not a bad `tsconfig.json` and not a missing compiler.
+not a bad `tsconfig.json` and not a missing compiler.
 There are two independent incompatibilities.
 
 ### TypeSlayer requires a private TypeScript package subpath
@@ -90,15 +90,14 @@ args.push(&compiler_require);
 ```
 
 For the default compiler and this pnpm workspace,
- the resulting command begins with:
+the resulting command begins with:
 
 ```text
 pnpm exec node --eval "require('typescript/bin/tsc')" slay-gurrrl-slay
 ```
 
 TypeScript 7.0.2 does contain an executable at `bin/tsc`.
-Its published manifest maps the command name to that file at
-`node_modules/typescript/package.json:34-36`:
+Its published manifest maps the command name to that file at `node_modules/typescript/package.json:34-36`:
 
 ```json
 "bin": {
@@ -107,10 +106,9 @@ Its published manifest maps the command name to that file at
 ```
 
 The `bin` field tells package managers which command shim to create.
- It does not make the same path importable.
+It does not make the same path importable.
 TypeScript 7 also defines an export map at `node_modules/typescript/package.json:37-51`,
- and that map does not include
-`./bin/tsc`:
+and that map does not include `./bin/tsc`:
 
 ```json
 "exports": {
@@ -123,14 +121,12 @@ TypeScript 7 also defines an export map at `node_modules/typescript/package.json
 ```
 
 Node's package-entry-point rules make unlisted subpaths private once `exports` exists.
- Node therefore rejects
-TypeSlayer's package specifier before loading the compiler.
- This behavior has existed since Node 12,
- so Node 26 emits
-the diagnostic but did not introduce the incompatibility.
+Node therefore rejects TypeSlayer's package specifier before loading the compiler.
+This behavior has existed since Node 12,
+so Node 26 emits the diagnostic but did not introduce the incompatibility.
 
 TypeScript 6.0.2 has no `exports` field and permits the same deep import.
- This version boundary was verified directly.
+This version boundary was verified directly.
 
 ### TypeScript 7 trace output does not match TypeSlayer's loader
 
@@ -138,9 +134,8 @@ Resolving the compiler executable by its absolute package-bin path bypasses the 
 That alone is not a complete fix.
 
 TypeScript 7 creates one type tracer for each checker.
- At the exact 7.0.2 source tag
-`typescript/v7.0.2`,
- commit `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`,
+At the exact 7.0.2 source tag `typescript/v7.0.2`,
+commit `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`,
 `internal/tracing/tracing.go:413-432` assigns each checker a separate file and records it in a legend:
 
 ```go
@@ -174,15 +169,14 @@ if err := tr.fs.WriteFile(legendPath, string(legendData)); err != nil {
 ```
 
 By contrast,
- TypeSlayer fixes its expected type filename to `types.json` in
+TypeSlayer fixes its expected type filename to `types.json` in
 `packages/typeslayer/src-tauri/src/validate/types_json.rs:9`:
 
 ```rust
 pub const TYPES_JSON_FILENAME: &str = "types.json";
 ```
 
-Its generation validator then reads that exact file at
-`packages/typeslayer/src-tauri/src/commands/generate.rs:31-55`:
+Its generation validator then reads that exact file at `packages/typeslayer/src-tauri/src/commands/generate.rs:31-55`:
 
 ```rust
 pub async fn validate_types_and_trace_async(
@@ -208,14 +202,14 @@ types_3.json
 ```
 
 Even `--singleThreaded` produced `legend.json`,
- `trace.json`,
- and `types_0.json`,
- not `types.json`.
+`trace.json`,
+and `types_0.json`,
+not `types.json`.
 
 The initial hypothesis that changing only the compiler entrypoint would restore TypeScript 7 support was therefore
 incomplete.
- The package-bin resolver successfully printed `Version 7.0.2`,
- but a real trace exposed the second,
+The package-bin resolver successfully printed `Version 7.0.2`,
+but a real trace exposed the second,
 independent output-format mismatch.
 
 ### TypeScript 7 replaces the Node launcher process when possible
@@ -236,9 +230,9 @@ execFileSync(exe, process.argv.slice(2), { stdio: "inherit" });
 ```
 
 Successful `execve()` replaces the Node process,
- so normalization sequenced after `require()` never runs.
+so normalization sequenced after `require()` never runs.
 The fork implementation disables `process.execve` for trace generation,
- forcing the synchronous child-process fallback and preserving the parent process long enough to normalize outputs.
+forcing the synchronous child-process fallback and preserving the parent process long enough to normalize outputs.
 It also retains an exit hook for compiler launchers that call `process.exit()` directly.
 
 ### Native `processTypeReferences` events may omit `args`
@@ -254,8 +248,7 @@ func (t *parseTask) loadAutomaticTypeDirectives(loader *fileLoader) {
     }
 ```
 
-The trace event's argument field uses zero-value omission in
-`internal/tracing/tracing.go:80-89`:
+The trace event's argument field uses zero-value omission in `internal/tracing/tracing.go:80-89`:
 
 ```go
 type traceEvent struct {
@@ -312,12 +305,10 @@ which preserves TypeScript 6 counts when present and accepts TypeScript 7's omis
    which was also the npm `latest` tag on 2026-07-25.
 - TypeSlayer source:
    tag `typeslayer-v0.1.32`,
-   commit
-  `436dfa8ddd10802ec41137c1d8d0f53628ca8fff`.
+   commit `436dfa8ddd10802ec41137c1d8d0f53628ca8fff`.
 - Installed TypeScript:
    npm package `typescript@7.0.2`,
-   manifest `gitHead`
-  `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`.
+   manifest `gitHead` `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`.
 - TypeScript native source:
    tag `typescript/v7.0.2`,
    the same commit.
@@ -331,11 +322,9 @@ which preserves TypeScript 6 counts when present and accepts TypeScript 7's omis
 The initial source investigation used read-only third-party clones:
 
 - `https://github.com/dimitropoulos/typeslayer.git`,
-   checked out at tag `typeslayer-v0.1.32` under
-  `$HOME/temp/agent/typeslayer-2026-07-25`;
+   checked out at tag `typeslayer-v0.1.32` under `$HOME/temp/agent/typeslayer-2026-07-25`;
 - `https://github.com/microsoft/typescript-go.git`,
-   checked out at tag `typescript/v7.0.2` under
-  `$HOME/temp/agent/typescript-go-2026-07-25`;
+   checked out at tag `typescript/v7.0.2` under `$HOME/temp/agent/typescript-go-2026-07-25`;
 - `https://github.com/jdx/mise.git`,
    checked out at tag `v2026.7.0`,
    commit `857b73f6a6b39a3bc90c44119a1e86ee11bd7273`,
@@ -402,7 +391,7 @@ Fixture configuration:
 ```
 
 TypeScript 6.0.2,
- using TypeSlayer's original compiler-loading pattern:
+using TypeSlayer's original compiler-loading pattern:
 
 ```bash
 node --eval "require('typescript/bin/tsc')" slay-gurrrl-slay \
@@ -419,10 +408,10 @@ types.json
 ```
 
 Both files parsed as JSON arrays.
- The fixture produced 614 trace events and 30,563 type entries.
+The fixture produced 614 trace events and 30,563 type entries.
 
 TypeScript 7.0.2,
- invoked through its actual executable so the export-map failure cannot mask later behavior:
+invoked through its actual executable so the export-map failure cannot mask later behavior:
 
 ```bash
 node node_modules/typescript/bin/tsc \
@@ -444,8 +433,7 @@ types_3.json
 
 ### Verified fork implementation
 
-The production fix was committed and pushed to
-[`Aquaticat/typeslayer`](https://github.com/Aquaticat/typeslayer) at
+The production fix was committed and pushed to [`Aquaticat/typeslayer`](https://github.com/Aquaticat/typeslayer) at
 `0319832ff6d8bd5343371501a6b403e04acc33b2`.
 The verified fork head is `ac48c6e074852fc1c4d8d6556029cf693ab6979b`,
 which adds the retained-count regression test without changing production code.
@@ -466,10 +454,8 @@ The implementation:
 A built Tauri application was exercised through its real UI against disposable compiler fixtures:
 
 - TypeScript 7.0.2 generated and rendered 35,333 types and 28,635 relations.
-   Rust loaded 35,334 vector
-  entries including its index-zero sentinel and 676 normalized trace events.
-   `analyze-trace.json` and
-  `type-graph.json` were generated successfully.
+   Rust loaded 35,334 vector entries including its index-zero sentinel and 676 normalized trace events.
+   `analyze-trace.json` and `type-graph.json` were generated successfully.
 - TypeScript 6.0.2 generated and rendered 30,563 types and 25,479 relations.
    Its legacy `trace.json`,
   `types.json`,
@@ -632,8 +618,7 @@ Use a disposable analysis checkout or fixture whose `typescript` dependency is e
 ```
 
 After installing that fixture,
- the exact compiler command TypeSlayer constructs resolves and produces the two files its
-loader expects.
+the exact compiler command TypeSlayer constructs resolves and produces the two files its loader expects.
 The full compiler invocation and output layout were verified in the Trace-layout harness.
 For the unmodified upstream build,
 this verification stops at TypeSlayer's compiler-process and output-file boundary.
@@ -652,8 +637,7 @@ Tradeoffs:
    syntax,
    or behavior can prevent the analysis checkout from compiling under 6.0.2.
 - Replacing this workspace's catalog version would affect every TypeScript consumer,
-   so a disposable analysis checkout
-  is safer than changing the main workspace merely for TypeSlayer.
+   so a disposable analysis checkout is safer than changing the main workspace merely for TypeSlayer.
 
 TypeSlayer's own FAQ documents importing an existing `trace.json` plus `types.json` pair through
 `Raw Data | trace.json`,
@@ -666,11 +650,9 @@ That UI route was not exercised and is therefore not recorded as a verified work
   ** Mise 2026.7.0 supports npm registry versions rather than direct source URLs.
    Build the fork and register its install prefix with `mise link` instead.
 - **Selecting a different package in this monorepo.
-  ** The selected packages still resolve the workspace's TypeScript
-  7.0.2 catalog installation.
+  ** The selected packages still resolve the workspace's TypeScript 7.0.2 catalog installation.
 - **Reinstalling or updating the mise tool.
-  ** TypeSlayer 0.1.32 was both the installed release and npm's current
-  `latest` release during verification.
+  ** TypeSlayer 0.1.32 was both the installed release and npm's current `latest` release during verification.
 - **Using another TypeScript-7-compatible Node release.
   ** This was rejected from the deciding package rules rather than a local runtime matrix.
    TypeScript 7 requires Node 16.20 or newer,
@@ -679,12 +661,10 @@ That UI route was not exercised and is therefore not recorded as a verified work
 - **Changing the deep import to `typescript/lib/tsc.js`.
   ** TypeScript 7 does not export that subpath either.
 - **Bypassing the export map with an absolute path.
-  ** This starts TypeScript 7 but exposes the unsupported
-  `legend.json` plus `types_N.json` layout.
+  ** This starts TypeScript 7 but exposes the unsupported `legend.json` plus `types_N.json` layout.
 - **Adding `--singleThreaded`.
   ** This reduces the trace to one checker shard,
-   but its name remains `types_0.json` and
-  TypeSlayer still asks for `types.json`.
+   but its name remains `types_0.json` and TypeSlayer still asks for `types.json`.
    Renaming the file was not treated as a verified workaround because TypeSlayer's
   trace and type schemas have not been validated end to end against TypeScript 7 output.
 - **Treating this as a pnpm layout bug.
@@ -699,26 +679,24 @@ That UI route was not exercised and is therefore not recorded as a verified work
 ### Upstream filing decision
 
 No matching `.out-of-scope/` exemption exists.
- The TypeScript project-reference and low-impact formatter exemptions are
+The TypeScript project-reference and low-impact formatter exemptions are
 unrelated to TypeSlayer compiler loading or trace formats.
 
 The upstream tracker search inspected all 26 TypeSlayer issues and all 11 pull requests visible on 2026-07-25 for
 `ERR_PACKAGE_PATH_NOT_EXPORTED`,
- `TypeScript 7`,
- `types_0.json`,
- and `legend.json`.
- It found no duplicate.
- Issue
-[dimitropoulos/typeslayer#28](https://github.com/dimitropoulos/typeslayer/issues/28) mentions
+`TypeScript 7`,
+`types_0.json`,
+and `legend.json`.
+It found no duplicate.
+Issue [dimitropoulos/typeslayer#28](https://github.com/dimitropoulos/typeslayer/issues/28) mentions
 `typescript/bin/tsc`,
- but it covers the distinct case where TypeScript is not installed.
+but it covers the distinct case where TypeScript is not installed.
 
 The six filing constraints resolve as follows:
 
 1.  **Is it really upstream's fault?
     ** Yes as a TypeSlayer compatibility gap.
-     TypeSlayer hardcodes an unexported compiler
-    subpath and assumes the pre-TypeScript-7 trace layout.
+     TypeSlayer hardcodes an unexported compiler subpath and assumes the pre-TypeScript-7 trace layout.
      It is not a TypeScript defect because TypeScript's export map
     and checker-sharded trace files are deliberate package and compiler behavior.
 2.  **Can upstream fix it?
@@ -738,17 +716,14 @@ The six filing constraints resolve as follows:
      This constraint fails for version 0.1.32.
 4.  **Would the repo welcome our contribution?
     ** Yes.
-     The README invites contributions and imposes only its commit-message
-    convention.
+     The README invites contributions and imposes only its commit-message convention.
      `CONTRIBUTING.md`,
      the repository templates,
-     and recent tracker contents contain no ban on external or
-    AI-assisted reports.
+     and recent tracker contents contain no ban on external or AI-assisted reports.
 5.  **Will they likely fix it?
     ** Soft yes.
      No decline or non-goal was found.
-     There is also no positive implementation
-    signal:
+     There is also no positive implementation signal:
      no matching issue or pull request exists,
      and the relevant TypeSlayer source has not changed since 0.1.32.
 6.  **Have we prototyped a minimal fix compatible with their architecture?
@@ -760,8 +735,7 @@ The six filing constraints resolve as follows:
     and passed regression tests plus built-application UI verification.
 
 Constraint 3 still fails for the unmodified upstream 0.1.32 release,
- so default policy remains not to file the draft as a
-bug report.
+so default policy remains not to file the draft as a bug report.
 The fork is implementation evidence that can support a future feature contribution if upstream begins accepting
 TypeScript 7 compatibility work.
 

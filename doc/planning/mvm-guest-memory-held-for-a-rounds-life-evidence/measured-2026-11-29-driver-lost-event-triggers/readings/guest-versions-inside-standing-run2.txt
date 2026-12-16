@@ -1,0 +1,5 @@
+# the guest ye-inside-standing-2, read at 2026-11-29T21:30:59-05:00 after its prepare
+/opt/openzfs-2.4.4
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+2.4.4-1

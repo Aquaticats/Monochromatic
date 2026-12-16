@@ -79,8 +79,7 @@ not quality verdict.
 
 ## Operational behavior
 
-The focused verification log is
-`~/temp/agent/test-continuous-repair-invariant-20260829.log`.
+The focused verification log is `~/temp/agent/test-continuous-repair-invariant-20260829.log`.
 It records 17 runner `PASS` lines,
 zero `FAIL` lines,
 and exit code zero across recovery,
@@ -88,8 +87,7 @@ strict publication,
 scheduler,
 and complete pass-entry boundaries.
 
-The current full-suite log is
-`~/temp/agent/buildAndTest-destination-quality-recovery-final-20260829.log`.
+The current full-suite log is `~/temp/agent/buildAndTest-destination-quality-recovery-final-20260829.log`.
 It records 871 runner `PASS` lines,
 zero `FAIL` lines,
 and exit code zero.

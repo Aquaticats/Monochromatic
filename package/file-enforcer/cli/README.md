@@ -4,8 +4,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 The `file-enforcer` binary over [`monochromatic-file-enforcer`](../core-rust/README.md).
 It generates and checks the files this repository derives from other files,
-as described in
-[`doc/decision/file-enforcer-rust-rewrite.md`](../../../doc/decision/file-enforcer-rust-rewrite.md).
+as described in [`doc/decision/file-enforcer-rust-rewrite.md`](../../../doc/decision/file-enforcer-rust-rewrite.md).
 
 ## Commands
 
@@ -23,12 +22,10 @@ file-enforcer user check
 ```
 
 - `--config <path>` names the repository config;
-  without it the nearest `file-enforcer.config.jsonc` above the current
-  directory is used,
+  without it the nearest `file-enforcer.config.jsonc` above the current directory is used,
   and its directory is the worktree root.
 - `--user-config <path>` names the per-user config;
-  the default is
-  `<config dir>/monochromatic-dev/file-enforcer/user.config.jsonc`.
+  the default is `<config dir>/monochromatic-dev/file-enforcer/user.config.jsonc`.
 - Unknown flags are rejected.
 
 ## Committed and local outputs
@@ -72,14 +69,18 @@ omit the option.
 - A tracked file that a `.gitignore` pattern matches counts as local,
   because the index is not read.
   A plain `check` after the local outputs exist still sees it.
-- A `.gitignore` line that cannot be compiled fails a scoped run with `gitignore-invalid` (exit 1)
-  naming the file;
+- A `.gitignore` line that cannot be compiled fails a scoped run with `gitignore-invalid` (exit 1) naming the file;
   an unscoped run never reads these files.
 - `.gitignore` files are read through the engine's view,
   so `write` revalidates them and `watch` watches them,
   and a rule that plans a `.gitignore` is classified by the planned text.
 
 Order for CI on a fresh checkout:
+
+Note 2026-12-06T15:40:00-05:00:
+the workflow named in the comment below was deleted this day,
+and the same order is the quick job of `.github/workflows/push-checks.yml`,
+whose checks are `committed-file-drift` and `local-file-drift`.
 
 ```sh
 # the order .github/workflows/advisory-core.yml runs
@@ -133,6 +134,30 @@ which the server uses.
   the schema default and the `harper-ls.excludePatterns` key are fixed in the rule,
   carried over from the retired TypeScript policy.
 
+## The `json-keys` kind
+
+`json-keys` is built into the engine rather than linked from another crate,
+so the binary needs no library for it.
+`file-enforcer.config.jsonc` owns every `package/*/*/package.json` repository object and homepage link through it,
+so the pre-transfer owner cannot come back to generated metadata (issue 1124).
+What a `check` run says about one manifest:
+
+- `drift-content` when the manifest still names the pre-transfer owner or lacks the directory and homepage the
+  rule derives from where the file sits.
+- `manifest-shape` when `repository` is there but is not an object (a string,
+  `null`,
+  an array,
+  a number or a boolean),
+  naming the file and the value it holds.
+  `write` then changes nothing in that manifest,
+  because appending a homepage beside a repository the rule never made current is exactly how the old owner survived.
+- `manifest-invalid`,
+  `not-utf8` or `file-too-large` when the rule cannot read the manifest;
+  the message says what the parser accepts and the other rules still run.
+
+`tests/binary/rule_kinds.rs` runs the built binary over a manifest carrying the pre-transfer URL and over one whose
+`repository` is a string.
+
 ## Output
 
 Standard output is JSON lines only,
@@ -150,7 +175,9 @@ and optionally `hint`,
 and `rule`.
 Exit codes:
 0 clean,
-1 drift (within the selected `--outputs` side) or rule failure,
+1 drift (within the selected `--outputs` side),
+rule failure,
+or a server that could not be started or reached,
 2 bad command line or config.
 
 ## The server
@@ -160,8 +187,7 @@ one per worktree (and one for the per-user config),
 and exits
 when idle.
 `FILE_ENFORCER_IDLE_SECONDS` sets the idle time of servers a command starts (default 120);
-containers and CI set it low for
-deterministic shutdown.
+containers and CI set it low for deterministic shutdown.
 A value that is not a whole number of seconds is a usage error (exit 2)
 whose diagnostic names the variable and the rejected value,
 never a silent fall back to the default.
@@ -178,8 +204,7 @@ mise run //package/file-enforcer/cli:test
 ```
 
 The tests run the built binary in scratch worktrees with their own runtime directories,
-and a guard stops any server a
-test leaves.
+and a guard stops any server a test leaves.
 
 ## Closure lint suppression
 
@@ -204,3 +229,19 @@ One module carries the rustc `expect` attribute the rule accepts:
   (`package/linter/monochromatic-lint/README.md`,
   section "Suppression record").
   A lint that skipped closures inside items marked `#[automatically_derived]` would make the attribute unnecessary.
+
+## Owner answers of 2026-11-10
+
+- Asked whether the repository links in `package.json` (issue 1124) should be owned by a rule,
+  the owner answered at 2026-11-10T08:19:14-05:00:
+  "A file-enforcer rule (Recommended)",
+  for `repository` and `homepage`.
+- Asked whether the 30 packages with no `license` field (issue 2994) declare one,
+  the owner answered at 2026-11-10T08:19:14-05:00:
+  "LGPL-3.0-or-later (Recommended)",
+  for the 27 that declared none.
+- Asked whether `file-enforcer` writes one MIT text per package,
+  the owner answered at 2026-11-10T05:40:16-05:00:
+  "One text per package (Recommended)".
+  Agent `file-enforcer-mit-text-per-package` builds it,
+  and `fix/file-enforcer-issue-1645` stays off main.

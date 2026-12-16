@@ -692,8 +692,7 @@ write exactly two slashes.
 
 #### `port_character`: 2 cases
 
-The incumbent removes a tab inside the port (`:8<TAB>443` becomes `:8443`)
-and trims a trailing space after it.
+The incumbent removes a tab inside the port (`:8<TAB>443` becomes `:8443`) and trims a trailing space after it.
 Remediation:
 write the port as digits only.
 
@@ -1004,8 +1003,7 @@ and passed 1,000,000 random endpoints with no divergence.
 The divergence was found by reading the Ada source,
 after which the random generator was extended to reach it.
 The same reading settled that ASCII `xn--` labels need no guard:
-`from_ascii_to_ascii` in that file (line 6327) returns an ASCII domain lowercased
-whatever the outcome of decoding it.
+`from_ascii_to_ascii` in that file (line 6327) returns an ASCII domain lowercased whatever the outcome of decoding it.
 
 ### Evidence limits
 
@@ -1247,6 +1245,15 @@ stated so they are not mistaken for omissions:
   (`ADA_VERSION` `4.0.0` in the adjacent `ada.h`).
 
 ## Handoff to the linter port
+
+Note of 2026-12-15T18:16:52-05:00:
+this handoff is completed;
+commit `c463961092d6c9cff98cc4634af9f94153e6f60c` landed the port in
+`package/linter/monochromatic-lint/src/markdown_lfs_endpoint.rs` and `markdown_lfs_config.rs`,
+and `markdown_lfs_endpoint_tests.rs` embeds `fixtures/lfs-url-parity.json` with `include_str!`
+and asserts `868` bases and `73` configs.
+The steps under `What to do with it` stand as a record,
+not as pending work.
 
 Purpose:
 give the port of `markdown/lfs-image-url` an owner for the endpoint normalization and a measured specification.

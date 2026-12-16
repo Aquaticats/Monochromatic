@@ -2,18 +2,16 @@
 
 Parser for Figma's exported binary file formats (.
 fig,
- .
+.
 deck,
- .
+.
 jam).
 
 These files use the Kiwi serialization format (github.
-com/evanw/kiwi)
-with a ZIP container.
- This package extracts and decodes the complete
-file contents including the scene graph,
- metadata,
- and embedded images.
+com/evanw/kiwi) with a ZIP container.
+This package extracts and decodes the complete file contents including the scene graph,
+metadata,
+and embedded images.
 
 ## File structure
 
@@ -49,16 +47,17 @@ console.log(file.images.size,);
 console.log(file.canvasVersion,); // e.g. 101 or 106
 ```
 
-Any `canvas.fig` format version is accepted and reported as `canvasVersion`;
- only the 8-byte prelude selects the file type.
+Any `canvas.fig` format version is read from the header and reported as `canvasVersion`;
+only the 8-byte prelude selects the file type.
+The document is decoded only from a zstd frame,
+so a pre-zstd export yields `FIGMA_DOCUMENT_ABSENT` without a diagnostic.
 An unrecognized prelude throws an error that quotes it and lists the accepted ones.
 
 ## Decoded document structure
 
 The document is a `Message` struct containing `nodeChanges`:
- an array
-of `NodeChange` messages,
- each representing a node in the scene graph.
+an array of `NodeChange` messages,
+each representing a node in the scene graph.
 Each node has fields like:
 
 - `guid`:
@@ -87,8 +86,7 @@ Each node has fields like:
 
 ## Kiwi encoding details
 
-Figma uses the stock Kiwi binary format from evanw/kiwi with these
-encoding rules:
+Figma uses the stock Kiwi binary format from evanw/kiwi with these encoding rules:
 
 - **MESSAGE**:
    Tagged fields with `tag(varuint)` + value,

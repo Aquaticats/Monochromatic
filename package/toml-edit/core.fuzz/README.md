@@ -1,25 +1,24 @@
 # @monochromatic-dev/toml-edit-core.fuzz
 
-Property-based verification campaign for
-[`@monochromatic-dev/toml-edit-core`](../core/README.md).
+Property-based verification campaign for [`@monochromatic-dev/toml-edit-core`](../core/README.md).
 
 Non-runtime sidecar,
- mirroring `logger.fuzz`,
- `jsonc-edit.fuzz`,
- and `css-edit.fuzz`:
+mirroring `package/logger/core.fuzz`,
+`package/jsonc-edit/core-ts.fuzz`,
+and `package/css/core-edit.fuzz`:
 the runtime package's `src` stays pure production code and ships in its tarball,
 while the generators,
- the semantic-equality oracle,
- the corpus loader,
- the properties,
- the run-budget tooling,
- and the coverage gate live here and never publish.
+the semantic-equality oracle,
+the corpus loader,
+the properties,
+the run-budget tooling,
+and the coverage gate live here and never publish.
 The campaign lived under `package/toml-edit/core/src/fuzz/` until 2026-09-06;
 the decision record and the implementation plan below predate the move and name that location in places.
 Decision record:
- `doc/decision/toml-edit-fuzzing.md`.
+`doc/decision/toml-edit-fuzzing.md`.
 Implementation plan and status:
- `HANDOVER.fuzzing.md` beside this file.
+`HANDOVER.fuzzing.md` beside this file.
 
 ## Layout
 
@@ -49,6 +48,13 @@ Implementation plan and status:
 ## Pre-install workflow scope
 
 `src/ci-scope.ts` is the deployed Node entrypoint for `.github/workflows/toml-edit-fuzz.yml`.
+Note 2026-12-06T15:40:00-05:00:
+that workflow was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows,
+and no workflow calls this entrypoint today
+(`doc/decision/toml-edit-ci-scope.md`,
+its amendment of that day).
+It stays with its suite for the next workflow that needs a scope decision.
 It loads only Node built-ins and local source,
 so scope detection does not require pnpm installation or a build.
 The workflow's `shell: node {0}` launcher delegates to this entrypoint without Bash.

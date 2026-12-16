@@ -3,13 +3,15 @@
 
 /// `Value` is any JSON value;
 /// `json!` builds one from literal syntax.
-use serde_json::{Value, json};
+use serde_json::{
+    Value,
+    json,
+};
 
 /// What:
 ///  Set one nested member of a JSON object,
 ///  creating objects on the way.
-///  `&mut Value`
-///       lends the value for modification;
+///  `&mut Value` lends the value for modification;
 ///  `&[&str]` is a borrowed list of member names.
 /// Why:
 ///  Overrides are merged into a settings table the user of the seam already filled.
@@ -18,7 +20,11 @@ use serde_json::{Value, json};
 /// ```ts
 /// function setPath(target: Record<string, unknown>, path: string[], leaf: unknown): void
 /// ```
-fn set_path(target: &mut Value, path: &[&str], leaf: Value) {
+fn set_path(
+    target: &mut Value,
+    path: &[&str],
+    leaf: Value,
+) {
     // `split_first` returns the first name and the rest, or nothing for an empty path.
     let Some((first, rest)) = path.split_first() else {
         *target = leaf;
@@ -41,14 +47,16 @@ fn set_path(target: &mut Value, path: &[&str], leaf: Value) {
 /// Why:
 ///  Without network,
 ///  automatic type acquisition can only fail;
-///  switching it off keeps the
-///      TypeScript servers from starting `npm` at all (measured in the confinement plan).
+///  switching it off keeps the TypeScript servers from starting `npm` at all (measured in the confinement plan).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function confinedSettings(server: string, settings?: unknown): unknown
 /// ```
-pub fn confined_settings(server: &str, settings: Option<&Value>) -> Option<Value> {
+pub fn confined_settings(
+    server: &str,
+    settings: Option<&Value>,
+) -> Option<Value> {
     // `cloned()` copies the borrowed settings into an owned value, when there are any.
     let mut result = settings.cloned();
     if server == "typescript-native" {

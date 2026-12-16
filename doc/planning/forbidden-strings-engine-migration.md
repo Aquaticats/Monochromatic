@@ -1,12 +1,21 @@
 # Forbidden-strings migration to forbidden-regex
 
+Note 2026-12-15T18:20:52-05:00:
+the migration landed.
+`package/forbidden-strings/cli/Cargo.toml` depends on
+`forbidden-regex` at `package/forbidden-strings/core` (version 0.1.2),
+the old resharp machinery was torn down in `a85bf020f2` on 2026-07-17,
+`forbidden-strings` was at version 0.2.0 on 2026-07-17 and is at 0.6.2 today,
+and `doc/planning/forbidden-strings-cutover-differential.md` records the 0.1.9-to-0.2.0 validation.
+The status below is the 2026-07-16 plan.
+
 Date:
- 2026-07-16.
+2026-07-16.
 
 Status:
- shared understanding confirmed by the user on 2026-07-16;
- not yet enacted;
- implementation starts on explicit request.
+shared understanding confirmed by the user on 2026-07-16;
+not yet enacted;
+implementation starts on explicit request.
 
 Migrate `package/forbidden-strings/cli` off resharp and the `regex` crate
 onto the in-house engine at `package/forbidden-strings/core`.
@@ -21,73 +30,68 @@ onto the in-house engine at `package/forbidden-strings/core`.
   "exists to power the `forbidden-strings` secret scanner";
   its `RegexSet` internally owns literal gating and prefiltering,
   duplicating what `scan.rs` builds today with aho-corasick shards.
-- `package/forbidden-strings/core.bench` measures the engine ahead of the
-  `regex` crate on the scanner's common case
+- `package/forbidden-strings/core.bench` measures the engine ahead of the `regex` crate on the scanner's common case
   (mostly-non-matching,
    code-like lines).
 - Open resharp issues (#158 upstream tracking,
-   #240 pre-validator pinning)
-  stop being liabilities when the dependency is gone.
+   #240 pre-validator pinning) stop being liabilities when the dependency is gone.
 
 ## Settled decisions (user-confirmed)
 
 ### Engine scope: full replacement
 
 `forbidden_regex::RegexSet` replaces resharp,
- the `regex` crate,
- and the aho-corasick gate.
+the `regex` crate,
+and the aho-corasick gate.
 Scanning becomes line-at-a-time.
 Rejected alternatives:
- replacing resharp only (keeps two engines and two dialects permanently),
- and a dual-run transition period
- (a one-shot differential validation at cutover captures the safety value
- without carrying two stacks in the shipped binary).
+replacing resharp only (keeps two engines and two dialects permanently),
+and a dual-run transition period
+(a one-shot differential validation at cutover captures the safety value
+without carrying two stacks in the shipped binary).
 
 ### Rule porting: one-time port, strict loader
 
-`data/builtin-rules.txt` and the append files are rewritten once into the
-restricted dialect,
- scripted from the porter in
-`package/forbidden-strings/core.bench/src/{port,normalize}.rs`
-with a human-reviewed diff.
+`data/builtin-rules.txt` and the append files are rewritten once into the restricted dialect,
+scripted from the porter in `package/forbidden-strings/core.bench/src/{port,normalize}.rs` with a human-reviewed diff.
 After migration the loader hard-errors on any rule outside the dialect
 (fail-closed).
 Rejected:
- runtime auto-normalization
- (silently weakens rules on every load,
- the worst failure mode for a security gate),
- and a shipped porting subcommand
- (permanent CLI surface for a one-time operation).
+runtime auto-normalization
+(silently weakens rules on every load,
+the worst failure mode for a security gate),
+and a shipped porting subcommand
+(permanent CLI surface for a one-time operation).
 
 ### File format: two-form format stays
 
 Bare line = literal;
- `/PATTERN/` line = regex in the engine dialect.
+`/PATTERN/` line = regex in the engine dialect.
 The bench's `load_rules` already consumes exactly this format,
- which settled the question.
+which settled the question.
 The loader escapes literal lines into the always-verbose dialect
 (spaces,
 `#`,
- and metacharacters).
+and metacharacters).
 Flags slot:
- `m` and `x` are accepted no-ops
- (multiline and verbose are always on in the engine);
- any other flag letter is a hard load error,
- because silently dropping `i` or `s` would change match semantics.
+`m` and `x` are accepted no-ops
+(multiline and verbose are always on in the engine);
+any other flag letter is a hard load error,
+because silently dropping `i` or `s` would change match semantics.
 The 2 committed `/m` rules in `forbidden-strings.append.txt` port by dropping the flag.
 
 ### Output contract: columns dropped
 
 Findings become `PATH:LINE rule=N`.
 The engine reports per-line rule indices,
- not spans;
- the user confirmed losing column precision is expected.
+not spans;
+the user confirmed losing column precision is expected.
 One finding per (line,
- rule) pair.
+rule) pair.
 Streams stay as today.
 `package/git-policy/cli/src/optional/forbidden-strings/scanner-output.ts`
 and `errors.ts` update in lockstep
- (they strictly parse the current column form).
+(they strictly parse the current column form).
 That pair was removed on 2026-10-13 in `642b6d72cb` with the rest of the TypeScript CLI;
 there is no successor parser to keep in lockstep,
 because `package/git-policy/cli/src/native/candidate/scanner_adapter.rs` loads the scanner
@@ -100,24 +104,24 @@ The only cross-line builtin rule
 is ported to flag the `(?:-u|--user)` plus `user:pass` credential shape
 on any single line without requiring `curl` on that line.
 The credential pair is the payload;
- `curl` is context,
- matching the porter's existing strip-context philosophy.
+`curl` is context,
+matching the porter's existing strip-context philosophy.
 Rejected:
- same-line-only (silently loses the continuation-line case the rule existed for)
- and multi-line windowing (breaks the line model for one rule).
+same-line-only (silently loses the continuation-line case the rule existed for)
+and multi-line windowing (breaks the line model for one rule).
 
 ### Publishing: forbidden-regex goes to crates.io
 
 Publish `forbidden-regex` 0.1.0
- (name verified unclaimed on the crates.io sparse index,
- 2026-07-16),
+(name verified unclaimed on the crates.io sparse index,
+2026-07-16),
 extend `.github/workflows/cargo-publish.yml` to cover it,
 and give `forbidden-strings` a path-plus-version dependency.
 Publish ordering:
- engine before scanner.
+engine before scanner.
 Rejected:
- unpublishing the scanner (abandons the 1.0 roadmap)
- and vendoring the engine source (diverging copies of a living codebase).
+unpublishing the scanner (abandons the 1.0 roadmap)
+and vendoring the engine source (diverging copies of a living codebase).
 
 Publish-readiness audit (measured 2026-07-16):
 
@@ -142,28 +146,26 @@ Publish-readiness audit (measured 2026-07-16):
   (same nit as 1.0 checklist item 11 for the scanner).
 
 Verdict:
- not publish-ready today;
- the gap is the clippy sweep plus metadata,
- both bounded and mechanical.
+not publish-ready today;
+the gap is the clippy sweep plus metadata,
+both bounded and mechanical.
 
 ### Scan path uses the engine's batch face
 
-The scanner scans a file by handing every line to the set at once
-instead of looping `is_match` per line.
+The scanner scans a file by handing every line to the set at once instead of looping `is_match` per line.
 `RegexSet::is_match_batch` is the plain per-line map;
-the real throughput shape is the `#[doc(hidden)]` benchmark hook
-`is_match_batch_concat`:
- one full-width SIMD prefilter sweep over a concatenated buffer,
- then per-line resolution
- (short lines starve Teddy at per-line width).
+the real throughput shape is the `#[doc(hidden)]` benchmark hook `is_match_batch_concat`:
+one full-width SIMD prefilter sweep over a concatenated buffer,
+then per-line resolution
+(short lines starve Teddy at per-line width).
 The scanner already owns the whole file buffer with newlines in place,
 so the migration adds a public scanner-facing engine API
 that productionizes the concat path without the copy:
- take the caller's buffer plus line-start offsets
- (the internal `sweep_candidates(&buf, &starts)` primitive),
- and return per-line rule indices
- (the batch hooks return only booleans today;
- findings need `rule=N` attribution).
+take the caller's buffer plus line-start offsets
+(the internal `sweep_candidates(&buf, &starts)` primitive),
+and return per-line rule indices
+(the batch hooks return only booleans today;
+findings need `rule=N` attribution).
 This is an engine API work item that lands before the scanner rewrite.
 
 ## Adopted defaults (stated for veto, not asked)
@@ -180,19 +182,16 @@ This is an engine API work item that lands before the scanner rewrite.
   the scanner's `catch_unwind` fail-closed boundary,
   `panic = "unwind"`,
   and `overflow-checks = true` stay;
-  the engine's own `Cargo.toml` documents that it expects the caller's
-  `catch_unwind` boundary.
+  the engine's own `Cargo.toml` documents that it expects the caller's `catch_unwind` boundary.
 - Teardown:
   the resharp pre-validators
   (`src/rule/compile.rs`,
   `src/rule/nesting.rs`,
-   shape checks)
-  and engine-routing (`requires_resharp`) are deleted;
+   shape checks) and engine-routing (`requires_resharp`) are deleted;
   the engine rejects bad shapes via `Result` at compile time.
 - Redaction:
   the migration includes the sentinel redaction regression test
-  (`doc/todo/forbidden-strings.1.0.md` item 4)
-  over the new load path,
+  (`doc/todo/forbidden-strings.1.0.md` item 4) over the new load path,
   closing #217;
   the engine's `CompileError` messages are static strings,
   with only single-metacharacter and repetition-count interpolations
@@ -205,8 +204,7 @@ This is an engine API work item that lands before the scanner rewrite.
   (literal-to-dialect escaping is a syntax-boundary transformer);
   engine-level fuzzing stays in `package/forbidden-strings/core.fuzz`.
 - Cutover validation:
-  a one-shot differential run of the 0.1.9 binary against the new binary
-  over the repo corpus with the real rule files;
+  a one-shot differential run of the 0.1.9 binary against the new binary over the repo corpus with the real rule files;
   every finding delta must be explained by a reviewed port semantic change.
 - Performance:
   re-measure and update `PERF.md`;
@@ -235,8 +233,7 @@ This is an engine API work item that lands before the scanner rewrite.
   so the loader embeds a precompiled serialized `RegexSet`
   (`to_bytes`/`from_bytes`) for the builtin ruleset at build time;
   the small local appendix still compiles at runtime.
-- Whether any ported rule trips the engine's `EmptyMatchable` or
-  state-cap rejections:
+- Whether any ported rule trips the engine's `EmptyMatchable` or state-cap rejections:
   surfaced mechanically by the strict compile during the port review.
 
 ## Measured facts (2026-07-16)
@@ -259,14 +256,11 @@ This is an engine API work item that lands before the scanner rewrite.
    found during the port):
   the original claim here,
    that case-insensitivity was a non-issue,
-  measured only trailing `/i` flags and missed pervasive inline `(?i)`
-  groups:
+  measured only trailing `/i` flags and missed pervasive inline `(?i)` groups:
    172 of 259 builtin regex rules carry them.
   The user's decision (corrected 2026-07-16,
-   supersedes a brief
-  blanket-strip reading):
-  keyword literals under `(?i)` scope expand to a three-casing
-  alternation (lowercase,
+   supersedes a brief blanket-strip reading):
+  keyword literals under `(?i)` scope expand to a three-casing alternation (lowercase,
    Capitalized,
    UPPERCASE),
   classes under `(?i)` widen to both cases,
@@ -278,8 +272,7 @@ This is an engine API work item that lands before the scanner rewrite.
   which licenses aggressive context simplification in the port.
 - `RegexSet::from_ruleset` is a delimiter-split convenience over `RegexSet::new`;
   the scanner's loader keeps owning the file format.
-- The eleven load-path leak sites of #217 are
-  `tracing::warn!(rule = ?src, ...)` calls in the resharp pre-validators
+- The eleven load-path leak sites of #217 are `tracing::warn!(rule = ?src, ...)` calls in the resharp pre-validators
   in `src/rule/compile.rs`,
   all deleted by this migration.
 - `cargo-publish.yml` currently publishes only `forbidden-strings`.
@@ -303,8 +296,7 @@ This is an engine API work item that lands before the scanner rewrite.
   bare `//` is rejected by the engine's `EmptyMatchable`;
   the BOM strip folds into the loader rewrite;
   remaining items (cwd-relative resolution,
-  `--all` plus positionals) are
-  unaffected and stay open.
+  `--all` plus positionals) are unaffected and stay open.
 - `doc/todo/forbidden-strings.1.0.md` item 24 reshapes:
   resharp exposure is replaced by own-engine maturity
   (fuzz coverage in `forbidden-regex.fuzz`,
@@ -314,9 +306,8 @@ This is an engine API work item that lands before the scanner rewrite.
 
 Published 2026-07-16 as sixteen tracker issues,
 sliced small enough for one bounded subagent context each
-(the engine API and the scanner rewrite are staged into
-independently compilable,
- independently verifiable sub-slices):
+(the engine API and the scanner rewrite are staged into independently compilable,
+independently verifiable sub-slices):
 
 - #375 engine clippy sweep plus crate metadata (no blockers)
 - #376 rule-file port,
@@ -359,8 +350,7 @@ independently compilable,
  1.  Publish-readiness sweep on `forbidden-regex`:
      fix the 367 clippy implicit-return errors,
      fill `authors` and `documentation` metadata.
- 2.  Add the public buffer-plus-line-starts batch API
-     returning per-line rule indices.
+ 2.  Add the public buffer-plus-line-starts batch API returning per-line rule indices.
  3.  Publish `forbidden-regex` 0.1.0 (workflow extension first).
  4.  Port rule files with the bench-sidecar script;
      review the semantic diff (quantifier bounds,

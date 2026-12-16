@@ -3,9 +3,8 @@
 Ready to publish.
 
 Jest-style test harness built on chai and sinon.
-Designed to replace `bun:test` as the monorepo's test primitive
-with a runtime-neutral,
- self-contained alternative.
+Designed to replace `bun:test` as the monorepo's test primitive with a runtime-neutral,
+self-contained alternative.
 
 ## Package responsibilities
 
@@ -36,25 +35,23 @@ The extracted packages do not import the runner in production.
 ## Why not an existing framework
 
 Vitest was evaluated and rejected;
- it requires substantial configuration
+it requires substantial configuration
 and pulls in Vite's transform pipeline,
- adding a black-box build step
-between test source and execution.
+adding a black-box build step between test source and execution.
 
 This package is plain TypeScript with zero magic.
 Every failure is traceable through plain `Error` cause chains
 and tagged structured logs (console + `.jsonl` file output).
 No test transforms,
- no custom module resolution,
- no framework-specific globals.
+no custom module resolution,
+no framework-specific globals.
 
 `bun:test` couples every test file to a single runtime.
 This package provides the same ergonomic API (`describe`,
- `it`,
- `expect`)
-backed by chai for assertions and sinon for mocking,
+`it`,
+`expect`) backed by chai for assertions and sinon for mocking,
 so tests run on any JavaScript runtime that supports ESM,
- including browsers.
+including browsers.
 
 ### Concurrent by default
 
@@ -64,15 +61,13 @@ sequential execution masks shared-state bugs by making pass/fail order-dependent
 Concurrent execution surfaces these immediately.
 `Promise.allSettled` is the most portable concurrency primitive available;
 it works identically across Node,
- Bun,
- Deno,
- and browsers
-without framework-specific worker pools or process forking.
+Bun,
+Deno,
+and browsers without framework-specific worker pools or process forking.
 
-Concurrency is capped at 16 children at a time by default
-to avoid overwhelming shared resources (file handles,
- network connections,
- database pools).
+Concurrency is capped at 16 children at a time by default to avoid overwhelming shared resources (file handles,
+network connections,
+database pools).
 The limit is configurable per suite via the `concurrency` option.
 
 ## API
@@ -90,12 +85,11 @@ so they stay out of default output.
 Use empty-name describe as the top-level wrapper;
 the filename already reveals what is being tested.
 
-Children are lazy {@link TestDescriptor} values from nested `describe` or `it`
-calls;
- they do not run until the parent suite dispatches them.
- Sequential,
+Children are lazy {@link TestDescriptor} values from nested `describe` or `it` calls;
+they do not run until the parent suite dispatches them.
+Sequential,
 bounded,
- and unbounded modes all work without wrapping children in thunks.
+and unbounded modes all work without wrapping children in thunks.
 
 - **`concurrency`** (`number`,
    default `16` at the root):
@@ -111,10 +105,8 @@ bounded,
      no `p-limit` overhead
 
   **Inherited by child describes.
-  ** A nested `describe` without its own
-  `concurrency` inherits the parent's effective value,
-   so setting
-  `concurrency: 1` once at the top sequences all descendants.
+  ** A nested `describe` without its own `concurrency` inherits the parent's effective value,
+   so setting `concurrency: 1` once at the top sequences all descendants.
   Supported Node method stubs and spies are context-owned and do not require serialization.
   Other shared state,
   including fake timers and environment variables,
@@ -130,27 +122,20 @@ bounded,
   `repeats: 2` runs the suite 3 times total
 
 On success,
- the suite emits one `info` line listing every fulfilled child's name plus the
-suite's wall-clock duration:
- `[PASS] childA, childB, ... (<duration>)`.
- The full `[outer] [inner]`
-tag chain precedes the verdict tag,
- so the parent-children mapping is visible at default
-verbosity.
- Per-test `[PASS]` lines are at `debug` (hidden by default;
- surface with
-`MONOCHROMATIC_VERBOSE=true`).
- On failure the suite emits a `[FAIL] (<duration>)` line at `error`.
- Empty-name
-suites downgrade the success line to `debug`.
- See the [Output format](#output-format)
-section for the full contract.
+the suite emits one `info` line listing every fulfilled child's name plus the suite's wall-clock duration:
+`[PASS] childA, childB, ... (<duration>)`.
+The full `[outer] [inner]` tag chain precedes the verdict tag,
+so the parent-children mapping is visible at default verbosity.
+Per-test `[PASS]` lines are at `debug` (hidden by default;
+surface with `MONOCHROMATIC_VERBOSE=true`).
+On failure the suite emits a `[FAIL] (<duration>)` line at `error`.
+Empty-name suites downgrade the success line to `debug`.
+See the [Output format](#output-format) section for the full contract.
 
 **Only one top-level `await describe` per file.
 **
 When a file has multiple logical suites,
- wrap them in a single
-`await describe({ name: '', children: [...] })` where
+wrap them in a single `await describe({ name: '', children: [...] })` where
 the inner describes are un-awaited promises in the children array:
 
 ````ts
@@ -167,11 +152,11 @@ await describe({
     },),
   ],
 },);
-```text
+````
 
 Multiple top-level `await describe(...)` calls break test completeness:
-`describe` throws on child failure, so the first failing suite
-kills the process and **all subsequent suites are skipped**.
+`describe` throws on child failure,
+so the first failing suite kills the process and **all subsequent suites are skipped**.
 The wrapper pattern runs children through `Promise.allSettled`,
 guaranteeing every suite executes regardless of earlier failures.
 
@@ -179,22 +164,28 @@ guaranteeing every suite executes regardless of earlier failures.
 When the test file exercises a single named export,
 derive the suite name from the export itself rather than hardcoding a string literal:
 
-- **Functions**: use `.name`:
+- **Functions**:
+  use `.name`:
   `name: myFunction.name` (stays in sync with renames)
-- **Objects**: use `.constructor.name`:
+- **Objects**:
+  use `.constructor.name`:
   `name: myObj.constructor.name` (reflects the class or constructor that created it)
 
 This keeps suite names automatically consistent with refactors.
 Fall back to a string literal only when no single export is the test subject
-(e.g. integration tests, multi-export modules).
+(e.g. integration tests,
+multi-export modules).
 
 ### `it({ name, fn, timeout?, skip?, repeats?, fails?, l? })`
 
 Executes a single test case.
 `fn` receives a `TestContext` containing:
 
-- **`expect`**: scoped expect with assertion counting (`expect.assertions(n)`, `expect.hasAssertions()`)
-- **`sinon`**: attempt-owned Sinon sandbox for stubs,
+- **`expect`**:
+  scoped expect with assertion counting (`expect.assertions(n)`,
+  `expect.hasAssertions()`)
+- **`sinon`**:
+  attempt-owned Sinon sandbox for stubs,
   spies,
   and fake timers.
   Each body attempt,
@@ -209,54 +200,114 @@ The global `expect` still works for tests that do not destructure the context.
 Returns `{ name }` on success.
 Throws `Error(name, { cause })` on failure or timeout.
 
-- **`skip`** (`boolean | string`, default `false`): skips execution entirely, logs a `[SKIP]` tag,
+- **`skip`** (`boolean | string`,
+  default `false`):
+  skips execution entirely,
+  logs a `[SKIP]` tag,
   and returns immediately;
   a string is logged as the reason
-- **`repeats`** (default `0`): number of additional runs after the first execution;
-  `repeats: 2` runs the test 3 times total, with labels like `[run 1/3]`
-- **`fails`** (`boolean | string`, default `false`): inverts pass/fail logic;
-  a throwing test is treated as PASS, a passing test as FAIL;
-  a string is logged as the reason alongside pass/fail output
+- **`repeats`** (default `0`):
+  number of additional runs after the first execution;
+  `repeats: 2` runs the test 3 times total,
+  with labels like `[run 1/3]`
+- **`fails`** (`boolean | string`,
+  default `false`):
+  inverts pass/fail logic;
+  a throwing test is treated as PASS,
+  a passing test as FAIL;
+  a string is logged as the reason alongside pass/fail output.
+  Assertion counting is not verified for `fails` tests.
 
 ### `expect(actual)`
 
 Jest-style matchers backed by chai:
 
-- **Equality**: `toBe` (strict `===`), `toEqual` (deep), `toStrictEqual` (deep, alias for `toEqual`:
-  chai's deep equality is strict by default)
-- **Truthiness**: `toBeTruthy`, `toBeFalsy`, `toBeNull`, `toBeUndefined`, `toBeDefined`, `toBeNaN`
-- **Numeric**: `toBeGreaterThan`, `toBeGreaterThanOrEqual`, `toBeLessThan`, `toBeLessThanOrEqual`, `toBeCloseTo`
-- **Strings**: `toMatch` (regex or string)
-- **Collections**: `toContain` (reference equality), `toContainEqual` (deep equality), `toHaveLength`, `toHaveProperty`,
+- **Equality**:
+  `toBe` (strict `===`),
+  `toEqual` (deep),
+  `toStrictEqual` (deep,
+  alias for `toEqual`:
+  same Chai deep equality)
+- **Truthiness**:
+  `toBeTruthy`,
+  `toBeFalsy`,
+  `toBeNull`,
+  `toBeUndefined`,
+  `toBeDefined`,
+  `toBeNaN`
+- **Numeric**:
+  `toBeGreaterThan`,
+  `toBeGreaterThanOrEqual`,
+  `toBeLessThan`,
+  `toBeLessThanOrEqual`,
+  `toBeCloseTo`
+- **Strings**:
+  `toMatch` (regex or string)
+- **Collections**:
+  `toContain` (reference equality),
+  `toContainEqual` (deep equality),
+  `toHaveLength`,
+  `toHaveProperty`,
   `toMatchObject`
-- **Errors**: `toThrow` (bare, message, regex, or class)
-- **Types**: `toBeInstanceOf`, `toBeTypeOf` (native `typeof` check)
-- **Predicates**: `toSatisfy` (custom predicate function)
-- **All-equal collections**: `toAllBe` (every array element strictly equals the first, mirrors `toBe`),
-  `toAllEqual` (deep, mirrors `toEqual`), `toSatisfyAll` (predicate holds for every element)
-- **Negation**: `expect(x).not.toBe(y)`
-- **Async errors**: await first, then assert on the caught error (see "Async error assertions")
-- **Promise rejection** (legacy): `await expect(promise).rejects.toBeInstanceOf(Error)`
-- **Promise resolution** (legacy): `await expect(promise).resolves.toBe(42)`
+- **Errors**:
+  `toThrow` (bare,
+  message,
+  regex,
+  or class)
+- **Types**:
+  `toBeInstanceOf`,
+  `toBeTypeOf` (Chai type-detect check,
+  not native `typeof`;
+  `'object'` rejects arrays and `null`,
+  while Chai accepts `'array'` and `'null'` at runtime even though the TypeScript parameter union omits them)
+- **Predicates**:
+  `toSatisfy` (custom predicate function)
+- **All-equal collections**:
+  `toAllBe` (every array element strictly equals the first,
+  mirrors `toBe`),
+  `toAllEqual` (deep,
+  mirrors `toEqual`),
+  `toSatisfyAll` (predicate holds for every element)
+- **Negation**:
+  `expect(x).not.toBe(y)`
+- **Async errors**:
+  await first,
+  then assert on the caught error (see "Async error assertions")
+- **Promise rejection** (legacy):
+  `await expect(promise).rejects.toBeInstanceOf(Error)`
+- **Promise resolution** (legacy):
+  `await expect(promise).resolves.toBe(42)`
 
-The all-equal matchers take an array actual and anchor on its first element, so
-they assert mutual equality across the whole array (`expect([a, b, c]).toAllBe()`
-replaces a transitive `toBe` chain). `toAllBe` and `toAllEqual` throw on a
-non-array actual or fewer than two values, since comparing zero or one value is a
-test-author mistake; `toSatisfyAll` passes vacuously on an empty array, mirroring
-`Array.prototype.every`.
+The all-equal matchers take an array actual and anchor on its first element,
+so they assert mutual equality across the whole array (`expect([a, b, c]).toAllBe()`
+replaces a transitive `toBe` chain).
+`toAllBe` and `toAllEqual` throw on a non-array actual or fewer than two values,
+since comparing zero or one value is a test-author mistake;
+`toSatisfyAll` passes vacuously on an empty array,
+mirroring `Array.prototype.every`.
 
 Sinon-chai matchers for stubs and spies:
 
-- `toHaveBeenCalled`, `toHaveBeenCalledTimes`, `toHaveBeenCalledWith`
-- `toHaveBeenCalledExactlyOnceWith`, `toHaveBeenLastCalledWith`, `toHaveBeenNthCalledWith`
-- `toHaveReturned`, `toHaveReturnedTimes`, `toHaveReturnedWith`
-- `toHaveLastReturnedWith`, `toHaveNthReturnedWith`
+- `toHaveBeenCalled`,
+  `toHaveBeenCalledTimes`,
+  `toHaveBeenCalledWith`
+- `toHaveBeenCalledExactlyOnceWith`,
+  `toHaveBeenLastCalledWith`,
+  `toHaveBeenNthCalledWith`
+- `toHaveReturned`,
+  `toHaveReturnedTimes`,
+  `toHaveReturnedWith`
+- `toHaveLastReturnedWith`,
+  `toHaveNthReturnedWith`
 
 Asymmetric matchers for use inside `toHaveBeenCalledWith`:
 
-- `expect.stringContaining`, `expect.stringMatching`, `expect.objectContaining`, `expect.arrayContaining`
-- `expect.anything`, `expect.any`
+- `expect.stringContaining`,
+  `expect.stringMatching`,
+  `expect.objectContaining`,
+  `expect.arrayContaining`
+- `expect.anything`,
+  `expect.any`
 
 ### `caught(act)`
 
@@ -272,21 +323,24 @@ expect(refusal,).toBeInstanceOf(ArtifactParseError,);
 expect((refusal as Error).message,).toContain('this reader knows',);
 ```
 
-`toThrow` takes ONE expectation, a message, a pattern, or a class,
+`toThrow` takes ONE expectation,
+a message,
+a pattern,
+or a class,
 so a test wanting both the class and the wording cannot ask for them in a single call.
 Asking twice on one bound matcher does not work either:
 chai rebinds the assertion subject to the error it caught,
 so the second call asserts against that error rather than the function
 and reports `expected SomeError... to be a function`.
 
-This matters because an assertion naming only a message
-passes just as happily when the wrong error type is thrown.
+This matters because an assertion naming only a message passes just as happily when the wrong error type is thrown.
 
-`caught` refuses a call that returns, naming it,
-rather than handing back `undefined` for a later matcher to complain about
-in terms that never mention throwing.
+`caught` refuses a call that returns,
+naming it,
+rather than handing back `undefined` for a later matcher to complain about in terms that never mention throwing.
 
-Synchronous only, deliberately.
+Synchronous only,
+deliberately.
 A rejected promise needs no equivalent:
 `expect(promise).rejects` awaits afresh on every matcher call,
 so asserting a class and then a message against the same promise already works.
@@ -302,13 +356,12 @@ import { expectTypeOf, } from '@monochromatic-dev/test-harness-core';
 expectTypeOf<string>().toEqualTypeOf<string>();
 expectTypeOf({ a: 1, },).toHaveProperty('a',);
 expectTypeOf<() => void>().toBeFunction();
-```text
+```
 
 ## Output format
 
 Test output goes through `@monochromatic-dev/logger-core`.
-Every verdict record carries the full suite hierarchy followed by a dedicated
-`[PASS]`,
+Every verdict record carries the full suite hierarchy followed by a dedicated `[PASS]`,
 `[FAIL]`,
 or `[SKIP]` tag.
 The harness keeps default output compact by surfacing one suite-level info line
@@ -351,10 +404,15 @@ have no verdict tag.
   Hidden by default;
   enable with `MONOCHROMATIC_VERBOSE=true` or `--verbose`.
 
-The duration renders adaptively: below 10ms shows one decimal place (`0.3ms`,
-`9.9ms`), 10ms to 999ms shows whole milliseconds (`51ms`, `999ms`), and 1000ms
-or more shows seconds with one decimal (`1.2s`, `15.3s`). The harness measures
-with `performance.now()`, so the sub-ms detail reflects the underlying clock,
+The duration renders adaptively:
+below 10ms shows one decimal place (`0.3ms`,
+`9.9ms`),
+10ms to 999ms shows whole milliseconds (`51ms`,
+`999ms`),
+and 1000ms or more shows seconds with one decimal (`1.2s`,
+`15.3s`).
+The harness measures with `performance.now()`,
+so the sub-ms detail reflects the underlying clock,
 not a synthetic estimate.
 
 ### Worked example
@@ -383,10 +441,9 @@ a successful run prints (default verbosity):
 ```
 
 The empty-name root suite's enumeration goes to `debug`,
- so it stays silent.
- With
-`MONOCHROMATIC_VERBOSE=true`,
- per-test detail surfaces too:
+so it stays silent.
+With `MONOCHROMATIC_VERBOSE=true`,
+per-test detail surfaces too:
 
 ```text
 [debug] [...] [math] start (concurrency: 16)
@@ -399,7 +456,7 @@ The empty-name root suite's enumeration goes to `debug`,
 A failure in `subtracts` emits (default verbosity):
 
 ```text
-[error] [...] [math] [subtracts] [FAIL] (0.7ms) Error: ... at fn (math.unit.test.ts:9:19) at runFnOnce (...)
+[error] [...] [math] [subtracts] [FAIL] (0.7ms) Error: ... at fn (math.unit.test.ts:9:19) at runItAttempt (...)
 Caused by: Error: ... at otherFn (...) at ...
 [info]  [...] [math] [PASS] adds
 [error] [...] [math] [FAIL] (1.4ms) Error: subtracts at runIt (...) at ...
@@ -411,10 +468,8 @@ so it appears first.
 After all children settle,
 parent suite emits passing-siblings `[PASS]` record,
 then suite-level `[FAIL]` rollup with wall-clock duration.
- `Error.cause` carries the
-original failure for stack-trace navigation;
- the `name` of each thrown `Error`
-matches the corresponding tag segment.
+`Error.cause` carries the original failure for stack-trace navigation;
+the `name` of each thrown `Error` matches the corresponding tag segment.
 
 ### Filtering verdict records
 
@@ -422,8 +477,7 @@ Process exit code remains authoritative for overall run success.
 Verdict tags select individual log records for inspection.
 A raw count measures records,
 not unique test or suite outcomes:
-a mixed suite emits passing-child summary `[PASS]` record and suite `[FAIL]`
-record,
+a mixed suite emits passing-child summary `[PASS]` record and suite `[FAIL]` record,
 while verbose output also contains each child's own verdict.
 
 For captured console output,
@@ -437,8 +491,7 @@ Replace `[FAIL]` with `[PASS]` or `[SKIP]` for those records.
 Complete passing-test console output requires `MONOCHROMATIC_VERBOSE=true` or
 `--verbose` because per-test passes remain debug-level.
 
-Persistent logger sinks store each record as JSONL with verdict chain in
-`message`.
+Persistent logger sinks store each record as JSONL with verdict chain in `message`.
 Select failures with:
 
 ```bash
@@ -458,31 +511,22 @@ tags assume callers reserve bracketed outcome tokens for runner verdicts.
 ### Inline error diagnostics
 
 Every `[FAIL]` summary record is fused with the caught error's first formatted
-line (header plus stack frames concatenated inline) in one error-level logger
-call,
- so the whole thing fits on a single tagged line and `grep` matches by
-message,
- class,
- or frame.
- Subsequent `.cause` chain entries (each marked
-`Caused by:`) and `AggregateError.errors` entries (marked `[N/M]`) follow on
-the next lines,
- untagged because readers already know which suite or test the
-error belongs to from the summary's tag.
- Each suite that re-throws walks the
-chain again with its own wrapping,
- so a deeply nested failure appears at
-every enclosing level.
+line (header plus stack frames concatenated inline) in one error-level logger call,
+so the whole thing fits on a single tagged line and `grep` matches by message,
+class,
+or frame.
+Subsequent `.cause` chain entries (each marked
+`Caused by:`) and `AggregateError.errors` entries (marked `[N/M]`) follow on the next lines,
+untagged because readers already know which suite or test the error belongs to from the summary's tag.
+Each suite that re-throws walks the chain again with its own wrapping,
+so a deeply nested failure appears at every enclosing level.
 
 The log stream alone is sufficient for diagnosis.
- This holds whether the
-rejection escapes uncaught (where Bun's runtime printer would also fire) or is
+This holds whether the rejection escapes uncaught (where Bun's runtime printer would also fire) or is
 caught programmatically (where the runtime printer never fires).
- Non-Error
-throws (`throw 'oops'`,
- `throw 42`,
- `throw null`) render as a single
-`Threw non-Error value: ...` continuation line.
+Non-Error throws (`throw 'oops'`,
+`throw 42`,
+`throw null`) render as a single `Threw non-Error value: ...` continuation line.
 
 ### Top-level `try`/`catch` is supported
 
@@ -497,43 +541,31 @@ catch (e) {
 ```
 
 The throw contract is preserved end-to-end.
- Leaf failures throw
-`Error(testName, { cause: original })`;
- parent suites wrap their children's
-errors in `Error(suiteName, { cause })` for a single failure or
+Leaf failures throw `Error(testName, { cause: original })`;
+parent suites wrap their children's errors in `Error(suiteName, { cause })` for a single failure or
 `Error(suiteName, { cause: AggregateError(errors,) })` for multiple;
- the
-top-level `await` rejects with the outermost wrapping.
- The `.cause` chain is
-walkable programmatically,
- which is also why the inline log is consistent end
-to end.
+the top-level `await` rejects with the outermost wrapping.
+The `.cause` chain is walkable programmatically,
+which is also why the inline log is consistent end to end.
 
 A consequence:
- at process entry where no `try`/`catch` wraps the top-level
-`await`,
- Bun's runtime printer dumps the cause chain again at the bottom,
+at process entry where no `try`/`catch` wraps the top-level `await`,
+Bun's runtime printer dumps the cause chain again at the bottom,
 after the harness output.
- This duplicates content already inline-logged.
- The
-harness deliberately does not suppress Bun's printer because the alternatives
+This duplicates content already inline-logged.
+The harness deliberately does not suppress Bun's printer because the alternatives
 each violate either the Promise contract or library isolation:
 
 - Swallow at descriptor `then`:
-   lies to awaiters (resolves with `undefined` on
-  failure),
+   lies to awaiters (resolves with `undefined` on failure),
    silently discards user `onrejected` handlers,
-   breaks `Promise.all`
-  failure visibility,
+   breaks `Promise.all` failure visibility,
    hides nested-await failures inside test fns.
 - Process-wide `unhandledRejection` handler installed on import:
-   invisible
-  global side effect that affects any non-test code in the same process.
+   invisible global side effect that affects any non-test code in the same process.
 
-Users who find the tail dump noisy can wrap their top-level `await` in
-`try`/`catch`;
- the wrapped error is fully diagnostic and the runtime printer
-no longer activates.
+Users who find the tail dump noisy can wrap their top-level `await` in `try`/`catch`;
+the wrapped error is fully diagnostic and the runtime printer no longer activates.
 
 ### Detached promise rejections in Node
 
@@ -687,9 +719,9 @@ it({
 ### Async error assertions
 
 Await the async operation first,
- then assert on the result or caught error.
+then assert on the result or caught error.
 Avoid `.rejects` and `.resolves`:
- they add an indirection layer
+they add an indirection layer
 that obscures stack traces and makes assertion failures harder to diagnose.
 
 ```ts
@@ -723,15 +755,12 @@ it({
 **
 
 - The rejected value is already unwrapped,
-   but `.rejects.toThrow()` passes it to
-  chai's `.throw()` which expects a **function** to call,
+   but `.rejects.toThrow()` passes it to chai's `.throw()` which expects a **function** to call,
    a semantic mismatch.
   The harness patches around this,
    but the indirection remains fragile.
-- `.resolves.toBe(x)` is strictly equivalent to `const v = await p; expect(v).toBe(x)`
-  with worse stack traces.
-- Awaiting first gives direct access to the value for multiple assertions
-  without re-awaiting the same promise.
+- `.resolves.toBe(x)` is strictly equivalent to `const v = await p; expect(v).toBe(x)` with worse stack traces.
+- Awaiting first gives direct access to the value for multiple assertions without re-awaiting the same promise.
 
 The `.rejects` and `.resolves` APIs exist for compatibility
 but should not be used in new test code.
@@ -759,11 +788,11 @@ it({
 ```
 
 **Assert that something hangs**,
- in two forms.
+in two forms.
 
 **Loose form**:
- combine the `timeout` and `fails` options.
-`runFnOnce` wraps `fn` in `withTimeout` from `@monochromatic-dev/async-time-core`,
+combine the `timeout` and `fails` options.
+`runItAttempt` wraps `fn` in `withTimeout` from `@monochromatic-dev/async-time-core`,
 which throws when the timer expires;
 `fails: true` inverts pass/fail logic so the timeout-throw counts as PASS:
 
@@ -779,15 +808,15 @@ it({
 ```
 
 The loose form swallows **any** throw as PASS,
- including throws unrelated to hanging.
+including throws unrelated to hanging.
 If the fn throws synchronously for a different reason,
- the test still passes
+the test still passes
 and the real bug is hidden.
 
 **Strict form**:
- call `withTimeout` directly inside the fn,
+call `withTimeout` directly inside the fn,
 catch the rejection,
- and assert on the error message.
+and assert on the error message.
 This rejects unrelated throws as real failures
 and only treats the labeled timeout error as success:
 
@@ -819,8 +848,7 @@ Caveats common to both forms:
 - The assertion is "did not finish within N ms",
    not "hangs forever";
   the halting problem prevents the framework from distinguishing the two.
-  Pick a `timeout` that is comfortably longer than any legitimate completion path
-  the code under test might take.
+  Pick a `timeout` that is comfortably longer than any legitimate completion path the code under test might take.
 - A genuinely infinite synchronous loop (`while (true) {}`) blocks the event loop,
   so the `withTimeout` timer never fires and the test hangs the whole process.
   This pattern only catches **async** hangs:
@@ -889,13 +917,11 @@ await describe({
 ### Concurrency control
 
 The `concurrency` option controls how many children run at the same time.
-Children are lazy descriptors and do not start until the parent dispatches
-them,
- so the limit takes effect uniformly regardless of how the children
-were constructed.
+Children are lazy descriptors and do not start until the parent dispatches them,
+so the limit takes effect uniformly regardless of how the children were constructed.
 
 **Sequential** (`concurrency: 1`):
- runs children one at a time via `for...of`:
+runs children one at a time via `for...of`:
 
 ```ts
 await describe({
@@ -921,7 +947,7 @@ await describe({
 ```
 
 **Bounded** (`concurrency: 3`):
- caps simultaneous children via `p-limit`:
+caps simultaneous children via `p-limit`:
 
 ```ts
 await describe({
@@ -939,8 +965,8 @@ await describe({
 ```
 
 **Unbounded** (`concurrency: Infinity`):
- raw `Promise.allSettled`,
- no `p-limit` overhead:
+raw `Promise.allSettled`,
+no `p-limit` overhead:
 
 ```ts
 await describe({
@@ -1024,9 +1050,10 @@ it({
 ### Assertion counting with scoped `expect`
 
 Each `it` passes a `TestContext` with a scoped `expect` to `fn`.
-Use `expect.assertions(n)` or `expect.hasAssertions()` to verify
-the right number of assertions ran;
- prevents silently passing async tests.
+Use `expect.assertions(n)` or `expect.hasAssertions()` to verify the right number of assertions ran;
+prevents silently passing async tests.
+Assertion counts are not verified for `fails`-marked tests,
+whose expected-outcome branch settles the test without reaching the check.
 
 ```ts
 it({
@@ -1070,10 +1097,10 @@ expectTypeOf<() => string>().returns.toBeString();
 There are no built-in lifecycle hooks.
 Define plain functions and call them explicitly.
 This keeps control flow visible;
- no implicit lifecycle runs behind the scenes.
+no implicit lifecycle runs behind the scenes.
 
 For **per-test** setup/teardown,
- call functions at the start and end of each `fn`:
+call functions at the start and end of each `fn`:
 
 ```ts
 async function beforeEach() {
@@ -1111,7 +1138,7 @@ await describe({
 ```
 
 For **suite-level** setup/teardown,
- use top-level statements before and after `describe`:
+use top-level statements before and after `describe`:
 
 ```ts
 const server = await startTestServer();
@@ -1137,8 +1164,7 @@ await server.close();
 The `sinon` sandbox from `TestContext` auto-restores after each body attempt.
 
 In Node,
-`ctx.sinon.stub(object, key)` and `ctx.sinon.spy(object, key)` isolate replacements of
-own,
+`ctx.sinon.stub(object, key)` and `ctx.sinon.spy(object, key)` isolate replacements of own,
 configurable,
 writable function-valued data properties.
 This includes ordinary `console` methods and methods owned by a class prototype.
@@ -1241,7 +1267,7 @@ await describe({
 
 Stubbing **local** objects (created within the test) is safe at any concurrency;
 each test has its own object,
- so stubs never overlap.
+so stubs never overlap.
 
 ```ts
 await describe({
@@ -1376,8 +1402,7 @@ or **omitted** (intentional gap with rationale).
    order is irrelevant.
 - **`test.extend` / fixtures**:
   adds a fixtures system with automatic setup/teardown.
-  Plain functions called explicitly in each test serve the same purpose
-  without hiding control flow.
+  Plain functions called explicitly in each test serve the same purpose without hiding control flow.
 - **`test.scoped` / `test.override`**:
    fixture-related;
    same reasoning as `test.extend`
@@ -1413,7 +1438,7 @@ or **omitted** (intentional gap with rationale).
 - **Equality**:
    `toBe`,
    `toEqual`,
-   `toStrictEqual`
+   `toStrictEqual` (alias for `toEqual`)
 - **Truthiness**:
    `toBeTruthy`,
    `toBeFalsy`,
@@ -1429,7 +1454,8 @@ or **omitted** (intentional gap with rationale).
    `toBeCloseTo`
 - **Type**:
    `toBeInstanceOf`,
-   `toBeTypeOf`
+   `toBeTypeOf` (Chai type detection,
+   not native `typeof`)
 - **String/pattern**:
    `toMatch`
 - **Collections**:
@@ -1520,8 +1546,7 @@ or **omitted** (intentional gap with rationale).
 
 - **`expect.closeTo`**:
   our asymmetric matchers are sinon matchers,
-   so `closeTo` would only work
-  inside `toHaveBeenCalledWith` but not inside `toEqual`;
+   so `closeTo` would only work inside `toHaveBeenCalledWith` but not inside `toEqual`;
   an inconsistency that would confuse users expecting Vitest behavior.
   Use `toBeCloseTo` directly for float comparisons.
 - **`expect.not.*`** (negated asymmetric matchers):
@@ -1676,8 +1701,7 @@ The `TestContext.sinon` sandbox auto-restores after each test.
    no per-file configuration to change
 - **`vi.defineHelper`**:
    error stack trace rewriting;
-   our plain `Error` cause chains
-  already provide clear traceability
+   our plain `Error` cause chains already provide clear traceability
 
 ### Type testing
 
@@ -1701,7 +1725,7 @@ Vitest re-exports the full Chai `assert` API (100+ methods).
 This package does not re-export `assert`;
 the Jest-style `expect` API is the single assertion interface.
 Chai is a direct dependency,
- so users who want `assert` can import it directly:
+so users who want `assert` can import it directly:
 
 ```ts
 import { assert, } from 'chai';
@@ -1709,64 +1733,54 @@ import { assert, } from 'chai';
 
 ## Concurrency model comparison
 
-Both this harness and Vitest run concurrent tests as in-process promises
-within a single thread.
- Neither spawns additional workers for test-level concurrency.
+Both this harness and Vitest run concurrent tests as in-process promises within a single thread.
+Neither spawns additional workers for test-level concurrency.
 The differences are in scope,
- defaults,
- and error handling.
+defaults,
+and error handling.
 
 **Scope of the concurrency limit.
-**
-Vitest uses a single global semaphore per worker (`maxConcurrency`,
- default 5).
+** Vitest uses a single global semaphore per worker (`maxConcurrency`,
+default 5).
 All concurrent suites in a file share that one limiter;
 3 concurrent suites each with 5 tests still only run 5 tests at a time total.
 This harness uses a **per-suite** limiter via `p-limit`,
- and the effective
-limit is inherited by nested describes that don't set their own.
- The root
-defaults to 16;
- setting `concurrency: 1` once at the top sequences all
-descendants.
+and the effective limit is inherited by nested describes that don't set their own.
+The root defaults to 16;
+setting `concurrency: 1` once at the top sequences all descendants.
 
 **Default mode.
-**
-Vitest runs tests **sequentially** within a file unless
-`test.concurrent` or `describe.concurrent` is used.
+** Vitest runs tests **sequentially** within a file unless `test.concurrent` or `describe.concurrent` is used.
 This harness runs children **concurrently** by default;
 sequential execution is the opt-in (`concurrency: 1`).
 
 **Dispatch primitive.
-**
-Vitest dispatches concurrent groups via `Promise.all`.
+** Vitest dispatches concurrent groups via `Promise.all`.
 Individual tests catch their own errors internally,
 so `Promise.all` effectively behaves like `Promise.allSettled` in practice.
 This harness uses `Promise.allSettled` directly,
 making the "run all,
- collect all" intent explicit.
+collect all" intent explicit.
 
 **File-level parallelism.
-**
-Vitest distributes test **files** across OS-level workers
+** Vitest distributes test **files** across OS-level workers
 (processes via `forks` or threads via `threads`),
 capped at `maxWorkers` (default:
- CPU count).
+CPU count).
 This harness has no file-level parallelism;
 everything runs in a single process.
 The test runner (`mise run ...test`) can parallelize files externally if needed.
 
 **Concurrency control surface.
-**
-Vitest has separate APIs:
- `describe.concurrent` / `test.concurrent` (opt-in per suite/test),
+** Vitest has separate APIs:
+`describe.concurrent` / `test.concurrent` (opt-in per suite/test),
 `describe.sequential` / `test.sequential` (opt-out overrides),
 and a global `maxConcurrency` config (default 5,
- cannot be set per suite).
+cannot be set per suite).
 This harness has a single `concurrency` number per `describe`,
 covering sequential (`1`),
- bounded (`2`..`n`),
- and unbounded (`Infinity`) in one option.
+bounded (`2`..`n`),
+and unbounded (`Infinity`) in one option.
 
 ## Self-test
 
@@ -1776,15 +1790,13 @@ mise run //package/test-harness/core:buildAndTest
 
 The test files under `src/*.unit.test.ts` use the package's own primitives to validate itself.
 `buildAndTest` builds the harness,
- then runs the shared `test:unit` task,
- which executes each
+then runs the shared `test:unit` task,
+which executes each
 `*.unit.test.ts` file in its own `node` process (`mise run //package/test-harness/core:test:unit` once
 the dist is built).
- Per-file process isolation keeps each suite's event loop independent;
- a single
-shared process let one suite's timers starve another's,
- making a wall-clock concurrency assertion
-flaky under load.
+Per-file process isolation keeps each suite's event loop independent;
+a single shared process let one suite's timers starve another's,
+making a wall-clock concurrency assertion flaky under load.
 
 Browser acceptance builds a consumer of the neutral artifact and runs it in disposable Playwright contexts:
 
@@ -1807,31 +1819,24 @@ not a runtime dependency of the harness.
 Conventions for adding property tests here:
 
 - No wrapper.
-   Call `await assert(asyncProperty(arbitrary, predicate), { numRuns })` directly inside
-  an `it` `fn`.
-   A thrown counterexample propagates out of `fn` and the harness records it as a
-  normal FAIL,
+   Call `await assert(asyncProperty(arbitrary, predicate), { numRuns })` directly inside an `it` `fn`.
+   A thrown counterexample propagates out of `fn` and the harness records it as a normal FAIL,
    so no integration layer is needed;
    this matches the harness's no-magic design.
 - Write predicates as named functions (the workspace callback style),
-   single-argument where
-  possible (bundle multiple generated values into one `record` arbitrary).
+   single-argument where possible (bundle multiple generated values into one `record` arbitrary).
 - Inside a predicate,
    use the imported global `expect`,
-   never the scoped `expect.assertions(n)` from
-  `TestContext`.
+   never the scoped `expect.assertions(n)` from `TestContext`.
    A property runs its body `numRuns` times,
-   so assertion counting would multiply and
-  misfire.
+   so assertion counting would multiply and misfire.
 - Bind `numRuns` to a named constant and set an explicit `timeout` on the `it`;
-   a property runs its
-  body many times,
+   a property runs its body many times,
    so the default single-assertion budget is too tight.
 - Leave the seed random.
    On failure fast-check prints the `seed`,
    the shrunk `Counterexample`,
-   and a
-  `path`,
+   and a `path`,
    which together reproduce the exact case;
    pin nothing.
 - Assert invariants that can actually fail.
@@ -1861,6 +1866,12 @@ Conventions for adding property tests here:
    chai plugin for sinon matchers
 - **@monochromatic-dev/logger-core**:
    tagged logger
+- **@monochromatic-dev/async-time-core**:
+   `withTimeout` for test and suite deadlines
+- **@monochromatic-dev/numeric-format-core**:
+   `formatDuration` for reported durations
+- **p-limit**:
+   bounded concurrency for `describe`
 
 `fast-check` belongs to `module-test-diagnostic`'s development dependencies.
 The runner retains declarations for Chai,

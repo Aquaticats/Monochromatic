@@ -11,15 +11,13 @@ The ONNX structural checker accepted that fixed-shape graph.
 
 This is a producer-contract distinction,
 not an invalid ONNX graph or evidence that all exporter versions behave the same way.
-It is separate from the
-[ONNX Script compatibility checker boundary](onnxscript-export-checker-boundary.md).
+It is separate from the [ONNX Script compatibility checker boundary](onnxscript-export-checker-boundary.md).
 No Laya checkpoint or ONNX Runtime inference was involved.
 
 ## Source identities and call chain
 
 PyTorch 2.10 source is pinned at `449b1768410104d3ed79d3bcfe4ba1d65c7f22c0`.
-Runtime Torch was `2.10.0+cpu` in image
-`67e3fbe2fe272445ac3503daf9b606bcfb2215d286df77da3cf6103571a01fb8`.
+Runtime Torch was `2.10.0+cpu` in image `67e3fbe2fe272445ac3503daf9b606bcfb2215d286df77da3cf6103571a01fb8`.
 The frontend was ONNX 1.23.0,
 ONNX Script 0.7.2,
 ONNX IR 1.0.0,
@@ -83,8 +81,7 @@ not runnable patches.
 
 ## Verification
 
-Private evidence is under
-`~/temp/agent/laya-onnx-source-audit-2026-09-27/export-laya`.
+Private evidence is under `~/temp/agent/laya-onnx-source-audit-2026-09-27/export-laya`.
 Source/manifest commit `7e3e4a7` precedes execution;
 raw input,
 stdout/stderr,
@@ -129,10 +126,8 @@ The combined wrapper's measured result had `ranges: []` and dimensions `[1, 4]`.
 
 ### Artifact identity
 
-`direct.onnx` has 741 bytes and SHA-256
-`6f2b4d06e8a987269a341ac0e761caf317e518627027d6849aedeb8a591bb55e`.
-`combined.onnx` has 3,610 bytes and SHA-256
-`0841aa7c5c5933cd82c399e1c48e986ecd59cf82dc79f16fec54f1a289104b6d`.
+`direct.onnx` has 741 bytes and SHA-256 `6f2b4d06e8a987269a341ac0e761caf317e518627027d6849aedeb8a591bb55e`.
+`combined.onnx` has 3,610 bytes and SHA-256 `0841aa7c5c5933cd82c399e1c48e986ecd59cf82dc79f16fec54f1a289104b6d`.
 Both companion data files were empty.
 No numerical ONNX output parity or consumer-side range enforcement was tested.
 

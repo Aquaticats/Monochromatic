@@ -65,8 +65,7 @@ Hyper's balance reached 0 two minutes into consolidation and OpenRouter's 0.01 U
 the fourteenth class marked both once
 (fourteen lines,
 no 60 s cycle,
-where the fifth pass had cycled)
-and the pass finished its fifteen remaining slices on Bedrock's seats,
+where the fifth pass had cycled) and the pass finished its fifteen remaining slices on Bedrock's seats,
 every naturalness review `quorum-not-met` and recorded as evidence,
 three slices consolidated of eighteen.
 That is the designed behaviour for a spent balance,

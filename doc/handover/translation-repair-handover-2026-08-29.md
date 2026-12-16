@@ -327,10 +327,8 @@ Neither root is resumable under generation 13 or publication evidence.
 - Reading root to create:
   `~/temp/agent/read-Weideriche-schema9-half-quorum-v12-20260829`.
 
-Stopped all-seat partial root is
-`~/temp/agent/validation-Weideriche-schema9-confirmed-naturalness-v11-20260829`;
-its log is
-`~/temp/agent/validation-Weideriche-schema9-confirmed-naturalness-v11-20260829.log`.
+Stopped all-seat partial root is `~/temp/agent/validation-Weideriche-schema9-confirmed-naturalness-v11-20260829`;
+its log is `~/temp/agent/validation-Weideriche-schema9-confirmed-naturalness-v11-20260829.log`.
 That root,
 failed fresh schema-9 roots,
 and observability-only root are not publication or readiness evidence.
@@ -339,8 +337,7 @@ Generation-11 replay roots and logs remain mechanism evidence for rewriter promp
 selector eligibility,
 reviewer nondeterminism,
 and repeated-acceptance diagnosis.
-Key replay root is
-`~/temp/agent/replay-Weideriche-correction-rewriters-v11-20260829`;
+Key replay root is `~/temp/agent/replay-Weideriche-correction-rewriters-v11-20260829`;
 its private log and candidate-review logs remain usable only without quoting their wording.
 
 #### Pull request 386, `Carena0442`
@@ -383,11 +380,9 @@ since `b0a79eb66` (2026-09-01),
 so later pull-request runs need no fork.
 
 Startup process `proc_80b4` omitted mise;
-stable log is
-`~/temp/agent/validation-pr386-Carena0442-startup-without-mise-20260829.log`.
+stable log is `~/temp/agent/validation-pr386-Carena0442-startup-without-mise-20260829.log`.
 Startup process `proc_d541` used mise before encrypted local environment was linked;
-stable log is
-`~/temp/agent/validation-pr386-Carena0442-startup-without-local-env-20260829.log`.
+stable log is `~/temp/agent/validation-pr386-Carena0442-startup-without-local-env-20260829.log`.
 Both made no model call,
 produced no run root,
 and are not evidence.

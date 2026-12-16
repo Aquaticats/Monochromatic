@@ -5,10 +5,8 @@
 //!  the states real servers do not produce reliably.
 //!
 //! It is configured only through `IDE_SCRIPTED_*` environment variables,
-//!  which tests set through
-//! the server definition's `environment` table.
-//!  It never writes anything except the report file
-//! a test names,
+//!  which tests set through the server definition's `environment` table.
+//!  It never writes anything except the report file a test names,
 //!  and that file lives in the test's own temporary directory.
 
 /// What the server can see and change from inside a sandbox.
@@ -34,8 +32,7 @@ mod server;
 /// Why:
 ///  All behavior lives in `server::run`;
 ///  a failure there is printed to standard error,
-///  which
-///      the client logs,
+///  which the client logs,
 ///  and the process exits with a failure status.
 ///
 /// In TS you'd write (pseudocode):

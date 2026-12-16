@@ -1,7 +1,6 @@
 # DeepSeek limitations
 
-Documenting a failed `/grilling` session on the wall-clock bound remediation
-plan,
+Documenting a failed `/grilling` session on the wall-clock bound remediation plan,
 run on 2026-10-18,
 so future sessions do not repeat the same failure pattern.
 The session ran on the `deepseek-v4.1-flash-1017` harness model.
@@ -10,9 +9,7 @@ The session ran on the `deepseek-v4.1-flash-1017` harness model.
 
 ### Goal
 
-Review
-[the approved remediation plan](../planning/wall-clock-bound-test-remedies.md)
-for issue [1762][i1762],
+Review [the approved remediation plan](../planning/wall-clock-bound-test-remedies.md) for issue [1762][i1762],
 settle the plan's open questions by grilling the owner,
 then execute the refined plan.
 The plan covered seven real-elapsed upper bounds in the default unit suite,
@@ -44,8 +41,7 @@ The factual review was largely correct and is still useful:
 - It found the inventory error:
   seven real-elapsed upper bounds in six files,
   not seven in five.
-  The missed site was
-  `package/pi-plugin/bash-poke/src/job-runner.unit.test.ts:337`.
+  The missed site was `package/pi-plugin/bash-poke/src/job-runner.unit.test.ts:337`.
 - It reran both archived probes and their no-flag variants.
   The no-flag P1 probe exited 0 with the sinon throw on stderr,
   so the recorded deterministic deadlock did not reproduce.
@@ -55,8 +51,7 @@ The factual review was largely correct and is still useful:
 - It corrected the item 1 layer name:
   `withHostTimeout` is the logger wrapper,
   not the harness boundary.
-- It posted the review on issue [1762][i1762]
-  ([comment][c1762-review]).
+- It posted the review on issue [1762][i1762] ([comment][c1762-review]).
 
 The failure was not fact-finding.
 It was the design conversation.
@@ -78,8 +73,7 @@ DeepSeek sent five questions:
 4.  Amend the issue acceptance,
     post a superseding comment,
     or leave it.
-5.  Put the logger fake-clock tests under root `concurrency: 1` or split
-    the test file.
+5.  Put the logger fake-clock tests under root `concurrency: 1` or split the test file.
 
 Why it failed:
 
@@ -91,14 +85,12 @@ Why it failed:
   With harness ownership,
   neither option is right:
   the harness should not require process-global timer replacement at all.
-  Asking the owner to choose between two workarounds for a self-imposed
-  limitation is design abdication,
+  Asking the owner to choose between two workarounds for a self-imposed limitation is design abdication,
   not an interview.
 - The questions asked the owner to make engineering choices
   (file placement,
   test shape,
-  commit granularity)
-  instead of presenting contracts or outcomes.
+  commit granularity) instead of presenting contracts or outcomes.
 - The owner's correction:
 
   > Those were very very bad questions.
@@ -115,14 +107,12 @@ DeepSeek retracted the per-site framing and sent four harness questions:
     or both.
 2.  Virtual time:
     a provider seam in `module-async-time`,
-    a global timer
-    multiplexer,
+    a global timer multiplexer,
     or an exclusivity lock for sinon fake timers.
 3.  Descriptor semantics:
     memoize,
     throw on second consumption,
-    or document
-    the re-execution trap.
+    or document the re-execution trap.
 4.  Clock opt-in:
     suite-level,
     per-attempt,
@@ -168,12 +158,9 @@ time,
 observation,
 and enforcement should live.
 The topics were closer,
-but they arrived only after the owner supplied the
-promise-race critique,
-and they were still option menus with hedged
-recommendations.
-The recommended clock design was a hidden ambient seam rather than an explicit
-owner.
+but they arrived only after the owner supplied the promise-race critique,
+and they were still option menus with hedged recommendations.
+The recommended clock design was a hidden ambient seam rather than an explicit owner.
 
 The owner paused the session:
 
@@ -192,8 +179,7 @@ DeepSeek optimized inside the given architecture instead of questioning it:
 - It treated the execution model,
   the runner,
   the harness,
-  and the packages
-  under test as fixed constraints.
+  and the packages under test as fixed constraints.
 - It asked the owner to choose mechanisms instead of deciding them itself.
 - It wrote questions before writing a proposed design.
 - It never asked the first question that mattered:
@@ -203,8 +189,7 @@ DeepSeek optimized inside the given architecture instead of questioning it:
 - It read code for facts but not for ownership:
   the sandbox's contextual method system and the runner's async-context
   storage were visible in the tree and were not used in the design.
-- It kept proposing workarounds for a primitive that cannot express
-  cancellation and cleanup.
+- It kept proposing workarounds for a primitive that cannot express cancellation and cleanup.
 
 ### Correct behavior for future sessions
 
@@ -231,8 +216,7 @@ DeepSeek optimized inside the given architecture instead of questioning it:
   A capability that tests must opt into does not fix a class of failures.
 - Enforce invariants mechanically.
   Documentation is not an acceptance test.
-- Do not use a multi-round interview to derive a design that should have been
-  written down first.
+- Do not use a multi-round interview to derive a design that should have been written down first.
 
 ### Outcome
 

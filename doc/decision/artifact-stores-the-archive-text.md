@@ -15,11 +15,9 @@ if you don't know which will,
 prototype and measure'."
 
 OPEN TO VETO.
-This is recorded rather than asked because the measurement below removed the
-only thing that made it a question.
+This is recorded rather than asked because the measurement below removed the only thing that made it a question.
 If the owner wants the other answer,
-say so and it
-reverses at the cost of one field.
+say so and it reverses at the cost of one field.
 
 ## Why it stopped being a decision
 
@@ -45,19 +43,16 @@ and `zheermao101` is 644 KiB of them against an English document under 6 KiB.
 
 With cost removed,
 nothing is traded off,
-and a choice with nothing traded off is not a
-question for the owner.
+and a choice with nothing traded off is not a question for the owner.
 
 ## What this replaces
 
 STORING A HASH PLUS THE CORPUS COMMIT,
 which was the third option `#96` named.
-It saves under a percent of a file and charges every future reader a checkout pinned to the
-right commit.
+It saves under a percent of a file and charges every future reader a checkout pinned to the right commit.
 That is exactly the dependency the generation-identity work exists to remove,
 and `probe-store.ts` says so in as many words.
-Buying back 0.9 percent by reintroducing it is a bad trade in the direction the codebase has
-already decided to move.
+Buying back 0.9 percent by reintroducing it is a bad trade in the direction the codebase has already decided to move.
 
 STORING NOTHING,
 the status quo,
@@ -89,8 +84,7 @@ re-measure before extending this beyond the pinned corpus.
 
 STORING MORE LICENSED MATERIAL in a file copied between machines is a policy question rather
 than a size one.
-It is a weak objection here only because the artifact already carries the same material
-per slice,
+It is a weak objection here only because the artifact already carries the same material per slice,
 so the whole-document field adds no category of content that is not already there.
 
 ## What is still owed

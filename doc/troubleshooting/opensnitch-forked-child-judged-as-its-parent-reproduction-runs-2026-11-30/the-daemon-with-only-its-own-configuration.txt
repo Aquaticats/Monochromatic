@@ -1,0 +1,11 @@
+Running as unit: run-p3616339-i24510299.scope; invocation ID: 0d061b047dbb4a038557043e4c8eba6d
+pushed <local path> -> /home/ubuntu/daemon-start-check.sh in VM <machine>
+--- the tables the daemon made:
+table inet opensnitch
+--- every file under /etc/opensnitchd:
+ls: cannot access '/etc/opensnitchd': No such file or directory
+sudo ls exit status: 2
+--- what the daemon said about a file it did not find:
+[2026-12-01 00:16:30]  WAR  Error loading network aliases: open /etc/opensnitchd/network_aliases.json: no such file or directory
+[2026-12-01 00:16:30]  INF  Loading network aliases from /etc/opensnitchd/network_aliases.json ...
+--- the daemon is stopped again

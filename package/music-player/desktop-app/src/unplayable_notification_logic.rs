@@ -1,7 +1,6 @@
 //! The pure rules of the "cannot be played" report (D122):
 //! what a report of undecodable files becomes,
-//! and which files
-//! have already been told.
+//! and which files have already been told.
 //!
 //! D83 used to show this report in a floating message inside the window.
 //! D122 sends it to the desktop as a system notification instead,
@@ -14,15 +13,17 @@
 /// Imports the set type of the told files.
 use std::collections::HashSet;
 /// Imports the path types of the files in a report.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// `SUMMARY` is the title of every "cannot be played" notification.
 /// Why:
 /// a fixed,
 /// plain title carries no file name or folder,
-/// so nothing private sits in the part that a desktop may
-/// show on a lock screen or keep in its history;
+/// so nothing private sits in the part that a desktop may show on a lock screen or keep in its history;
 /// the body names the file.
 pub const SUMMARY: &str = "Cannot play a file";
 
@@ -68,7 +69,11 @@ pub fn unplayable_message(paths: &[PathBuf]) -> String {
     return match paths {
         [] => String::new(),
         [only] => format!("{} can't be played.", file_name_text(only)),
-        [first, rest @ ..] => format!("{} files can't be played, including {}.", rest.len() + 1, file_name_text(first)),
+        [first, rest @ ..] => format!(
+            "{} files can't be played, including {}.",
+            rest.len() + 1,
+            file_name_text(first)
+        ),
     };
 }
 
@@ -76,8 +81,7 @@ pub fn unplayable_message(paths: &[PathBuf]) -> String {
 /// `Ledger` remembers which files have been announced in this run.
 /// Why:
 /// a repeated report of the same files must not post a second notification;
-/// the engine already reports each file
-/// once,
+/// the engine already reports each file once,
 /// and this keeps that true when the engine forgets (a folder opened again) or the same file fails after it
 /// decoded once.
 /// The row mark still shows the file every time.
@@ -99,14 +103,15 @@ impl Ledger {
 
     /// What:
     /// `admit` returns the notification for the files of `paths` not announced before,
-    /// or `None` when there is
-    /// nothing new to say.
+    /// or `None` when there is nothing new to say.
     /// Why:
     /// files in one report give one notification (D9),
     /// an empty or fully repeated report gives none,
-    /// and a file
-    /// named twice in one report is counted once.
-    pub fn admit(&mut self, paths: &[PathBuf]) -> Option<Notice> {
+    /// and a file named twice in one report is counted once.
+    pub fn admit(
+        &mut self,
+        paths: &[PathBuf],
+    ) -> Option<Notice> {
         let mut fresh: Vec<PathBuf> = Vec::new();
         for path in paths {
             if self.announced.insert(path.clone()) {
@@ -114,11 +119,20 @@ impl Ledger {
             }
         }
         if fresh.is_empty() {
-            tracing::debug!(files = paths.len(), "no unplayable file is new; no notification is made");
+            tracing::debug!(
+                files = paths.len(),
+                "no unplayable file is new; no notification is made"
+            );
             return None;
         }
-        tracing::info!(files = fresh.len(), "unplayable files are announced as one notification");
-        return Some(Notice { summary: SUMMARY, body: unplayable_message(&fresh) });
+        tracing::info!(
+            files = fresh.len(),
+            "unplayable files are announced as one notification"
+        );
+        return Some(Notice {
+            summary: SUMMARY,
+            body: unplayable_message(&fresh),
+        });
     }
 }
 

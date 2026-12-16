@@ -7,8 +7,7 @@ Accepted,
 
 ## Context
 
-The Betterleaks `curl-auth-user` rule searches for curl basic-authentication options
-across a continuation window.
+The Betterleaks `curl-auth-user` rule searches for curl basic-authentication options across a continuation window.
 The line-oriented forbidden-strings port cannot retain that cross-line context.
 Its cutover reshape therefore kept only the `-u` or `--user` credential shape,
 which preserved continuation-line detection but also matched `-u` inside larger words and paths.
@@ -25,8 +24,7 @@ Require `-u` or `--user` to begin at line start or follow horizontal whitespace.
 Continue accepting a separately tokenized credential option without `curl` on the same line,
 so indented continuation lines remain detectable.
 
-This partially supersedes the acceptance recorded in
-`doc/planning/forbidden-strings-cutover-differential.md`:
+This partially supersedes the acceptance recorded in `doc/planning/forbidden-strings-cutover-differential.md`:
 standalone option over-matching remains accepted,
 but embedded-word and embedded-path over-matching does not.
 

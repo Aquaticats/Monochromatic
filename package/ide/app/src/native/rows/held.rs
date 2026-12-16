@@ -5,21 +5,29 @@
 /// The map refresh that follows holding.
 use super::refresh;
 /// The stamp of the displayed text.
-use crate::native::{State, annotate::displayed};
+use crate::native::{
+    State,
+    annotate::displayed,
+};
 /// `ChangeSet` is Helix's edit list,
 ///  and `Assoc` says which side of inserted text a mapped position stays on.
-use helix_core::{Assoc, ChangeSet};
+use helix_core::{
+    Assoc,
+    ChangeSet,
+};
 /// Space held open above a line of a reloaded text.
 use ide_app::annotation::Held;
 /// `Duration` and `Instant` time held space.
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///  How long the space of a replaced text's virtual rows stays open while nothing is painted in it.
 /// Why:
 ///  Hints for a reloaded text were measured to arrive 20 to 40 ms after the reload;
-///  one second covers that
-///      many times over,
+///  one second covers that many times over,
 ///  and space that no answer fills does not stay empty for long.
 ///
 /// In TS you'd write (pseudocode):
@@ -36,14 +44,16 @@ const ROW_HOLD: Duration = Duration::from_millis(1000);
 ///  the answer is a list of triples.
 /// Why:
 ///  The rows of the old text are never painted for the new one,
-///  but their space is held open so lines the
-///      change did not touch stay where they are.
+///  but their space is held open so lines the change did not touch stay where they are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function carried(current: State, changes: ChangeSet): [position: number, hints: number, messages: number][];
 /// ```
-pub(in crate::native) fn carried(current: &State, changes: &ChangeSet) -> Vec<(usize, f32, f32)> {
+pub(in crate::native) fn carried(
+    current: &State,
+    changes: &ChangeSet,
+) -> Vec<(usize, f32, f32)> {
     let text = current.document.text();
     let mut kept = Vec::new();
     for block in &current.blocks {
@@ -58,20 +68,22 @@ pub(in crate::native) fn carried(current: &State, changes: &ChangeSet) -> Vec<(u
 /// What:
 ///  After the change was applied,
 ///  hold the `carried` space above the lines the positions now lie on,
-///  and
-///       rebuild the map.
+///  and rebuild the map.
 ///  `Vec<...>` is moved in.
 /// Why:
 ///  Hint space is given up as soon as hints for those lines arrive;
-///  message space stays until its time
-///      has passed,
+///  message space stays until its time has passed,
 ///  because diagnostics of one text arrive in several parts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function hold(current: State, carried: [number, number, number][], scale: number): void;
 /// ```
-pub(in crate::native) fn hold(current: &mut State, carried: Vec<(usize, f32, f32)>, scale: f32) {
+pub(in crate::native) fn hold(
+    current: &mut State,
+    carried: Vec<(usize, f32, f32)>,
+    scale: f32,
+) {
     let text = current.document.text();
     let length = text.len_chars();
     let mut parts: Vec<Held> = Vec::new();

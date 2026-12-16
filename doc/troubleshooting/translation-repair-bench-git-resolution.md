@@ -5,8 +5,7 @@ Note 2026-11-09T16:56:27-05:00:
 
 ## Symptom
 
-Writer-calibration preparation on frozen `45e64e411` failed in a Podman 5.8.4 container
-limited to 2 GiB memory,
+Writer-calibration preparation on frozen `45e64e411` failed in a Podman 5.8.4 container limited to 2 GiB memory,
 2 CPUs and 512 PIDs,
 with no network and read-only corpus/source mounts.
 The container's Node process reported:
@@ -35,8 +34,7 @@ not established as the heap failure's cause.
 
 ## Root cause
 
-The batch in `package/translation-repair/bench/src/corpus-run/bench-sample.ts:200`
-launches entry reads concurrently:
+The batch in `package/translation-repair/bench/src/corpus-run/bench-sample.ts:200` launches entry reads concurrently:
 
 ```ts
 // package/translation-repair/bench/src/corpus-run/bench-sample.ts
@@ -46,8 +44,7 @@ const sliced = await Promise.all(
 
 Each entry starts its source and English file reads together at that file's line 93.
 Without an explicit executable in the pin,
-`package/translation-repair/corpus-source/src/corpus-source.ts:359`
-resolves Git for each text read:
+`package/translation-repair/corpus-source/src/corpus-source.ts:359` resolves Git for each text read:
 
 ```ts
 // package/translation-repair/corpus-source/src/corpus-source.ts
@@ -116,8 +113,7 @@ The old comment calling resolution negligible was removed because the measured p
 
 All heap probes used the resource-limited container,
 not an unbounded host stress run.
-The private reproducible harness is
-`~/temp/agent/v41-writer-20260911.sEDtepyo/run-minimize.mts`.
+The private reproducible harness is `~/temp/agent/v41-writer-20260911.sEDtepyo/run-minimize.mts`.
 Its modes preserve the same container envelope.
 
 Working controls:
@@ -175,14 +171,12 @@ the selected executable path is held for the operation rather than rediscovered 
 The local terminal image supplied Git 2.52.0,
 and an actual invocation accepted `--no-lazy-fetch`.
 It did not supply Node on PATH.
-The mounted Node 26.7.0 runtime needed a read-only `libatomic.so.1` mount and
-`LD_LIBRARY_PATH=/lib-extra`;
+The mounted Node 26.7.0 runtime needed a read-only `libatomic.so.1` mount and `LD_LIBRARY_PATH=/lib-extra`;
 `ldd` identified that dependency and the dynamic-loader error disappeared after the mount.
 
 Label-enabled execution of the mounted runtime was denied.
 An otherwise matched version probe with `--security-opt=label=disable` succeeded.
-Podman v5.8.4's `docs/source/markdown/options/security-opt.md:17`
-defines that option as turning off label separation.
+Podman v5.8.4's `docs/source/markdown/options/security-opt.md:17` defines that option as turning off label separation.
 Tradeoff:
 SELinux process-label separation is disabled for this container;
 user namespaces,

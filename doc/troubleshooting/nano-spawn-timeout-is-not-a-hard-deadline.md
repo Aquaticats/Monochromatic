@@ -19,8 +19,7 @@ This matters for callers that promise a hard child-process deadline rather than 
 
 Nano-spawn documents `timeout`,
 `signal`,
-and `killSignal` as ordinary `child_process.spawn()` options in
-[`readme.md:86-88`][nano-readme]:
+and `killSignal` as ordinary `child_process.spawn()` options in [`readme.md:86-88`][nano-readme]:
 
 ```md
 ##### options.stdio, options.shell, options.timeout, options.signal, options.cwd, options.killSignal
@@ -28,8 +27,7 @@ and `killSignal` as ordinary `child_process.spawn()` options in
 All `child_process.spawn()` options can be passed to `spawn()`.
 ```
 
-[`source/index.js:13-15`][nano-index]
-normalizes those options and passes them into its subprocess and result paths:
+[`source/index.js:13-15`][nano-index] normalizes those options and passes them into its subprocess and result paths:
 
 ```js
 const spawnOptions = getOptions(options);
@@ -37,8 +35,7 @@ const nodeChildProcess = spawnSubprocess(file, commandArguments, spawnOptions, c
 let subprocess = getResult(nodeChildProcess, spawnOptions, context);
 ```
 
-[`source/spawn.js:20`][nano-spawn-source]
-then delegates directly to Node:
+[`source/spawn.js:20`][nano-spawn-source] then delegates directly to Node:
 
 ```js
 const instance = spawn(file, commandArguments, options);
@@ -48,8 +45,7 @@ Nano-spawn therefore adds no stronger deadline semantic around Node's option.
 
 ### Node timeout sends a signal rather than proving exit
 
-Node's current [`child_process.spawn()` documentation][node-spawn]
-states that `timeout` uses `killSignal`,
+Node's current [`child_process.spawn()` documentation][node-spawn] states that `timeout` uses `killSignal`,
 whose default is `SIGTERM`.
 Its synchronous process documentation makes the consequence explicit:
 if a process handles `SIGTERM` and does not exit,
@@ -81,8 +77,7 @@ nano-spawn resolves successfully.
 
 ### AbortSignal alone can settle while the child survives
 
-[`source/result.js:44-49`][nano-result-cancel]
-classifies cancellation from the caller's signal state:
+[`source/result.js:44-49`][nano-result-cancel] classifies cancellation from the caller's signal state:
 
 ```js
 export const getResultError = (error, instance, context, {signal}) => Object.assign(
@@ -248,8 +243,7 @@ That violates a child-process deadline rather than implementing one.
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers nano-spawn or child-process deadlines.
-Open and closed nano-spawn Issues and pull requests were searched for
-`timeout hard deadline SIGTERM`;
+Open and closed nano-spawn Issues and pull requests were searched for `timeout hard deadline SIGTERM`;
 no match was found.
 
 1.  **Is it really upstream's fault?**

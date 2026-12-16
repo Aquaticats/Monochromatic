@@ -146,8 +146,7 @@ over every slice as the page will carry it,
 the untouched ones included:
 
 -   `monthFirstDates` (`canadian-date.ts`) rewrites a day number (1 to 31,
-    ordinal suffix or not)
-    before a full month name month first,
+    ordinal suffix or not) before a full month name month first,
     a four-digit year after it taking a comma ("13 March 2024" to "March 13,
     2024");
     a day that closes a range ("1st to 3rd June") stands aside.
@@ -280,8 +279,7 @@ so the refused forms reach only its paragraphs.
 "her first-ever";
 refusing "of her life",
 "of his life",
-"of its life")
-and 留下了巨大的创伤 ("left her deeply traumatized",
+"of its life") and 留下了巨大的创伤 ("left her deeply traumatized",
 "deeply traumatized",
 "left deep scars";
 refusing "left with great trauma",
@@ -363,8 +361,7 @@ no British or American rendering in either glossary,
 the Canadian words accepted),
 fixed `9bdeae9c6`;
 the class one hundred twenty-six,
-thirty and thirty-one tests and the house-policy test
-updated to the Canadian forms;
+thirty and thirty-one tests and the house-policy test updated to the Canadian forms;
 lint 0/0,
 types clean,
 suite `suite-class132b.log` 1133 PASS,
@@ -675,10 +672,8 @@ then wrote:
 The reads treated the original's register as the authority:
 a page that writes OD was read as faithful when the English wrote OD or ODing.
 Nothing on any sheet said otherwise.
-The house policy's community-vocabulary bullet keeps
-"an abbreviation local to the person's world,
-such as 大证 or WER"
-and glosses it,
+The house policy's community-vocabulary bullet keeps "an abbreviation local to the person's world,
+such as 大证 or WER" and glosses it,
 which a judge could read as licence for OD,
 jk and TGT,
 and no bullet named the register of the English itself.

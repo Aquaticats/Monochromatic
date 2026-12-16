@@ -3,17 +3,14 @@
 //! Smithay dispatches each protocol's events by calling trait methods on the state.
 //! This file holds the seat (input focus),
 //!  data-device (clipboard),
-//!  and output
-//! handlers plus their `delegate_*!` glue;
+//!  and output handlers plus their `delegate_*!` glue;
 //!  the compositor/shm,
 //!  xdg-shell,
-//!  and dmabuf
-//! handlers live in the submodules declared below.
+//!  and dmabuf handlers live in the submodules declared below.
 
 /// What:
 ///      `pub mod compositor;`.
-///  Declares the `compositor` submodule from
-///           `src/handler/compositor.rs` and re-exports it publicly.
+///  Declares the `compositor` submodule from `src/handler/compositor.rs` and re-exports it publicly.
 /// Why:
 ///       Holds the surface-commit and shared-memory handlers.
 ///
@@ -66,17 +63,29 @@ pub mod scale;
 /// import { SeatHandler, OutputHandler, ... } from "smithay";
 /// ```
 use smithay::{
-    delegate_data_device, delegate_output, delegate_seat,
-    input::{Seat, SeatHandler, SeatState},
-    reexports::wayland_server::{protocol::wl_surface::WlSurface, Resource},
+    delegate_data_device,
+    delegate_output,
+    delegate_seat,
+    input::{
+        Seat,
+        SeatHandler,
+        SeatState,
+    },
+    reexports::wayland_server::{
+        Resource,
+        protocol::wl_surface::WlSurface,
+    },
     wayland::{
         output::OutputHandler,
         selection::{
-            data_device::{
-                set_data_device_focus, ClientDndGrabHandler, DataDeviceHandler, DataDeviceState,
-                ServerDndGrabHandler,
-            },
             SelectionHandler,
+            data_device::{
+                ClientDndGrabHandler,
+                DataDeviceHandler,
+                DataDeviceState,
+                ServerDndGrabHandler,
+                set_data_device_focus,
+            },
         },
     },
 };
@@ -84,20 +93,21 @@ use smithay::{
 /// What:
 ///      Grouped `use` of a file wrapper,
 ///  the write trait,
-///  and an owned file
-///           descriptor.
+///  and an owned file descriptor.
 /// Why:
-///       `ServerDndGrabHandler::send` writes the pending uri-list bytes into the fd the
-///           app handed us.
-///  `OwnedFd` is an owning file descriptor (closing it on drop
-///           signals EOF to the app's reader);
+///       `ServerDndGrabHandler::send` writes the pending uri-list bytes into the fd the app handed us.
+///  `OwnedFd` is an owning file descriptor (closing it on drop signals EOF to the app's reader);
 ///  `File::from(fd)` gives it `Write`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // fs.writeSync(fd, bytes); then close(fd).
 /// ```
-use std::{fs::File, io::Write, os::fd::OwnedFd};
+use std::{
+    fs::File,
+    io::Write,
+    os::fd::OwnedFd,
+};
 
 /// What:
 ///      `use tracing::{info, warn};`.
@@ -107,7 +117,10 @@ use std::{fs::File, io::Write, os::fd::OwnedFd};
 ///  data request,
 ///  finish,
 ///  cancel).
-use tracing::{info, warn};
+use tracing::{
+    info,
+    warn,
+};
 
 /// What:
 ///      `use crate::state::Compositor;`.
@@ -125,16 +138,13 @@ use crate::state::Compositor;
 ///
 /// What:
 ///      `impl SeatHandler for Compositor`.
-///  Declares the focus types and the
-///           hooks Smithay calls when focus changes.
-///  The three associated types are
-///           all `WlSurface`:
+///  Declares the focus types and the hooks Smithay calls when focus changes.
+///  The three associated types are all `WlSurface`:
 ///  keyboard,
 ///  pointer,
 ///  and touch focus are all surfaces.
 /// Why:
-///       Tells Smithay how focus is represented and lets us mirror keyboard focus
-///           onto the data device (clipboard).
+///       Tells Smithay how focus is represented and lets us mirror keyboard focus onto the data device (clipboard).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,22 +160,19 @@ impl SeatHandler for Compositor {
 
     /// What:
     ///      `fn seat_state(&mut self) -> &mut SeatState<Compositor>`.
-    ///  Hands
-    ///           Smithay a mutable borrow of our seat state.
+    ///  Hands Smithay a mutable borrow of our seat state.
     /// Why:
     ///       Smithay mutates seat bookkeeping through this accessor.
     fn seat_state(&mut self) -> &mut SeatState<Compositor> {
         // What:     `&mut self.seat_state`. A mutable borrow of the field (tail expr).
         // Why:      Return the seat state Smithay asked for.
-        return &mut self.seat_state
+        return &mut self.seat_state;
     }
 
     /// What:
-    ///      `fn cursor_image(&mut self, _seat: &Seat<Self>, _image:
-    ///           CursorImageStatus) {}`.
+    ///      `fn cursor_image(&mut self, _seat: &Seat<Self>, _image: CursorImageStatus) {}`.
     ///  Called when the client sets a cursor;
-    ///  both
-    ///           arguments ignored.
+    ///  both arguments ignored.
     /// Why:
     ///       A headless testing fixture draws no cursor,
     ///  so this is a no-op.
@@ -182,15 +189,16 @@ impl SeatHandler for Compositor {
     }
 
     /// What:
-    ///      `fn focus_changed(&mut self, seat: &Seat<Self>, focused:
-    ///           Option<&WlSurface>)`.
+    ///      `fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>)`.
     ///  Called when keyboard focus moves;
-    ///  `focused` is
-    ///           the newly focused surface or `None`.
+    ///  `focused` is the newly focused surface or `None`.
     /// Why:
-    ///       Keep the data device's focus in sync so clipboard offers reach the
-    ///           focused client.
-    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
+    ///       Keep the data device's focus in sync so clipboard offers reach the focused client.
+    fn focus_changed(
+        &mut self,
+        seat: &Seat<Self>,
+        focused: Option<&WlSurface>,
+    ) {
         // What:     `let dh = &self.display_handle;`. Borrow the display handle.
         // Why:      Needed to resolve a surface to its client below.
         let dh = &self.display_handle;
@@ -276,15 +284,14 @@ impl DataDeviceHandler for Compositor {
     fn data_device_state(&self) -> &DataDeviceState {
         // What:     `&self.data_device_state`. Borrow the field (tail expression).
         // Why:      Hand Smithay the state.
-        return &self.data_device_state
+        return &self.data_device_state;
     }
 }
 
 /// What:
 ///      `impl ClientDndGrabHandler for Compositor {}`.
 ///  Empty impl:
-///  accept the
-///           default (no custom client drag-and-drop grab behaviour).
+///  accept the default (no custom client drag-and-drop grab behaviour).
 /// Why:
 ///       Required by the data-device delegate;
 ///  defaults suffice for a fixture.
@@ -294,28 +301,28 @@ impl ClientDndGrabHandler for Compositor {}
 ///
 /// What:
 ///      `impl ServerDndGrabHandler for Compositor`.
-///  Overrides the hooks Smithay's
-///           server DnD grab calls:
+///  Overrides the hooks Smithay's server DnD grab calls:
 ///  `send` (the app requests the drag data),
 ///  `dropped`,
 ///           `finished`,
 ///  and `cancelled`.
 /// Why:
-///       The `drop-file` control command (via `crate::dnd`) drives a compositor-side
-///           drag toward the hosted app;
-///  these hooks deliver the `text/uri-list` payload and
-///           trace the outcome,
+///       The `drop-file` control command (via `crate::dnd`) drives a compositor-side drag toward the hosted app;
+///  these hooks deliver the `text/uri-list` payload and trace the outcome,
 ///  making the inbound-drop path testable without a file manager.
 impl ServerDndGrabHandler for Compositor {
     /// What:
     ///      `fn send(&mut self, mime_type: String, fd: OwnedFd, _seat: Seat<Self>)`.
-    ///  The
-    ///           app requested the drag data for `mime_type` on the receive `fd`;
-    ///  the seat is
-    ///           unused.
+    ///  The app requested the drag data for `mime_type` on the receive `fd`;
+    ///  the seat is unused.
     /// Why:
     ///       Write the pending uri-list bytes so the app's inbound reader receives them.
-    fn send(&mut self, mime_type: String, fd: OwnedFd, _seat: Seat<Self>) {
+    fn send(
+        &mut self,
+        mime_type: String,
+        fd: OwnedFd,
+        _seat: Seat<Self>,
+    ) {
         // What:     `info!(...)`. Note which mime type the app asked for.
         // Why:      Confirm the app reached the receive step of the drop.
         info!("drop-file: app requested drag data for mime {mime_type}");
@@ -345,11 +352,13 @@ impl ServerDndGrabHandler for Compositor {
 
     /// What:
     ///      `fn dropped(&mut self, _seat: Seat<Self>)`.
-    ///  The drag was released over the
-    ///           app (a validated drop).
+    ///  The drag was released over the app (a validated drop).
     /// Why:
     ///       Marks that the app accepted the offer and the drop is proceeding.
-    fn dropped(&mut self, _seat: Seat<Self>) {
+    fn dropped(
+        &mut self,
+        _seat: Seat<Self>,
+    ) {
         // What:     `info!(...)`. Log the validated drop.
         // Why:      Distinguish a real drop from a cancellation.
         info!("drop-file: server drag dropped onto the app (accepted)");
@@ -360,7 +369,10 @@ impl ServerDndGrabHandler for Compositor {
     ///  The app finished with the offer.
     /// Why:
     ///       Clear the pending payload now that the transfer is complete.
-    fn finished(&mut self, _seat: Seat<Self>) {
+    fn finished(
+        &mut self,
+        _seat: Seat<Self>,
+    ) {
         // What:     `info!(...)` then `self.pending_dnd_uri_list = None;`. Log and clear.
         // Why:      Release the payload so a later drag starts clean.
         info!("drop-file: app finished the drag; clearing the pending uri-list");
@@ -369,12 +381,13 @@ impl ServerDndGrabHandler for Compositor {
 
     /// What:
     ///      `fn cancelled(&mut self, _seat: Seat<Self>)`.
-    ///  The drag ended without a
-    ///           validated drop (the app did not accept a mime type or choose an action).
+    ///  The drag ended without a validated drop (the app did not accept a mime type or choose an action).
     /// Why:
-    ///       Surface the failure loudly (this is the exact symptom being diagnosed) and
-    ///           clear the payload.
-    fn cancelled(&mut self, _seat: Seat<Self>) {
+    ///       Surface the failure loudly (this is the exact symptom being diagnosed) and clear the payload.
+    fn cancelled(
+        &mut self,
+        _seat: Seat<Self>,
+    ) {
         // What:     `warn!(...)` then clear. A cancellation is the "drop did not register"
         //           case.
         // Why:      Make an unaccepted drop obvious in the log.
@@ -390,8 +403,7 @@ delegate_data_device!(Compositor);
 /// What:
 ///      `impl OutputHandler for Compositor {}`.
 ///  Empty impl;
-///  the default output
-///           behaviour is all a single-output fixture needs.
+///  the default output behaviour is all a single-output fixture needs.
 /// Why:
 ///       Required to delegate `wl_output`.
 impl OutputHandler for Compositor {}

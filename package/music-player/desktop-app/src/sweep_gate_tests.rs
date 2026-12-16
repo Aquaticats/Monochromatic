@@ -2,8 +2,7 @@
 //! pulled in by `#[cfg(test)] #[path = "sweep_gate_tests.rs"] mod tests;` at the bottom of
 //! that file.
 //! Parked workers are real threads;
-//! "still parked" is checked by waiting a short while for a signal that must
-//! not come,
+//! "still parked" is checked by waiting a short while for a signal that must not come,
 //! and "released" by waiting for one that must.
 
 use super::*;
@@ -48,7 +47,10 @@ fn pausing_parks_a_worker_and_resuming_releases_it() {
     gate.set_paused(true);
     assert!(gate.is_paused());
     let answer = park_worker(&gate);
-    assert!(answer.recv_timeout(PARKED_WATCH).is_err(), "a paused gate admitted a worker");
+    assert!(
+        answer.recv_timeout(PARKED_WATCH).is_err(),
+        "a paused gate admitted a worker"
+    );
     gate.set_paused(false);
     assert_eq!(answer.recv_timeout(WAKE_WITHIN), Ok(Admission::Proceed));
     assert!(!gate.is_paused());

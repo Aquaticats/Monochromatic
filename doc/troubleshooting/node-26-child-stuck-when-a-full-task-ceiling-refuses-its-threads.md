@@ -40,8 +40,7 @@ Measured on 2026-11-07 with `TasksMax=150` and `depends.unit.test.ts` as a syste
   were in state `S` with `wchan=futex_do_wait` and two to four threads
   (a healthy Node holds about eleven).
 - One `node` of the test file died with `SIGABRT`;
-  `coredumpctl info` showed the frames
-  `abort`,
+  `coredumpctl info` showed the frames `abort`,
   `init_once`,
   `uv_once`,
   `uv__work_submit`,

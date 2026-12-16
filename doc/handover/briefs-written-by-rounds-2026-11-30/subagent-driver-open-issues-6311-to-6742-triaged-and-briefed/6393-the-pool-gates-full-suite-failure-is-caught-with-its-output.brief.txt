@@ -1,0 +1,103 @@
+NAME: subagent-driver-the-pool-gates-full-suite-failure-is-caught-with-its-output
+KIND: test
+ISSUES: 6393
+TITLE: The pool gate's case that failed once in a full run and passed alone is caught with its output, and its cause is named from that run.
+  CPU: 400
+MEMORY: 12G
+QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise; report the measured cause, never host load.
+QUOTE: doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md :: The failing test name from the original report was never kept, so this record cannot say which of the two 60 s waits failed then.
+QUOTE: doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md :: Every command ran in its own `systemd-run --user --scope` with `CPUQuota`, `MemoryMax`, `TasksMax` and `IOWeight=10`; a quota is a limit, never load.
+REPORT: whether the case reproduced and what the kept output says, the cause as measured or a demonstration that the case can no longer fail, the control red and then green, what the record of this suite's load failures now says, and what you did not verify
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` starts and supervises Pi runs,
+and `src/start-pi-run-when-a-pool-has-room.ts` is the gate that decides whether a run may start at all:
+it counts the provider pools, chooses one, and hands the run to the launcher.
+Its own suite is `src/start-pi-run-when-a-pool-has-room.unit.test.ts`,
+eight cases that run the gate against stand-in programs and a stand-in `systemd-run`.
+
+The issue reports one failure of that suite, from the old task description,
+and says what is known of it:
+
+> `start-pi-run-when-a-pool-has-room` in `package/pi-shared/subagent-driver` failed once in a full run with "expected --provider=opencode-go", and passed alone. The cause is unknown (from the old task description; the failing output was not kept).
+
+The assertion it names is still where it was:
+`src/start-pi-run-when-a-pool-has-room.unit.test.ts:645` reads
+`` expect(unit,).toContain(`--provider=${chosen.provider}`,) ``,
+where `chosen` is the pool the gate itself chose,
+and the string `--provider=opencode-go` is written out at
+`src/retry-start-and-the-batch.unit.test.ts:1183`
+and `src/run-settings-of-one-run.unit.test.ts:1007`.
+
+The case did not fail here on 2026-11-30:
+`mise run //package/pi-shared/subagent-driver:test:unit -- src/start-pi-run-when-a-pool-has-room.unit.test.ts`
+ended `Finished in 15.76s` at 2026-11-30T11:22:36Z with all eight cases green,
+which is what the issue says of it: it passes alone, and the failure was one full run.
+The cause is unknown, and this brief names none.
+
+## Your task
+
+One thing: this case's failure is caught with its output kept,
+and its cause is named from that run rather than guessed,
+or the record shows with the same measurements that the case can no longer fail that way.
+
+1. Start by finding out how the failure can be made to happen at all before you change any test.
+   `doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md` is this suite's record of load failures:
+   its sections "What was measured: a capped processor reproduced these failures"
+   and "A wall clock sized from another run's moment" show what a cap, a narrowed file and a kept log each answered,
+   and its own "Limits of this record" says what a run of this kind cannot conclude.
+   Read it whole.
+2. Run the whole suite at a cap, from `systemd-run --user --scope` with `--slice=agent-work.slice`,
+   with the output kept in your scratch folder and the failing case's own output quoted in your report.
+   Take other runs of the same suite only as far as the ban on synthetic load in the rules file you were given allows;
+   where a failure is too rare to see in a few runs, find a shape that makes it common
+   (the record names the caps and the states under which earlier cases became common)
+   rather than repeating the suite.
+   If the host is quiet, say so in the report and say what the runs could not show.
+3. The cause named from the output: the case's own name, the line it failed on,
+   and the state that made the difference between the suite and the file alone.
+   A cause that no run shows is not a cause:
+   say what was tried and leave it open, and say what the next round would run to catch it.
+4. A control that fails without the fix,
+   and, for the state you found, one that holds the difference in place.
+   If the cause is in the test's fixture and not in the shipped code, the control is on the fixture.
+5. Add your findings to that record, as a part of its own headed by what it covers and the clock's time,
+   with what each run printed, its cap, and the run count,
+   and leave the sections that are already there as they are.
+
+Nothing in this task is allowed to make the case pass by making it check less:
+the gate's own choice of pool is what the case is about,
+and a case that stops asserting it is not a fix.
+
+## What the work has to meet
+
+The control is shown red first:
+with the cause's own state restored (the pre-fix fixture, code or ordering),
+the control fails with the message that names the state,
+and it passes with the change in place.
+
+What a person sees afterwards: the case's failure, if it happens again,
+names the state that made the difference and not only the string it expected.
+
+How this package's code and tests are written: `.agents/skills/testing-practices/SKILL.md`.
+Read it before the first change.
+
+Once after the last change:
+
+- `mise run //package/pi-shared/subagent-driver:test:unit -- src/start-pi-run-when-a-pool-has-room.unit.test.ts`
+  and the file of every module you touched;
+- `mise run //package/pi-shared/subagent-driver:lint:types`;
+- `mise run //package/pi-shared/subagent-driver:lint:oxlint`.
+  That task is red on `main` for findings that are not this task's (issue 6726),
+  so run it and say whether your files add a finding,
+  and mend the ones in the lines you write.
+
+## What your report must say
+
+Every run you made, with its cap, its count and what it printed;
+whether the case reproduced, and the failing output quoted;
+the cause, as measured, or what the runs could not show and what the next round should run;
+the control red and then green, with both outputs;
+what the record now says and where;
+and what you did not verify, and why.

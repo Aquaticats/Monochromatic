@@ -36,8 +36,7 @@ The user corrected the scope explicitly:
 
 The implicated implementation was
 `package/pi-plugin/auto-mode/native/contract/integration/native-batch/request-derivation-envelope.ts`
-and the independent obligations in
-`package/pi-plugin/auto-mode/src/request-material-obligations.ts`.
+and the independent obligations in `package/pi-plugin/auto-mode/src/request-material-obligations.ts`.
 The [migration handover](../handover/pi-auto-mode-current-frontier.md#tool-call-scope-correction)
 records the original capture and correction.
 

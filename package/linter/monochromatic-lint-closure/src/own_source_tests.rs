@@ -3,8 +3,7 @@
 //! Why:
 //!  The decision has four inputs (relative or absolute path,
 //! inside or outside the package directory,
-//! inside or outside the
-//!  build script's output directory,
+//! inside or outside the build script's output directory,
 //! environment present or absent),
 //! and the UI fixture covers only the compiler-facing path.
 //!

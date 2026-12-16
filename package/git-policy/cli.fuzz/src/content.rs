@@ -1,23 +1,16 @@
 //! What:
-//!  Generators and invariants for the content-policy boundaries that read untrusted
-//!       text:
+//!  Generators and invariants for the content-policy boundaries that read untrusted text:
 //!  the index listing a `git add` prediction parses,
-//!  the staged delta computed
-//!       from two listings,
+//!  the staged delta computed from two listings,
 //!  the `rulesFile` option value,
-//!  and the final-newline rule over
-//!       file bytes.
+//!  and the final-newline rule over file bytes.
 //! Why:
 //!  Listing pathnames,
-//!  configuration values and file contents are chosen by whoever
-//!      writes the repository.
-//!  Each check states its property without calling the code
-//!      under test a second time:
+//!  configuration values and file contents are chosen by whoever writes the repository.
+//!  Each check states its property without calling the code under test a second time:
 //!  a listing is rendered back to bytes,
-//!  a delta is
-//!      recomputed from sorted maps,
-//!  a rules-file name is joined to a root and inspected
-//!      component by component,
+//!  a delta is recomputed from sorted maps,
+//!  a rules-file name is joined to a root and inspected component by component,
 //!  and normalized bytes are compared with the trimmed input.
 //!
 //! In TS you'd write (pseudocode):
@@ -26,23 +19,36 @@
 //! ```
 
 /// Import the layer's failure causes.
-use git_policy_cli::candidate_error::CandidateFailure;
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateFailure;
 /// Import the mode type and the object-name parser.
-use git_policy_cli::candidate_object::{CandidateMode, parse_object_id};
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
+    CandidateMode,
+    parse_object_id,
+};
 /// Import the listing parser,
 ///  the delta and their record types.
-use git_policy_cli::candidate_stage::{
-    ChangedPath, StageRecord, parse_stage_records, staged_delta,
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_stage_records::{
+    ChangedPath,
+    StageRecord,
+    parse_stage_records,
+    staged_delta,
 };
 /// Import the `rulesFile` check and its refusals.
-use git_policy_cli::config_rules_file::{RulesFileRefusal, check_rules_file};
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::the_rules_file_option::{
+    RulesFileRefusal,
+    check_rules_file,
+};
 /// Import the final-newline rule.
-use git_policy_cli::policy_final_newline::normalized_final_newline;
+use git_policy_cli::running_every_check_in_order::the_built_in_policies::policy_final_newline::normalized_final_newline;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 use std::collections::BTreeMap;
 /// `Component`,
 ///  `Path` and `PathBuf` read a filesystem path component by component.
-use std::path::{Component, Path, PathBuf};
+use std::path::{
+    Component,
+    Path,
+    PathBuf,
+};
 
 /// Git's mode text for a candidate mode,
 ///  restated from `git ls-files --stage` output.
@@ -59,8 +65,7 @@ fn mode_text(mode: CandidateMode) -> &'static str {
 ///  Git's `ls-files --stage -z` bytes for a list of records.
 /// Why:
 ///   Whatever the parser accepts must be exactly these bytes,
-///  so acceptance is
-///       checked by rendering the result and comparing.
+///  so acceptance is checked by rendering the result and comparing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,10 +93,8 @@ pub fn render_stage_records(records: &[StageRecord]) -> Vec<u8> {
 ///  Assert the invariants of parsing arbitrary bytes as an index listing.
 /// Why:
 ///   An accepted listing is exactly Git's rendering of what was returned,
-///  so no
-///       byte was skipped or invented;
-///  a refusal is a malformed listing or a mode the
-///       candidate layer does not read,
+///  so no byte was skipped or invented;
+///  a refusal is a malformed listing or a mode the candidate layer does not read,
 ///  never anything else.
 ///
 /// In TS you'd write (pseudocode):
@@ -122,9 +125,9 @@ pub fn check_stage_records(data: &[u8]) {
                 error.failure
             );
             assert!(
-                error
-                    .message
-                    .starts_with("monochromatic-git-policy-cli could not read the index: entry record "),
+                error.message.starts_with(
+                    "monochromatic-git-policy-cli could not read the index: entry record "
+                ),
                 "{}",
                 error.message
             );
@@ -252,7 +255,9 @@ fn generated_index(cursor: &mut Cursor<'_>) -> Vec<StageRecord> {
 /// function generatedListings(data: Buffer): [StageRecord[], StageRecord[]];
 /// ```
 pub fn generated_listings(data: &[u8]) -> (Vec<StageRecord>, Vec<StageRecord>) {
-    let mut cursor: Cursor<'_> = Cursor { rest: data };
+    let mut cursor: Cursor<'_> = Cursor {
+        rest: data,
+    };
     let before: Vec<StageRecord> = generated_index(&mut cursor);
     if cursor.next().is_multiple_of(2) {
         return (before, generated_index(&mut cursor));
@@ -322,7 +327,10 @@ fn records_by_path(records: &[StageRecord]) -> PathGroups {
 /// ```ts
 /// function checkStagedDelta(before: StageRecord[], after: StageRecord[]): void;
 /// ```
-pub fn check_staged_delta(before: &[StageRecord], after: &[StageRecord]) {
+pub fn check_staged_delta(
+    before: &[StageRecord],
+    after: &[StageRecord],
+) {
     let (before_order, before_groups) = records_by_path(before);
     let (after_order, after_groups) = records_by_path(after);
     let mut expected: Vec<ChangedPath> = Vec::new();
@@ -424,8 +432,7 @@ fn expected_refusal(value: &str) -> Option<RulesFileRefusal> {
 /// What:
 ///  Assert the `rulesFile` check for one value:
 ///  its answer is the stated one,
-///  and an
-///       accepted value joined to a root names a path below that root.
+///  and an accepted value joined to a root names a path below that root.
 /// Why:
 ///   The option exists so configuration can name a file in the repository;
 ///  a value
@@ -506,11 +513,9 @@ pub fn generated_rules_file(data: &[u8]) -> String {
 ///   Left alone means empty,
 ///  holding NUL,
 ///  not UTF-8,
-///  or already ending with exactly
-///       one LF;
+///  or already ending with exactly one LF;
 ///  a replacement keeps every byte before the trailing LF run,
-///  ends with
-///       exactly one LF,
+///  ends with exactly one LF,
 ///  and is itself left alone.
 ///
 /// In TS you'd write (pseudocode):

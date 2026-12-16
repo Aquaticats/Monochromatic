@@ -113,6 +113,13 @@ Counterexamples this must catch:
 - "300 degrees" without a temperature scale.
 - "Get raw chicken from the grocery store" without a usable procurement path.
 
+Note added 2026-12-15T18:25:01-05:00:
+the discovery record [`teaching-skill.md`](teaching-skill.md) gives the draft's words as “Set oven to 300degrees”;
+[`teaching-skill-outline-replay.md`](teaching-skill-outline-replay.md) spells it “300degrees”;
+[`teaching-skill-transfer-probe.md`](teaching-skill-transfer-probe.md) spells it “300degrees” too;
+this counterexample spells the same words “300 degrees”.
+No capture of the original response is in these records to decide the exact spacing.
+
 ### Ask from a reasoned understanding
 
 Passing behavior:
@@ -268,13 +275,10 @@ Control-affordance counterexamples:
   obscuring the ready control;
   the current Promise status appears only after that crowded control surface.
 - An interactive analogy inverts its source:
-  the falling object of the source game becomes a
-  stationary agent while the line drops agents instead.
-- A factory analogy claims game fidelity while omitting the source's supplied normal/defective
-  cues,
+  the falling object of the source game becomes a stationary agent while the line drops agents instead.
+- A factory analogy claims game fidelity while omitting the source's supplied normal/defective cues,
   delaying a caught pudding's conveyor placement,
-  sending a destroyed defective pudding
-  onto the belt,
+  sending a destroyed defective pudding onto the belt,
   or treating a performance-grade face as a Promise-outcome indicator.
 - One drawn object is simultaneously the processed material,
   the durable Promise identity,
@@ -297,8 +301,7 @@ Promise acceptance example:
 - Use this to explain why "resolved" does not mean "fulfilled",
   rather than adding that sentence as an unsupported terminology warning.
 
-The semantic basis was checked against MDN's
-[resolve function documentation][resolve-function].
+The semantic basis was checked against MDN's [resolve function documentation][resolve-function].
 The local lesson now includes and exercises this adoption experiment.
 The correction handover records its retained browser verification;
 that evidence does not constitute approval of a general teaching-skill policy.
@@ -435,11 +438,9 @@ They do not reopen the learner-observation concerns that the user accepted as fi
 ### Candidate refinement: check the learner's own result
 
 This is a proposed addition,
-not a user-confirmed requirement or a claim that the
-current Promise lesson lacks feedback.
+not a user-confirmed requirement or a claim that the current Promise lesson lacks feedback.
 [The primary-source research note](teaching-skill-research-feedback.md) distinguishes
-school feedback and metacognition guidance from the food-safety criterion owned by
-University of Minnesota Extension.
+school feedback and metacognition guidance from the food-safety criterion owned by University of Minnesota Extension.
 Transfer to adult or AI teaching remains an inference.
 
 Passing behavior at a consequential learner action or inference:
@@ -453,26 +454,21 @@ Passing behavior at a consequential learner action or inference:
   do not diagnose an underlying state from a label alone.
 - Offer a bounded next action,
   a safe stop boundary,
-  or what to report for help when
-  the evidence cannot identify a cause.
+  or what to report for help when the evidence cannot identify a cause.
   Give a chance to act on useful feedback.
 
 Counterexamples this candidate should reject:
 
 - A recipe with quantities,
   units,
-  and a time instruction tells a novice to serve poultry
-  without a verified food-safety check.
-  Existing source-check requirements already count
-  against this;
+  and a time instruction tells a novice to serve poultry without a verified food-safety check.
+  Existing source-check requirements already count against this;
   the proposed refinement makes the learner's check explicit.
-- A working Promise reference or raw preview error is treated as a diagnosis of the
-  learner's own result.
+- A working Promise reference or raw preview error is treated as a diagnosis of the learner's own result.
   “Try again” does not distinguish operation start,
   settlement,
   and observation when the preview still says Waiting.
-- Identical Waiting text and an empty error record are taken as proof that a Promise
-  remains pending.
+- Identical Waiting text and an empty error record are taken as proof that a Promise remains pending.
   Disposable learner-code probes produced those same visible signals
   both without a resolver call and after a literal value was resolved but never rendered.
 
@@ -509,4 +505,4 @@ The final skill and any lesson reconstruction remain separate from this requirem
 The implemented lesson repair is evidence for these counterexamples,
 not confirmation of this proposal or completion of the teaching skill.
 
-[resolve-function]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise
+[resolve-function]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise#:~:text=The%20resolve%20function

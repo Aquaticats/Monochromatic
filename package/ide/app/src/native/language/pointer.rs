@@ -22,7 +22,10 @@ use ide_app::language::identity::DocumentStamp;
 /// ```ts
 /// const now = performance.now();
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// How long the pointer rests on one character before hover information is asked for.
 pub(super) const REST: Duration = Duration::from_millis(350);
@@ -88,10 +91,8 @@ pub(super) struct Spot {
 
 /// What:
 ///  Where the pointer rests.
-///  `Option<(Option<usize>, Instant)>` is "nothing" while the
-///       pointer is outside the source,
-///  or the character it is over (nothing between lines'
-///       ends and gutters) with the moment it arrived there.
+///  `Option<(Option<usize>, Instant)>` is "nothing" while the pointer is outside the source,
+///  or the character it is over (nothing between lines' ends and gutters) with the moment it arrived there.
 /// Why:
 ///  A hover request is sent once per rest,
 ///  and resting over no character hides the popup.
@@ -127,7 +128,10 @@ impl Rest {
     ///  so a rest that was not asked for yet starts again,
     ///  whether the pointer was over a character or over none,
     ///  and remembers that the text under it may have changed.
-    pub(super) fn follow(&mut self, view: View) {
+    pub(super) fn follow(
+        &mut self,
+        view: View,
+    ) {
         let Some(seen) = self.seen else {
             self.seen = Some(view);
             return;
@@ -174,7 +178,10 @@ impl Rest {
     ///  The rest is now a rest over that character,
     ///  asked about once.
     ///  Left as a rest over no character it would close the popup of the answer as soon as it is shown.
-    pub(super) fn asked_about(&mut self, character: usize) {
+    pub(super) fn asked_about(
+        &mut self,
+        character: usize,
+    ) {
         if let Some((_, since)) = self.at {
             self.at = Some((Some(character), since));
         }
@@ -183,7 +190,11 @@ impl Rest {
 
     /// The pointer moved to `character` at `spot`;
     ///  a different character restarts the rest.
-    pub(super) fn moved(&mut self, character: Option<usize>, spot: Spot) {
+    pub(super) fn moved(
+        &mut self,
+        character: Option<usize>,
+        spot: Spot,
+    ) {
         self.spot = Some(spot);
         self.seen = Some(View {
             offset: spot.offset,
@@ -258,19 +269,21 @@ impl Rest {
 ///  negative over the line numbers.
 /// Why:
 ///  Hover and Ctrl+click ask about the character the pointer is over,
-///  not the nearest caret
-///      boundary;
+///  not the nearest caret boundary;
 ///  a point past the end of a line,
 ///  over the gutter,
 ///  below the text,
-///  or on a line's
-///      virtual rows (its hints and diagnostic messages) is over no character.
+///  or on a line's virtual rows (its hints and diagnostic messages) is over no character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function characterAt(state: State, y: number, x: number): number | undefined
 /// ```
-pub(super) fn character_at(state: &State, y: f32, x: f32) -> Option<usize> {
+pub(super) fn character_at(
+    state: &State,
+    y: f32,
+    x: f32,
+) -> Option<usize> {
     if y < 0.0 || x < 0.0 || y >= state.row_map.height() {
         return None;
     }

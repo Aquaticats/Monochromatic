@@ -1,0 +1,4 @@
+# The round's own `mise run //package/mvm/cli:run -- --backend ovh destroy yd-l2`, issued at
+# 2026-11-30T03:24:59-05:00 after the round's harness crashed on its own logging line and left this machine standing.
+[info] [2026-11-30T08:25:08.915Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yd-l2; waiting for the project's listing to let it go
+[info] [2026-11-30T08:25:25.233Z] [mvm] [ovhDestroy] VM yd-l2 destroyed and gone from the project's listing

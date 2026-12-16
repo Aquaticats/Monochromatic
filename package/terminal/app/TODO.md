@@ -4,14 +4,13 @@
 
 Typing in the terminal stutters extremely.
 Investigate the input path from Slint key events through PTY writes and Ghostty rendering,
- then reduce latency at the user boundary.
+then reduce latency at the user boundary.
 
 ## FIXME: Ghostty resize crash on package run
 
 Running the package task can panic inside Ghostty page-list resize integrity checks.
 Reproduce with `mise run //package/terminal/app:run`,
- then inspect the resize path that sends Slint-measured
-rows and columns into Ghostty.
+then inspect the resize path that sends Slint-measured rows and columns into Ghostty.
 
 ```txt
 user@bazzite:~/Monochromatic$ mise run //package/terminal/app:run

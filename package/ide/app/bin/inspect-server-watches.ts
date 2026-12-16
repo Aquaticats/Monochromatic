@@ -9,7 +9,8 @@
 // also changes a file the displayed file imports, outside the IDE, and waits for the displayed file's
 // diagnostics to follow. The cases without forwarding are the positive control: the same change must leave
 // the diagnostics stale. SERVER_WATCH_BEFORE_BINARY names an older ide-language-inspect build to measure as
-// "before" (case rust-before, which only opens, waits, and closes, since older builds know fewer steps).
+// "before" (cases rust-before and typescript-before, which only open, wait SERVER_WATCH_BEFORE_SECONDS, and
+// close, since older builds know fewer steps).
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';

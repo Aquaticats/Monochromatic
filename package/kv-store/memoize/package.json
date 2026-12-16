@@ -2,7 +2,7 @@
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/kv-store-memoize",
   "private": true,
-  "description": "Memoization for sync and async functions, backed by module-kv-store. Per-call salt cache keys, LRU eviction, and in-flight deduplication. Runtime-neutral.",
+  "description": "Memoization for sync and async functions, backed by @monochromatic-dev/kv-store-core. Per-call salt cache keys, LRU eviction, and in-flight deduplication. Runtime-neutral.",
   "type": "module",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -32,7 +32,8 @@
   "version": "0.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/kv-store/memoize"
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/kv-store/memoize"
 }

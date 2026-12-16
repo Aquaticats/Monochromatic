@@ -43,8 +43,7 @@ TODO
 5.  Tell the agent the connection is complete.
     Expect the agent to rerun the CLI preflight before dispatching a workflow.
 
-The [Depot CI quickstart](https://depot.dev/docs/ci/quickstart)
-documents the Code Access connection.
+The [Depot CI quickstart](https://depot.dev/docs/ci/quickstart) documents the Code Access connection.
 The separate GitHub Actions runner integration is evaluated separately;
 this procedure does not claim it is installed.
 

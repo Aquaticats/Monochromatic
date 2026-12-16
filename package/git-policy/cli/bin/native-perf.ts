@@ -39,14 +39,13 @@ import {
 } from './native-perf-service.ts';
 import {
   COMMIT_DELTA_BOUND_MILLISECONDS,
+  COMMIT_DELTA_NATIVE_FACTOR,
   FORWARDED_BOUND_MILLISECONDS,
   judge,
 } from './native-perf-judge.ts';
-import {
-  reportLine,
-  violationLine,
-} from './native-perf-lines.ts';
+import { reportLine } from './native-perf-lines.ts';
 import { collectEvidence } from './native-perf-evidence.ts';
+import { assertPerfVerdict } from './native-perf-verdict.ts';
 import { removeScratchRoot } from './native-perf-scratch.ts';
 import { forwarded } from './native-perf-scenarios.ts';
 import {
@@ -428,20 +427,22 @@ async function measureAll(): Promise<Awaited<ReturnType<typeof collectEvidence>>
 const evidence = await measureAll();
 
 /**
- Scenarios whose judged statistic reached its bound: the added p95 of a forwarded command, the maximum paired delta of a
- commit.
+ Scenarios whose judged requirement broke: the added p95 of a forwarded command, and for a commit each round whose added
+ time reaches that round's own bound.
  */
 const violations = judge(report);
 /**
- The JSON document written when `--output` is given.
+ The JSON document written when `--output` is given; `schemaVersion` 3 adds each scenario's `pairedRounds`, which is what
+ the commit requirement is judged on, beside the paired-delta summary it has carried since version 2.
  */
 const document = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   date: new Date().toISOString(),
   binary: resolve(values.binary),
   samplesPerScenario: samples,
   forwardedBoundMilliseconds: FORWARDED_BOUND_MILLISECONDS,
   commitDeltaBoundMilliseconds: COMMIT_DELTA_BOUND_MILLISECONDS,
+  commitDeltaNativeFactor: COMMIT_DELTA_NATIVE_FACTOR,
   platform: process.platform,
   failures,
   report,
@@ -460,11 +461,9 @@ if (values.output !== undefined) {
 for (const entry of report) {
   console.log(reportLine(entry));
 }
-if (failures.length > 0) {
-  console.log(`FAILED samples: ${String(failures.length)}; first: ${JSON.stringify(failures[0])}`);
-  process.exitCode = 1;
-}
-for (const violation of violations) {
-  console.log(violationLine(violation));
-  process.exitCode = 1;
-}
+// The printed lines are the evidence, and the throw is both the status and the reason: a sample this run could not
+// measure, or a figure past its bound, reaches the error channel with the lines it printed before.
+assertPerfVerdict({
+  failures,
+  violations,
+},);

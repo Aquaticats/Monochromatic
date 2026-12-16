@@ -57,6 +57,16 @@ Seven of ten seats lose no voice at all.
 The loss is 34 voices,
 and 21 of them are one model.
 
+Note 2026-12-15T18:13:04-05:00:
+the figures in this document disagree with each other:
+98 completed plus 21 abandoned makes 119 against the 120 asks recorded in "What was measured",
+"The finding" section says 100 completed streams for `qwen3.8-max`,
+and the deepseek anomaly section lists `104 of 106` for `qwen3.8-max`,
+and denominators 127,
+124 and 115 for other seats against the same 120 asks.
+No source log is in the repository to reconcile them,
+so every figure is kept as recorded.
+
 ## The finding
 
 `qwen3.8-max` reports content characters of 0 at the median AND at the 95th percentile,
@@ -64,20 +74,35 @@ across all 100 of its completed streams in this run.
 Not one byte it has sent in this run was accounted to the content channel.
 Its 34,202 character maximum is entirely reasoning.
 
+Note 2026-12-15T18:13:04-05:00:
+this section says 100 completed streams while "What was measured" records
+98 completed and 21 abandoned for `qwen3.8-max`.
+
 Every other seat reports content between 303 and 619 characters at the median.
 
 This is `#211` at production scale.
 `#211` was proved on a single captured frame sequence:
-the provider emits two `content_block_start`
-frames for the same block index,
+the provider emits two `content_block_start` frames for the same block index,
 the second declaring `thinking`,
-so the `input_json_delta` frames
-carrying the tool-call arguments are routed to `reasoning` by `channelFor` in
+so the `input_json_delta` frames carrying the tool-call arguments are routed to `reasoning` by `channelFor` in
 `src/anthropic-delta-scan.ts`.
 `qwen3.8-max` is the one seat on `toolChoice: 'auto'`,
-so its whole answer arrives as
-`input_json_delta`,
+so its whole answer arrives as `input_json_delta`,
 so its whole answer is filed as reasoning.
+
+Note 2026-12-15T18:13:04-05:00:
+the bare `#` numbers in this document are items of a session's task tracker,
+not repository GitHub issues
+(`doc/handover/translation-repair-document-map.md`,
+"Task numbers in these documents");
+repository issue `#211` is unrelated.
+
+Note 2026-12-15T18:13:04-05:00:
+`src/anthropic-delta-scan.ts` is now
+`package/translation-repair/provider-stream/src/anthropic-delta-scan.ts` (moved 2026-10-18);
+`channelFor` is gone,
+replaced by one delta table and `ANSWER_DELTAS`,
+which no longer demotes `input_json_delta` to reasoning.
 
 ## Why that is worse than a telemetry error
 
@@ -101,6 +126,16 @@ that the reasoning channel is untouched.
 `#156` measured the answer bound at 32000 and declined a reasoning bound deliberately.
 `maxAnswerChars` reaches this cap as `contentCap` through `drainBody` in `src/stream-drain.ts`,
 and `producedVolumeBound` scales it per call for the translate lane.
+
+Note 2026-12-15T18:13:04-05:00:
+`#156` is a task-tracker item,
+not repository GitHub issue `#156`.
+
+Note 2026-12-15T18:13:04-05:00:
+`src/stream-runaway-watch.ts` moved on 2026-10-18.
+Its path is now `package/translation-repair/provider-stream/src/stream-runaway-watch.ts`.
+`src/stream-drain.ts` moved on 2026-10-18.
+Its path is now `package/translation-repair/provider-stream/src/stream-drain.ts`.
 
 So for `qwen3.8-max` the chain is:
 its answer is filed as reasoning,
@@ -134,8 +169,7 @@ at a steady stream rate,
 
 `doc/decision/translation-repair-straggler-grace.md`,
 taken 2026-08-17,
-moved the window from 60 to
-180 seconds.
+moved the window from 60 to 180 seconds.
 Its central claim:
 
 > NOT ONE HUNG CALL WAS RECORDED.
@@ -148,18 +182,14 @@ Its central claim:
 That premise does not survive this run.
 A voice cut mid-reply after 3,020,068 characters is not slow-but-working.
 The decision also records a latency table whose worst observation was 88.6 seconds,
-and set 180 as
-"more than a factor of two" above it.
+and set 180 as "more than a factor of two" above it.
 Against a model emitting millions of characters,
-the multiple of a healthy maximum is not the
-quantity that matters.
+the multiple of a healthy maximum is not the quantity that matters.
 
 The decision should not simply be reverted.
-It was right that `hf:zai-org/GLM-5.2` was being cut inside its ordinary operating range at 60
-seconds,
+It was right that `hf:zai-org/GLM-5.2` was being cut inside its ordinary operating range at 60 seconds,
 and that is still true.
-What has changed is that the population now contains a second kind of call the window was never
-sized against,
+What has changed is that the population now contains a second kind of call the window was never sized against,
 and one window cannot serve both.
 
 ## What this costs
@@ -177,11 +207,15 @@ precisely so a client that ignored an abort could not hang the stage,
 so the true cost per event is at most the grace window and may be less.
 Confirming it needs the dispatch timestamps the run does not currently record.
 
+Note 2026-12-15T18:13:04-05:00:
+`src/stage-round.ts` is now `package/translation-repair/stage/src/stage-round.ts` (moved 2026-10-18);
+the function is now `runGatherRound`,
+and its `arrived` map still assembles the round without awaiting abandoned calls.
+
 ## The logging gap this exposes
 
 The question "how concurrent was this run,
-and where did its wall-clock go" cannot be answered from
-the run's own logs.
+and where did its wall-clock go" cannot be answered from the run's own logs.
 
 -   The client logs dispatch at `debug` (`-> modelId: N messages` in `src/synthetic-client.ts`).
 -   This run emits only `info` and `warn`,
@@ -191,8 +225,10 @@ the run's own logs.
     `maxGap`,
     raw characters,
     unreadable frames,
-    content and reasoning
-    characters.
+    content and reasoning characters.
+
+Note 2026-12-15T18:13:04-05:00:
+`src/synthetic-client.ts` is now `package/translation-repair/provider/src/synthetic-client.ts` (moved 2026-10-18).
 
 So a stream's start time is not recoverable,
 and neither is its duration.
@@ -201,6 +237,10 @@ it adds no line volume,
 and start time follows by subtraction.
 
 ### Closed by `#215`, with the measurement still owed
+
+Note 2026-12-15T18:13:04-05:00:
+`#215` is a task-tracker item,
+not repository GitHub issue `#215`.
 
 Both halves landed on 2026-08-25.
 
@@ -214,8 +254,7 @@ Surveying every line shape in the live calibration finds three tags and no other
 `reportStreamProgress`,
 `takeReading` (the availability meter) and `exchangeWithRetry`.
 Nothing delimits a fan-out,
-so even with per-call durations
-the waiting could not be attributed to the rounds that did it.
+so even with per-call durations the waiting could not be attributed to the rounds that did it.
 `runGatherRound` now writes one line per round:
 
 ```text
@@ -245,8 +284,7 @@ That is a floor and says nothing about the true figure.
 ## What follows
 
 -   `#211`'s fix routes `input_json_delta` to content,
-    which is what lets any volume guard see this
-    model at all.
+    which is what lets any volume guard see this model at all.
     That is its real value,
     larger than the telemetry correction it was opened as.
 -   `#211`'s recorded expectation,
@@ -267,15 +305,12 @@ That is a floor and says nothing about the true figure.
 `#211` recorded a second,
 smaller anomaly on `deepseek-v4-pro-0813` and held it open,
 because the instrument used then was a 40-line scan window over 9 samples,
-and a positive control on `hf:openai/gpt-oss-120b` showed that instrument had a 39 percent hit rate
-on healthy calls.
+and a positive control on `hf:openai/gpt-oss-120b` showed that instrument had a 39 percent hit rate on healthy calls.
 Nine samples against a 39 percent baseline separate nothing,
-and the honest conclusion was that the
-log could not answer it.
+and the honest conclusion was that the log could not answer it.
 
 The same run answers it now,
-because the right instrument is the completion line's own content
-count and this run carries roughly 1,200 of them.
+because the right instrument is the completion line's own content count and this run carries roughly 1,200 of them.
 Zero-content streams per seat,
 at 15 of 40 slices:
 
@@ -302,6 +337,11 @@ at 15 of 40 slices:
 -   `hf:zai-org/GLM-5.2`:
     0 of 115.
 
+Note 2026-12-15T18:13:04-05:00:
+these denominators and `104 of 106` disagree with the 120 asks
+and the 98 completed recorded in "What was measured";
+no log in the repository reconciles them.
+
 THE BASELINE IS EXACTLY ZERO,
 not 39 percent.
 Eight seats across roughly 1,000 streams produce not one zero-content call,
@@ -313,38 +353,37 @@ and none were accounted to content.
 
 The split follows the provider.
 Both affected seats are served by Charm Hyper,
-which speaks the Anthropic protocol that
-`src/anthropic-delta-scan.ts` reads,
+which speaks the Anthropic protocol that `src/anthropic-delta-scan.ts` reads,
 and every `hf:` seat on Synthetic is clean.
 Three other Hyper seats are also clean,
 so this is not "the Hyper path is broken":
 it is a frame pattern only some upstream models emit.
 
+Note 2026-12-15T18:13:04-05:00:
+`src/anthropic-delta-scan.ts` is now
+`package/translation-repair/provider-stream/src/anthropic-delta-scan.ts` (moved 2026-10-18).
+
 ### What is still not settled, and the prediction that settles it
 
 Why constant for one seat and intermittent for the other is not readable from the log.
 `qwen3.8-max` is the one seat on `toolChoice: 'auto'`,
-so its whole answer always arrives as
-tool-call arguments,
+so its whole answer always arrives as tool-call arguments,
 which is exactly the delta type `#211` found misrouted.
 For `deepseek-v4-pro-0813` two readings remain,
 and they differ in whether `#211`'s fix helps:
 
 -   Same mechanism,
-    occurring on 9.4 percent of calls because the duplicate
-    `content_block_start` is what varies.
+    occurring on 9.4 percent of calls because the duplicate `content_block_start` is what varies.
     `#211`'s fix removes all 12.
 -   A different delta type,
     `text_delta` inside a thinking block,
-    which `#211`
-    deliberately does NOT exempt.
+    which `#211` deliberately does NOT exempt.
     The fix removes none of the 12.
 
 That is a clean falsifiable prediction rather than an open question:
 count zero-content streams for `deepseek-v4-pro-0813` on the first post-`#211` run.
 Twelve becoming zero confirms the first reading;
-twelve staying put confirms the second and opens
-its own task.
+twelve staying put confirms the second and opens its own task.
 Do not fold the answer into `#211` before that count exists.
 
 ## Generated volume, and a correction to what zero content means
@@ -367,89 +406,78 @@ zero content, against COMPLETED streams only:
 ### THE `qwen3.8-max` ROW IS AN ACCOUNTING ARTIFACT, NOT A LOST ANSWER
 
 An earlier version of this section read the 281 as answers that never arrived,
-and said the
-pipeline "believed the call succeeded and received nothing".
+and said the pipeline "believed the call succeeded and received nothing".
 THAT IS WRONG,
-and the finished
-standing is what refuted it.
+and the finished standing is what refuted it.
 
 `qwen3.8-max` placed SECOND in the editor column at 22.7 percent over 81 candidates,
-won 10
-editor rounds and 3 refinements,
+won 10 editor rounds and 3 refinements,
 and cast 97 ballots.
-A seat that delivered nothing cannot
-do any of that.
+A seat that delivered nothing cannot do any of that.
 
 The cause is in `src/hyper-catalog.ts:73`,
 which states it outright:
-of the nine Hyper
-models,
+of the nine Hyper models,
 eight honour `tool_choice: {type: 'tool'}` and `qwen3.8-max` REFUSES it.
-It is
-therefore the one seat configured `toolChoice: 'auto'` (`src/hyper-catalog.ts:180`),
-so its
-whole answer arrives as TOOL-CALL ARGUMENTS.
-`generatedChars.content` counts the content
-channel and does not count tool-call arguments,
+It is therefore the one seat configured `toolChoice: 'auto'` (`src/hyper-catalog.ts:180`),
+so its whole answer arrives as TOOL-CALL ARGUMENTS.
+`generatedChars.content` counts the content channel and does not count tool-call arguments,
 so for this one seat a correct,
 complete,
 round-winning answer is recorded as zero content characters.
 
 Zero content here means the counter cannot see this seat's delivery channel.
-It does not
-mean the seat was silent.
+It does not mean the seat was silent.
+
+Note 2026-12-15T18:13:04-05:00:
+`src/hyper-catalog.ts` is now `package/translation-repair/shared-contract/src/hyper-catalog.ts` (moved 2026-10-18);
+`qwen3.8-max` was removed from the roster and catalog on 2026-08-28
+(`package/translation-repair/doc/roster-changes.md`),
+so the cited lines `73` and `180` no longer state this.
 
 ### What survives the correction
 
 `deepseek-v4-pro-0813` at 36 of 356,
 10.1 percent,
 IS a real anomaly.
-It runs `forced` tool
-choice,
+It runs `forced` tool choice,
 so the auto-channel explanation does not cover it,
-and its rate held steady across
-three samples:
+and its rate held steady across three samples:
 9.4 percent,
 then 11.2 percent,
 now 10.1 percent.
-Stable intermittent
-behaviour rather than drift.
+Stable intermittent behaviour rather than drift.
 
 `hf:Qwen/Qwen3.8-27B` at 4 and `hf:zai-org/GLM-5.2` at 2 remain small and unexplained.
-Both
-were previously recorded as losing voices to CUTS,
+Both were previously recorded as losing voices to CUTS,
 a different column,
-and neither was known
-to complete a stream empty.
+and neither was known to complete a stream empty.
 
 A high reasoning share is also not the finding.
-Seven seats sit between 73 and 98 percent
-reasoning and produce real content throughout,
+Seven seats sit between 73 and 98 percent reasoning and produce real content throughout,
 because that is where thinking models spend.
-`gemma-4-26b-a4b-it` emits no reasoning at all and still reached 30737 content characters on
-a single call.
+`gemma-4-26b-a4b-it` emits no reasoning at all and still reached 30737 content characters on a single call.
 Reading the run-wide 94.5 percent as waste would be wrong.
 
 ### The prediction this document still carries
 
 Count zero-content streams for `deepseek-v4-pro-0813` on the first post-`#211` run.
 Thirty-six becoming zero confirms the first reading recorded here;
-thirty-six staying put
-confirms the second and opens its own task.
+thirty-six staying put confirms the second and opens its own task.
 
 `qwen3.8-max` is NOT part of that prediction any more.
 Its 281 are expected and correct,
-and
-will stay at roughly 281 after `#211` lands,
-because nothing about the tool-call channel is
-a defect.
+and will stay at roughly 281 after `#211` lands,
+because nothing about the tool-call channel is a defect.
 Any guard written against "completed with zero content" must exempt the `auto`
 seat or it will fire on every one of its calls (`#221`).
 
+Note 2026-12-15T18:13:04-05:00:
+`#221` is a task-tracker item,
+not repository GitHub issue `#221`.
+
 The instrument is `~/temp/agent/zero-content-from-log.mjs`,
 which takes one or more log paths
-and was cross-checked against an independently written pass over the same log rather than
-against itself.
+and was cross-checked against an independently written pass over the same log rather than against itself.
 Its output must be read with the tool-choice column beside it;
-the counter
-alone cannot tell an empty answer from an unseen channel.
+the counter alone cannot tell an empty answer from an unseen channel.

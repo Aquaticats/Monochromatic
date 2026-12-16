@@ -203,8 +203,7 @@ as in the earlier reads of the rotation:
 since every provider serving it was out of budget (Hyper was dry at launch).
 Synthetic's weekly meter read 2% at 02:12 UTC and 0% at 02:40 UTC,
 in repair slice 4.
-From then on `hf:moonshotai/Kimi-K3` and `hf:Qwen/Qwen3.8-27B` threw
-with "no provider can take ...:
+From then on `hf:moonshotai/Kimi-K3` and `hf:Qwen/Qwen3.8-27B` threw with "no provider can take ...:
 every provider serving this model is out of budget,
 seat unreachable":
 Kimi threw on 56 of its 82 asks (26 usable),
@@ -382,8 +381,7 @@ gate g122),
 and the five cache versions whose sheets cut notes moved for it.
 The cut of two notes on one line and of a note ending a CRLF line followed
 (`a5dc23c5bb`,
-gate g123)
-and ride inside those versions,
+gate g123) and ride inside those versions,
 since no pinned archive's sheet text changes
 and a settled entry leaves no slice-cache record
 (`retireSettledEntryCache` in `package/translation-repair/corpus-pass/src/corpus-run/pass-entry-caches.ts`).
@@ -457,8 +455,7 @@ where the archive renders it "Han Lianyi",
 which the link `https://t.me/Lianyi520/565` also spells.
 The house rule
 (`package/translation-repair/house-rule/src/house-policy.ts`,
-line 104)
-romanizes and glosses only "A person's handle with no declared,
+line 104) romanizes and glosses only "A person's handle with no declared,
 archive or corpus rendering",
 and its own grouping for three syllables gives "Hanlian Yi",
 so the shipped form matches neither the archive nor the rule.
@@ -738,8 +735,7 @@ Her life is in the past tense throughout.
 
 What is now right that zheermao17 had wrong:
 
-- Arts's letter says "the same feelings and hopes as us" and "for our future"
-  for 和我们 and 为了我们的未来,
+- Arts's letter says "the same feelings and hopes as us" and "for our future" for 和我们 and 为了我们的未来,
   where zheermao17 still had the archive's "as you" and "for themselves",
   and its two 比如 items are two,
   as in the photo.
@@ -758,8 +754,7 @@ each a single wording in one sentence:
 - 尽力活着了 in her own email is "I tried to live";
   尽力 (did my best) is lost,
   where zheermao17 had "I tried my best to live".
-  No candidate in the run wrote "tried my best"
-  (`rg --fixed-strings` over the run directory finds it nowhere),
+  No candidate in the run wrote "tried my best" (`rg --fixed-strings` over the run directory finds it nowhere),
   so no seat offered it and no critic flagged the loss.
 - 极度缺爱 is "starved of love";
   zheermao17 had "extremely lacking in love".

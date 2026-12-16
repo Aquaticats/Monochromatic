@@ -1,0 +1,217 @@
+Running as unit: run-p1721229-i5919994.scope; invocation ID: 2cf475f93be247308f63ae1c4a096864
+clone: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head
+commit: 98e6dcd89af4811246a4952d122cfc1f879e9a06
+subject: Delete examples/supplementary/dir_entry_path_file_name/.cargo/config.toml
+committed: 2026-11-29T15:48:14Z
+compiler: rustc 1.102.0-nightly (6181cc4f0 2026-11-28)
+cargo: cargo 1.102.0-nightly (39eba940b 2026-11-27)
+cargo-shadow 0.1.5-alpha.23, shadowing cargo at /home/user/Monochromatic/.cache/toolchain-bin/cargo
+cargo home: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/cargo-home
+install root: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root-head
+started: 2026-11-29T19:50:37-05:00
+=== cargo install --path cargo-dylint ===
+  Installing cargo-dylint v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/cargo-dylint)
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded rewriter v2.1.1
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.191
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling pkg-config v0.3.34
+   Compiling vcpkg v0.2.15
+   Compiling memchr v2.8.3
+   Compiling serde v1.0.229
+   Compiling stable_deref_trait v1.2.1
+   Compiling getrandom v0.4.3
+   Compiling zmij v1.0.23
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling bitflags v2.13.2
+   Compiling cfg-if v1.0.5
+   Compiling aho-corasick v1.1.5
+   Compiling jobserver v0.1.35
+   Compiling syn v3.0.10
+   Compiling regex-syntax v0.8.12
+   Compiling camino v1.2.6
+   Compiling cc v1.11.3
+   Compiling serde_json v1.0.154
+   Compiling linux-raw-sys v0.12.1
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling utf8_iter v1.1.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling log v0.4.35
+   Compiling once_cell v1.21.4
+   Compiling autocfg v1.5.1
+   Compiling icu_properties_data v2.4.0
+   Compiling typenum v1.20.1
+   Compiling num-traits v0.2.19
+   Compiling crossbeam-utils v0.8.23
+   Compiling winnow v1.0.5
+   Compiling regex-automata v0.4.19
+   Compiling libz-sys v1.1.32
+   Compiling libgit2-sys v0.18.8+1.9.7
+   Compiling hybrid-array v0.4.15
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling synstructure v0.14.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom v0.1.8
+   Compiling displaydoc v0.2.7
+   Compiling yoke v0.8.4
+   Compiling thiserror-impl v2.0.21
+   Compiling zerovec v0.11.9
+   Compiling hashbrown v0.17.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling zerotrie v0.2.5
+   Compiling typeid v1.0.3
+   Compiling equivalent v1.0.3
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling smallvec v1.16.5
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling anstyle v1.0.14
+   Compiling anyhow v1.0.105
+   Compiling itoa v1.0.19
+   Compiling icu_provider v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling indexmap v2.14.2
+   Compiling serde_spanned v1.1.3
+   Compiling cargo-platform v0.3.3
+   Compiling semver v1.0.28
+   Compiling crc32fast v1.5.4
+   Compiling fastrand v2.5.0
+   Compiling pastey v0.2.3
+   Compiling same-file v1.0.6
+   Compiling crossbeam-deque v0.8.8
+   Compiling utf8parse v0.2.2
+   Compiling dylint_internal v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/internal)
+   Compiling erased-serde v0.4.11
+   Compiling tempfile v3.27.0
+   Compiling git2 v0.21.0
+   Compiling anstyle-parse v1.0.0
+   Compiling walkdir v2.5.1
+   Compiling idna_adapter v1.2.2
+   Compiling cargo_metadata v0.23.1
+   Compiling regex v1.13.2
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling filetime v0.2.29
+   Compiling bstr v1.13.1
+   Compiling colorchoice v1.0.5
+   Compiling adler2 v2.0.1
+   Compiling portable-atomic v1.15.0
+   Compiling simd-adler32 v0.3.10
+   Compiling percent-encoding v2.3.2
+   Compiling const-oid v0.10.2
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling bit-vec v0.8.0
+   Compiling home v0.5.12
+   Compiling anstyle-query v1.1.5
+   Compiling bit-set v0.8.0
+   Compiling anstream v1.0.0
+   Compiling miniz_oxide v0.9.1
+   Compiling digest v0.11.3
+   Compiling globset v0.4.22
+   Compiling form_urlencoded v1.2.3
+   Compiling idna v1.1.0
+   Compiling ordered-float v2.10.1
+   Compiling xattr v1.7.0
+   Compiling tracing-core v0.1.36
+   Compiling jiff-core v0.1.4
+   Compiling pin-project-lite v0.2.17
+   Compiling cpufeatures v0.3.1
+   Compiling tracing v0.1.44
+   Compiling sha2 v0.11.1
+   Compiling tar v0.4.46
+   Compiling flate2 v1.1.11
+   Compiling serde-value v0.7.0
+   Compiling jiff v0.2.41
+   Compiling url v2.5.9
+   Compiling serde-untagged v0.1.9
+   Compiling ignore v0.4.35
+   Compiling dylint v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/dylint)
+   Compiling fancy-regex v0.16.2
+   Compiling bincode v1.3.3
+   Compiling terminal_size v0.4.4
+   Compiling hex v0.4.3
+   Compiling jiff-core v1.0.2
+   Compiling clap_lex v1.1.1
+   Compiling shell-escape v0.1.5
+   Compiling fnv v1.0.7
+   Compiling strsim v0.11.1
+   Compiling heck v0.5.0
+   Compiling clap_derive v4.6.9
+   Compiling jiff v1.0.3
+   Compiling clap_builder v4.6.10
+   Compiling syntect v5.3.0
+   Compiling cargo-util-schemas v0.15.0
+   Compiling cargo-util v0.2.33
+   Compiling env_filter v2.0.0
+   Compiling rewriter v2.1.1
+   Compiling chrono v0.4.45
+   Compiling dunce v1.0.5
+   Compiling fs_extra v1.3.0
+   Compiling glob v0.3.4
+   Compiling rustc-stable-hash v0.1.2
+   Compiling env_logger v0.11.12
+   Compiling clap v4.6.10
+   Compiling cargo-dylint v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/cargo-dylint)
+    Finished `release` profile [optimized] target(s) in 36.92s
+  Installing /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root-head/bin/cargo-dylint
+   Installed package `cargo-dylint v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/cargo-dylint)` (executable `cargo-dylint`)
+warning: be sure to add `/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root-head/bin` to your PATH to be able to run the installed binaries
+=== cargo-dylint installed in 37629 ms ===
+=== cargo install --path dylint-link ===
+  Installing dylint-link v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/dylint-link)
+    Updating crates.io index
+   Compiling libc v0.2.191
+   Compiling memchr v2.8.3
+   Compiling syn v3.0.10
+   Compiling dylint_internal v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/internal)
+   Compiling rustix v1.1.6
+   Compiling anyhow v1.0.105
+   Compiling once_cell v1.21.4
+   Compiling winnow v1.0.5
+   Compiling anstream v1.0.0
+   Compiling aho-corasick v1.1.5
+   Compiling serde_json v1.0.154
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling getrandom v0.4.3
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling tempfile v3.27.0
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling dylint-link v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/dylint-link)
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.229
+   Compiling cargo_metadata v0.23.1
+   Compiling regex v1.13.2
+   Compiling env_filter v2.0.0
+   Compiling env_logger v0.11.12
+    Finished `release` profile [optimized] target(s) in 8.62s
+  Installing /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root-head/bin/dylint-link
+   Installed package `dylint-link v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone-head/dylint-link)` (executable `dylint-link`)
+warning: be sure to add `/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root-head/bin` to your PATH to be able to run the installed binaries
+=== dylint-link installed in 12084 ms ===
+finished: 2026-11-29T19:51:27-05:00
+=== /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root-head/bin ===
+total 3705
+-rwxr-xr-x 1 user user 8583656 Nov 29 19:51 cargo-dylint
+-rwxr-xr-x 1 user user 3566832 Nov 29 19:51 dylint-link

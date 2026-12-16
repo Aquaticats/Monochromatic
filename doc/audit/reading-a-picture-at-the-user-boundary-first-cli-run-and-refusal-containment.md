@@ -76,8 +76,7 @@ An asserted falsehood is evidence pointing the wrong way.
 
 ### Why the existing screen missed it
 
-The per-reading screen carried a phrase list including
-`no text is visible` and `no visible text`.
+The per-reading screen carried a phrase list including `no text is visible` and `no visible text`.
 The first reply misses by WORD ORDER.
 The second misses because `legible` sits between `no` and `text`.
 Each slipped by exactly one word.
@@ -121,8 +120,7 @@ at 390,
 448,
 454,
 590 and 632 characters.
-Between them they contain
-ZERO English negation words and ZERO picture words,
+Between them they contain ZERO English negation words and ZERO picture words,
 so neither list can reach them even before the length bound is consulted.
 Their shortest is more than twice the bound.
 
@@ -152,6 +150,14 @@ which wraps the exchange and ends with:
   }
 ```
 
+Note 2026-12-15T18:20:24-05:00:
+that catch now rethrows on a caller abort,
+a request fault (`isRequestFault`),
+or a run-ending failure (`endsTheRun`);
+otherwise it warns with `exchangeFailureLogText` and either `seat unreachable` or `voice lost`,
+and returns `{ heard: false, answered: false, unreachable }`,
+where `unreachable` marks `NoProviderForModelError`.
+
 A model that fails loses its voice;
 the stage carries on with the voices it has;
 an abort still travels.
@@ -162,8 +168,7 @@ each call inside it is already contained.
 `readImageAsset` calls `client.chatText` DIRECTLY.
 It is the only stage that does.
 So it inherited none of that,
-and a reader that threw
-took its partner's reading,
+and a reader that threw took its partner's reading,
 the picture,
 the document and the entry with it.
 
@@ -178,8 +183,7 @@ rather than a third way of saying it.
 Routing readings THROUGH `attemptStageCall` was considered and not done.
 It is built around a JSON response format and a validator,
 and a transcription is neither,
-so the fit would be a parameter that means
-"skip most of this function".
+so the fit would be a parameter that means "skip most of this function".
 The containment is what matters and it is now stated in both places.
 
 WHAT TO CHECK IF ANOTHER STAGE IS ADDED:

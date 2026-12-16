@@ -18,14 +18,12 @@
 /// `pub enum Entry { ... }` is a sum type (a TS discriminated union):
 /// a registry requirement or a git pin,
 /// each with an optional `package` rename.
-/// `Option<String>` is "a `String` or nothing" (TS `string |
-/// undefined`);
+/// `Option<String>` is "a `String` or nothing" (TS `string | undefined`);
 /// `String` and not `&str` because the entry owns its text.
 /// Why:
 /// Features,
 /// optional and default-features never live here:
-/// Cargo only adds use-site features on top of an
-/// inherited entry.
+/// Cargo only adds use-site features on top of an inherited entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,21 +65,25 @@ impl Entry {
     /// ```
     pub fn package(&self) -> Option<&str> {
         return match self {
-            Entry::Registry { package, .. } => package.as_deref(),
-            Entry::Git { package, .. } => package.as_deref(),
+            Entry::Registry {
+                package,
+                ..
+            } => package.as_deref(),
+            Entry::Git {
+                package,
+                ..
+            } => package.as_deref(),
         };
     }
 }
 
 /// What:
 /// `pub struct EntryMap { ... }` is an insertion-ordered map from dependency name to entry,
-/// backed by a
-/// `Vec` of pairs.
+/// backed by a `Vec` of pairs.
 /// Why:
 /// Source order drives diagnostics and warnings,
 /// and no ordered-map crate is approved;
-/// catalogs hold a
-/// few hundred entries,
+/// catalogs hold a few hundred entries,
 /// so linear lookup is fine.
 ///
 /// In TS you'd write (pseudocode):
@@ -98,12 +100,17 @@ pub struct EntryMap {
 impl EntryMap {
     /// Creates an empty map.
     pub fn new() -> EntryMap {
-        return EntryMap { pairs: Vec::new() };
+        return EntryMap {
+            pairs: Vec::new(),
+        };
     }
 
     /// Looks a name up,
     /// returning a borrowed entry or `None`.
-    pub fn get(&self, name: &str) -> Option<&Entry> {
+    pub fn get(
+        &self,
+        name: &str,
+    ) -> Option<&Entry> {
         for (key, entry) in &self.pairs {
             if key == name {
                 return Some(entry);
@@ -113,13 +120,20 @@ impl EntryMap {
     }
 
     /// Whether the name is present.
-    pub fn contains(&self, name: &str) -> bool {
+    pub fn contains(
+        &self,
+        name: &str,
+    ) -> bool {
         return self.get(name).is_some();
     }
 
     /// Inserts or replaces an entry,
     /// keeping the first position of an existing name.
-    pub fn insert(&mut self, name: &str, entry: Entry) {
+    pub fn insert(
+        &mut self,
+        name: &str,
+        entry: Entry,
+    ) {
         for pair in &mut self.pairs {
             if pair.0 == name {
                 pair.1 = entry;
@@ -205,8 +219,7 @@ pub struct Settings {
 /// What:
 /// `pub struct CatalogDocument { ... }` is the validated catalog file:
 /// the default catalog,
-/// the named
-/// catalogs in source order,
+/// the named catalogs in source order,
 /// and the settings.
 /// Why:
 /// Adoption and resolution read it;
@@ -229,7 +242,10 @@ pub struct CatalogDocument {
 /// Methods of `CatalogDocument`.
 impl CatalogDocument {
     /// Looks a named catalog up.
-    pub fn named(&self, name: &str) -> Option<&EntryMap> {
+    pub fn named(
+        &self,
+        name: &str,
+    ) -> Option<&EntryMap> {
         for (key, entries) in &self.catalogs {
             if key == name {
                 return Some(entries);

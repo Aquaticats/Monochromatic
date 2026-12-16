@@ -1,39 +1,35 @@
 //! Keep the hosted client drawing when the parent compositor stops presenting this window.
 //!
 //! The live redraw path sends frame callbacks only after presenting to the parent,
-//!  and winit
-//! delivers the next redraw only after the parent's own frame callback.
-//!  A locked or hidden
-//! parent window therefore starved the hosted client:
+//!  and winit delivers the next redraw only after the parent's own frame callback.
+//!  A locked or hidden parent window therefore starved the hosted client:
 //!  it committed no new buffer,
-//!  and
-//! `screenshot` kept compositing its last one.
-//!  This module paces the client from a timer
-//! whenever the parent has been silent,
+//!  and `screenshot` kept compositing its last one.
+//!  This module paces the client from a timer whenever the parent has been silent,
 //!  so capture never depends on host visibility.
 
 /// What:
 ///      `Duration` is a span of time;
 ///  `Instant` is an opaque monotonic timestamp,
-///  not a
-///           wall clock (sibling:
+///  not a wall clock (sibling:
 ///  `SystemTime`,
 ///  which can jump when the clock is adjusted).
 /// Why:
-///       Stall detection compares "now" against the last presentation on a clock that
-///           never runs backwards.
+///       Stall detection compares "now" against the last presentation on a clock that never runs backwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Duration ~ a millisecond count; Instant ~ performance.now().
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///      A grouped `use` of calloop's timer source,
 ///  its reschedule instruction,
-///  and the
-///           handle used to register event sources on the compositor's event loop.
+///  and the handle used to register event sources on the compositor's event loop.
 /// Why:
 ///       The fallback runs on the same single thread as every protocol handler.
 ///
@@ -42,8 +38,11 @@ use std::time::{Duration, Instant};
 /// // setInterval(pace, FRAME_INTERVAL_MS) on the one event loop.
 /// ```
 use smithay::reexports::calloop::{
-    timer::{TimeoutAction, Timer},
     LoopHandle,
+    timer::{
+        TimeoutAction,
+        Timer,
+    },
 };
 
 /// What:
@@ -54,8 +53,7 @@ use tracing::info;
 
 /// What:
 ///      A grouped `use` of the output refresh constant,
-///  the shared frame-callback
-///           sender,
+///  the shared frame-callback sender,
 ///  and the compositor state type from this package (`crate`).
 /// Why:
 ///       The fallback sends the same callbacks the live redraw and the recorder send.
@@ -66,17 +64,20 @@ use tracing::info;
 /// import { sendFrameCallbacks } from "./render";
 /// import { type Compositor } from "./state";
 /// ```
-use crate::{backend::OUTPUT_REFRESH_MHZ, backend_select::BackendKind, render, state::Compositor};
+use crate::{
+    backend::OUTPUT_REFRESH_MHZ,
+    backend_select::BackendKind,
+    render,
+    state::Compositor,
+};
 
 /// One frame at the nested output's advertised refresh rate.
 ///
 /// What:
 ///      `pub const FRAME_INTERVAL: Duration`.
 ///  The rate is in millihertz,
-///  so the period in
-///           nanoseconds is 10^12 divided by it.
-///  `as u64` converts the signed constant to the
-///           unsigned 64-bit type `Duration::from_nanos` takes (siblings:
+///  so the period in nanoseconds is 10^12 divided by it.
+///  `as u64` converts the signed constant to the unsigned 64-bit type `Duration::from_nanos` takes (siblings:
 ///  `u32`,
 ///  `i64`).
 /// Why:
@@ -87,7 +88,8 @@ use crate::{backend::OUTPUT_REFRESH_MHZ, backend_select::BackendKind, render, st
 /// ```ts
 /// const FRAME_INTERVAL_MS = 1000 / 60;
 /// ```
-pub const FRAME_INTERVAL: Duration = Duration::from_nanos(1_000_000_000_000 / OUTPUT_REFRESH_MHZ as u64);
+pub const FRAME_INTERVAL: Duration =
+    Duration::from_nanos(1_000_000_000_000 / OUTPUT_REFRESH_MHZ as u64);
 
 /// Parent silence at or beyond this span means the parent is not presenting this window.
 ///
@@ -96,8 +98,7 @@ pub const FRAME_INTERVAL: Duration = Duration::from_nanos(1_000_000_000_000 / OU
 ///  three frames at 60 Hz.
 /// Why:
 ///       A parent presenting at 30 Hz or faster never trips the fallback,
-///  so the visible
-///           path keeps owning the cadence whenever it works.
+///  so the visible path keeps owning the cadence whenever it works.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +114,7 @@ pub const STALL_THRESHOLD: Duration = Duration::from_millis(50);
 ///  so tests need no display or clock.
 /// Why:
 ///       While recording,
-///  the recorder's own timer already sends frame callbacks at the
-///           requested rate,
+///  the recorder's own timer already sends frame callbacks at the requested rate,
 ///  and a second sender would raise the client above that rate.
 ///           Otherwise the fallback takes over once the parent has been silent long enough.
 ///
@@ -131,7 +131,10 @@ pub const STALL_THRESHOLD: Duration = Duration::from_millis(50);
 /// parentStalled(false, 49); // => false
 /// parentStalled(true, 3_600_000); // => false
 /// ```
-pub fn parent_stalled(recording: bool, since_presented: Duration) -> bool {
+pub fn parent_stalled(
+    recording: bool,
+    since_presented: Duration,
+) -> bool {
     if recording {
         return false;
     }
@@ -147,13 +150,11 @@ pub fn parent_stalled(recording: bool, since_presented: Duration) -> bool {
 /// Why:
 ///       While recording,
 ///  the recorder tick is the only sender of frame callbacks,
-///  and winit holds a
-///           client's redraw back until the callback of its previous frame arrives.
+///  and winit holds a client's redraw back until the callback of its previous frame arrives.
 ///           A client whose size event lands between two ticks would draw only after the next
 ///           capture and be captured one tick later,
 ///  with the output mode already at the new size.
-///           Sending the callbacks right after the new configure lets it draw and commit within the
-///           same tick.
+///           Sending the callbacks right after the new configure lets it draw and commit within the same tick.
 ///  Outside a recording the live redraw path sends them after every presentation,
 ///           and a command that changes nothing has no new size to draw.
 ///
@@ -170,7 +171,10 @@ pub fn parent_stalled(recording: bool, since_presented: Duration) -> bool {
 /// resizeNeedsEarlyCallbacks(true, false); // => false
 /// resizeNeedsEarlyCallbacks(false, true); // => false
 /// ```
-pub fn resize_needs_early_callbacks(recording: bool, geometry_changed: bool) -> bool {
+pub fn resize_needs_early_callbacks(
+    recording: bool,
+    geometry_changed: bool,
+) -> bool {
     return recording && geometry_changed;
 }
 
@@ -200,11 +204,15 @@ pub fn resize_needs_early_callbacks(recording: bool, geometry_changed: bool) -> 
 /// callbacksDue('headless', false, 0); // => true
 /// callbacksDue('nested-winit', false, 0); // => false
 /// ```
-pub fn callbacks_due(backend: BackendKind, recording: bool, since_presented: Duration) -> bool {
+pub fn callbacks_due(
+    backend: BackendKind,
+    recording: bool,
+    since_presented: Duration,
+) -> bool {
     return match backend {
         BackendKind::Headless => !recording,
         BackendKind::NestedWinit => parent_stalled(recording, since_presented),
-    }
+    };
 }
 
 /// When the parent last presented,
@@ -255,16 +263,22 @@ impl FramePacing {
     /// Why:
     ///       The headless backend never has a parent presentation,
     /// so its timer owns the cadence.
-    pub fn for_backend(backend: BackendKind, now: Instant) -> Self {
-        return Self { last_presented: now, fallback_active: false, backend };
+    pub fn for_backend(
+        backend: BackendKind,
+        now: Instant,
+    ) -> Self {
+        return Self {
+            last_presented: now,
+            fallback_active: false,
+            backend,
+        };
     }
 
     /// Record that a frame was just submitted to the parent compositor.
     ///
     /// What:
     ///      `pub fn parent_presented(&mut self, now: Instant)`.
-    ///  `&mut self` lends this
-    ///           record for modification.
+    ///  `&mut self` lends this record for modification.
     /// Why:
     ///       The visible path owns the cadence again,
     ///  so the fallback stands down.
@@ -273,7 +287,10 @@ impl FramePacing {
     /// ```ts
     /// parentPresented(now: number): void { this.#lastPresented = now; this.#fallbackActive = false; }
     /// ```
-    pub fn parent_presented(&mut self, now: Instant) {
+    pub fn parent_presented(
+        &mut self,
+        now: Instant,
+    ) {
         self.last_presented = now;
         if self.fallback_active {
             self.fallback_active = false;
@@ -298,7 +315,11 @@ impl FramePacing {
     ///   return parentStalled(recording, Math.max(0, now - this.#lastPresented));
     /// }
     /// ```
-    pub fn fallback_due(&mut self, recording: bool, now: Instant) -> bool {
+    pub fn fallback_due(
+        &mut self,
+        recording: bool,
+        now: Instant,
+    ) -> bool {
         let since_presented = now.saturating_duration_since(self.last_presented);
         let due = callbacks_due(self.backend, recording, since_presented);
         if due && !self.fallback_active {
@@ -335,8 +356,15 @@ impl FramePacing {
 /// ```ts
 /// function onFallbackFrameTimer(_deadline, _metadata, state) { if (state.framePacing.fallbackDue(...)) sendFrameCallbacks(state); return reschedule(FRAME_INTERVAL); }
 /// ```
-fn on_fallback_frame_timer(_deadline: Instant, _metadata: &mut (), timer_state: &mut Compositor) -> TimeoutAction {
-    if timer_state.frame_pacing.fallback_due(timer_state.recorder.is_some(), Instant::now()) {
+fn on_fallback_frame_timer(
+    _deadline: Instant,
+    _metadata: &mut (),
+    timer_state: &mut Compositor,
+) -> TimeoutAction {
+    if timer_state
+        .frame_pacing
+        .fallback_due(timer_state.recorder.is_some(), Instant::now())
+    {
         render::send_frame_callbacks(timer_state);
     }
     return TimeoutAction::ToDuration(FRAME_INTERVAL);
@@ -350,8 +378,7 @@ fn on_fallback_frame_timer(_deadline: Instant, _metadata: &mut (), timer_state: 
 ///  `&mut` lends the state for one assignment.
 ///           The callback `on_fallback_frame_timer` ignores the fire time
 ///           and metadata and receives the state on every tick.
-///  `.expect(...)` stops the
-///           program with a message if registration fails.
+///  `.expect(...)` stops the program with a message if registration fails.
 /// Why:
 ///       Called right before the loop starts,
 ///  so setup time is not mistaken for a stall.
@@ -367,10 +394,16 @@ fn on_fallback_frame_timer(_deadline: Instant, _metadata: &mut (), timer_state: 
 ///   }, FRAME_INTERVAL_MS);
 /// }
 /// ```
-pub fn register(loop_handle: &LoopHandle<Compositor>, state: &mut Compositor) {
+pub fn register(
+    loop_handle: &LoopHandle<Compositor>,
+    state: &mut Compositor,
+) {
     state.frame_pacing = FramePacing::for_backend(state.backend.kind(), Instant::now());
     loop_handle
-        .insert_source(Timer::from_duration(FRAME_INTERVAL), on_fallback_frame_timer)
+        .insert_source(
+            Timer::from_duration(FRAME_INTERVAL),
+            on_fallback_frame_timer,
+        )
         .expect("failed to register the fallback frame pacing timer");
 }
 

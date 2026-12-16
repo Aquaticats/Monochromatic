@@ -4,8 +4,7 @@
 //! The taskbar bar has one meaning at a time:
 //! where the current track is,
 //! as a whole percent.
-//!  It is hidden whenever
-//! nothing is loaded.
+//!  It is hidden whenever nothing is loaded.
 //!  `TaskbarProgress` is a small state machine that is fed the engine's own messages and answers with
 //! the next `LauncherEntry` value to send,
 //! or with nothing when the bar already shows the right thing.
@@ -16,24 +15,20 @@
 //! - The state is built from the messages alone,
 //!   never from the window's `position` and `duration` properties.
 //!    A new track resets the position and sets the new duration in one step,
-//!   so an old position is never divided by
-//!   a new duration.
+//!   so an old position is never divided by a new duration.
 //! - The value is a whole percent,
 //!   sent as exactly `percent / 100`,
-//!   because Plasma shows
-//!   `qRound(progress * 100)` and a float such as `0.995` would sit on a rounding edge.
+//!   because Plasma shows `qRound(progress * 100)` and a float such as `0.995` would sit on a rounding edge.
 //! - While playing,
 //!   a change of the percent is sent at most once per `MIN_UPDATE_GAP`,
-//!   so a short track or a dragged
-//!   seek bar cannot flood the bus;
+//!   so a short track or a dragged seek bar cannot flood the bus;
 //!   a held change is sent by the next playback tick.
 //!    Pausing,
 //!   resuming,
 //!   the first seek after ordinary playback,
 //!   a new track,
 //!   going idle,
-//!   and every change while paused
-//!   are never held back,
+//!   and every change while paused are never held back,
 //!   because no later tick would send them.
 //! - Within a track the percent never moves backward except by a seek.
 
@@ -65,8 +60,7 @@ pub const SEEK_JUMP_SECS: f64 = 2.0;
 /// the position may fall behind the last known one before it counts as a seek.
 /// Why:
 /// the engine's positions only go backward through a seek (it counts decoded samples),
-/// so anything beyond float
-/// noise is one;
+/// so anything beyond float noise is one;
 /// a 1 s step back on a short track must move the bar.
 pub const BACKWARD_NOISE_SECS: f64 = 0.001;
 
@@ -74,16 +68,14 @@ pub const BACKWARD_NOISE_SECS: f64 = 0.001;
 /// how many seconds before the end of a track a stopped player counts as finished.
 /// Why:
 /// at the end of the queue the engine only reports "not playing" and leaves the last track loaded;
-/// a bar stuck
-/// at the end of a track nobody is playing would mislead.
+/// a bar stuck at the end of a track nobody is playing would mislead.
 pub const FINISHED_ZONE_SECS: f64 = 0.5;
 
 /// What:
 /// how much of a percent (a millionth) a position may fall short of a whole percent and still count as reaching it.
 /// Why:
 /// `1.2 / 120.0 * 100.0` is not exactly `1.0` in floating point;
-/// without the tolerance the bar would lag a whole
-/// tick behind at every such edge.
+/// without the tolerance the bar would lag a whole tick behind at every such edge.
 const PERCENT_EDGE_TOLERANCE: f64 = 1e-6;
 
 /// What:
@@ -117,8 +109,7 @@ pub enum TaskbarInput {
     /// in seconds from the start of the track.
     /// Why:
     /// a seek is the only way the percent may move backward;
-    /// the first one after ordinary playback is sent at
-    /// once,
+    /// the first one after ordinary playback is sent at once,
     /// and the rest of a drag are held to the rate limit while playing.
     Seek {
         /// Seek target in seconds from the start of the track.
@@ -230,12 +221,10 @@ pub struct TaskbarProgress {
     /// What:
     /// whether the bar has been in use for the loaded track or the one before it:
     /// playback started,
-    /// or the
-    /// position moved.
+    /// or the position moved.
     /// Why:
     /// pausing,
-    /// or selecting another row (the engine reports "not playing" and then "playing" within a
-    /// millisecond),
+    /// or selecting another row (the engine reports "not playing" and then "playing" within a millisecond),
     /// must not hide and show the bar;
     /// only a fresh app with a loaded,
     /// untouched track shows nothing.
@@ -270,8 +259,7 @@ impl TaskbarProgress {
     /// one place decides the precedence:
     /// no track means hidden,
     /// a finished stopped track means hidden,
-    /// a
-    /// track whose bar is in use (playing,
+    /// a track whose bar is in use (playing,
     /// paused after playing,
     /// or moved) shows its percent.
     fn desired(&self) -> TaskbarUpdate {
@@ -285,7 +273,9 @@ impl TaskbarProgress {
         if !self.playing && !self.armed {
             return TaskbarUpdate::HIDDEN;
         }
-        let whole = (self.position_secs / duration * 100.0 + PERCENT_EDGE_TOLERANCE).floor().clamp(0.0, 100.0);
+        let whole = (self.position_secs / duration * 100.0 + PERCENT_EDGE_TOLERANCE)
+            .floor()
+            .clamp(0.0, 100.0);
         // The clamp above keeps the value inside 0 to 100, so the cast cannot truncate.
         return TaskbarUpdate {
             percent: whole as u8,
@@ -299,11 +289,17 @@ impl TaskbarProgress {
     /// Why:
     /// callers also need the class,
     /// because a seek must pass the seek bar's own rate limit;
-    /// it reads the
-    /// machine's position to tell a seek from a tick.
-    pub fn input_for(&self, update: &Update) -> Option<TaskbarInput> {
+    /// it reads the machine's position to tell a seek from a tick.
+    pub fn input_for(
+        &self,
+        update: &Update,
+    ) -> Option<TaskbarInput> {
         match update {
-            Update::NowPlaying { index, duration, .. } => {
+            Update::NowPlaying {
+                index,
+                duration,
+                ..
+            } => {
                 if index.is_none() {
                     return Some(TaskbarInput::Idle);
                 }
@@ -311,7 +307,10 @@ impl TaskbarProgress {
                     duration_secs: *duration,
                 });
             }
-            Update::Reconciled { index, .. } => {
+            Update::Reconciled {
+                index,
+                ..
+            } => {
                 // The same track keeps playing across a rescan, so only a vanished track changes the bar.
                 if index.is_none() {
                     return Some(TaskbarInput::Idle);
@@ -321,9 +320,13 @@ impl TaskbarProgress {
             Update::Position(secs) => {
                 let step = *secs - self.position_secs;
                 if !(-BACKWARD_NOISE_SECS..=SEEK_JUMP_SECS).contains(&step) {
-                    return Some(TaskbarInput::Seek { secs: *secs });
+                    return Some(TaskbarInput::Seek {
+                        secs: *secs,
+                    });
                 }
-                return Some(TaskbarInput::Position { secs: *secs });
+                return Some(TaskbarInput::Position {
+                    secs: *secs,
+                });
             }
             Update::Playing(on) => return Some(TaskbarInput::Playing(*on)),
             _ => return None,
@@ -335,7 +338,11 @@ impl TaskbarProgress {
     /// if any.
     /// Why:
     /// the whole bridge from engine messages to the launcher entry is this call.
-    pub fn apply_update(&mut self, update: &Update, now: Duration) -> Option<TaskbarUpdate> {
+    pub fn apply_update(
+        &mut self,
+        update: &Update,
+        now: Duration,
+    ) -> Option<TaskbarUpdate> {
         let input = self.input_for(update)?;
         return self.apply(input, now);
     }
@@ -346,31 +353,50 @@ impl TaskbarProgress {
     /// Why:
     /// it updates the state first,
     /// then asks `desired` what the bar should show and whether it may be sent now.
-    pub fn apply(&mut self, input: TaskbarInput, now: Duration) -> Option<TaskbarUpdate> {
+    pub fn apply(
+        &mut self,
+        input: TaskbarInput,
+        now: Duration,
+    ) -> Option<TaskbarUpdate> {
         tracing::trace!(?input, "taskbar progress input");
         match input {
-            TaskbarInput::NowPlaying { duration_secs } => {
+            TaskbarInput::NowPlaying {
+                duration_secs,
+            } => {
                 if duration_secs.is_finite() && duration_secs > 0.0 {
                     self.duration_secs = Some(duration_secs);
                     self.armed = self.armed || self.playing;
                 } else {
-                    tracing::debug!(duration_secs, "taskbar progress: track without a usable length, bar hidden");
+                    tracing::debug!(
+                        duration_secs,
+                        "taskbar progress: track without a usable length, bar hidden"
+                    );
                     self.duration_secs = None;
                     self.armed = false;
                 }
                 self.position_secs = 0.0;
             }
-            TaskbarInput::Position { secs } => {
+            TaskbarInput::Position {
+                secs,
+            } => {
                 if self.duration_secs.is_none() || !secs.is_finite() || secs < self.position_secs {
-                    tracing::trace!(secs, "taskbar progress: tick dropped (no track, not a number, or behind)");
+                    tracing::trace!(
+                        secs,
+                        "taskbar progress: tick dropped (no track, not a number, or behind)"
+                    );
                     return None;
                 }
                 self.position_secs = secs;
                 self.armed = self.armed || secs > 0.0;
             }
-            TaskbarInput::Seek { secs } => {
+            TaskbarInput::Seek {
+                secs,
+            } => {
                 if self.duration_secs.is_none() || !secs.is_finite() || secs < 0.0 {
-                    tracing::debug!(secs, "taskbar progress: seek dropped (no track or not a valid position)");
+                    tracing::debug!(
+                        secs,
+                        "taskbar progress: seek dropped (no track or not a valid position)"
+                    );
                     return None;
                 }
                 self.position_secs = secs;
@@ -395,16 +421,28 @@ impl TaskbarProgress {
             // Only while playing: the next playback tick then sends whatever is held. A paused bar has no next tick.
             let may_hold = self.playing
                 && match input {
-                    TaskbarInput::Position { .. } => true,
-                    TaskbarInput::Seek { .. } => sent.by_seek,
+                    TaskbarInput::Position {
+                        ..
+                    } => true,
+                    TaskbarInput::Seek {
+                        ..
+                    } => sent.by_seek,
                     _ => false,
                 };
             if may_hold && gap < MIN_UPDATE_GAP {
-                tracing::trace!(percent = desired.percent, "taskbar progress: change held for the rate limit");
+                tracing::trace!(
+                    percent = desired.percent,
+                    "taskbar progress: change held for the rate limit"
+                );
                 return None;
             }
         }
-        tracing::debug!(percent = desired.percent, visible = desired.visible, ?input, "taskbar progress: send");
+        tracing::debug!(
+            percent = desired.percent,
+            visible = desired.visible,
+            ?input,
+            "taskbar progress: send"
+        );
         self.sent = Some(Sent {
             value: desired,
             at: now,

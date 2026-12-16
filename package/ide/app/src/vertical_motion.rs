@@ -14,7 +14,10 @@
 /// Canonical source,
 /// the current caret,
 /// and the side of a wrap offset it stands on.
-use crate::document::{Document, ReadingAffinity};
+use crate::document::{
+    Document,
+    ReadingAffinity,
+};
 /// A target row is hit in its middle.
 use crate::row_map::CODE_ROW;
 /// The same shaper that paints the viewport supplies the advances for hit testing.
@@ -31,8 +34,7 @@ use crate::shaped_text::TextShaper;
 ///  find,
 ///  reload,
 ///  Left,
-///  Right)
-/// invalidate the memory without those code paths knowing about it.
+///  Right) invalidate the memory without those code paths knowing about it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

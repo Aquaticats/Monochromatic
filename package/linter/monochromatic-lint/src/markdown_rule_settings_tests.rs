@@ -3,8 +3,7 @@
 //! Why:
 //!  Omission,
 //!  explicit `off` and a selected severity have different meanings,
-//!  and each
-//! identifier must reach its own field.
+//!  and each identifier must reach its own field.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,10 +11,19 @@
 //! ```
 
 /// Import the conversion under test.
-use super::{MarkdownRuleSettings, markdown_rule_settings};
+use super::{
+    DEFAULT_MAX_IMAGE_BYTES,
+    MarkdownRuleSettings,
+    markdown_rule_settings,
+};
 use crate::configuration_rules::RULE_IDS;
 use crate::diagnostic::Severity;
-use monochromatic_jsonc_edit::{JsoncValue, parse_jsonc};
+/// Import the largest bound the tracked-image reader reads one image under.
+use crate::markdown_lfs_context::MAX_IMAGE_BYTES_BOUND;
+use monochromatic_jsonc_edit::{
+    JsoncValue,
+    parse_jsonc,
+};
 
 /// Convert one fixture through the production path.
 fn settings(source: &str) -> MarkdownRuleSettings {
@@ -55,6 +63,7 @@ fn severities(selected: &MarkdownRuleSettings) -> Vec<Option<Severity>> {
         selected.link_image_style,
         selected.no_pipe_tables,
         selected.semantic_line_breaks,
+        selected.semantic_line_breaks_at_no_boundary,
         lfs,
     ];
 }
@@ -110,6 +119,112 @@ fn lfs_exclusions_are_compiled_from_the_option() {
             .exclude
             .matches("doc/a.md")
     );
+}
+
+/// The LFS rule's `max-image-bytes` option is the bound it reads one tracked image under,
+///  and the default applies when configuration names none.
+#[test]
+fn the_lfs_image_bound_is_read_from_its_option() {
+    let raised: u64 = DEFAULT_MAX_IMAGE_BYTES * 2;
+    let selected: MarkdownRuleSettings = settings(
+        format!(
+            r#"{{"markdown/lfs-image-url":{{"severity":"error","max-image-bytes":{raised}}}}}"#
+        )
+        .as_str(),
+    );
+    assert_eq!(
+        selected
+            .lfs_image_url
+            .expect("selected rule")
+            .max_image_bytes,
+        raised
+    );
+    let plain: MarkdownRuleSettings = settings(r#"{"markdown/lfs-image-url":{"severity":"warn"}}"#);
+    assert_eq!(
+        plain.lfs_image_url.expect("selected rule").max_image_bytes,
+        DEFAULT_MAX_IMAGE_BYTES
+    );
+    // A spelling that is not an exact nonnegative integer is a configuration error naming the option.
+    for source in [
+        r#"{"markdown/lfs-image-url":{"severity":"error","max-image-bytes":"1048576"}}"#,
+        r#"{"markdown/lfs-image-url":{"severity":"error","max-image-bytes":-1}}"#,
+    ] {
+        let value: JsoncValue = parse_jsonc(source).expect("JSONC fixture");
+        let error = markdown_rule_settings(&value).expect_err("not a count");
+        assert!(
+            error.message.contains("max-image-bytes"),
+            "{}",
+            error.message
+        );
+    }
+    // The largest bound this option accepts, spelled out:
+    // every number below is derived from the constant, so only a literal pins its value.
+    assert_eq!(MAX_IMAGE_BYTES_BOUND, 18_446_744_073_709_551_614);
+    // The largest bound the reader can probe past is accepted as written.
+    let largest: u64 = MAX_IMAGE_BYTES_BOUND;
+    let widest: MarkdownRuleSettings = settings(
+        format!(
+            r#"{{"markdown/lfs-image-url":{{"severity":"error","max-image-bytes":{largest}}}}}"#
+        )
+        .as_str(),
+    );
+    assert_eq!(
+        widest.lfs_image_url.expect("selected rule").max_image_bytes,
+        largest
+    );
+    // One more than that is refused when the settings are read,
+    // naming the option and the largest value it takes, in its own unit of bytes.
+    let unprobeable: u64 = MAX_IMAGE_BYTES_BOUND + 1;
+    let value: JsoncValue = parse_jsonc(
+        format!(
+            r#"{{"markdown/lfs-image-url":{{"severity":"error","max-image-bytes":{unprobeable}}}}}"#
+        )
+        .as_str(),
+    )
+    .expect("JSONC fixture");
+    let refused =
+        markdown_rule_settings(&value).expect_err("the probe past the bound has no answer");
+    // A byte count is never reported in the line-count unit the shared grammar's other options use.
+    // The wording is pinned whole; the binary's own name and version follow it.
+    let limit_message: String = format!(
+        "markdown/lfs-image-url max-image-bytes must be at most {largest}: the rule reads one byte past the bound to notice an image over it."
+    );
+    assert!(
+        refused.message.starts_with(limit_message.as_str()),
+        "{}",
+        refused.message
+    );
+    // A value at or above the platform's word is refused by the number grammar,
+    // and that refusal names the largest accepted value too, in the option's own unit.
+    for (spelling, expected) in [
+        (
+            "18446744073709551616",
+            format!(
+                "markdown/lfs-image-url max-image-bytes must be a nonnegative integer that fits this platform's byte count, and at most {largest}."
+            ),
+        ),
+        (
+            "1e20",
+            format!(
+                "markdown/lfs-image-url max-image-bytes exceeds this platform's byte count, and must be at most {largest}."
+            ),
+        ),
+    ] {
+        let past: JsoncValue = parse_jsonc(
+            format!(
+                r#"{{"markdown/lfs-image-url":{{"severity":"error","max-image-bytes":{spelling}}}}}"#
+            )
+            .as_str(),
+        )
+        .expect("JSONC fixture");
+        let error = markdown_rule_settings(&past).expect_err("past the largest value");
+        assert!(
+            error.message.starts_with(expected.as_str()),
+            "{spelling}: {}",
+            error.message
+        );
+        assert!(error.message.contains("byte count"), "{spelling}");
+    }
 }
 
 /// Invalid settings are configuration errors,

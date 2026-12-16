@@ -21,7 +21,7 @@ import {
 } from './native-verification-process.ts';
 
 /**
- Source directory inside the tested image.
+ Source directory inside the tested image, which is the package this campaign's suite runs in.
  */
 const containerSource = '/work/package/git-policy/cli';
 
@@ -30,6 +30,13 @@ const containerSource = '/work/package/git-policy/cli';
  */
 export type PlantedControl = {
   readonly name: string;
+  /**
+   Path of the file the control edits, under this package's folder.
+
+   The campaign copies the file out of and back into the image at
+   {@link containerSource}, and runs `cargo nextest run` with that folder as its working directory, so a control's file
+   must be one this crate compiles: a guard another package holds is reachable by no control of this campaign.
+   */
   readonly file: string;
   readonly from: string;
   readonly to: string;
@@ -113,6 +120,11 @@ export async function runPlantedControl({
       'run',
       '--offline',
       '--locked',
+      // The same build the gate's CMD runs, so a planted control's suite is the one the gate ran: without this feature
+      // no control could arm its own test-only variable, and the run would fail for a reason the control is not about
+      // (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
+      '--features',
+      'test-only-switches',
       '--all-targets',
       '--no-fail-fast',
     ],

@@ -1,0 +1,10 @@
+<another round's machine>                    active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                  active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>                active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    active  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>                    build  (2 vCPUs, 8 GiB)  in <region>
+<another round's machine>   active  (4 vCPUs, 16 GiB)  in <region>
+<another round's machine>                build  (16 vCPUs, 32 GiB)  in <region>
+<another round's machine>            active  (4 vCPUs, 8 GiB)  in <region>

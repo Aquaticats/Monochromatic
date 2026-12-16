@@ -225,11 +225,9 @@ the decision says not to revert committed work.
 On this source the exclusion is therefore not what removes those timeouts.
 Before it,
 every mutant of the two kinds was caught by a failing test:
-5 of 5 in the executable scope (`mutation-hQ4LIa`)
-and 11 of 11 in the Markdown scope (`mutation-6Cgoi0`).
+5 of 5 in the executable scope (`mutation-hQ4LIa`) and 11 of 11 in the Markdown scope (`mutation-6Cgoi0`).
 On the source before the restructuring the same kinds gave 9 caught and 2 timeouts in the Markdown scope
-(`mutation-BX2JYq`)
-and 15 caught and 2 timeouts in the processor scope (`processor-survivors-mutation-w00nRd`).
+(`mutation-BX2JYq`) and 15 caught and 2 timeouts in the processor scope (`processor-survivors-mutation-w00nRd`).
 What the exclusion buys from here on is that a hand-stepped loop added later cannot turn a campaign into exit 3;
 what it costs is that those mutants are no longer tried,
 including the ones a test would catch.
@@ -256,8 +254,7 @@ of its subsections only the bounded ancestor walk is still required by that deci
 (`replace -= with /= in removal_edit` timed out in `mutation-p3QH2L` and `mutation-BX2JYq`).
 It now takes `rfind(['\n', '\r'])` over the source before the definition,
 the same shape as `continuation_prefix` in `markdown_prose_context.rs`.
-`standalone_definitions_do_not_leave_line_fragments` already deletes an indented definition on a later line
-in LF,
+`standalone_definitions_do_not_leave_line_fragments` already deletes an indented definition on a later line in LF,
 CRLF and bare CR,
 so both mutants of the remaining `ending + 1` fail it:
 the copied prefix would start at the line ending and the definition would no longer count as standalone.
@@ -362,8 +359,7 @@ open to the same veto:
 - `markdown/no-duplicate-heading`,
   `markdown/no-trailing-punctuation` and `markdown/no-emphasis-as-heading`,
   the three rules that read text below a node,
-  report the error as one `core/processing-failure` finding
-  through the same helper as the ancestry rules,
+  report the error as one `core/processing-failure` finding through the same helper as the ancestry rules,
   renamed from `ancestry_failure` to `structure_failure`.
   The public rule signatures are again unchanged.
 - The other callers of `children` read one level and walk nothing.
@@ -485,16 +481,14 @@ none is on an item added here.
 
 No campaign had mutated the executable's modules.
 `mutation:executable`
-(`bin/mutate-container.mjs --executable`)
-mutates `src/run_*.rs`,
+(`bin/mutate-container.mjs --executable`) mutates `src/run_*.rs`,
 `src/main.rs`,
 `src/rust_dispatch.rs` and `src/rust_rule_settings.rs`:
 188 mutants at the first snapshot.
 `mutation:list:executable` prints the scope without building.
 The Markdown modules the executable added
 (`markdown_lfs_*`,
-`markdown_dispatch.rs` and `markdown_rule_settings.rs`)
-are inside the Markdown scope's `src/markdown_*.rs` glob,
+`markdown_dispatch.rs` and `markdown_rule_settings.rs`) are inside the Markdown scope's `src/markdown_*.rs` glob,
 so they are dispositioned under `Markdown campaign` instead of being mutated twice.
 `rust_dispatch.rs` and `rust_rule_settings.rs` predate the executable
 but had never been mutated,
@@ -528,8 +522,7 @@ and are skipped only because they share those modules' names.
 
 ### Executable survivors
 
-`mutation-hQ4LIa` mutated test image
-`f357522ebe2b80d79a5858b5768305f54ba2241629b0d7587184243bcd7633c6`
+`mutation-hQ4LIa` mutated test image `f357522ebe2b80d79a5858b5768305f54ba2241629b0d7587184243bcd7633c6`
 (`campaign-executable-1.log`):
 188 mutants,
 129 caught,
@@ -600,8 +593,7 @@ the rerun under `Final campaigns` is the proof for each killing test.
   and the calling thread of a test has 2 MiB of stack.
   Output order and content are otherwise unchanged.
 
-Both stack mutants are killed by the new
-`workers_parse_nesting_deeper_than_a_default_thread_stack_holds`,
+Both stack mutants are killed by the new `workers_parse_nesting_deeper_than_a_default_thread_stack_holds`,
 which lints two files nested 1,200 parentheses deep at a limit of two.
 Under either mutant the test binary aborts with a stack overflow,
 so the per-mutant log shows the overflow line rather than a named failing test.
@@ -648,8 +640,7 @@ including the 10 that the executable added
 20 files with their tests),
 which no campaign had mutated:
 751 mutants at the gate 4 snapshot.
-The first run mutates test image
-`c184147f62f1ed1afa673cbe53b36cb7c8aeb8fd87e4f537763572551f7b03c8`.
+The first run mutates test image `c184147f62f1ed1afa673cbe53b36cb7c8aeb8fd87e4f537763572551f7b03c8`.
 
 A first start (`mutation-AuPwZ7`,
 `campaign-markdown-1.log`) was stopped by removing its container
@@ -862,8 +853,7 @@ Its per-mutant logs name the test that failed under each mutant the first run mi
   the test binary aborted with `thread '<unknown>' has overflowed its stack`,
   an unnamed worker thread.
 - `replace <= with > in process_plans`:
-  the test binary aborted with
-  `has overflowed its stack` for the thread named
+  the test binary aborted with `has overflowed its stack` for the thread named
   `run_workers::tests::workers_parse_nesting_deeper_than_a_default_thread_stack_holds`.
 - The redundant struct update in `check_rust_root` is gone,
   and its mutant is no longer generated.
@@ -1032,8 +1022,7 @@ the arguments that decide which mutants exist,
 the arguments that decide how each mutant is built and tested,
 and a per-mutant limit where it differs from 180 seconds.
 Any campaign also takes `-- --shard k/n` (zero-based,
-as in cargo-mutants)
-and `-- --re <regex>` to rerun only some of its mutants.
+as in cargo-mutants) and `-- --re <regex>` to rerun only some of its mutants.
 The campaign,
 `--list <scope>` and `--coverage` all read that table,
 so a listing can no longer drift from the campaign it describes,
@@ -1079,8 +1068,7 @@ with `cargo mutants --list --no-config` and both exclusion patterns,
 writes each listing to a `coverage-*` evidence directory,
 and fails unless the union of the scope listings equals the unscoped listing name by name.
 On the committed runner (`ed7c3080d`,
-linter source tree `ceb495865521beda0f988a536435ffd69cc1d100`)
-it reports 1,643 unscoped mutants and a union of 1,643,
+linter source tree `ceb495865521beda0f988a536435ffd69cc1d100`) it reports 1,643 unscoped mutants and a union of 1,643,
 with none outside every scope and none unknown (`coverage-WgJPEx`):
 rust-style 3,
 Markdown 742,
@@ -1382,8 +1370,7 @@ and the final round is the proof by cargo-mutants.
 
 Gate `gate-mutation-gaps-2.log`,
 at repository head `066b14ec5`,
-linter source tree `c5f934d97d7579d9eca66741241ecc47291cc877`
-with no uncommitted change under the package:
+linter source tree `c5f934d97d7579d9eca66741241ecc47291cc877` with no uncommitted change under the package:
 389 library tests passed and one was ignored in 173.31 seconds,
 13 `binary` tests passed in 1.04 seconds,
 and Clippy with `-D warnings` finished with no finding.
@@ -1415,8 +1402,7 @@ Per-mutant test phases followed that load:
   baseline 43.8 seconds,
   six caught mutants between 120 and 146.1 seconds,
   and the one timeout at 180 seconds.
-  The timed-out mutant's log ends with
-  `run_workers::tests::every_limit_processes_each_plan_once_in_plan_order` and
+  The timed-out mutant's log ends with `run_workers::tests::every_limit_processes_each_plan_once_in_plan_order` and
   `run_write::tests::concurrent_replacements_do_not_collide` running for over 60 seconds,
   after `relative_absolute_and_literal_inputs_share_one_native_result_set` had already failed;
   the same mutant failed its tests in 2.0 seconds in discovery and in 1.1 seconds in the rerun.

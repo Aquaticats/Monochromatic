@@ -7,9 +7,10 @@
  follow upstream:
  cache keys derive from the argument tuple, the cache holds only fulfilled
  values, in-flight calls for one key share one promise, and `shouldCache`
- gates writes after fulfillment. The only call-shape deviation is
- lint-mandated: a memoized call passes an `args` tuple instead of a rest
- parameter.
+ gates writes after fulfillment. The call-shape deviations are
+ lint-mandated: `pMemoize` takes one destructured `{ fn, options }` object
+ instead of upstream's positional parameters, and a memoized call passes
+ an `args` tuple instead of a rest parameter.
  
  @module
  */

@@ -19,7 +19,7 @@
  - `median`: middle value; central timestamp, robust to outliers
  
  Custom strategies use `sh:` prefix: the command receives all resolved
- timestamps as space-separated arguments and must output a single timestamp.
+ timestamps on stdin, one per line, and must output a single timestamp.
  
  @example
  ```ts

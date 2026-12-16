@@ -264,7 +264,7 @@ export async function connectDisposable(
 
   return {
     device,
-    [Symbol.asyncDispose]: async function disconnectOnDispose() {
+    [Symbol.asyncDispose]: async function disconnectOnDispose(): Promise<void> {
       rl.info(`disconnecting ${device}`,);
       await spawn({
         command: 'qemu-nbd',

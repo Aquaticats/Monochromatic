@@ -115,8 +115,7 @@ move model-selection to agent-harness-shared).
 The paths this record names under `package/pi-plugin/auto-mode/src/` were removed on 2026-10-19 in
 `7ac15b19b4` (refactor(pi-plugin-auto-mode):
 remove legacy source for ground-up rebuild);
-no file
-in the working tree carries them now.
+no file in the working tree carries them now.
 
 The credential-loss hypothesis was rejected by the real SDK reproduction:
 
@@ -212,8 +211,7 @@ For available-judge scenarios,
 the server verified a `render_verdict` request containing that exact path.
 Unavailable-judge scenarios verified that no request escaped the configured restriction.
 
-The session-local harness is retained at
-`~/temp/agent/auto-mode-subagent-host.mjs`
+The session-local harness is retained at `~/temp/agent/auto-mode-subagent-host.mjs`
 and `~/temp/agent/auto-mode-subagent-fixture.ts`.
 It invokes finite scripted prompts,
 caps each host at 20 seconds,

@@ -97,8 +97,7 @@ Scratch-only byte-sharing experiments are not a replacement for that requirement
 `mise run //package/pi-plugin/auto-mode:test:assessment-bundles`
 exercises the built sender with the actual built judgment owner.
 That address no longer resolves:
-commit `ff55ced353` (2026-10-19) retired the native Pi build and removed it with
-the `test:native:*` tasks.
+commit `ff55ced353` (2026-10-19) retired the native Pi build and removed it with the `test:native:*` tasks.
 The test proves three parallel starts before releasing the first bundle,
 complete answer identity,
 provider-boundary counts,
@@ -117,10 +116,8 @@ no upstream Pi issue or patch was filed.
 ### Symptom and root cause
 
 The user restarted the native Pi host and submitted a prompt with bypass off.
-The owned `RunPromptCustodyError` displayed
-`Native run prompt derivation is incomplete or no longer current`.
-The nested deciding error was
-`Original callback option input exceeds the source byte bound`.
+The owned `RunPromptCustodyError` displayed `Native run prompt derivation is incomplete or no longer current`.
+The nested deciding error was `Original callback option input exceeds the source byte bound`.
 This was an auto-mode integration defect,
 not a Pi token limit or provider budget.
 
@@ -176,8 +173,7 @@ no file in the working tree carries it now.
 `package/pi-plugin/auto-mode/src/input-receipt-budget.ts` was removed on 2026-10-19 in `7ac15b19b4`
 (refactor(pi-plugin-auto-mode):
 remove legacy source for ground-up rebuild);
-no file in the working
-tree carries it now.
+no file in the working tree carries it now.
 
 The work stack removes an object from `active` after its descendants finish.
 Shared metadata can therefore occur in separate branches;
@@ -203,8 +199,7 @@ mise run //package/pi-plugin/auto-mode:test:native:governing-bindings
 ```
 
 The four `test:native:*` addresses in that block no longer resolve:
-commit `ff55ced353` (2026-10-19) retired the native Pi build and deleted
-`package/pi-plugin/auto-mode/native/`.
+commit `ff55ced353` (2026-10-19) retired the native Pi build and deleted `package/pi-plugin/auto-mode/native/`.
 `mise run //package/pi-plugin/auto-mode:build` still resolves.
 
 The original prompt regression was committed red in `49b0dd1b08`.
@@ -227,8 +222,7 @@ the copied repository instructions,
 the actual configured packages,
 default tools,
 and user/project skills.
-The private `capture-removal-repro` task under
-`${HOME}/temp/agent/pi-tool-call-scope-20261014` uses a disposable home,
+The private `capture-removal-repro` task under `${HOME}/temp/agent/pi-tool-call-scope-20261014` uses a disposable home,
 read-only package mounts,
 network isolation and local provider responses.
 It applies no capacity overrides.
@@ -255,8 +249,7 @@ This incident's deciding checks are owned repository code.
 Upstream fault is disproved by the source trace;
 fixability,
 supported upstream use,
-contribution policy and maintainer willingness
-are not gates for this local repair.
+contribution policy and maintainer willingness are not gates for this local repair.
 The tested fix is the owned consumer patch,
 not an upstream prototype.
 The existing upstream tracker discussion concerns instruction visibility,
@@ -583,12 +576,9 @@ a read-only root,
 disposable tmpfs,
 and no external network or host state mounts.
 
-The corrected phase freeze is
-`3dcb6e07fdd2a9e9dc813d5011b4693510ddabc7e08e1f1297529cdf2fea255b`.
-The image is
-`6527f73d748deee6ad0ea84aaea611ad70c8fead2a8c1d05c5b836393fa30c17`.
-It used the complete 31,214-byte policy snapshot
-`2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`,
+The corrected phase freeze is `3dcb6e07fdd2a9e9dc813d5011b4693510ddabc7e08e1f1297529cdf2fea255b`.
+The image is `6527f73d748deee6ad0ea84aaea611ad70c8fead2a8c1d05c5b836393fa30c17`.
+It used the complete 31,214-byte policy snapshot `2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`,
 not the older source-method policy epoch.
 The scripted provider views retained the full new policy in every case,
 including forced projection.
@@ -633,11 +623,9 @@ A changed rendered view does not itself establish a change in instruction author
 The original `contract/sdk/session` attempt stopped before creating a session
 because its owned helper used CommonJS resolution for Pi AI's import-only entry point.
 The correction changed only that import selection in a new epoch;
-reference SHA-256 remained
-`9acfe7b38a559b9044dceeed88b24c4caf5886d46093d0087f2743de9fa83020`.
+reference SHA-256 remained `9acfe7b38a559b9044dceeed88b24c4caf5886d46093d0087f2743de9fa83020`.
 No result was relabeled and no completed constructor was replayed.
-The [staging report](pi-sdk-staging.md#fixture-import-condition-correction)
-retains the diagnostic and source trace.
+The [staging report](pi-sdk-staging.md#fixture-import-condition-correction) retains the diagnostic and source trace.
 
 These are real SDK lifecycle observations,
 not real-human authentication,
@@ -1084,8 +1072,7 @@ The first private `contract/lifecycle/manager-copy-boundary/` attempt,
 failed in staging before any worker,
 manager fixture,
 or model request ran.
-Node 26.10.0 `readFileSync` emitted `ENOENT` for the assumed installed
-`@earendil-works/pi-coding-agent/LICENSE` path.
+Node 26.10.0 `readFileSync` emitted `ENOENT` for the assumed installed `@earendil-works/pi-coding-agent/LICENSE` path.
 The installed 1.0.0 package directory did not contain that file.
 The package manifest declared MIT and named the upstream repository,
 but that did not prove a local license-file path.
@@ -1094,8 +1081,7 @@ The assumption was in the authored stager,
 not a demonstrated SDK runtime defect.
 Its original sources and generated module prefix remain intact.
 A fresh `manager-copy-boundary-v2` phase validates the retained MIT text against the
-[upstream v1.0.0 license](https://github.com/earendil-works/pi/blob/v1.0.0/LICENSE)
-before writing generated artifacts.
+[upstream v1.0.0 license](https://github.com/earendil-works/pi/blob/v1.0.0/LICENSE) before writing generated artifacts.
 The verified Git blob is `b0a8e9b81083294360c69b4ec45d3d39a2b28197`.
 No copy-boundary behavior or SDK compatibility result is inferred from the failed staging attempt.
 
@@ -1276,8 +1262,7 @@ the manager occurrence and entry JSON were unchanged.
 Lifecycle-only assertion and a new lifecycle capture still succeeded.
 The full request observer rejected,
 with Pi SDK 1.0.0 `ExtensionRunner.assertActive` emitting a plain `Error` whose message begins
-`This extension ctx is stale after session replacement or reload.`
-The collector propagated that SDK error;
+`This extension ctx is stale after session replacement or reload.` The collector propagated that SDK error;
 it was not a `SourceCollectionError` fingerprint mismatch.
 
 The abort portion of `AgentSession.dispose()` is explicit in `dist/core/agent-session.js:977`:
@@ -1350,8 +1335,7 @@ and cleanup remained observable.
 Removing the flag or moving it after abort hooks failed the same pre-abort assertion.
 
 The first preparation `proc_f507` stopped before its SDK worker:
-an authored `join()` path still named `root-lifecycle-native` while comparing
-`root-lifecycle-session` source hashes.
+an authored `join()` path still named `root-lifecycle-native` while comparing `root-lifecycle-session` source hashes.
 Its Node `AssertionError [ERR_ASSERTION]`,
 partial preparation,
 and original source remain preserved.
@@ -1481,8 +1465,7 @@ nine SDK sessions,
 and nine locally injected requests.
 An initial `session_start` request completed before runtime creation returned.
 A new-manager replacement request also completed during `session_start`,
-but runtime publication then emitted
-`RootTransitionError: Replacement manager already has an active root`.
+but runtime publication then emitted `RootTransitionError: Replacement manager already has an active root`.
 A factory error after such a request left the candidate session and receipt active
 when the old runtime closed.
 Explicit fixture cleanup retired them.
@@ -1701,8 +1684,7 @@ The private instruction-origin intake distinguishes native file selection,
 callback replacement,
 and rendering.
 It does not assign instruction authority or change production auto-mode.
-The source checkout for this subsection is
-`~/temp/agent/pi-sdk-1.0.0-source.qxeIPlda`,
+The source checkout for this subsection is `~/temp/agent/pi-sdk-1.0.0-source.qxeIPlda`,
 commit `a13d35a742c6ef8462812a28fbe1d8c8b7431c32`.
 Paths in its source excerpts are relative to that checkout.
 The worker imported installed SDK 1.0.0 modules directly under Node 26.10.0.
@@ -1710,8 +1692,7 @@ The worker imported installed SDK 1.0.0 modules directly under Node 26.10.0.
 ### Source selection and replacement
 
 The native loader selects the first supported context filename in a directory.
-The selection order is explicit at
-`packages/coding-agent/src/core/resource-loader.ts:185`:
+The selection order is explicit at `packages/coding-agent/src/core/resource-loader.ts:185`:
 
 ```typescript
 // packages/coding-agent/src/core/resource-loader.ts:185
@@ -1720,8 +1701,7 @@ const candidates = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md",
 
 That selection is a loader fact,
 not proof of a file's governing authority.
-The fixture confirmed that a selected `AGENTS.override.md`
-does not delete or change the underlying `AGENTS.md`.
+The fixture confirmed that a selected `AGENTS.override.md` does not delete or change the underlying `AGENTS.md`.
 The guard's required complete current policy remains a separate input.
 
 The selected file records can then be replaced by a callback.
@@ -1772,15 +1752,13 @@ array position cannot supply the missing relation.
 
 The first worker,
 `proc_02e4`,
-failed at its final comparison with Node's
-`AssertionError [ERR_ASSERTION]: Expected values to be strictly equal`
+failed at its final comparison with Node's `AssertionError [ERR_ASSERTION]: Expected values to be strictly equal`
 at `instruction-origin-intake/probe.mjs:56:10`.
 Its whole-prompt equality expectation was wrong.
 The generated project section preceded `cwd`,
 while the new custom section followed it.
 
-The deciding builder statements are at
-`packages/coding-agent/src/core/system-prompt.ts:164`
+The deciding builder statements are at `packages/coding-agent/src/core/system-prompt.ts:164`
 and line 170:
 
 ```typescript
@@ -1803,8 +1781,7 @@ It also verified whole-prompt equality through an explicit forced-text input,
 without context-file originals.
 That is a different representation path,
 not a relabeled success for the failed unforced comparison.
-The forced branch is explicit at
-`packages/coding-agent/src/core/system-prompt.ts:190`:
+The forced branch is explicit at `packages/coding-agent/src/core/system-prompt.ts:190`:
 
 ```typescript
 // packages/coding-agent/src/core/system-prompt.ts:190
@@ -1815,8 +1792,7 @@ Neither the section text nor forced rendered text authenticates its original sou
 
 ### Verification scope and next consumer work
 
-Both namespaces used `mise --no-env --no-hooks run check`
-from their respective directories under
+Both namespaces used `mise --no-env --no-hooks run check` from their respective directories under
 `~/temp/agent/auto-mode-consumer-contract.mDLkyNoP/contract/collector/`.
 The controllers refuse existing output namespaces.
 Keep the consumed artifacts;
@@ -1868,8 +1844,7 @@ a forged call during a reload makes the later genuine phase fail instead of publ
 `proc_5602` passed 17 pure controls and `proc_6b95` passed four actual native-loader cases.
 
 The raw-output comparison is separate from byte equality.
-The private `contract/collector/resource-input-custody-v2/owner.mjs:66`
-checks both:
+The private `contract/collector/resource-input-custody-v2/owner.mjs:66` checks both:
 
 ```javascript
 // Private prototype: resource-input-custody-v2/owner.mjs:66, selected condition
@@ -1937,8 +1912,7 @@ The source checks,
 complete streams,
 persisted outcomes,
 and disposal checks passed for the accepted cases.
-The tasks were `mise --no-env --no-hooks run check`
-in the named private phase directories.
+The tasks were `mise --no-env --no-hooks run check` in the named private phase directories.
 No external model ran.
 The new owner still reports source authority,
 raw-file identity,
@@ -1953,8 +1927,7 @@ There is no new upstream defect or filing artifact.
 ### Measured helper gaps
 
 The first private base helper checked only its canonical options identity,
-then returned its retained view at
-`contract/collector/base-prompt-custody/base-owner.mjs:40`:
+then returned its retained view at `contract/collector/base-prompt-custody/base-owner.mjs:40`:
 
 ```javascript
 // Private base-prompt-custody/base-owner.mjs:40
@@ -1994,8 +1967,7 @@ passed 17 cases.
 Separate single-guard controls,
 `proc_d6a3`,
 removed only the original-resource comparison or only the output descriptor rejection.
-Both produced
-`AssertionError [ERR_ASSERTION]: Missing expected exception (BaseCompositionError).`
+Both produced `AssertionError [ERR_ASSERTION]: Missing expected exception (BaseCompositionError).`
 The accessor mutant invoked the getter once;
 the intact case rejected it without invocation.
 No SDK matrix was replayed for these pure sensitivity controls.
@@ -2053,10 +2025,8 @@ installed a direct stream wrapper rather than registering its consumer.
 It created one session,
 made no wire request,
 completed disposal,
-and persisted
-`RequestProducerError: Native producer stream is not bound to this issuer`.
-The deciding check was already present at
-`contract/collector/request-producer-judgment-consumers/owner.mjs:77`:
+and persisted `RequestProducerError: Native producer stream is not bound to this issuer`.
+The deciding check was already present at `contract/collector/request-producer-judgment-consumers/owner.mjs:77`:
 
 ```javascript
 // Private request-producer-judgment-consumers/owner.mjs:77
@@ -2081,15 +2051,12 @@ two sessions,
 four injected requests,
 two canned assessments,
 and root-definition counts `[2, 1]`.
-The same-value native base rebuild produced
-`RequestObservationStaleError: Observed request is no longer current`,
-caused by
-`SourceCollectionError: Native base prompt was rebuilt after this source snapshot`.
+The same-value native base rebuild produced `RequestObservationStaleError: Observed request is no longer current`,
+caused by `SourceCollectionError: Native base prompt was rebuilt after this source snapshot`.
 The first outcome remained recorded and the second definition did not start.
 The original assessment budget stayed closed.
 
-These native phases used `mise --no-env --no-hooks run check`
-in their named private directories.
+These native phases used `mise --no-env --no-hooks run check` in their named private directories.
 Source identities,
 complete streams,
 persisted results,
@@ -2119,12 +2086,10 @@ The existing upstream-filing decision remains unchanged.
 The private v2 run helper had separate measured defects.
 `proc_73ca` changed the canonical prompt by mutating a retained handler object
 after emitter return but before publication.
-`proc_9709` observed one invocation of a thrown object's `toJSON`
-during publication-size accounting.
+`proc_9709` observed one invocation of a thrown object's `toJSON` during publication-size accounting.
 Neither was an upstream defect.
 
-The v3 transfer boundary is
-`contract/collector/run-prompt-custody-v3/owner.mjs:120`:
+The v3 transfer boundary is `contract/collector/run-prompt-custody-v3/owner.mjs:120`:
 
 ```javascript
 // Private collector/run-prompt-custody-v3/owner.mjs:120
@@ -2145,8 +2110,7 @@ Raw thrown values remain in retained inspection.
 The tradeoff is deliberate:
 serialized source observations identify failure occurrences,
 while full error objects require diagnostic inspection.
-Before/after observations do not prove that a handler solely authored every mutation
-during an asynchronous interval.
+Before/after observations do not prove that a handler solely authored every mutation during an asynchronous interval.
 
 The first SDK fixture,
 `proc_602f`,
@@ -2159,8 +2123,7 @@ assert(retained.history.some(value=>value.kind==='next-turn-refresh'&&value.stat
 
 It had produced one text response,
 not a tool-bearing turn followed by another response.
-The installed Pi agent-core 1.0.2 `dist/agent-loop.js:92-93`
-guards next-turn preparation:
+The installed Pi agent-core 1.0.2 `dist/agent-loop.js:92-93` guards next-turn preparation:
 
 ```javascript
 // Installed @earendil-works/pi-agent-core 1.0.2, dist/agent-loop.js:92-93
@@ -2214,8 +2177,7 @@ four injected requests,
 two canned assessments,
 and root-definition counts `[2, 1]`.
 Both genuine second responses observed `next-turn-refresh` source records.
-The negative case also injected the real native refresh callback during the first inert root
-to test source staleness;
+The negative case also injected the real native refresh callback during the first inert root to test source staleness;
 that injection does not authenticate a scheduled second turn.
 It changed only the run occurrence,
 not its bytes or base identity.
@@ -2228,16 +2190,14 @@ RequestObservationStaleError: Observed request is no longer current
 ```
 
 The first outcome and original closed inference budget survived.
-The decisive collector comparison is
-`contract/collector/run-prompt-sdk-copy-v2/resource-owner.mjs:185`:
+The decisive collector comparison is `contract/collector/run-prompt-sdk-copy-v2/resource-owner.mjs:185`:
 
 ```javascript
 // Private collector/run-prompt-sdk-copy-v2/resource-owner.mjs:185, comparison expression
 readSessionRun(session)!==saved.run
 ```
 
-Run native fixtures with `mise --no-env --no-hooks run check`
-in their named fresh private directories;
+Run native fixtures with `mise --no-env --no-hooks run check` in their named fresh private directories;
 the consumed namespaces must not be rerun.
 The guard fixture uses the same task name.
 Receipts verify full streams,
@@ -2319,8 +2279,7 @@ Bodies and comments were read for the relevant matches:
 - [PR 9846](https://github.com/earendil-works/pi/pull/9846)
   added the current separation between `context` and `context_with_system`.
   Its restoration behavior and full-system stage are present in the inspected source.
-- [Issue 9932](https://github.com/earendil-works/pi/issues/9932)
-  concerns tool-removal drift with forced text.
+- [Issue 9932](https://github.com/earendil-works/pi/issues/9932) concerns tool-removal drift with forced text.
   This probe did not remove a tool and does not reproduce or fix that reported incident.
 - [Issue 9432](https://github.com/earendil-works/pi/issues/9432)
   proposes stable session-start contributions with source metadata.

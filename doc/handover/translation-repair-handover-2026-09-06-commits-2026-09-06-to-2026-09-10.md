@@ -239,8 +239,7 @@ The 2026-09-08 commits:
     and the twelfth class,
     a refusal that names its return held out for that wait.
     Both built and proven in a throwaway worktree while the fourth Huasheng pass ran.
--   `912dbe2dc` lets a directory id stand as the visible name where it is a pinyin reading of the
-    source name,
+-   `912dbe2dc` lets a directory id stand as the visible name where it is a pinyin reading of the source name,
     the source's own alias,
     or beside a Latin-script alias,
     the owner's decision (`doc/decision/translation-repair-front-matter-guard.md`,

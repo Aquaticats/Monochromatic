@@ -2,10 +2,8 @@
 //!  Repository discovery and per-file target resolution in disposable repositories.
 //! Why:
 //!  Root discovery,
-//!  exclusion and target kinds are frozen by
-//! `package/cli/markdown-lint/src/lfs-image-context.unit.test.ts`;
-//!  the added cases cover traversal
-//! out of the repository,
+//!  exclusion and target kinds are frozen by `package/cli/markdown-lint/src/lfs-image-context.unit.test.ts`;
+//!  the added cases cover traversal out of the repository,
 //!  pointers,
 //!  caching and unreadable inputs.
 //!
@@ -16,14 +14,26 @@
 
 /// Import the operations under test and their collaborators.
 use super::{
-    LfsImageContext, LfsImageRepo, LfsImageTarget, discover_lfs_image_repo, find_lfs_repo_root,
-    is_excluded, prepare_lfs_image_context,
+    LfsImageContext,
+    LfsImageRepo,
+    LfsImageTarget,
+    discover_lfs_image_repo,
+    find_lfs_repo_root,
+    is_excluded,
+    prepare_lfs_image_context,
 };
-use crate::markdown_lfs_patterns::{PathPatterns, lfs_tracked_patterns};
+use crate::markdown_lfs_patterns::{
+    PathPatterns,
+    lfs_tracked_patterns,
+};
+use crate::markdown_rule_settings::DEFAULT_MAX_IMAGE_BYTES;
 use crate::markdown_source::MarkdownSource;
 use crate::test_fs::Fixture;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::sync::Mutex;
 
 /// Bytes of the tracked image fixture and their independently measured SHA-256.
@@ -60,7 +70,7 @@ fn repository(root: &Path) -> LfsImageRepo {
         repo_root: root.to_path_buf(),
         object_base: String::from(BASE),
         tracked: PathPatterns::new(patterns.as_slice()).expect("patterns compile"),
-        resolved: Mutex::new(BTreeMap::<String, LfsImageTarget>::new()),
+        resolved: Mutex::new(BTreeMap::<(String, u64), LfsImageTarget>::new()),
     };
 }
 
@@ -180,6 +190,53 @@ fn a_linked_worktree_does_not_inherit_the_enclosing_checkout() {
     );
 }
 
+/// What:
+///  Every HTML image attribute the rule rewrites is resolved before the rule runs.
+/// Why:
+///  The rule decides a fix from this context and never reads the disk,
+///  so a destination the preparation did not resolve reads as missing there
+///  and a broken `src` or `srcset` URL stays broken on GitHub.
+///  The three attribute forms a picture is written with are the ones checked:
+///  an `img`'s `src`,
+///  an `img`'s `srcset`,
+///  and a `source`'s `srcset`,
+///  whose candidates are one destination each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // prepareLfsImageContext({ repo, filePath, document: '<img src=...><source srcset="..., ...">' }).targets
+/// ```
+#[test]
+fn html_destinations_are_resolved_before_the_rule_runs() {
+    let fixture: Fixture = Fixture::new();
+    write_tree(&fixture.path);
+    let repo: LfsImageRepo = repository(&fixture.path);
+    let file: PathBuf = fixture.path.join("pkg/README.md");
+    // What: one picture whose three destinations are a tracked image, a plain file and a missing one.
+    // Why: the tracked one proves a rewrite can happen, and the other two prove nothing is invented.
+    let source: &str = "<picture>\n  <source srcset=\"asset/shot.png 1x, asset/plain.svg 2x\">\n  <img src=\"asset/gone.png\" srcset=\"asset/shot.png\">\n</picture>\n";
+    let context: LfsImageContext =
+        prepare_lfs_image_context(&repo, &file, &document(source), DEFAULT_MAX_IMAGE_BYTES)
+            .expect("context");
+    assert_eq!(
+        context.resolve_target("pkg/asset/shot.png"),
+        LfsImageTarget::Lfs {
+            oid: String::from(IMAGE_OID)
+        }
+    );
+    assert_eq!(
+        context.resolve_target("pkg/asset/plain.svg"),
+        LfsImageTarget::Plain
+    );
+    assert_eq!(
+        context.resolve_target("pkg/asset/gone.png"),
+        LfsImageTarget::Missing
+    );
+    // The missing file is still a prepared entry: the preparation read it and answered "missing",
+    // rather than never having seen the destination at all.
+    assert_eq!(context.targets.len(), 3);
+}
+
 /// Without a configuration,
 ///  or with one that declares no endpoint,
 ///  the rule has no repository.
@@ -216,13 +273,17 @@ fn discovery_reads_the_base_and_tracked_patterns_from_the_root() {
     assert_eq!(found.repo_root, fixture.path);
     assert_eq!(found.object_base, BASE);
     assert_eq!(
-        found.resolve_target("pkg/asset/shot.png").expect("tracked"),
+        found
+            .resolve_target("pkg/asset/shot.png", DEFAULT_MAX_IMAGE_BYTES)
+            .expect("tracked"),
         LfsImageTarget::Lfs {
             oid: String::from(IMAGE_OID)
         }
     );
     assert_eq!(
-        found.resolve_target("pkg/README.md").expect("plain"),
+        found
+            .resolve_target("pkg/README.md", DEFAULT_MAX_IMAGE_BYTES)
+            .expect("plain"),
         LfsImageTarget::Plain
     );
     // An endpoint outside the supported form fails discovery instead of leaving the rule inert.
@@ -288,6 +349,7 @@ fn targets_resolve_to_lfs_plain_and_missing() {
         &document(
             "![a](asset/shot.png)\n![b](asset/plain.svg)\n![c](asset/gone.png)\n![d](asset)\n",
         ),
+        DEFAULT_MAX_IMAGE_BYTES,
     )
     .expect("context");
     assert_eq!(context.file_path, file);
@@ -318,7 +380,9 @@ fn targets_resolve_to_lfs_plain_and_missing() {
     for spelled in ["pkg/asset/shot.png/", "pkg/./asset/shot.png/."] {
         let fresh: LfsImageRepo = repository(&fixture.path);
         assert_eq!(
-            fresh.resolve_target(spelled).expect("resolved from disk"),
+            fresh
+                .resolve_target(spelled, DEFAULT_MAX_IMAGE_BYTES)
+                .expect("resolved from disk"),
             LfsImageTarget::Lfs {
                 oid: String::from(IMAGE_OID)
             },
@@ -342,6 +406,7 @@ fn candidates_come_from_images_and_definitions() {
         &repo,
         &fixture.path.join("pkg/README.md"),
         &document(source.as_str()),
+        DEFAULT_MAX_IMAGE_BYTES,
     )
     .expect("context");
     let keys: Vec<&String> = context.targets.keys().collect::<Vec<&String>>();
@@ -375,28 +440,30 @@ fn pointers_are_read_and_traversal_stays_inside_the_repository() {
     std::fs::write(fixture.path.join("outside.png"), IMAGE_BYTES).expect("outside file");
     let repo: LfsImageRepo = repository(&root);
     assert_eq!(
-        repo.resolve_target("pkg/asset/pointer.png")
+        repo.resolve_target("pkg/asset/pointer.png", DEFAULT_MAX_IMAGE_BYTES)
             .expect("pointer"),
         LfsImageTarget::Lfs {
             oid: String::from(declared)
         }
     );
     assert_eq!(
-        repo.resolve_target("../outside.png").expect("escape"),
+        repo.resolve_target("../outside.png", DEFAULT_MAX_IMAGE_BYTES)
+            .expect("escape"),
         LfsImageTarget::Missing
     );
     assert_eq!(
-        repo.resolve_target("pkg/../../outside.png")
+        repo.resolve_target("pkg/../../outside.png", DEFAULT_MAX_IMAGE_BYTES)
             .expect("nested escape"),
         LfsImageTarget::Missing
     );
     assert_eq!(
-        repo.resolve_target("").expect("root itself"),
+        repo.resolve_target("", DEFAULT_MAX_IMAGE_BYTES)
+            .expect("root itself"),
         LfsImageTarget::Missing
     );
     // Redundant segments name the same file as their normalized form.
     assert_eq!(
-        repo.resolve_target("pkg/./asset//../asset/shot.png")
+        repo.resolve_target("pkg/./asset//../asset/shot.png", DEFAULT_MAX_IMAGE_BYTES)
             .expect("normalized"),
         LfsImageTarget::Lfs {
             oid: String::from(IMAGE_OID)
@@ -404,9 +471,25 @@ fn pointers_are_read_and_traversal_stays_inside_the_repository() {
     );
     // A path through a regular file does not exist.
     assert_eq!(
-        repo.resolve_target("pkg/README.md/shot.png")
+        repo.resolve_target("pkg/README.md/shot.png", DEFAULT_MAX_IMAGE_BYTES)
             .expect("through a file"),
         LfsImageTarget::Missing
+    );
+}
+
+/// A bound a caller passes is one it may pass anything for,
+///  so the byte read starts one past it without overflowing on the largest value.
+#[test]
+fn the_largest_bound_a_caller_can_pass_still_reads_the_image() {
+    let fixture: Fixture = Fixture::new();
+    write_tree(&fixture.path);
+    let repo: LfsImageRepo = repository(&fixture.path);
+    assert_eq!(
+        repo.resolve_target("pkg/asset/shot.png", u64::MAX)
+            .expect("a bound of the largest value accepts every file"),
+        LfsImageTarget::Lfs {
+            oid: String::from(IMAGE_OID)
+        }
     );
 }
 
@@ -417,15 +500,16 @@ fn resolved_targets_are_cached_per_repository() {
     write_tree(&fixture.path);
     let repo: LfsImageRepo = repository(&fixture.path);
     let first: LfsImageTarget = repo
-        .resolve_target("pkg/asset/shot.png")
+        .resolve_target("pkg/asset/shot.png", DEFAULT_MAX_IMAGE_BYTES)
         .expect("first read");
     std::fs::write(fixture.path.join("pkg/asset/shot.png"), b"changed").expect("rewrite");
     assert_eq!(
-        repo.resolve_target("pkg/asset/shot.png").expect("cached"),
+        repo.resolve_target("pkg/asset/shot.png", DEFAULT_MAX_IMAGE_BYTES)
+            .expect("cached"),
         first
     );
     assert_eq!(
-        repo.resolve_target("pkg/./asset/shot.png")
+        repo.resolve_target("pkg/./asset/shot.png", DEFAULT_MAX_IMAGE_BYTES)
             .expect("cached by normalized path"),
         first
     );
@@ -433,8 +517,58 @@ fn resolved_targets_are_cached_per_repository() {
     let fresh: LfsImageRepo = repository(&fixture.path);
     assert_ne!(
         fresh
-            .resolve_target("pkg/asset/shot.png")
+            .resolve_target("pkg/asset/shot.png", DEFAULT_MAX_IMAGE_BYTES)
             .expect("fresh read"),
         first
+    );
+}
+
+/// A target read under one bound is never reused under another:
+///  the cache is keyed by the path and the bound it was read under,
+///  so a looser file's answer cannot let a stricter file read an image over its own bound.
+#[test]
+fn a_cached_target_is_kept_apart_by_its_bound() {
+    let fixture: Fixture = Fixture::new();
+    write_tree(&fixture.path);
+    let repo: LfsImageRepo = repository(&fixture.path);
+    // What: the size the image's own bytes take.
+    // Why: a bound of exactly that size reads the image, and one byte less refuses it.
+    let size: u64 = IMAGE_BYTES.len() as u64;
+    // A bound the image fits under caches its answer for this path.
+    let read: LfsImageTarget = repo
+        .resolve_target("pkg/asset/shot.png", size)
+        .expect("the image fits the bound");
+    assert!(matches!(read, LfsImageTarget::Lfs { .. }), "{read:?}");
+    // The same path one byte under its size is over that bound, so the cached answer may not stand.
+    let error = repo
+        .resolve_target("pkg/asset/shot.png", size - 1)
+        .expect_err("the cached answer was read under a wider bound");
+    assert!(error.message.contains("shot.png"), "{}", error.message);
+    assert!(
+        error.message.contains("max-image-bytes"),
+        "{}",
+        error.message
+    );
+}
+
+/// An image over the bound is refused rather than read into memory,
+///  and the refusal names the file and says how to change the bound.
+#[test]
+fn an_image_over_the_bound_is_refused() {
+    let fixture: Fixture = Fixture::new();
+    write_tree(fixture.path.as_path());
+    let image: PathBuf = fixture.path.join("pkg/asset/huge.png");
+    let file: std::fs::File = std::fs::File::create(&image).expect("fixture image");
+    file.set_len(DEFAULT_MAX_IMAGE_BYTES + 1)
+        .expect("sparse image one byte over the bound");
+    let repo: LfsImageRepo = repository(fixture.path.as_path());
+    let error = repo
+        .resolve_target("pkg/asset/huge.png", DEFAULT_MAX_IMAGE_BYTES)
+        .expect_err("an image over the bound is refused");
+    assert!(error.message.contains("huge.png"), "{}", error.message);
+    assert!(
+        error.message.contains("max-image-bytes"),
+        "{}",
+        error.message
     );
 }

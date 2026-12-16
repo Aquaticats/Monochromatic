@@ -3,8 +3,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -23,8 +22,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 ## Purpose
@@ -32,8 +30,7 @@ the driver `old-format-fixtures` is `old-format-driver`.
 This lane ports slice 4 of `doc/handover/cli-git-native-transactions.md` into the native wrapper:
 the dispatch plan (`plan.json`),
 hook entries,
-the dispatcher entered by a start name inside a
-transaction's `hooks` directory,
+the dispatcher entered by a start name inside a transaction's `hooks` directory,
 the hook lock at `<git-common-dir>/cli-git/hook.lock`,
 and the preparation lease checks used by nested invocations.
 Branch `feat/cli-git-native-hooks`,
@@ -49,8 +46,7 @@ does Git 2.56.0 start a `core.hooksPath` hook that is a symbolic link with the l
 
 Script:
 `${HOME}/temp/agent/hooks-probe/probe.sh`,
-a shell script that links `hooks/pre-commit` and
-`hooks/commit-msg` to a printer script,
+a shell script that links `hooks/pre-commit` and `hooks/commit-msg` to a printer script,
 sets `core.hooksPath`,
 and commits.
 Run as `podman run --rm --init --network=none --memory=2g --cpus=2 --security-opt label=disable`
@@ -66,15 +62,13 @@ Output:
 - `argv0=/work/hooks/pre-commit args=foo` (direct `git hook run --ignore-missing pre-commit -- foo`)
 
 Conclusion:
-Git starts the hook with the path of the link (the `hooks` directory joined with the event name)
-as argv[0],
+Git starts the hook with the path of the link (the `hooks` directory joined with the event name) as argv[0],
 so the start name is the link path,
 not the resolved target.
 The `Choices` and binary tests rely on this.
 
 Git 2.55.0 (the host's `/usr/bin/git`,
-run with `PATH=/usr/bin:/bin` so the installed cli-git wrapper stays out)
-gives the same three lines,
+run with `PATH=/usr/bin:/bin` so the installed cli-git wrapper stays out) gives the same three lines,
 with the probe directory under the scratch directory in place of `/work`:
 `git version 2.55.0`,
 then `argv0=<hooks>/pre-commit args=`,
@@ -178,8 +172,7 @@ and the six binary hook controls passed.
 Windows:
 `native:clippy:windows` stopped at `src/native/invocation/action.rs:60` (`large size difference between variants`),
 a finding in a file this lane did not change,
-so the cfg-gated Windows branches of the entries and the
-dispatcher were not reported on.
+so the cfg-gated Windows branches of the entries and the dispatcher were not reported on.
 
 ## Planted controls
 
@@ -222,13 +215,11 @@ so none was added.
 ## Choices open to veto
 
 - A relative start name is recognized by the same lexical rule as an absolute one,
-  and the file reads resolve
-  against the current directory.
+  and the file reads resolve against the current directory.
   Git always starts hooks by their absolute path,
   so this only affects direct runs.
 - The hook lock's parent directory (`<git-common-dir>/cli-git`) must already exist,
-  as the incumbent's
-  non-recursive `mkdir` requires.
+  as the incumbent's non-recursive `mkdir` requires.
   The dispatcher does not create it.
 - Dispatcher failures print the incumbent's message text and exit 1,
   which matches an uncaught error in Node.
@@ -242,8 +233,7 @@ so none was added.
 - Nested invocations:
   `recover_for_command` does not consult `has_valid_preparation_lease`.
   Guarded commands still refuse under any inherited lease (`Unported::InheritedLease`),
-  and read-only commands
-  never refuse on a live transaction.
+  and read-only commands never refuse on a live transaction.
   The commit path (slice 9) must consult the validator before lifting that refusal.
 
 ## Facts for the integrator
@@ -275,8 +265,7 @@ so they are not part of this lane's result:
   incumbent waits,
   the reverse,
   incumbent nested in native with a tampered-lease control,
-  and native validator
-  nested in incumbent with a tampered-lease control).
+  and native validator nested in incumbent with a tampered-lease control).
   It has not been run.
   Note (2026-10-13):
   deleted at the user's request and readable at commit `5d61d7b442`:

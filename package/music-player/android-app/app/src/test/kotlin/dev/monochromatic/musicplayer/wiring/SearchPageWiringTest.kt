@@ -321,7 +321,7 @@ class SearchPageWiringTest {
         assertEquals(Color.Black.toArgb(), pixelOf(SEARCH_STATUS_STRIP_TAG, x = 10, y = 10))
     }
 
-    // What:     `@Test fun dividerIsOutlineVariantInBothSchemes()` checks the divider role.
+    // What:     `@Test fun dividerIsOutlineVariantInLight()` checks the divider role.
     // Why:      The divider moved from the heavy `outline` role to the light `outlineVariant` role.
     //
     // In TS you'd write (pseudocode):

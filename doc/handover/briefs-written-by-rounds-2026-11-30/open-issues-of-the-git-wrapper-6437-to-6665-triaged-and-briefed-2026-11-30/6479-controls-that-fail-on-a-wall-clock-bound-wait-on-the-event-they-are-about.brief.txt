@@ -1,0 +1,163 @@
+NAME: git-policy-cli-controls-that-fail-on-a-wall-clock-bound-wait-on-the-event-they-are-about
+KIND: test
+ISSUES: 6479, 6438
+TITLE: Each control that the gate's load failed on a wall clock waits on the event it is about, with a bound that only stops a hang, and is shown red by a planted delay.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A bound in an assertion holds under this host's load, because other sessions build on it all the time
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A control whose subject is a wait the release code must never enter waits on the work's own answer
+QUOTE: package/git-policy/cli/doc/debt-ledger-2026-11-25.md :: Test waits without deadlines, sleeps as synchronisation, and wall-clock bounds
+QUOTE: package/git-policy/cli/src/native/binary/binary_support_observation_bound.rs :: pub const REAPING: std::time::Duration = std::time::Duration::from_secs(5);
+QUOTE: package/git-policy/cli/src/native/landing/service_work_items_side_by_side_tests.rs :: const PUSH_BOUND: Duration = Duration::from_secs(10);
+REPORT: for each control, what it waits on, the delay planted to show it red, the bound it keeps now and what sizes it, and the module's test result line
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
+Its `native_binary` target holds controls that run the built wrapper and real Git as child processes,
+and some of them decide by how long a child took rather than by what the child did.
+On a loaded host such a control measures the host, not the code.
+
+Issue 6479 records the measurement, from the whole container gate on `main` at `2005f92347`
+(2026-11-25T18:54:41-05:00, 45 minutes against 20 for the gate before it, a host at load about 60 on
+32 threads):
+
+> Three `native_binary` controls failed on their own wall-clock bounds:
+>
+> - `option_order_guard::no_commit_the_wrapper_builds_has_its_own_option_after_the_separator`
+>   (200.8 s): `native Git /usr/bin/timeout --signal=KILL 60 /usr/bin/git config maintenance.autoDetach
+>   false ... was ended at its 60 s bound` (`binary/binary_support_native_git_command.rs:105`).
+> - `support_observation::tests::a_bound_counts_from_the_commands_own_start` (19.8 s): `the command ...
+>   was ended at its bound of 4s and not reaped within 5s`
+>   (`binary/binary_support_observation_bound.rs:316`).
+> - `worktree_copy_forms::an_abbreviated_long_option_gets_the_copy` and
+>   `worktree_copy_forms::an_exact_name_wins_and_a_negated_abbreviation_negates` (53.9 s, 53.3 s):
+>   `git worktree add` was still copying ignored files after 35 s when the control's bound ended it
+>   (`binary/binary_worktree_copy_forms_tests.rs:44`).
+>
+> All passed in the gate at `98eb5ed031`, which ran at lower load.
+
+And what it says would settle it:
+
+> Each control waits on the event it is about (the child's exit, the reaping, the copy's end) with a
+> bound that only stops a hang, sized from a measurement under the gate's load, or measures its own
+> work rather than wall time.
+
+Entry 4a of issue 6438 is the same defect in another folder:
+
+> `service_work_items_side_by_side::tests::a_push_goes_out_while_a_review_and_a_trash_are_held_claimed`
+> failed once (the push waited 40 s against a bound of 10 s, a wall-clock bound in a test) and passed
+> alone
+
+The two issues are one piece of work, so this brief names both.
+
+What `main` holds now, read on 2026-11-30:
+
+- `src/native/binary/binary_option_order_guard_tests.rs:372` still builds each case with
+  `bounded_for(..., COMMIT_BOUND_SECONDS)` (`:67`, `:78`), a `/usr/bin/timeout` wall clock, and its
+  fixture's own native Git reads run under `NATIVE_GIT_BOUND_SECONDS` instead:
+  `COMMIT_BOUND_SECONDS` is "120" (`src/native/binary/binary_commit_tests.rs:37`) and
+  `NATIVE_GIT_BOUND_SECONDS` is "60"
+  (`src/native/binary/binary_support_program_names_and_time_bound.rs:34`,
+  used at `binary_support.rs:226` and `:241`),
+  so the wall clock the gate met is still there whatever its size.
+- `src/native/binary/binary_support_observation_tests.rs:357` still asserts
+  `elapsed < ALREADY_SPENT_PATIENCE` (`:392`), a quarter of the 4 s bound (`:139`, `:152`),
+  and the wait it drives panics after
+  `pub const REAPING: std::time::Duration = std::time::Duration::from_secs(5);`
+  (`binary_support_observation_bound.rs:73`, the panic at `:236`).
+- The two `worktree_copy_forms` controls (`binary_worktree_copy_forms_tests.rs:102`, `:143`) run
+  through `run_wrapped`, and the binary target now has a supervisor that ends a tree for making no
+  progress rather than for taking time
+  (`src/native/binary/binary_supervisor.rs`, whose top doc says a wall-clock bound cannot tell a
+  command waiting on the disk from one that loops).
+  So this one may already be answered, and your measurement is what says so.
+- `src/native/landing/service_work_items_side_by_side_tests.rs:1118` still states
+  `const PUSH_BOUND: Duration = Duration::from_secs(10);`
+  and asserts against it at `:1318`.
+
+The library control issue 6479's comment adds
+(`commit::commit_prepare_part_durations::tests::a_git_step_inside_a_stretch_is_taken_out_of_it_and_named_beside_it`)
+is answered on `main` and is not your task:
+it plants the step with `note_step("git add", Instant::now(), Duration::from_millis(500))` and asserts
+the relation between the stretch and the step
+(`src/native/commit/commit_prepare_part_durations_tests.rs:80` to `:118`),
+which is what the comment asked for.
+
+The rule that makes this a defect and not a host's fault:
+"A bound in an assertion holds under this host's load, because other sessions build on it all the
+time"
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+"Every wait has a deadline").
+The debt is item 7 of `package/git-policy/cli/doc/debt-ledger-2026-11-25.md`
+("Test waits without deadlines, sleeps as synchronisation, and wall-clock bounds").
+
+## Your task
+
+One thing: each of these controls waits on the event it is about.
+
+1.  Measure first, on this host, which of the five still decides by a wall clock:
+   the four names in 6479 and the landing control of 6438's entry 4a.
+   For each, say what it asserts, what the assertion's window is, and what sets that window.
+   A control that already waits on its event is named in the report and left alone.
+2.  For each that still decides by a clock, change it to wait on its event:
+   the child's exit, the reap, the copy's end, or the push landing,
+   with a bound that only stops a hang and is stated as a multiple of the bound the code owes
+   (the guide: "A bound that is the control's own wait, rather than the code's promise, is stated as a multiple of the bound the code owes"),
+   or a measurement of its own work rather than of the clock.
+   Where the supervisor already watches progress, use it as the shared backstop it is rather than a
+   second wall clock beside it
+   (`src/native/binary/binary_support.rs`: "The shared bound is the supervisor's;"
+   its thread finds the command among the test's children once it runs).
+   The bound's value is sized from a measurement or a project decision, and the sentence beside it
+   names which
+   (`AGENTS.md`'s `LQM`).
+3.  Show each changed control red first, by planting the delay rather than by loading the host
+   (`AGENTS.md`'s `GFP`;
+   `NLG` bans synthetic host load in every session,
+   and a planted delay is the run shape that makes a rare failure common,
+   as the round's own rules ask:
+   "when a failure is too rare to see in a few, find a run shape that makes it common").
+   A passed arm and a failed arm of the same control, both quoted, is the evidence.
+4.  The landing control's own subject is one piece of work going out while slow work of the same
+   repository is held claimed:
+   the assertion is that the push landed while the slow work was still held,
+   which `stand_ins.inside` already reads.
+   A control whose subject is a wait the code must never enter waits on the work's own answer rather
+   than on a clock over the work
+   ("A control whose subject is a wait the release code must never enter waits on the work's own
+   answer", the guide's "Every wait has a deadline"),
+   so prefer that state over the elapsed time, and say where a time is still needed why it is.
+
+## What the build must meet
+
+- A person sees nothing: no printed line, exit status or `SPEC.md` sentence changes.
+  If a bound you resize is shipped code rather than a control, stop and say so in the report: no
+  shipped limit moves on a control's evidence alone.
+- Each control's module runs threaded with the guide's flags, and each run's `test result` line is
+  quoted.
+- Run once after your last change:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  and the binary target's own task for the binary modules you touched
+  (`mise run //package/git-policy/cli:native:test:binary:host`, whose `mise.toml` entry states its
+  filter).
+  Change no Rust under `src/native` without running the whole `source_guard` module before the
+  report.
+- Nothing of yours loads the host to make a control fail, and no container gate is run (the guide's
+  "A round runs no whole container gate").
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's sections "Every wait has a deadline" and "A control that reads another module's source
+  follows that file" are this task's own.
+
+## What the report must say
+
+For each of the five controls: whether it still decided by a clock, what it now waits on, the
+planted delay that showed it red, and the green after;
+the value of each bound and what sizes it;
+the modules' `test result` lines;
+any control you judged already answered, with the lines that show it;
+and what you did not run, and why.

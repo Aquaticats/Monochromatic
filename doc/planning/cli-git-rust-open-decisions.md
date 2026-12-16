@@ -31,8 +31,7 @@ then transactions,
 hooks,
 locks,
 replay and recovery;
-then cutover)
-cannot start cleanly while these choices are open.
+then cutover) cannot start cleanly while these choices are open.
 This document changes no code and decides nothing.
 
 What to inspect:
@@ -125,8 +124,7 @@ and are not reopened here.
   (`security/forbidden-strings`,
   `mono/forbidden-root-context`,
   `mono/dependent-version-bump`,
-  `markdown/autofix`)
-  run only when `cli-git.config.jsonc` lists them.
+  `markdown/autofix`) run only when `cli-git.config.jsonc` lists them.
   An empty `{}` file and no file behave identically.
   This repository's translated configuration must list each of them.
 - The repository root is the top level Git reports,
@@ -650,8 +648,7 @@ Which exit status the wrapper reports when real Git itself was ended by a signal
 - The incumbent maps a signaled Git to exit `1` (`src/bin.ts:454-456`).
   The ledger lists that under "Incumbent defects and stale comments".
 - The spec says "When real Git runs,
-  preserve its exit code" (`SPEC.md:1600-1601`)
-  and is silent on a Git that has none.
+  preserve its exit code" (`SPEC.md:1600-1601`) and is silent on a Git that has none.
 - The spec says policy cancellation uses a signal object (`SPEC.md:383-385`);
   nothing ever aborts it (ledger,
   "Spec and code disagreements",
@@ -911,8 +908,7 @@ or they restart at `0` for each.
 ### Evidence
 
 - The spec:
-  "`sequence` starts at `0` for each cli-git invocation and increments by one in emission order"
-  (`SPEC.md:1306`),
+  "`sequence` starts at `0` for each cli-git invocation and increments by one in emission order" (`SPEC.md:1306`),
   and configuration warnings share the "invocation-local sequence" (`SPEC.md:1365`).
 - The incumbent code numbers each engine run from `0`
   (`src/policy-engine/engine.ts:298`;
@@ -944,8 +940,7 @@ The determining sources are `SPEC.md:1306` and the end-to-end check the plan reu
 The lifecycles not ported yet
 (post-commit,
 manual push,
-transaction events)
-must start from the count already written.
+transaction events) must start from the count already written.
 
 ```jsonc
 // wrapper standard error for one commit: a warning before forwarding, then a post-commit failure
@@ -1498,8 +1493,7 @@ or must the repository be quiet first.
   "Do not intentionally switch wrapper versions during a live transaction";
   fail with a recovery diagnostic when a state cannot be read safely.
   Line 446 keeps the previous executable for rollback.
-- A lock owner counts as alive only when the birth identity computed now for its PID
-  equals the recorded string
+- A lock owner counts as alive only when the birth identity computed now for its PID equals the recorded string
   (`ownerLockHolderIsAlive`,
   `src/owner-lock/owner-lock-record.ts:165-171`;
   the hook dispatcher repeats it at `src/hook-dispatch/hook-dispatch-program.ts:107-111`).
@@ -1511,8 +1505,7 @@ or must the repository be quiet first.
   on macOS `darwin:` plus the output of `ps -o lstart= -p <pid>`;
   on Windows `win32:` plus the tick count PowerShell reports for the process start time.
 - The incumbent rejects any owner record whose schema version is not 1
-  (`src/owner-lock/owner-lock-record.ts:98-99`)
-  and any journal record that is not schema version 2
+  (`src/owner-lock/owner-lock-record.ts:98-99`) and any journal record that is not schema version 2
   (`src/policy-engine/commit-transaction-journal-parse.ts:93`),
   so it fails closed on a format it does not know (by reading).
 - Measured context:
@@ -1986,8 +1979,7 @@ or has to stay alive behind it.
 - Native state:
   neither is printed,
   "forwarding replaces the process,
-  so nothing runs after Git"
-  (`doc/handover/cli-git-native-policy-engine.md`,
+  so nothing runs after Git" (`doc/handover/cli-git-native-policy-engine.md`,
   section `Post-command output`).
   The status-hints transform is applied,
   so plain `git status` shows neither Git's hints nor the note.
@@ -2314,10 +2306,8 @@ whose TypeScript is deleted at the end of the rewrite.
   `HEAD` by default (`package/git-policy/repository/src/bump-dependents.ts:41-49`).
 - The policy already has a second way to apply the same bumps:
   its `direct-fix` trigger "lets `git cli-git fix` apply the ripple `git cli-git check` reports
-  (owner decision 2026-09-15)"
-  (`package/git-policy/repository/src/dependent-version-bump-policy.ts:252-257`).
-  Whether `git cli-git fix` and the task produce the same result on the release workflow's input
-  was not compared.
+  (owner decision 2026-09-15)" (`package/git-policy/repository/src/dependent-version-bump-policy.ts:252-257`).
+  Whether `git cli-git fix` and the task produce the same result on the release workflow's input was not compared.
 - Measured:
   the planning code and its entry points are 2,034 lines in `package/git-policy/repository/src`
   (`wc --lines` over the non-test files that the policy and the task use).
@@ -2714,8 +2704,7 @@ Most are implementation details their delegate owns,
 recorded in `doc/handover/cli-git-native-foundation.md`
 (sections `Configuration choices open to veto`,
 `Forward-target marker, open to veto`,
-and `Diagnostics choices open to veto`)
-and in `doc/handover/cli-git-native-policy-engine.md`
+and `Diagnostics choices open to veto`) and in `doc/handover/cli-git-native-policy-engine.md`
 (sections `Choices open to veto` and `Forwarded with a known omission`).
 The ones in this section change what a person using `git` observes and were not in the ledger's list.
 
@@ -2942,8 +2931,7 @@ and the resolution it needs is already on the list of things to port.
   not run.
 - How agent harnesses cancel a command
   (which signal,
-  to the process or to its group)
-  was not measured.
+  to the process or to its group) was not measured.
 - Whether `git cli-git fix --all --policy mono/dependent-version-bump` equals the standalone bump task
   on the release workflow's input was not compared.
 - Whether any other clone holds a legacy single-journal directory,

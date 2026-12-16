@@ -11,18 +11,32 @@ use super::gpu_snapshot::install_gpu_platform;
 /// The shipped window and source state,
 ///  with the bindings that repaint source when its width changes.
 use super::{
-    AppWindow, State, bind_appearance, bind_keys, bind_pointer, bind_viewport, render,
+    AppWindow,
+    State,
+    bind_appearance,
+    bind_keys,
+    bind_pointer,
+    bind_viewport,
+    render,
     ui::TreeEntry,
 };
 /// Window events reach the same items as seat input delivered by a windowing backend.
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, ModelRc, SharedString, VecModel,
-    platform::{PointerEventButton, WindowEvent, update_timers_and_animations},
+    ComponentHandle,
+    LogicalPosition,
+    LogicalSize,
+    ModelRc,
+    SharedString,
+    VecModel,
+    platform::{
+        PointerEventButton,
+        WindowEvent,
+        update_timers_and_animations,
+    },
 };
 /// What:
 ///  `Rc` is a shared pointer for one thread (sibling `Arc` works across threads);
-///  `RefCell` and
-/// `Cell` allow changing a value behind a shared pointer,
+///  `RefCell` and `Cell` allow changing a value behind a shared pointer,
 ///  `Cell` for small copied values such as a number.
 /// Why:
 ///  The window callbacks and the test body both need the same source state and recorded row index.
@@ -32,7 +46,10 @@ use slint::{
 /// type Shared<T> = { current: T };
 /// ```
 use std::{
-    cell::{Cell, RefCell},
+    cell::{
+        Cell,
+        RefCell,
+    },
     rc::Rc,
 };
 
@@ -95,8 +112,7 @@ pub(super) const TREE: f32 = 256.0;
 ///  right of the tree,
 ///  the divider,
 ///  and the gutter,
-///  whose 58 px for
-///       files of fewer than 1000 lines are 6 px,
+///  whose 58 px for files of fewer than 1000 lines are 6 px,
 ///  a 9 px letter cell,
 ///  a 4 px gap,
 ///  three 9 px digits,
@@ -142,12 +158,10 @@ pub(super) struct Fixture {
 /// What:
 ///  `usize` is an unsigned index-sized integer (siblings `u32`,
 ///  `i32`);
-///  `ModelRc<TreeEntry>` is the
-/// shared list type the window accepts for tree rows.
+///  `ModelRc<TreeEntry>` is the shared list type the window accepts for tree rows.
 /// Why:
 ///  Tests choose a row count that does or does not overflow the tree,
-///  which decides whether the
-/// tree shows its scrollbar beside the divider.
+///  which decides whether the tree shows its scrollbar beside the divider.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,7 +211,11 @@ fn entries(count: usize) -> ModelRc<TreeEntry> {
 /// ```ts
 /// function resize(window: AppWindow, width: number, height: number): void;
 /// ```
-pub(super) fn resize(window: &AppWindow, width: f32, height: f32) {
+pub(super) fn resize(
+    window: &AppWindow,
+    width: f32,
+    height: f32,
+) {
     // What: `WindowEvent::Resized { size }` is one variant of an event union, built with a named field.
     // Why: Dispatching the event is how a windowing backend reports a new window size.
     //
@@ -231,7 +249,12 @@ pub(super) fn settle(window: &AppWindow) {
 }
 
 /// Press one pointer button at a window position.
-pub(super) fn press(window: &AppWindow, x: f32, y: f32, button: PointerEventButton) {
+pub(super) fn press(
+    window: &AppWindow,
+    x: f32,
+    y: f32,
+    button: PointerEventButton,
+) {
     window.window().dispatch_event(WindowEvent::PointerPressed {
         position: LogicalPosition::new(x, y),
         button,
@@ -240,14 +263,23 @@ pub(super) fn press(window: &AppWindow, x: f32, y: f32, button: PointerEventButt
 
 /// Move the pointer to a window position;
 ///  a held button turns this into a drag.
-pub(super) fn motion(window: &AppWindow, x: f32, y: f32) {
+pub(super) fn motion(
+    window: &AppWindow,
+    x: f32,
+    y: f32,
+) {
     window.window().dispatch_event(WindowEvent::PointerMoved {
         position: LogicalPosition::new(x, y),
     });
 }
 
 /// Release one pointer button at a window position.
-pub(super) fn release(window: &AppWindow, x: f32, y: f32, button: PointerEventButton) {
+pub(super) fn release(
+    window: &AppWindow,
+    x: f32,
+    y: f32,
+    button: PointerEventButton,
+) {
     window
         .window()
         .dispatch_event(WindowEvent::PointerReleased {
@@ -258,14 +290,21 @@ pub(super) fn release(window: &AppWindow, x: f32, y: f32, button: PointerEventBu
 
 /// Press and release the left button at one position,
 ///  then let the window settle.
-pub(super) fn click(window: &AppWindow, x: f32, y: f32) {
+pub(super) fn click(
+    window: &AppWindow,
+    x: f32,
+    y: f32,
+) {
     press(window, x, y, PointerEventButton::Left);
     release(window, x, y, PointerEventButton::Left);
     settle(window);
 }
 
 /// Drag the divider's line with the left button until the sidebar is `target` wide.
-pub(super) fn drag_to(window: &AppWindow, target: f32) {
+pub(super) fn drag_to(
+    window: &AppWindow,
+    target: f32,
+) {
     // The middle of the 1px line, which is the pixel column right after the sidebar.
     let line = window.get_sidebar_width() + DIVIDER / 2.0;
     let end = line + target - window.get_sidebar_width();
@@ -406,8 +445,7 @@ fn divider_drag_resizes_and_stops_at_both_bounds() {
 
 /// A click or double-click without movement,
 ///  a right-button drag,
-///  and a drag while the tree has focus
-/// change nothing else.
+///  and a drag while the tree has focus change nothing else.
 #[test]
 fn divider_ignores_plain_clicks_and_other_buttons_and_keeps_keyboard_focus() {
     let shared = fixture(60);
@@ -481,7 +519,10 @@ fn divider_ignores_plain_clicks_and_other_buttons_and_keeps_keyboard_focus() {
 /// ```ts
 /// function shortDrag(window: AppWindow, start: number): void;
 /// ```
-fn short_drag(window: &AppWindow, start: f32) {
+fn short_drag(
+    window: &AppWindow,
+    start: f32,
+) {
     press(window, start, DRAG_Y, PointerEventButton::Left);
     motion(window, start + 10.0, DRAG_Y);
     release(window, start + 10.0, DRAG_Y, PointerEventButton::Left);

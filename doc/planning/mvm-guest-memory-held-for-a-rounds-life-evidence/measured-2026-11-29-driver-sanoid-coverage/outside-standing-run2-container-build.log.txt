@@ -1,0 +1,30 @@
+   Compiling ra_ap_syntax v0.0.336
+   Compiling tracing-subscriber v0.3.23
+   Compiling btf-rs v2.0.1
+   Compiling zbus_macros v6.5.0
+   Compiling gix-index v0.59.0
+   Compiling hyper-util v0.1.21
+   Compiling zruntime v0.2.4
+   Compiling rayon v1.12.0
+   Compiling tokio-rustls v0.26.6
+   Compiling webpki-roots v1.0.12
+   Compiling zcheapstr v1.4.0
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling ordered-stream v0.2.0
+   Compiling uuid v1.29.3
+   Compiling endi v1.1.1
+   Compiling hex v0.4.3
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/git-policy-cli-sanoid-coverage/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/git-policy-cli-sanoid-coverage/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/git-policy-cli-sanoid-coverage/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-sanoid-coverage/package/git-policy/cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 19s

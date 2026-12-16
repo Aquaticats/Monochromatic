@@ -1,0 +1,18 @@
+    InsetsState
+      mDisplayFrame=Rect(0, 0 - 2076, 2152)
+      mDisplayCutout=DisplayCutout{insets=Rect(0, 136 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(1940, 0 - 2076, 136), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=2076 displayHeight=2152 physicalDisplayWidth=2076 physicalDisplayHeight=2152 density={2.4375} cutoutSpec={m 2027,80 a 39.5,39.5 0 0 0 -79,0 39.5,39.5 0 0 0 79,0 z @left} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}} sideOverrides={ROTATION_0: top, ROTATION_90: top, ROTATION_180: bottom, ROTATION_270: bottom}}
+      mRoundedCorners=RoundedCorners{[RoundedCorner{position=TopLeft, radius=85, center=Point(85, 85)}, RoundedCorner{position=TopRight, radius=85, center=Point(1991, 85)}, RoundedCorner{position=BottomRight, radius=85, center=Point(1991, 2067)}, RoundedCorner{position=BottomLeft, radius=85, center=Point(85, 2067)}]}
+      mRoundedCornerFrame=Rect(0, 0 - 0, 0)
+      mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(1740, 0 - 1940, 136) rotation=0}
+      mDisplayShape=DisplayShape{type=2, displayWidth=2076, displayHeight=2152, physicalPixelDisplaySizeRatio=1.0, rotation=0, offsetX=0, offsetY=0, scale=1.0}
+        InsetsSource id=90060000 type=statusBars frame=[0,0][2076,136] visible=true flags= sideHint=TOP
+        InsetsSource id=90060005 type=mandatorySystemGestures frame=[0,0][2076,165] visible=true flags= sideHint=TOP
+        InsetsSource id=90060006 type=tappableElement frame=[0,0][2076,136] visible=true flags= sideHint=TOP
+        InsetsSource id=3 type=ime frame=[0,0][0,0] visibleFrame=[0,2035][2076,2152] visible=false flags=INVALID sideHint=NONE
+        InsetsSource id=27 type=displayCutout frame=[0,0][2076,136] visible=true flags= sideHint=TOP
+        InsetsSource id=7aaa0001 type=navigationBars frame=[0,2074][2076,2152] visible=true flags=SUPPRESS_SCRIM|ANIMATE_RESIZING sideHint=BOTTOM
+        InsetsSource id=7aaa0004 type=systemGestures frame=[0,0][73,2152] visible=true flags= sideHint=LEFT
+        InsetsSource id=7aaa0005 type=mandatorySystemGestures frame=[0,2074][2076,2152] visible=true flags= sideHint=BOTTOM
+        InsetsSource id=7aaa0006 type=tappableElement frame=[0,0][0,0] visible=true flags= sideHint=NONE
+        InsetsSource id=7aaa0024 type=systemGestures frame=[2003,0][2076,2152] visible=true flags= sideHint=RIGHT
+    Control map:

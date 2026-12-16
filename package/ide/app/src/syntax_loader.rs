@@ -2,25 +2,18 @@
 //!
 //! What:
 //!  [`OwnLoader`] answers the two questions the parser library (`tree-house`,
-//!  Helix's syntax
-//!       crate) asks while parsing and highlighting:
+//!  Helix's syntax crate) asks while parsing and highlighting:
 //!  which language an injection marker names,
-//!  and
-//!       the compiled grammar and queries of a language.
-//!  Recognition comes from Helix's built-in
-//!       language table;
+//!  and the compiled grammar and queries of a language.
+//!  Recognition comes from Helix's built-in language table;
 //!  grammar libraries and query texts come from [`crate::runtime`].
 //! Why:
-//!  Helix's own loader (`helix_core::syntax::Loader`) compiles languages through
-//!      `helix_loader::runtime_file`,
-//!  which prefers `$XDG_CONFIG_HOME/helix/runtime` over any other
-//!      directory.
-//!  A stray empty `highlights.scm` there turned SQL into plain text (measured on
-//!      2026-10-05:
+//!  Helix's own loader (`helix_core::syntax::Loader`) compiles languages through `helix_loader::runtime_file`,
+//!  which prefers `$XDG_CONFIG_HOME/helix/runtime` over any other directory.
+//!  A stray empty `highlights.scm` there turned SQL into plain text (measured on 2026-10-05:
 //!  16 colored spans without it,
 //!  0 with it).
-//!  Implementing the loader here keeps every
-//!      read inside the application's own runtime.
+//!  Implementing the loader here keeps every read inside the application's own runtime.
 
 /// The only source of grammar libraries and query texts.
 use crate::runtime;
@@ -29,13 +22,20 @@ use crate::runtime;
 use helix_core::syntax::Loader;
 /// One lazily filled cell per language,
 ///  and the set of bundled grammar names.
-use std::{cell::OnceCell, collections::HashSet};
+use std::{
+    cell::OnceCell,
+    collections::HashSet,
+};
 /// The parser library's loader interface,
 ///  compiled language type,
 ///  palette entry,
 ///  and grammar loader.
 use tree_house::{
-    InjectionLanguageMarker, Language, LanguageConfig, LanguageLoader, highlighter::Highlight,
+    InjectionLanguageMarker,
+    Language,
+    LanguageConfig,
+    LanguageLoader,
+    highlighter::Highlight,
     tree_sitter::Grammar,
 };
 
@@ -49,8 +49,7 @@ use tree_house::{
 ///       compiled language or the message explaining why it could not be compiled.
 /// Why:
 ///  Compiling every language at startup would load every parser library;
-///  compiling on first use
-///      loads only what the displayed files need,
+///  compiling on first use loads only what the displayed files need,
 ///  and a failure is reported once,
 ///  not retried per file.
 ///
@@ -78,19 +77,20 @@ pub(crate) struct OwnLoader {
 
 /// What:
 ///  The palette index for one capture name such as `keyword.control.import`:
-///  the scope sharing
-///       the most leading dot-separated parts wins.
+///  the scope sharing the most leading dot-separated parts wins.
 ///  `Option<Highlight>` is a palette entry or none.
 /// Why:
 ///  The same rule as Helix's private `reconfigure_highlights`,
-///  so colors match what the engine
-///      painted before this loader existed.
+///  so colors match what the engine painted before this loader existed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function bestScope(capture: string, scopes: string[]): number | undefined
 /// ```
-fn best_scope(capture: &str, scopes: &[&str]) -> Option<Highlight> {
+fn best_scope(
+    capture: &str,
+    scopes: &[&str],
+) -> Option<Highlight> {
     // What: `split('.').collect()` gathers the capture's parts into a list; `Vec<&str>` lends each part.
     // Why: Parts are compared position by position against each scope.
     //
@@ -159,8 +159,7 @@ fn alternate_text<Failure: std::fmt::Display>(error: Failure) -> String {
 
 /// What:
 ///  Read one query kind of a language,
-///  following `; inherits:` lines into other languages'
-///       files.
+///  following `; inherits:` lines into other languages' files.
 ///  `tree_house::read_query` calls the arrow function once per language it needs.
 /// Why:
 ///  That callback cannot return an error,
@@ -258,7 +257,10 @@ impl OwnLoader {
     /// ```ts
     /// compile(language: Language): LanguageConfig // throws a message
     /// ```
-    fn compile(&self, language: Language) -> Result<LanguageConfig, String> {
+    fn compile(
+        &self,
+        language: Language,
+    ) -> Result<LanguageConfig, String> {
         let config = self.helix.language(language).config();
         let name = &config.language_id;
         // What: `as_deref()` views `Option<String>` as `Option<&str>`; `unwrap_or(name)` uses the
@@ -335,8 +337,7 @@ impl OwnLoader {
     /// What:
     ///  The compiled language,
     ///  compiling it on first use.
-    ///  `Result<&LanguageConfig, &String>`
-    ///       lends the compiled value or the stored message.
+    ///  `Result<&LanguageConfig, &String>` lends the compiled value or the stored message.
     /// Why:
     ///  The engine reports the reason a displayed file's language failed;
     ///  injections only skip it.
@@ -345,7 +346,10 @@ impl OwnLoader {
     /// ```ts
     /// prepared(language: Language): LanguageConfig // throws the stored message
     /// ```
-    pub(crate) fn prepared(&self, language: Language) -> Result<&LanguageConfig, String> {
+    pub(crate) fn prepared(
+        &self,
+        language: Language,
+    ) -> Result<&LanguageConfig, String> {
         let Some(cell) = self.configs.get(language.idx()) else {
             return Err(format!("language number {} is unknown", language.idx()));
         };
@@ -370,8 +374,7 @@ impl OwnLoader {
 }
 
 /// What:
-///  `impl LanguageLoader for OwnLoader` makes this type usable wherever the parser library
-///       wants a loader,
+///  `impl LanguageLoader for OwnLoader` makes this type usable wherever the parser library wants a loader,
 ///  like implementing a TS interface.
 /// Why:
 ///  Parsing,
@@ -396,7 +399,10 @@ impl LanguageLoader for OwnLoader {
     /// ```ts
     /// languageForMarker(marker: InjectionLanguageMarker): Language | undefined
     /// ```
-    fn language_for_marker(&self, marker: InjectionLanguageMarker) -> Option<Language> {
+    fn language_for_marker(
+        &self,
+        marker: InjectionLanguageMarker,
+    ) -> Option<Language> {
         return self.helix.language_for_marker(marker);
     }
 
@@ -410,7 +416,10 @@ impl LanguageLoader for OwnLoader {
     /// ```ts
     /// getConfig(language: Language): LanguageConfig | undefined
     /// ```
-    fn get_config(&self, lang: Language) -> Option<&LanguageConfig> {
+    fn get_config(
+        &self,
+        lang: Language,
+    ) -> Option<&LanguageConfig> {
         return self.prepared(lang).ok();
     }
 }

@@ -2,7 +2,8 @@
  Type-checker cost of deepmerge-ts result types: generates one scenario file
  per shape family and size, type-checks each alone with
  `tsc --extendedDiagnostics`, and prints instantiations, types, check time,
- memory, and any diagnostic codes.
+ memory, and any diagnostic codes. These runs append `--skipLibCheck`, so
+ library declarations are not checked, unlike the matrix runs.
 
  Runs inside a capped container with the scratch install from
  `./surface-toolchain.ts`:

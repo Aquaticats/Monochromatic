@@ -71,8 +71,7 @@ Working catalog:
   current draft,
   preview text,
   setting,
-  and note
-  against extracted text from an actual PDF.
+  and note against extracted text from an actual PDF.
 - `mise run test:native-print` uses the page's Print button in an isolated native Helium profile,
   finds its real `chrome://print/` page,
   and activates that page's Cancel control.
@@ -98,10 +97,8 @@ wait until both Cancel and Print/Save are enabled,
 and activate Cancel.
 Only then await the initiating click and assert post-print state.
 
-The runnable implementation is
-`~/temp/agent/promises-revision/verify-native-print.mjs`.
-The native browser is launched by `mise run ui:print` in an off-screen Cage compositor
-with a disposable profile.
+The runnable implementation is `~/temp/agent/promises-revision/verify-native-print.mjs`.
+The native browser is launched by `mise run ui:print` in an off-screen Cage compositor with a disposable profile.
 No real printer job is submitted.
 
 Tradeoffs:
@@ -113,8 +110,7 @@ PDF text verification is separate from visual inspection of rendered PDF pages.
 ### Target registration is not control readiness
 
 During the shop-opening revision,
-`proc_3299` passed PDF-content checks but failed in
-`~/temp/agent/promises-revision/verify-native-print.mjs`:
+`proc_3299` passed PDF-content checks but failed in `~/temp/agent/promises-revision/verify-native-print.mjs`:
 
 ```text
 AssertionError [ERR_ASSERTION]:
@@ -158,8 +154,7 @@ closing the agent-browser session while still supplying its ended `--cdp` endpoi
 CDP WebSocket connect failed: IO error: Connection refused (os error 111)
 ```
 
-The connection-error wording comes from `cli/src/native/cdp/client.rs:121`
-in the inspected agent-browser source:
+The connection-error wording comes from `cli/src/native/cdp/client.rs:121` in the inspected agent-browser source:
 
 ```rust
 // cli/src/native/cdp/client.rs:121

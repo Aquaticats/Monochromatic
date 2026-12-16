@@ -1,0 +1,494 @@
+# Routing table for nine open issues that name the Git wrapper
+
+Written 2026-12-02T05:26:03-05:00 by a routing round over `main`,
+read at `21d0e26038`,
+whose tree advanced to `30f73c2802` while this was written by two commits that touch `doc/handover/cli-git-rust-implementation.md` and one planning page,
+so no file cited here moved.
+It is unapproved and non-final:
+the owner declares completion.
+Nothing here changes a repository file,
+closes,
+comments on or labels an issue.
+
+The list was nine issues,
+each named by at least one merge on `main` and still open on reading.
+Each section's first line is `#<number> | <verdict> | <the reason in about ten words>`,
+then the six points the brief asked for.
+
+## Count of issues by verdict
+
+- `DONE` 7.
+  - `#6728` `#6731` `#6711` `#6710` `#6709` `#6680` `#6679`
+- `ROUND` 1.
+  - `#6788`
+- `SENTENCE` 1.
+  - `#6745`
+- `PART` 0.
+- `BLOCKED` 0.
+- `GONE` 0.
+
+Every verdict here was reached by reading `main` and its own records.
+No probe ran:
+the wrapper built from `main` would need a build of the crate,
+and a run of the installed release would answer for a release older than the code these issues name (see "What was not run" in `report.md`).
+
+## #6788 | ROUND | a real fixer run met it; each path costs one hash later
+
+1. Read whole,
+   with its comments (none):
+   a wrapped `git commit -a` of a file with no final newline lands 8,193 bytes while the landing's proof read 8,192,
+   so `LandingStat::record` refuses the path and the entry keeps all-zero stat data.
+
+2. What `main` does today.
+   The reset writes the proof's answer and the all-zero value otherwise:
+   `package/git-policy/cli/src/native/index/index_reset.rs:217` to `:221` (`WorktreeStat::Recorded(source) => source` then `unwrap_or_default()`),
+   with the proof at `package/git-policy/cli/src/native/index/index_reset_worktree_stat_landing.rs:362` to `:410` (a `blob_name(data.as_slice(), self.format) != blob` refuses,
+   and `StatData::default()` is written).
+   The corrected bytes reach the worktree after the landing,
+   not before it:
+   `package/git-policy/cli/src/native/worktree/worktree_completion.rs:204` (`install_added_worktree_files`) is called once the commit landed,
+   from `package/git-policy/cli/src/native/landing/service_commit_requests_and_landing_report.rs:231` (its own comment:
+   "The corrections a policy made reach the worktree once the commit has landed").
+   The carried stat added by `fcec072cb9` (`package/git-policy/cli/src/native/index/index_reset_worktree_stat_carried.rs`,
+   conditions at `:9` to `:53`) does not rescue this shape:
+   its third condition is the file's `lstat` equal to the staged record in every field,
+   and the staged record of a path a pre-forward correction rewrote holds no stat data at all (`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md:1423` to `:1432`:
+   "as the formatter rewrites each file,
+   the private index is rewritten too and that path's stat data goes to zero").
+
+3. Has a real run met it.
+   Yes,
+   and the issue carries its own measurement:
+   2026-11-30,
+   on a release build of `main` (`0.6.1-alpha.58`,
+   commit `b51a6440c0`),
+   in a throwaway repository under the round's own scratch,
+   with a `strace` of the service reading `read(20<.../many/f0.txt>, "file 0 pass 1\nxxxx…", 65536) = 8192`,
+   `git cat-file -s HEAD:many/f0.txt` answering 8,193,
+   and `git ls-files --debug many/f0.txt` answering `size: 0`.
+   The planning round's own counts repeat it as the `a-fixer` shape:
+   0 of 16 paths match and 16 carry no stat data at all (`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md:1423`).
+
+4. What is lost.
+   Time only,
+   and a little of it:
+   the issue's own section says "One hash of the file at the next command that asks,
+   which is a handful of milliseconds per path,
+   and nothing else:
+   the bytes are not hidden,
+   because a zero-size entry is always read."
+   No work is lost and nothing misleads.
+
+5. Verdict:
+   `ROUND`,
+   because a real run met the state (rule `SZ1`:
+   one a real run met gets a fix with a control).
+   No guest is needed to hold it either:
+   the two shapes are a file with no final newline and a repository,
+   both of which the crate's own fixtures make.
+
+6. The smallest change,
+   its files,
+   and its controls.
+   After `install_added_worktree_files` reports the paths whose worktree copy it wrote,
+   the landing refreshes those entries' stat data in the live index,
+   reusing `refresh_named_stat_data` (`package/git-policy/cli/src/native/commit/commit_index_stat_refresh.rs:172`),
+   and skipping the copies it kept as conflicted,
+   which must keep no stat data (`package/git-policy/cli/src/native/worktree/worktree_completion.rs:190`,
+   the `WorktreeFileState::Conflict` arm).
+   The precedent is the merge's own carry,
+   which refreshes the index after it writes its files (`git update-index -q --refresh`,
+   `src/native/merge/merge_isolation_carry_writes.rs`,
+   cited at `doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md:1416`).
+   Files:
+   `package/git-policy/cli/src/native/worktree/worktree_completion.rs` (return the installed paths in `InstallResult`),
+   `package/git-policy/cli/src/native/landing/service_commit_requests_and_landing_report.rs` (owe the refresh after the install),
+   and the reuse of `package/git-policy/cli/src/native/commit/commit_index_stat_refresh.rs`;
+   tests beside each.
+   Controls:
+   one that commits,
+   through the real Git and the wrapper,
+   a file with no final newline and reads `git ls-files --debug` for a size equal to the file's,
+   red on `main` today at `size: 0`;
+   and one where the worktree copy changed under the completion,
+   which must keep no stat data and must still be reported,
+   so the mend cannot vouch for a person's edit.
+   Both need the crate's fixtures only:
+   no mount,
+   no real pool,
+   no guest.
+
+## #6745 | SENTENCE | nobody met it, and a body writes nothing today
+
+1. Read whole,
+   with its comments (none):
+   the three starters that run a control's body in a child of the test binary name no environment,
+   so the child inherits this account's `HOME` and `XDG_CACHE_HOME`,
+   and a body that resolves Git from the environment would write the account's shared cache.
+
+2. What `main` does today.
+   The starters are now three files and each names only its own marker variable:
+   `package/git-policy/cli/src/native/testing/process_wide_state_child_test_support.rs:167` (`run_the_body_in_a_child_of_its_own`),
+   `package/git-policy/cli/src/native/testing/no_threads_child_test_support.rs:189` (`run_the_body_where_no_thread_can_start`),
+   and `package/git-policy/cli/src/native/testing/umask_child_test_support.rs:55` (`run_the_body_under_umask`);
+   the fourth,
+   which takes an environment,
+   is `process_wide_state_child_test_support.rs:248`.
+   The one place a child is built still inherits and only then amends:
+   `package/git-policy/cli/src/native/testing/child_test_process.rs:518` (`command_of`),
+   which removes the names a control lists at `:550` and adds the pairs it lists at `:554`,
+   and neither `HOME` nor `XDG_CACHE_HOME` is named by any of the three.
+
+3. Has a real run met it.
+   No,
+   and the issue says so in its own words:
+   "the round that read this found no control of the three starters that writes the account's cache today,
+   because the one writer such a body could reach (a removal resolved from the process's environment) now takes a setup,
+   and the search for a control that drains a removal through the real service's handlers found none;
+   the claim here rests on `command_of`'s inherit and on the three helpers naming no place."
+
+4. What is lost.
+   Nothing:
+   no work is lost,
+   and nothing a person reads misleads.
+   The only cost is a shared cache entry that a later session reads,
+   if a body ever writes one.
+
+5. Verdict:
+   `SENTENCE` (rule `SZ1`:
+   one nobody has met and that loses nothing gets one stated sentence).
+   The two designs the issue weighs (a fixture `HOME` for those children,
+   or a refusal of a body that leaves the account's places) are a choice,
+   and the rules do not spend a round or an owner's question on a state nothing has met.
+
+6. The sentence,
+   and where it belongs:
+   `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+   heading "Nothing a test changes may be process-wide":
+   "A body handed to `run_the_body_in_a_child_of_its_own`,
+   `run_the_body_where_no_thread_can_start` or `run_the_body_under_umask` inherits this account's `HOME` and `XDG_CACHE_HOME`,
+   so a body that resolves Git from the process's environment would write the account's own cache;
+   a control that needs either place names both through `run_the_body_with_an_environment_of_its_own`."
+   The closing comment is `closing-comments/6745.md`.
+
+## #6728 | DONE | cause measured, recorded, and the suite green in one run
+
+1. Read whole,
+   with its comments (none):
+   `mise run //package/git-policy/cli:test:unit` failed inside the suite on `bin/mvm-guest-step-command.unit.test.ts` and `bin/mvm-guest-detached-script.unit.test.ts`,
+   a different one each run,
+   and each passed alone.
+
+2. What `main` does today.
+   Both files watch the start's refusal as well as the end,
+   name the signal when a signal ended the driver program,
+   and clear their bound's timer whichever way the wait ended:
+   `package/git-policy/cli/bin/mvm-guest-detached-script.unit.test.ts:445`,
+   `:517`,
+   `:543`,
+   and `package/git-policy/cli/bin/mvm-guest-step-command.unit.test.ts:243`,
+   `:247`,
+   `:514`,
+   over the disposable at `package/git-policy/cli/bin/a-wait-a-case-stops-waiting-for.ts`.
+
+3. Has a real run met it.
+   Yes:
+   both rounds the issue names reported the failure,
+   and the round that answered it kept the readings (`package/git-policy/cli/doc/the-two-guest-driver-unit-files-in-the-packages-unit-suite.md`,
+   the quoted harness logs of 2026-11-30 and the two measurements of what a start makes of that pressure).
+
+4. What was lost.
+   A suite run's time and a round's reading:
+   the two files spent 61 s and 31 s of the suite's time waiting out bounds that could never fire,
+   and a red suite cost every later round a suspect.
+
+5. Verdict:
+   `DONE`.
+   Its three "Done would be" clauses,
+   one at a time:
+   a measured cause holds (a fork the kernel refuses arrives as an `error` event and a `close` of minus eleven and never as an `exit`,
+   so a wait built on `exit` spent its whole bound and reported its own bound as the product's answer;
+   `doc/troubleshooting/node-reports-a-refused-fork-as-an-error-and-a-close-and-never-an-exit.md`);
+   a cause named in the package's records holds (the page above);
+   a suite that reports both files green in the same run holds (the suite of 2026-11-30T15:57:09,
+   225 `[PASS]` lines naming both files,
+   and a later run with 234 `[PASS]` lines for the package's 103 unit files and no failure).
+   The merge is `e6dcbfa298`.
+
+6. The closing comment is `closing-comments/6728.md`.
+
+## #6731 | DONE | the list names every phase and a whole-arm run is on record
+
+1. Read whole,
+   with its comments (one,
+   of 2026-12-01T01:48:55Z,
+   saying the marker list was mended and the whole-arm guest run was not made).
+
+2. What `main` does today.
+   `package/git-policy/cli/e2e/forced-act-guest.ts:131` to `:147` holds thirteen markers from `FORCEDACT phase=path-holder-asked` to `phase=arm-finished`,
+   and they name `phase=locked-holder-refused`,
+   `phase=taskless-namespace`,
+   `phase=locked-unit-fallback`,
+   `phase=other-account-task-ended` and `phase=system-unit-task-ended`.
+   The list is held to the arm in both directions by `package/git-policy/cli/e2e/forced-act-driver-marker-lines.unit.test.ts`,
+   which reads the list out of the driver and every `phase_line` call of the arm's own sources.
+
+3. Has a real run met it.
+   Yes,
+   for the log:
+   `package/git-policy/cli/e2e/README.md:3398` holds `FORCEDACT phase=arm-finished phases=12 result=every-phase-held` from the run of 2026-11-30T08:04:56-05:00,
+   whose log holds one line per phase (`:3395`,
+   `:3396` name `phase=locked-unit-fallback` and `phase=other-account-task-ended` in the earlier run of the same arm,
+   `:3397` the system unit's phase).
+
+4. What was lost.
+   Nothing now.
+   Before the mend a run whose log missed one of three phases would pass as a whole arm,
+   which is a line that misleads a reader of the step's status.
+
+5. Verdict:
+   `DONE`.
+   Its two "Done would be" clauses:
+   a marker list that covers every phase the arm asserts holds (`:131` to `:147`,
+   held by the unit control);
+   one whole-arm guest run whose log holds each of them holds,
+   by the run above whose own result line is `phases=12 result=every-phase-held`.
+   The limit of that evidence,
+   named in the merge `56bb4f2f61` itself:
+   the run predates the three markers the merge added,
+   so no guest has grepped this exact list,
+   and what holds the list to the arm is the unit control rather than a log.
+
+6. The closing comment is `closing-comments/6731.md`.
+
+## #6711 | DONE | both removal lines named, step green, red step means red arm
+
+1. Read whole,
+   with its comments (none):
+   the slot-state driver's marker list still expected the removal line the arm printed before an unforced refusal existed,
+   so a green arm ended the step 1.
+
+2. What `main` does today.
+   `package/git-policy/cli/e2e/slot-state-and-move-refusal-guest.ts:90` and `:91` name both lines,
+   and the list says why two markers stand for the removal of a known unmounted clone (`:71` to `:78`);
+   `package/git-policy/cli/e2e/slot-state-driver-marker-lines.unit.test.ts` holds the list to the arm's own source in both directions.
+
+3. Has a real run met it.
+   Yes:
+   `package/git-policy/cli/e2e/README.md:2567` records one guest,
+   prepared by the recipe,
+   whose `e2e:zfs-slot-state` `run` from 2026-11-29T07:17:59-05:00 to 07:27:01-05:00 ended zero with the arm's own line `test result: ok. 1 passed`,
+   no `SKIP` line,
+   and a log holding both `REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands` and the same line with `force=one` and `status=removed clone=gone records=gone`.
+
+4. What was lost.
+   One guest round's time and a reader's trust in the step:
+   a run that ended 1 while its arm passed cost the round that read it an hour of the machine and a wrong suspect.
+
+5. Verdict:
+   `DONE`.
+   Its three "Wanted" clauses:
+   the marker list names both lines the arm prints (holds,
+   `:90`,
+   `:91`);
+   the step is green in a guest with the arm green (holds,
+   the run above);
+   a red step means a red arm again (holds,
+   by the two plants the record keeps:
+   an assertion made to fail ended the step 1 at the arm,
+   and a marker taken out of the arm ended the step 1 naming the line it did not find).
+   The merge is `6e82082e9c`.
+
+6. The closing comment is `closing-comments/6711.md`.
+
+## #6710 | DONE | every arm runs, the step names the red arm, and step 14 has run
+
+1. Read whole,
+   with its comments (none):
+   the lineage driver's five library arms ran as one `cargo nextest run` with no `--no-fail-fast`,
+   so the first failing arm cancelled the rest,
+   and the two bookmark-count lines had never been printed by any guest.
+
+2. What `main` does today.
+   The arm command line carries `--no-fail-fast`,
+   built in one place at `package/git-policy/cli/e2e/removal-lineage-proof-guest-arms-fixture.ts:274` and used at `package/git-policy/cli/e2e/removal-lineage-proof-guest-arm-scripts.ts:276`;
+   the marker check answers one sentence per arm with what nextest said,
+   how many of the arm's lines the log holds,
+   and which it lacks (`sentenceOf`,
+   the same fixture at `:426` to `:460`),
+   and the remedy for an arm nextest never reported names `--no-fail-fast` (`:459`).
+
+3. Has a real run met it.
+   Yes:
+   `package/git-policy/cli/e2e/README.md:2780` records one `e2e:removal-lineage-proof` `run` from 2026-11-29T20:07:49-05:00 to 20:37:52-05:00 that ended zero,
+   whose status lines (`:2906`) report six arms of six passed,
+   including `removal_guest_arm_tests::the_removal_lineage_guest_arms`,
+   and whose log (`:2881`,
+   `:2882`) holds `REMOVAL bookmark-count=one-refused` and `REMOVAL bookmark-count=two-passed`.
+
+4. What was lost.
+   Four arms' results in every run that met a red one,
+   which is a reader told a step failed and shown nothing about the other four.
+
+5. Verdict:
+   `DONE`.
+   Its two "Wanted" clauses:
+   the script carries `--no-fail-fast` (holds,
+   the fixture above);
+   the marker check names which arm's markers are missing (holds,
+   `sentenceOf`).
+   The title's second half holds too:
+   step 14's own arm ran green in a guest,
+   with the bookmark lines in its log.
+   The merge is `f890be8505`.
+
+6. The closing comment is `closing-comments/6710.md`.
+
+## #6709 | DONE | each scene carries the force its refusal needs, and the arm is green
+
+1. Read whole,
+   with its comments (none):
+   the refusal arm's second scene asked for the promotion refusal through an unforced removal of a clone it had never mounted,
+   so it met the cleanliness refusal of an unmounted clone instead,
+   and the proof's sentence the scene asserted never came.
+
+2. What `main` does today.
+   `package/git-policy/cli/src/native/binary/binary_zfs_removal_refusal_guest_tests.rs` states the cause at `:31` to `:51` and gives each scene the force count its refusal needs:
+   scene 1 at `:665` asks for the unforced removal of a clone unmounted from its slot and asserts the unmounted-clone refusal,
+   the one force that passes it,
+   that the proof's sentence is absent,
+   and that no snapshot,
+   bookmark,
+   plan,
+   intent or binding record changed;
+   every scene that means to reach the removal's proof carries one force (`:222` to `:232`,
+   `:739`).
+
+3. Has a real run met it.
+   Yes,
+   and the arm is green in a guest:
+   `package/git-policy/cli/e2e/README.md:2905` holds `PASS [   2.378s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest` in the `e2e:removal-lineage-proof` run of 2026-11-29T20:07:49-05:00 to 20:37:52-05:00,
+   whose step ended zero.
+
+4. What was lost.
+   A guest round's time and a red arm that hid the question it was asked:
+   the round that met it could not tell a wrong fixture from a wrong refusal.
+
+5. Verdict:
+   `DONE`.
+   Its two "Wanted" clauses:
+   the arm is green on `main` in a guest with the cause stated (holds,
+   the module doc and the run above);
+   each of its scenes is shown to refuse at what it names (holds,
+   the per-scene assertions above).
+   The merge is `3cdab3b076`.
+
+6. The closing comment is `closing-comments/6709.md`.
+
+## #6680 | DONE | every decline after the gate now speaks, shown in a guest
+
+1. Read whole,
+   with its comments (none):
+   one `git worktree add` in a guest did not take the ZFS clone route and nothing said so,
+   leaving Git's own checkout behind a registration with no lock and no clone dataset.
+
+2. What `main` does today.
+   `package/git-policy/cli/src/native/worktree_clone_add_route/add_route_run.rs` states the rule at `:113` to `:118` and prints the line for a decline after the gate at `:169` to `:177`;
+   the account companion's refusals name the same fallback route (`package/git-policy/cli/src/native/account_companion/companion_lines.rs:38`,
+   `:223` to `:243`);
+   `package/git-policy/cli/SPEC.md:5233` to `:5249` states both,
+   and states that an add the route was never asked to serve prints nothing.
+
+3. Has a real run met it.
+   Yes,
+   both halves:
+   the 2026-11-28 03:52 add of plan step 21's arms met the silent decline (the issue's own record),
+   and the round that mended it made a guest probe that reproduced the scene and named a cause (`package/git-policy/cli/e2e/README.md`,
+   "The step 21 arms on the tree of 2871abe2b2,
+   and the decline issue 6680 asked about,
+   2026-11-30T13:02:36-05:00").
+
+4. What was lost.
+   A person's trust in the route's own words:
+   the add stood on the checkout's dataset while the wrapper said nothing,
+   so a person took Git's own checkout for a clone.
+
+5. Verdict:
+   `DONE`.
+   Its two "Wanted" clauses:
+   the cause is found in a guest (the fill's own restore's proof declined a source with an untracked Git repository of its own,
+   and the probe printed the new line and then the scene the issue reports,
+   `decline-device=45 checkout-device=45`);
+   an add the route declines after its gate says so in one line with the reason (holds,
+   the code and the SPEC above).
+   What is not established,
+   and does not change the verdict:
+   the line the 03:52 add printed was never read,
+   so which decline that add met is unknown.
+   Every decline after the gate now speaks.
+   The merge is `77e670f15c`.
+
+6. The closing comment is `closing-comments/6680.md`.
+
+## #6679 | DONE | the fifth scene expects the two-forces refusal, and it is green
+
+1. Read whole,
+   with its comments (none):
+   plan step 15's guest arm was red on `main`,
+   at the clone GUID refusal the two-forces round added,
+   and no one knew whether the arm's fixture or the refusal was wrong.
+
+2. What `main` does today.
+   The arm is at `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs`;
+   its fifth scene enters at `:606`,
+   matches `RemovalStop::TheCloneCannotBeProved` at `:622`,
+   and asserts the slot,
+   the GUID the add's record holds,
+   the GUID the pool answers for the reused name,
+   that the cause names `cloneGuid`,
+   and that the cause names both numbers (`:630` to `:660`).
+
+3. Has a real run met it.
+   Yes,
+   twice before the fix (the issue's own record of 2026-11-28),
+   and green after it:
+   `package/git-policy/cli/e2e/README.md:2873` holds `DESTRUCTION replacement=refused stop=the-clone-cannot-be-proved field=cloneGuid` with `origin-marked=1 sent=0 plan=none`,
+   the two GUIDs it names standing between them,
+   from the run of 2026-11-29T20:07:49-05:00 to 20:37:52-05:00,
+   whose status lines report `PASS (4/6)` for `removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms` and whose step ended zero.
+
+4. What was lost.
+   Two guest rounds' time,
+   and a step whose status could not tell the destruction arm from the removal's own arm in the same run.
+
+5. Verdict:
+   `DONE`.
+   Its two "Wanted" clauses:
+   the arm is green on `main` in a guest with the cause stated (holds:
+   the name was reused,
+   so the clone the pool answers and the clone the record holds are two different clones,
+   which is why the refusal names that field,
+   and the refusal is the entry's behind the force count the command carried);
+   or the refusal corrected with a control (not needed).
+   The merge is `56b8178be5`.
+
+6. The closing comment is `closing-comments/6679.md`.
+
+## Seen on the way
+
+- `package/git-policy/cli/e2e/README.md`'s last `##` heading is dated 2026-11-30T08:04:56-05:00,
+  and the sections under it (`:3529`,
+  `:3620`,
+  `:3641`) cite logs of 2026-12-01 for another driver (`e2e:removal-force`),
+  so that heading's date is not the date of everything beneath it.
+
+## Where the closing comments are
+
+`closing-comments/6728.md`,
+`closing-comments/6731.md`,
+`closing-comments/6711.md`,
+`closing-comments/6710.md`,
+`closing-comments/6709.md`,
+`closing-comments/6680.md`,
+`closing-comments/6679.md`,
+and `closing-comments/6745.md` for the sentence.

@@ -344,7 +344,7 @@ function buildPage(
 /**
  Convert a parsed Figma file to a Penpot document.
  
- @param figmaFile - fully decoded Figma file from {@link parseFigmaFile}
+ @param figmaFile - fully decoded Figma file from `parseFigmaFile` in `@monochromatic-dev/figma-kiwi`
  
  @param options - conversion options
  

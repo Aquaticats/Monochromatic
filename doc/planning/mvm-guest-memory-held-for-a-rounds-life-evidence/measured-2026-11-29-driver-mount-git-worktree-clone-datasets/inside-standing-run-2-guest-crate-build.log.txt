@@ -1,0 +1,6 @@
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<uuid>
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-adoption/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 25m 39s
+DONE=0

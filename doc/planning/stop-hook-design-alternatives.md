@@ -46,8 +46,7 @@ and one that is not like them:
    returns the remaining work on denial).
 - The Ralph loop is a third kind:
   the agent states completion with a literal string,
-  so claimant and judge are the
-   same party.
+  so claimant and judge are the same party.
   `/goal` and `pi-goal` separate the judge from the claimant;
   Ralph does not.
 
@@ -68,8 +67,7 @@ Transcripts record the wake source as `origin.kind`:
 `human`,
 or `auto-continuation`.
 Records without `origin` are older transcripts or hook blocks;
-a hook block is a user-type record starting
-"Stop hook feedback:"
+a hook block is a user-type record starting "Stop hook feedback:"
 and was recounted separately after a first pass counted it as human
 (122 records:
 91 from the uncertain-language hook,
@@ -80,6 +78,12 @@ Scratch scripts:
 `label-all.ts`,
 `tab.cjs`,
 `signals.ts`.
+
+Note added 2026-12-15T18:25:01-05:00:
+the three hook-block counts under `Method` total 121 while the record states 122 records;
+the scratch scripts named under `Method` are no longer present,
+and no surviving record in the repository decides which count is wrong,
+so both figures stand as recorded.
 
 Stops by label at probability 0.60 or higher:
 1,454 `waits_on_background_work`,
@@ -132,8 +136,7 @@ by first wake:
   median 1.2 min.
 - `announces_own_next_step`:
   31 of 47 had no later user-type event of any kind (the agent kept going,
-  or the session
-   ended;
+  or the session ended;
   the two were not separated),
   8 woken by a human.
 - `leaves_open_work`:
@@ -178,12 +181,10 @@ Fetched and read:
    `last_assistant_message`,
   and a cap that ends the turn after eight consecutive blocked continuations.
 - Claude Code `/goal` (`https://code.claude.com/docs/en/goal`):
-  evaluation is skipped while a subagent or background
-   shell runs,
+  evaluation is skipped while a subagent or background shell runs,
   the result arrives as a new turn,
   and a check-in fires after 30 minutes of background waiting,
-  then at
-   doubled intervals,
+  then at doubled intervals,
   at most three idle ones.
   The deferral matches the wake data above.
 - Anthropic,
@@ -194,14 +195,12 @@ Fetched and read:
   with no programmatic stop condition.
    Names "declares victory too early" as a failure mode.
 - False success in LLM agents (`https://arxiv.org/abs/2606.09863`):
-  judges reading closing text reach AUROC 0.65 or less
-   on tau2-bench and 0.54 on AppWorld traces;
+  judges reading closing text reach AUROC 0.65 or less on tau2-bench and 0.54 on AppWorld traces;
   a lightweight TF-IDF detector reaches 0.83 and 0.95.
    Different domains from coding stops,
   so it motivates a test rather than predicting our result.
 - Progress reporting (`https://arxiv.org/abs/2609.08589`):
-  frameworks should not control task flow on the strength of
-   model state reports alone.
+  frameworks should not control task flow on the strength of model state reports alone.
   This weakens a declared-exit protocol used without verification.
 - Codex issue 36596 (`https://github.com/openai/codex/issues/36596`):
   the same early-stop failure,
@@ -263,8 +262,7 @@ Ranking:
 keep and audit > evidence packet > ledger > detector > watchdog.
 
 - Keep the six-label check and run the audit in `Experiment that decides` first.
-  It is right about the dominant category and its failure costs
-  one turn;
+  It is right about the dominant category and its failure costs one turn;
   the precision of its 75 announce and open-work blocks is unmeasured.
 - Add a bounded local state packet (about 2 KB) to what Luna sees,
   only if the audit's ablation shows it helps.
@@ -280,8 +278,7 @@ keep and audit > evidence packet > ledger > detector > watchdog.
    and the preprint's detector result comes from other domains.
 - Watchdog for stalls:
   when a wait is released and `session_crons` is empty,
-  block once with a reason to arm a
-   30-minute fallback wakeup.
+  block once with a reason to arm a 30-minute fallback wakeup.
   It ranks last because on this corpus it could touch at most 22 of the 82 stalls
    (27% had no cron ever) at the price of about 440 extra forced turns.
 
@@ -296,8 +293,7 @@ a specific user-only question,
 a legitimate release condition,
 or insufficient evidence.
 Run the same actionability question in two offline arms,
-final message only and final message plus a bounded local
-state packet (about 2 KB),
+final message only and final message plus a bounded local state packet (about 2 KB),
 and compare recall at matched false-block rates.
 If the packet helps materially,
 sending it is justified;

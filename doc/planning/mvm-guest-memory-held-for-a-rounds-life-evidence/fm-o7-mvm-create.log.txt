@@ -1,0 +1,6 @@
+[info] [2026-11-29T07:16:44.297Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-29T07:16:44.925Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.179685 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+[info] [2026-11-29T07:16:44.925Z] [mvm] [ovhCreate] creating mvm-fm-o7 (flavor b3-16-flex, image Ubuntu 24.04) in BHS5
+[info] [2026-11-29T07:16:49.356Z] [mvm] [waitUntilRunning] instance fm-o7 is BUILD
+[info] [2026-11-29T07:17:30.318Z] [mvm] [ovhCreate] instance fm-o7 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-29T07:17:42.013Z] [mvm] [ovhCreate] VM fm-o7 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell fm-o7

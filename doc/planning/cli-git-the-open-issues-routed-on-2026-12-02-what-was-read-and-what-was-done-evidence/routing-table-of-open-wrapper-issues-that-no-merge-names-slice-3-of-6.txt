@@ -1,0 +1,474 @@
+# Routing of 11 open Git wrapper issues that no merge on `main` names
+
+Status: routing table, unapproved and non-final.
+Written by a round that changes nothing in the repository,
+against `origin/main` at `1fa27a3f5b`
+(`git log -1 --format=%cI HEAD`:
+2026-12-02T05:59:16-05:00),
+re-read against `origin/main` at `84ef9ad717`
+(2026-12-02T06:55:22-05:00,
+the tip when this run ended),
+on the branch `docs/routing-open-wrapper-issues-that-no-merge-names-slice-3-of-6-each-sized-by-whether-a-run-met-it-and-what-is-lost`.
+The owner declares completion.
+No build, no test, no container and no guest ran for this table.
+
+`git diff --numstat 1fa27a3f5b origin/main` touches two files this table cites,
+`package/git-policy/cli/README.md` (+16) and
+`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` (+21, -3),
+and every line cited here stands at the same number on `84ef9ad717`:
+the README addition is at line 9156 and the guide's changes at 2741 onward,
+while the lines this table reads are 3675, 3868 and 4165 of the README and 805 of the guide.
+
+## Count by verdict
+
+- `DONE`: 5 issues (6405, 6404, 6397, 6411, 6352).
+- `PART`: 2 issues (6408, 6339), and what is left of each is sized `ROUND`.
+- `ROUND`: 2 issues (6420, 6380).
+- `BLOCKED`: 2 issues (6407, 6406).
+- `SENTENCE`: none.
+- `GONE`: none.
+
+Eleven issues in all, which is this table's whole list.
+
+The two `PART` rows say in their own point 5 which verdict sizes what is left.
+Reading them beside the `ROUND` rows gives four issues whose remainder a round can take:
+6420, 6380, 6408 and 6339.
+
+## The issues
+
+#6420 | ROUND | Four data losses in the checkout migration, and the fix branch is unmerged
+
+1. The issue asks for the released `--remove-old` and `--rollback` paths of `migrate-to-subvolume` to stop losing a
+   person's data in four ways (an old-tree file with an older modification time and newer content deleted with the old
+   tree at exit 0; a file written during a `--remove-old` run ending with its earlier content; hard-linked names written
+   in that window both ending with the earlier content; a file turned into a named pipe after the listing hanging the
+   migration in its last delta while it holds `.git/index.lock`), for `.git/index.lock` not to be left behind by a
+   failed pass, for a rollback to say what it restores, and for a rollback after `git pack-refs` not to move a branch
+   back to an old commit. It carries no comments.
+2. `main` today:
+   the carry-in is `Pass::handle_child` and `Pass::copy_file` (`package/git-policy/cli/src/native/subvolume/subvolume_sync_source_child.rs:36`,
+   `subvolume_sync_copy_one_entry.rs:170`).
+   For a path both trees hold, line 186 skips the old tree's copy when the checkout's copy is newer
+   (`self.options.update_only && is_newer(found, listing)`),
+   and line 190 skips it when the two files are equal,
+   so an old-tree file whose bytes are newer than the checkout's but whose modification time is older is dropped and
+   then deleted with the old tree,
+   which is the first loss as read.
+   The left-out hold the README describes (entries absent from the destination and older than the catch-up, named and
+   refused without `--discard-left-out`) covers only entries the destination lacks: `subvolume_rollback_identity.rs:381`
+   (`uncarried_cause`) and `subvolume_rollback_carry_back.rs:38` (`carry_back_left_out`).
+   The held branch `b785062e78` is not an ancestor of `main`
+   (`git merge-base --is-ancestor b785062e78 origin/main` exits 1)
+   and it stands on origin as
+   `refs/heads/fix/git-policy-cli-checkout-migration-does-not-refuse-its-own-repository-for-a-record-a-wrapper-wrote-during-the-copy`
+   (`git ls-remote --heads origin`).
+   `subvolume_migrate.rs` and `subvolume_rollback.rs` have had no behaviour commit since `be06377300`
+   (2026-11-09T17:33:04-05:00):
+   the later commits are `195b1c00e1` (2026-11-26T19:30:17-05:00, "the migration's options, steps and words out of
+   `subvolume_migrate.rs`") and `49fb0dd6c9` (2026-11-26T21:43:19-05:00, "split `subvolume_rollback` by role"),
+   both refactors.
+   `rg -i backup package/git-policy/cli/README.md` finds ten lines, none of them telling a person who migrated with the
+   released wrapper while tools wrote into it to compare against a backup.
+3. A real run met it: a Sonnet review of 2026-11-16 built `main` (review of `9ef0169599`) and reproduced all four
+   losses, and the review of `b785062e78` reproduced them again.
+   The issue's own re-check of 2026-11-23 was a reading of the file history and not a rerun.
+   Nobody has rerun the four reproductions against a `main` newer than 2026-11-16.
+4. A person's bytes, and nothing else: the old tree is deleted and the checkout holds the older content, so the newer
+   content exists nowhere. That is work that cannot be made again.
+5. `ROUND`.
+   The smallest change: land the held branch's order (its four losses are answered on the tip) with the nine rollback
+   findings its review listed and the real-subvolume tests it owes, then review the delta and merge; until that lands,
+   one sentence in `package/git-policy/cli/README.md`, under "Converting the checkout to a btrfs subvolume" (line
+   3675) and beside its left-out passage (lines 3868 to 3875), telling a person who migrated with the released wrapper
+   while tools wrote into it to compare the checkout against a backup.
+   Files: `src/native/subvolume/subvolume_sync_copy_one_entry.rs` (line 186 and the copy that follows it),
+   `subvolume_sync_source_child.rs`, `subvolume_migrate.rs`, `subvolume_migrate_steps.rs`,
+   `subvolume_rollback*.rs`, `README.md`.
+   Controls: the branch carries 257 kill points over migrate, removal and rollback, and the four losses each need one
+   reproduction of their own (a file restored with an older time and newer bytes; a write during the run that keeps
+   size and time; two hard-linked names written in the window; a file turned into a named pipe after the listing).
+   They need a real btrfs subvolume, so a rented machine or a guest of the round's own, never this ZFS host.
+6. No closing comment: the issue stays open.
+
+#6411 | DONE | One reader follows Git's rule, and both missing controls exist
+
+1. The issue asks for the readers of a linked worktree's `.git` file to stop trimming what Git keeps (a git directory
+   whose name ends in a space), for `git_directory_of` to get controls of its own, and for
+   `AskTheService::forget_programs` to get a control of its own. It carries no comments.
+2. `main` today has one reader: `directory_named_by`
+   (`package/git-policy/cli/src/native/foundation/git_directory_of_a_pointer_file.rs:101`) and `the_bytes_it_names`
+   (`:155`), which take the eight bytes `gitdir: `, remove every carriage return and line feed at the file's end, and
+   keep the name as bytes; `without_the_line_ends` (`:203`) is the same rule for the two bare records.
+   Six readers use it, by `2d5a4a7ddc` (2026-11-30T09:53:22-05:00), and three more plus the two bare records by
+   `720ccfa702` (2026-11-30T15:28:33-05:00); `1863054089` merges the round.
+   `rg -n 'strip_prefix\("gitdir:"\)' package/git-policy/cli/src` prints nothing.
+   `git_directory_of_a_pointer_file_tests.rs:79` is the name ending in a space, `:105` a name ending in a tab, and
+   `landing/held_push_release_wakes_the_service_tests.rs:96` to `:101` drive `forget_programs` through a stand-in.
+3. A real run met the shape of it only after the fix: the issue itself says the trim was read, not run, and that nobody
+   had run it. The round measured it, and `1863054089` records the two new controls as red then green.
+4. Nothing, before the fix: a directory name ending in a space is unusual, and the issue says no failure was observed.
+   What was lost was the guard: two behaviours had no control.
+5. `DONE`. Each sentence of the issue's "What would settle it": Git's own stripping was read (`setup.c:1045` to `:1053`
+   of Git 2.56.1, quoted in the module doc); a worktree whose git directory name ends in a space is built by the
+   control and the answer compared (`git_directory_of_a_pointer_file_tests.rs:79`); the two controls exist and are red
+   without their code (`1863054089`).
+6. Closing comment, also at `keep/closing-comments/6411.md`:
+
+   Checked the readers of a linked worktree's `.git` pointer file on `main`. There is one reader now: `directory_named_by` (`package/git-policy/cli/src/native/foundation/git_directory_of_a_pointer_file.rs:101`) and `the_bytes_it_names` (`:155`), which require the eight bytes `gitdir: `, remove every carriage return and line feed at the file's end and nothing else, and keep the name as bytes. That is Git's own rule from `read_gitfile_raw`, `setup.c:1045` to `setup.c:1053` of Git 2.56.1, quoted in the module doc, so a directory whose name ends in a space or a tab is the directory Git names.
+
+   Six readers were moved to it, and three more found still trimming one byte too many were moved with them, together with the two bare records Git writes a path into, a registration's `gitdir` back-link and its `commondir`, which are read with `without_the_line_ends` (`:203`). `2d5a4a7ddc` (2026-11-30T09:53:22-05:00) and `720ccfa702` (2026-11-30T15:28:33-05:00) carry that, and `1863054089` merges the round. A search on `main` for the spelling the issue quoted, `strip_prefix("gitdir:")` with no space after the colon, finds nothing in `package/git-policy/cli/src`.
+
+   The two controls the review found missing exist. `foundation/git_directory_of_a_pointer_file_tests.rs` holds the rule: a name ending in a space, one ending in a tab, a carriage return and a line feed together, a name holding a newline, the four refusals, and a relative name resolved against the worktree that holds the file. `a_settled_records_values_reach_the_service_of_their_worktree` (`landing/held_push_release_wakes_the_service_tests.rs`) constructs `AskTheService` and drives `forget_programs` against a stand-in service that reads the line the seam writes and sees no connection when the list is empty. `1863054089` records both as red then green.
+
+   One note for anyone repeating the fixture: `git worktree add` replaces a space in a worktree's last path part, so a fixture cannot get such a name that way; the control creates the administrative directory itself, and the shape `git init --separate-git-dir` writes is the one used for the pointer.
+
+#6408 | PART | The lows are corrected; the seven controls did not all run as an unprivileged caller
+
+1. The issue asks for a guest with a second account that has no `CAP_SYS_ADMIN`, the seven btrfs controls that need an
+   unprivileged caller run as it, the `worktree_landed_removal` hand-over failure diagnosed, and the follow-up lows of
+   the subvolume-info fix corrected: `SPEC.md` naming more than the source read, the stale "What stays unchecked" list
+   in `doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md`, two test doc comments and the stated limit
+   that overclaim, and a wrapper assertion of the top-level control that had never been red. It carries no comments.
+2. `main` today:
+   the four lows are corrected by `606c4581fe` (2026-11-30T13:04:28-05:00), which makes `SPEC.md:5060` say which
+   subvolume reads the fix held and where all four ioctl controls ran, corrects the unchecked item at
+   `doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md:271`, and fixes the two doc comments and the
+   stated limit; the guest run of 2026-11-30 is
+   `package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`.
+   The archive a guest runs is still the library target only: `native:test:archive` is
+   `cargo nextest archive ... --lib` (`package/git-policy/cli/mise.toml:165`, `:167`), while the seven the issue counts
+   came from `native:test:host:btrfs`, whose command passes `--all-targets` (`:182`).
+3. A real run met it: the whole btrfs population ran in one `mvm` guest on 2026-11-22 and gave the same 18 failures on
+   the partial-clone branch and on `main`, seven of them needing a caller without `CAP_SYS_ADMIN`; that run's logs were
+   kept only in agent scratch folders. The round of 2026-11-30 ran four runs of 192 library controls, two callers by two
+   mounts, in a `b3-8-flex` guest made at 2026-11-30T09:52:24-05:00: on the mount carrying `user_subvol_rm_allowed`,
+   192 passed as `btrfsctl` and 191 passed as root, the one failure being the control whose subject is a mode root reads
+   through.
+4. Nothing: no product defect is shown. What is lost is the guard, because the binary target's btrfs controls answer for
+   nobody but root, and one of that shape is already known
+   (`binary/binary_worktree_ladder_tests.rs:644`, `a_registration_left_after_the_destroy_fails_the_command_with_the_repair_steps`).
+5. `PART`, and what is left is sized `ROUND`.
+   What is done: the second account and the four runs above, the hand-over failure diagnosed and fixed (the control
+   asserted the in-place removal on a mount that cannot destroy a subvolume, so `remove_here_or_hand_over` returns
+   `Attempt::Handed`; `worktree_landed_removal_tests.rs:3042`), the top-level control shown red with a reader that takes
+   a zero answer for a failure, and all four lows corrected.
+   What is left: the seven the issue counts were measured with `--all-targets`, and the guest archive carries the
+   library target only, so the binary target's btrfs controls ran for neither caller.
+   The round that landed the lows ended its commit with `Refs #6408` and not `Closes`, which is this residue.
+   The smallest change: make the guest archive carry the binary target (`native:test:archive`, `mise.toml:167`) or add
+   a second archive task for it, then run that target's btrfs controls in a btrfs guest as the second account.
+   Files: `package/git-policy/cli/mise.toml`, and whatever the archive needs to carry the built binary
+   (`CARGO_BIN_EXE_*` is what the binary controls read).
+   Controls: the run itself is the control, and the population's own `on_btrfs_or_acknowledged` line is what a control
+   prints when it cannot run; it needs a btrfs guest, so a rented machine.
+6. No closing comment: the issue stays open.
+
+#6407 | BLOCKED | Two owner answers disagree about the branch, so its deletion is not settled
+
+1. The issue says the owner decided on 2026-11-10 to triage and then delete the unmerged copy-in-service branch
+   `worktree-agent-ab3dd6294f9d91284` (head `fe2081f2a1`, nineteen commits not in `main`), that the triage is
+   `750069907a`, that no `git worktree prune` is owed because its worktree record is gone, and that two items of the
+   triage's "What this triage could not determine" stay open and are not part of the deletion. It carries no comments.
+2. `main` today:
+   the branch still exists, local and on origin, at head `fe2081f2a1`
+   (`git branch --list worktree-agent-ab3dd6294f9d91284` names it, `git ls-remote --heads origin` names
+   `refs/heads/worktree-agent-ab3dd6294f9d91284` at `fe2081f2a1`, `git rev-list --count origin/main..worktree-agent-ab3dd6294f9d91284`
+   prints 19).
+   The record contradicts the issue's premise:
+   `doc/decision/owner-answers-of-2026-11-15-machine-housekeeping-and-tooling.md:68` to `:71` lists, among "Four older
+   picks, each ticked as confirmed", "Port three fixes, leave the branch" (copy-in-service),
+   and `doc/handover/questions-for-the-owner.md:3662` to `:3667` says the coordinator picked option B "with the veto
+   open: port three narrow fixes into `main` and leave the branch as it is, neither merged nor deleted".
+3. No run: a branch's existence is a repository fact, and both commands above print it. The state the issue describes
+   (the branch not deleted) is met by the repository, not by a run.
+4. Nothing: the triage (`750069907a`, its section "Triage of the branch on `main` (2026-11-10)") records finding by
+   finding that nothing on the branch is the only record of a finding or a fix, and ends "The branch can be deleted once
+   this lands". What is left is a stale line in a handover and a branch nothing reads.
+5. `BLOCKED` on the owner.
+   The 2026-11-10 answer this issue quotes says triage then delete; the 2026-11-15 record says "leave the branch", and
+   the questions file still carries the veto as open.
+   None of the two answers says it supersedes the other.
+   What would unblock it: one line from the owner saying which answer governs.
+   If deletion governs, the action is `git branch --delete` of the branch once its ten replacement controls have been
+   rerun (`binary/binary_fault_trace_tests.rs`, `a_worktree_copy_killed_at_each_*`), plus removing the entry at
+   `doc/handover/questions-for-the-owner.md:3662` to `:3675`. A deletion is irreversible on a public remote.
+6. No closing comment: the issue stays open.
+
+#6406 | BLOCKED | A push refused for a missing git-lfs is retried, and the record holds both ways
+
+1. The issue asks for a final class for a push the LFS step refuses because `git-lfs` is missing or the upload plan
+   cannot be worked out, so the first failure stops the plan until the person's next commit as a login does, while a
+   failed upload keeps its own classification. It puts the choice beside the owner's unknown-host-key answer and does
+   not settle it. It carries no comments.
+2. `main` today:
+   the missing-program refusal is a `PushAttempt` with the program's words
+   (`lfs/lfs_upload_explanations.rs:325`, `missing_program_attempt`, whose output is `missing_program_message`,
+   `lfs/lfs_program_search.rs:198`),
+   and `final_failure` (`push/push_retry_failure.rs:248`) knows three classes only: `Conflict` (`:43`), `Login` and
+   `Declined`, with `lfs_integrity_refusal` (`:203`) used only to keep a hook decline out.
+   The service asks that function at `landing/service_work_pushes.rs:166`, and a `None` from it plans another try, so
+   the plan doubles to its longest pause and the service tries every ten minutes.
+3. No run met it: the issue says it was found by reading code on 2026-11-09 (finding 8 of
+   `doc/planning/cli-git-push-route-findings-on-main.md`) and that the audit ran no LFS repository. No record of a run
+   of this state exists in the repository.
+4. Nothing but a line that misleads, and a wait: the branch is never pushed while the program is missing, the notice is
+   rewritten every ten minutes, and installing the program clears it at the next try. No user data is lost.
+5. `BLOCKED` on the owner.
+   The record holds both rules the choice is between, and neither is written for this cause:
+   `package/git-policy/cli/SPEC.md:12043` to `:12056` lists the causes that stop the retry until the person's next
+   commit ("The person must act for a conflict, for a login the service does not have, ..."), and `:12063` says "A host
+   key this machine does not know is no stop: the service keeps its usual retry schedule for it" (owner answer of
+   2026-11-20, "Keep retrying"). A missing `git-lfs` clears without a new commit, as an unknown host key does, and it
+   is also a cause only the person can clear, so either rule can be read over it.
+   What would unblock it: the owner saying which shape governs a cause the person clears outside the commit. Then the
+   change is one class in `push_retry_failure.rs` beside `FinalFailure`, or one sentence in `SPEC.md` that puts a
+   missing program under the host-key answer, and one control: a service whose `PATH` holds no `git-lfs`, a push of a
+   repository with LFS keys, and a count of the attempts the plan makes.
+6. No closing comment: the issue stays open.
+
+#6405 | DONE | The control was run under the capped scope and its measured spread is recorded
+
+1. The issue asks for `the_runner_stops_waiting_for_a_job_at_its_ceiling` to be run under a capped scope: if it fails
+   or sits near the bound, claim the order the runner promises; if it passes comfortably, record the measured spread in
+   the control's comment and close. It carries no comments.
+2. `main` today:
+   the control is `package/git-policy/cli/src/native/standards_review/standards_review_run_tests.rs:422`, the assertion
+   is `:438` (`assert!(waited >= ceiling && waited < ceiling * 20, "{waited:?}")`), and the doc comment `:394` to
+   `:417` records the measurement, the run count, the scope's limits, the load and why the wait is not paid for by a
+   quota.
+   The rule it shows is in `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:805`.
+3. A real run met the method the issue named: twelve runs on 2026-11-30 in scopes of `MemoryMax=2G`, `TasksMax=256` and
+   `IOWeight=10` under `CPUQuota` of 3%, 1% and 0.2%, at a load average of 46 to 97 on eight processors, ended their
+   waits between 600.249 ms and 612.430 ms for the control's 600 ms ceiling while the process around them took 8.5 s to
+   9.5 s at 0.2% against 0.61 s unstarved.
+   The assertion itself was never seen to fail, and this run did not fail it.
+4. Nothing: no failure has been seen, and the state costs nothing while the control passes.
+5. `DONE`.
+   The issue's two branches, one by one: the control was run under the capped scope (twelve runs, above); it passed
+   comfortably, so the measured spread is recorded in the control's comment (`:410` to `:417`) and the assertion keeps
+   its bound with the reason it is slack, which is what the issue asked for in that case.
+   `59c3cc3ca2` (2026-11-30T10:03:40-05:00) carries it, and it also corrected `SPEC.md` and `README.md` where they read
+   the ceiling as the length of a whole review instead of the length of the wait.
+6. Closing comment, also at `keep/closing-comments/6405.md`:
+
+   Checked `the_runner_stops_waiting_for_a_job_at_its_ceiling` (`package/git-policy/cli/src/native/standards_review/standards_review_run_tests.rs:422`, assertion at `:438`) against `main`, and the method this issue named was run for it on 2026-11-30: twelve runs of the control in `systemd-run --user --scope --slice=agent-work.slice` scopes of `MemoryMax=2G`, `TasksMax=256` and `IOWeight=10`, under a `CPUQuota` of 3%, 1% and 0.2%, three of them threaded beside the module's other eighteen controls, at this host's load average of 46 to 97 on eight processors.
+
+   Every wait ended between 600.249 ms and 612.430 ms for the control's 600 ms ceiling, while the process around them took 8.5 s to 9.5 s at `CPUQuota=0.2%` against 0.61 s unstarved. The wait is the kernel's timer waking the caller, which a quota does not pay for, so what the quota stretches is the work around the wait and not the wait. The assertion's upper bound is twenty times the ceiling, 12,000 ms, and the slowest measured wait is about five percent of it.
+
+   That measurement, its run count, the scope's limits and the load are in the control's own doc comment, and the claim it now makes is the order the runner promises rather than a speed: the job is still running when the answer comes, and the answer carries the ceiling that ran out. `59c3cc3ca2` (2026-11-30T10:03:40-05:00) carries it, corrected the places where `SPEC.md` and `README.md` read that ceiling as the length of a whole review instead of the length of the wait, and added the rule to `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` (line 805).
+
+   That is the closing this issue named for the case where the control passes comfortably: the measured spread is recorded in the control's comment, and the assertion keeps its bound with the reason it is slack.
+
+#6404 | DONE | The window was reproduced, named, and a fixture control holds the order
+
+1. The issue asks for the one-off failure of
+   `fault_limits::a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_is_raised` in a
+   container gate to be reproduced under a capped scope with other load, its cause named, and either the control's
+   claim or the product fixed; a cause that cannot be reproduced after a stated number of capped runs is to be recorded
+   in the control's comment with the run count. It carries no comments.
+2. `main` today:
+   the control is `package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs:953`, its claim is the doc
+   comment above it (`:913` to `:951`) with the measurement, and the fixture's order is held by
+   `the_fixture_hands_back_a_service_only_after_it_has_greeted` in `binary/binary_fixture_tests.rs`; a failure still
+   carries the service's last 8 KiB through `with_service_log`.
+3. A real run met it: the container gate of 2026-11-07 failed the control once, the service logging
+   `cannot start the thread for the after-commit work: Resource temporarily unavailable (os error 11)` and the next
+   commit finding no service; the gate's recheck then ran 60 services and saw none. The round of 2026-11-30 reproduced
+   the window by putting that build's readiness back: two runs of two failed in a scope of `CPUQuota=300%`,
+   `MemoryMax=6G`, `TasksMax=512` and `IOWeight=1`, and with the greeting required the same control passed at
+   `CPUQuota=600%` (20.820 s) and twice at `CPUQuota=25%` (18.44 s, 17.99 s).
+4. A review round when it shows in a gate, and no data: the issue says no data loss is known.
+5. `DONE`.
+   The issue's asks, one by one: reproduced under a capped scope with the log kept (the runs above); the cause named
+   (the fixture handed back a service that had only listened, so the control lowered `RLIMIT_NPROC` inside the start);
+   the control's claim fixed to the order and not a time
+   (`:913` to `:951`); the run count and the measurement in the
+   control's comment.
+   `48cd9af1eb` (2026-11-30T12:29:32-05:00) carries it with
+   `doc/troubleshooting/git-policy-cli-a-process-limit-fault-control-met-a-service-that-had-only-listened.md`.
+   One residue is stated in the closing comment: the reproduced line names the acceptor where the gate's named the
+   after-commit thread, both being the same window.
+6. Closing comment, also at `keep/closing-comments/6404.md`:
+
+   Checked `fault_limits::a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_is_raised` (`package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs:953`) on `main`. The window the gate met once on 2026-11-07 was reproduced on 2026-11-30 by putting that build's readiness rule back: the fixture's start counted a connection the kernel accepted on the service's socket, so the control lowered the service's `RLIMIT_NPROC` inside the start, the runtime found no worker, the service ended with status 4 by design, and the next commit found no service at its socket. Two runs of two failed there in a scope of `CPUQuota=300%`, `MemoryMax=6G`, `TasksMax=512` and `IOWeight=1`; with the greeting required the same control passes, at 20.820 s in the family's threaded run at `CPUQuota=600%` and at 18.44 s and 17.99 s in two runs at `CPUQuota=25%`.
+
+   The remedy is the fixture's order and not a time. `the_fixture_hands_back_a_service_only_after_it_has_greeted` hands back a service only after it greeted a client, a stand-in that listens first and greets later holds the start to that order, and that control is red with the listen-only readiness of 2026-11-07 put back. Every failure of a fault control still carries the service's last 8 KiB through `with_service_log`, so a later occurrence names the service that ended.
+
+   `48cd9af1eb` (2026-11-30T12:29:32-05:00) carries the fixture control, the control's claim with its measurement, and its own record, `doc/troubleshooting/git-policy-cli-a-process-limit-fault-control-met-a-service-that-had-only-listened.md`, which states the cause in one place.
+
+   One limit of what was reproduced, so that nobody reads more into it than was measured: the gate's line named the thread for the after-commit work (`cannot start the thread for the after-commit work: Resource temporarily unavailable (os error 11)`) and the reproduction names the acceptor (`cannot start the acceptor of connections: this process has no worker thread to run it on`). Both are the one window, a service whose start had not yet got its worker thread, and both ended with status 4 and a next commit that found no service.
+
+#6397 | DONE | The query carries its own ten-second window, measured, with a plant and a record
+
+1. The issue reports that `fault_trace::a_merge_killed_at_each_pwrite64_leaves_a_recoverable_checkout` ended a Git
+   query at its 60 s bound in one whole container gate, and lists what is not known: whether it passes alone where
+   `strace` exists, why the `rev-list` took more than 60 s, and whether the 78.85 s is the sweep's own length. It has no
+   labels and no comments.
+2. `main` today:
+   the control is `package/git-policy/cli/src/native/binary/binary_fault_trace_tests.rs:1306`, the query is
+   `merge_recovered`'s at `:1193`, and it runs through `recovery_query_text`
+   (`binary/binary_fault_support.rs:329`) under `RECOVERY_QUERY_BOUND_SECONDS`, ten seconds
+   (`binary/binary_support_program_names_and_time_bound.rs:48`), not under the fixture's shared sixty.
+   The control is `fault_trace_a_query_after_a_kill::a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries`.
+3. A real run met it: the whole container gate of 2026-11-23 (run `native-uN7Nqs`, `9917 tests run: 9913 passed (13
+   slow), 4 failed, 36 skipped`) failed this control after 78.850 s with
+   `native Git /usr/bin/timeout --signal=KILL 60 /usr/bin/git rev-list --count --merges HEAD ... was ended at its 60 s
+   bound`. It has not been seen to fail since.
+4. A review round when it shows in a gate: the issue's own words. The wait was also unattributable, because the line
+   named the fixture's window and not the query.
+5. `DONE`.
+   The issue's three unknowns, one by one: the state a killed merge leaves cannot make the query wait, and the twelve
+   queries of one sweep measured 3.05 ms to 62.4 ms at a load average of 226 to 260 (the probe of
+   2026-11-30T10:38:14-05:00 in cause Q of
+   `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md:4462`); the query's bound is now its own ten
+   seconds and a failure names it; the sweep's run count (twelve kills of one merge's 38 `pwrite64` calls) and the
+   gate's 78.850 s read as the fixture's window plus about 18.85 s of sweep are in that record, the second as its own
+   inference.
+   The one thing still not known is what stopped that query in the gate, and cause Q says it in its own words under
+   "What this cause does not claim".
+6. Closing comment, also at `keep/closing-comments/6397.md`:
+
+   Checked `fault_trace::a_merge_killed_at_each_pwrite64_leaves_a_recoverable_checkout` (`package/git-policy/cli/src/native/binary/binary_fault_trace_tests.rs:1306`) and the query behind the failure line this issue quotes, against `main`. The `rev-list --count --merges HEAD` that `merge_recovered` makes (`:1193`) no longer runs under the fixture's shared sixty-second window: it runs through `recovery_query_text` (`binary_fault_support.rs:329`, `:334`) under `RECOVERY_QUERY_BOUND_SECONDS`, ten seconds (`binary_support_program_names_and_time_bound.rs:48`), and the three recovery reads that carried no bound at all now carry the fixture's shared one (`a6bdd125d9`, 2026-11-30T12:04:38-05:00).
+
+   That window rests on a measurement of this sweep's own queries: the twelve positions of one sweep, run one at a time on 2026-11-30T10:38:14-05:00, took 3.05 ms to 62.4 ms at a load average of 226 to 260 against 3.61 ms, 4.35 ms and 3.84 ms on a checkout no kill touched. Eleven of the twelve kills left nothing in the checkout; the twelfth left one intent record, which the next command settles before the query runs. The probe, what each part a killed merge leaves can make a query wait on, and the control that holds the window are cause Q of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md` (line 4462). The gate's 78.850 s reads there as the fixture's sixty-second window plus about 18.85 s of sweep, which that record calls an inference from the one number the line kept.
+
+   The control is `fault_trace_a_query_after_a_kill::a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries`, which plants a pipe at `.git/info/grafts` and runs the query with no load. With the window put back at the fixture's sixty seconds it failed after 62.79 s, saying the wait must arrive sooner than the fixture's own window; with the ten-second window it passes, and the line it checks names the bounded command line, `/usr/bin/timeout --signal=KILL 10 /usr/bin/git rev-list --count --merges HEAD ... was ended at its 10 s bound` (`b802a52f02`, 2026-11-30T13:36:47-05:00).
+
+   What this does not claim, and this issue asked about: what stopped that query in the gate. Nothing a kill leaves in the checkout can stop it, the round did not reproduce a sixty-second wait, and the gate's own container was not run in that round, so the one-off wait is bounded, named and no longer silent rather than explained. The record says so in its own words under "What this cause does not claim".
+
+#6380 | ROUND | The first tree build has no presence check, so an empty tree can land
+
+1. The issue asks for a control that commits in the default route in a state where the tree would be empty and fails if
+   the commit lands, and for the route to refuse or land what real Git would. Its one comment answers the issue's
+   "Whether it covers the default route ... is not established" with a review of 2026-11-16: on `main`,
+   `git commit -m x -- a.txt` lands a commit with the empty tree and exits 0 when the commit's private scratch folder is
+   removed, emptied or replaced, or its private index is removed, after the paths are staged; the same holds for a
+   whole-index commit and for `--amend -- <path>`; the service-built route never reaches the guard.
+2. `main` today:
+   the guard is real but only on the replay path: `captured_tree`
+   (`package/git-policy/cli/src/native/landing/service_replay_the_captured_change.rs:300`) refuses a private index that
+   is gone, with the control `a_private_index_that_is_gone_is_named_instead_of_read_as_the_empty_tree`
+   (`landing/service_replay_tests.rs:1257`).
+   The first build is `write_private_tree` (`commit/commit_index_listings.rs:76`, `write-tree` at `:87`), called from
+   the preparation at `landing/service_prepare.rs:281`, and it checks nothing: a private index that is gone answers the
+   empty tree there.
+   At `service_prepare.rs:280` a treeCheck drops the commit when the intended tree equals the base tree, but only
+   `if eligible && !setup.unborn`, so an empty tree against a non-empty base passes as a real change.
+   The held branch is not merged:
+   `git merge-base --is-ancestor 3822c44c2f origin/main` exits 1 and
+   `refs/heads/fix/git-policy-cli-commit-built-from-a-drawn-shadow-tree-holds-what-real-git-would-commit-during-a-stopped-revert`
+   is on origin.
+3. A real run met it: the review of 2026-11-16 built `main` and the branch tip and ran 1,170 perturbed cells of the
+   Git-built route; `main` landed the empty tree in 10 cells, and in the default (service-built) route the empty tree
+   landed on both. Every binary control of the branch's author forces the Git route with `commit.verbose false`, so no
+   control exercises the default route.
+   The cells were not rerun against a `main` newer than 2026-11-16, and the reading above is of today's `main`.
+4. The commit's content, silently: the commit lands as a deletion of every file the tree holds, and exits 0. The
+   parent commit still holds the files, so Git's history can give them back; a push of the branch publishes the
+   deletion, and a person who trusts the exit status has to find it first.
+5. `ROUND`.
+   The smallest change: the same presence check `captured_tree` makes, on the first build, in `write_private_tree`
+   (`commit/commit_index_listings.rs:76`), reusing `captured_tree`'s words and `TransactionStop::failed`; and the
+   control the issue asks for, in the default route, which removes, empties and replaces the commit's private scratch
+   folder and its private index at each step without forcing the Git route.
+   Files: `commit/commit_index_listings.rs`, `landing/service_prepare.rs` (the call at `:281`, so the refusal stops the
+   commit before the service is sent it), and a control in `binary/binary_commit_tests.rs` beside the existing
+   commit controls.
+   Controls: one for the gone index, one for the emptied folder, one for the folder replaced by another directory, each
+   red before the change (`AGENTS.md` `GFP`); they need the crate's fixtures only, no real file system and no mount.
+   The branch's five open findings belong to the same round, and the 1,170-cell matrix is its gate.
+6. No closing comment: the issue stays open.
+
+#6352 | DONE | The coarse clock was measured and the control now ages the file
+
+1. The issue asks for `the_hashed_bytes_are_the_bytes_of_the_one_file_that_was_judged` to be run alone with the file's
+   times printed before and after the rewrite, on this host and in the gate's container, and compared, after 8 of 8
+   runs alone on a ZFS checkout failed. It has no labels and no comments.
+2. `main` today:
+   the control is `package/git-policy/cli/src/native/worktree/worktree_clean_content_safety_tests.rs:391`, and the
+   write case ages the file with `age(readme.as_path())` at `:454` before the seam writes it; the helper is
+   `test_support::age` (`testing/test_support.rs:245`, `utimensat` with `AT_SYMLINK_NOFOLLOW`, two minutes into the
+   past).
+   The doc comment `:372` to `:389` records the reason and cites issue 6483.
+3. A real run met it: 8 of 8 runs alone on `main`'s code and 6 of 8 on a merge of an unrelated branch, on 2026-11-22,
+   while an integration pass ran controls one at a time; it passed in the whole filter and in the container gate. The
+   fix's own measurement of 2026-11-26 printed the stamps: `clock_getres(CLOCK_REALTIME_COARSE)` answers one
+   millisecond on this host, back-to-back rewrites shared a tick in 195 of 199 pairs, and the write landed in the tick
+   the earlier state was stamped in, so device, inode, size, mode, mtime and ctime were equal.
+4. A review round: a control that fails alone costs one each time it is run that way, and no product data is at stake.
+5. `DONE`.
+   The issue's ask, one by one: the control was run alone with the stamps printed and compared (195 of 199 pairs shared
+   a tick, above); the cause is the coarse clock rather than the ZFS checkout; `f906fa68af` (2026-11-26T02:57:53-05:00)
+   ages the file so the write always lands in a later tick, on any host and any file system, and `SPEC.md` records the
+   limit beside the promise it bounds.
+   The gate's container was not rerun for this, and it does not need to be, because nothing of the case depends on the
+   file system or the clock's resolution any more.
+6. Closing comment, also at `keep/closing-comments/6352.md`:
+
+   Checked `worktree::worktree_clean_content::safety_tests::the_hashed_bytes_are_the_bytes_of_the_one_file_that_was_judged` (`package/git-policy/cli/src/native/worktree/worktree_clean_content_safety_tests.rs:391`) on `main`. The control's third case writes the same seven bytes back to `README.md` between the read and the second read of the file's state, and the failure was that comparison seeing no difference.
+
+   The cause was measured on 2026-11-26, with the stamps printed as this issue asked: `clock_getres(CLOCK_REALTIME_COARSE)` answers one millisecond on this host, back-to-back rewrites shared a tick in 195 of 199 pairs, and the seam's write landed in the tick the state before it was stamped in, so device, inode, size, mode, mtime and ctime were all equal.
+
+   `f906fa68af` (2026-11-26T02:57:53-05:00) ages the file two minutes into the past with `test_support::age` (`package/git-policy/cli/src/native/testing/test_support.rs:245`, `utimensat` without following a link) before the seam writes it, so the write always lands in a later tick and the comparison sees it, on every host and every file system. The shipped check keeps its behaviour, `SPEC.md` records the limit beside the promise it bounds, and `read_stable` carries it where a reader meets the comparison.
+
+   The commit that fixed it names issue 6483, which is this same defect filed against the coarse clock rather than against the ZFS checkout. The control, the case and the failure are the ones this issue names, and nothing of the fix depends on the file system the worktree is on, so running it alone on this host is covered with the rest.
+
+#6339 | PART | The race is closed at its two writers; a worktree still keeps the notice for life
+
+1. The issue asks that an add and a person's own install cannot leave a worktree whose ignored-state copy can never
+   finish, that a person or agent can tell when the relink has finished, and that one stale worktree not put a warning
+   on every command of every other session. Its four comments add: the launcher runs the same install after every
+   `git worktree add` (`package/pi-shared/subagent-driver/src/start-pi-run-in-a-worktree.ts`); a second relink failure
+   of 2026-11-23 was a lock and catalog mismatch, fixed separately; any program writing an ignored path in the new
+   worktree before the owed copy finishes leaves a copy that can never complete (seen 2026-11-27 with a build writing
+   `.cache/cargo-shadow/stamps/...`); and on 2026-11-30 the entry that stops a copy was
+   `.cache/toolchain-launchers/.manager-installs.json` on the same file system with different content, and every `git`
+   command still printed it.
+2. `main` today:
+   the refusal is `worktree_copy_install.rs:131`, "ignored-state copy would overwrite differing destination entry ...",
+   for an entry the stage claims and the destination holds with other bytes.
+   A copy that ended writes a record and every later command reads it instead of staging the source again
+   (`worktree_copy_owed_copy_tests.rs:1040`, `a_copy_that_ended_is_named_and_never_staged_again`), and the line names
+   what ended it and `git worktree remove --force` as the hand remedy.
+   A copy owed into another worktree is still announced to every command in the repository:
+   `worktree_copy_owed_copy_notices.rs:35`, `owed_in_another_worktree_notice`, which is the line this round's own `git`
+   commands printed three times while reading, naming two
+   `pi-guest-build-measurement-...` worktrees.
+   The launcher no longer runs the install: `264a335baf` ("the worktree launcher runs no install after the
+   `git worktree add`") and `74c273fbe4`; `081f605542` had already stopped the skill telling runs to do it.
+3. Real runs met it: the two worktrees of 2026-11-21, and the state was measured again on 2026-11-30, and this round met
+   it on 2026-12-02 in its own worktree (three lines from its first `git` commands, quoted above).
+4. A worktree to remove and re-make, and a line on every command of every session: no data, because the source
+   checkout still holds every ignored file; the issue says no user data is lost.
+5. `PART`, and what is left is sized `ROUND`.
+   What is done: the launcher's racing install is gone, a copy that ended stays ended instead of being retried, the
+   line names the cause and the remedy, and the relink's record makes a hand-over visible in the README's words
+   (lines 4165 to 4172).
+   What is left: a worktree into which anything writes an ignored path before its owed copy finishes stays named as one
+   whose ignored files are missing for its whole life, and that naming still prints in every other worktree's commands,
+   which is the issue's first and third asks.
+   Nothing on `main` answers whether a copy may skip an entry the worktree itself wrote (the issue says so too).
+   The smallest change: answer that question in `worktree_copy_install.rs` (at `:131`, beside the claim read at `:125`)
+   by letting the copy skip an entry whose destination bytes were written after the stage was claimed, and keep the
+   other-session line out of a command that cannot act on it.
+   Files: `worktree_copying/worktree_copy_install.rs`, `worktree_copy_stage_claim.rs`,
+   `worktree_copy_owed_copy_notices.rs`, and the notice's callers.
+   Controls: one fixture where a writer writes an ignored path inside the worktree between the claim and that entry, and
+   the copy finishes with the writer's bytes kept; one where a command in another worktree prints nothing about a copy
+   owed elsewhere. The crate's fixtures only, no real file system and no mount.
+6. No closing comment: the issue stays open.
+
+## Seen on the way
+
+Nothing new: the three neighbours this reading met are each safe, or already an issue's subject, and none of them gets
+more than its sentence here.
+
+A `.git` pointer holding an interior newline is refused at `repo_read/repo_read_layout_git_entry_and_head.rs:71`, and
+the answer there is "ask Git", so real Git still decides.
+
+`trim_ascii_end` on a registration back-link (`worktree/worktree_remove_registry.rs:217`,
+`worktree/worktree_landed_registrations.rs:156`) can only take the line feed, because the record Git writes there ends
+in `/.git`.
+
+The copy notice a command prints about another worktree is issue 6339's own third ask, so it is that section's point 2
+and not a new finding.

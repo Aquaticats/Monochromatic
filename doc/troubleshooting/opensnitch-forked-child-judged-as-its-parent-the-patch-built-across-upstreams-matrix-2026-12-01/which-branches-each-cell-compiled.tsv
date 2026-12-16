@@ -1,0 +1,40 @@
+# What each cell's translation unit held, counted from the output of the cell's own `make`.
+# The machine was destroyed before this table was pulled, so it is the run's own printed table,
+# pasted here line for line; nothing in it was recomputed.
+tag	variant	processor_type	translation_unit_lines	inserts_compiled	exec_key_uses	bpf_get_current_pid_tgid_uses
+v1.7.2	stock	x86_64	55972	2	0	5
+v1.7.2	stock	i386	53426	2	0	5
+v1.7.2	stock	armv7l	51918	2	0	5
+v1.7.2	stock	aarch64	55358	0	0	3
+v1.7.2	stock	riscv64	51822	2	0	5
+v1.7.2	stock	s390x	54804	2	0	5
+v1.7.2	patched	x86_64	55976	2	4	2
+v1.7.2	patched	i386	53430	2	4	2
+v1.7.2	patched	armv7l	51922	2	4	2
+v1.7.2	patched	aarch64	55362	0	2	2
+v1.7.2	patched	riscv64	51826	2	4	2
+v1.7.2	patched	s390x	54808	2	4	2
+v1.8.0	stock	x86_64	55972	2	0	5
+v1.8.0	stock	i386	53426	2	0	5
+v1.8.0	stock	armv7l	51918	2	0	5
+v1.8.0	stock	aarch64	55358	0	0	3
+v1.8.0	stock	riscv64	51822	2	0	5
+v1.8.0	stock	s390x	54804	2	0	5
+v1.8.0	patched	x86_64	55976	2	4	2
+v1.8.0	patched	i386	53430	2	4	2
+v1.8.0	patched	armv7l	51922	2	4	2
+v1.8.0	patched	aarch64	55362	0	2	2
+v1.8.0	patched	riscv64	51826	2	4	2
+v1.8.0	patched	s390x	54808	2	4	2
+master	stock	x86_64	55979	2	0	5
+master	stock	i386	53457	2	0	5
+master	stock	armv7l	51949	2	0	5
+master	stock	aarch64	55375	2	0	5
+master	stock	riscv64	51829	2	0	5
+master	stock	s390x	54811	2	0	5
+master	patched	x86_64	55983	2	4	2
+master	patched	i386	53461	2	4	2
+master	patched	armv7l	51953	2	4	2
+master	patched	aarch64	55379	2	4	2
+master	patched	riscv64	51833	2	4	2
+master	patched	s390x	54815	2	4	2

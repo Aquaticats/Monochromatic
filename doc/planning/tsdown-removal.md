@@ -28,8 +28,7 @@ those were considered and ranked below layer reduction.
 ## Decision record
 
 - End state:
-  raw rolldown drives every build flavor through a new repo-owned
-  `@monochromatic-dev/config-rolldown` package
+  raw rolldown drives every build flavor through a new repo-owned `@monochromatic-dev/config-rolldown` package
   (name follows the `config-<tool>` sibling convention).
   Config files rename from `tsdown.<flavor>.config.ts` to `rolldown.<flavor>.config.ts`;
   mise task names stay,
@@ -72,11 +71,9 @@ Read from `package/config/tsdown/src/` on 2026-07-15:
   node flavor also inlines `find-up` and `nano-spawn`;
   pi runtime peers (`@earendil-works/pi-coding-agent`,
   `typebox`,
-  `@earendil-works/pi-ai`)
-  stay external.
+  `@earendil-works/pi-ai`) stay external.
   Raw rolldown idiom:
-  externals as a regex array built from `package.json`
-  `dependencies` plus `peerDependencies`,
+  externals as a regex array built from `package.json` `dependencies` plus `peerDependencies`,
   omitting force-bundled names
   (function-form `external` carries documented per-module overhead).
 - Browserslist-derived `transform.target` via the existing `browserslistTargets` helper,
@@ -163,13 +160,11 @@ Read from `package/config/tsdown/src/` on 2026-07-15:
 
 ## Pilot results (2026-07-15, branch `tsdown-removal`)
 
-All six representative cells pass on raw rolldown 1.1.5 with
-`rolldown-plugin-dts` 0.27.9 (`generator: 'oxc'`):
+All six representative cells pass on raw rolldown 1.1.5 with `rolldown-plugin-dts` 0.27.9 (`generator: 'oxc'`):
 
 - `toml-edit/core` (neutral):
    built,
-   dist smoke-verified (parse plus
-  byte-exact roundtrip),
+   dist smoke-verified (parse plus byte-exact roundtrip),
    unit tests green.
 - `oxlint-plugin/tsdoc` (node):
    plugin dist shape valid (22 rules),
@@ -180,33 +175,24 @@ All six representative cells pass on raw rolldown 1.1.5 with
   hook exercised directly with valid JSON response.
 - `git-policies/cli` (bin):
    unminified single chunk,
-   shebang and exec
-  bit preserved,
+   shebang and exec bit preserved,
    real commands exercised from the built bin.
 - `wc/app` (client):
-   page assembled and driven via
-  `agent-browser`,
+   page assembled and driven via `agent-browser`,
    zero console errors,
    live stats computed.
 - `file-manager/variant-electron` (preload CJS):
-   built through the
-  swapped mise task;
-   the wayland boundary test passes on the merged
-  tree (four consecutive exit-0 runs with the rolldown-built
+   built through the swapped mise task;
+   the wayland boundary test passes on the merged tree (four consecutive exit-0 runs with the rolldown-built
   `preload.cjs` staged).
    The sweep-time failures were load-induced:
   the harness's ten-second observed-state deadline missed while the
-  repo-wide build fanout and cargo release builds saturated the
-  machine,
+  repo-wide build fanout and cargo release builds saturated the machine,
    on the tsdown-built main checkout and the branch alike.
-  The earlier "blocked by agent-session display access" reading was
-  wrong:
+  The earlier "blocked by agent-session display access" reading was wrong:
    the session has real Wayland access,
-   and the
-  `Fatal Wayland communication error: Broken pipe` lines appear in
-  passing runs too;
-   they are electron teardown noise after the
-  compositor's `quit`,
+   and the `Fatal Wayland communication error: Broken pipe` lines appear in passing runs too;
+   they are electron teardown noise after the compositor's `quit`,
    not a failure signal.
 
 Pilot findings folded into the design:
@@ -214,8 +200,7 @@ Pilot findings folded into the design:
 - Raw rolldown does not set the executable bit on shebang outputs;
   `config-rolldown` ships a `writeBundle` chmod plugin.
 - `--configLoader native` is required:
-   the default bundle loader's temp
-  file resolves bare imports from the package dir,
+   the default bundle loader's temp file resolves bare imports from the package dir,
   which strict pnpm isolation rejects;
   the native loader mirrors tsdown's per-file resolution chain.
 - `config-rolldown` quality gates pass:
@@ -225,6 +210,13 @@ Pilot findings folded into the design:
   Unit tests for the new `package-externals` and `shebang-executable`
   helpers are still owed before the package counts as complete (PKG).
 
+Note added 2026-12-15T18:58:50-05:00:
+both helper test files exist now:
+`package/config/rolldown/src/package-externals.unit.test.ts` and
+`package/config/rolldown/src/shebang-executable.unit.test.ts`,
+added in `55c103c87c`,
+so this completion condition is met.
+
 ## Open items
 
 - Identify the source of truth for `mise.toml` versus `mise.no-env.toml`
@@ -232,6 +224,12 @@ Pilot findings folded into the design:
   (`file-enforcer.config.ts` does not manage them;
   the duplication mechanism is unidentified).
 - Bump rolldown catalog floor to `>=1.2.0` once the age gate clears.
+
+  Note added 2026-12-15T18:58:50-05:00:
+  this item landed:
+  `pnpm-workspace.yaml` now pins `'rolldown': '>=1.5.0'`
+  (raised to 1.3.1 in `ac6f5822b1` and later to `>=1.5.0` in `4678216af2`).
+
 - Follow-up audit (separate from this migration):
   shrink `dts` to packages whose dist types are actually consumed;
   requires auditing the 268 bare-name workspace imports.

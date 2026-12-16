@@ -2,10 +2,8 @@
 
 ## Symptom
 
-Done and Done PostCSS each received opaque-effect diagnostics for
-`database.exec(...)` inside migration helpers.
-The resolved declaration owner was `Database` from
-`@tursodatabase/database-common` major `0`,
+Done and Done PostCSS each received opaque-effect diagnostics for `database.exec(...)` inside migration helpers.
+The resolved declaration owner was `Database` from `@tursodatabase/database-common` major `0`,
 not the public subclass from `@tursodatabase/database`.
 
 ## Source audit

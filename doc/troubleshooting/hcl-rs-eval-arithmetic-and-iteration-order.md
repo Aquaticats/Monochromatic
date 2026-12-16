@@ -1,11 +1,9 @@
 # hcl-rs 0.19.8: evaluating `% 0` panics, integer overflow wraps silently, and `for` over an object is unsorted
 
-`hcl::eval` answers three classes of ordinary HCL expressions differently from the HashiCorp
-reference implementation,
+`hcl::eval` answers three classes of ordinary HCL expressions differently from the HashiCorp reference implementation,
 and one of them aborts the process instead of returning an error.
 All three are reachable from a configuration file a user writes,
-so a tool that evaluates user HCL with this crate can crash or can produce a wrong value with no
-diagnostic.
+so a tool that evaluates user HCL with this crate can crash or can produce a wrong value with no diagnostic.
 
 Found while designing meow's HCL evaluator
 (`doc/planning/monorepo-manager-from-scratch-design.md`,
@@ -51,8 +49,7 @@ reproduced there and in the published crate `hcl-rs` 0.19.8.
 Two more differences were measured and are not part of this cluster,
 because they are design gaps rather than defects of these code paths:
 a conditional whose branches have different types returns the taken branch
-(`true ? {a = 1} : "s"` yields an object) where the reference reports
-"Inconsistent conditional result types";
+(`true ? {a = 1} : "s"` yields an object) where the reference reports "Inconsistent conditional result types";
 and `false && undefined_var` is an error where the reference returns `false`,
 because the reference drops the diagnostics of the side that cannot change the result.
 
@@ -96,8 +93,7 @@ which the type forbids:
 ```
 
 With debug assertions the assertion fires;
-without them the infinity is stored in a type documented as "Always finite"
-(`hcl-primitives-0.1.12/src/number.rs:37`)
+without them the infinity is stored in a type documented as "Always finite" (`hcl-primitives-0.1.12/src/number.rs:37`)
 and prints as the largest finite double.
 
 ### Integer overflow and saturation
@@ -178,10 +174,8 @@ so both forms are affected.
 ## Verification
 
 - Versions under test:
-   `hcl-rs` 0.19.8 (archive SHA-256
-   `212c6fce17a8b9e0eab43ccf61c8bc5d2c51fc24ad52d19bd1d2be2eeba22d02`)
-   and `hcl-primitives` 0.1.12 (archive SHA-256
-   `bd662a8afeca01b5b5318f35baed70017b9f854bfa38bdcdadb87de946a49071`),
+   `hcl-rs` 0.19.8 (archive SHA-256 `212c6fce17a8b9e0eab43ccf61c8bc5d2c51fc24ad52d19bd1d2be2eeba22d02`)
+   and `hcl-primitives` 0.1.12 (archive SHA-256 `bd662a8afeca01b5b5318f35baed70017b9f854bfa38bdcdadb87de946a49071`),
    plus the upstream clone at `f7b17594f8d738343508f87dc9a24018e7fbeb8d`.
 - Reference implementation used as the oracle:
    `hashicorp/hcl` at `4932c1452af6` with `zclconf/go-cty` at `a918e1174fcf`.
@@ -216,8 +210,7 @@ encoded, err := ctyjson.Marshal(value, value.Type())
 
 Results,
 with the crate built in a release profile (`panic = "unwind"`,
-overflow checks off)
-and again with overflow checks and debug assertions on:
+overflow checks off) and again with overflow checks and debug assertions on:
 
 - `x = 5 % 0`:
    release panic `attempt to calculate the remainder with a divisor of zero`;
@@ -254,8 +247,7 @@ and again with overflow checks and debug assertions on:
 The last row is a separate literal-precision limit of the same `Number` type:
 the parser reports `unexpected token` and points at column 1 rather than at the literal.
 An adjacent,
-already-filed case is
-`martinohmann/hcl-rs` issue #566,
+already-filed case is `martinohmann/hcl-rs` issue #566,
 "Negative integer literals below `i64::MIN` parse to positive numbers".
 
 Cases that behave like the reference:
@@ -385,8 +377,7 @@ on 2026-09-17
 No hit describes any of these three.
 The nearest neighbours are #566 (negative literals below `i64::MIN` parse positive,
 open,
-no replies)
-and #88 (a formatter subtraction overflow,
+no replies) and #88 (a formatter subtraction overflow,
 merged in 2022).
 Since #566 is about the same `Number` representation but a different code path (literal parsing,
 not arithmetic),
@@ -463,8 +454,7 @@ Verification,
 both runs in the bounded container:
 
 - Without the source changes and with the new test file:
-   `cargo test --offline -p hcl-rs --test eval_spec_conformance` printed
-   `test result: FAILED. 0 passed; 5 failed`,
+   `cargo test --offline -p hcl-rs --test eval_spec_conformance` printed `test result: FAILED. 0 passed; 5 failed`,
    with two failures raised as panics inside `hcl-primitives`
    (`number.rs:183` and `number.rs:234`).
 - With the source changes:

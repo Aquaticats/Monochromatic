@@ -25,8 +25,7 @@ use libghostty_vt::style::RgbColor;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 /// What:
 ///      `pub struct Rgb` declares a public fixed record.
-///  Sibling shapes are
-///           tuple structs and enums;
+///  Sibling shapes are tuple structs and enums;
 ///  named fields are clearer for channels.
 /// Why:
 ///       Slint conversion needs explicit channel names.
@@ -38,8 +37,7 @@ use libghostty_vt::style::RgbColor;
 pub struct Rgb {
     /// What:
     ///      `pub red: u8` stores one 0 to 255 channel.
-    ///  Sibling integer types
-    ///           include `u16` and `usize`;
+    ///  Sibling integer types include `u16` and `usize`;
     ///  `u8` matches libghostty-vt and color APIs.
     /// Why:
     ///       Avoid widening colors until Slint conversion.
@@ -70,8 +68,7 @@ pub struct Rgb {
 /// ```
 impl From<RgbColor> for Rgb {
     /// What:
-    ///      `fn from(color: RgbColor) -> Self` consumes Ghostty's RGB value and
-    ///           returns this crate's RGB value.
+    ///      `fn from(color: RgbColor) -> Self` consumes Ghostty's RGB value and returns this crate's RGB value.
     /// Why:
     ///       The channel bytes are identical,
     ///  only field names change.
@@ -93,7 +90,7 @@ impl From<RgbColor> for Rgb {
             red: color.r,
             green: color.g,
             blue: color.b,
-        }
+        };
     }
 }
 
@@ -108,8 +105,7 @@ impl From<RgbColor> for Rgb {
 // ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 /// What:
-///      `pub struct TerminalCell` declares one visible cell in viewport row
-///           coordinates.
+///      `pub struct TerminalCell` declares one visible cell in viewport row coordinates.
 ///  Sibling rows are implicit;
 ///  Slint receives a flat list.
 /// Why:
@@ -128,8 +124,7 @@ impl From<RgbColor> for Rgb {
 pub struct TerminalCell {
     /// What:
     ///      `pub row: usize` stores a viewport-relative row index.
-    ///  `usize`
-    ///           matches Rust vector indexing;
+    ///  `usize` matches Rust vector indexing;
     ///  `u32` would need casts.
     /// Why:
     ///       Slint positions the cell vertically from this row.
@@ -201,8 +196,7 @@ pub struct TerminalCell {
 pub struct TerminalSnapshot {
     /// What:
     ///      `pub cells: Vec<TerminalCell>` stores owned cells.
-    ///  `Vec<T>` is a
-    ///           growable array;
+    ///  `Vec<T>` is a growable array;
     ///  siblings are fixed arrays and borrowed slices.
     /// Why:
     ///       The number of non-empty/styled cells changes per frame.

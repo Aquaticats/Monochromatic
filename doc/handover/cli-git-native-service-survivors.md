@@ -2,8 +2,7 @@
 
 This handover dispositions the survivors that the cargo-mutants campaigns left in the timing,
 claim,
-queue and review
-code of `package/git-policy/cli`,
+queue and review code of `package/git-policy/cli`,
 and records the claim-fix review findings fixed on the same branch.
 Respond with a veto of a named disposition,
 or by naming evidence that a disposition does not hold.
@@ -15,8 +14,7 @@ not merged.
 
 Every mutant was applied by hand:
 one exact text replacement in one source file,
-mounted read-only over that file in the
-`localhost/git-policy-native-test:integrate-gate38` image,
+mounted read-only over that file in the `localhost/git-policy-native-test:integrate-gate38` image,
 with the branch's `src/native` mounted read-only over the rest.
 The container ran with `--network=none --cpus=3 --memory=6g --pids-limit=512`,
 inside a systemd unit capped at 300% CPU,
@@ -76,8 +74,7 @@ The logs are `~/temp/agent/survivors-service/m-<mutant>.log`.
   (2026-11-03:
   `COMMIT_WAIT` and that test are gone;
   the client waits on the service's heartbeats,
-  see
-  `doc/planning/cli-git-shipped-limits-audit.md`,
+  see `doc/planning/cli-git-shipped-limits-audit.md`,
   "Commit queue wait,
   10 minutes".)
 - `service_server.rs` `IDLE_EXIT` `3 * 60 * 60`,
@@ -88,11 +85,9 @@ The logs are `~/temp/agent/survivors-service/m-<mutant>.log`.
   delete `!`,
   and `<` to `==`,
   `>` and `<=`,
-  and the `==` and `||` mutants the running campaign
-  also listed on the same lines:
+  and the `==` and `||` mutants the running campaign also listed on the same lines:
   the check of `LISTEN_PID` and `LISTEN_FDS` is now `ensure_socket_passed_in(listen_pid, listen_fds, own_pid)`,
-  a function of
-  its arguments,
+  a function of its arguments,
   so no test touches the process environment or file descriptor 3.
   `the_manager_passed_at_least_one_descriptor_to_this_process` and
   `activation_variables_for_another_process_or_unreadable_pass_nothing` kill all six mutants.
@@ -137,8 +132,7 @@ Unmutated,
 any bind error other than `AddrInUse` is returned as it is.
 Mutated,
 such an error is kept as `first` and the code goes on to the two checks,
-which both must hold to reach the
-`remove_file`:
+which both must hold to reach the `remove_file`:
 the path is a socket (`symlink_metadata`),
 and a connect to it is refused (`ConnectionRefused`).
 When either fails,
@@ -150,8 +144,7 @@ So the mutant differs only if the bind failed with another error while the path 
     `net/unix/af_unix.c`,
     `unix_bind_bsd`,
     ends with `return err == -EEXIST ? -EADDRINUSE : err;`,
-    and
-    `fs/namei.c`,
+    and `fs/namei.c`,
     `filename_create`,
     calls `start_dirop` with `LOOKUP_CREATE | LOOKUP_EXCL`,
     which reaches `lookup_one_qstr_excl`,
@@ -164,8 +157,7 @@ So the mutant differs only if the bind failed with another error while the path 
     `ELOOP`,
     `EROFS`,
     `ENOSPC`) leaves no socket at the path,
-    or one that `symlink_metadata` and `connect` cannot
-    reach either,
+    or one that `symlink_metadata` and `connect` cannot reach either,
     so a check fails.
 3.  A path too long or holding a NUL byte is refused by Rust before the system call,
     in `bind` and in `connect` alike
@@ -200,8 +192,7 @@ Each finding was checked against the code on main before it was fixed.
   the claim mutant that ignores the error fails the first and `a_stamp_set_before_a_failure_is_undone`;
   the renewal mutant fails the second.
   The stamp is injected into `claim_next_stamped` and `renew_claim_stamped`,
-  because a file that another user owns cannot
-  be made in a test that runs as an ordinary user,
+  because a file that another user owns cannot be made in a test that runs as an ordinary user,
   and a root user would not be refused.
 - P1 file name and record disagree:
   confirmed.
@@ -236,8 +227,7 @@ Each finding was checked against the code on main before it was fixed.
   which drops the write result.
   Control:
   `a_failing_standard_error_does_not_stop_the_queue` points descriptor 2 at `/dev/full`;
-  it fails with `eprintln!`
-  put back.
+  it fails with `eprintln!` put back.
 - P3 SPEC sentence too broad:
   confirmed.
   `SPEC.md` now says only entries that start with a handled kind are quarantined,
@@ -250,15 +240,12 @@ Each finding was checked against the code on main before it was fixed.
   which `work_item.rs` re-exports.
 - The `rust/avoidable-closure` finding is reported all over the crate,
   including on lines this branch added,
-  because the
-  crate writes closure bodies with braces and `return`.
+  because the crate writes closure bodies with braces and `return`.
   It was left as the crate has it.
 - The running campaign's `service_server.rs:44` mutants and `service_land.rs:132` are killed under "Killed";
-  its final list may
-  hold more.
+  its final list may hold more.
 - The claim code's early-stamp variant (a stamp on the pending file before it is staged,
-  inserted by hand as
-  `wi-stamp-pending`) passes every test,
+  inserted by hand as `wi-stamp-pending`) passes every test,
   and is not a survivor of any campaign:
   the claim code restores the age it listed before it queues the entry again,
   so the variant changes nothing observable.
@@ -279,22 +266,19 @@ The work is on the branch `test/git-policy-cli-index-lock-survivors`.
 
 The mutation campaign over the 0.5.14 index lock scored 215 mutants;
 the first run left 26 missed and the rerun,
-which ran
-those against the whole suite,
+which ran those against the whole suite,
 left 9 (`~/temp/agent/mut-q/index-lock-r4-survivors.txt`).
 No campaign was rerun;
 each survivor was mapped to the code on main,
 a control was written,
-and the mutant was applied
-by hand as one text replacement (script `~/temp/agent/ils/plants.py`),
+and the mutant was applied by hand as one text replacement (script `~/temp/agent/ils/plants.py`),
 run against the control alone (red),
 and restored
 (the control is green in the full library set:
 2880 passed,
 5 skipped;
 clippy with `-D warnings` clean;
-no lint finding
-on any added line).
+no lint finding on any added line).
 
 ### What was changed so the guards can be reached
 
@@ -302,8 +286,7 @@ Production behaviour is unchanged;
 only seams were added.
 - `process_identity.rs`:
   the guard of `linux_identity` is `record_is_gone`,
-  and the read is passed in as
-  `linux_identity_read_by`,
+  and the read is passed in as `linux_identity_read_by`,
   so `EACCES`,
   `EIO` and `EISDIR` on `/proc/<pid>/stat` can be shown to it.
 - `service_index_identity.rs`:
@@ -317,40 +300,39 @@ only seams were added.
 - `process_identity.rs` guard to `true` and `==` to `!=` (ESRCH):
   `a_failure_to_read_the_record_is_an_exit_only_when_it_says_so`
   and `only_a_missing_record_or_an_exit_during_the_read_says_the_process_is_gone`.
-  The host cannot be made to return
-  `ESRCH` or `EACCES` for a `/proc/<pid>/stat` read,
+  The host cannot be made to return `ESRCH` or `EACCES` for a `/proc/<pid>/stat` read,
   so the injected read is the only way.
 - `service_index_marker.rs` `!birth.is_empty()` to `true`:
   `a_marker_with_an_empty_identity_is_no_marker`.
 - `service_index_identity.rs` `&&` to `||` in the scope parse:
-  `only_a_pid_link_with_a_number_names_a_scope` (`pid:[]` is
-  no scope).
+  `only_a_pid_link_with_a_number_names_a_scope` (`pid:[]` is no scope).
 - `service_index_identity.rs` `current_procfs_agrees` to `true`:
   `a_new_pid_namespace_over_the_old_proc_is_told_from_the_view`
   starts the test binary under `unshare --user --map-root-user --pid --fork`,
-  where the old `/proc` numbers the process
-  differently,
+  where the old `/proc` numbers the process differently,
   so the real `ReaderView::current()` must say it disagrees and name a new scope.
-  The outer half skips with
-  a printed reason when the host refuses unprivileged namespaces;
+  The outer half skips with a printed reason when the host refuses unprivileged namespaces;
   the inner half is checked to have run (`1 passed`).
   `a_proc_agrees_only_when_its_record_names_the_process` covers the decision with unreadable,
   empty and foreign records.
 - `service_index_hold.rs` `ownership`,
   delete `!`:
-  `a_check_is_repeated_only_while_it_cannot_be_made` counts the calls of
-  an injected check:
+  `a_check_is_repeated_only_while_it_cannot_be_made` counts the calls of an injected check:
   a final answer is asked once,
   an unreadable one `SETTLE_LOOKS` times,
   unreadable then owned twice.
 - `sync_file` to `Ok(())`:
-  `the_flush_of_the_marker_is_the_operating_systems` calls it on a pipe end,
-  where the real
-  `fsync` fails with `EINVAL`.
-  Durability itself is not observable without a crash;
-  what is shown is that the call is
-  made and its answer is returned,
-  not swallowed.
+  `the_flush_of_the_marker_is_the_background_tasks_and_a_refusal_fails_nothing` calls it on a pipe end,
+  where the real `fsync` fails with `EINVAL`,
+  and requires `sync_file` to answer `Ok`.
+  Since 322079b2f0 the placement hands the flush to the service's background task
+  (`defer_file`),
+  so the answer is the queueing's:
+  no refusal of a flush reaches the placement,
+  and only a handle that cannot be cloned could,
+  which no test makes.
+  Durability itself is not observable without a crash,
+  and the background task only logs a refused flush.
 - `rename_unsupported` to `true`,
   and the `links_unsupported` and `place_marked` guard mutants of the same lines:
   `only_an_unsupported_rename_falls_back_to_a_link` and `only_an_unsupported_link_ends_as_unsupported` inject the
@@ -358,8 +340,7 @@ only seams were added.
   `EEXIST`,
   `EIO`,
   `EACCES`,
-  `ENOSPC` and `EXDEV` end the placement with their own error and make no
-  link;
+  `ENOSPC` and `EXDEV` end the placement with their own error and make no link;
   `EINVAL`,
   `ENOSYS` and `EOPNOTSUPP` fall back to a link;
   `EPERM` and `EOPNOTSUPP` on the link give `Unsupported`.
@@ -367,29 +348,23 @@ only seams were added.
 ### Equivalent on Linux
 
 `service_index_placement.rs:112` `rename_noreplace` to `Ok(())` is the `#[cfg(not(target_os = "linux"))]` variant,
-which
-returns `Unsupported`.
+which returns `Unsupported`.
 On Linux it is not compiled:
-replacing its body with `compile_error!` leaves
-`mise run //package/git-policy/cli:native:check` passing,
+replacing its body with `compile_error!` leaves `mise run //package/git-policy/cli:native:check` passing,
 while the same replacement in the Linux variant fails the build.
 The Linux variant's mutant (`Ok(())` without the rename) is killed by
 `the_rename_that_does_not_replace_places_the_file_and_refuses_a_held_lock`,
 which finds the staged name still present
 and the lock missing.
 Why nothing else noticed:
-`place_marked` takes the rename's `Ok` as the placement and every other
-test of it injects `rename`,
+`place_marked` takes the rename's `Ok` as the placement and every other test of it injects `rename`,
 so only a test of the real call sees that the file moved.
-On macOS and Windows the
-non-Linux variant is not exercised by this suite;
-`native:clippy:windows` could not be run here because the
-`x86_64-pc-windows-gnu` standard library is not installed.
+On macOS and Windows the non-Linux variant is not exercised by this suite;
+`native:clippy:windows` could not be run here because the `x86_64-pc-windows-gnu` standard library is not installed.
 
 ### Observed flake, not caused by this branch
 
 `an_ended_watch_is_dropped_before_the_next_is_set` failed once (`a second watch was set`,
 left 1,
-right 2) in a 100-test
-run under load and passed on the three reruns alone and in the full set;
+right 2) in a 100-test run under load and passed on the three reruns alone and in the full set;
 it was not investigated further.

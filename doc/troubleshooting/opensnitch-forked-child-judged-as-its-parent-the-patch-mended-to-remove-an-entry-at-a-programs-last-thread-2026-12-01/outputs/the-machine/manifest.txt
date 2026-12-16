@@ -1,0 +1,23 @@
+=== every object this machine built
+-rw-r--r-- 1 root root 379360 Dec  1 16:59 /root/threadtable/objects/master-mended/opensnitch-procs.o
+-rw-r--r-- 1 root root 378704 Dec  1 16:59 /root/threadtable/objects/master-old-patch/opensnitch-procs.o
+-rw-r--r-- 1 root root 378176 Dec  1 16:59 /root/threadtable/objects/master-stock/opensnitch-procs.o
+-rw-r--r-- 1 root root 379376 Dec  1 16:59 /root/threadtable/objects/v1.8.0-mended/opensnitch-procs.o
+-rw-r--r-- 1 root root 378704 Dec  1 16:59 /root/threadtable/objects/v1.8.0-old-patch/opensnitch-procs.o
+-rw-r--r-- 1 root root 378176 Dec  1 16:59 /root/threadtable/objects/v1.8.0-stock/opensnitch-procs.o
+195a9327bda375c81bb2d55b5428b284ea92699d76fa3934dd1387fb0c1b7c2b  /root/threadtable/objects/master-mended/opensnitch-procs.o
+7297f06def1a03f4dcee944f6871298d0dfc922a93749cf6fddcf0ab7d46b486  /root/threadtable/objects/master-old-patch/opensnitch-procs.o
+1938179fce52db117ee2b0947acac93ad4815b2e0eafe4f75335381725ec2bb3  /root/threadtable/objects/master-stock/opensnitch-procs.o
+335eb445ac8334f9e8caaf2791f251cfacf83df0240b1d557a883075d5676dab  /root/threadtable/objects/v1.8.0-mended/opensnitch-procs.o
+b1584d4d7f2e5109e91da717ce654e52f4ad31cec26dff90aa426e7343d3c6e2  /root/threadtable/objects/v1.8.0-old-patch/opensnitch-procs.o
+cbc0cd75566c606e2e66ed0efbf0ccd303925477b37aa2e1b485da59167b65f3  /root/threadtable/objects/v1.8.0-stock/opensnitch-procs.o
+=== the patches each arm applied
+2945588f49ca8830fafa161d7a030adce7cf90616f62fbf7146894dd7cb98f7b  /root/threadtable/current/patches/on-master-a1353848.patch
+21c79b65a1a58af383f5b21871eab8d2aae36ec88a7c9da97f8df43d5c65106e  /root/threadtable/current/patches/on-v1.8.0.patch
+ccc229a0e0dffaa0d992ce8ef4ed209bb3ab0ce4db9901cbac2adf8c14905efb  /root/threadtable/current/patches/the-patch-as-it-stands/on-master-a1353848.patch
+983a5cd37ac25a2775f2940907cc199423a2a6eedef5172f6a0d676fd568b4d9  /root/threadtable/current/patches/the-patch-as-it-stands/on-v1.8.0.patch
+=== the sources each probe was built from
+166c8861f304af479179afec5bc60fc06992e0d1404fbf2f8247730c8e4e4c42  /root/threadtable/current/sources/a-thread-exits.c
+3ba5830f262e3bdbd65f93639fc248170097fde9c81eadbbf514e1cda64431e6  /root/threadtable/current/sources/connects-once.c
+fad48ebe2ca8fbee10df61e7a1fc44717c83092414d47057ebc2440db94969ac  /root/threadtable/current/sources/execs-from-a-thread.c
+f1cd387bbe489b9d2c0a59681129c513abbd0a72bcfc7a0990a0d952296900b2  /root/threadtable/current/sources/leader-exits.c

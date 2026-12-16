@@ -2,8 +2,7 @@
 //!  status copy,
 //!  spoken row labels,
 //!  emphasis ranges,
-//!  and the query rules for
-//! entering and returning to Search.
+//!  and the query rules for entering and returning to Search.
 //!
 //! Ported from `core/SearchPageModel.kt`.
 //!  Nothing here touches Slint,
@@ -14,11 +13,19 @@
 /// Highlight type,
 ///  whitespace test,
 ///  and UTF-16 offset helper from the matcher.
-use crate::search_matcher::{SearchHighlight, is_kotlin_whitespace, to_offset};
+use crate::search_matcher::{
+    SearchHighlight,
+    is_kotlin_whitespace,
+    to_offset,
+};
 /// Result rows,
 ///  their kinds,
 ///  and the search state the page shows.
-use crate::search_results::{SearchResult, SearchResultKind, SearchState};
+use crate::search_results::{
+    SearchResult,
+    SearchResultKind,
+    SearchState,
+};
 
 /// What:
 ///      `pub const SEARCH_PROMPT_TITLE: &str`.
@@ -91,8 +98,7 @@ pub const SEARCH_NO_MATCH_DETAIL: &str = "Try another name.";
 ///  Headlines a known inability to search the source.
 /// Why:
 ///       D71 rejects "Library unavailable" because no owner can promise a recovery.
-///  This wording names only the
-///  known state,
+///  This wording names only the known state,
 ///  so it makes no recovery promise and names no cause.
 ///
 /// In TS you'd write (pseudocode):
@@ -275,12 +281,10 @@ pub const SEARCH_RESTORED_RESULT_INDEX: usize = 0;
 
 /// What:
 ///      `pub struct SearchStatusLine { pub title: String, pub detail: Option<&'static str> }`.
-///  A status headline
-///  with an optional support line.
+///  A status headline with an optional support line.
 /// Why:
 ///       The page draws the same two-line status anatomy for every non-result state.
-///  The title is owned because a
-///  no-match title carries the query.
+///  The title is owned because a no-match title carries the query.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -324,8 +328,7 @@ pub struct SearchRowSemantics {
 
 /// What:
 ///      `pub fn search_status_line(state: &SearchState) -> Option<SearchStatusLine>`.
-///  Picks the copy for a
-///  non-result state.
+///  Picks the copy for a non-result state.
 /// Why:
 ///       Each state needs its own truthful wording (D69 to D71),
 ///  and a result list has no status line.
@@ -352,7 +355,9 @@ pub fn search_status_line(state: &SearchState) -> Option<SearchStatusLine> {
             title: format!("{SEARCH_NO_MATCH_PREFIX}{query}{SEARCH_NO_MATCH_SUFFIX}"),
             detail: Some(SEARCH_NO_MATCH_DETAIL),
         }),
-        SearchState::Results { .. } => None,
+        SearchState::Results {
+            ..
+        } => None,
     };
 }
 
@@ -362,8 +367,7 @@ pub fn search_status_line(state: &SearchState) -> Option<SearchStatusLine> {
 /// Why:
 ///       A track names its parent folder (D77).
 ///  A root-level track has no parent folder,
-///  and a folder has no
-///  second line either.
+///  and a folder has no second line either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -399,15 +403,17 @@ pub fn search_row_kind_label(result: &SearchResult) -> &'static str {
 ///  Reports whether a result is the track the player currently holds.
 /// Why:
 ///       A track result is the current track when its library index equals the player's index (D73),
-///  and a folder
-///  never is,
+///  and a folder never is,
 ///  because only tracks carry a library index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isCurrentTrackResult = (r, idx) => r.kind === "track" && idx !== null && r.indexInLibrary === idx;
 /// ```
-pub fn is_current_track_result(result: &SearchResult, current_track_index: Option<usize>) -> bool {
+pub fn is_current_track_result(
+    result: &SearchResult,
+    current_track_index: Option<usize>,
+) -> bool {
     if result.kind != SearchResultKind::Track {
         return false;
     }
@@ -418,15 +424,16 @@ pub fn is_current_track_result(result: &SearchResult, current_track_index: Optio
 }
 
 /// What:
-///      `pub fn search_row_action_label(result: &SearchResult, current_track_index: Option<usize>, is_playing: Option<bool>) -> &'static str`.
+///      `pub fn search_row_action_label(result: &SearchResult, current_track_index: Option<usize>, is_playing: Option<bool>, auto_play_on_select: bool) -> &'static str`.
 ///  Names what activating a row does.
 /// Why:
 ///       D77 requires the real action in the spoken row.
-///  The current track's label depends on its playing state.
+///  The current track's label depends on its playing state;
+///  another track's label is Play track when Auto-play on select is on and Select track otherwise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const searchRowActionLabel = (r, idx, playing) => ...; // folder, select, play, pause, or toggle
+/// const searchRowActionLabel = (r, idx, playing, autoPlayOnSelect) => ...; // folder, select, play, pause, or toggle
 /// ```
 pub fn search_row_action_label(
     result: &SearchResult,
@@ -438,7 +445,11 @@ pub fn search_row_action_label(
         return SEARCH_FOLDER_ACTION;
     }
     if !is_current_track_result(result, current_track_index) {
-        return if auto_play_on_select { SEARCH_TRACK_PLAY_ACTION } else { SEARCH_TRACK_SELECT_ACTION };
+        return if auto_play_on_select {
+            SEARCH_TRACK_PLAY_ACTION
+        } else {
+            SEARCH_TRACK_SELECT_ACTION
+        };
     }
     return match is_playing {
         Some(true) => SEARCH_TRACK_PAUSE_ACTION,
@@ -485,7 +496,7 @@ pub fn search_row_state_label(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const searchRowSemantics = (r, idx, playing) => ({ kindLabel, actionLabel, stateLabel });
+/// const searchRowSemantics = (r, idx, playing, autoPlayOnSelect) => ({ kindLabel, actionLabel, stateLabel });
 /// ```
 pub fn search_row_semantics(
     result: &SearchResult,
@@ -495,15 +506,19 @@ pub fn search_row_semantics(
 ) -> SearchRowSemantics {
     return SearchRowSemantics {
         kind_label: search_row_kind_label(result),
-        action_label: search_row_action_label(result, current_track_index, is_playing, auto_play_on_select),
+        action_label: search_row_action_label(
+            result,
+            current_track_index,
+            is_playing,
+            auto_play_on_select,
+        ),
         state_label: search_row_state_label(result, current_track_index, is_playing),
     };
 }
 
 /// What:
 ///      `pub fn search_emphasis_spans(text: &str, highlights: &[SearchHighlight]) -> Vec<SearchHighlight>`.
-///  Passes
-///  highlight ranges through when they fit the text.
+///  Passes highlight ranges through when they fit the text.
 /// Why:
 ///       A range outside the text would crash the annotated string,
 ///  so each range is checked against the text.
@@ -514,7 +529,10 @@ pub fn search_row_semantics(
 /// ```ts
 /// const searchEmphasisSpans = (text, hs) => hs.filter(h => h.start >= 0 && h.start < h.end && h.end <= text.length);
 /// ```
-pub fn search_emphasis_spans(text: &str, highlights: &[SearchHighlight]) -> Vec<SearchHighlight> {
+pub fn search_emphasis_spans(
+    text: &str,
+    highlights: &[SearchHighlight],
+) -> Vec<SearchHighlight> {
     let text_length: i32 = to_offset(text.chars().count());
     let mut spans: Vec<SearchHighlight> = Vec::new();
     for highlight in highlights.iter().copied() {
@@ -527,20 +545,21 @@ pub fn search_emphasis_spans(text: &str, highlights: &[SearchHighlight]) -> Vec<
 
 /// What:
 ///      `pub fn initial_query_for_visit(previous: Option<&str>, same_visit: bool) -> String`.
-///  The query a Search
-///  visit starts with.
+///  The query a Search visit starts with.
 /// Why:
 ///       A new visit starts empty (D66),
 ///  while a same visit keeps what the user typed.
-///  A missing previous query
-///  within one visit becomes empty text,
+///  A missing previous query within one visit becomes empty text,
 ///  not a missing value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const initialQueryForVisit = (prev, same) => same ? (prev ?? "") : "";
 /// ```
-pub fn initial_query_for_visit(previous: Option<&str>, same_visit: bool) -> String {
+pub fn initial_query_for_visit(
+    previous: Option<&str>,
+    same_visit: bool,
+) -> String {
     if !same_visit {
         return String::new();
     }
@@ -573,7 +592,10 @@ pub fn should_request_query_focus(same_visit: bool) -> bool {
 /// ```ts
 /// const shouldPreserveRowVisibility = (prev, cur) => prev === cur;
 /// ```
-pub fn should_preserve_row_visibility(previous_query: &str, current_query: &str) -> bool {
+pub fn should_preserve_row_visibility(
+    previous_query: &str,
+    current_query: &str,
+) -> bool {
     return previous_query == current_query;
 }
 
@@ -582,8 +604,7 @@ pub fn should_preserve_row_visibility(previous_query: &str, current_query: &str)
 ///  Says whether the Clear control appears.
 /// Why:
 ///       Clear is shown only when there is something to clear (D65 and the header rule).
-///  Kotlin's `isNotBlank`
-///  counts any character outside Kotlin's whitespace set,
+///  Kotlin's `isNotBlank` counts any character outside Kotlin's whitespace set,
 ///  so the test uses that same set.
 ///
 /// In TS you'd write (pseudocode):

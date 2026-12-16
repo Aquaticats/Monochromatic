@@ -182,23 +182,78 @@ not in a hand edit.
 
 ### Toolchain
 
-The package uses the repository's shared floating nightly,
-declared in the root `mise.toml` with the `rustc-dev` component
-(a Dylint library links rustc's own crates)
-and the tools `cargo-dylint` and `dylint-link` (the owner approved this on 2026-10-18).
-`mise install` provisions all three;
-nothing else is needed,
-and the package has no `rust-toolchain.toml` and no toolchain override of its own.
-The exact nightly is whatever `mise.lock` resolves for the `rust` entry.
-Dylint builds a library and every package it lints with that nightly,
-and `cargo dylint` caches its driver in `~/.dylint_drivers` (the optional `DYLINT_DRIVER_PATH` moves it).
+A `rust-toolchain.toml` in this directory names the compiler.
+The channel is the dated nightly that `chromapm.lock.json`'s `rust` row records,
+with the components `llvm-tools-preview` and `rustc-dev`.
+A Dylint library links rustc's own crates,
+and that pair is the one `cargo dylint` writes into the crate it builds its driver from.
+The file decides two things at once,
+which is why it sits here and not in a task.
+`cargo dylint` reads the driver's toolchain name from `rustup show active-toolchain` in this directory,
+and it builds the library with the `cargo` the directory resolves.
+`cargo-dylint` and `dylint-link` come from the lock's own rows.
 
-A floating-nightly upgrade can break the lint source:
-rustc's internal API moves between nightlies,
-so after `mise.lock` moves the nightly,
-build the library and run the tests before relying on the lint,
+The file is generated and owned.
+`mise run chromapm:rust-toolchain-file` writes it from the lock.
+`chromapm:update:daily` runs that in the same commit as a nightly move.
+`package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts` fails when the file and the lock disagree,
+including when the file names an older nightly,
+and when the rust row stops installing `rustc-dev`.
+Do not edit it.
+Edit the plan or the lock.
+
+A person has to do nothing to get the rule.
+`mise run lint:monochromatic-lint` runs the linter with the rustup proxies first in `PATH`,
+and with `RUSTUP_TOOLCHAIN` naming the lock's toolchain.
+It warms the driver first with the linter's own warm command,
+so neither the toolchain variable nor the driver is a step someone remembers.
+That body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`.
+`cargo dylint` caches its driver in `~/.dylint_drivers`,
+and the optional `DYLINT_DRIVER_PATH` moves it.
+The warm runs on every lint run.
+It costs 0.2 to 0.4 seconds when the driver is current,
+and the build when it is not.
+
+A nightly that moves rustc's internal API can break the lint source,
+and this one does.
+On 2026-11-29 the lock named `nightly-2026-11-29`,
+and `dylint_linting` 6.4.0 does not compile on that compiler.
+The compiler refuses it over a private `ErrorOutputType`.
+So the driver cannot be built,
+and the rule reports a `core/processing-failure` at each package's `Cargo.toml` with exit status `2`,
+instead of checking anything.
+The measurements,
+and what unblocks it,
+are in `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`.
+Until a `cargo-dylint` release carries upstream's fix,
+build the library and run the tests after a lock move,
 and fix the source if the compiler's API changed.
 The `dylint_linting` and `dylint_testing` crates and the two tools must stay on the same Dylint release.
+
+#### What a nightly bump has needed so far
+
+Measured on `nightly-2026-11-16`:
+
+- No Dylint release had to change.
+  Dylint publishes when a nightly breaks its crates;
+  the newest `dylint_linting`,
+  6.4.0 (published 2026-11-10),
+  compiles against this nightly,
+  its own lint template pins `nightly-2026-08-20`,
+  and the crates and tools were already on 6.4.0.
+  A compile failure after a bump is therefore first a question about this crate's own source,
+  not about the version floor.
+- `src/lib.rs` enables `#![feature(default_field_values)]`.
+  The `declare_late_lint!` macro expands to rustc's own `declare_lint!`,
+  which builds its `Lint` record with a struct update that leaves defaulted fields out,
+  and that macro does not carry a permission of its own for the feature,
+  so the crate that expands it must enable the feature.
+- `src/static_bound.rs` reads the callee's environment through `non_trait_clauses().iter()`.
+  `ParamEnv::caller_bounds()` returns a caller-bounds accessor over clause filters rather than a list,
+  and the outlives clauses this lint reads are non-trait clauses.
+
+The driver the tests and the linter build can fail before either reaches this package's code;
+`doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md` (repository root) records that failure and its workaround.
 
 ### Tasks
 
@@ -276,6 +331,15 @@ the IDE task removed on the same day staged one because it set its own `CARGO_BU
   a missing report,
   and an unknown diagnostic.
 - `src/message_tests.rs` unit-tests the wording branches and that no message uses a judging word.
+- `src/own_source_tests.rs` unit-tests the generated and foreign file decision:
+  relative and absolute paths inside the package,
+  paths outside the package,
+  a sibling sharing the package's name prefix,
+  build-script output,
+  `..` components,
+  an absent manifest directory and a relative output directory.
+- `src/test_scratch_tests.rs` checks that the scratch root `src/test_scratch.rs` returns
+  is not under the system temporary directory.
 - Fixtures:
   `kept_by_callee.rs` (each allowed case with a twin that drops `'static` and must be reported;
   the two std callees `thread::spawn` and `Builder::spawn` have no twin because their bound lives in std,
@@ -350,8 +414,9 @@ The driver and results are not part of the package.
 
 ## Clippy suppression
 
-`src/declaration.rs` carries the only suppression,
-`#![allow(clippy::disallowed_methods)]`.
+`src/declaration.rs` carries `#![allow(clippy::disallowed_methods)]`.
+`src/test_scratch_tests.rs` carries an `#[expect(clippy::disallowed_methods)]`
+on the test that compares the scratch root against the system temporary directory without writing there.
 The repository root `clippy.toml` bans `std::result::Result::unwrap` through `disallowed-methods`.
 `dylint_linting::declare_late_lint!` expands to `dylint_library!`,
 which calls `CString::new(..).unwrap()` (`dylint_linting` 6.2.0,
@@ -372,8 +437,7 @@ The five reported:
 `src/native/language/actions.rs:134` (let-bound),
 `src/native/minimap_build.rs:399` (now `src/native/minimap_worker.rs`,
 renamed on 2026-10-21;
-the `catch_unwind` sits
-near line 268 there) and `src/native/tile_build.rs:140` (`catch_unwind(AssertUnwindSafe(..))`,
+the `catch_unwind` sits near line 268 there) and `src/native/tile_build.rs:140` (`catch_unwind(AssertUnwindSafe(..))`,
 whose callee is a tuple-struct constructor and which has no `'static` bound anyway),
 and `src/syntax_loader.rs:188` and `:311` (`tree_house` callbacks taking `impl FnMut` without `'static`).
 All 37 Slint `on_*` setter sites resolve and pass.

@@ -29,8 +29,7 @@ The direct cause is the unsupported combination of browser-wide Vulkan and nativ
 The investigation isolates the configuration boundary and the failing SharedImage path.
 It does not establish a deeper format-specific defect inside `CompoundImageBacking`.
 
-The source trace uses the Chromium reference clone at
-`/home/user/temp/agent/chromium-150-2026-08-03`,
+The source trace uses the Chromium reference clone at `/home/user/temp/agent/chromium-150-2026-08-03`,
 tag `150.0.7871.186`,
 and commit `0fcdce5f4fdec8d442d7df760cb541f1ca6e446d`.
 The Helium reference clone is `/home/user/temp/agent/helium-2026-08-03` at commit
@@ -268,8 +267,7 @@ but it remains an experimental driver-path override.
 The recommendation is specific to the tested RX 7600 and Mesa 26.1.5,
 not a claim that every AMD and Mesa combination is supported.
 
-Chromium's M148 change
-[Enable `webgpu_on_vulkan_via_gl_interop` only for Wayland][chromium-wayland-interop]
+Chromium's M148 change [Enable `webgpu_on_vulkan_via_gl_interop` only for Wayland][chromium-wayland-interop]
 confirms that Wayland is the intended Linux presentation platform for this interop route.
 That change disabled the route on X11 after Vulkan device creation caused blank video on an Nvidia multi-GPU system.
 
@@ -322,8 +320,7 @@ The reproduction environment was:
    Chromium 150.0.7871.186
 - Helium 0.15.1.1,
    Chromium 151.0.7922.71
-- Helium 0.15.1.1 AppImage SHA-256
-  `ab3df0fa79ef0609291d3dc4df876fe03bc5b98972cd303283db4f609156b37a`
+- Helium 0.15.1.1 AppImage SHA-256 `ab3df0fa79ef0609291d3dc4df876fe03bc5b98972cd303283db4f609156b37a`
 
 Every run used a disposable `--user-data-dir`.
 The active Helium profile was not changed.

@@ -23,11 +23,15 @@ const engine = 'package/forbidden-strings/core';
 
 /**
  Repository files the scan-scope tests read.
+
+ The third entry was `.github/workflows/forbidden-strings.yml` until 2026-12-06, when that file was deleted and
+ `.github/workflows/push-checks.yml` took over the scan step it held: the fingerprint hashes the workflow that decides the
+ scan's scope, which is the one that exists.
  */
 const repositoryInputs: readonly string[] = [
   'clippy.toml',
   'forbidden-strings.append.txt',
-  '.github/workflows/forbidden-strings.yml',
+  '.github/workflows/push-checks.yml',
 ];
 
 /**

@@ -282,8 +282,7 @@ and inspected tracked TS/TSX text outside `package/test-harness/core/` and `dist
   This is a reference count,
   not an executable-import count;
   comments and fixture strings are included.
-- Direct reads confirmed assertion-only imports in
-  `package/pi-plugin/openai-fast/src/host-fixture-abort.ts`
+- Direct reads confirmed assertion-only imports in `package/pi-plugin/openai-fast/src/host-fixture-abort.ts`
   and `package/test-fixture/oxlint-test-import/case/standard/src/allowed.test.ts`.
 
 The scan does not establish absence of namespace imports,
@@ -295,8 +294,7 @@ No published-compatibility obligation is inferred from `private: false`.
 ### Ecosystem precedent
 
 The inspected [Jest expect README][jest-expect] describes a separate package exporting Jest's `expect`.
-The inspected [Vitest expect manifest][vitest-expect] separates assertions while depending on
-`@vitest/spy` and Chai.
+The inspected [Vitest expect manifest][vitest-expect] separates assertions while depending on `@vitest/spy` and Chai.
 These are precedents for responsibility separation,
 not proposals to replace our implementation or evidence of equivalent behavior.
 

@@ -56,8 +56,7 @@ which the takeover session does not have.
   Its records stay in `doc/planning/` under an abandonment note;
   no step of it is next.
   The sections from "Latest checkpoint:
-  V4.1 judge admission on 2026-09-11"
-  to "Repository state" are those sessions' own record,
+  V4.1 judge admission on 2026-09-11" to "Repository state" are those sessions' own record,
   kept as written:
   a number there,
   after the word "task" or alone as in "35 remains blocked by 38",
@@ -66,8 +65,7 @@ which the takeover session does not have.
   and is not a GitHub issue.
 - Not removed,
   for want of permission in the takeover session:
-  171 stopped `podman` containers named `preparation-owner-*` and `comparison-*` on the
-  `monochromatic/terminal` image,
+  171 stopped `podman` containers named `preparation-owner-*` and `comparison-*` on the `monochromatic/terminal` image,
   and the uncommitted evidence directories under `node_modules/.monochromatic/`
   (`comparison-evidence` at 1.8 GB,
   `preparation-input-reader`,
@@ -100,8 +98,7 @@ which the takeover session does not have.
   readers 6,
   writers 11.
 - `Mio13` ended INCOMPLETE at 02:42 UTC,
-  `provider-unavailable` from the archive block review of the first chat translation with every provider
-  wet:
+  `provider-unavailable` from the archive block review of the first chat translation with every provider wet:
   seven seats spent their whole completion cap reasoning and sent no content,
   Mercury answered with an empty source quote,
   deepseek-v4-pro was cut in the recovery round's grace window,
@@ -114,8 +111,7 @@ which the takeover session does not have.
   the gather names its `unreadable` seats and the review throws only when heard plus unreadable is below
   the reachable quorum.
   The reading is in the pass log under the "Mio13 read" heading dated 2026-09-16 02:55 UTC.
-  The overrun itself (seven of twelve seats cannot review that block within their measured caps) is not a
-  defect class;
+  The overrun itself (seven of twelve seats cannot review that block within their measured caps) is not a defect class;
   the levers (the caps,
   the six-transcript picture support) are design questions put to the owner in "What to do next".
 - `Mio14` launched at 03:04 UTC on frozen `db090b955` (pid 1045264,
@@ -124,8 +120,7 @@ which the takeover session does not have.
 - `Mio14` killed at 04:05 UTC under ALWAYS KILL AND RELAUNCH once `36b79bfa0` landed;
   it had reproduced the overrun (24 cap cuts,
   one block with 6 of 12 seats unreadable,
-  reviewed on 5 under class thirty-one)
-  and drained Hyper from 84 to 42 credits in 61 minutes.
+  reviewed on 5 under class thirty-one) and drained Hyper from 84 to 42 credits in 61 minutes.
   `Mio15` launched at 04:06 UTC on frozen `36b79bfa0` (pid 1089368,
   runs `~/temp/agent/Mio15-20260916`,
   log `~/temp/agent/Mio15-20260916.log`).
@@ -172,8 +167,7 @@ which the takeover session does not have.
   "DeepSeek V4.1 Flash is much better than both V4 Pro and V4 Flash,
   so please remove V4 Pro and V4 Flash."
   Both left the roster and joined the blocklist;
-  the editor and refiner seats `deepseek-v4-pro-0813` held passed to `deepseek-v4.1-flash`
-  on the owner's words,
+  the editor and refiner seats `deepseek-v4-pro-0813` held passed to `deepseek-v4.1-flash` on the owner's words,
   unmeasured in those roles until the next `editor-calibrate`
   (the 2026-09-16 addendum of the seating decision).
   `Mio18` was killed at 14:12 UTC under always-kill-and-relaunch.
@@ -265,8 +259,7 @@ which the takeover session does not have.
   The archive block review revised the first chat block against the transcript
   (the pat,
   the mtf question,
-  the musculine typo)
-  but shipped straight quotes:
+  the musculine typo) but shipped straight quotes:
   class thirty-eight,
   fixed in `6b853e5ce`.
   `Mio22` (frozen `35e9a0785`,
@@ -371,8 +364,7 @@ which the takeover session does not have.
   the page was clean by the contest and the consolidation.
   `hulicaijia6` launched at 06:15 UTC on frozen `0986c871f` (pid 3369011,
   runs `~/temp/agent/hulicaijia6-20260917`,
-  log `~/temp/agent/hulicaijia6-20260917.log`)
-  and died at publish after 205 minutes:
+  log `~/temp/agent/hulicaijia6-20260917.log`) and died at publish after 205 minutes:
   the repair lane rendered 相遇 under the archive's heading for 初识
   and the page carried twelve distinct headings for thirteen
   (class forty-five,
@@ -381,8 +373,7 @@ which the takeover session does not have.
   the page assembly restores the archive's heading into a colliding slice).
   `hulicaijia7` launched at 10:10 UTC on frozen `978bd7d20` (pid 3491560,
   runs `~/temp/agent/hulicaijia7`,
-  log `~/temp/agent/hulicaijia7.log`)
-  and read clean at 12:50 UTC:
+  log `~/temp/agent/hulicaijia7.log`) and read clean at 12:50 UTC:
   SETTLED first attempt,
   150 minutes,
   4.41 USD,
@@ -394,8 +385,7 @@ which the takeover session does not have.
   the archive's two translator-added notes dropped by the additions rule.
   `shi_Yumiaoya1` launched at 12:42 UTC on the same dist (pid 3508311,
   runs `~/temp/agent/shi_Yumiaoya1`,
-  log `~/temp/agent/shi_Yumiaoya1.log`)
-  and stopped INCOMPLETE at publish after 53 minutes:
+  log `~/temp/agent/shi_Yumiaoya1.log`) and stopped INCOMPLETE at publish after 53 minutes:
   the bare-URL scan counted a profile link inside the original's HTML comment as a destination the page owed
   (class forty-six,
   fixed in `cde09e8bc`,
@@ -403,18 +393,15 @@ which the takeover session does not have.
   every lane text carried its links).
   `shi_Yumiaoya2` launched at 13:45 UTC on frozen `cde09e8bc` (pid 3531497,
   runs `~/temp/agent/shi_Yumiaoya2`,
-  log `~/temp/agent/shi_Yumiaoya2.log`)
-  and stopped INCOMPLETE at 48 minutes:
+  log `~/temp/agent/shi_Yumiaoya2.log`) and stopped INCOMPLETE at 48 minutes:
   the bilingual farewell quote failed the line floor unless quoted twice
-  (class forty-seven)
-  and the will's paragraph shipped as a silent gap on a split coverage round nobody anchored
+  (class forty-seven) and the will's paragraph shipped as a silent gap on a split coverage round nobody anchored
   (class forty-eight;
   both fixed in `56307dca5`,
   guards red first at `d692d5f1d`).
   `shi_Yumiaoya3` launched at 14:56 UTC on frozen `56307dca5` (pid 3571748,
   runs `~/temp/agent/shi_Yumiaoya3`,
-  log `~/temp/agent/shi_Yumiaoya3.log`)
-  and stopped INCOMPLETE at publish after 78 minutes:
+  log `~/temp/agent/shi_Yumiaoya3.log`) and stopped INCOMPLETE at publish after 78 minutes:
   the translate lane defined the footnote inside the opening section,
   the assembly withdrew both carriers,
   and the section left the page with its film link
@@ -427,8 +414,7 @@ which the takeover session does not have.
   log `~/temp/agent/shi_Yumiaoya4.log`)
   and settled after 52 minutes with the death paragraphs shipped as a recorded gap:
   the coverage majority counted two router-refused seats
-  (class fifty)
-  and one partial claim quoted the archive's farewell line,
+  (class fifty) and one partial claim quoted the archive's farewell line,
   another slice's paired rendering
   (class fifty-one;
   both fixed in `479bb011f`,
@@ -436,21 +422,18 @@ which the takeover session does not have.
   Class forty-nine held.
   `shi_Yumiaoya5` launched at 17:38 UTC on frozen `479bb011f` (pid 3740123,
   runs `~/temp/agent/shi_Yumiaoya5`,
-  log `~/temp/agent/shi_Yumiaoya5.log`)
-  and settled after 40 minutes with the death paragraphs on the page
+  log `~/temp/agent/shi_Yumiaoya5.log`) and settled after 40 minutes with the death paragraphs on the page
   (the pass log's "shi_Yumiaoya5 read" heading dated 2026-09-17 18:28 UTC;
   three judge-quality notes there,
   "Zhongshan No. 1 Hotel" for 中山一酒店 a world-knowledge miss on an ambiguous 一,
   the owner's reading of 2026-09-17).
   `yingying1` launched at 18:23 UTC on the same frozen `479bb011f` (pid 3820813,
   runs `~/temp/agent/yingying1`,
-  log `~/temp/agent/yingying1.log`)
-  and settled clean after 15 minutes
+  log `~/temp/agent/yingying1.log`) and settled clean after 15 minutes
   (the pass log's "yingying1 read" heading dated 2026-09-17 18:42 UTC).
   `XingZ601` launched at 18:39 UTC on the same frozen `479bb011f` (pid 3839544,
   runs `~/temp/agent/XingZ601`,
-  log `~/temp/agent/XingZ601.log`)
-  and stopped INCOMPLETE at the pictures phase after 7 minutes:
+  log `~/temp/agent/XingZ601.log`) and stopped INCOMPLETE at the pictures phase after 7 minutes:
   three readers read the score screenshot and the corroboration compared only the first two
   (class fifty-two,
   fixed in `24372215a`,
@@ -466,8 +449,7 @@ which the takeover session does not have.
   and its second attempt was killed at 5h57m in the consolidation once the fix landed.
   `XingZ603` launched at 00:55 UTC on 2026-09-18 on frozen `012b9ccc3` (pid 4181820,
   runs `~/temp/agent/XingZ603`,
-  log `~/temp/agent/XingZ603.log`)
-  and was killed at 01:56 UTC 60 minutes into the repair lane,
+  log `~/temp/agent/XingZ603.log`) and was killed at 01:56 UTC 60 minutes into the repair lane,
   before the translate lane,
   once the Jev seat landed
   (the pass log's "XingZ603 killed" heading dated 2026-09-18 01:56 UTC;
@@ -497,8 +479,7 @@ which the takeover session does not have.
   every call on the decisions route.
   `XingZ605` launched at 07:03 UTC on frozen `0d0747200` (pid 474604,
   runs `~/temp/agent/XingZ605`,
-  log `~/temp/agent/XingZ605.log`)
-  and stopped INCOMPLETE at 4h08m on slice 13 again,
+  log `~/temp/agent/XingZ605.log`) and stopped INCOMPLETE at 4h08m on slice 13 again,
   this time a tied slate over the withheld standing with no challenge round
   (class fifty-five,
   fixed in `adca69d4e`,
@@ -507,8 +488,7 @@ which the takeover session does not have.
   5.41 USD).
   `XingZ606` launched at 11:20 UTC on frozen `adca69d4e` (pid 512931,
   runs `~/temp/agent/XingZ606`,
-  log `~/temp/agent/XingZ606.log`)
-  and stopped INCOMPLETE at 3h04m on slice 33,
+  log `~/temp/agent/XingZ606.log`) and stopped INCOMPLETE at 3h04m on slice 33,
   the teachers paragraph,
   where the gate kept the ineligible standing 4 of 5 without being told it cannot ship
   (class fifty-six,
@@ -535,8 +515,7 @@ which the takeover session does not have.
   The run-time work followed
   (the pass log's "deepseek-v4.1-flash routed off DeepInfra and Wafer" heading dated 2026-09-19 00:05 UTC:
   the endpoint was the slow seat,
-  `ac93f7978`)
-  and class fifty-eight
+  `ac93f7978`) and class fifty-eight
   (two structural breaks emptied the lane;
   `eaaf39ec3`,
   guards red first at `35b2125d2`).
@@ -562,8 +541,7 @@ which the takeover session does not have.
   `XingZ610` (frozen `5bda732de`) confirmed the tail bound live at its admission
   (31 slices,
   "admitted on that bound",
-  28 admitted)
-  and showed class sixty:
+  28 admitted) and showed class sixty:
   three tail slices split on one minority anchored claim stayed unresolved
   (the pass log's heading dated 2026-09-19 03:50 UTC;
   fixed in `de25b4ed8`,
@@ -573,8 +551,7 @@ which the takeover session does not have.
   2.08 USD by the meters.
   `XingZ611` (frozen `de25b4ed8`) confirmed class sixty live at its admission
   (all 31 tail slices admitted,
-  five splits among them)
-  and showed class sixty-one:
+  five splits among them) and showed class sixty-one:
   the memorial disclosure block's third paragraph,
   absent by a majority,
   refused by an interior budget of zero while the archive's block is one paragraph short of the original's
@@ -610,8 +587,7 @@ which the takeover session does not have.
   `XingZ613` (frozen `c340b496b`) confirmed class sixty-two live
   (54 pass-on lines against Mercury 2.5,
   no provider hold,
-  no bench stop)
-  and stopped INCOMPLETE at 09:24 UTC,
+  no bench stop) and stopped INCOMPLETE at 09:24 UTC,
   3h02m in,
   at the consolidation of slice 84
   (the `其九：空白` heading):
@@ -639,14 +615,12 @@ which the takeover session does not have.
   (XingZ613 295 s,
   XingZ608 62 s;
   Mercury unlimited this run,
-  so class sixty-four was not exercised)
-  and stopped INCOMPLETE at 12:24 UTC,
+  so class sixty-four was not exercised) and stopped INCOMPLETE at 12:24 UTC,
   2h41m in,
   at the consolidation of slice 91,
   the closing poem:
   the translate slate had carried a candidate the rule refused
-  (the attribution moved out of the quote)
-  and the judges chose it
+  (the attribution moved out of the quote) and the judges chose it
   (class sixty-six),
   and the consolidation's only floor-valid proposal was the Chinese original respaced
   (class sixty-five;
@@ -666,8 +640,7 @@ which the takeover session does not have.
   two quality observations,
   the section ordinals in seven styles and two handles translated literally,
   named classes sixty-seven and sixty-eight by the owner
-  ("Fix these quality observations")
-  and fixed in `c26648e2a`
+  ("Fix these quality observations") and fixed in `c26648e2a`
   (guards red first at `034d52b42`;
   the pass log's heading dated 2026-09-19 15:35 UTC):
   the page assembly renders a signer's name one way across headings and signatures,
@@ -676,8 +649,7 @@ which the takeover session does not have.
   9.19 USD by the meters.
   The V4.1 Flash producer calibration ran detached from 14:53 to 16:45 UTC
   (pid 1031770,
-  log `~/temp/agent/producer-calibrate-v41flash-20260919.log`)
-  and was read at once:
+  log `~/temp/agent/producer-calibrate-v41flash-20260919.log`) and was read at once:
   V4.1 Flash at the pooled null (z +0.79) takes the translator and consolidation seats,
   Mercury 2.5 below it across the threshold (z -3.00) leaves the translator seat
   (`9f8dcccd2`,
@@ -688,8 +660,7 @@ which the takeover session does not have.
   unresolved on a split verdict inside the block deficit
   (class sixty-nine,
   fixed in `bb4bb7556`,
-  the pass log's heading dated 2026-09-19 17:20 UTC)
-  and was killed at 17:20 UTC.
+  the pass log's heading dated 2026-09-19 17:20 UTC) and was killed at 17:20 UTC.
   `XingZ619` (frozen `bb4bb7556`) SETTLED at 20:17 UTC,
   2h57m,
   one attempt

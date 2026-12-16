@@ -53,8 +53,7 @@ Structure and style:
   `can`,
   `wants`,
   `means`,
-  `says` and `cannot`
-  finds two lines:
+  `says` and `cannot` finds two lines:
   line 19 `didn’t have` (past) and line 38 the present `means` of the name gloss.
   Her life is in the past tense throughout.
 - No em-dash,

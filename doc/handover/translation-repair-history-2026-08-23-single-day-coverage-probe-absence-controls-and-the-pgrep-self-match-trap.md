@@ -20,24 +20,19 @@ Checked 2026-08-23,
 while looking for work that does not wait on question 28.
 
 `#106` records:
-"The probe writes its result with `console.log(JSON.stringify(...))` and nothing
-persists it",
-and concludes "Persisting probe output into the runs directory is worth doing whichever
-option wins."
+"The probe writes its result with `console.log(JSON.stringify(...))` and nothing persists it",
+and concludes "Persisting probe output into the runs directory is worth doing whichever option wins."
 
 THAT IS NO LONGER TRUE.
-`coverage-probe.ts:438` calls `persistProbeRun` into the resolved runs
-directory,
+`coverage-probe.ts:438` calls `persistProbeRun` into the resolved runs directory,
 keeping the rows,
 the roster,
 the corpus pin,
 the pipeline digest and the runner closure,
 and deliberately keeps standard output as well.
-`persistProbeRun` landed in `probe-store.ts` on
-2026-08-17,
+`persistProbeRun` landed in `probe-store.ts` on 2026-08-17,
 one day after the note was written,
-alongside a commit whose own subject records that
-"the redirect this probe was built around never worked".
+alongside a commit whose own subject records that "the redirect this probe was built around never worked".
 
 So the durability gap is closed and a later session acting on that line would rebuild what exists.
 This is the same failure the width probe kept producing in reverse:
@@ -49,20 +44,16 @@ Both come from reading a recorded sentence as a fact rather than as a claim to c
 
 WHAT IS STILL TRUE:
 the 2026-08-16 numbers themselves are gone.
-No `coverage-probe` directory exists
-under any runs directory on this machine,
+No `coverage-probe` directory exists under any runs directory on this machine,
 so the probe has not been run since persistence landed,
-and
-those verdicts survive only in session transcripts as the task says.
-Re-running is the only way to get
-them back,
+and those verdicts survive only in session transcripts as the task says.
+Re-running is the only way to get them back,
 and a re-run now keeps them.
 
 ## Waiting on a background run: `pgrep -f` matches the agent's own shell
 
 Cost two false "it finished" notifications on 2026-08-23,
-once on width draw B and once on the
-coverage probe,
+once on width draw B and once on the coverage probe,
 and it will keep costing them until someone writes it down.
 
 Waiting for a spawned run by `PID=$(pgrep -f 'some-probe'); while kill -0 "$PID"; do sleep; done`
@@ -70,21 +61,16 @@ fails two ways at once.
 
 FIRST,
 `pgrep -f` matches on the WHOLE command line,
-and the agent's own `bash -c` wrapper contains
-the pattern,
+and the agent's own `bash -c` wrapper contains the pattern,
 because the pattern is part of the command being run.
-So the pgrep frequently returns
-the wrapper's own pid rather than the probe's,
+So the pgrep frequently returns the wrapper's own pid rather than the probe's,
 and the wait ends the moment that shell exits,
-which
-is immediately.
+which is immediately.
 
 SECOND,
 a mise task with `depends = ["build"]` spends its first half-minute building.
-A pid captured
-too early belongs to a transient build-phase process that exits on its own,
-so the waiter reports
-completion while the probe has not started.
+A pid captured too early belongs to a transient build-phase process that exits on its own,
+so the waiter reports completion while the probe has not started.
 
 WHAT WORKS:
 wait for the real interpreter process to appear,
@@ -147,8 +133,7 @@ which reads 0.
 Same shape as the fabricated `neither shipped: 2` count:
 an analysis script that reports a number nobody checked it could produce correctly.
 Every detector now runs a positive control on a planted case before it reads the run,
-and the reuse detector additionally runs a negative control proving
-within-block agreement does not trip it.
+and the reuse detector additionally runs a negative control proving within-block agreement does not trip it.
 
 ### What this does NOT establish
 
@@ -285,8 +270,7 @@ it is answering the question.
 ### The decoy cut ordinary prose, checked rather than assumed
 
 All three decoys land in the same tail region,
-which invites the reading that they deleted a footer
-the roster never cared about.
+which invites the reading that they deleted a footer the roster never cared about.
 Classified the region structurally,
 without printing any of it:
 offset 10545 of a 10657 character page covers ONE PROSE LINE of 111 characters plus a trailing blank.
@@ -314,8 +298,7 @@ all pointing the same way on the measured entry:
 -   no evidence span serves two blocks,
 -   no block's evidence sits out of document order,
 -   no evidence is too short to be rendering its source,
-    the thinnest being 2.08 English characters
-    per source character,
+    the thinnest being 2.08 English characters per source character,
 -   deleting a rendering is detected and deleting an equal amount of unrelated prose is not.
 
 The block-scale null,
@@ -370,8 +353,7 @@ and the second is the one that matters.
     0 of 3.
 
 Across the three:
-absence votes on 8 of 9 targeted cuts and on 0 of 9 equally sized cuts
-taken where the roster had not pointed.
+absence votes on 8 of 9 targeted cuts and on 0 of 9 equally sized cuts taken where the roster had not pointed.
 
 ### Group two: the roster refuses to call the passage covered WITH NOTHING DAMAGED
 
@@ -411,8 +393,7 @@ and plausibly none".
 
 THAT WAS A FACT ABOUT ONE ENTRY.
 It is not a fact about the wire,
-which votes absence
-near-unanimously the moment it is shown a different page,
+which votes absence near-unanimously the moment it is shown a different page,
 and it is not a fact about the corpus.
 `mikaela_khara` is a well translated entry whose block candidates really are covered;
 `shi_Yumiaoya` and `Aniloviraw` are not,
@@ -426,11 +407,9 @@ This does NOT decide question 28 and nothing has been wired:
 ### What is NOT established
 
 Whether those absence verdicts are CORRECT.
-They could be genuine omissions or the aligner
-mispairing,
+They could be genuine omissions or the aligner mispairing,
 and this control does not tell them apart.
-The argument that they are omissions rather than merges is that a merge puts the content
-somewhere in the translation,
+The argument that they are omissions rather than merges is that a merge puts the content somewhere in the translation,
 which is what `carried` reports,
 while `absent` claims it is nowhere.
 That is reasoning,
@@ -442,17 +421,14 @@ and checking it means reading those passages against their source.
 The first breadth run printed one line for both,
 and half the entries hit it,
 so half the run was unreadable.
-A roster that never called a passage covered is the wire
-voting absence on undamaged text,
+A roster that never called a passage covered is the wire voting absence on undamaged text,
 the strongest reading available;
 a quote that cannot be found in the page is an anchoring failure that says nothing about coverage.
 Fixed in `02a65109f`:
 every refusal now carries its reason,
-the undamaged verdict and its
-absence votes,
+the undamaged verdict and its absence votes,
 and the control no longer throws when nothing was damageable,
-because a page
-offering nothing to cut is a result rather than an empty run.
+because a page offering nothing to cut is a result rather than an empty run.
 It still cannot HOLD on zero rows,
 since holding is a claim about what damage does.
 
@@ -501,21 +477,17 @@ The six entries the control ran on separate completely along that ratio:
     rank 80.
 
 No overlap.
-The three entries where the roster refuses to call anything covered are the three
-most under-translated of the six,
+The three entries where the roster refuses to call anything covered are the three most under-translated of the six,
 at ranks 2,
 11 and 12 from the short end;
 the three where it calls passages carried and notices their deletion sit at 55,
 77 and 80.
 
 SO THE ROSTER IS NOT INVENTING ABSENCE.
-It votes absent exactly where an independent
-character count says the English cannot hold the content,
-and carried where the English is
-the length a full translation would be.
+It votes absent exactly where an independent character count says the English cannot hold the content,
+and carried where the English is the length a full translation would be.
 That is the correspondence check `#106` asked for,
-obtained without a model and without
-quoting a line of the corpus.
+obtained without a model and without quoting a line of the corpus.
 
 Note on two different character counts for the same entry:
 `git show | wc -c` reports 9795 source and 1630 English for `shi_Yumiaoya`,
@@ -528,12 +500,9 @@ so the reading does not turn on which is used.
 
 ### What this means for option C
 
-Question 28's option C proposes inserting only where absence is corroborated by more than the
-matcher's refusal,
-naming "the target document is shorter than the source by about that
-section's size" as the corroboration.
-Measured at PAGE scale that corroboration and option A's
-model verdicts agree on all six entries.
+Question 28's option C proposes inserting only where absence is corroborated by more than the matcher's refusal,
+naming "the target document is shorter than the source by about that section's size" as the corroboration.
+Measured at PAGE scale that corroboration and option A's model verdicts agree on all six entries.
 That is evidence for A's verdicts being trustworthy,
 and it is also the first evidence that C's underlying signal is real rather than tuned,
 though C would still need it at SECTION scale,

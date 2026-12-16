@@ -502,10 +502,8 @@ not an audit-time implementation.
 
 ## Verification record
 
-Scratch consumers and fixtures stay inside this worktree under
-`package/git-policy/cli/target/markdown-route-audit/`.
-The native-test fixture root is
-`package/git-policy/cli/target/markdown-audit-fixtures/`.
+Scratch consumers and fixtures stay inside this worktree under `package/git-policy/cli/target/markdown-route-audit/`.
+The native-test fixture root is `package/git-policy/cli/target/markdown-audit-fixtures/`.
 Neither is committed.
 Copies of the temporary test sidecars,
 with the audit controls included,

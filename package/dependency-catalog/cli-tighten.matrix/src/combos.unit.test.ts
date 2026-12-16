@@ -80,7 +80,7 @@ await describe({
     },),
 
     it({
-      name: 'covers each missing-X scenario as an error or miss',
+      name: 'pins the count of removal scenarios that still tighten',
       fn: async () => {
         /** Scenarios that delete a required file or directory. */
         const removalScenarios = SCENARIOS.filter(function isRemoval(scenario,): boolean {

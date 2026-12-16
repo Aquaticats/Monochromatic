@@ -18,25 +18,25 @@
 ### `cpfd`: Copy Files From Dependencies
 
 **Status**:
- Deprecated;
- superseded by `package/file-enforcer/core`
+Deprecated;
+superseded by `package/file-enforcer/core`
 
 ### `increase-version`
 
 **Status**:
- Deprecated;
- no longer needed after monorepo adoption (no frequent npm publishes)
+Deprecated;
+no longer needed after monorepo adoption (no frequent npm publishes)
 
 ### `add-scripts`
 
 **Status**:
- Deprecated;
- handled by file-enforcer and mise task templates
+Deprecated;
+handled by file-enforcer and mise task templates
 
 ## Monochromatic CLI Development
 
 **Current state**:
- Dedicated CLI packages live under `package/cli/`.
+Dedicated CLI packages live under `package/cli/`.
 The old `monochromatic new ...` scaffolding ideas remain unimplemented.
 
 ### `monochromatic new <monorepo-name>`
@@ -99,18 +99,18 @@ endif
 - [ ] Implement package integration validation
 
 **Cross-Reference**:
- See [Packages Todo](packages.md#configuration-packages) for package template details.
+See [Packages Todo](packages.md#configuration-packages) for package template details.
 
 ## Utility Tools
 
 ### `append` util
 
 **Status**:
- Done;
- shipped as `task-append` in `package/monorepo-task/core-exec/src/append.ts`,
- with bin entry,
- README section,
- and unit tests covering create/append/multiline/permission-error cases.
+Done;
+shipped as `task-append` in `package/monorepo-task/core-exec/src/append.ts`,
+with bin entry,
+README section,
+and unit tests covering create/append/multiline/permission-error cases.
 
 ```bash
 task-append "my new line" --to myfile.md
@@ -128,7 +128,7 @@ task-append "my new line1" "my new line2" --to myfile.md
 ### Write my own mise MCP server
 
 **Status**:
- Medium Priority
+Medium Priority
 
 Create a custom MCP server for better mise integration with Claude/AI tools.
 
@@ -143,15 +143,15 @@ Create a custom MCP server for better mise integration with Claude/AI tools.
 - [ ] Create comprehensive documentation and examples
 
 **Cross-Reference**:
- See [Automation Todo](automation.md#development-automation) for AI-assisted development tools.
+See [Automation Todo](automation.md#development-automation) for AI-assisted development tools.
 
 ## Advanced Development Tools
 
 ### Code Generation and Scaffolding
 
 **Status**:
- Normal Priority,
- Developer productivity
+Normal Priority,
+Developer productivity
 
 - [ ] Create automated component scaffolding tools
 - [ ] Implement boilerplate code generation
@@ -161,13 +161,13 @@ Create a custom MCP server for better mise integration with Claude/AI tools.
 - [ ] Add code transformation and migration utilities
 
 **Cross-Reference**:
- See [Automation Todo](automation.md#code-generation-and-templating) for comprehensive code generation.
+See [Automation Todo](automation.md#code-generation-and-templating) for comprehensive code generation.
 
 ### Development Workflow Tools
 
 **Status**:
- Normal Priority,
- Developer experience
+Normal Priority,
+Developer experience
 
 - [ ] Create development environment validation tools
 - [ ] Implement automated development setup tools
@@ -177,7 +177,7 @@ Create a custom MCP server for better mise integration with Claude/AI tools.
 - [ ] Add development collaboration enhancement tools
 
 **Cross-Reference**:
- See [Development Todo](development.md#development-workflow-improvements) for workflow optimization.
+See [Development Todo](development.md#development-workflow-improvements) for workflow optimization.
 
 ## Tool Development Guidelines
 
@@ -192,6 +192,8 @@ Create a custom MCP server for better mise integration with Claude/AI tools.
 - Avoid creating main() functions
   - Instead of wrapping code in a main() function,
      write top-level code directly
+  - Enforced by the lint rule `no-restricted-syntax/no-main-wrapper`,
+     which reports a file-level `main()` whose function exists only for that call
   - Bad:
      `function main() { /* code */ } main();`
   - Good:
@@ -218,8 +220,8 @@ Create a custom MCP server for better mise integration with Claude/AI tools.
 ### Security Considerations for CLI Tools
 
 **Status**:
- High Priority,
- Tool security
+High Priority,
+Tool security
 
 - [ ] Implement input validation for all CLI arguments
 - [ ] Add secure file handling and path validation
@@ -229,17 +231,17 @@ Create a custom MCP server for better mise integration with Claude/AI tools.
 - [ ] Create secure tool update and distribution mechanisms
 
 **Cross-Reference**:
- See [Security Todo](security.md#development-security) for comprehensive security practices.
+See [Security Todo](security.md#development-security) for comprehensive security practices.
 
 ## Grammar and Linting Tools
 
 ### Replace `vale` with `harper` or another grammar checker
 
 **Status**:
- Medium Priority
+Medium Priority
 
 `vale` gives `EvalSymlinks: too many links` error.
- Need to find a replacement.
+Need to find a replacement.
 
 #### Investigation Tasks
 
@@ -255,11 +257,11 @@ Create a custom MCP server for better mise integration with Claude/AI tools.
 ### Pattern Matching Library
 
 **Status**:
- Low Priority,
- Experimental
+Low Priority,
+Experimental
 
 Build our own TypeScript pattern matching library that supports async predicates in when clauses,
- powered by Zod for schema validation.
+powered by Zod for schema validation.
 
 #### Features
 
@@ -296,13 +298,13 @@ const result = await match({ hasFeature: await checkFeature(), },)
 - [ ] Implement extensive testing and documentation
 
 **Cross-Reference**:
- See [Packages Todo](packages.md#async-iterator-utilities) for related async utility development.
+See [Packages Todo](packages.md#async-iterator-utilities) for related async utility development.
 
 ### Development Environment Tools
 
 **Status**:
- Normal Priority,
- Environment management
+Normal Priority,
+Environment management
 
 - [ ] Create environment consistency checking tools
 - [ ] Implement development environment migration utilities
@@ -312,13 +314,13 @@ const result = await match({ hasFeature: await checkFeature(), },)
 - [ ] Add environment backup and restore utilities
 
 **Cross-Reference**:
- See [Development Todo](development.md#development-environment-automation) for environment automation.
+See [Development Todo](development.md#development-environment-automation) for environment automation.
 
 ### Performance and Monitoring Tools
 
 **Status**:
- Normal Priority,
- Performance optimization
+Normal Priority,
+Performance optimization
 
 - [ ] Create build performance monitoring tools
 - [ ] Implement runtime performance profiling utilities
@@ -328,7 +330,7 @@ const result = await match({ hasFeature: await checkFeature(), },)
 - [ ] Add performance benchmarking and comparison utilities
 
 **Cross-Reference**:
- See [Performance Todo](performance.md#monitoring--metrics) for comprehensive performance monitoring.
+See [Performance Todo](performance.md#monitoring--metrics) for comprehensive performance monitoring.
 
 ## Implementation Notes
 

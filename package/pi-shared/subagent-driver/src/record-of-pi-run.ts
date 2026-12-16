@@ -5,22 +5,30 @@
  */
 
 import type {
+  AskToGoOn,
   EventObservation,
   PiRecord,
   RecordOfPiRun,
   RetryTaken,
+  RunEnding,
+  RunFailure,
+  RunSummary,
 } from './driver-types.ts';
 import {
   FEED_PREVIEW_CHARACTERS,
 } from './driver-constants.ts';
 import {
+  MASKING_NOTHING,
+  type TextMasking,
+} from './secret-value-masking.ts';
+import {
   type Feed,
   startFeed,
 } from './feed-of-a-run.ts';
 import {
-  type ObservedPiRun,
   startObservingPiRun,
 } from './observe-pi-events.ts';
+import type { ObservedPiRun, } from './observed-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import {
   isRateLimit,
@@ -57,6 +65,31 @@ function modelErrorOf({
 }
 
 /**
+ What Pi reported of its own automatic retry giving up on the model error the run stands on, as the summary carries it.
+
+ @param run - what the run's events said
+
+ @returns the summary's fields, or nothing when Pi reported giving up on nothing
+ */
+function piRetryOf(run: ObservedPiRun,): {
+  readonly piRetryGaveUp?: {
+    readonly attempts: number;
+    readonly problem: string;
+  };
+} {
+  /**
+   What Pi reported when it stopped retrying.
+   */
+  const stopped = run.piRetryGaveUp();
+  return stopped.gaveUp ? {
+    piRetryGaveUp: {
+      attempts: stopped.attempts,
+      problem: stopped.problem,
+    },
+  } : {};
+}
+
+/**
  What Pi reported of a compaction, when that is why the run could not go on, as the summary carries it.
 
  @param run - what the run's events said
@@ -87,6 +120,59 @@ function feedProblemOf(runFeed: Feed,): { readonly feedProblem?: string } {
 }
 
 /**
+ The asks to go on after a refusal for size, as the summary carries them, or nothing when the run asked its session to go on for
+ no refusal.
+
+ @param asks - the asks the run made, in the order they happened
+
+ @returns the summary's field, or nothing
+
+ @example
+ ```ts
+ const field = asksToGoOnOf([{ problem: '400 "Context limit exceeded"', compactionReason: 'threshold', },],);
+ ```
+ */
+function asksToGoOnOf(asks: readonly AskToGoOn[],): { readonly asksToGoOn?: readonly AskToGoOn[] } {
+  return (asks.length === 0) ? {} : { asksToGoOn: asks, };
+}
+
+/**
+ Why a run that asked its session to go on after a refusal for size ended on that same refusal, in words that name the refusal and
+ the compaction, or nothing when no ask explains the end.
+
+ A refusal that stands after the driver asked the session to go on is the refusal that going-on answered, word for word: a reply
+ that succeeded would have cleared it. So the last ask explains the end whenever the failure the run stands on is that ask's own, and
+ a run ended by the stop file or its wall clock says the same, because the refusal still stood then.
+
+ @param asks - the asks the run made, in the order they happened
+
+ @param failure - the model error the run stands on, when it stands on one
+
+ @returns the summary's field, or nothing
+ */
+function askToGoOnProblemOf({
+  asks,
+  failure,
+}: {
+  readonly asks: readonly AskToGoOn[];
+  readonly failure: RunFailure
+},): { readonly askToGoOnProblem?: string } {
+  /**
+   The ask the refusal standing now answered, when one did.
+   */
+  const last = asks.at(-1,);
+  if ((last === undefined) || (!failure.failed)) {
+    return {};
+  }
+  if (failure.problem !== last.problem) {
+    return {};
+  }
+  return {
+    askToGoOnProblem: `the model refused the attempt for the size of its request (${last.problem}), Pi compacted the transcript after that (${last.compactionReason}), the driver asked the session to go on, and the refusal stood when the run ended`,
+  };
+}
+
+/**
  What starting the record of a run needs.
  */
 export type RecordOfPiRunRequest = {
@@ -99,6 +185,15 @@ export type RecordOfPiRunRequest = {
    Where the record reads the time. A test gives its own, so a silence is measured instead of waited for.
    */
   readonly now?: () => number;
+
+  /**
+   The masking every feed line goes through, which is one boundary for every record a run writes: a tool's arguments, a tool's
+   result, an inbox preview, a problem, and Pi's own event detail all pass it.
+
+   The field has no default: a caller that writes a run's feed has to say what masks it, so a line nobody thought about cannot be
+   written as it came. A caller that holds no values passes {@link MASKING_NOTHING} and says so.
+   */
+  readonly mask: TextMasking;
 };
 
 /**
@@ -107,6 +202,8 @@ export type RecordOfPiRunRequest = {
  @param feedFile - file that receives one JSON line per noted event
 
  @param now - where the record reads the time
+
+ @param mask - the masking every feed line goes through
 
  @returns the record
 
@@ -118,6 +215,7 @@ export type RecordOfPiRunRequest = {
 export function startRecordOfPiRun({
   feedFile,
   now = Date.now,
+  mask,
 }: RecordOfPiRunRequest,): RecordOfPiRun {
   /**
    When the run started.
@@ -138,6 +236,11 @@ export function startRecordOfPiRun({
     driverError?: string;
 
     /**
+     What the driver failed to read when it asked what the run left running.
+     */
+    workProblem?: string;
+
+    /**
      How many attempts after a model error the run made.
      */
     retries: number;
@@ -153,14 +256,32 @@ export function startRecordOfPiRun({
     answers: number;
 
     /**
+     The asks to go on after a refusal for size the run made, in the order they happened.
+     */
+    asksToGoOn: AskToGoOn[];
+
+    /**
+     How many times the run was sent the line that asks for a call written as text to be made again as a call.
+     */
+    callContinuations: number;
+
+    /**
      How many model errors named a rate limit or a quota.
      */
     rateLimitErrors: number;
+
+    /**
+     Whether Pi took the run's first prompt, which is where work may begin.
+     */
+    tookPrompt: boolean;
   } = {
     retries: 0,
     retriesSinceAnswer: 0,
     answers: 0,
+    asksToGoOn: [],
+    callContinuations: 0,
     rateLimitErrors: 0,
+    tookPrompt: false,
   };
 
   /**
@@ -184,7 +305,21 @@ export function startRecordOfPiRun({
    */
   function note(entry: PiRecord,): void {
     activity.at = now();
-    feed.note(entry,);
+    // One boundary for every line: the entry is masked as the data it serialises to, so a field nobody thought of, a key, and a
+    // method an object carries are all covered by the same answer.
+    /**
+     The entry as data, or why it could not be masked.
+     */
+    const masked = mask.maskData(entry,);
+    feed.note(
+      ('value' in masked)
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the line's own fields are what the round trip proved.
+        ? masked.value as PiRecord
+        : {
+          kind: 'withheld',
+          cause: masked.cause,
+        },
+    );
   }
 
   /**
@@ -208,25 +343,65 @@ export function startRecordOfPiRun({
     isRunning: observed.isRunning,
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
-    silentMilliseconds: function silentMilliseconds() {
+    lastAnswerWasEmpty: observed.lastAnswerWasEmpty,
+    lastAnswerEndedInACallWrittenAsText: observed.lastAnswerEndedInACallWrittenAsText,
+    continuationsAfterACallWrittenAsText: function continuationsAfterACallWrittenAsText(): number {
+      return state.callContinuations;
+    },
+    countContinuationAfterACallWrittenAsText: function countContinuationAfterACallWrittenAsText(): void {
+      state.callContinuations += 1;
+    },
+    millisecondsSoFar,
+    openCalls: observed.openCalls,
+    silentMilliseconds: function silentMilliseconds(): number {
       return now() - activity.at;
     },
     note,
     countHandledPrompt: observed.countPromptHandled,
+    countPromptTaken: function countPromptTaken(): void {
+      state.tookPrompt = true;
+    },
+    promptTaken: function promptTaken(): boolean {
+      return state.tookPrompt;
+    },
     feedProblem: feed.problem,
     unrecoveredModelError: observed.unrecoveredModelError,
-    retriesTaken: function retriesTaken() {
+    retriesTaken: function retriesTaken(): number {
       return state.retries;
     },
-    answersTaken: function answersTaken() {
+    asksToGoOnTaken: function asksToGoOnTaken(): number {
+      /**
+       The asks this run made, in the order they happened.
+       */
+      const { asksToGoOn, } = state;
+      return asksToGoOn.length;
+    },
+    compactionAfterTheRefusal: observed.compactionAfterTheRefusal,
+    answersTaken: function answersTaken(): number {
       return state.answers;
     },
-    countRetry: function countRetry(retry: RetryTaken,) {
+    countRetry: function countRetry(retry: RetryTaken,): void {
       state.retries += 1;
       // A reply that arrived while this attempt's command was being answered belongs to this attempt, so the attempt is
       // credited to the failures before it rather than to the ones after it.
       if (state.answers === retry.answersBefore) {
         state.retriesSinceAnswer += 1;
+      }
+      /**
+       What Pi reported of the compaction this attempt answers with, when this attempt is the ask that follows one.
+       */
+      const { compactionAfterTheRefusal, } = retry;
+      /**
+       The asks this run made before this attempt, in the order they happened.
+       */
+      const { asksToGoOn, } = state;
+      // An attempt the run made because Pi compacted the transcript after the refusal is the ask the summary counts apart from
+      // the waits: it answers nothing new, and a reader of the run wants to know it happened.
+      if (compactionAfterTheRefusal !== undefined) {
+        asksToGoOn.push({
+          problem: retry.problem,
+          compactionReason: compactionAfterTheRefusal.reason,
+        },);
       }
       note({
         kind: 'retry',
@@ -238,16 +413,26 @@ export function startRecordOfPiRun({
           value: retry.problem,
           length: FEED_PREVIEW_CHARACTERS.modelError,
         },),
+        ...(compactionAfterTheRefusal === undefined
+          ? {}
+          : { compactionAfterTheRefusal: compactionAfterTheRefusal.reason, }),
       },);
     },
-    noteDriverFailure: function noteDriverFailure(failure,) {
+    noteDriverFailure: function noteDriverFailure(failure,): void {
       state.driverError = failure;
       note({
         kind: 'driver-failed',
         failure,
       },);
     },
-    observe: function observe(observation,) {
+    noteWorkProblem: function noteWorkProblem(failure,): void {
+      state.workProblem = failure;
+      note({
+        kind: 'work-unreadable',
+        failure,
+      },);
+    },
+    observe: function observe(observation,): void {
       activity.at = now();
       observed.observe(observation,);
     },
@@ -256,7 +441,12 @@ export function startRecordOfPiRun({
       piExit,
       piHasExited,
       sessionStats,
-    },) {
+      piStartAttempts,
+      piStartFailures,
+      piStartStoppedBy,
+      sessionAtRest,
+      startThatEndedWithoutARun,
+    }: RunEnding,): RunSummary {
       return {
         endReason,
         ...(piHasExited ? { piExit, } : {}),
@@ -270,12 +460,24 @@ export function startRecordOfPiRun({
         lastAssistantText: observed.lastAssistantText(),
         retries: state.retries,
         rateLimitErrors: state.rateLimitErrors,
+        ...asksToGoOnOf(state.asksToGoOn,),
+        ...askToGoOnProblemOf({
+          asks: state.asksToGoOn,
+          failure: observed.unrecoveredModelError(),
+        },),
+        piStartAttempts: piStartAttempts ?? 1,
+        ...(piStartFailures === undefined ? {} : { piStartFailures, }),
+        ...(piStartStoppedBy === undefined ? {} : { piStartStoppedBy, }),
+        ...(sessionAtRest === undefined ? {} : { sessionAtRest, }),
+        ...(startThatEndedWithoutARun === undefined ? {} : { startThatEndedWithoutARun, }),
         ...modelErrorOf({
           run: observed,
           retries: state.retriesSinceAnswer,
         },),
+        ...piRetryOf(observed,),
         ...feedProblemOf(feed,),
         ...(state.driverError === undefined ? {} : { driverError: state.driverError, }),
+        ...(state.workProblem === undefined ? {} : { workProblem: state.workProblem, }),
         ...compactionProblemOf(observed,),
       };
     },

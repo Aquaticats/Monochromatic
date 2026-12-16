@@ -12,8 +12,7 @@ Packing `@monochromatic-dev/oxlint-plugin-no-restricted-syntax` directly emitted
 The package's production artifact is bundled and does not load this development-only TypeScript configuration,
 but `pnpm pack` still validates and transforms the development dependency.
 
-The semantic rule later moved to
-`@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type`.
+The semantic rule later moved to `@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type`.
 Its moved external-consumer test retains the same staged production-manifest workaround;
 the original package name remains here because it identifies the artifact used for this diagnosis.
 
@@ -27,10 +26,8 @@ Installing that tarball externally then emits:
 ## Root cause
 
 pnpm tag `v11.11.0`,
- commit `8e1e4c0aaece387dfda16377b2ba31f7a1a2602c`,
- transforms all three dependency
-fields in
-`pnpm11/releasing/exportable-manifest/src/index.ts:61`:
+commit `8e1e4c0aaece387dfda16377b2ba31f7a1a2602c`,
+transforms all three dependency fields in `pnpm11/releasing/exportable-manifest/src/index.ts:61`:
 
 ```ts
 await Promise.all((['dependencies', 'devDependencies', 'optionalDependencies'] as const).map(async (depsField) => {
@@ -41,8 +38,7 @@ await Promise.all((['dependencies', 'devDependencies', 'optionalDependencies'] a
 ```
 
 A `workspace:*` dependency is resolved by reading its installed manifest.
-The exact diagnostic comes from
-`pnpm11/releasing/exportable-manifest/src/index.ts:134`:
+The exact diagnostic comes from `pnpm11/releasing/exportable-manifest/src/index.ts:134`:
 
 ```ts
 if (!manifest?.name || !manifest?.version) {
@@ -57,16 +53,14 @@ if (!manifest?.name || !manifest?.version) {
 Catalog conversion occurs in the same export path through `resolveCatalogProtocol` at
 `pnpm11/releasing/exportable-manifest/src/index.ts:147`.
 `npm pack` does not execute pnpm's exportable-manifest conversion,
- so it cannot substitute this workspace's catalog
-ranges.
+so it cannot substitute this workspace's catalog ranges.
 
 The earlier idea that a production-only filter would skip development dependency conversion was wrong.
 `createExportableManifest` maps `devDependencies` independently of package-selection filters.
 
 ## Verification
 
-The behavior was reproduced with pnpm `11.11.0` against this package after
-`mise run prepare:pnpm:install`.
+The behavior was reproduced with pnpm `11.11.0` against this package after `mise run prepare:pnpm:install`.
 `package/oxlint-plugin/no-restricted-syntax/node_modules/@monochromatic-dev/config-typescript` was absent while the
 workspace-root link existed.
 
@@ -78,8 +72,7 @@ pnpm pack --filter-prod . --pack-destination /tmp/consumer
 pnpm --filter '@monochromatic-dev/oxlint-plugin-no-restricted-syntax...' pack --recursive
 ```
 
-All three commands report `ERR_PNPM_CANNOT_RESOLVE_WORKSPACE_PROTOCOL` for
-`@monochromatic-dev/config-typescript`.
+All three commands report `ERR_PNPM_CANNOT_RESOLVE_WORKSPACE_PROTOCOL` for `@monochromatic-dev/config-typescript`.
 
 An `npm pack` tarball installs unsuccessfully outside the workspace because its production manifest retains
 `@oxlint/plugins: "catalog:"`.
@@ -141,19 +134,16 @@ to registry consumers.
     installed manifest for `workspace:*` conversion.
 2.  **Can upstream fix it?
     ** No defect has been established.
-     A production-only packing feature would be a separate
-    request.
+     A production-only packing feature would be a separate request.
 3.  **Are they supporting this use case?
     ** pnpm documents catalog and workspace conversion during publishing,
-     not
-    omission of unresolved development dependencies.
+     not omission of unresolved development dependencies.
 4.  **Would the repo welcome our contribution?
     ** Not evaluated because no upstream defect was found.
 5.  **Will they likely fix it?
     ** Not applicable without a defect or accepted feature request.
 6.  **Have we prototyped a minimal fix compatible with their architecture?
     ** No upstream change is appropriate.
-     The
-    disposable production staging path is verified locally.
+     The disposable production staging path is verified locally.
 
 Nothing should be filed upstream.

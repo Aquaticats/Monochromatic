@@ -1,0 +1,92 @@
+findings	files	branch-blocked-files	findings-in-blocked-files	folder
+19481	45	10	411	doc/planning
+7479	10	0	0	doc/audit
+3114	42	6	43	package/linter/monochromatic-lint
+2459	73	11	134	doc/troubleshooting
+528	5	0	0	package/pi-plugin/rate-limit-fallback
+452	26	3	15	doc/decision
+185	3	0	0	doc/research
+125	8	1	1	doc/handover
+78	2	1	74	.agents/skills
+76	6	0	0	package/browser-selector/desktop-app
+59	7	0	0	package/cpu-temperature/cli
+56	1	0	0	package/agent-harness-shared/shell-command-analyzer
+54	1	0	0	package/garage-file-sync/linux-client
+27	5	0	0	package/file-enforcer/core-rust
+24	1	0	0	package/pi-plugin/guardrail
+20	5	1	8	package/search-shadow/cli
+19	5	0	0	package/git-policy/cli.fuzz
+18	1	0	0	package/claude-code-plugin/guardrail
+11	1	0	0	package/agent-harness-shared/qwen-token-plan-individual-listing
+10	1	0	0	package/file-enforcer/cli
+8	1	0	0	package/dependency-catalog/cli-cube
+8	1	0	0	package/music-player/desktop-app
+7	1	1	7	package/vmsync/cli
+6	2	1	3	doc/runbook
+6	1	1	6	package/dsh-plugin/neuralwatt
+6	2	2	6	package/dsh-plugin/qwen-token-plan-individual
+6	1	1	6	package/vm-builder/cli
+6	1	1	6	package/wg/cli-quicker
+5	1	0	0	package/agent-harness-shared/text-scan
+4	1	0	0	package/config/oxlint
+4	1	0	0	package/dependency-catalog/cli-tighten
+3	1	0	0	package/agent-harness-shared/truncate
+3	1	1	3	package/jsonc-edit/core-ts
+3	1	0	0	package/ssg/aquati.cat
+2	1	1	2	doc/agent
+2	1	0	0	package/const/core
+2	1	1	2	package/kv-store/core
+2	1	0	0	package/mutation-test/cli
+2	1	0	0	package/pnpm-shadow/cli
+1	1	0	0	package/agent-harness-shared/neuralwatt-listing
+1	1	0	0	package/ide/app
+1	1	0	0	package/linter/monochromatic-lint-closure
+1	1	0	0	package/monorepo-task/core-exec
+1	1	0	0	package/pi-plugin/bash-poke
+34365	274	43	727	(all)
+
+files no open branch changes: 231; findings in them: 33638
+files some open branch changes:
+  74	.agents/skills/pi-as-subagent/SKILL.md
+  2	doc/agent/drive-pi-as-a-coding-subagent.md
+  1	doc/decision/cargo-build-dir-host-cache.md
+  11	doc/decision/container-base-distro.md
+  3	doc/decision/slint-ide-0x-scope.md
+  1	doc/handover/file-manager-gtk-build.md
+  10	doc/planning/cli-git-commit-latency-under-many-agents.md
+  56	doc/planning/cli-git-no-unbounded-waits.md
+  1	doc/planning/cli-git-resident-service.md
+  68	doc/planning/cli-git-worktree-add-cost-of-its-trash.md
+  194	doc/planning/git-policy-cli-btrfs-transaction-waits.md
+  2	doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md
+  6	doc/planning/git-policy-cli-full-tokio.md
+  2	doc/planning/git-policy-cli-old-branches-judged-2026-11-11.md
+  4	doc/planning/neuralwatt-pi-plugin.md
+  68	doc/planning/qwen-token-plan-individual-provider.md
+  3	doc/runbook/repository-on-the-860-drive-guided-runner.md
+  9	doc/troubleshooting/bash-c-started-by-node-reads-bashrc.md
+  9	doc/troubleshooting/btrfs-a-subvolume-with-a-child-cannot-be-destroyed.md
+  19	doc/troubleshooting/cli-git-arbitrary-bytes-in-messages-paths-and-ref-names.md
+  5	doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md
+  1	doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md
+  5	doc/troubleshooting/git-policy-cli-stop-lock-controls-wait-on-order-not-time.md
+  25	doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md
+  9	doc/troubleshooting/git-policy-cli-worktree-copy-stamp-control-wait-on-order-not-time.md
+  49	doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md
+  1	doc/troubleshooting/README.md
+  2	doc/troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md
+  6	package/dsh-plugin/neuralwatt/README.md
+  1	package/dsh-plugin/qwen-token-plan-individual/doc/lint/sequential-awaits.md
+  5	package/dsh-plugin/qwen-token-plan-individual/README.md
+  3	package/jsonc-edit/core-ts/README.md
+  2	package/kv-store/core/DECISION.fs-backend.md
+  30	package/linter/monochromatic-lint/src/binary_tests.rs
+  1	package/linter/monochromatic-lint/src/edits.rs
+  4	package/linter/monochromatic-lint/src/markdown_break_points.rs
+  5	package/linter/monochromatic-lint/src/markdown_semantic_breaks_tests.rs
+  2	package/linter/monochromatic-lint/src/markdown_source.rs
+  1	package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs
+  8	package/search-shadow/cli/README.md
+  6	package/vm-builder/cli/README.md
+  7	package/vmsync/cli/README.md
+  6	package/wg/cli-quicker/README.md

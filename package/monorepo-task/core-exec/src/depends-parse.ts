@@ -82,7 +82,8 @@ export function extractCommand(item: string,): string {
 /**
  Parses a string as a timestamp.
  
- Supports unix epoch (seconds or milliseconds), ISO 8601 dates,
+ Supports unix epoch (seconds or milliseconds), dates `Date.parse` accepts
+ (including ISO 8601 and legacy forms such as `March 1, 2024`),
  and the sentinel strings `Infinity` and `-Infinity`.
  Numbers \>= 1e12 are treated as milliseconds; smaller numbers as seconds.
  

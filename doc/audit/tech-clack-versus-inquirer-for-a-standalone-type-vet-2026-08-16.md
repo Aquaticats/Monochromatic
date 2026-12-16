@@ -7,8 +7,7 @@
 - Subject:
   Clack versus Inquirer for a standalone TypeScript CLI
 - Scope:
-  compare `@clack/prompts` 1.7.0 and `@inquirer/prompts` 8.5.2
-  without repository-incumbent or catalog preference
+  compare `@clack/prompts` 1.7.0 and `@inquirer/prompts` 8.5.2 without repository-incumbent or catalog preference
 - Started:
   2026-08-16
 - Last updated:
@@ -230,8 +229,7 @@ progress displays,
 path selection,
 and other surfaces not needed by the target interaction.
 
-[`packages/prompts/src/common.ts:69-74`][clack-common]
-defines per-prompt input,
+[`packages/prompts/src/common.ts:69-74`][clack-common] defines per-prompt input,
 output,
 signal,
 and guide options:
@@ -244,19 +242,16 @@ export interface CommonOptions {
 	withGuide?: boolean;
 }
 ```
-[`packages/prompts/src/multi-select.ts:18-30`][clack-multiselect]
-provides initial values,
+[`packages/prompts/src/multi-select.ts:18-30`][clack-multiselect] provides initial values,
 required selection,
 cursor placement,
 and bounded rendering.
 Ctrl+C and abort resolve to a cancel symbol rather than throwing.
-[`packages/core/src/prompts/prompt.ts:130-180`][clack-prompt]
-restores raw mode and the cursor on submit or cancel.
+[`packages/core/src/prompts/prompt.ts:130-180`][clack-prompt] restores raw mode and the cursor on submit or cancel.
 
 The high-level prompt styles are fixed in source.
 For example,
-[`packages/prompts/src/multi-select.ts:54-80`][clack-multiselect]
-hard-codes cyan active and green selected states:
+[`packages/prompts/src/multi-select.ts:54-80`][clack-multiselect] hard-codes cyan active and green selected states:
 
 ```ts
 if (state === 'active') {
@@ -269,15 +264,12 @@ if (state === 'selected') {
 Callers can supply already-styled messages and labels,
 but version 1.7.0 exposes no per-prompt theme contract.
 A closed,
-unreleased pull request titled
-[`add theme support for text prompt customization`][clack-theme-pr]
+unreleased pull request titled [`add theme support for text prompt customization`][clack-theme-pr]
 confirms that theme work remains outside this release.
 
 The custom-stream implementation has two audit findings.
-[`packages/core/src/prompts/prompt.ts:267-286`][clack-prompt]
-calls `input.unpipe()` during cleanup
-and computes wrapping from `process.stdout.columns`
-rather than the supplied output stream:
+[`packages/core/src/prompts/prompt.ts:267-286`][clack-prompt] calls `input.unpipe()` during cleanup
+and computes wrapping from `process.stdout.columns` rather than the supplied output stream:
 
 ```ts
 this.input.unpipe();
@@ -289,8 +281,7 @@ These do not prevent basic custom-stream use,
 but widen caller effects and make custom-width rendering less exact.
 
 The npm record includes a publish attestation and SLSA provenance.
-The provenance maps the package digest to source commit
-`dc5bce8aae84a57b5863124adfaa839c1db1fa23`
+The provenance maps the package digest to source commit `dc5bce8aae84a57b5863124adfaa839c1db1fa23`
 and the pinned reusable publish workflow.
 No native,
 Wasm,
@@ -312,8 +303,7 @@ Older umbrella versions reached vulnerable `tmp` through the former external-edi
 Version 8.5.2 uses the repository-owned `@inquirer/external-editor` 3.0.3 without `tmp`,
 so that historical advisory path is resolved.
 
-[`packages/type/src/inquirer.ts:24-30`][inquirer-context]
-defines caller-provided input,
+[`packages/type/src/inquirer.ts:24-30`][inquirer-context] defines caller-provided input,
 output,
 clear-on-completion,
 and abort signal context:
@@ -326,12 +316,10 @@ export type Context = {
   signal?: AbortSignal;
 };
 ```
-[`packages/core/src/lib/create-prompt.ts:49-100`][inquirer-create]
-uses those streams,
+[`packages/core/src/lib/create-prompt.ts:49-100`][inquirer-create] uses those streams,
 converts Ctrl+C into `ExitPromptError`,
 and cleans up abort and signal listeners.
-[`packages/checkbox/src/index.ts:70-101`][inquirer-checkbox]
-provides per-choice initial checks,
+[`packages/checkbox/src/index.ts:70-101`][inquirer-checkbox] provides per-choice initial checks,
 required selection,
 validation,
 separators,
@@ -417,8 +405,7 @@ test,
 and production-dependency checks on Ubuntu with Node 22.
 No Windows or macOS job is present.
 
-Inquirer's CI runs unit tests on Ubuntu and Windows
-across Node 20,
+Inquirer's CI runs unit tests on Ubuntu and Windows across Node 20,
 22,
 24,
 and 26.
@@ -445,8 +432,7 @@ The ten most recently updated pull requests contained eight maintainer-authored 
 Six were merged.
 Five of those six received review by another maintainer;
 the unreviewed merge removed a redundant test.
-Measured creation-to-merge durations were approximately
-0.3,
+Measured creation-to-merge durations were approximately 0.3,
 6.2,
 6.2,
 41.0,

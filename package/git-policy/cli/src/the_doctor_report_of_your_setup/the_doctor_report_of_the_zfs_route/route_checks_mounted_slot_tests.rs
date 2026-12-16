@@ -1,0 +1,282 @@
+//! What:
+//!  The doctor report for a slot whose walk stops at a mount.
+//! Why:
+//!  In an encrypted guest the service had mounted the recorded clone at its own slot.
+//!  The walk correctly stopped there,
+//!  but doctor told the caller to move the clone.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! expect(slotOutcome(oneManagedMount)).toNameTheHiddenFolder();
+//! expect(slotOutcome(twoMounts)).toBeAFinding();
+//! ```
+
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::DatasetRole;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
+use super::{
+    RouteFacts,
+    route_checks,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
+    Check,
+    CheckOutcome,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::{
+    SlotIdentityFacts,
+    check_slot_identity,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::store_listing::{
+    RecordFacts,
+    SlotRecordFacts,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_clone::{
+    CLONE_SLOT,
+    clone_slot_path,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CLONE_DATASET;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    CloneSlotRefusal,
+    WalkRefusal,
+    WalkRefusalReason,
+};
+
+/// Start with the route's bound and mounted clone.
+/// Give the report the matching full mount row.
+fn covered_slot() -> RouteFacts {
+    let mut facts: RouteFacts = healthy_route_facts();
+    // The live report reads the container's datasets and the mount table without a per-clone report.
+    facts.clones.clear();
+    let clone_object = facts
+        .datasets
+        .iter_mut()
+        .find(|dataset| return matches!(dataset.role, DatasetRole::Clone))
+        .expect("the container lists a clone");
+    let Reading::Read(object) = &mut clone_object.reading else {
+        panic!("the mounted clone is readable");
+    };
+    // The kernel supplies a numeric encryption property or none. The display-only fixture uses text.
+    object.encryption = PropertyValue::Absent;
+    let slot = clone_slot_path();
+    let component = slot
+        .strip_prefix(&facts.mounts.checkout_path)
+        .expect("slot under the checkout");
+    facts.slots.push(SlotIdentityFacts {
+        slot: String::from(CLONE_SLOT),
+        refusal: Some(CloneSlotRefusal::Walk(WalkRefusal {
+            component: component.display().to_string(),
+            reason: WalkRefusalReason::BoundaryCrossed,
+            detail: String::from("mount boundary"),
+        })),
+    });
+    let mut clone = facts
+        .mounts
+        .rows
+        .iter()
+        .find(|row| return row.mount_point == facts.mounts.checkout_path)
+        .expect("the checkout mount")
+        .clone();
+    clone.parent_id = clone.mount_id;
+    clone.mount_id = facts
+        .mounts
+        .rows
+        .iter()
+        .map(|row| return row.mount_id)
+        .max()
+        .expect("the checkout has a mount")
+        + 1;
+    clone.mount_point = slot;
+    clone.source = String::from(CLONE_DATASET);
+    facts.mounts.rows.push(clone);
+    return facts;
+}
+
+/// Inspect the same report doctor prints,
+/// so the mount and binding must reach the identity check.
+fn slot_outcome(facts: &RouteFacts) -> CheckOutcome {
+    return route_checks(facts)
+        .into_iter()
+        .find(|report| return report.check == Check::SlotIdentity)
+        .expect("the slot has its identity line")
+        .outcome;
+}
+
+/// An attached clone hides the underlying folder.
+/// Neither its success nor its failure is proved.
+#[test]
+fn doctor_explains_the_slot_hidden_under_its_verified_clone() {
+    let facts: RouteFacts = covered_slot();
+    let outcome: CheckOutcome = slot_outcome(&facts);
+    let CheckOutcome::Unknown {
+        reason,
+    } = outcome
+    else {
+        panic!("the mount hides the recorded folder: {outcome:?}");
+    };
+    assert!(reason.contains(CLONE_DATASET), "{reason}");
+    assert!(reason.contains(CLONE_SLOT), "{reason}");
+    assert!(reason.contains("underlying folder"), "{reason}");
+    assert!(!reason.contains("attach the clone"), "{reason}");
+}
+
+/// The guest kept the protected record after a successful removal.
+/// A new add with the same name then used an ordinary checkout.
+/// Put an unrecorded folder first so that the ordinary walk refusal cannot use up the advice.
+/// Each call must start a fresh report even when another one ran in this process.
+#[test]
+fn doctor_explains_missing_recorded_folders_once_per_report_and_keeps_each_finding() {
+    let mut facts = covered_slot();
+    facts.mounts.rows.pop().expect("the clone was unmounted");
+    facts
+        .datasets
+        .retain(|dataset| return dataset.name != CLONE_DATASET);
+    facts.store.slots.push(SlotRecordFacts {
+        name: String::from("two"),
+        facts: RecordFacts::Read {
+            recorded: String::from("two"),
+        },
+    });
+    facts.slots.clear();
+    let names = ["unrecorded", CLONE_SLOT, "two"];
+    for name in names {
+        let path = clone_slot_path().with_file_name(name);
+        let relative = path
+            .strip_prefix(&facts.mounts.checkout_path)
+            .expect("slot under checkout");
+        facts.slots.push(SlotIdentityFacts {
+            slot: String::from(name),
+            refusal: Some(CloneSlotRefusal::Walk(WalkRefusal {
+                component: relative.display().to_string(),
+                reason: WalkRefusalReason::Missing,
+                detail: String::new(),
+            })),
+        });
+    }
+    for _report in 0..2 {
+        let lines = route_checks(&facts);
+        let mut slots = lines
+            .iter()
+            .filter(|line| return line.check == Check::SlotIdentity);
+        for name in names {
+            let line = slots.next().expect("one finding per folder");
+            let CheckOutcome::Finding {
+                field,
+                detail,
+            } = &line.outcome
+            else {
+                panic!("all three folders are missing: {line:?}");
+            };
+            let expected = clone_slot_path().with_file_name(name);
+            assert_eq!(facts.mounts.checkout_path.join(field), expected);
+            if name == "unrecorded" {
+                assert_eq!(line.outcome, check_slot_identity(&facts.slots[0]));
+            }
+            for words in ["new worktree name", "ordinary Git"] {
+                assert_eq!(detail.contains(words), name == CLONE_SLOT, "{line:?}");
+            }
+        }
+        assert!(slots.next().is_none());
+    }
+}
+
+#[test]
+fn a_missing_recorded_slot_names_the_new_clone_and_ordinary_checkout_choices() {
+    let mut facts = covered_slot();
+    facts.mounts.rows.pop().expect("the clone was unmounted");
+    facts
+        .datasets
+        .retain(|dataset| return dataset.name != CLONE_DATASET);
+    let slot = facts.slots.last_mut().expect("the recorded slot");
+    let Some(CloneSlotRefusal::Walk(walk)) = &mut slot.refusal else {
+        panic!("the slot fixture reports a walk refusal");
+    };
+    walk.reason = WalkRefusalReason::Missing;
+    let component = walk.component.clone();
+    let CheckOutcome::Finding {
+        field,
+        detail,
+    } = slot_outcome(&facts)
+    else {
+        panic!("the recorded folder is missing");
+    };
+    assert_eq!(field, component);
+    assert!(detail.contains(CLONE_SLOT), "{detail}");
+    assert!(detail.contains("new worktree name"), "{detail}");
+    assert!(detail.contains("ordinary Git"), "{detail}");
+    assert!(!detail.contains("let the add create the slot"), "{detail}");
+
+    // The same failure without a matching root record cannot establish the reason for a fallback.
+    facts.store.slots.clear();
+    let CheckOutcome::Finding {
+        detail: unrecorded_detail,
+        ..
+    } = slot_outcome(&facts)
+    else {
+        panic!("the missing folder still needs a finding");
+    };
+    assert!(
+        !unrecorded_detail.contains("new worktree name"),
+        "{unrecorded_detail}"
+    );
+}
+
+/// A different,
+/// stacked,
+/// unrecorded or partial mount never earns the managed-mount explanation.
+#[test]
+fn doctor_keeps_the_boundary_finding_for_unproved_mounts() {
+    let finding = |facts: &RouteFacts| {
+        assert!(matches!(slot_outcome(facts), CheckOutcome::Finding { .. }));
+    };
+    let mut changed = covered_slot();
+    changed
+        .mounts
+        .rows
+        .last_mut()
+        .expect("clone mount")
+        .source
+        .push_str("-other");
+    finding(&changed);
+    let mut stacked = covered_slot();
+    let mut top = stacked.mounts.rows.last().expect("clone mount").clone();
+    top.parent_id = top.mount_id;
+    top.mount_id += 1;
+    stacked.mounts.rows.push(top);
+    finding(&stacked);
+    let mut partial = covered_slot();
+    partial
+        .mounts
+        .rows
+        .last_mut()
+        .expect("clone mount")
+        .root
+        .push("part");
+    finding(&partial);
+    let mut unrecorded = covered_slot();
+    unrecorded.store.slots.clear();
+    finding(&unrecorded);
+    let mut unchecked = covered_slot();
+    unchecked
+        .datasets
+        .retain(|dataset| return !matches!(dataset.role, DatasetRole::Clone));
+    finding(&unchecked);
+    let mut other_origin = covered_slot();
+    let clone_object = other_origin
+        .datasets
+        .iter_mut()
+        .find(|dataset| return matches!(dataset.role, DatasetRole::Clone))
+        .expect("clone dataset");
+    let Reading::Read(object) = &mut clone_object.reading else {
+        panic!("the clone is readable");
+    };
+    object.origin.clear();
+    finding(&other_origin);
+    let mut parent = covered_slot();
+    let Some(CloneSlotRefusal::Walk(walk)) = &mut parent.slots.last_mut().expect("slot").refusal
+    else {
+        panic!("fixture lost the boundary refusal");
+    };
+    walk.component = String::from(".claude/worktrees");
+    finding(&parent);
+}

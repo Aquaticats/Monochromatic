@@ -1,0 +1,7 @@
+tag	variant	cell	ARCH	KERNEL_ARCH	CC	exit	warnings	errors
+v1.7.2	stock	x86_64-upstream-flags-only	x86	x86_64	-	0	0	0
+v1.7.2	patched	x86_64-upstream-flags-only	x86	x86_64	-	0	0	0
+v1.8.0	stock	x86_64-upstream-flags-only	x86	x86_64	-	0	0	0
+v1.8.0	patched	x86_64-upstream-flags-only	x86	x86_64	-	0	0	0
+master	stock	x86_64-upstream-flags-only	x86	x86_64	-	0	0	0
+master	patched	x86_64-upstream-flags-only	x86	x86_64	-	0	0	0

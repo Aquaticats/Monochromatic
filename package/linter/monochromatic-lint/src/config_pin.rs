@@ -2,8 +2,7 @@
 //!  Measurement of the repository-pinned tool version beside a rejected configuration.
 //! Why:
 //!  "The resolved binary may be stale" is a hypothesis,
-//!  and this module states it only when a
-//! lockfile pin measures a version newer than the running binary;
+//!  and this module states it only when a lockfile pin measures a version newer than the running binary;
 //!  an unmeasured pin produces no hint at all.
 //!
 //! In TS you'd write (pseudocode):
@@ -20,8 +19,7 @@ use std::path::Path;
 ///  The lockfile mise writes beside the configuration file that declares its tools.
 /// Why:
 ///  The pin that governs which binary a repository resolves lives there,
-///  not in the tool's
-/// own manifest.
+///  not in the tool's own manifest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,8 +31,7 @@ pub const LOCK_NAME: &str = "mise.lock";
 ///  The lockfile table header that owns this tool's resolved version.
 /// Why:
 ///  Only this tool's entry is evidence about this binary;
-///  another tool's pin must not reach the
-/// hint.
+///  another tool's pin must not reach the hint.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,8 +43,7 @@ pub const TOOL_TABLE: &str = "[[tools.\"cargo:monochromatic-lint\"]]";
 ///  The running binary's stale-binary hint for one rejected configuration directory.
 /// Why:
 ///  Production callers get the same measurement the injected-reader controls exercise,
-///  and any
-/// read failure is indistinguishable from an absent lockfile:
+///  and any read failure is indistinguishable from an absent lockfile:
 ///  no measurement means no hint.
 ///
 /// In TS you'd write (pseudocode):
@@ -78,8 +74,7 @@ fn read_lock_text(path: &Path) -> Option<String> {
 ///  The stale-binary hint built from the nearest lockfile at or above one configuration directory.
 /// Why:
 ///  The nearest lockfile is the one governing the rejected configuration's repository;
-///  a
-/// farther lockfile belongs to another repository and is not evidence here.
+///  a farther lockfile belongs to another repository and is not evidence here.
 ///  The running version is a parameter so that a control can run
 /// with a plain `x.y.z` version when the manifest's own version is a pre-release the comparison refuses to order.
 ///
@@ -121,8 +116,7 @@ fn stale_binary_hint_with(
 ///  The pinned tool version recorded in one lockfile's text.
 /// Why:
 ///  Only a plain `version` key inside this tool's exact table is a pin;
-///  any other shape returns
-/// absence instead of a guess.
+///  any other shape returns absence instead of a guess.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,8 +148,7 @@ fn pinned_tool_version(lock_text: &str) -> Option<String> {
 ///  The quoted value of one `version = "..."` key line.
 /// Why:
 ///  TOML accepts many spellings;
-///  accepting only a double-quoted plain value keeps a differently
-/// shaped lockfile silent instead of misread.
+///  accepting only a double-quoted plain value keeps a differently shaped lockfile silent instead of misread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,8 +171,7 @@ fn version_value(trimmed: &str) -> Option<String> {
 /// What:
 ///  Whether one version-value byte may appear in a plain lockfile version.
 /// Why:
-///  A named predicate keeps the byte filter a reusable function path instead of a
-/// capture-free closure.
+///  A named predicate keeps the byte filter a reusable function path instead of a capture-free closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,7 +195,10 @@ fn plain_version_byte(byte: u8) -> bool {
 /// ```ts
 /// function olderThanPin(own: string, pinned: string): boolean;
 /// ```
-fn older_than_pin(own: &str, pinned: &str) -> bool {
+fn older_than_pin(
+    own: &str,
+    pinned: &str,
+) -> bool {
     let Some(own_version) = parse_version(own) else {
         return false;
     };
@@ -284,7 +279,10 @@ fn parse_version(version: &str) -> Option<Version> {
 /// ```ts
 /// function compareVersions(left: Version, right: Version): -1 | 0 | 1;
 /// ```
-fn compare_versions(left: &Version, right: &Version) -> std::cmp::Ordering {
+fn compare_versions(
+    left: &Version,
+    right: &Version,
+) -> std::cmp::Ordering {
     let by_core = left.core.cmp(&right.core);
     if by_core != std::cmp::Ordering::Equal {
         return by_core;
@@ -308,7 +306,10 @@ fn compare_versions(left: &Version, right: &Version) -> std::cmp::Ordering {
 /// ```ts
 /// function compareIdentifiers(left: string[], right: string[]): -1 | 0 | 1;
 /// ```
-fn compare_identifiers(left: &[String], right: &[String]) -> std::cmp::Ordering {
+fn compare_identifiers(
+    left: &[String],
+    right: &[String],
+) -> std::cmp::Ordering {
     for (own, other) in left.iter().zip(right.iter()) {
         let ordered = match (decimal(own), decimal(other)) {
             (Some(own_number), Some(other_number)) => own_number.cmp(&other_number),
@@ -343,8 +344,7 @@ fn decimal(text: &str) -> Option<u64> {
 /// What:
 ///  Whether one byte is an ASCII decimal digit.
 /// Why:
-///  A named predicate keeps the digit filter a reusable function path instead of a
-/// capture-free closure.
+///  A named predicate keeps the digit filter a reusable function path instead of a capture-free closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

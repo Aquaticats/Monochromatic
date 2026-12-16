@@ -19,7 +19,7 @@ for (const path of ['dist/app', 'dist/tools', 'dist/distribution']) {
 """
 
 [tasks."build:ts:app"]
-description = "Compile renderer-side TypeScript to browser ESM"
+description = "Compile shared counter and renderer TypeScript to browser ESM"
 run = "tsc --project tsconfig.build.json"
 
 [tasks."build:js:main"]
@@ -44,6 +44,9 @@ run = [
 
 [tasks."lint:types"]
 extends = "lint:types"
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"

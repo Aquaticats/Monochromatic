@@ -1,0 +1,119 @@
+# the container build started 2026-11-29T05:42:32.645Z
+# systemd-run --user --scope --slice=agent-work.slice --quiet --property=MemoryMax=14G --property=CPUQuota=400% --property=TasksMax=1024 --property=IOWeight=1 --property=RuntimeMaxSec=5400 podman run --rm --interactive --cpus 4 --memory 12g --pids-limit 1024 --blkio-weight 10 --volume <round folder>/rounds/container-wide-4-jobs/context:/srv/snapshot:ro --volume <round folder>/rounds/container-wide-4-jobs/out:/srv/out:rw docker.io/library/ubuntu:24.04 sh
+== label
+wide-4-jobs
+== the image and its glibc
+PRETTY_NAME=Ubuntu 24.04.5 LTS
+ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39
+== the packages the crate's build needs
+debconf: delaying package configuration, since apt-utils is not installed
+packages-installed
+== the toolchain the guest recipe pins
+/root/rustup-init: OK
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+== the build, at /opt/git-policy-cli-lock
+build-started-0 2026-11-29T05:42:56+00:00
+build-ended-0 2026-11-29T05:48:08+00:00
+build-status-0 0
+   Compiling hyper-util v0.1.21
+   Compiling rayon v1.12.0
+   Compiling zbus_macros v6.3.0
+   Compiling tokio-rustls v0.26.6
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.2.0
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling uuid v1.29.2
+   Compiling endi v1.1.1
+   Compiling adler2 v2.0.1
+   Compiling hex v0.4.3
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/git-policy-cli-lock/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-lint v0.5.2-alpha.30 (/opt/git-policy-cli-lock/package/linter/monochromatic-lint)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/git-policy-cli-lock/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.3
+   Compiling similar v3.2.1
+   Compiling zbus v6.3.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.55 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 5m 11s
+build-started-1 2026-11-29T05:48:08+00:00
+build-ended-1 2026-11-29T05:50:52+00:00
+build-status-1 0
+   Compiling gix-index v0.58.0
+   Compiling zruntime v0.2.3
+   Compiling rayon v1.12.0
+   Compiling tokio-rustls v0.26.6
+   Compiling webpki-roots v1.0.12
+   Compiling zcheapstr v1.2.0
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling ordered-stream v0.2.0
+   Compiling uuid v1.29.2
+   Compiling endi v1.1.1
+   Compiling adler2 v2.0.1
+   Compiling hex v0.4.3
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.30 (/opt/git-policy-cli-lock/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/git-policy-cli-lock/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/git-policy-cli-lock/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.3
+   Compiling similar v3.2.1
+   Compiling zbus v6.3.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.55 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 43s
+== the executables cargo made
+/opt/git-policy-cli-lock/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/056c2e153d98d0ae/out/git_policy_cli-056c2e153d98d0ae
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/678d51c0b3313269/out/native_candidates-678d51c0b3313269
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/9651d6acdee6683e/out/git_policy_cli-9651d6acdee6683e
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/a5dcabd33eb2a495/out/monochromatic_git_policy_cli-a5dcabd33eb2a495
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/dd04a0750e508f9a/out/native_binary-dd04a0750e508f9a
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/monochromatic-git-policy-cli
+== what the artifacts are
+artifacts-tarball 130564120 bytes
+artifact /opt/git-policy-cli-lock/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/056c2e153d98d0ae/out/git_policy_cli-056c2e153d98d0ae 344317576 bytes
+54dfc18b7192162049cfa1581d55f9e90c87fedb57bbe5332549f3386193fde6  /opt/git-policy-cli-lock/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/056c2e153d98d0ae/out/git_policy_cli-056c2e153d98d0ae
+floor GLIBC_2.39
+names-crate-path 277
+names-host-checkout 72
+artifact /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/678d51c0b3313269/out/native_candidates-678d51c0b3313269 8576904 bytes
+d81a765ab50bf9b3aa544582491c6b56724bb893977f6e1eb81b213bc645fedc  /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/678d51c0b3313269/out/native_candidates-678d51c0b3313269
+floor GLIBC_2.39
+names-crate-path 26
+names-host-checkout 0
+artifact /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/9651d6acdee6683e/out/git_policy_cli-9651d6acdee6683e 90998152 bytes
+5763592f6e4a7c255293e966d6cdefa69adb1f9a0926c111eabdb80dac2bfc2c  /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/9651d6acdee6683e/out/git_policy_cli-9651d6acdee6683e
+floor GLIBC_2.39
+names-crate-path 113
+names-host-checkout 49
+artifact /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/a5dcabd33eb2a495/out/monochromatic_git_policy_cli-a5dcabd33eb2a495 850632 bytes
+7be619c19ccabdac2cfcef15504fcd9052931513722349ecf2b0c5a926eabc82  /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/a5dcabd33eb2a495/out/monochromatic_git_policy_cli-a5dcabd33eb2a495
+floor GLIBC_2.39
+names-crate-path 0
+names-host-checkout 0
+artifact /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/dd04a0750e508f9a/out/native_binary-dd04a0750e508f9a 18343160 bytes
+bbfa06dcc0a1a18b14cbf2bb78884e6c8442371ba296bd90024d04c9c01fd34b  /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/dd04a0750e508f9a/out/native_binary-dd04a0750e508f9a
+floor GLIBC_2.39
+names-crate-path 27
+names-host-checkout 1
+artifact /opt/git-policy-cli-lock/package/git-policy/cli/target/release/monochromatic-git-policy-cli 32574000 bytes
+f322ab1e719f2e3bd21b87aa51d382829b47b04a1f27236c1489ea354f89cf50  /opt/git-policy-cli-lock/package/git-policy/cli/target/release/monochromatic-git-policy-cli
+floor GLIBC_2.39
+names-crate-path 99
+names-host-checkout 0
+== the container's own memory peak
+1:net_cls:/
+0::/
+10310918144
+container-build-finished 2026-11-29T05:51:05+00:00
+podman-exit=0
+host-wall-started 2026-11-29T05:42:32.645Z
+host-wall-ended 2026-11-29T05:51:09.104Z
+host-wall-milliseconds 516458

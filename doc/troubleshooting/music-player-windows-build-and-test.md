@@ -1,15 +1,14 @@
 # music-player on Windows: first test runs failed on libc, path separators, case folding, notify events and CI plumbing
 
 Date:
- 2026-10-15.
+2026-10-15.
 Scope:
- `package/music-player/desktop-app` built for `x86_64-pc-windows-msvc`,
-`aarch64-pc-windows-msvc` and
- `x86_64-pc-windows-gnu`,
+`package/music-player/desktop-app` built for `x86_64-pc-windows-msvc`,
+`aarch64-pc-windows-msvc` and `x86_64-pc-windows-gnu`,
 run on GitHub-hosted runners (`windows-2025`,
 `windows-11-arm`) and under Wine.
 Decision record:
- [music-player-windows-linkers.md](../decision/music-player-windows-linkers.md).
+[music-player-windows-linkers.md](../decision/music-player-windows-linkers.md).
 
 The Windows test suite had never run before 2026-10-14.
 Each section below is one cause found by the first runs,
@@ -19,7 +18,7 @@ not in an external tool.
 The external-tool findings are the `notify` Windows backend,
 GitHub's allowed-actions policy,
 GNU tar on Windows,
- `turso_sdk_kit`'s build script,
+`turso_sdk_kit`'s build script,
 and Wine.
 
 Note 2026-11-09T16:51:23-05:00:
@@ -30,20 +29,20 @@ Note 2026-11-09T16:51:23-05:00:
 ### Symptom
 
 Run 38668416002 (all four jobs) stopped before any test ran,
- because `src/refresh_cost_tests.rs` called into `libc`
- and the package depends on `libc` only for Linux and macOS targets.
+because `src/refresh_cost_tests.rs` called into `libc`
+and the package depends on `libc` only for Linux and macOS targets.
 
 ### Root cause
 
 `refresh_cost_tests.rs` measured the CPU time of the process with `libc::getrusage`.
 The `libc` dependency sits under
- `[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]` in `Cargo.toml`,
- so the symbol did not resolve on Windows.
+`[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]` in `Cargo.toml`,
+so the symbol did not resolve on Windows.
 
 ### Fix
 
 A `#[cfg(windows)] cpu_seconds` that reads `GetProcessTimes` through the `windows` crate (already a Windows dependency),
- and `#[cfg(not(windows))]` keeps the `libc` version.
+and `#[cfg(not(windows))]` keeps the `libc` version.
 
 ## Eleven tests assumed Unix paths, symlinks and a case-sensitive disk
 
@@ -56,8 +55,7 @@ the same eleven failed on every job,
 ### Root cause and fix, by group
 
 - A symlink assertion in `src/scan_stream_tests.rs` ran on Windows,
-  where an unprivileged process cannot create the
-  symlink:
+  where an unprivileged process cannot create the symlink:
   it is now `if cfg!(unix)`.
 - `src/controller_refresh_flow_tests.rs` and `src/controller_flow_tests.rs` compared or built paths with a literal `/`:
   they now compare `/`-joined components and build paths with `.join("A").join("2.flac")`.
@@ -74,12 +72,12 @@ the same eleven failed on every job,
 Run 38670823208 failed five watch tests and run 38671794537 failed three,
 after the first fix.
 The failing assertions expected only plain writes to the named files,
-and the events that arrived included
- `Modify(Any)` about the watched parent folder.
+and the events that arrived included `Modify(Any)` about the watched parent folder.
 
 ### Root cause
 
-The `notify` 8.2.0 Windows backend maps every `FILE_ACTION_MODIFIED` to one unspecific kind:
+The `notify` 8.2.0 Windows backend maps every `FILE_ACTION_MODIFIED` to one unspecific kind
+([`src/windows.rs:448-449`](https://github.com/notify-rs/notify/blob/a1d7c2d8f80786679d58ec6d5986a1d4278bc8cf/notify/src/windows.rs#L448-L449)):
 
 ```rust
 // notify-8.2.0/src/windows.rs:448-449
@@ -89,53 +87,50 @@ FILE_ACTION_MODIFIED => {
 
 Linux and macOS report writes as `Modify(Data)` or `Modify(Metadata)`.
 `Change::of_event` in `src/change_set.rs` treated every other modify kind as structural,
-so each Windows write made the
- refresh read the whole folder.
+so each Windows write made the refresh read the whole folder.
 
 A second event came from a probe test added for one CI run on a GitHub Windows runner:
 `read_dir` of a watched folder,
- with no write at all,
+with no write at all,
 produced `Modify(Any)` for that folder and nothing else.
-The watch filter in `windows.rs:284-290` lists file name,
+The watch filter in `notify` 8.2.0 `windows.rs:284-290`
+([source](https://github.com/notify-rs/notify/blob/a1d7c2d8f80786679d58ec6d5986a1d4278bc8cf/notify/src/windows.rs#L284-L290)) lists file name,
 directory name,
 attributes,
 size,
 last write,
-creation and
- security,
+creation and security,
 and does not list last access,
 so the mechanism that makes a plain read report a modification is not proven;
- only the measured event is.
+only the measured event is.
 The refresh itself reads folders,
 so with this event left in,
 each refresh would request the next one
- (inferred from the probe,
+(inferred from the probe,
 not observed as a loop).
 
 ### Fix
 
 `event_is_a_plain_write` (`src/change_set.rs`) treats `Modify(Any)` as a plain write on Windows only.
 `folder_was_only_read_or_touched` drops an unspecific modified event about an existing folder on Windows only;
- real changes inside a folder arrive as their own events.
+real changes inside a folder arrive as their own events.
 Both have unit tests in `src/change_set_tests.rs`;
-`src/watch_tests.rs` prints the event that arrived on failure and
- accepts the modified parent folder on Windows.
+`src/watch_tests.rs` prints the event that arrived on failure and accepts the modified parent folder on Windows.
 
 ### Tradeoff
 
 Dropping a folder's own `Modify(Any)` means a metadata-only change of a folder (for example an attribute change) does
- not request a refresh.
+not request a refresh.
 The app reads file names and file contents,
 not folder attributes,
-so nothing it displays depends
- on that event.
+so nothing it displays depends on that event.
 
 ## A test was flaky: two sweeps of one load decoded a track twice
 
 ### Symptom
 
 `measure::...two_sweeps_of_one_load_decode_a_track_only_once` failed once on the MSVC x64 job in run 38672700706
- ("2 vs 1") and once under Wine.
+("2 vs 1") and once under Wine.
 
 ### Root cause
 
@@ -168,7 +163,7 @@ patterns: pnpm/* cargo-bins/* google/* returntocorp/* ossf/* jdx/* changesets/*
 ### Fix
 
 The workflow runs the MSYS2 that the `windows-2025` image already has at `C:\msys64` through
- `C:\msys64\usr\bin\bash.exe -lc 'pacman ...'`,
+`C:\msys64\usr\bin\bash.exe -lc 'pacman ...'`,
 and caches the pacman package downloads with `actions/cache`.
 Check the allowed-actions list before adding a third-party action.
 
@@ -209,8 +204,7 @@ MSYS2 on Windows has the bare name.
 ### Symptom
 
 After `main` added `peakcache::tests::fingerprint_feeds_path_size_and_mtime_to_the_shared_function`,
-run 38685877917
- failed that test on all three Windows jobs (`src\\peakcache_tests.rs:124`,
+run 38685877917 failed that test on all three Windows jobs (`src\\peakcache_tests.rs:124`,
 `assertion \`left == right\` failed`).
 
 ### Root cause
@@ -219,13 +213,22 @@ The test set a modified time of 1,700,000,000 s plus 123,456,789 ns and expected
 NTFS stores file times in 100 ns ticks,
 so the file system returned 123,456,700 ns and the wrapper hashed that.
 The file-system rounding is inferred from the passing result after the change,
-not read from a log of the left and
- right values.
+not read from a log of the left and right values.
 
 ### Fix
 
 The test uses 123,456,700 ns (a multiple of 100) for both times,
 with a comment (commit 11adb30419).
+
+## A committed file whose name holds a colon fails the checkout
+
+Git for Windows reads a colon in a path as a drive separator,
+so a job that checks a branch out on Windows fails before it builds anything,
+with no job name explaining why.
+Dry run 47217363381 of the music player release failed that way on evidence files
+whose names carried a timestamp with a colon;
+they were renamed in `b608c23bb7`.
+Keep every committed file name free of `:`.
 
 ## A workflow check compared the binary version with a fixed string
 
@@ -233,8 +236,7 @@ The `--version` step of `.github/workflows/music-player-windows.yml`
 (moved into the `test-windows` job of `.github/workflows/music-player-release.yml` on 2026-10-22)
 compared the output with `music-player 0.1.0`.
 The merge of `main` that carried release 0.1.1 failed that step on every job (run 38684829641,
-after the cache
- saves),
+after the cache saves),
 and release 0.1.2 would have again.
 The step now reads the version from `Cargo.toml`.
 
@@ -244,33 +246,36 @@ The image build downloads hundreds of megabytes of packages (gcc,
 mingw,
 Wine).
 `podman build --build-arg FEDORA_MIRROR=https://mirrors.kernel.org/fedora` replaces the metalink with that mirror;
- package signatures are still checked.
+package signatures are still checked.
 (Since 2026-10-29 `Containerfile.windows-gnu` is CachyOS and has no `FEDORA_MIRROR` argument;
-`pacman` takes its mirrors
- from the image's mirror list.
+`pacman` takes its mirrors from the image's mirror list.
 The Test runner there is `wine`,
 because the Arch `wine` package installs no `wine64`.)
 
 ## Wine differs from Windows in ways the real runners do not show
 
 These were seen in `mise run //package/music-player/desktop-app:test:windows-gnu`
- (cross-built GNU binaries run by `wine64` in `localhost/monochromatic/music-player-windows-gnu`,
+(cross-built GNU binaries run by `wine64` in `localhost/monochromatic/music-player-windows-gnu`,
 Fedora 44,
 Wine 11.0).
 The same tests pass on the real Windows runners (1383 tests run,
 1382 passed,
 1 skipped,
-on all jobs in the green runs
- of that time;
+on all jobs in the green runs of that time;
 after later changes from `main` the Windows jobs run 1422 tests,
 all passed,
 1 skipped).
+
+Note 2026-12-15T17:56:05-05:00:
+nextest counts a skipped test beside the run total and never inside it,
+so 1383 run with 1382 passed cannot both be right for the green runs.
+No log of those runs was kept to say which figure is wrong.
 
 The last full Wine run (fonts installed) ended with 1383 tests run:
 1377 passed (2 flagged leaky),
 4 failed,
 2 killed,
- 1 skipped,
+1 skipped,
 in 1855 s.
 
 - Without system fonts in the Wine prefix,
@@ -284,8 +289,7 @@ in 1855 s.
   `noto-fonts` did.)
 - `controller_flow::tests::removing_the_selected_file_reports_it_and_stops_playback` fails at
   `src/controller_flow_tests.rs:288` (`assert!(!controller.playing)`),
-  and
-  `controller_measures::refresh_tests::flow::the_selected_track_follows_its_path_...` fails at
+  and `controller_measures::refresh_tests::flow::the_selected_track_follows_its_path_...` fails at
   `src/controller_refresh_flow_tests.rs:104` (`current_path().is_none()`).
   Both remove the file that the decoder holds open and expect the next rescan not to find it.
   Under Wine the rescan still finds it (consistent with a delete-pending file that stays listed while open;
@@ -313,38 +317,30 @@ in 1855 s.
   The cause was not found.
   Run alone,
   the first test hangs again at once:
-  with a 5 s period and `terminate-after = 2` nextest reported
-  `TIMEOUT [10.253s]`,
+  with a 5 s period and `terminate-after = 2` nextest reported `TIMEOUT [10.253s]`,
   so the hang is deterministic under Wine and not a contention effect of the full run.
 - The first Wine runs passed `--config profile.default.slow-timeout...` to `cargo nextest run`,
-  and the hung tests were
-  never terminated (slow-test lines up to 1620 s,
+  and the hung tests were never terminated (slow-test lines up to 1620 s,
   killed by hand).
-  `cargo nextest run --help` documents
-  `--config <KEY=VALUE>` as "Override a Cargo configuration value":
+  `cargo nextest run --help` documents `--config <KEY=VALUE>` as "Override a Cargo configuration value":
   it is Cargo's option,
   passed to Cargo,
-  so nextest
-  never saw it.
+  so nextest never saw it.
   The timeout now comes from `nextest.windows-gnu.toml` through nextest's `--config-file`,
-  and the
-  `TIMEOUT` result above shows that route ends a hung test.
+  and the `TIMEOUT` result above shows that route ends a hung test.
 
 ### Launching the release exe under Wine
 
 The cross-built `music-player.exe` (release,
-43,460,608 bytes) imports only system DLLs and `msvcrt.dll` (no
- `libgcc_s`,
+43,460,608 bytes) imports only system DLLs and `msvcrt.dll` (no `libgcc_s`,
 `libwinpthread` or `libstdc++`),
 and its PE linker version is 2.46 (GNU ld),
-read with
- `x86_64-w64-mingw32-objdump -p`.
+read with `x86_64-w64-mingw32-objdump -p`.
 `wine64 music-player.exe --version` prints the version from `Cargo.toml`.
 
 - Started directly on a bare Xvfb screen,
   the app scanned the 8-track fixture,
-  created its window and then panicked
-  with exit code 101:
+  created its window and then panicked with exit code 101:
   see the section "Slint divides by a refresh rate of 0 under Wine on Xvfb".
 - Started inside a Wine virtual desktop (`wine64 explorer /desktop=mp,1280x800 music-player.exe /work/fixture`) the
   app stayed up for the 25 s observed,
@@ -354,8 +350,7 @@ read with
 - The first start of a fresh Wine prefix took exactly 5 minutes (04:56:25 to 05:01:25) with the default Mono and HTML
   engine handling,
   which showed a `Wine Mono Installer` window,
-  and 7 seconds with
-  `WINEDLLOVERRIDES=mscoree,mshtml=d`.
+  and 7 seconds with `WINEDLLOVERRIDES=mscoree,mshtml=d`.
   A round 5 minutes looks like a prompt timeout,
   not work;
   not investigated further.
@@ -367,8 +362,7 @@ A Wine failure that the real runners do not reproduce is not a defect of the Win
 Treat the real runners as the authority,
 and Wine as a cross-compile proof that the binary builds,
 starts,
-and passes
- the large majority of the suite.
+and passes the large majority of the suite.
 
 ## Slint divides by a refresh rate of 0 under Wine on Xvfb
 
@@ -378,8 +372,7 @@ The cross-built app,
 started on a bare Xvfb screen,
 scanned the fixture,
 created its window,
-and then ended with
- exit code 101:
+and then ended with exit code 101:
 
 ```text
 thread 'main' (344) panicked at .../i-slint-backend-winit-1.18.1/frame_throttle.rs:58:46:
@@ -388,9 +381,9 @@ attempt to divide by zero
 
 ### Root cause
 
-`i-slint-backend-winit` 1.18.1 (`frame_throttle.rs:51-58`;
-the same lines are in `slint-ui/slint` master at commit
- 60e27ac6dae1,
+`i-slint-backend-winit` 1.18.1
+([`frame_throttle.rs:51-58`](https://github.com/slint-ui/slint/blob/60e27ac6dae11236f0a6a4df8371725732fd08ad/internal/backends/winit/frame_throttle.rs#L51-L58);
+the same lines are in `slint-ui/slint` master at commit 60e27ac6dae1,
 read 2026-10-15) treats only a missing refresh rate as unknown:
 
 ```rust
@@ -403,9 +396,9 @@ std::time::Duration::from_millis((1000 * 1000) / refresh_interval_millihertz);
 ```
 
 `winit` 0.30.13 on Windows returns `Some(mode.dmDisplayFrequency * 1000)`
- (`src/platform_impl/windows/monitor.rs:190`),
+([`src/platform_impl/windows/monitor.rs:190`](https://github.com/rust-windowing/winit/blob/e9809ef54b18499bb4f2cac945719ecc2a61061b/src/platform_impl/windows/monitor.rs#L190)),
 so a display that reports a frequency of 0 gives `Some(0)`,
- `unwrap_or` does not replace it,
+`unwrap_or` does not replace it,
 and the division panics.
 Wine's virtual monitor on Xvfb is such a display;
 real Windows monitors report a rate.
@@ -435,8 +428,7 @@ The panic was not seen on the real runners.
 ### Verified workarounds
 
 - Start the app in a Wine virtual desktop (`wine64 explorer /desktop=mp,1280x800 music-player.exe`),
-  where the monitor
-  reports a rate.
+  where the monitor reports a rate.
   Tradeoff:
   it is a Wine-only launch form and says nothing about the app on Windows.
 - The patch,
@@ -456,12 +448,11 @@ The panic was not seen on the real runners.
          let timer = Rc::downgrade(&self.timer);
 ```
 
-  Tradeoff:
-  a monitor that truly refreshes below 1 Hz cannot exist,
-  so no real rate is changed;
-  60 Hz is only the
-  fallback for an unknown rate,
-  as it already is for a missing one.
+Tradeoff:
+a monitor that truly refreshes below 1 Hz cannot exist,
+so no real rate is changed;
+60 Hz is only the fallback for an unknown rate,
+as it already is for a missing one.
 
 ### What does not work
 
@@ -485,8 +476,7 @@ The panic was not seen on the real runners.
   `winit` and Windows are supported;
   Wine is not stated either way.
 - Would the repo welcome a contribution:
-  `CONTRIBUTING.md` on master asks for self-contained changes and says AI coding
-  assistants read `AGENTS.md`;
+  `CONTRIBUTING.md` on master asks for self-contained changes and says AI coding assistants read `AGENTS.md`;
   no ban on AI-assisted filings was found in `CONTRIBUTING.md`.
 - Will they likely fix it:
   no signal against;
@@ -499,11 +489,9 @@ The panic was not seen on the real runners.
   and `frame_throttle divide by zero refresh rate` returned no result on 2026-10-15.
 - Result:
   all six constraints hold,
-  so the draft below is fileable once a human has re-run the reproduction and
-  corrected its disclosure line.
+  so the draft below is fileable once a human has re-run the reproduction and corrected its disclosure line.
   It is not filed:
-  filing is outside the scope of this task and the default policy is
-  not to file,
+  filing is outside the scope of this task and the default policy is not to file,
   so the maintainer decides.
 
 ~~~md
@@ -530,15 +518,13 @@ the before and after runs were run by that assistant; no human has re-run them y
 
 - `.out-of-scope/` has no entry for `notify` or GitHub Actions policy.
 - The read-triggers-modified event and the `nextest --config` finding are not upstream defects:
-  the second is
-  documented behavior of nextest.
+  the second is documented behavior of nextest.
 - Duplicate search:
   `gh search issues --repo notify-rs/notify "FILE_ACTION_MODIFIED ModifyKind::Any windows"` returned
   no result on 2026-10-15.
 - The `Modify(Any)` mapping is the backend's coarse design,
   not a defect with a clear fix;
-  no minimal fix was
-  prototyped,
+  no minimal fix was prototyped,
   and the read-triggers-modified event lacks a proven mechanism.
   The default policy is not to file,
   so nothing is filed.

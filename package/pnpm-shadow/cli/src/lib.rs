@@ -1,8 +1,7 @@
 //! What:
 //! The crate root:
 //! it lists the submodules of the `pnpm-shadow` library.
-//! The library holds all the logic (the
-//! workspace scan,
+//! The library holds all the logic (the workspace scan,
 //! the report,
 //! PATH lookup,
 //! launching);
@@ -23,8 +22,7 @@
 /// The PATH separator,
 /// the execute bits and the signal exit codes are Unix facts;
 /// Windows is a later version,
-/// and a
-/// build that compiled there would run wrong instead of failing loudly.
+/// and a build that compiled there would run wrong instead of failing loudly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,8 +33,7 @@ compile_error!("pnpm-shadow supports Unix only; a cross-platform version is a la
 
 /// What:
 /// `pub mod cli;` declares a public submodule whose code is in `src/cli.rs`.
-/// `pub` makes it visible to code outside
-/// the crate (here `main.rs` and the integration tests).
+/// `pub` makes it visible to code outside the crate (here `main.rs` and the integration tests).
 /// Why:
 /// `main.rs` calls into it for the `pnpm-shadow` command.
 ///
@@ -57,8 +54,20 @@ pub mod guard;
 /// The marker file that tells an outer shadow instance that an inner one already printed the notice.
 pub mod notice_marker;
 
+/// Why the PATH lookup passes a candidate over,
+/// and the one entry each reason belongs to.
+pub mod lookup_skip;
+
+/// The words the shadow prints for each entry the PATH lookup passed over.
+pub mod passed_over_line;
+
 /// The PATH lookup that finds the real `pnpm` while skipping the shadow itself.
 pub mod real_binary;
+
+/// What a refused start gives its callers:
+/// the one line the shadow prints,
+/// and the error it hands a caller that reports a start it could not make.
+pub mod refused_start;
 
 /// The text the shadow writes to standard error.
 pub mod report;
@@ -105,6 +114,14 @@ mod guard_tests;
 #[cfg(test)]
 mod notice_marker_tests;
 
+/// The unit tests of the reasons the PATH lookup passes a candidate over.
+#[cfg(test)]
+mod lookup_skip_tests;
+
+/// The unit tests of the words printed for each passed-over entry.
+#[cfg(test)]
+mod passed_over_line_tests;
+
 /// The unit tests of the PATH lookup.
 #[cfg(test)]
 mod real_binary_tests;
@@ -124,6 +141,10 @@ mod shadow_notice_tests;
 /// The unit tests of the child launch and exit-status mapping.
 #[cfg(test)]
 mod shim_tests;
+
+/// The unit tests of what a refused start prints and hands on.
+#[cfg(test)]
+mod refused_start_tests;
 
 /// The unit tests of the command-word rules.
 #[cfg(test)]

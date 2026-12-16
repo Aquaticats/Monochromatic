@@ -1,13 +1,11 @@
 //! The Text size setting:
 //! one pixel size for each of four texts the human tuned (desktop only;
-//! Android follows the
-//! system font size).
+//! Android follows the system font size).
 //!
 //! What:
 //! `TextElement` names the four texts,
 //! `TextSizes` holds one size for each,
-//! and every change goes through
-//! `TextSizes::stepped`,
+//! and every change goes through `TextSizes::stepped`,
 //! which keeps the size inside `MIN_TEXT_SIZE_PX` to `MAX_TEXT_SIZE_PX`.
 //! Why:
 //! the Settings steppers,
@@ -28,7 +26,7 @@ pub const MIN_TEXT_SIZE_PX: u16 = 10;
 /// `MAX_TEXT_SIZE_PX` is the largest size a stepper reaches.
 /// Why:
 /// at 32 px a track title still fits the 72 px row pitch with its caption (see the layout checks in
-/// `ui_text_size_tests.rs`).
+/// `ui_text_size_window_tests.rs`).
 pub const MAX_TEXT_SIZE_PX: u16 = 32;
 
 /// The four texts that have a size of their own,
@@ -50,8 +48,12 @@ pub enum TextElement {
 impl TextElement {
     /// Every element in the order of the Settings rows,
     /// which is also the index the window uses for a stepper.
-    pub const ALL: [TextElement; 4] =
-        [TextElement::PaneTitle, TextElement::GroupHeading, TextElement::FolderName, TextElement::TrackTitle];
+    pub const ALL: [TextElement; 4] = [
+        TextElement::PaneTitle,
+        TextElement::GroupHeading,
+        TextElement::FolderName,
+        TextElement::TrackTitle,
+    ];
 
     /// What:
     /// `default_px` is the size the app drew the text at before the setting existed.
@@ -147,7 +149,10 @@ impl TextSizes {
     /// Why:
     /// the window reads each size by element.
     #[must_use]
-    pub const fn get(&self, element: TextElement) -> u16 {
+    pub const fn get(
+        &self,
+        element: TextElement,
+    ) -> u16 {
         return match element {
             TextElement::PaneTitle => self.pane_title_px,
             TextElement::GroupHeading => self.group_heading_px,
@@ -163,7 +168,11 @@ impl TextSizes {
     /// no caller can build a size outside the limits,
     /// so the window never draws one.
     #[must_use]
-    pub fn with(self, element: TextElement, px: u16) -> TextSizes {
+    pub fn with(
+        self,
+        element: TextElement,
+        px: u16,
+    ) -> TextSizes {
         let held = px.clamp(MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX);
         let mut next = self;
         match element {
@@ -181,7 +190,11 @@ impl TextSizes {
     /// a stepper changes a size by one pixel,
     /// and a press past the end changes nothing.
     #[must_use]
-    pub fn stepped(self, element: TextElement, delta: i32) -> TextSizes {
+    pub fn stepped(
+        self,
+        element: TextElement,
+        delta: i32,
+    ) -> TextSizes {
         let moved = i32::from(self.get(element)).saturating_add(delta);
         let held = moved.clamp(i32::from(MIN_TEXT_SIZE_PX), i32::from(MAX_TEXT_SIZE_PX));
         return self.with(element, u16::try_from(held).unwrap_or(element.default_px()));
@@ -192,7 +205,10 @@ impl TextSizes {
     /// Why:
     /// the button draws as disabled at the lower limit.
     #[must_use]
-    pub const fn can_decrease(&self, element: TextElement) -> bool {
+    pub const fn can_decrease(
+        &self,
+        element: TextElement,
+    ) -> bool {
         return self.get(element) > MIN_TEXT_SIZE_PX;
     }
 
@@ -201,7 +217,10 @@ impl TextSizes {
     /// Why:
     /// the button draws as disabled at the upper limit.
     #[must_use]
-    pub const fn can_increase(&self, element: TextElement) -> bool {
+    pub const fn can_increase(
+        &self,
+        element: TextElement,
+    ) -> bool {
         return self.get(element) < MAX_TEXT_SIZE_PX;
     }
 
@@ -219,18 +238,18 @@ impl TextSizes {
 /// What:
 /// `size_or_default` reads one session field:
 /// an integer inside the limits is the size;
-/// a missing field or
-/// anything else is the element's default.
+/// a missing field or anything else is the element's default.
 /// Why:
 /// the field of one element must never cost the other fields,
 /// so a wrong type,
-/// a fraction or an out-of-range
-/// number falls back to the default of that element alone,
+/// a fraction or an out-of-range number falls back to the default of that element alone,
 /// and is reported with its key and value.
-/// A missing field is a
-/// session file written before the setting existed and stays quiet.
+/// A missing field is a session file written before the setting existed and stays quiet.
 #[must_use]
-pub fn size_or_default(element: TextElement, stored: Option<&serde_json::Value>) -> u16 {
+pub fn size_or_default(
+    element: TextElement,
+    stored: Option<&serde_json::Value>,
+) -> u16 {
     let Some(value) = stored else {
         return element.default_px();
     };

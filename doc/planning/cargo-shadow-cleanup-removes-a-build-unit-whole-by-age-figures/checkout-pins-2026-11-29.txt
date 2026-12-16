@@ -1,0 +1,36 @@
+# command: node doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age-figures/count-worktree-toolchain-pins.ts . /home/user/.rustup
+# run at 2026-11-29T07:27:52-05:00 by this revision, read-only, in a systemd-run scope on agent-work.slice
+# it prints, for each checkout, the dated nightly its pin files name, then how many checkouts pin each name
+Running as unit: run-p2299060-i2267100.scope; invocation ID: a6983512116c406f82899d2c42240359
+# checkouts found (main checkout + registered worktrees whose directory exists): 23
+# rustup settings.toml names starting nightly-: nightly-x86_64-unknown-linux-gnu
+# rustup settings.toml names that are a dated nightly (what dated_nightly_name returns): 0 
+
+/home/user/Monochromatic	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/clone-rung-partial-clone-of-a-dirty-source	nightly-2026-11-16 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/fence-faster-size-reader	nightly-2026-11-16 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/fence-size-read-beside-source-check	nightly-2026-11-16 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/fix-the-discard-hint-control-after-the-direct-checks-new-sentence-2026-11-28	nightly-2026-11-28 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/gate-wrapper-next-alpha	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/integrate-worktree-removal-held-commit-control-failed-in-two-gates	nightly-2026-11-16 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/join-of-the-two-cargo-shadow-alpha-18-fix-branches	nightly-2026-11-16 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-alpha-23-read-a-fragment-of-a-path-is-no-lead-a-pin-is-read-where-rustup-reads-it-and-an-unlistable-folder-keeps-its-tree	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-cleanup-proposal-revised-against-its-third-gate-read-the-first-screen-the-terms-and-which-answers-bind-which	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-a-worktree-removal-follows-git-without-a-force-in-four-states-whose-files-are-clean	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-alpha-56-read-the-reapings-lines-say-what-happened-and-every-finding-is-fixed-or-answered	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-lfs-r2-worker-each-machine-pushes-with-a-token-of-its-own-and-one-command-gives-a-clone-its-helper-setting	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-prewarm-of-a-new-worktree-acts-only-on-the-entry-it-checked	nightly-2026-11-16 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-review-pi-shared-subagent-driver-queue-of-runs-entry-is-claimed-before-it-is-started-at-40c29379bf	nightly-2026-11-16 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-zfs-forced-act-round-4-another-accounts-task-and-a-system-units-task-are-ended	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-zfs-forced-act-round-7-the-removal-detaches-itself-before-it-ends-its-own-session	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-zfs-removal-lineage-guest-driver-runs-every-arm-and-names-the-arm-whose-markers-are-missing	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-zfs-removal-refusal-guest-arm-each-scene-refuses-at-what-it-names	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-zfs-slot-state-guest-driver-names-both-removal-lines-its-arm-prints	nightly-2026-11-29 from toolchain.lock.json
+/home/user/Monochromatic/.claude/worktrees/pi-zfs-step-15-destruction-guest-arm-is-green-in-a-guest-with-the-clone-guid-refusal-explained	nightly-2026-11-29 from toolchain.lock.json
+
+# checkouts per dated nightly pin:
+7	nightly-2026-11-16
+1	nightly-2026-11-28
+15	nightly-2026-11-29

@@ -1,12 +1,12 @@
 # Not Planned Improvements
 
 This document outlines improvements that were considered but are explicitly **NOT PLANNED** for implementation,
- along with the rationale for each decision.
+along with the rationale for each decision.
 
 ## 1. Error Handling & Retry Logic
 
 **Decision**:
- No automatic retry logic by design
+No automatic retry logic by design
 
 **Rationale**:
 
@@ -19,7 +19,7 @@ This document outlines improvements that were considered but are explicitly **NO
 ## 2. User Experience Enhancements
 
 **Decision**:
- Not planned due to time constraints
+Not planned due to time constraints
 
 **Potential features not being implemented**:
 
@@ -43,7 +43,7 @@ This document outlines improvements that were considered but are explicitly **NO
 ## 3. Security Enhancements
 
 **Decision**:
- Security handled at infrastructure level
+Security handled at infrastructure level
 
 **Already handled by Caddy**:
 
@@ -72,7 +72,7 @@ This document outlines improvements that were considered but are explicitly **NO
 ## 4. Monitoring & Observability
 
 **Decision**:
- Not relevant for current use case
+Not relevant for current use case
 
 **Features not being implemented**:
 
@@ -94,7 +94,7 @@ This document outlines improvements that were considered but are explicitly **NO
 ## 5. Additional Features
 
 **Decision**:
- Users can fork for additional features
+Users can fork for additional features
 
 **Examples of features not in scope**:
 
@@ -140,7 +140,7 @@ These decisions align with the project's core philosophy:
 ## 7. Reconsidering Decisions
 
 While these items are not planned,
- they could be reconsidered if:
+they could be reconsidered if:
 
 - 7.1 The project scope significantly expands
 - 7.2 Multiple users request specific features

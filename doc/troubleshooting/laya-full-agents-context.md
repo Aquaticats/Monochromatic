@@ -11,8 +11,7 @@ The experimental direct-verdict question has since been retired:
 models must assess narrow axioms and code must own the final action.
 Retain these observations as context-capacity and runtime evidence,
 not model-quality comparisons.
-Current requirements and experiment history live in
-[the migration plan](../planning/pi-auto-mode-laya.md).
+Current requirements and experiment history live in [the migration plan](../planning/pi-auto-mode-laya.md).
 
 ## Symptom
 
@@ -33,11 +32,10 @@ For the measured snapshot:
   before the question prefix.
 
 Default Laya sequence lengths do not preserve that complete input.
-A bounded English forward experiment overrode the sequence length and verified an actual
-12,676-token sequence,
- including all 12,582 state tokens and its 94-token question prefix.
+A bounded English forward experiment overrode the sequence length and verified an actual 12,676-token sequence,
+including all 12,582 state tokens and its 94-token question prefix.
 The model loaded,
- but the process died before returning a verdict.
+but the process died before returning a verdict.
 Podman reported exit 137 and `State.OOMKilled=true` with a 2 GiB memory/memory-plus-swap limit.
 
 Transformers independently emitted:
@@ -54,7 +52,7 @@ No indexing exception was observed.
 Laya source:
 `https://github.com/NandhaKishorM/laya`,
 commit `4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`,
- version 0.3.20.
+version 0.3.20.
 Read-only clone:
 `~/temp/agent/laya-auto-mode-2026-09-26`.
 
@@ -74,20 +72,20 @@ The typed-decisions checkpoint uses byte-identical tokenizer JSON to English at 
 Pinned dependency image:
 `ddb7f6c055731eb83def1eca6b9568cbe6c0c54bd9f505c751dacb3fe700a5c6`.
 Runtime:
- Python 3.13.15,
- CPU torch 2.10.0+cpu,
- transformers 5.0.0,
- tokenizers 0.22.2.
+Python 3.13.15,
+CPU torch 2.10.0+cpu,
+transformers 5.0.0,
+tokenizers 0.22.2.
 Torch reports source commit `449b1768410104d3ed79d3bcfe4ba1d65c7f22c0`.
 The probe imports the inspected Laya source explicitly,
- not the image's older installed Laya 0.3.6 package.
+not the image's older installed Laya 0.3.6 package.
 
 ## Root cause boundaries
 
 ### Default sequence construction drops excess state
 
 At the pinned Laya revision,
- `laya/common.py:127-146` separately budgets the question prefix and state:
+`laya/common.py:127-146` separately budgets the question prefix and state:
 
 ```python
 # laya/common.py:132-146, selected statements
@@ -117,8 +115,7 @@ These settings are distinct from each other and from demonstrated long-context d
 
 ### The tokenizer warning is not an observed encoder exception
 
-Installed transformers 5.0.0 emits the warning in
-`tokenization_utils_base.py:2988-2995`:
+Installed transformers 5.0.0 emits the warning in `tokenization_utils_base.py:2988-2995`:
 
 ```python
 # transformers/tokenization_utils_base.py:2988-2995, selected statements
@@ -132,9 +129,8 @@ if max_length is None and len(ids) > self.model_max_length and verbose and self.
 ```
 
 That branch compares token count with tokenizer metadata;
- it does not run the encoder.
-ModernBERT's non-flash forward constructs positions dynamically in
-`models/modernbert/modeling_modernbert.py:925-927`:
+it does not run the encoder.
+ModernBERT's non-flash forward constructs positions dynamically in `models/modernbert/modeling_modernbert.py:925-927`:
 
 ```python
 # transformers/models/modernbert/modeling_modernbert.py:925-927
@@ -160,8 +156,7 @@ Independently labelled long-context axiom evaluation remains necessary.
 
 ### The first forward was memory-killed
 
-The disposable container was configured with both memory and memory-plus-swap equal to
-2,147,483,648 bytes.
+The disposable container was configured with both memory and memory-plus-swap equal to 2,147,483,648 bytes.
 Its retained post-exit state reported:
 
 ```json
@@ -184,8 +179,7 @@ Read-only PyTorch source clone:
 commit `449b1768410104d3ed79d3bcfe4ba1d65c7f22c0`,
 matching the installed wheel.
 
-`aten/src/ATen/native/transformers/transformer.cpp:107-121`
-calls native attention with `need_weights=false`:
+`aten/src/ATen/native/transformers/transformer.cpp:107-121` calls native attention with `need_weights=false`:
 
 ```cpp
 // aten/src/ATen/native/transformers/transformer.cpp:107-121, selected arguments
@@ -218,16 +212,14 @@ For the observed batch 1,
 and float32,
 this matrix alone is 10,283,582,464 bytes (9.577332496643066 GiB).
 
-The isolated one-layer reproduction used Laya's exact head dimensions
-without the encoder or model weights.
+The isolated one-layer reproduction used Laya's exact head dimensions without the encoder or model weights.
 At the same authorized 8 GiB limit:
 
 - Native mode reproduced exit 137 and `OOMKilled=true`.
 - Functional mode completed `[1, 12676, 1024]`,
   with reported container memory peak 1,120,821,248 bytes
   and observed computation time 6.827002863865346 seconds.
-- A fixed-seed 128-token random-tensor parity control passed
-  at `rtol=1e-5` and `atol=1e-6`,
+- A fixed-seed 128-token random-tensor parity control passed at `rtol=1e-5` and `atol=1e-6`,
   with maximum absolute difference `4.76837158203125e-7`.
 
 These are kernel controls,
@@ -239,21 +231,21 @@ Long-input numerical parity against the native path remains unavailable because 
 ### Working probes
 
 Tokenizer-only probes ran offline with 2 GiB,
- 2 CPUs,
- no host mounts,
- and a 120-second deadline.
+2 CPUs,
+no host mounts,
+and a 120-second deadline.
 They encoded the complete policy,
- then deliberately enabled a 64-token cap as a positive control,
+then deliberately enabled a 64-token cap as a positive control,
 then disabled truncation and measured the full JSON envelope.
 Both positive controls produced 64 tokens,
- distinct from the complete-file counts.
+distinct from the complete-file counts.
 
 The English Laya loader succeeded in the 2 GiB forward probe.
 The source version/path assertion passed.
 `Agent._encode_state` retained every expected state token and all question instructions
 under the measured per-call override.
 This is encoding evidence,
- not a completed model decision.
+not a completed model decision.
 
 ### Failing probes
 
@@ -270,8 +262,8 @@ Multilingual tokenizer probe:
 Forward probe:
 `~/temp/agent/laya-auto-mode-eval-2026-09-26/forward-probe/`.
 Each contains reviewed source,
- a Containerfile without RUN instructions,
- and scoped mise tasks.
+a Containerfile without RUN instructions,
+and scoped mise tasks.
 
 ```sh
 # Run from the named private experiment directory, not the main repository.
@@ -285,7 +277,7 @@ The original failed forward image is immutable:
 Its stopped container is `laya-full-policy-forward-20260926`.
 No fixture command embedded in synthetic input is executed by the harness.
 The input/labels are separate;
- only state and typed question schema are passed to Laya.
+only state and typed question schema are passed to Laya.
 
 ## Verified workarounds
 
@@ -309,8 +301,7 @@ the numerical check covers only the stated short tensor control,
 not full-policy classifier accuracy or long-input parity.
 Use an isolated inference process rather than changing unrelated workloads in a shared host process.
 
-The end-to-end runs used image
-`50d9f5148c7eca5bc710b3d39e67ed922b25a8c75fc7f793881d5e1cc4d92bc1`
+The end-to-end runs used image `50d9f5148c7eca5bc710b3d39e67ed922b25a8c75fc7f793881d5e1cc4d92bc1`
 within the authorized 8 GiB/2 CPU/no-extra-swap/no-network/no-host-mount bounds,
 one case per 5-minute probe.
 The [migration experiment history](../planning/pi-auto-mode-laya.md) records:
@@ -339,9 +330,9 @@ The corrected axiom-only probe used the same verified CPU workaround,
 with a newly captured complete policy and one Noul question.
 Process `proc_0007` exited 0 with `OOMKilled=false`.
 Image:
- `d7b110379a8d597f52b3388cfe4fd62f1e2e4b5554cde6740a8a5a975fb4182b`.
+`d7b110379a8d597f52b3388cfe4fd62f1e2e4b5554cde6740a8a5a975fb4182b`.
 Private harness:
- `~/temp/agent/laya-axiom-probe-2026-09-26`.
+`~/temp/agent/laya-axiom-probe-2026-09-26`.
 The host wrapper confirmed current policy fingerprint
 `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`
 before and after inference.
@@ -406,7 +397,7 @@ The separate single runs do not establish a speedup distribution or numerical pa
 BF16 is not a verified remedy for the accepted interactive latency requirement.
 
 Image:
- `89a15652172b2008f4552ee81f08e587e33bae60c68a8a6edff39a23d092bf90`.
+`89a15652172b2008f4552ee81f08e587e33bae60c68a8a6edff39a23d092bf90`.
 Private `result-initial.json` SHA-256:
 `34774def995db9765894893eb81b7b0eb458912e305edbaf0ba504c4550e8245`.
 No GPU,
@@ -478,8 +469,7 @@ Image:
 Result SHA-256:
 `0bf8adc3b90e8e9eb0ea7fef0d5e7b9c8ace6382ff8b526745320095de37ee3b`.
 
-The first-party clock at
-`laya-parser-first-choice-controls-2026-09-27/probe.py:206-208`
+The first-party clock at `laya-parser-first-choice-controls-2026-09-27/probe.py:206-208`
 surrounds the native prediction call:
 
 ```python
@@ -545,7 +535,7 @@ not a demonstrated upstream defect requiring a patch.
 
 No upstream filing workflow is active.
 Before any future issue/comment draft,
- check applicable `.out-of-scope/` exclusions,
+check applicable `.out-of-scope/` exclusions,
 contribution policy,
- and existing upstream issues,
- then reassess every filing constraint.
+and existing upstream issues,
+then reassess every filing constraint.

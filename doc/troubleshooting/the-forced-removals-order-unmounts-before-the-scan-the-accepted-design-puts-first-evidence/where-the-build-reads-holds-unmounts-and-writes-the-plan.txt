@@ -1,0 +1,46 @@
+Where the removal's path reads holders, asks an unmount and writes the plan, in the order
+the calls run. Captured 2026-11-30 from HEAD b2a3330e14 with rg, from package/git-policy/cli.
+Paths are relative to package/git-policy/cli.
+
+--- src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs
+145:    let started: TheStart = start_the_removal_with_force(&TheStartingRemoval {
+185:            if input.force.is_twice() {
+191:                the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest, claim)?;
+
+--- src/native/worktree_clone_removal_proof_and_plan/removal_resume.rs
+170:            entered: enter_the_removal_with_force(&EnteringTheRemoval {
+310:    request.staging.make_the_folder(clone_guid)?;
+314:        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
+315:    let proof: UnmountProof = verify_the_answer(
+341:    let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
+
+--- src/native/worktree_clone_removal_proof_and_plan/removal_entry.rs
+332:        unmount_and_write_the_plan(&TheUnmountAndThePlan {
+
+--- src/native/worktree_clone_removal_proof_and_plan/removal_entry_unmount_and_plan.rs
+149:    request.staging.make_the_folder(clone_guid)?;
+153:        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
+154:    let proof: UnmountProof = verify_the_answer(
+164:    prove_the_adds_registration(request.common_dir, &prepared.recorded)?;
+184:    let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
+
+--- src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs
+79:        .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
+126:    let made: WhereTheActWasMade = input.forced_arm.before_the_removal_acts(&TheActToMake {
+
+--- src/native/worktree_clone_removal_proof_and_plan/removal_completion_holder_scan.rs
+58:        .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
+
+--- src/native/worktree_clone_removal_proof_and_plan/removal_completion_head_present.rs
+180:        crate::worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders(
+331:            crate::worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders(
+
+--- the preflight decision and the two stages
+src/native/worktree_clone_forced_removal/holder_preflight.rs:445:pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan, ForcedRefusal> {
+src/native/worktree_clone_forced_removal/the_unmount_stage.rs:69:pub fn take_the_copy_out(
+src/native/worktree_clone_forced_removal/the_structural_stage.rs:72:pub fn make_the_way_ready(
+
+--- every non-test use of plan_the_forced_removal
+src/native/worktree_clone_forced_removal/mod.rs:473:    plan_the_forced_removal,
+src/native/worktree_clone_forced_removal/holder_preflight.rs:445:pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan, ForcedRefusal> {
+src/native/source_guard/items_nameable_from_outside_release.txt:10184:worktree_clone_forced_removal::holder_preflight fn plan_the_forced_removal

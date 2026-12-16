@@ -57,8 +57,7 @@ It:
 - keeps privileged BPF implementation in Rust;
 - does not move Ghostty into another systemd slice.
 
-The human brought real `mx-que-mx1` up during follow-up diagnosis and then brought it down after connectivity
-stopped.
+The human brought real `mx-que-mx1` up during follow-up diagnosis and then brought it down after connectivity stopped.
 It is currently down.
 No exemption watcher was running when ChatGPT and Interpreter coverage landed on 2026-10-06:
 no WireGuard interface existed,
@@ -72,7 +71,14 @@ so Qure coverage landed against live tunnel state rather than an idle host.
 Do not bring tunnel up,
 restart it,
 or mutate live routing without explicit authorization.
-IVPN Desktop split tunneling is currently disabled after its supported `ivpn splittun -off` recovery.
+IVPN Desktop split tunneling was disabled after its supported `ivpn splittun -off` recovery.
+(Note of 2026-11-26T01:59:51-05:00:
+after a fresh install of IVPN Desktop 3.15.15,
+the owner turned inverse split tunneling back on,
+so `ivpn status` reads `Split Tunnel : Enabled (INVERSE MODE)`
+and the `fwmark 0xca6c lookup ivpn-exclude-tbl` rule is present in both families.
+No `wg-quicker` tunnel was up at that time,
+and `wg-quicker up` refuses to start while that rule exists.)
 `/etc/wireguard/mx-que-mx1.conf` now contains `ExemptMark = 100` under `[Interface]`.
 The atomic edit preserved root ownership,
 mode `0600`,
@@ -198,8 +204,7 @@ Other commits interleaved at `HEAD` belong to concurrent work and are unrelated.
 - IPinfo ASN cache validation and atomic replacement;
 - explicit cache-directory selection.
 
-Both CLIs use static workspace imports from
-`@monochromatic-dev/module-wg-allowedips/ts`.
+Both CLIs use static workspace imports from `@monochromatic-dev/module-wg-allowedips/ts`.
 There is no CLI-to-CLI dependency and no runtime `import.meta.resolve()` source lookup.
 Built bundles work outside workspace package resolution.
 
@@ -280,7 +285,7 @@ See `doc/troubleshooting/iproute2-family-fib-table-absence.md`.
 ## Rust BPF loader
 
 Package:
- `package/cli/wg-quicker-exempt/`.
+`package/cli/wg-quicker-exempt/`.
 
 Public commands:
 
@@ -331,8 +336,7 @@ then calls `rmdir` so unrelated entries block removal.
 ### Linux SELinux pin regression
 
 Kernel `7.1.3-ogc5.1.fc44.x86_64` returns `EINVAL` from `BPF_OBJ_PIN`
-because SELinux initializes inode security state before
-checking `SBLABEL_MNT` on bpffs.
+because SELinux initializes inode security state before checking `SBLABEL_MNT` on bpffs.
 The package detects typed `BPF_OBJ_PIN EINVAL` without diagnostic-string matching.
 
 On affected kernels it uses detached descriptor keeper:
@@ -368,13 +372,13 @@ Changed config without `ExemptMark` still stops watcher when persisted bypass st
 
 Every `up` whose parsed config omits `ExemptMark` emits a non-fatal warning before network mutation.
 It states that Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- and Qure will use the tunnel.
+Steam,
+Helium,
+Pale Moon,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+and Qure will use the tunnel.
 It instructs the user to add `ExemptMark = 100` under `[Interface]`,
 then bring the interface down and up again so application exemptions attach.
 `down` does not emit this warning.
@@ -484,8 +488,7 @@ ChatGPT and Interpreter follow-up verification found:
   rebuilt `wg-quicker-exempt list-targets` output,
   while a sibling service running `/usr/bin/sleep` did not;
 - normal KDE desktop launch created `app-chatgpt@<hex>.service` from `chatgpt.desktop`;
-- ChatGPT's Electron main process then moved itself into a Chromium-created
-  `app-org.chromium.Chromium-<pid>.scope`,
+- ChatGPT's Electron main process then moved itself into a Chromium-created `app-org.chromium.Chromium-<pid>.scope`,
   which also held the spawned `resources/codex` app-server,
   so one running application occupied two cgroups;
 - `19` live ChatGPT executables resolved to `/usr/lib/chatgpt/ChatGPT`,
@@ -603,8 +606,7 @@ Loading both live configs through `loadConfig` as root with the caller's home
 expanded the directive to `/var/home/user/allowed.txt` and `/var/home/user/disallowed.txt`,
 reported `exemptMark` `100`,
 and generated `6602` networks for `mx-que-mx1`.
-Membership probes against that generated value placed every added ChatGPT and Interpreter hostname
-outside it,
+Membership probes against that generated value placed every added ChatGPT and Interpreter hostname outside it,
 kept `example.com` inside as a positive control,
 and covered `4` of `12` then-current `huggingface.co` addresses,
 which is the CloudFront rotation the human accepted when choosing to keep that entry.
@@ -667,8 +669,7 @@ and the two United States PostHog hosts despite never being observed,
 so this region carries each measured and bundle-referenced Qure endpoint.
 `example.com` stayed inside as a positive control.
 `o447951.ingest.sentry.io` was already clearnet before this change,
-because the pre-existing `o33249.ingest.sentry.io` entry resolves to the same two
-Google anycast addresses;
+because the pre-existing `o33249.ingest.sentry.io` entry resolves to the same two Google anycast addresses;
 the explicit entry keeps Qure covered if the OpenAI region ever loses it.
 An earlier draft of this region omitted `download.jetbrains.com`
 on the strength of one bundle reference and no observed connection.
@@ -704,8 +705,8 @@ uninterruptible `D` state after the FUSE mount disappeared under it,
 so two further `SIGTERM` deliveries did nothing and `SIGKILL` was required.
 The second teardown terminated the Electron main first,
 and every Qure process,
- including the runtime,
- exited cleanly within eight seconds.
+including the runtime,
+exited cleanly within eight seconds.
 See `doc/troubleshooting/appimage-fuse-teardown-order-d-state.md`.
 
 With no `qure`-prefixed process left,
@@ -738,35 +739,34 @@ systemd-run --user --collect --slice=app.slice \
 
 The relaunched Qure occupied exactly two cgroups:
 that service,
- holding eight processes including the network service,
+holding eight processes including the network service,
 and `app-org.chromium.Chromium-3889366.scope`,
- holding the Electron main.
+holding the Electron main.
 `list-targets 1000` listed both and no shared service.
 This launch's mount was `/tmp/.mount_qure.aCNyBUv`,
 which confirms the runtime builds that name from `.mount_`,
 the first six characters of the AppImage filename,
- here `qure.a`,
+here `qure.a`,
 and six random characters;
 because a rename changes it,
- matching keys off the executable name rather than the mount path.
+matching keys off the executable name rather than the mount path.
 
 Marking was verified twice.
 A disposable `app.slice` service running a copy of the host `python3` renamed to `qure-mark-probe`
 read `SO_MARK` `100` on TCP4,
- TCP6,
- UDP4,
- and UDP6 sockets it created after attach,
+TCP6,
+UDP4,
+and UDP6 sockets it created after attach,
 while the same probe as plain `python3` in `background.slice` read `0` on all four.
 Then Qure's own sockets were captured:
 fifteen packets between its established source ports and Sentry's `2600:1901:0:5e8a::`
 and the JetBrains CloudFront address crossed `wlp9s0` directly,
-while a simultaneous 45-second `mx-que-mx1` capture on the same four Qure peers recorded
-`0 packets captured`,
+while a simultaneous 45-second `mx-que-mx1` capture on the same four Qure peers recorded `0 packets captured`,
 and a `curl https://example.com/` run from `background.slice` during the same window put
 25 inner packets on `mx-que-mx1` from the tunnel address `fd00:4956:504e:ffff::ac11:aaaa`.
 Both transient probe units used `--collect` and left no unit,
- cgroup,
- or mount behind;
+cgroup,
+or mount behind;
 the only remaining Qure unit is the application's own service.
 
 ## Verification evidence

@@ -57,8 +57,7 @@ pub struct XmlElementId(
 ///  One attribute as recorded by the parser.
 /// Why:
 ///  The name and value spans let an edit replace only the value,
-/// and the decoded value is kept so reads
-///  need no second decoding pass.
+/// and the decoded value is kept so reads need no second decoding pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,6 +159,13 @@ impl XmlDocument {
     /// get source(): string;
     /// ```
     pub fn source(&self) -> &str {
+        // What: `&self.source` lends the owned `String` as a borrowed `&str` view.
+        // Why: Callers read the source without taking ownership of the document's copy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // get source(): string { return this.source; }
+        // ```
         return &self.source;
     }
 
@@ -174,6 +180,8 @@ impl XmlDocument {
     /// get hasBom(): boolean;
     /// ```
     pub fn has_bom(&self) -> bool {
+        // What: Return the stored flag as a boolean.
+        // Why: Callers may need to know whether the input began with a byte order mark.
         return self.has_bom;
     }
 
@@ -188,6 +196,8 @@ impl XmlDocument {
     /// root(): XmlElementId { return 0; }
     /// ```
     pub fn root(&self) -> XmlElementId {
+        // What: `XmlElementId(0)` constructs the branded number handle for index zero.
+        // Why: Ids are assigned in document order, so the root is always the first element.
         return XmlElementId(0);
     }
 
@@ -201,6 +211,8 @@ impl XmlDocument {
     /// get elementCount(): number;
     /// ```
     pub fn element_count(&self) -> usize {
+        // What: `.len()` returns how many elements the arena Vec holds.
+        // Why: That is the count of handles this document issued.
         return self.elements.len();
     }
 
@@ -215,10 +227,23 @@ impl XmlDocument {
     /// elementIds(): XmlElementId[];
     /// ```
     pub fn element_ids(&self) -> Vec<XmlElementId> {
+        // What: `Vec::with_capacity(n)` allocates an owned list with room for n items up front.
+        // Why: We already know the count, so the list never has to grow while filling.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ids: XmlElementId[] = [];
+        // ```
         let mut ids: Vec<XmlElementId> = Vec::with_capacity(self.elements.len());
+        // What: `0..len` is a half-open range (start included, end excluded).
+        // Why: Valid arena indices run from zero through len minus one.
         for index in 0..self.elements.len() {
+            // What: Wrap each index in the handle type and push it onto the list.
+            // Why: Callers iterate handles rather than bare numbers.
             ids.push(XmlElementId(index));
         }
+        // What: Return the finished list.
+        // Why: The caller owns it independently of the document.
         return ids;
     }
 
@@ -232,7 +257,18 @@ impl XmlDocument {
     /// ```ts
     /// private data(id: XmlElementId): ElementData | undefined { return this.elements[id]; }
     /// ```
-    pub(crate) fn data(&self, id: XmlElementId) -> Option<&ElementData> {
+    pub(crate) fn data(
+        &self,
+        id: XmlElementId,
+    ) -> Option<&ElementData> {
+        // What: `.get(id.0)` looks up the arena slot and returns `Option<&ElementData>`:
+        // the data borrowed from the document, or `None` when the index is not present.
+        // Why: Every accessor funnels handle checks through this one lookup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.elements[id];
+        // ```
         return self.elements.get(id.0);
     }
 
@@ -246,8 +282,16 @@ impl XmlDocument {
     /// ```ts
     /// name(id: XmlElementId): string | undefined;
     /// ```
-    pub fn name(&self, id: XmlElementId) -> Option<&str> {
+    pub fn name(
+        &self,
+        id: XmlElementId,
+    ) -> Option<&str> {
+        // What: `self.data(id)?` returns `None` early when the handle is unknown;
+        // otherwise it borrows the element's record into `data`.
+        // Why: There is no element name to return for an unknown handle.
         let data: &ElementData = self.data(id)?;
+        // What: Slice `start..end` out of the source and wrap it in `Some`.
+        // Why: The name is stored as a byte span into the source text.
         return Some(&self.source[data.name.start..data.name.end]);
     }
 
@@ -261,8 +305,15 @@ impl XmlDocument {
     /// ```ts
     /// parent(id: XmlElementId): XmlElementId | undefined;
     /// ```
-    pub fn parent(&self, id: XmlElementId) -> Option<XmlElementId> {
+    pub fn parent(
+        &self,
+        id: XmlElementId,
+    ) -> Option<XmlElementId> {
+        // What: Borrow the record or return `None` for an unknown handle.
+        // Why: An unknown handle has no parent to report.
         let data: &ElementData = self.data(id)?;
+        // What: `data.parent` already has the `Option` type, so it is returned directly.
+        // Why: The root stores `None`; every other element stores its parent handle.
         return data.parent;
     }
 
@@ -276,10 +327,24 @@ impl XmlDocument {
     /// ```ts
     /// children(id: XmlElementId): XmlElementId[];
     /// ```
-    pub fn children(&self, id: XmlElementId) -> &[XmlElementId] {
+    pub fn children(
+        &self,
+        id: XmlElementId,
+    ) -> &[XmlElementId] {
+        // What: `if let Some(data)` enters when the lookup found an element.
+        // Why: An unknown handle reports no children.
         if let Some(data) = self.data(id) {
+            // What: `&data.children` lends the owned Vec as a borrowed slice.
+            // Why: Callers iterate children without copying the list.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return data.children;
+            // ```
             return &data.children;
         }
+        // What: `&[]` is an empty slice literal, also borrowed.
+        // Why: An unknown handle gets an empty list instead of an error.
         return &[];
     }
 
@@ -293,10 +358,26 @@ impl XmlDocument {
     /// ```ts
     /// span(id: XmlElementId): XmlSpan | undefined;
     /// ```
-    pub fn span(&self, id: XmlElementId) -> Option<XmlSpan> {
+    pub fn span(
+        &self,
+        id: XmlElementId,
+    ) -> Option<XmlSpan> {
+        // What: Borrow the record or return `None` for an unknown handle.
+        // Why: Only issued handles have a span.
         let data: &ElementData = self.data(id)?;
-        let end: usize = if let Some(end_tag) = data.end_tag { end_tag.end } else { data.start_tag.end };
-        return Some(XmlSpan { start: data.start_tag.start, end });
+        // What: An ordinary element ends at its end tag; a self-closing one ends at its start tag.
+        // Why: Both spans have to end where the element's text ends.
+        let end: usize = if let Some(end_tag) = data.end_tag {
+            end_tag.end
+        } else {
+            data.start_tag.end
+        };
+        // What: Construct the span value and wrap it in `Some`.
+        // Why: The span is a plain pair of offsets.
+        return Some(XmlSpan {
+            start: data.start_tag.start,
+            end,
+        });
     }
 
     /// What:
@@ -309,8 +390,15 @@ impl XmlDocument {
     /// ```ts
     /// elementSource(id: XmlElementId): string | undefined;
     /// ```
-    pub fn element_source(&self, id: XmlElementId) -> Option<&str> {
+    pub fn element_source(
+        &self,
+        id: XmlElementId,
+    ) -> Option<&str> {
+        // What: Ask for the element's span, returning `None` if the handle is unknown.
+        // Why: The span says which bytes to slice.
         let span: XmlSpan = self.span(id)?;
+        // What: Slice the source between those offsets and wrap it in `Some`.
+        // Why: The caller reads the exact original text of the element.
         return Some(&self.source[span.start..span.end]);
     }
 }

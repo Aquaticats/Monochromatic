@@ -1,0 +1,53 @@
+subject pi-unit pid=80475 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-cost-80472.service
+subject console-session pid=1591 cgroup=/user.slice/user-1000.slice/session-1.scope
+load before 0.07 0.12 0.13 1/149 80490
+control round=1 arm=with-rule pi-unit-reboot exit=1
+timing arm=with-rule subject=pi-unit micros=29295 exit=1
+timing arm=with-rule subject=console-session micros=11973 exit=0
+control round=1 arm=no-rule pi-unit-reboot exit=0
+timing arm=no-rule subject=pi-unit micros=14445 exit=0
+timing arm=no-rule subject=console-session micros=13180 exit=0
+control round=2 arm=with-rule pi-unit-reboot exit=1
+timing arm=with-rule subject=pi-unit micros=34664 exit=1
+timing arm=with-rule subject=console-session micros=13634 exit=0
+control round=2 arm=no-rule pi-unit-reboot exit=0
+timing arm=no-rule subject=pi-unit micros=12099 exit=0
+timing arm=no-rule subject=console-session micros=12760 exit=0
+control round=3 arm=with-rule pi-unit-reboot exit=1
+timing arm=with-rule subject=pi-unit micros=34949 exit=1
+timing arm=with-rule subject=console-session micros=17306 exit=0
+control round=3 arm=no-rule pi-unit-reboot exit=0
+timing arm=no-rule subject=pi-unit micros=14523 exit=0
+timing arm=no-rule subject=console-session micros=13434 exit=0
+control round=4 arm=with-rule pi-unit-reboot exit=1
+timing arm=with-rule subject=pi-unit micros=35079 exit=1
+timing arm=with-rule subject=console-session micros=13268 exit=0
+control round=4 arm=no-rule pi-unit-reboot exit=0
+timing arm=no-rule subject=pi-unit micros=11139 exit=0
+timing arm=no-rule subject=console-session micros=10535 exit=0
+control round=5 arm=with-rule pi-unit-reboot exit=1
+timing arm=with-rule subject=pi-unit micros=27003 exit=1
+timing arm=with-rule subject=console-session micros=12171 exit=0
+control round=5 arm=no-rule pi-unit-reboot exit=0
+timing arm=no-rule subject=pi-unit micros=12007 exit=0
+timing arm=no-rule subject=console-session micros=11341 exit=0
+control round=6 arm=with-rule pi-unit-reboot exit=1
+timing arm=with-rule subject=pi-unit micros=31026 exit=1
+timing arm=with-rule subject=console-session micros=15485 exit=0
+control round=6 arm=no-rule pi-unit-reboot exit=0
+timing arm=no-rule subject=pi-unit micros=12004 exit=0
+timing arm=no-rule subject=console-session micros=13009 exit=0
+control round=7 arm=with-rule pi-unit-reboot exit=1
+timing arm=with-rule subject=pi-unit micros=36755 exit=1
+timing arm=with-rule subject=console-session micros=16948 exit=0
+control round=7 arm=no-rule pi-unit-reboot exit=0
+timing arm=no-rule subject=pi-unit micros=11782 exit=0
+timing arm=no-rule subject=console-session micros=9548 exit=0
+control round=8 arm=with-rule pi-unit-reboot exit=1
+timing arm=with-rule subject=pi-unit micros=27287 exit=1
+timing arm=with-rule subject=console-session micros=11378 exit=0
+control round=8 arm=no-rule pi-unit-reboot exit=0
+timing arm=no-rule subject=pi-unit micros=11387 exit=0
+timing arm=no-rule subject=console-session micros=11190 exit=0
+load after 0.14 0.14 0.14 1/149 81260
+COST_DONE 2026-12-01T01:27:04+00:00

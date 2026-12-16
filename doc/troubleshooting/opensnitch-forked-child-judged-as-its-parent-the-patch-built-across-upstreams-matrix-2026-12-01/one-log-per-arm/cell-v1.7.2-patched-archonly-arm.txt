@@ -1,0 +1,76 @@
+tag      v1.7.2
+variant  patched
+cell     archonly-arm
+cwd      /home/ubuntu/xp/work/v1.7.2-patched/ebpf_prog
+command  make KERNEL_VER=6.0 KERNEL_DIR=/home/ubuntu/xp/kern/a-armv7l/linux-6.0 KERNEL_HEADERS=/home/ubuntu/xp/kern/a-armv7l/linux-6.0 ARCH=arm
+----
+[...]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/percpu.h:10:51: error: register 'sp' unsuitable for global register variables on this target
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/div64.h:26:40: error: unknown register name 'r4' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/div64.h:27:40: error: unknown register name 'r0' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/div64.h:28:40: error: unknown register name 'r2' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/div64.h:36:5: error: unknown register name 'ip' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/div64.h:58:32: error: unknown register name 'ip' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/kernel.h:213:5: warning: incompatible redeclaration of library function 'snprintf' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/kernel.h:215:5: warning: incompatible redeclaration of library function 'vsnprintf' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/memory.h:253:3: error: value '2164260864' out of range for constraint 'I'
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/memory.h:255:3: error: value '129' out of range for constraint 'I'
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/memory.h:270:2: error: value '2164260864' out of range for constraint 'I'
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/string.h:20:15: warning: incompatible redeclaration of library function 'memcpy' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/string.h:24:15: warning: incompatible redeclaration of library function 'memmove' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/string.h:28:15: warning: incompatible redeclaration of library function 'memchr' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/string.h:31:15: warning: incompatible redeclaration of library function 'memset' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:26:15: warning: incompatible redeclaration of library function 'strncpy' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:42:15: warning: incompatible redeclaration of library function 'strncat' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:51:12: warning: incompatible redeclaration of library function 'strncmp' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:57:12: warning: incompatible redeclaration of library function 'strncasecmp' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:88:24: warning: incompatible redeclaration of library function 'strlen' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:100:24: warning: incompatible redeclaration of library function 'strspn' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:103:24: warning: incompatible redeclaration of library function 'strcspn' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:156:12: warning: incompatible redeclaration of library function 'memcmp' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/string.h:159:12: warning: incompatible redeclaration of library function 'bcmp' [-Wincompatible-library-redeclaration]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/spinlock.h:70:29: error: value '65536' out of range for constraint 'I'
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/spinlock.h:95:30: error: value '65536' out of range for constraint 'I'
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:97:11: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:97:25: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:113:11: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:113:27: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:114:5: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:114:21: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:186:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:186:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:186:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/include/linux/signal.h:186:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/vdso/gettimeofday.h:24:35: error: unknown register name 'r1' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/vdso/gettimeofday.h:25:47: error: unknown register name 'r0' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/vdso/gettimeofday.h:26:25: error: unknown register name 'r0' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/vdso/gettimeofday.h:27:23: error: unknown register name 'r7' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/vdso/gettimeofday.h:42:44: error: unknown register name 'r1' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/vdso/gettimeofday.h:43:31: error: unknown register name 'r0' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/vdso/gettimeofday.h:44:25: error: unknown register name 'r0' in asm
+/home/ubuntu/xp/kern/a-armv7l/linux-6.0/arch/arm/include/asm/vdso/gettimeofday.h:45:23: error: unknown register name 'r7' in asm
+[...]
+   45 |         register long nr asm("r7") = __NR_clock_gettime64;
+      |                              ^
+fatal error: too many errors emitted, stopping now [-ferror-limit=]
+43 warnings and 20 errors generated.
+make: *** [Makefile:67: opensnitch-dns.bc] Error 1
+exit 2

@@ -2,8 +2,7 @@
 
 ## Scope and stop conditions
 
-The human directed continued work on the design queue after rejecting
-inconsequential filename questions.
+The human directed continued work on the design queue after rejecting inconsequential filename questions.
 The next bounded area is D10's unresolved no-system-library treatment,
 not production implementation.
 This study preserves D27's automatic use of an available system library
@@ -21,8 +20,7 @@ not current behaviour.
 When analysis runs is not decided by D84.
 
 This continuation is a design-only source audit and authored native study.
-It cannot manufacture source-status signals or bind recovery actions to
-production.
+It cannot manufacture source-status signals or bind recovery actions to production.
 No original AVD,
 real library or user permissions will be changed.
 Disposable native work retains the prior 6GiB/2CPU bounds;
@@ -34,14 +32,11 @@ No new IME or TalkBack experiment follows.
 - [x] Audit current first-run access,
   folder-grant,
   discovery and analysis boundaries against D10/D27.
-  Completion requires executable-branch citations and explicit missing
-  signals,
+  Completion requires executable-branch citations and explicit missing signals,
   not interpreting an empty list as confirmed absence.
-- [x] Build debug-only first-run state fixtures from settled actions and
-  inspect keyboard-closed fit on both panels,
+- [x] Build debug-only first-run state fixtures from settled actions and inspect keyboard-closed fit on both panels,
   themes and native text scales.
-  Completion requires tests rejecting unknown scenes and assumptions
-  about failed/partial reads,
+  Completion requires tests rejecting unknown scenes and assumptions about failed/partial reads,
   native captures and inspected sanitized evidence.
 - [x] Publish the verified design evidence with settled-action rationale
   and an implementation gate.
@@ -51,15 +46,13 @@ No new IME or TalkBack experiment follows.
 
 The comparison explores states,
 not competing cosmetic policies.
-A genuine product constraint discovered during the audit can change the
-bounded study;
+A genuine product constraint discovered during the audit can change the bounded study;
 unsupported recovery controls stay out rather than pretending they work.
 
 ## Settled requirements
 
 D10 selects a primary `Open a folder` action,
-Settings access and an up-front explanation of true-peak analysis when
-nothing is open.
+Settings access and an up-front explanation of true-peak analysis when nothing is open.
 D27 narrows this to no available system library or a declined system source.
 An available system library opens automatically;
 analysis does not begin merely because it was discovered.
@@ -75,15 +68,13 @@ Changing the source is not repair of the old source.
 ## Fresh source findings
 
 This audit reads current production files without modifying them.
-The source revision at the initial inspection is
-`0c391a82556eeda61a285de2d70c1270fbc8994d`.
+The source revision at the initial inspection is `0c391a82556eeda61a285de2d70c1270fbc8994d`.
 The older Search-state evidence remains bounded to its inspected revision;
 this continuation does not claim the code is frozen against concurrent work.
 
 - `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/MainActivity.kt:1767`
   defines `appRoot`.
-  Its final access branch renders `playerScreen` only for device-wide audio
-  permission;
+  Its final access branch renders `playerScreen` only for device-wide audio permission;
   the denied branch renders only `permissionGate`.
   Folder choice is therefore not exposed by that denied branch,
   although a held folder grant is a distinct source capability.
@@ -97,15 +88,13 @@ this continuation does not claim the code is frozen against concurrent work.
   defines `scanRoot`.
   Cancellation propagates;
   another whole-walk exception is logged and converted to an empty list.
-  Individual unreadable directories can also be skipped inside
-  `SafTreeSource.scanDirectory`.
+  Individual unreadable directories can also be skipped inside `SafTreeSource.scanDirectory`.
   Normal list return does not establish complete coverage.
 - `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/LibraryRoot.kt:260`
   defines `heldRoot`.
   A saved folder without a live persisted read grant is logged,
   cleared and returned as absent.
-  This erases the distinction between never chosen and revoked at that
-  return boundary.
+  This erases the distinction between never chosen and revoked at that return boundary.
 - `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerUiState.kt:46`
   supplies rows,
   queue size and loading state,
@@ -114,15 +103,12 @@ this continuation does not claim the code is frozen against concurrent work.
   calls `PeakSweepService.startIfNeeded` during activity creation.
   `PeakSweepService.startIfNeeded` checks only its initial-completion flag
   before starting the foreground service;
-  `runSweep` returns without analysis for an empty list and otherwise calls
-  the parallel sweep.
+  `runSweep` returns without analysis for an empty list and otherwise calls the parallel sweep.
   No D27 scan/dismiss preference is consulted along that inspected path.
   This is a source observation,
-  not a live-run measurement or authority to revert concurrent production
-  work.
+  not a live-run measurement or authority to revert concurrent production work.
   `package/music-player/android-app/DECISION.peak-sweep-parallelism.md:24`
-  explicitly records accepted provisional automatic initial indexing and a
-  planned better launch UX.
+  explicitly records accepted provisional automatic initial indexing and a planned better launch UX.
   Preserve that provisional runtime independently from D27's target;
   do not label it an unauthorized regression or revert it.
 
@@ -131,11 +117,9 @@ not authorization to fix production or proof of installed behavior.
 
 ## Authored native study in progress
 
-The new branch `prototype/music-player-first-run-access` starts at
-`a5560abb223af9f700b9d9465eac1991a02aac07`,
+The new branch `prototype/music-player-first-run-access` starts at `a5560abb223af9f700b9d9465eac1991a02aac07`,
 not the freshly inspected production revision.
-It lives in the owned worktree
-`${HOME}/temp/agent/music-player-first-run-access`.
+It lives in the owned worktree `${HOME}/temp/agent/music-player-first-run-access`.
 The other prototype's concurrent lock and evidence changes remain untouched.
 
 Exact scenes are declined device-wide access with no held source,
@@ -156,13 +140,11 @@ playback service and initial sweep service.
 they do not open a picker,
 change grants,
 read music or demonstrate successful recovery.
-The rebuilt merged manifest disables those production components and
-omits the WorkManager initializer;
+The rebuilt merged manifest disables those production components and omits the WorkManager initializer;
 native service-isolation verification remains a capture gate.
 The study includes no production scan/dismiss preference implementation.
 The 12 fixture tests passed,
-unknown-scene and partial-zero guard-removal mutants failed the intended
-assertions,
+unknown-scene and partial-zero guard-removal mutants failed the intended assertions,
 then exact restoration,
 complete tests and APK build passed.
 Prototype `fca92d9d0` introduces the study;
@@ -174,12 +156,9 @@ light appearance,
 inner panel 2 and accessibility off.
 These are newly measured settings,
 not a claim that an older run's snapshot applies.
-The first capture attempt invoked uninstall unconditionally and received
-`Failure [DELETE_FAILED_INTERNAL_ERROR]`.
-Re-probes via package enumeration and package dump showed no installed
-`dev.monochromatic.musicplayer` package.
-The driver now checks presence before uninstalling and preserves the
-retained APK bytes on a same-artifact retry.
+The first capture attempt invoked uninstall unconditionally and received `Failure [DELETE_FAILED_INTERNAL_ERROR]`.
+Re-probes via package enumeration and package dump showed no installed `dev.monochromatic.musicplayer` package.
+The driver now checks presence before uninstalling and preserves the retained APK bytes on a same-artifact retry.
 No frame was accepted by the rejected attempt.
 The underlying uninstall diagnostic is not independently diagnosed.
 The next rejected attempt passed a host-only APK path to container-side
@@ -190,8 +169,7 @@ then verifies the guest's installed APK digest.
 Neither rejected attempt accepted a frame.
 See [the separate install-boundary notes](../troubleshooting/android-37-debug-apk-signature-update.md).
 
-D10's old `empty-a` statement that the first run analyses every file is
-superseded by D27's separate choice to analyse.
+D10's old `empty-a` statement that the first run analyses every file is superseded by D27's separate choice to analyse.
 D84 (2026-10-05) in turn supersedes that separate choice;
 it does not decide when analysis runs,
 so it does not restore the `empty-a` statement either.
@@ -205,17 +183,14 @@ saves the tree and requests source reload
 These source paths were read,
 not exercised against real state.
 
-The current access flag is remembered on composition entry and updated
-by the permission-result callback.
-No independent Settings-return access refresh was observed inside
-`appRoot`;
+The current access flag is remembered on composition entry and updated by the permission-result callback.
+No independent Settings-return access refresh was observed inside `appRoot`;
 this scoped observation does not establish whole-app behavior.
 
 ## Verified publication and next item
 
 The native run acquired 32 initial views and eight post-swipe attempts.
-Only two inner no-source 200% attempts showed changed retained RGB and
-identified body-coordinate movement.
+Only two inner no-source 200% attempts showed changed retained RGB and identified body-coordinate movement.
 Six unchanged attempts remain private controls,
 not scroll witnesses.
 All 34 published app-area frames were inspected;
@@ -227,15 +202,12 @@ and no visible-ink recovery claim is made.
 
 `package/music-player/design/evidence/first-run-access-boundaries.md`
 and the witness/consumer manifests retain exact provenance and limits.
-The evidence-only review at
-`package/music-player/design/questions/first-run-access.html`
-passed build,
+The evidence-only review at `package/music-player/design/questions/first-run-access.html` passed build,
 validation,
 disposable guard-removal proofs and bounded offline consumer checks.
 It has optional observations,
 not another policy ballot.
-The recorded fresh native settings were restored and the owned runtime
-stopped;
+The recorded fresh native settings were restored and the owned runtime stopped;
 separate base-state/override configuration was not retained or proved equal.
 
 The human settled Android notification presentation in D82:
@@ -248,12 +220,10 @@ Production shortcuts and live playback remain unauthorized.
 ## Rebuild after D84 (2026-10-05)
 
 D84 made true-peak analysis automatic and not optional,
-which the published explanation contradicted with
-`After opening a library, choose whether to analyse it.`
+which the published explanation contradicted with `After opening a library, choose whether to analyse it.`
 The human authorized a rebuild and ruled that nothing is locked by hash (D88).
 
-Prototype `61e2cf7764f627d40a77bdf6039143e229ad36ea` changes only that
-paragraph,
+Prototype `61e2cf7764f627d40a77bdf6039143e229ad36ea` changes only that paragraph,
 which now reads
 `True peak is measured automatically for every audio file. Analysis uses CPU and battery; playback remains available while it runs.`
 The wording is study copy that no decision chose.
@@ -264,23 +234,19 @@ with the shorter text nothing scrolls on either panel at either text size.
 Two readings agree on that,
 the drag outcome and the hierarchy's scrolling mark,
 and the first publication's one moved state shows that the mark can appear.
-The captures span two emulator boots because the first ended in a
-segmentation fault;
+The captures span two emulator boots because the first ended in a segmentation fault;
 each view names its visit.
 All views were inspected in full,
 and one shows no gesture handle in the navigation strip.
 
 The viewer,
-its builder and its test were rewritten to derive the cohort from the
-captures and to compare no digest.
+its builder and its test were rewritten to derive the cohort from the captures and to compare no digest.
 Build,
 validation,
 the consumer test,
 three guard-removal proofs and a four-context offline browser check passed.
-`package/music-player/design/evidence/first-run-access-boundaries.md`
-holds the scope and limits.
-Everything this plan says about 34 published frames and two scroll
-witnesses describes the first publication.
+`package/music-player/design/evidence/first-run-access-boundaries.md` holds the scope and limits.
+Everything this plan says about 34 published frames and two scroll witnesses describes the first publication.
 
 ## Rebuild for D100 (2026-10-06)
 
@@ -332,14 +298,12 @@ the capture and the review page.
 
 ## Continuation correction
 
-Completing the filename correction should have advanced the authorized
-queue,
+Completing the filename correction should have advanced the authorized queue,
 not ended the session on a status report.
 The consequence gate filters needless user questions;
 it does not stop substantive design work.
 
-The proposed tightening of `AGENTS.md`'s existing `PXQ` rule is recorded
-here only.
+The proposed tightening of `AGENTS.md`'s existing `PXQ` rule is recorded here only.
 No instruction file is edited in this round:
 
 ```text

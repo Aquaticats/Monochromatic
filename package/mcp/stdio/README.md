@@ -6,21 +6,20 @@ Minimal MCP server framework for stdio transport.
 
 The official `@modelcontextprotocol/sdk` pulls in 5.8 MB and 17 dependencies
 (Express,
- Hono,
- jose,
- CORS,
- rate limiting,
- SSE infrastructure)
-to support HTTP transport,
- OAuth,
- and session management.
+Hono,
+jose,
+CORS,
+rate limiting,
+SSE infrastructure) to support HTTP transport,
+OAuth,
+and session management.
 None of that applies to a local stdio server with a handful of tools.
 
 This package implements only what a stdio tool server needs:
 JSON-RPC 2.0 over newline-delimited stdin/stdout,
 `server/discover`,
- `tools/list`,
- and `tools/call`.
+`tools/list`,
+and `tools/call`.
 
 ## Usage
 
@@ -125,61 +124,61 @@ which is all a handshake-era client can be told,
 since the older revisions have no way to fall forward.
 
 Claude Code 2.1.233 behaves differently on its two paths,
- both measured by tapping the real exchange.
+both measured by tapping the real exchange.
 
 Its in-session connection probes `server/discover` first and falls back to `initialize`
 only when that probe returns a non-modern error,
- so it stays on the modern path against this package.
+so it stays on the modern path against this package.
 
 Its CLI health check does not probe at all.
 `claude mcp get` and `claude mcp list` send `initialize` as the first and only message,
- so a modern-only server can never pass them:
- the tapped exchange is one `initialize` in,
- one `-32601` out,
- and no `server/discover` ever sent.
+so a modern-only server can never pass them:
+the tapped exchange is one `initialize` in,
+one `-32601` out,
+and no `server/discover` ever sent.
 
 Whether it probes at all is not a property of the client version.
 It sits behind a remote feature gate,
- `tengu_mcp_protocol_negotiation_stdio`,
- which defaults to off,
- so the same binary and client can connect one hour and fail the next with no local change.
+`tengu_mcp_protocol_negotiation_stdio`,
+which defaults to off,
+so the same binary and client can connect one hour and fail the next with no local change.
 
 **Expect `claude mcp list` to report this server as failed whenever that gate is off.**
 Verify by driving the binary over stdio instead,
- which is what this package's own tests do.
+which is what this package's own tests do.
 Source trace,
- tapped exchange,
- and the options for changing this:
- `doc/troubleshooting/claude-code-mcp-protocol-negotiation.md`.
+tapped exchange,
+and the options for changing this:
+`doc/troubleshooting/claude-code-mcp-protocol-negotiation.md`.
 
 ### Deliberately omitted
 
 HTTP/SSE transport,
- OAuth,
- resource subscriptions,
- prompts,
- sampling,
- elicitation,
- completions,
- progress notifications,
- and pagination cursors.
+OAuth,
+resource subscriptions,
+prompts,
+sampling,
+elicitation,
+completions,
+progress notifications,
+and pagination cursors.
 Tool registries here are fixed at construction,
 so `tools/list` always returns one complete page.
 
 Tool handlers run one at a time,
- in the order their requests arrived,
- so two handlers can never interleave against a shared backend.
+in the order their requests arrived,
+so two handlers can never interleave against a shared backend.
 Reading is not blocked by that:
- the stdin loop only enqueues,
- so a `notifications/cancelled` sent during a long-running tool is read and applied
+the stdin loop only enqueues,
+so a `notifications/cancelled` sent during a long-running tool is read and applied
 immediately rather than waiting for the tool it cancels.
 
 A cancelled request that has not started yet is dropped without ever being dispatched.
 One already running is allowed to finish and its reply is withheld,
- since abandoning a half-finished side effect is usually worse than completing it.
+since abandoning a half-finished side effect is usually worse than completing it.
 A cancellation naming an unknown or already-answered request is ignored,
- which revision 2026-07-28 requires:
- it states one "MAY arrive after the request has already finished".
+which revision 2026-07-28 requires:
+it states one "MAY arrive after the request has already finished".
 
 Independent calls gain no parallelism from this.
 A `tools/list` issued during a long tool call waits behind it.

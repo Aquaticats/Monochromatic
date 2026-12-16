@@ -1,6 +1,12 @@
-//! Native Codex hook entry point;
-//! stdout contains only the host's JSON protocol.
+//! Native Codex hooks write only host JSON to stdout.
+//! An explicit --apply command prints a human-readable verification result.
+//! Dependency order is `budget.rs`,
+//! `limits.rs`,
+//! `protocol.rs` and this entry point.
+//! `lib.rs` provides the independent shell escaper.
 
+/// Load the settings shared with the user service manager.
+mod budget;
 /// What:
 /// `mod` loads sibling source files,
 /// like TypeScript module imports.
@@ -12,6 +18,8 @@ mod limits;
 /// Load the sibling protocol implementation.
 mod protocol;
 
+/// Import the operating-system string type that carries an argument's raw bytes.
+use std::ffi::OsString;
 /// What:
 /// `use` imports a standard-library name;
 /// `::` separates module names.
@@ -22,8 +30,6 @@ mod protocol;
 use std::io;
 /// Import the trait that adds byte-writing methods to stdout and stderr.
 use std::io::Write;
-/// Import the operating-system string type that carries an argument's raw bytes.
-use std::ffi::OsString;
 /// Import owned paths,
 /// unlike borrowed `Path` references.
 use std::path::PathBuf;
@@ -77,14 +83,16 @@ fn run() -> io::Result<String> {
     // TypeScript equivalent: `const mode = args.next().value ?? throwError('...');`
     let Some(mode_argument) = arguments.next() else {
         // Return the argument diagnostic.
-        return Err(io::Error::other("Expected --hook or --initialize followed by the worker slice path."));
+        return Err(io::Error::other(
+            "Expected --hook or --initialize with the worker slice path, or --apply with the slice name.",
+        ));
     };
     // Require a decodable mode before reading the path it selects.
     let mode = argument_text(mode_argument)?;
     // Require the independently configured parent path.
     let Some(parent_argument) = arguments.next() else {
         // Return a diagnostic naming the missing input.
-        return Err(io::Error::other("The worker slice path is required."));
+        return Err(io::Error::other("The worker slice path or name is required."));
     };
     // Require a decodable path, since every filesystem and shell step needs its text.
     let parent_text = argument_text(parent_argument)?;
@@ -94,7 +102,15 @@ fn run() -> io::Result<String> {
         // What: `Err` is the failure variant, paired with `Ok` for success.
         // Why: Reject accidental or unsupported arguments.
         // TypeScript equivalent: `throw new Error('Unexpected argument.');`
-        return Err(io::Error::other("Unexpected argument after the worker slice path."));
+        return Err(io::Error::other(
+            "Unexpected argument after the worker slice path or name.",
+        ));
+    }
+    if mode == "--apply" {
+        // Only this manual operation can change the running budget.
+        limits::apply(&parent_text)?;
+        // Report success only after reading all the live controls back.
+        return Ok(format!("Applied and verified the budget for {parent_text}.\n"));
     }
     // What: `PathBuf::from` owns the supplied path rather than borrowing its text.
     // Why: Filesystem helpers require a path value.
@@ -116,7 +132,7 @@ fn run() -> io::Result<String> {
     }
     if mode != "--hook" {
         // Refuse an unknown operating mode.
-        return Err(io::Error::other("Expected --hook or --initialize."));
+        return Err(io::Error::other("Expected --hook, --initialize or --apply."));
     }
     // Read the host's complete JSON event; read errors propagate to the blocking exit.
     let input = io::read_to_string(io::stdin())?;

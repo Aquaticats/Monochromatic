@@ -9,13 +9,24 @@
 //! describe('configuration matching', () => { /* glob and precedence controls */ });
 //! ```
 
-use super::{FileConfiguration, PreparedConfiguration, prepare_configuration};
-use crate::config_lookup::{CONFIG_NAME, ConfigurationSource};
+use super::{
+    FileConfiguration,
+    PreparedConfiguration,
+    prepare_configuration,
+};
+use crate::config_lookup::{
+    CONFIG_NAME,
+    ConfigurationSource,
+};
 use crate::configuration::parse_configuration;
 /// Import production parsing,
 ///  preparation and result types.
+use crate::markdown_rule_settings::DEFAULT_MAX_IMAGE_BYTES;
 use crate::rust_rule_settings::DEFAULT_MAX_LINES;
-use monochromatic_jsonc_edit::{JsoncValue, parse_jsonc};
+use monochromatic_jsonc_edit::{
+    JsoncValue,
+    parse_jsonc,
+};
 use std::path::Path;
 
 /// Build a configuration with a platform-native absolute base but no filesystem access.
@@ -30,11 +41,17 @@ fn prepare(source: &str) -> PreparedConfiguration {
 }
 
 /// Extract configured rules while making the other outcome variants test failures.
-fn rules(configuration: &PreparedConfiguration, path: &str) -> JsoncValue {
+fn rules(
+    configuration: &PreparedConfiguration,
+    path: &str,
+) -> JsoncValue {
     let result = configuration
         .resolve(Path::new(path))
         .expect("file settings resolve");
-    if let FileConfiguration::Configured { rules } = result {
+    if let FileConfiguration::Configured {
+        rules,
+    } = result
+    {
         return rules;
     }
     panic!("fixture path must be configured");
@@ -134,7 +151,7 @@ fn ordered_blocks_merge_before_defaults_are_filled() {
     ]"#,
     );
     let actual = rules(&config, "file.rs");
-    let expected = parse_jsonc(r#"{"rust/max-lines":{"severity":"warn","max":120},"markdown/lfs-image-url":{"severity":"error","exclude":["a/","b/"]}}"#).expect("expected merged rules");
+    let expected = parse_jsonc(&format!(r#"{{"rust/max-lines":{{"severity":"warn","max":120}},"markdown/lfs-image-url":{{"severity":"error","exclude":["a/","b/"],"max-image-bytes":{DEFAULT_MAX_IMAGE_BYTES}}}}}"#)).expect("expected merged rules");
     assert_eq!(actual, expected);
 }
 
@@ -154,7 +171,7 @@ fn rule_defaults_do_not_enable_absent_rules() {
     );
     let actual = rules(&selected, "file.rs");
     let expected_source: String = format!(
-        r#"{{"rust/max-lines":{{"severity":"off","max":{DEFAULT_MAX_LINES}}},"markdown/lfs-image-url":{{"severity":"warn","exclude":[]}}}}"#
+        r#"{{"rust/max-lines":{{"severity":"off","max":{DEFAULT_MAX_LINES}}},"markdown/lfs-image-url":{{"severity":"warn","exclude":[],"max-image-bytes":{DEFAULT_MAX_IMAGE_BYTES}}}}}"#
     );
     let expected = parse_jsonc(expected_source.as_str()).expect("defaults");
     assert_eq!(actual, expected);

@@ -30,19 +30,18 @@ This is straightforward to enforce with an Oxlint JavaScript plugin.
 A measured diagnostic-only prototype contained 34 lines in its rule object and correctly reported the 4 starred
 continuation lines in its fixture.
 The difficult part is repository adoption,
- not comment access.
+not comment access.
 A text scan found 153,356 candidate starred content lines across 2,950 non-test TypeScript files in this repository.
 Within `package/oxlint-plugin/tsdoc/src`,
- it found 1,783 candidate lines across 31 files.
+it found 1,783 candidate lines across 31 files.
 These are lexical migration candidates,
- not an AST-derived violation count.
+not an AST-derived violation count.
 
 ## Evidence
 
 Verified against Oxlint tag `oxlint_v1.75.0`,
- commit
-`83abe3b49c0913b1a984a7eec5e433a59fd76eae`,
- and the installed `@oxlint/plugins` 1.75.0 package.
+commit `83abe3b49c0913b1a984a7eec5e433a59fd76eae`,
+and the installed `@oxlint/plugins` 1.75.0 package.
 [Oxlint's custom plugin documentation][writing-js-plugins] supports custom JavaScript rules and the `SourceCode`
 API used by the prototype.
 
@@ -99,7 +98,7 @@ comment.range[1] = comment.end = end;
 ```
 
 For a TSDoc opener,
- the first character of that body is the second star in `/**`.
+the first character of that body is the second star in `/**`.
 A rule must therefore split `comment.value` into lines and skip body line zero.
 It can then reject continuation lines whose `trimStart()` begins with `*`.
 No AST ownership analysis or TypeScript type information is needed.
@@ -121,9 +120,9 @@ export function getCommentLines(comment: ReadonlyDeep<Comment>,): readonly strin
 That optional stripping means the in-house TSDoc scanner accepts both starred and star-free continuation lines.
 The complete TSDoc fixture configuration produced no diagnostics for a star-free function comment containing prose,
 `@param`,
- `@returns`,
- `@example`,
- and a fenced TypeScript example.
+`@returns`,
+`@example`,
+and a fenced TypeScript example.
 
 One existing rule must change with the new convention.
 `package/oxlint-plugin/tsdoc/src/rule/structural.ts:169-181` currently makes the `multiline-blocks` fixer introduce
@@ -253,7 +252,7 @@ run = "node_modules/.bin/oxlint --config .oxlintrc.json --format json input.ts"
 ```
 
 From the repository root,
- the probe directory linked the installed dependencies before running the task:
+the probe directory linked the installed dependencies before running the task:
 
 ```sh
 REPO=$(git rev-parse --show-toplevel)
@@ -315,17 +314,16 @@ The probe intentionally reported each physical line separately so editor diagnos
 ### Enforce all multiline block comments
 
 Use a `Program` visitor,
- call `context.sourceCode.getAllComments()`,
- retain `Block` comments,
- skip body line zero,
- and
-report continuation lines beginning with `*` after indentation.
+call `context.sourceCode.getAllComments()`,
+retain `Block` comments,
+skip body line zero,
+and report continuation lines beginning with `*` after indentation.
 
 Tradeoff:
 this also governs ordinary block comments,
- license headers,
- ASCII diagrams,
- and generated-looking comment blocks.
+license headers,
+ASCII diagrams,
+and generated-looking comment blocks.
 Those forms may need explicit exclusions if the convention is intended only for TSDoc.
 
 ### Enforce only TSDoc comments
@@ -339,15 +337,13 @@ ordinary `/* ... */` comments remain unconstrained and can keep decorative stars
 ### Reuse the local TSDoc scanner
 
 Place the rule in `package/oxlint-plugin/tsdoc` and reuse `getCommentLines`,
- `commentLineReportLoc`,
- and the existing
-ignored-file policy.
+`commentLineReportLoc`,
+and the existing ignored-file policy.
 
 Tradeoff:
 using `createTsdocVisitor` checks only TSDoc attached to documentable declarations.
 A `Program` plus `getAllComments()` implementation covers unattached TSDoc blocks too,
- matching the stronger meaning
-of "every comment".
+matching the stronger meaning of "every comment".
 
 ## Constraints and rejected shortcuts
 
@@ -359,14 +355,14 @@ It rejects doubled stars but accepts the conventional single-star prefix that th
 ### Scan body line zero
 
 For `/**`,
- Oxlint exposes the opener's second star as the first character of `comment.value`.
+Oxlint exposes the opener's second star as the first character of `comment.value`.
 Checking every split line without skipping line zero reports every TSDoc opener incorrectly.
 
 ### Visit only declarations when the requirement covers every block
 
 Comments can be unattached,
- nested inside expressions,
- or placed before unsupported node kinds.
+nested inside expressions,
+or placed before unsupported node kinds.
 A declaration visitor does not provide whole-file coverage.
 `Program` plus `getAllComments()` does.
 
@@ -418,11 +414,11 @@ A repository-quality implementation has more surface than the core loop:
 
 An autofix is additional work because it must remove exactly the decorative star and optional following space while
 preserving indentation,
- blank lines,
- code fences,
- and literal leading stars in comment content.
+blank lines,
+code fences,
+and literal leading stars in comment content.
 That fix was not prototyped in this investigation,
- so its correctness and diff size remain unverified.
+so its correctness and diff size remain unverified.
 
 The practical ranking is:
 

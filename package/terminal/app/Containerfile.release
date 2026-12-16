@@ -6,8 +6,8 @@ FROM docker.io/library/ubuntu:24.04
 
 # Build tools:
 #   rustup-installed nightly Rust with clippy, not a distro rust (the repository builds everything with
-#   the nightly pinned in toolchain.lock.json).
-#   Zig from the archive toolchain.lock.json records (the lock moves it with every release; see the ZIG_ARCHIVE_URL
+#   the nightly pinned in chromapm.lock.json).
+#   Zig from the archive chromapm.lock.json records (the lock moves it with every release; see the ZIG_ARCHIVE_URL
 #   comment below), for libghostty-vt-sys. Ubuntu 24.04 packages no Zig of that line.
 #   git, curl, tar, xz for libghostty-vt-sys vendored Ghostty fetch and Zig.
 # Runtime libraries:
@@ -28,7 +28,7 @@ RUN apt-get update \
       fonts-noto-core fonts-noto-cjk \
     && rm --recursive --force /var/lib/apt/lists/*
 
-# Zig is the archive toolchain.lock.json records (`.tools.zig.artifacts`), so the image builds with what developers and CI
+# Zig is the archive chromapm.lock.json records (`.tools.zig.artifacts`), so the image builds with what developers and CI
 # build with, and a daily lock update moves it. The build context is this package directory, not the repository root, so the
 # lock cannot be read at build time: the caller reads the row and passes both values as
 # `--build-arg` (package/test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts zig prints them for the host's
@@ -45,14 +45,14 @@ RUN curl --fail --location --show-error "${ZIG_ARCHIVE_URL}" --output /tmp/zig.t
     && rm /tmp/zig.tar.xz \
     && zig version
 
-# The toolchain is the one toolchain.lock.json pins (`.tools.rust.version`), so the image builds with what
+# The toolchain is the one chromapm.lock.json pins (`.tools.rust.version`), so the image builds with what
 # developers and CI build with. The build context is this package directory, not the repository root, so the
 # lock cannot be read at build time: the caller reads that key and passes it as
 # `--build-arg RUST_TOOLCHAIN=` (package/test-harness/core-matrix/src/bin/locked-rust-toolchain.ts prints it); an empty value stops the build. A floating `stable` here gave the IDE image cargo 1.98, which
 # rejected manifests the repository's nightly accepts (doc/troubleshooting/cargo-1-98-inherited-default-features.md).
 ARG RUST_TOOLCHAIN
 RUN test -n "${RUST_TOOLCHAIN}" \
-    || { echo "RUST_TOOLCHAIN is empty: pass --build-arg RUST_TOOLCHAIN=<tools.rust.version of toolchain.lock.json>" >&2; exit 1; }
+    || { echo "RUST_TOOLCHAIN is empty: pass --build-arg RUST_TOOLCHAIN=<tools.rust.version of chromapm.lock.json>" >&2; exit 1; }
 ENV RUSTUP_HOME=/rustup
 RUN curl --proto '=https' --tlsv1.2 --silent --show-error --fail https://sh.rustup.rs \
       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \
@@ -75,6 +75,8 @@ RUN arch="$(uname -m)" \
 
 ENV CARGO_HOME=/cargo
 # Slint's experimental language surface used by the UI is compiled consistently
-# for build, lint, test, and run tasks.
-ENV SLINT_ENABLE_EXPERIMENTAL_FEATURES=1
+# for build, lint, test, and run tasks. The markup uses none of the features, and
+# Slint 1.19.0 rejects the former boolean `1`, so the list is empty
+# (doc/troubleshooting/slint-lsp-experimental-features.md).
+ENV SLINT_ENABLE_EXPERIMENTAL_FEATURES=
 WORKDIR /work

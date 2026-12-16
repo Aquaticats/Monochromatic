@@ -11,9 +11,9 @@
 //! and everything it cannot see (alternates,
 //! grafts,
 //! replace references,
-//! deltified or tag objects,
-//! a missing object)
-//! is an error that leaves the answer to Git.
+//! tag objects,
+//! a delta other than a single offset delta over a complete commit of the same pack,
+//! a missing object) is an error that leaves the answer to Git.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,15 +32,15 @@
 /// from a `format_args!` value.
 use crate::lazy_error_text::ExplainedError;
 /// Imports `fs` and `File` to open and list the object files.
-use std::fs::{self, File};
+use std::fs::{
+    self,
+    File,
+};
 // Imports `std::io::Read`.
 /// Imports `Read`,
 /// which adds `read_to_end` to the zlib decoder.
 use std::io::Read;
 // Imports `std::os::unix::fs::FileExt`.
-/// Imports `FileExt`,
-/// which adds positioned reads (`read_exact_at`) to an open file.
-use std::os::unix::fs::FileExt;
 // Imports `std::path::{Path, PathBuf}`.
 // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
 // Why:      Joined or stored paths are owned; paths passed in are borrowed.
@@ -50,14 +50,42 @@ use std::os::unix::fs::FileExt;
 // // TS has one type for this: string
 // ```
 /// Imports the borrowed and owned path types.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 // Imports `flate2::read::ZlibDecoder`.
 /// Imports the zlib decoder that reads a loose object header.
-use flate2::{Decompress, FlushDecompress, Status};
+use flate2::{
+    Decompress,
+    FlushDecompress,
+    Status,
+};
 
-/// The check that a commit stored in a pack file is a commit (split out of the git objects module).
-pub(crate) use crate::git_objects_packed_commit::{packed_commit};
+/// What a Git delta means,
+/// and the bytes it rebuilds from its base.
+mod applying_a_git_delta;
+/// The one delta shape this reader confirms for itself:
+/// a commit stored as a single offset delta over a complete commit of the same pack.
+mod one_offset_delta_commit;
+/// The reader of a version 2 pack index:
+/// its fan-out table and the offset of one object's entry.
+mod pack_index;
+/// The check that a commit stored in a pack file is a commit.
+mod packed_commit;
+
+/// Re-exports the check that a commit stored in a pack file is a commit.
+pub(crate) use self::packed_commit::packed_commit;
+
+/// Re-exports the reader of a pack index that the packed-commit check uses.
+pub(crate) use self::pack_index::{
+    big_endian,
+    index_failure,
+    pack_failure,
+    pack_offset,
+    read_at,
+};
 
 /// The object name length of a SHA-1 repository,
 /// in hexadecimal digits.
@@ -66,40 +94,14 @@ pub const OBJECT_NAME_DIGITS: usize = 40;
 /// The bytes of a SHA-1 object name.
 pub(crate) const OBJECT_NAME_BYTES: usize = OBJECT_NAME_DIGITS / 2;
 
-/// The signature and version that start a version 2 pack index.
-const PACK_INDEX_HEADER: [u8; 8] = [0xff, b't', b'O', b'c', 0, 0, 0, 2];
-
-/// The number of fan-out entries of a pack index.
-const FANOUT_ENTRIES: usize = 256;
-
 /// The pack entry type of a commit that is stored whole.
 pub(crate) const PACK_TYPE_COMMIT: u8 = 1;
 
-/// What:
-/// `fn index_failure(error: std::io::Error) -> String` words a failed read of a pack index.
-/// Why:
-/// Every read of the index reports the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const indexFailure = (error: Error) => `a pack index cannot be read: ${error}`;
-/// ```
-pub(crate) fn index_failure(error: std::io::Error) -> String {
-    return format!("a pack index cannot be read: {error}");
-}
+/// Git's `gitformat-pack` object types identify deltas whose bases are given by a pack offset.
+pub(crate) const PACK_TYPE_OFS_DELTA: u8 = 6;
 
-/// What:
-/// `fn pack_failure(error: std::io::Error) -> String` words a failed read of a pack.
-/// Why:
-/// Every read of a pack reports the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const packFailure = (error: Error) => `a pack cannot be read: ${error}`;
-/// ```
-pub(crate) fn pack_failure(error: std::io::Error) -> String {
-    return format!("a pack cannot be read: {error}");
-}
+/// Git's `gitformat-pack` identifies a reference delta by its base object's name.
+pub(crate) const PACK_TYPE_REF_DELTA: u8 = 7;
 
 /// What:
 /// `fn hex_to_bytes(hex: &str) -> Option<[u8; OBJECT_NAME_BYTES]>` decodes an object name.
@@ -174,36 +176,6 @@ fn hex_to_bytes(hex: &str) -> Option<[u8; OBJECT_NAME_BYTES]> {
 }
 
 /// What:
-/// `fn read_at(file: &File, offset: u64, length: usize) -> std::io::Result<Vec<u8>>` reads exactly `length` bytes at `offset`.
-/// Why:
-/// A pack index is searched by positions,
-/// and reading only the needed bytes keeps a large index out of memory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readAt = (file: number, offset: number, length: number): Buffer => ...
-/// ```
-pub(crate) fn read_at(file: &File, offset: u64, length: usize) -> std::io::Result<Vec<u8>> {
-    // `let mut`: a binding that may change.
-    // Typed binding: `bytes: Vec<u8>`.
-    // Macro `vec!`: builds or prints text (or a list) from a template.
-    let mut bytes: Vec<u8> = vec![0; length];
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    // Borrow `&mut bytes`: lends the value without copying or giving it away.
-    file.read_exact_at(&mut bytes, offset)?;
-    // `Ok(...)`: builds the success or the failure variant of a `Result`.
-    return Ok(bytes);
-}
-
-/// What:
-/// `fn fanout_entry(fanout: &[u8], position: usize) -> u64` reads one four-byte entry of a pack index fan-out table.
-/// Why:
-/// A function replaces the closure that captured the table.
-pub(crate) fn fanout_entry(fanout: &[u8], position: usize) -> u64 {
-    return big_endian(&fanout[position * 4..position * 4 + 4]);
-}
-
-/// What:
 /// `fn is_object_name(bytes: &[u8]) -> bool` says whether bytes are the hexadecimal name of a Git object.
 /// Why:
 /// A function replaces the closure that checked the tree and parent names of a commit.
@@ -217,128 +189,6 @@ pub(crate) fn is_object_name(bytes: &[u8]) -> bool {
 /// `bytes().all` takes it by path instead of a closure.
 pub(crate) fn is_digit_byte(byte: u8) -> bool {
     return byte.is_ascii_digit();
-}
-
-/// What:
-/// `fn big_endian(bytes: &[u8]) -> u64` decodes a big-endian unsigned integer.
-/// Why:
-/// Pack indexes store their numbers that way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const bigEndian = (bytes: Uint8Array): bigint => ...
-/// ```
-pub(crate) fn big_endian(bytes: &[u8]) -> u64 {
-    // Closure `|total, byte|`: an anonymous function, like a TS arrow function.
-    // Iterator step (`.iter()`/`.into_iter()`/`.cloned()`): walks the collection by reference or copies the items.
-    let mut total: u64 = 0;
-    for byte in bytes {
-        total = (total << 8) | u64::from(*byte);
-    }
-    return total;
-}
-
-/// What:
-/// `fn pack_offset(index: &File, name: &[u8; OBJECT_NAME_BYTES]) -> Result<Option<u64>, String>` finds the offset of an object in
-/// a version 2 pack index,
-/// or `None` when the index does not list it.
-/// Why:
-/// The fan-out table narrows the search to the names that start with the same byte,
-/// then a binary search over the sorted names finds it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function packOffset(index: number, name: Uint8Array): number | undefined
-/// ```
-pub(crate) fn pack_offset(index: &File, name: &[u8; OBJECT_NAME_BYTES]) -> Result<Option<u64>, String> {
-    // Closure `|error: std::io::Error|`: an anonymous function, like a TS arrow function.
-    // Macro `format!`: builds or prints text (or a list) from a template.
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    // `.map_err(...)`: converts the callee's error into this function's error type.
-    // Typed binding: `header: Vec<u8>`.
-    let header: Vec<u8> = read_at(index, 0, PACK_INDEX_HEADER.len()).map_err(index_failure)?;
-    if header != PACK_INDEX_HEADER {
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        return Err("a pack index is not of version 2".to_string());
-    }
-    // Typed binding: `fanout_start: u64`.
-    // Cast `as u64`: converts between numeric types.
-    let fanout_start: u64 = PACK_INDEX_HEADER.len() as u64;
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    // `.map_err(...)`: converts the callee's error into this function's error type.
-    // Typed binding: `fanout: Vec<u8>`.
-    let fanout: Vec<u8> = read_at(index, fanout_start, FANOUT_ENTRIES * 4).map_err(index_failure)?;
-    // Closure `|position: usize|`: an anonymous function, like a TS arrow function.
-    // Borrow `&fanout`: lends the value without copying or giving it away.
-    // Typed binding: `total: u64`.
-    let total: u64 = fanout_entry(&fanout, FANOUT_ENTRIES - 1);
-    // Typed binding: `first_byte: usize`.
-    let first_byte: usize = usize::from(name[0]);
-    // What:     `if let Pattern = value { ... }` runs the block only when the value fits the pattern and binds its parts; `let Pattern = value else { ... }` does the same but must leave the function or loop in its `else` block.
-    // Why:      It extracts the inside of an `Option` or `Result` in one step when only one case matters.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (value !== undefined) { const inner = value; ... }
-    // ```
-    // `let mut`: a binding that may change.
-    // Typed binding: `low: u64`.
-    let mut low: u64 = if first_byte == 0 { 0 } else { fanout_entry(&fanout, first_byte - 1) };
-    // `let mut`: a binding that may change.
-    // Typed binding: `high: u64`.
-    let mut high: u64 = fanout_entry(&fanout, first_byte);
-    // Typed binding: `names_start: u64`.
-    // Cast `as u64`: converts between numeric types.
-    let names_start: u64 = fanout_start + (FANOUT_ENTRIES as u64) * 4;
-    while low < high {
-        // Typed binding: `middle: u64`.
-        let middle: u64 = low + (high - low) / 2;
-        // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-        // `.map_err(...)`: converts the callee's error into this function's error type.
-        // Typed binding: `found: Vec<u8>`.
-        // Cast `as u64`: converts between numeric types.
-        let found: Vec<u8> = read_at(index, names_start + middle * OBJECT_NAME_BYTES as u64, OBJECT_NAME_BYTES).map_err(index_failure)?;
-        // What:     `match value { pattern => result, ... }` runs the arm whose pattern fits the value and binds the parts the pattern names. The compiler checks that every case is covered.
-        // Why:      It separates the success and failure (or present and absent) cases explicitly, with no fall-through.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // switch (kind) { case "a": ...; case "b": ...; }  // or a type-narrowing if/else
-        // ```
-        match found.as_slice().cmp(name.as_slice()) {
-            std::cmp::Ordering::Equal => {
-                // Typed binding: `offsets_start: u64`.
-                // Cast `as u64`: converts between numeric types.
-                let offsets_start: u64 = names_start + total * OBJECT_NAME_BYTES as u64 + total * 4;
-                // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-                // Borrow `&read_at`: lends the value without copying or giving it away.
-                // `.map_err(...)`: converts the callee's error into this function's error type.
-                // Typed binding: `small: u64`.
-                let small: u64 = big_endian(&read_at(index, offsets_start + middle * 4, 4).map_err(index_failure)?);
-                if small & 0x8000_0000 == 0 {
-                    // `Ok(...)`: builds the success or the failure variant of a `Result`.
-                    // `Some`: the present or the absent value of an `Option`.
-                    return Ok(Some(small));
-                }
-                // Typed binding: `large_start: u64`.
-                let large_start: u64 = offsets_start + total * 4;
-                // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-                // `.map_err(...)`: converts the callee's error into this function's error type.
-                // Typed binding: `large: Vec<u8>`.
-                let large: Vec<u8> = read_at(index, large_start + (small & 0x7fff_ffff) * 8, 8).map_err(index_failure)?;
-                // `Ok(...)`: builds the success or the failure variant of a `Result`.
-                // `Some`: the present or the absent value of an `Option`.
-                // Borrow `&large`: lends the value without copying or giving it away.
-                return Ok(Some(big_endian(&large)));
-            }
-            std::cmp::Ordering::Less => low = middle + 1,
-            std::cmp::Ordering::Greater => high = middle,
-        }
-    }
-    // `Ok(...)`: builds the success or the failure variant of a `Result`.
-    // `None`: the present or the absent value of an `Option`.
-    return Ok(None);
 }
 
 /// The most bytes of one commit object (compressed or not) that the reader will read to confirm it.
@@ -370,14 +220,25 @@ pub(crate) const PACK_HEADER_BYTES: usize = 12;
 pub(crate) fn open_regular(path: &Path) -> Result<File, String> {
     // Opened without waiting and without following a final link: a path swapped for a FIFO after any earlier check cannot block
     // the open, and the descriptor that was opened is the one inspected (round 6, 5a F7).
-    let flags: i32 = (rustix::fs::OFlags::NONBLOCK | rustix::fs::OFlags::NOFOLLOW).bits().try_into().unwrap_or(0);
-    let file: File = std::os::unix::fs::OpenOptionsExt::custom_flags(std::fs::OpenOptions::new().read(true), flags).open(path).described(format_args!("{} cannot be read", path.display()))?;
+    let flags: i32 = (rustix::fs::OFlags::NONBLOCK | rustix::fs::OFlags::NOFOLLOW)
+        .bits()
+        .try_into()
+        .unwrap_or(0);
+    let file: File = std::os::unix::fs::OpenOptionsExt::custom_flags(
+        std::fs::OpenOptions::new().read(true),
+        flags,
+    )
+    .open(path)
+    .described(format_args!("{} cannot be read", path.display()))?;
     let is_file: bool = match file.metadata() {
         Ok(metadata) => metadata.file_type().is_file(),
         Err(_) => false,
     };
     if !is_file {
-        return Err(format!("{} is not a regular file, so only Git reads it", path.display()));
+        return Err(format!(
+            "{} is not a regular file, so only Git reads it",
+            path.display()
+        ));
     }
     return Ok(file);
 }
@@ -395,13 +256,20 @@ pub(crate) fn looks_like_commit(body: &[u8]) -> bool {
     // Git's `parse_commit_buffer` (commit.c): the tree line must be followed by at least one more byte, and so must every
     // parent line (`tail <= bufptr + entry_len + 1` is an error). Mirrored exactly, never loosened (round 6, 5a F3 A).
     let tree_entry: usize = "tree ".len() + OBJECT_NAME_DIGITS;
-    if body.len() <= tree_entry + 1 || !body.starts_with(b"tree ") || !is_object_name(&body[5..tree_entry]) || body[tree_entry] != b'\n' {
+    if body.len() <= tree_entry + 1
+        || !body.starts_with(b"tree ")
+        || !is_object_name(&body[5..tree_entry])
+        || body[tree_entry] != b'\n'
+    {
         return false;
     }
     let parent_entry: usize = "parent ".len() + OBJECT_NAME_DIGITS;
     let mut position: usize = tree_entry + 1;
     while position + parent_entry < body.len() && body[position..].starts_with(b"parent ") {
-        if body.len() <= position + parent_entry + 1 || !is_object_name(&body[position + 7..position + parent_entry]) || body[position + parent_entry] != b'\n' {
+        if body.len() <= position + parent_entry + 1
+            || !is_object_name(&body[position + 7..position + parent_entry])
+            || body[position + parent_entry] != b'\n'
+        {
             return false;
         }
         position += parent_entry + 1;
@@ -422,7 +290,11 @@ pub(crate) fn looks_like_commit(body: &[u8]) -> bool {
 /// ```ts
 /// function inflateComplete(source: Readable, outputLimit: number, inputLimit: number): Buffer  // throws unless the stream ended
 /// ```
-pub(crate) fn inflate_complete(mut source: impl Read, output_limit: usize, input_limit: u64) -> Result<(Vec<u8>, u64), String> {
+pub(crate) fn inflate_complete(
+    mut source: impl Read,
+    output_limit: usize,
+    input_limit: u64,
+) -> Result<(Vec<u8>, u64), String> {
     // `let mut`: a binding that may change.
     // Typed binding: `inflater: Decompress`.
     let mut inflater: Decompress = Decompress::new(true);
@@ -463,7 +335,9 @@ pub(crate) fn inflate_complete(mut source: impl Read, output_limit: usize, input
             // Borrow `&mut input`: lends the value without copying or giving it away.
             // `.map_err(...)`: converts the callee's error into this function's error type.
             // Macro `format!`: builds or prints text (or a list) from a template.
-            available = source.read(&mut input).described(format_args!("an object could not be read"))?;
+            available = source
+                .read(&mut input)
+                .described(format_args!("an object could not be read"))?;
             used = 0;
             // Cast `as u64`: converts between numeric types.
             read_total += available as u64;
@@ -484,7 +358,9 @@ pub(crate) fn inflate_complete(mut source: impl Read, output_limit: usize, input
         // Borrow `&input`: lends the value without copying or giving it away.
         // `.map_err(...)`: converts the callee's error into this function's error type.
         // Macro `format!`: builds or prints text (or a list) from a template.
-        let status = inflater.decompress(&input[used..available], &mut chunk, FlushDecompress::None).described(format_args!("an object is not a valid zlib stream"))?;
+        let status = inflater
+            .decompress(&input[used..available], &mut chunk, FlushDecompress::None)
+            .described(format_args!("an object is not a valid zlib stream"))?;
         // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
         used += usize::try_from(inflater.total_in() - before_in).unwrap_or(0);
         // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
@@ -516,8 +392,7 @@ pub(crate) fn inflate_complete(mut source: impl Read, output_limit: usize, input
 /// `fn canonical_size(text: &str) -> Option<usize>` reads a size the way Git's loose header does:
 /// decimal digits,
 /// no sign,
-/// and
-/// no leading zero unless the size is zero.
+/// and no leading zero unless the size is zero.
 /// Why:
 /// Review finding (4a 1):
 /// Rust's `parse` also takes `+12` and `012`.
@@ -528,7 +403,10 @@ pub(crate) fn inflate_complete(mut source: impl Read, output_limit: usize, input
 /// ```
 fn canonical_size(text: &str) -> Option<usize> {
     // Closure `|byte|`: an anonymous function, like a TS arrow function.
-    if text.is_empty() || !text.bytes().all(is_digit_byte) || (text.len() > 1 && text.starts_with('0')) {
+    if text.is_empty()
+        || !text.bytes().all(is_digit_byte)
+        || (text.len() > 1 && text.starts_with('0'))
+    {
         // `None`: the present or the absent value of an `Option`.
         return None;
     }
@@ -541,8 +419,7 @@ fn canonical_size(text: &str) -> Option<usize> {
 /// a complete stream,
 /// a `commit <size>` header with a canonical size,
 /// exactly that many bytes of body,
-/// and a body Git's commit
-/// parser accepts.
+/// and a body Git's commit parser accepts.
 /// Why:
 /// A prefix that merely says `commit`,
 /// or a stream that is cut off,
@@ -552,7 +429,10 @@ fn canonical_size(text: &str) -> Option<usize> {
 /// ```ts
 /// function looseCommit(path: string): void  // throws when the object is not a whole commit
 /// ```
-fn loose_commit(path: &Path, name: &[u8; OBJECT_NAME_BYTES]) -> Result<(), String> {
+fn loose_commit(
+    path: &Path,
+    name: &[u8; OBJECT_NAME_BYTES],
+) -> Result<(), String> {
     let file: File = open_regular(path)?;
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
     // Closure `|message|`: an anonymous function, like a TS arrow function.
@@ -560,8 +440,16 @@ fn loose_commit(path: &Path, name: &[u8; OBJECT_NAME_BYTES]) -> Result<(), Strin
     // `.map_err(...)`: converts the callee's error into this function's error type.
     // Typed binding: `inflated: Vec<u8>`.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    let length: u64 = file.metadata().described(format_args!("{} cannot be inspected", path.display()))?.len();
-    let (inflated, consumed): (Vec<u8>, u64) = inflate_complete(file, usize::try_from(MAX_COMMIT_BYTES).unwrap_or(usize::MAX), MAX_COMMIT_BYTES).described(format_args!("{}", path.display()))?;
+    let length: u64 = file
+        .metadata()
+        .described(format_args!("{} cannot be inspected", path.display()))?
+        .len();
+    let (inflated, consumed): (Vec<u8>, u64) = inflate_complete(
+        file,
+        usize::try_from(MAX_COMMIT_BYTES).unwrap_or(usize::MAX),
+        MAX_COMMIT_BYTES,
+    )
+    .described(format_args!("{}", path.display()))?;
     let mut header_end: Option<usize> = None;
     for (position, byte) in inflated.iter().enumerate() {
         if *byte == 0 {
@@ -574,7 +462,10 @@ fn loose_commit(path: &Path, name: &[u8; OBJECT_NAME_BYTES]) -> Result<(), Strin
     };
     let header: String = String::from_utf8_lossy(&inflated[..end]).to_string();
     let Some((kind, size)) = header.split_once(' ') else {
-        return Err(format!("{} has the object header {header:?}", path.display()));
+        return Err(format!(
+            "{} has the object header {header:?}",
+            path.display()
+        ));
     };
     if kind != "commit" {
         return Err(format!("{} is a {kind}, not a commit", path.display()));
@@ -586,18 +477,23 @@ fn loose_commit(path: &Path, name: &[u8; OBJECT_NAME_BYTES]) -> Result<(), Strin
     }
     // Git rejects bytes after the end of a loose object's stream ("garbage at end of loose object") and checks the signature.
     if consumed != length {
-        return Err(format!("{} has bytes after its compressed stream, which only Git judges", path.display()));
+        return Err(format!(
+            "{} has bytes after its compressed stream, which only Git judges",
+            path.display()
+        ));
     }
     if crate::git_sha1::object_name("commit", body) != *name {
-        return Err(format!("{} does not hash to its own name, which only Git judges", path.display()));
+        return Err(format!(
+            "{} does not hash to its own name, which only Git judges",
+            path.display()
+        ));
     }
     return Ok(());
 }
 
 /// What:
 /// `fn refs_replace_in_use(common_dir: &Path) -> Result<bool, String>` says whether any `refs/replace/` reference exists,
-/// loose or
-/// packed.
+/// loose or packed.
 /// Why:
 /// A replace reference changes what Git reads for an object name.
 ///
@@ -641,8 +537,9 @@ fn replace_refs_in_use(common_dir: &Path) -> Result<bool, String> {
 
 /// What:
 /// `pub fn confirm_commit(common_dir: &Path, object: &str) -> Result<(), String>` succeeds only when the object is seen to be a
-/// commit stored whole,
-/// in the repository's own object files,
+/// commit in the repository's own object files:
+/// stored whole,
+/// or stored as one offset delta over a complete commit of the same pack,
 /// with no alternates,
 /// grafts or replace references.
 /// Why:
@@ -652,19 +549,26 @@ fn replace_refs_in_use(common_dir: &Path) -> Result<bool, String> {
 /// ```ts
 /// export function confirmCommit(commonDir: string, object: string): void  // throws when the object is not seen to be a commit
 /// ```
-pub fn confirm_commit(common_dir: &Path, object: &str) -> Result<(), String> {
+pub fn confirm_commit(
+    common_dir: &Path,
+    object: &str,
+) -> Result<(), String> {
     // `Some`: the present or the absent value of an `Option`.
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
     let Some(name) = hex_to_bytes(object) else {
         // `Err(...)`: builds the success or the failure variant of a `Result`.
         // Macro `format!`: builds or prints text (or a list) from a template.
-        return Err(format!("{object:?} is not an object name of a SHA-1 repository"));
+        return Err(format!(
+            "{object:?} is not an object name of a SHA-1 repository"
+        ));
     };
     for unsupported in ["objects/info/alternates", "info/grafts"] {
         if common_dir.join(unsupported).exists() {
             // `Err(...)`: builds the success or the failure variant of a `Result`.
             // Macro `format!`: builds or prints text (or a list) from a template.
-            return Err(format!("the repository has {unsupported}, which only Git applies"));
+            return Err(format!(
+                "the repository has {unsupported}, which only Git applies"
+            ));
         }
     }
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
@@ -682,11 +586,13 @@ pub fn confirm_commit(common_dir: &Path, object: &str) -> Result<(), String> {
         // Borrow `&loose`: lends the value without copying or giving it away.
         return loose_commit(&loose, &name);
     }
-    if packed_commit(&objects, &name)? {
+    if packed_commit(&objects, &name).described(format_args!("checking object {object}"))? {
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
         return Ok(());
     }
     // `Err(...)`: builds the success or the failure variant of a `Result`.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    return Err(format!("{object} was not seen as a commit in the object files"));
+    return Err(format!(
+        "{object} was not seen as a commit in the object files"
+    ));
 }

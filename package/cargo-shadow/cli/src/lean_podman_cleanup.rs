@@ -18,6 +18,8 @@
 //! The newest image of each repository is kept as the repository's current one.
 //! Podman is asked to remove plainly (never with `--force`),
 //! so Podman itself refuses an image a container started in the meantime.
+//! The removal loop stops at the run's deadline before it starts another removal,
+//! so the mechanism is bounded by the run like every other one.
 //! Each judged image is asked for by every tag it carries,
 //! because Podman refuses an image with more than one tag by id;
 //! a refusal that says the image is not known counts it as gone,
@@ -27,90 +29,51 @@
 //! ```ts
 //! export function cleanPodman(api: PodmanApi, references: Set<string>, graceSeconds: number, now: number, dryRun: boolean, log: string[]): PodmanOutcome
 //! ```
+//!
+//! The cleanup's parts are one file each:
+//! what it asks of Podman and what it did (`podman_api.rs`),
+//! Podman's refusals and the words it reads them by (`refusals.rs`),
+//! the five questions the judgement asks (`image_checks.rs`),
+//! and the two judgements (`judgement.rs`).
 
+/// The run's deadline,
+/// which the removal loop obeys like every other mechanism.
+use crate::lean_identity::Deadline;
 /// The streaming log line.
 use crate::lean_run_report::emit;
-/// Sets.
-use std::collections::{HashMap, HashSet};
+/// The writer of a time a person reads.
+use crate::time_text::format_iso_millis;
+/// The set the current sources' words are held in.
+use std::collections::HashSet;
 
-/// One image row of `podman images --all` (one per tag).
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Image {
-    /// The image id as Podman prints it.
-    pub id: String,
-    /// The repository (`<none>` for an untagged image).
-    pub repository: String,
-    /// The tag (`<none>` for an untagged image).
-    pub tag: String,
-    /// The creation time in seconds from the epoch.
-    pub created: i64,
-}
+/// The five questions the judgement asks of Podman's lists.
+mod image_checks;
+/// Which images and dangling volumes to remove.
+mod judgement;
+/// What the cleanup asks of Podman and what it did.
+mod podman_api;
+/// Podman's refusals and the words it reads them by.
+mod refusals;
 
-/// One volume Podman reports as dangling.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Volume {
-    /// The volume name.
-    pub name: String,
-    /// The creation time in seconds from the epoch.
-    pub created: i64,
-}
-
-/// What the cleanup needs from Podman.
-pub trait PodmanApi {
-    /// Every image row.
-    fn images(&self) -> Result<Vec<Image>, String>;
-    /// The image id of every container in any state,
-    /// the external (Buildah working) ones included.
-    fn container_image_ids(&self) -> Result<Vec<String>, String>;
-    /// The volumes no container uses.
-    fn dangling_volumes(&self) -> Result<Vec<Volume>, String>;
-    /// Removes one image through every reference that names it,
-    /// never forcing.
-    fn remove_image(&self, references: &[String]) -> Result<(), String>;
-    /// Removes a volume,
-    /// never forcing.
-    fn remove_volume(&self, name: &str) -> Result<(), String>;
-}
-
-/// What Podman's refusal of one removal says about the image.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Refusal {
-    /// Podman does not know the image any more:
-    /// it went with another image of this run.
-    AlreadyGone,
-    /// A container Podman knows holds the image.
-    InUse,
-}
-
-/// The words of a Podman refusal that says the image is gone,
-/// measured on podman 6.1.3 (2026-11-08).
-pub const ALREADY_GONE: &str = "image not known";
-
-/// The words of a Podman refusal that says a container holds the image,
-/// measured on podman 6.1.3 (2026-11-08).
-pub const IN_USE: &str = "image is in use by a container";
-
-/// What:
-/// `pub fn refusal_of(message: &str) -> Option<Refusal>` reads the two refusals this cleanup understands.
-/// Why:
-/// Removing an image also removes an ancestor that only it referenced,
-/// so a later call of the same run reads "image not known" for an image that is gone;
-/// that is the outcome the run wanted,
-/// not a failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function refusalOf(message: string): Refusal | undefined
-/// ```
-pub fn refusal_of(message: &str) -> Option<Refusal> {
-    if message.contains(ALREADY_GONE) {
-        return Some(Refusal::AlreadyGone);
-    }
-    if message.contains(IN_USE) {
-        return Some(Refusal::InUse);
-    }
-    return None;
-}
+/// Re-exports the two judgements.
+pub use self::judgement::{
+    judge_images,
+    judge_volumes,
+};
+/// Re-exports what the cleanup asks of Podman and what it did.
+pub use self::podman_api::{
+    Image,
+    PodmanApi,
+    PodmanOutcome,
+    Volume,
+};
+/// Re-exports Podman's refusals and the words they are read by.
+pub use self::refusals::{
+    ALREADY_GONE,
+    IN_USE,
+    Refusal,
+    refusal_of,
+};
 
 /// What:
 /// `pub fn image_references(rows: &[&Image], id: &str) -> Vec<String>` is what Podman is asked to remove for one image:
@@ -124,7 +87,10 @@ pub fn refusal_of(message: &str) -> Option<Refusal> {
 /// ```ts
 /// export function imageReferences(rows: Image[], id: string): string[]
 /// ```
-pub fn image_references(rows: &[&Image], id: &str) -> Vec<String> {
+pub fn image_references(
+    rows: &[&Image],
+    id: &str,
+) -> Vec<String> {
     let mut references: Vec<String> = Vec::new();
     for row in rows {
         if row.repository == "<none>" || row.tag == "<none>" {
@@ -141,211 +107,59 @@ pub fn image_references(rows: &[&Image], id: &str) -> Vec<String> {
     return references;
 }
 
-/// What a cleanup did.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct PodmanOutcome {
-    /// Image ids removed or that would be.
-    pub images: Vec<String>,
-    /// Image ids that were gone when this run asked for them,
-    /// because removing another image of the run took them.
-    pub gone_with_another: Vec<String>,
-    /// Image ids kept,
-    /// with the reason of each.
-    pub kept_images: Vec<(String, String)>,
-    /// Volumes removed or that would be.
-    pub volumes: Vec<String>,
-    /// Volumes kept,
-    /// with the reason of each.
-    pub kept_volumes: Vec<(String, String)>,
-    /// Failures.
-    pub failures: Vec<String>,
-}
-
 /// What:
-/// `fn same_image(left: &str, right: &str) -> bool` compares two image ids that may be short or full.
-/// Why:
-/// `podman ps` prints full ids and `podman images` short ones.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sameImage = (a: string, b: string): boolean => a.startsWith(b) || b.startsWith(a);
-/// ```
-fn same_image(left: &str, right: &str) -> bool {
-    return !left.is_empty() && !right.is_empty() && (left.starts_with(right) || right.starts_with(left));
-}
-
-/// What:
-/// `fn tag_is_named(image: &Image, references: &HashSet<String>) -> bool` says whether the sources name this tag:
-/// `repository:tag` spelled out,
-/// or the bare repository for the tag `latest`.
-/// Why:
-/// It is "a current image tag of this repository".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const tagIsNamed = (image: Image, refs: Set<string>): boolean
-/// ```
-fn tag_is_named(image: &Image, references: &HashSet<String>) -> bool {
-    if image.repository == "<none>" {
-        return false;
-    }
-    return references.contains(&format!("{}:{}", image.repository, image.tag)) || (image.tag == "latest" && references.contains(&image.repository));
-}
-
-/// What:
-/// `fn used_by_a_container(id: &str, container_images: &[String]) -> bool` says whether any container's image is this one.
-/// Why:
-/// A container in any state uses its image.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const usedByAContainer = (id: string, containerImages: string[]): boolean
-/// ```
-fn used_by_a_container(id: &str, container_images: &[String]) -> bool {
-    for used in container_images {
-        if same_image(used, id) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `fn any_tag_named(rows: &[&Image], references: &HashSet<String>) -> bool` says whether the sources name any tag of an image.
-/// Why:
-/// One image can carry several tags.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const anyTagNamed = (rows: Image[], refs: Set<string>): boolean
-/// ```
-fn any_tag_named(rows: &[&Image], references: &HashSet<String>) -> bool {
-    for row in rows {
-        if tag_is_named(row, references) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `fn is_newest_of_a_repository(rows: &[&Image], id: &str, newest: &HashMap<&str, (i64, &str)>) -> bool` says whether the image is the
-/// newest of any repository it is tagged in.
-/// Why:
-/// The newest image of a repository is kept as its current one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNewestOfARepository = (rows: Image[], id: string, newest: Map<string, [number, string]>): boolean
-/// ```
-fn is_newest_of_a_repository(rows: &[&Image], id: &str, newest: &HashMap<&str, (i64, &str)>) -> bool {
-    for row in rows {
-        if let Some(entry) = newest.get(row.repository.as_str())
-            && entry.1 == id
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `pub fn judge_images(images: &[Image], container_images: &[String], references: &HashSet<String>, grace_seconds: i64, now: i64) -> (Vec<String>, Vec<(String, String)>)`
-/// decides which image ids to remove and which to keep with a reason.
-/// Why:
-/// The decision is a pure function of Podman's lists and the sources' words,
-/// so it is tested alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function judgeImages(images: Image[], containerImages: string[], refs: Set<string>, graceSeconds: number, now: number): { remove: string[]; keep: [string, string][] }
-/// ```
-pub fn judge_images(images: &[Image], container_images: &[String], references: &HashSet<String>, grace_seconds: i64, now: i64) -> (Vec<String>, Vec<(String, String)>) {
-    let mut newest_of_repository: HashMap<&str, (i64, &str)> = HashMap::new();
-    for image in images {
-        if image.repository == "<none>" {
-            continue;
-        }
-        let entry = newest_of_repository.entry(image.repository.as_str()).or_insert((image.created, image.id.as_str()));
-        if image.created > entry.0 {
-            *entry = (image.created, image.id.as_str());
-        }
-    }
-    let mut order: Vec<String> = Vec::new();
-    let mut by_id: HashMap<String, Vec<&Image>> = HashMap::new();
-    for image in images {
-        if !by_id.contains_key(&image.id) {
-            order.push(image.id.clone());
-        }
-        by_id.entry(image.id.clone()).or_default().push(image);
-    }
-    let mut remove: Vec<String> = Vec::new();
-    let mut keep: Vec<(String, String)> = Vec::new();
-    for id in order {
-        let rows: &Vec<&Image> = &by_id[&id];
-        let mut created: i64 = 0;
-        for row in rows {
-            created = created.max(row.created);
-        }
-        if used_by_a_container(&id, container_images) {
-            keep.push((id, String::from("a container (in some state) uses it")));
-        } else if now - created <= grace_seconds {
-            keep.push((id, format!("created {} s ago, within the grace period of {grace_seconds} s", now - created)));
-        } else if any_tag_named(rows, references) {
-            keep.push((id, String::from("a tag of it is named by the repository's current sources")));
-        } else if is_newest_of_a_repository(rows, &id, &newest_of_repository) {
-            keep.push((id, String::from("the newest image of its repository, kept as its current one")));
-        } else {
-            remove.push(id);
-        }
-    }
-    return (remove, keep);
-}
-
-/// What:
-/// `pub fn judge_volumes(volumes: &[Volume], references: &HashSet<String>, grace_seconds: i64, now: i64) -> (Vec<String>, Vec<(String, String)>)`
-/// decides which dangling volumes to remove.
-/// Why:
-/// A volume a current source names (a cargo registry cache) is kept,
-/// and so is a young one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function judgeVolumes(volumes: Volume[], refs: Set<string>, graceSeconds: number, now: number): { remove: string[]; keep: [string, string][] }
-/// ```
-pub fn judge_volumes(volumes: &[Volume], references: &HashSet<String>, grace_seconds: i64, now: i64) -> (Vec<String>, Vec<(String, String)>) {
-    let mut remove: Vec<String> = Vec::new();
-    let mut keep: Vec<(String, String)> = Vec::new();
-    for volume in volumes {
-        if references.contains(&volume.name) {
-            keep.push((volume.name.clone(), String::from("a current task names it")));
-        } else if now - volume.created <= grace_seconds {
-            keep.push((volume.name.clone(), format!("created {} s ago, within the grace period of {grace_seconds} s", now - volume.created)));
-        } else {
-            remove.push(volume.name.clone());
-        }
-    }
-    return (remove, keep);
-}
-
-/// What:
-/// `pub fn clean_podman(api: &dyn PodmanApi, references: &HashSet<String>, grace_seconds: i64, now: i64, dry_run: bool, log: &mut Vec<String>) -> PodmanOutcome`
-/// removes what the judgements allow.
+/// `pub fn clean_podman(api: &dyn PodmanApi, references: &HashSet<String>, grace_seconds: i64, now: i64, dry_run: bool, deadline: &Deadline, log: &mut Vec<String>) -> PodmanOutcome`
+/// removes what the judgements allow,
+/// and stops starting removals once the run's deadline has passed.
 /// Why:
 /// Every removed id has a log line with the proof it was judged on.
+/// One deadline covers the whole run,
+/// and a removal started after it is a call the run never promised to make:
+/// each `podman rmi` has its own limit of minutes,
+/// so a loop that never looks at the deadline runs for the image count times that limit.
+/// A removal already begun is allowed to finish,
+/// because Podman is asked plainly and a call cut in the middle leaves its own storage part done;
+/// the loop checks before each one,
+/// reports that it was cut,
+/// and the next run judges the rest again from Podman's own lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function cleanPodman(api: PodmanApi, refs: Set<string>, graceSeconds: number, now: number, dryRun: boolean, log: string[]): PodmanOutcome
+/// export function cleanPodman(api: PodmanApi, refs: Set<string>, graceSeconds: number, now: number, dryRun: boolean, deadline: Deadline, log: string[]): PodmanOutcome
 /// ```
-pub fn clean_podman(api: &dyn PodmanApi, references: &HashSet<String>, grace_seconds: i64, now: i64, dry_run: bool, log: &mut Vec<String>) -> PodmanOutcome {
+pub fn clean_podman(
+    api: &dyn PodmanApi,
+    references: &HashSet<String>,
+    grace_seconds: i64,
+    now: i64,
+    dry_run: bool,
+    deadline: &Deadline,
+    log: &mut Vec<String>,
+) -> PodmanOutcome {
     let mut outcome: PodmanOutcome = PodmanOutcome::default();
     match (api.images(), api.container_image_ids()) {
         (Ok(images), Ok(containers)) => {
+            outcome.images_listed = true;
             let (remove, keep) = judge_images(&images, &containers, references, grace_seconds, now);
             outcome.kept_images = keep;
-            let proof: String = format!("podman listed {} image rows and {} containers (any state); none of the containers uses it, no current source names a tag of it, it is not the newest of its repository, and it is older than {grace_seconds} s", images.len(), containers.len());
+            let proof: String = format!(
+                "podman listed {} image rows and {} containers (any state); none of the containers uses it, no current source names a tag of it, it is not the newest of its repository, and it is older than {grace_seconds} s",
+                images.len(),
+                containers.len()
+            );
             for id in remove {
+                // What: `deadline.passed()` stops the loop before another removal is started.
+                // Why: a removal already begun is allowed to finish, so the check is here and not inside the call: a `podman rmi` cut
+                // in the middle leaves Podman's own storage part done, and the next run judges the rest from Podman's lists.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (deadline.passed()) { outcome.cut = true; break; }
+                // ```
+                if deadline.passed() {
+                    outcome.cut = true;
+                    break;
+                }
                 let mut rows: Vec<&Image> = Vec::new();
                 for row in &images {
                     if row.id == id {
@@ -353,46 +167,205 @@ pub fn clean_podman(api: &dyn PodmanApi, references: &HashSet<String>, grace_sec
                     }
                 }
                 let named: Vec<String> = image_references(&rows, &id);
-                emit(log, format!("{} image {id} ({}): {proof}", if dry_run { "would remove" } else { "removing" }, named.join(" ")));
+                // What: the second question is asked before any line is printed, and a dry run asks it too.
+                // Why: the line used to say `removing` before the tag was asked again, so a real pass printed "removing" and then
+                // "keeping", and a dry run printed "would remove" without asking at all
+                // (Low 7 of the alpha.21 read).
+                // The question is one `podman image inspect`, which reads and changes nothing, so a dry run can ask it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const answers = named.map((reference) => api.imageIdOf(reference));
+                // ```
+                //
+                // What: `still_naming` is the references that name the judged image now, `moved` the first that names another,
+                // `gone` the first that names none, and `unaskable` the first that could not be asked.
+                // Why: the listing may be up to `LIST_LIMIT` old, and `rmi repo:tag` removes whatever that tag names at the
+                // moment it runs, which a build can have moved to a fresh image (Low 9 of the alpha.20 read).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const stillNaming = [], moved = [], gone = [], unaskable = [];
+                // for (const reference of named) { const answer = api.imageIdOf(reference); ... }
+                // ```
+                let mut still_naming: Vec<String> = Vec::new();
+                let mut moved: Option<String> = None;
+                let mut gone: Option<String> = None;
+                let mut unaskable: Option<String> = None;
+                for reference in &named {
+                    match api.image_id_of(reference) {
+                        Ok(Some(names)) if names == id => still_naming.push(reference.clone()),
+                        Ok(Some(other)) => {
+                            if moved.is_none() {
+                                moved = Some(format!(
+                                    "the reference {reference} now names the image {other}, not the judged {id}"
+                                ));
+                            }
+                        }
+                        Ok(None) => {
+                            if gone.is_none() {
+                                gone =
+                                    Some(format!("the reference {reference} names no image now"));
+                            }
+                        }
+                        Err(reason) => {
+                            if unaskable.is_none() {
+                                unaskable = Some(format!(
+                                    "the reference {reference} could not be asked again: {reason}"
+                                ));
+                            }
+                        }
+                    }
+                }
+                if let Some(why) = unaskable.or(moved) {
+                    emit(log, format!("keeping image {id}: {why}"));
+                    outcome.kept_images.push((id, why));
+                    continue;
+                }
+                if still_naming.is_empty() {
+                    // What: `gone` is the refusal the removal itself would have given, so the image counts as gone with another.
+                    // Why: an image no reference names any more is not a removal this pass made, and a dry run must not promise
+                    // one.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // emit(`image ${id} was gone when this run asked again: ${gone}`); outcome.goneWithAnother.push(id); continue;
+                    // ```
+                    emit(
+                        log,
+                        format!(
+                            "image {id} was gone when this run asked again: {}",
+                            gone.unwrap_or_else(|| {
+                                return String::from("no reference names it");
+                            })
+                        ),
+                    );
+                    outcome.gone_with_another.push(id);
+                    continue;
+                }
+                let remaining: Vec<String> = still_naming;
+                // What: the line that names the removal is printed once every reference still names the judged image.
+                // Why: a line that says "removing" and then keeps the image reads as two removals' worth of work undone, and a dry
+                // run's line is the promise the real pass keeps (Low 7 of the alpha.21 read).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // emit(`${dryRun ? 'would remove' : 'removing'} image ${id} (${remaining.join(' ')}): ${proof}`);
+                // if (dryRun) { outcome.images.push(id); continue; }
+                // ```
+                emit(
+                    log,
+                    format!(
+                        "{} image {id} ({}): {proof}",
+                        if dry_run { "would remove" } else { "removing" },
+                        remaining.join(" ")
+                    ),
+                );
                 if dry_run {
                     outcome.images.push(id);
                     continue;
                 }
-                match api.remove_image(&named) {
+                match api.remove_image(&remaining) {
                     Ok(()) => outcome.images.push(id),
                     Err(reason) => match refusal_of(&reason) {
                         Some(Refusal::AlreadyGone) => {
-                            emit(log, format!("image {id} was gone when this run asked: {reason}"));
+                            emit(
+                                log,
+                                format!("image {id} was gone when this run asked: {reason}"),
+                            );
                             outcome.gone_with_another.push(id);
                         }
                         Some(Refusal::InUse) => {
                             emit(log, format!("keeping image {id}: {reason}"));
-                            outcome.kept_images.push((id, format!("a container holds it: {reason}")));
+                            outcome
+                                .kept_images
+                                .push((id, format!("a container holds it: {reason}")));
                         }
-                        None => outcome.failures.push(format!("podman rmi {}: {reason}", named.join(" "))),
+                        None => outcome
+                            .failures
+                            .push(format!("podman rmi {}: {reason}", remaining.join(" "))),
                     },
                 }
             }
         }
-        (Err(reason), _) | (_, Err(reason)) => outcome.failures.push(format!("podman could not list images or containers: {reason}")),
+        (Err(reason), _) | (_, Err(reason)) => outcome.failures.push(format!(
+            "podman could not list images or containers, so no image was judged: {reason}"
+        )),
     }
     match api.dangling_volumes() {
         Ok(volumes) => {
+            outcome.volumes_listed = true;
             let (remove, keep) = judge_volumes(&volumes, references, grace_seconds, now);
             outcome.kept_volumes = keep;
             for name in remove {
-                emit(log, format!("{} volume {name}: podman reports it dangling (no container in any state mounts it), no current source names it, older than {grace_seconds} s", if dry_run { "would remove" } else { "removing" }));
+                if deadline.passed() {
+                    outcome.cut = true;
+                    break;
+                }
+                let created: i64 = created_of(&volumes, &name);
+                // What: the volume's creation time as a person reads it, and the words that say creation and not last use is what
+                // was read.
+                // Why: a volume's age is its creation, so a data volume an occasional `--rm` container uses looks dangling between
+                // runs and its line must say so (Medium 4 of the alpha.20 read).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const when = formatIsoMillis(created * 1000);
+                // ```
+                let when: String = format_iso_millis(created * 1_000);
+                emit(
+                    log,
+                    format!(
+                        "{} volume {name}: podman reports it dangling (no container in any state mounts it), no current source names it, and it was created {when}, longer than {grace_seconds} s ago; what was read is when it was created, never when anything last used it",
+                        if dry_run { "would remove" } else { "removing" }
+                    ),
+                );
                 if dry_run {
                     outcome.volumes.push(name);
                     continue;
                 }
                 match api.remove_volume(&name) {
                     Ok(()) => outcome.volumes.push(name),
-                    Err(reason) => outcome.failures.push(format!("podman volume rm {name}: {reason}")),
+                    Err(reason) => outcome
+                        .failures
+                        .push(format!("podman volume rm {name}: {reason}")),
                 }
             }
         }
-        Err(reason) => outcome.failures.push(format!("podman could not list volumes: {reason}")),
+        Err(reason) => outcome.failures.push(format!(
+            "podman could not list volumes, so no volume was judged: {reason}"
+        )),
     }
     return outcome;
 }
+
+/// What:
+/// `fn created_of(volumes: &[Volume], name: &str) -> i64` is the creation time of the volume of that name,
+/// and zero when the list holds none,
+/// which cannot happen to a name the judgement took from that same list.
+/// Why:
+/// The judgement answers names,
+/// and the line a reader sees must name the age it was judged on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const createdOf = (volumes: Volume[], name: string): number => volumes.find((one) => one.name === name)?.created ?? 0;
+/// ```
+fn created_of(
+    volumes: &[Volume],
+    name: &str,
+) -> i64 {
+    for volume in volumes {
+        if volume.name == name {
+            return volume.created;
+        }
+    }
+    return 0;
+}
+
+/// The tests of the Podman cleanup.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_podman_cleanup_tests.rs"]
+mod lean_podman_cleanup_tests;

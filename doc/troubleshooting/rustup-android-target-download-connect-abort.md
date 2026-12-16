@@ -9,8 +9,7 @@ error[E0463]: can't find crate for `core`
 = note: the `aarch64-linux-android` target may not be installed
 ```
 
-`mise exec rust -- rustup target list --installed` listed only
-`x86_64-unknown-linux-gnu`.
+`mise exec rust -- rustup target list --installed` listed only `x86_64-unknown-linux-gnu`.
 The repository's recovery task then failed while downloading each Android standard library:
 
 ```text
@@ -44,8 +43,7 @@ Upstream commit `b1d4c1e5dc63ad98401162f5a26615a39742ed44` shows:
 - `src/dist/download.rs:61-69` reuses a completed cache entry only after its SHA-256 matches the expected hash;
 - `src/dist/download.rs:73-95` names the resumable file `<hash>.partial` and attaches
   `IncompletePartialFile` to a repeated network failure;
-- `src/errors.rs:37-40` emits
-  `partially downloaded file was kept for resumption, please try again`.
+- `src/errors.rs:37-40` emits `partially downloaded file was kept for resumption, please try again`.
 
 The first failed attempts left zero-byte partial files.
 Downloading through curl produced complete artifacts,

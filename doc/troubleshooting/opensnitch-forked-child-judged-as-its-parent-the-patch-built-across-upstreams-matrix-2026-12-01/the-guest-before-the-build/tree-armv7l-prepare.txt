@@ -1,0 +1,9 @@
+  SYNC    include/config/auto.conf
+  SYSHDR  arch/arm/include/generated/uapi/asm/unistd-oabi.h
+[...]
+  CC      arch/arm/kernel/asm-offsets.s
+  UPD     include/generated/asm-offsets.h
+  CALL    scripts/checksyscalls.sh
+  CALL    scripts/atomic/check-atomics.sh
+prepare status=0
+CONFIG_ARM=y

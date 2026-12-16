@@ -18,7 +18,7 @@
  ```bash
  watch-restart -w src/server -- node src/server/index.ts
  watch-restart -w src --ext .ts --exclude '*.test.ts' -- npm run dev
- watch-restart -w src --no-initial; npm test
+ watch-restart -w src --no-initial -- npm test
  ```
  */
 

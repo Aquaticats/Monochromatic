@@ -45,9 +45,9 @@ pub fn parse_int_prefix(text: &str) -> Option<u64> {
 /// Why:
 ///  Ray queries such as `ie <= 11` compare versions like `5.5` and `15.2-15.3` this way.
 /// Gotcha:
-///  JavaScript also reads the word `Infinity`;
-/// no version string starts with it,
-/// so it yields `NaN` here.
+///  JavaScript also reads the word `Infinity` and skips leading whitespace;
+/// this reader does neither,
+/// so `"Infinity"` and `" 5"` yield `NaN` here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

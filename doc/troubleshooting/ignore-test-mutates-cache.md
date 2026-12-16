@@ -74,8 +74,7 @@ The mutation is internal cache or rule state rather than mutation of the path st
 
 ## Verification
 
-The verified package is `ignore` 7.0.6 at tag and commit
-`3823b5f14bb16b358397c94172bd5741dd2d7bec`.
+The verified package is `ignore` 7.0.6 at tag and commit `3823b5f14bb16b358397c94172bd5741dd2d7bec`.
 The installed package and tagged upstream source contain the same implementation.
 
 Run this probe from the repository root:
@@ -102,8 +101,7 @@ Observed output:
 
 - An unsupported `Ignore` method remains unresolved.
 - A different package or major version cannot match the `7.x` entries.
-- A same-named `test` method on another owner
-  cannot match `Ignore.test`.
+- A same-named `test` method on another owner cannot match `Ignore.test`.
 
 ## Verified workarounds
 
@@ -145,8 +143,7 @@ Its tradeoff is repeating package implementation knowledge at every call site.
     Caching and rule installation are intentional matcher behavior.
 2.  **Can upstream fix it?
     ** No defect needs an upstream fix.
-    Removing caching would change performance behavior
-    without improving the public contract.
+    Removing caching would change performance behavior without improving the public contract.
 3.  **Are they supporting this use case?
     ** Yes.
     The README documents matcher construction and path testing.

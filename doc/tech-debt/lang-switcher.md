@@ -1,13 +1,13 @@
 # Tech debt: ssg-test language switcher dropdown
 
 Created 2026-05-12.
- The language switcher shipped in commit `68c3930d` (rewritten same day to `<details>` / `<summary>`
-  after the original Popover API attempt did not register clicks reliably) got the feature out the door
-  under the same same-day deadline as the Catalan translations (see `TECH-DEBT.catalan-translations.md`).
- The visible shape is right and the build is clean,
- but the code,
- UI,
- and UX all cut corners that would not survive a real review.
+The language switcher shipped in commit `68c3930d` (rewritten same day to `<details>` / `<summary>`
+after the original Popover API attempt did not register clicks reliably) got the feature out the door
+under the same same-day deadline as the Catalan translations (see `TECH-DEBT.catalan-translations.md`).
+The visible shape is right and the build is clean,
+but the code,
+UI,
+and UX all cut corners that would not survive a real review.
 
 ## Code dirt
 

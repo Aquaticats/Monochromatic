@@ -630,8 +630,7 @@ each tool still needs discovery provenance and full screening.
   A GitHub code search for `cancel update` returned no files;
    that search does not prove cancellation is absent.
 - Gradle Tooling API documentation
-   (<https://docs.gradle.org/current/userguide/tooling_api.html>)
-   covers running builds,
+   (<https://docs.gradle.org/current/userguide/tooling_api.html>) covers running builds,
    cancelling a running build,
    and progress events,
    but does not mention continuous build through the Tooling API
@@ -713,8 +712,7 @@ section "Category fit for screening" corrects that for screening.
 
 Every candidate has its own subsection,
 with evidence and final gate,
-in the screening appendices of
-[`tech-monorepo-manager-vet-2026-09-16/`](tech-monorepo-manager-vet-2026-09-16/):
+in the screening appendices of [`tech-monorepo-manager-vet-2026-09-16/`](tech-monorepo-manager-vet-2026-09-16/):
 
 - `screening-primary-chunk-1.md`,
    `screening-primary-chunk-2.md`,

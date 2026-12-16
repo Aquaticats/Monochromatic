@@ -9,19 +9,29 @@ import { or, } from '@optique/core/constructs';
 // TODO: deprecate Optique
 import type { Parser, } from '@optique/core/parser';
 
+import type { DestroyReading, } from './backend/types.ts';
 import {
   createCmd,
-  destroyCmd,
   execCmd,
   listCmd,
   lsCmd,
-  pullCmd,
-  pushCmd,
-  rmCmd,
   runCmd,
   shellCmd,
-  updateCmd,
+  sizesCmd,
 } from './index-parsers-cmds.ts';
+import {
+  destroyCmd,
+  rmCmd,
+} from './index-parsers-destroy.ts';
+import {
+  leftoversCmd,
+  updateCmd,
+} from './index-parsers-maintenance.ts';
+import {
+  pullCmd,
+  pushCmd,
+} from './index-parsers-transfer.ts';
+import type { NetworkMode, } from './network-mode.ts';
 
 //region Result types: discriminated union for subcommand dispatch
 
@@ -34,29 +44,62 @@ export type MvmArgs =
     image?: string;
     name: string;
     from?: string;
+    memoryGiB?: number;
+    network?: NetworkMode;
     serverType?: string;
     location?: string;
+    vcpus?: number;
   }
     | {
       cmd: 'shell';
       name: string;
     }
-    | { cmd: 'list'; }
+    | {
+      cmd: 'list';
+      prefix?: string;
+    }
+    | { cmd: 'leftovers'; }
     | { cmd: 'update'; }
     | {
       cmd: 'destroy';
       name?: string;
       all: boolean;
+      /**
+       Which reading the one word takes, absent when the caller named none.
+       */
+      by?: DestroyReading;
     }
     | {
       cmd: 'exec';
       name: string;
-      command: string;
+      /**
+       Whether the guest's command may read this process's standard input.
+       */
+      standardInput: boolean;
+      /**
+       Words the caller gave after `--`: one word is the whole shell line the
+       guest's shell reads, several are that command's words.
+       */
+      words: readonly string[];
     }
     | {
       cmd: 'run';
-      command: string;
       from?: string;
+      memoryGiB?: number;
+      network?: NetworkMode;
+      vcpus?: number;
+      /**
+       Words the caller gave after `--`, read exactly as `exec` reads its own.
+       */
+      words: readonly string[];
+    }
+    | {
+      cmd: 'sizes';
+      image?: string;
+      memoryGiB?: number;
+      serverType?: string;
+      location?: string;
+      vcpus?: number;
     }
     | {
       cmd: 'push';
@@ -73,6 +116,20 @@ export type MvmArgs =
 
 //endregion Result types
 
+//region The type every subcommand is declared with
+
+/* oxlint-disable typescript/no-explicit-any -- Parser is invariant in TState; opaque nested state types can't use unknown */
+/**
+ TODO: deprecate Optique
+ Subcommand parser producing {@link MvmArgs}.
+ A parser's state type is optique's own and no caller reads it, and `any` is what
+ the parser combinators in this package were written with.
+ */
+export type SubcommandParser = Parser<'sync', MvmArgs, any>;
+/* oxlint-enable typescript/no-explicit-any */
+
+//endregion The type every subcommand is declared with
+
 /* oxlint-disable typescript-eslint/no-explicit-any -- Parser is invariant in TState; opaque nested state types can't use unknown */
 /**
  TODO: deprecate Optique
@@ -87,12 +144,14 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
   createCmd,
   shellCmd,
   listCmd,
+  leftoversCmd,
   lsCmd,
   updateCmd,
   destroyCmd,
   rmCmd,
   execCmd,
   runCmd,
+  sizesCmd,
   pushCmd,
   pullCmd,
 );

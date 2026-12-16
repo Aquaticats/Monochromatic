@@ -11,11 +11,22 @@
 //! ```
 
 /// Import the common finding and edit models and the native parse interface.
-use crate::diagnostic::{Diagnostic, Severity};
+use crate::diagnostic::{
+    Diagnostic,
+    Severity,
+    Span,
+};
 /// Import the edit and fix types that every finding constructor attaches to a diagnostic.
-use crate::edits::{Edit, Fix, FixClass};
+use crate::edits::{
+    Edit,
+    Fix,
+    FixClass,
+};
 /// Import the parse error and source model that structure failures are built from.
-use crate::markdown_source::{MarkdownError, MarkdownSource};
+use crate::markdown_source::{
+    MarkdownError,
+    MarkdownSource,
+};
 /// What:
 ///  Import the shared constructor of `core/processing-failure` findings.
 /// Why:
@@ -44,13 +55,41 @@ pub(crate) fn finding(
     message: String,
     edit: Option<Edit>,
 ) -> Diagnostic {
-    let mut diagnostic = Diagnostic::new(
+    return finding_at(
+        context,
+        context.node_span(id),
         rule,
         severity,
         message,
-        context.filename.clone(),
-        context.node_span(id),
+        edit,
     );
+}
+
+/// What:
+///  Build an owned diagnostic at an explicit source range.
+/// Why:
+///  A rule can point at bytes inside a node:
+///  an HTML attribute's destination sits in a tag whose own start is where the node begins,
+///  and a reader looking for the finding should land on the tag it belongs to
+///  rather than on the start of a whole HTML block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findingAt({ context, span, rule, severity, message, edit }): Diagnostic;
+/// ```
+pub(crate) fn finding_at(
+    context: &MarkdownSource,
+    span: Span,
+    rule: &str,
+    severity: Severity,
+    message: String,
+    edit: Option<Edit>,
+) -> Diagnostic {
+    // What: the finding as the wire carries it, before any fix is attached.
+    // Why: every rule of this crate builds one through this function,
+    //  so filename, severity and code are settled in one place.
+    let mut diagnostic: Diagnostic =
+        Diagnostic::new(rule, severity, message, context.filename.clone(), span);
     if let Some(source_edit) = edit {
         // Every rule built through this constructor rewrites a token or deletes one;
         //  the line-break rule builds its own whitespace fix.
@@ -66,8 +105,7 @@ pub(crate) fn finding(
 ///  Turn a failed ancestor or descendant walk into a processing-failure finding that names the rule which stopped.
 /// Why:
 ///  A rule that cannot read the document's structure has not checked the file.
-///  A processing failure
-/// makes the run exit with status 2 and stops the fixer,
+///  A processing failure makes the run exit with status 2 and stops the fixer,
 ///  where an empty or partial list would look clean.
 /// The zero-width position is the node whose walk failed,
 ///  in this document's own coordinates;

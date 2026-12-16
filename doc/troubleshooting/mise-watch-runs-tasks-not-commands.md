@@ -158,23 +158,17 @@ No `.out-of-scope/` entry matched mise watch task parsing.
 Open and closed mise issue and pull-request searches
 for `watch arbitrary command task not found` returned no matching report.
 
-1.  **Upstream fault**
-    No.
+1.  **Upstream fault** No.
     Mise documents `watch` as task-oriented,
     and the source implements that contract.
-2.  **Upstream fixability**
-    Mise could add an arbitrary-command mode,
+2.  **Upstream fixability** Mise could add an arbitrary-command mode,
     but no defect requires it.
-3.  **Supported use case**
-    Watching named mise tasks is documented and supported.
+3.  **Supported use case** Watching named mise tasks is documented and supported.
     Watching arbitrary commands through `mise watch` is not documented.
-4.  **Contribution policy**
-    The audited repository has `CONTRIBUTING.md` and an issue template.
+4.  **Contribution policy** The audited repository has `CONTRIBUTING.md` and an issue template.
     No policy review changes the failed fault criterion.
-5.  **Fix likelihood**
-    Not applicable because no upstream defect is claimed.
-6.  **Compatible prototype**
-    The project-side hidden-task composition is implemented and verified.
+5.  **Fix likelihood** Not applicable because no upstream defect is claimed.
+6.  **Compatible prototype** The project-side hidden-task composition is implemented and verified.
     An upstream prototype is not appropriate because criterion 1 fails.
 
 There is no upstream issue or comment to file,

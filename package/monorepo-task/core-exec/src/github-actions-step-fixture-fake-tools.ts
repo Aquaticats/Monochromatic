@@ -40,6 +40,17 @@ export const PODMAN_CALLS_FILE = 'podman-calls.jsonl';
 export const PODMAN_LOGIN_INPUT_FILE = 'podman-login-input.log';
 
 /**
+ File, in the record folder, with one JSON line per `npm` run holding its arguments.
+ */
+export const NPM_CALLS_FILE = 'npm-calls.jsonl';
+
+/**
+ Suffix a stand-in npm program appends to the package's name for the file it records its own runs in, so a test reads
+ what the step ran after the install.
+ */
+export const NPM_PROGRAM_CALLS_FILE_SUFFIX = '-calls.jsonl';
+
+/**
  Source of the stand-in `curl`.
 
  It reads `--output`, `--write-out`, `--head`, `--fail`, `--show-error`, `--config -` and the address, ignores the other
@@ -172,4 +183,42 @@ process.exit(Number(process.env.FAKE_CLI_EXIT ?? 0));
 export const FAKE_RELEASE_PROGRAM_SOURCE = `
 console.log(require('node:path').basename(process.argv[1]) + ' 1.2.3-fake');
 process.exit(Number(process.env.FAKE_TOOL_VERSION_EXIT ?? 0));
+`;
+
+/**
+ Source of the stand-in `npm`: it records each run, and writes the program it was asked to install into the prefix's `bin`
+ folder, the way a global install leaves it (`npm install --global --prefix <folder> <package>@<version>`).
+
+ The program it writes prints the version it was installed at for `--version`, as `pagefind --version` does, records every
+ run in `<package>-calls.jsonl`, and ends with the status in `FAKE_TOOL_VERSION_EXIT` (0 when unset), so a test reads both
+ the words the step ran after the install and a failing one.
+
+ A run with `FAKE_NPM_EXIT` set prints a line in npm's own `npm error` form and ends with that status, which is how a
+ registry that refuses the install looks to the step.
+ */
+export const FAKE_NPM_SOURCE: string = `
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+fs.appendFileSync(
+  path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${NPM_CALLS_FILE}'),
+  JSON.stringify(args) + '\\n',
+);
+if (process.env.FAKE_NPM_EXIT !== undefined) {
+  console.error('npm error fake failure');
+  process.exit(Number(process.env.FAKE_NPM_EXIT));
+}
+const prefix = args[args.indexOf('--prefix') + 1];
+const specifier = args[args.length - 1];
+const name = specifier.split('@')[0];
+const version = specifier.slice(name.length + 1);
+const bin = path.join(prefix, 'bin');
+fs.mkdirSync(bin, { recursive: true });
+const program = 'const fs = require("node:fs");'
+  + 'const path = require("node:path");'
+  + 'const words = process.argv.slice(2);'
+  + 'fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, "' + name + '${NPM_PROGRAM_CALLS_FILE_SUFFIX}"), JSON.stringify(words) + "\\\\n");'
+  + 'if (words.length === 0 || words[0] === "--version") console.log("' + name + ' ' + version + '");'
+  + 'process.exit(Number(process.env.FAKE_TOOL_VERSION_EXIT ?? 0));';
+fs.writeFileSync(path.join(bin, name), '#!' + process.execPath + '\\n' + program + '\\n', { mode: 0o755 });
 `;

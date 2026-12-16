@@ -21,44 +21,36 @@ artifact consumers,
 caching,
 containers,
 VMs and test infrastructure;
-the [execution handover][depot-source-1]
-records the accepted scope and remaining work.
+the [execution handover][depot-source-1] records the accepted scope and remaining work.
 The requested interview is settled;
 the independent whole-report sufficiency review is now recorded in
 [the review record](depot-expanded-ci-evaluation-independent-review.md).
 
 Correction (2026-10-18):
-the earlier text said the interview was in progress and the
-independent whole-report review remained pending.
-The interview has since settled the
-operating model and the review has run;
+the earlier text said the interview was in progress and the independent whole-report review remained pending.
+The interview has since settled the operating model and the review has run;
 the record is cited under `Decision and acceptance limits`.
-The original sentence is
-preserved in this note.
+The original sentence is preserved in this note.
 
 The evidence supports a selective hybrid rather than a blanket whole-CI speed multiplier.
 Native Depot CI and Depot-managed GitHub Actions are distinct products:
-the [native CI overview](https://depot.dev/docs/ci/overview)
-limits native sandboxes to Linux,
+the [native CI overview](https://depot.dev/docs/ci/overview) limits native sandboxes to Linux,
 while the [GitHub runner catalog](https://depot.dev/docs/github-actions/runner-types)
 lists Windows and Apple Silicon Mac compute.
 Developer makes Depot Windows available;
 Mac eligibility starts with Startup
 ([current eligibility and allowance sources](../audit/depot-included-allowance-2026-10-18.evidence.json);
-[public pricing feature rows](../audit/depot-live-public-pricing-2026-10-18.evidence.json.gz)).
+public pricing feature rows (`../audit/depot-live-public-pricing-2026-10-18.evidence.json.gz`)).
+`depot-live-public-pricing-2026-10-18.evidence.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 Correction (2026-10-18):
 the earlier citation pointed only to the allowance JSON,
-which
-records Windows rates but no Windows plan-eligibility flag;
-its only eligibility booleans
-are macOS `DeveloperEligible` and `StartupEligible` at lines 163-166.
-The public pricing
-feature rows show Windows Runners for all plans,
-and the execution handover records at
-line 1794 that Developer includes Depot Windows runners.
-The original claim and citation
-are preserved in this note.
+which records Windows rates but no Windows plan-eligibility flag;
+its only eligibility booleans are macOS `DeveloperEligible` and `StartupEligible` at lines 163-166.
+The public pricing feature rows show Windows Runners for all plans,
+and the execution handover records at line 1794 that Developer includes Depot Windows runners.
+The original claim and citation are preserved in this note.
 
 The historical native follow-up's price comparison covers native CI usage alone.
 It does not establish that Developer is always cheaper across separate product allowances.
@@ -82,21 +74,17 @@ compatibility does not cover.
 The repository currently has no protected-environment approval or reusable-workflow boundary.
 
 Correction (2026-10-18):
-the earlier text said GitHub scheduling retains
-protected-environment approvals and reusable-workflow references.
+the earlier text said GitHub scheduling retains protected-environment approvals and reusable-workflow references.
 At the pinned revision,
-no
-workflow uses `environment:`,
+no workflow uses `environment:`,
 no workflow defines `workflow_call`,
-and the repository has no
-reusable-workflow references;
+and the repository has no reusable-workflow references;
 the release boundary is push-triggered automatic publishing
 (`npm-release`,
 `pnpr-publish`,
 `cargo-publish`,
 `music-player-release`).
-The original
-sentence is preserved in this note.
+The original sentence is preserved in this note.
 Mac work stays on public GitHub under Developer.
 The exercised ARM owners establish selected portability,
 not every ARM workload
@@ -108,10 +96,8 @@ not every ARM workload
 The expanded repository source is `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 Application source,
 research harness revisions,
-generated producers and consumer receipts retain separate identities in the
-[coverage research record][depot-source-5],
-[Rust record][depot-source-6]
-and [runtime record](depot-runtime-orchestration-research.md).
+generated producers and consumer receipts retain separate identities in the [coverage research record][depot-source-5],
+[Rust record][depot-source-6] and [runtime record](depot-runtime-orchestration-research.md).
 Later main changes do not silently enter that cohort.
 
 Documentation,
@@ -141,14 +127,11 @@ It has 2,425 source-filtered repository Mise tasks across 13,860 tracked files,
 excluding 19 inherited scratch-ancestor tasks.
 
 Correction (2026-10-18):
-the earlier sentence said "2,425 source-owned Mise tasks across
-13,860 tracked paths".
+the earlier sentence said "2,425 source-owned Mise tasks across 13,860 tracked paths".
 The manifest records `repositoryTaskCount: 2425`,
 `sourceTreeFiles: 13860` and `excludedAncestorTaskCount: 19`;
-the cited research says
-"2,425 repository Mise tasks and 13,860 tracked files".
-The original sentence is preserved
-in this note;
+the cited research says "2,425 repository Mise tasks and 13,860 tracked files".
+The original sentence is preserved in this note;
 the counts are unchanged.
 Its source-language inventory includes JavaScript/TypeScript,
 Kotlin,
@@ -169,12 +152,9 @@ Correction (2026-10-18):
 the earlier sentence did not record the ledger's top-level status.
 The ledger at line 5 says "Research reopened;
 no readiness claim";
-its nested
-`publicDocumentationReconciliation` status at line 16699 supports the 120-page
-reconciliation.
+its nested `publicDocumentationReconciliation` status at line 16699 supports the 120-page reconciliation.
 The original sentence is preserved in this note;
-the 120-page count is
-unchanged.
+the 120-page count is unchanged.
 
 The evidence is principally first-party execution data and inspected implementation source.
 Primary receipts bind original ZIP/member hashes,
@@ -199,16 +179,12 @@ The consumer did not rebuild the application or rerun the unit suite
 An artifact-membership pass alone cannot qualify that runtime boundary.
 
 Correction (2026-10-18):
-the earlier text said "Flattened symlinks still broke its first
-real import."
+the earlier text said "Flattened symlinks still broke its first real import."
 The cited research records that the fresh consumer's first actual domain
 import failed because `runner.js` did not expose `nativeAssertActive`;
-the flattened
-artifact failure is a separate retained observation.
-The same research records 33,802 ZIP
-members restored alongside 1,036 declared compiled file hashes.
-The original sentence is
-preserved in this note;
+the flattened artifact failure is a separate retained observation.
+The same research records 33,802 ZIP members restored alongside 1,036 declared compiled file hashes.
+The original sentence is preserved in this note;
 1,036 is a file-hash count,
 not an artifact-member count.
 
@@ -216,20 +192,17 @@ The packed-install profile activates the actual package manager and imports 25 i
 It separately compiles a positive and a rejecting TypeScript consumer for the type-only ownership-marker package.
 Its unexpected runtime import of that type-only package is retained as a harness expectation error.
 All five functional consumers pass,
-including the actual mutation CLI's dry-run discovery of two mutants and selection of
-`src/value.unit.test.ts`.
+including the actual mutation CLI's dry-run discovery of two mutants and selection of `src/value.unit.test.ts`.
 Discovery does not mean the mutants or fixture tests were executed
 ([packed consumer source and original receipts][depot-source-5]).
 
 Correction (2026-10-18):
 the earlier sentence said the dry-run covered two mutants "and
 its tests" and that discovery did not mean the mutants were executed.
-The cited research
-records mutant discovery and test-file selection and says the dry-run executes neither
+The cited research records mutant discovery and test-file selection and says the dry-run executes neither
 mutants nor fixture tests.
 The original sentence is preserved in this note;
-the five
-passing functional controls are unchanged.
+the five passing functional controls are unchanged.
 
 The browser profile exercised all eight browser specs in each engine:
 Chromium passed 28 cases,
@@ -257,12 +230,9 @@ without changing frozen product source
 ([Rust execution record][depot-source-6]).
 
 Correction (2026-10-18):
-the earlier sentence said the missing namespace init "explains"
-the six failures.
-The cited research first calls unreaped orphan state an explicit
-hypothesis at lines 820-826;
-the later Tini control and eleven-pass replay at lines 846-848
-support the explanation.
+the earlier sentence said the missing namespace init "explains" the six failures.
+The cited research first calls unreaped orphan state an explicit hypothesis at lines 820-826;
+the later Tini control and eleven-pass replay at lines 846-848 support the explanation.
 The original sentence is preserved in this note;
 the six failures
 and unchanged product source are unchanged.
@@ -322,12 +292,9 @@ the comparator evidence records the 1495 and 1494 totals and the exact status eq
 Correction (2026-10-18):
 the earlier paragraph cited only [host comparison and controls]
 [depot-source-10][] for the 1468/27 and 1493/1 pass/fail counts.
-The comparator evidence
-records 1495/1495 and 1494/1494 recorded cases and empty status-change arrays,
-not
-pass/fail counts.
-The pass/fail split is recorded in the execution handover at lines
-536-540.
+The comparator evidence records 1495/1495 and 1494/1494 recorded cases and empty status-change arrays,
+not pass/fail counts.
+The pass/fail split is recorded in the execution handover at lines 536-540.
 The original citation and counts are preserved in this note.
 These standalone-workspace owners do not exercise IDE,
 terminal or file-manager tests through their Truepeak dependency.
@@ -350,15 +317,12 @@ or a fair native-platform performance ratio
 [catalog shape in the execution handover][depot-source-1]).
 
 Correction (2026-10-18):
-the earlier paragraph cited only the comparator evidence for the
-eight-CPU/24-GB catalog shape.
+the earlier paragraph cited only the comparator evidence for the eight-CPU/24-GB catalog shape.
 The comparator JSON records `requestedLabel: depot-macos-15`
 and the observed seven-CPU/17-GiB values,
 not the catalog 8/24;
-the catalog shape is
-recorded in the execution handover at line 740.
-The original paragraph and citation are
-preserved in this note;
+the catalog shape is recorded in the execution handover at line 740.
+The original paragraph and citation are preserved in this note;
 the measured values are unchanged.
 
 The corrected public Windows GNU owner runs 1494 distinct binary/case identities:
@@ -371,7 +335,7 @@ Repeated final-failure lines are not extra executed cases.
 The original duplicate-argument adapter ran zero bodies and retains no test credit;
 the corrected result preserves unchanged source assertions.
 The extra GNU watch failure's cause and repeat rate remain unmeasured
-([retained GNU identities and original-member hashes](../audit/depot-current-host-gnu-owner-2026-10-18.evidence.json.gz)).
+(retained GNU identities and original-member hashes (`../audit/depot-current-host-gnu-owner-2026-10-18.evidence.json.gz`)).
 The matched Depot Windows GNU run executes the same 1494 binary/case identities:
 1493 pass and the unreadable-session-path/logging case fails,
 with one separate summary-only skip.
@@ -382,6 +346,8 @@ release `10.0.26100`,
 four available/logical CPUs,
 16827592704 bytes of memory and CPU model `AMD EPYC 9R45`
 ([matched GNU and design terminal receipt](../audit/depot-gnu-design-terminal-2026-10-18.evidence.json)).
+`depot-current-host-gnu-owner-2026-10-18.evidence.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ### Execution infrastructure
 
@@ -507,15 +473,11 @@ it does not establish a repaired Depot built-in scanner
 ([scanner and rule-source evidence][depot-source-12]).
 
 Correction (2026-10-18):
-the earlier text said "The same retained rule bytes executed by
-Semgrep 1.181.0 detected both."
-The cited evidence records old-engine fetched and retained
-rule bytes and a current-engine "exact fixed rule pack";
-it does not bind the 1.181.0 run
-to the identical retained bytes.
+the earlier text said "The same retained rule bytes executed by Semgrep 1.181.0 detected both."
+The cited evidence records old-engine fetched and retained rule bytes and a current-engine "exact fixed rule pack";
+it does not bind the 1.181.0 run to the identical retained bytes.
 The original sentence is preserved in this note;
-the
-replacement claims the fixed rule pack,
+the replacement claims the fixed rule pack,
 not byte identity.
 
 Every measured provider allowed the finite seventy-second writer past a sixty-second step deadline.
@@ -544,16 +506,12 @@ with 418 invocations passing and 47 failing;
 these are task outcomes rather than assertion counts.
 
 Correction (2026-10-18):
-the earlier text said "The Linux static campaign ran 465 owning
-commands".
+the earlier text said "The Linux static campaign ran 465 owning commands".
 The 465 total is the scheduled command-invocation count:
-297 owning target
-tasks (109 type-check,
+297 owning target tasks (109 type-check,
 106 Oxlint,
-82 build entry points) plus 42 shared prerequisite
-invocations per shard across four shards (168).
-The original claim is preserved in this
-note;
+82 build entry points) plus 42 shared prerequisite invocations per shard across four shards (168).
+The original claim is preserved in this note;
 the 465 total and the 418/47 split are unchanged.
 The default Node owner campaign reports 126 passing commands and one failing unused-export owner.
 The bounded property profile reports 64 passing cases and five retained counterexamples.
@@ -587,8 +545,7 @@ its empty fields remain unobserved placeholders.
 The corrected capture first passes a real stdout/stderr positive control,
 then retains both streams from all twelve files.
 On the derived fixture topology,
-all 179 product source-case labels and the nine separate harness-control labels
-join actual named debug `PASS` records.
+all 179 product source-case labels and the nine separate harness-control labels join actual named debug `PASS` records.
 The 92794 captured stderr bytes contain no logger-internal diagnostic;
 the harness control's eight deliberate failure records remain separate from product outcomes
 ([corrected source capture](../audit/depot-local-node-capture-correction-2026-10-18.evidence.json)).
@@ -692,8 +649,7 @@ Startup includes 5000,
 20000 and 250 GB respectively.
 Both include one million passing Tests results;
 extra passing results cost USD 0.000001 each.
-Current primary wording and unit limits are retained in the
-[allowance reconciliation][depot-source-15].
+Current primary wording and unit limits are retained in the [allowance reconciliation][depot-source-15].
 Mac allowance normalization and generic SDK eligibility for included CI credits remain unresolved;
 the model does not grant those forecast credits.
 The [current GHA troubleshooting guide](https://depot.dev/docs/github-actions/troubleshooting)
@@ -708,8 +664,7 @@ The [container-build overview](https://depot.dev/docs/container-builds/overview)
 also describes cache-size policy as soft because required parent layers can be retained.
 A 25 GB project cache policy is therefore not a strict storage spending cap.
 
-The [combined pricing model][depot-source-2]
-prices independent named product entitlements,
+The [combined pricing model][depot-source-2] prices independent named product entitlements,
 combined storage and passing results.
 Its scenario inputs are hypothetical monthly quantities,
 not observed future event rates.
@@ -867,8 +822,7 @@ Gradle remote task outputs,
 sccache,
 compiled artifacts,
 BuildKit layers and Depot Disk have separate admission,
-invalidation and consumer evidence in the
-[reuse research][depot-source-8].
+invalidation and consumer evidence in the [reuse research][depot-source-8].
 The finished allocation must choose these mechanisms per owner and retained consumer boundary.
 It cannot treat a cache hit,
 restored bytes or a shorter compile phase as a measured whole-CI speedup.
@@ -881,13 +835,11 @@ Pants,
 Turbo and Xcode owners.
 
 Correction (2026-10-18):
-the earlier list said "Go" among unused owners while line 96 says
-there are no Go package owners.
+the earlier list said "Go" among unused owners while line 96 says there are no Go package owners.
 The repository has a Go-built `toml-test` conformance tool,
 not a Go package owner;
 "Go module" names the mechanism.
-The original list is preserved in
-this note.
+The original list is preserved in this note.
 Depot's Actions cache guide explicitly documents no branch isolation;
 the actual six-job probe confirms sibling-branch read reuse on Depot and a sibling miss on GitHub,
 after both same-branch positive controls.
@@ -899,8 +851,7 @@ not every access-mode or fork/PR write scenario
 
 ### Proposed workflow allocation
 
-Native Depot capability runs in one bounded weekly matrix covering the admitted native capability
-categories:
+Native Depot capability runs in one bounded weekly matrix covering the admitted native capability categories:
 static checks,
 Node and Rust test consumers,
 browser and E2E consumers,
@@ -929,8 +880,7 @@ The rollout should expose independently verifiable profiles,
 using the frozen owner map as its explicit starting scope.
 The commands named here are examples of existing owners,
 not a claim that selecting those examples covers the entire package inventory.
-The final selector must retain every admitted task from the
-[coverage manifest](depot-complete-coverage-manifest.json),
+The final selector must retain every admitted task from the [coverage manifest](depot-complete-coverage-manifest.json),
 including configuration,
 generated-file and producer influences.
 Its static import inventory is not yet a validated production change selector.
@@ -987,8 +937,7 @@ benchmarks and installed-host controls as separate profiles with their actual pr
 The Kotlin profile invokes `//package/linter/kotlin:test`
 and retains its six-case JVM report plus the separate emitted-JAR consumer.
 The [finite material-owner campaign](depot-material-owner-completion-proposal.md)
-now has a [parent admission](../audit/depot-material-owner-parent-admission-2026-10-18.evidence.json)
-for IDE,
+now has a [parent admission](../audit/depot-material-owner-parent-admission-2026-10-18.evidence.json) for IDE,
 terminal,
 file-manager variants and the actual design Node/ImageMagick owners.
 Its seven primary profiles and two conditional corrections share a USD 5 nominal guard.
@@ -1161,21 +1110,16 @@ as do absent-owner cache/language recipes and external observability sinks
 
 The semantic owner projection,
 remaining authored source consumers and final allocation/cost normalization are now sealed.
-The coverage manifest still marks `coverageReviewComplete: false` and
-`executionComplete: false`;
+The coverage manifest still marks `coverageReviewComplete: false` and `executionComplete: false`;
 sealing these artifacts is not a complete-coverage or execution-complete claim.
 
 Correction (2026-10-18):
-the earlier text said these artifacts were "now sealed" without
-recording the manifest's false flags.
-The cited manifest retains
-`coverageReviewComplete: false` and `executionComplete: false` at lines 420-421,
-and the
-cited research says the manifest explicitly marks semantic coverage review and execution
+the earlier text said these artifacts were "now sealed" without recording the manifest's false flags.
+The cited manifest retains `coverageReviewComplete: false` and `executionComplete: false` at lines 420-421,
+and the cited research says the manifest explicitly marks semantic coverage review and execution
 incomplete at lines 374-375.
 The original sentence is preserved in this note;
-"sealed"
-refers to the artifact state,
+"sealed" refers to the artifact state,
 not complete coverage.
 The [execution handover][depot-source-1] retains the remaining publication checks and explicit limits.
 The capability-allocation source review and concrete rollout profiles are written;
@@ -1196,41 +1140,33 @@ Correction (2026-10-18):
 the earlier sentence did not record the ledger's top-level status.
 The ledger at line 5 says "Research reopened;
 no readiness claim";
-its nested
-`publicDocumentationReconciliation` status at line 16699 supports the 120-page
-reconciliation.
+its nested `publicDocumentationReconciliation` status at line 16699 supports the 120-page reconciliation.
 The original sentence is preserved in this note;
-the 120-page count is
-unchanged.
+the 120-page count is unchanged.
 The repeated GitHub and corrected native graph phases,
 case parity and independent failure classifications are sealed;
 their failed full-graph outcomes remain qualified rather than converted into an overall speed claim.
 The desktop,
 packed-install and native automatic BuildKit/registry consumer queues are complete for the named results,
 with the qualifications in Gate and artifact-consumer results.
-The coverage manifest still marks `coverageReviewComplete: false` and
-`executionComplete: false`;
+The coverage manifest still marks `coverageReviewComplete: false` and `executionComplete: false`;
 these queue completions are not an execution-complete claim.
 
 Correction (2026-10-18):
 the earlier text said the queues "are complete" without scoping
 the completion to the named results or recording the manifest flags.
-The cited manifest
-retains `coverageReviewComplete: false` and `executionComplete: false` at lines 420-421.
+The cited manifest retains `coverageReviewComplete: false` and `executionComplete: false` at lines 420-421.
 The original sentence is preserved in this note;
 the named queue results are unchanged.
 A fresh independent whole-report sufficiency review has now run and is recorded in
 [the review record](depot-expanded-ci-evaluation-independent-review.md);
-it found the report sufficient with corrections for a bounded pilot and not sufficient for a
-production rollout.
+it found the report sufficient with corrections for a bounded pilot and not sufficient for a production rollout.
 
 Correction (2026-10-18):
-the earlier text said the review had not run because the agent
-service quota was exhausted.
+the earlier text said the review had not run because the agent service quota was exhausted.
 The review has since run;
 the record is cited under `Remaining research and interview boundary`.
-The original
-sentence is preserved in this note.
+The original sentence is preserved in this note.
 Source/hash/pointer/arithmetic checks are concrete verification,
 not a substitute for that review.
 Every source branch,
@@ -1265,8 +1201,7 @@ the current interview supersedes the standing overage authority of Q4.
 One reserved automatic recovery attempt for classified infrastructure failures remains.
 The original failure remains visible;
 source failures,
-discovery failures and artifact-integrity failures are reported as failures and never converted to
-passes.
+discovery failures and artifact-integrity failures are reported as failures and never converted to passes.
 The scope correction stays in CI documents;
 `AUT` remains unchanged.
 The [concrete rollout plan](depot-expanded-ci-rollout.md) must be revised to consolidate the
@@ -1275,8 +1210,7 @@ the advisory-only model,
 the single bounded weekly native matrix,
 the sliding-window default-branch advisory cadence,
 the trust boundaries and the cache write policy.
-The plan remains a proposal until Q7 is answered and `doc/decision/depot-ci-adoption.md` is
-accepted.
+The plan remains a proposal until Q7 is answered and `doc/decision/depot-ci-adoption.md` is accepted.
 The recommendation must retain its source cohorts,
 documented plan eligibility,
 exact consumer limits and the USD 200 capacity ceiling with overage disabled.

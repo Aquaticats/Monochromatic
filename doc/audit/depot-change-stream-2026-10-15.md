@@ -7,8 +7,7 @@ The seven complete UTC days from October 8 through October 14,
 representing 1,133 distinct head commits.
 These workflow records provide the replay's observed arrival stream;
 the interval does not include the October 15 trial workload.
-The [evidence file](depot-change-stream-2026-10-15.evidence.json)
-retains every observed event,
+The [evidence file](depot-change-stream-2026-10-15.evidence.json) retains every observed event,
 its tree changes,
 its classification,
 API query provenance,
@@ -29,8 +28,7 @@ it cannot establish music-player CI time saved against that week's production jo
 The source is GitHub's workflow-run API,
 queried with `branch=main`,
 `event=push`,
-and daily `created` windows for the
-[`forbidden-strings` workflow](../../.github/workflows/forbidden-strings.yml).
+and daily `created` windows for the [`forbidden-strings` workflow](../../.github/workflows/forbidden-strings.yml).
 That workflow runs on main pushes without a path filter.
 Its file is byte-identical at the preceding boundary and the final sampled head.
 Every daily response was paginated with `per_page=100`;
@@ -225,11 +223,16 @@ it cannot be inferred from an existing GitHub required-check list.
 [Branch response and effective rules](depot-change-stream-2026-10-15.evidence.json),
 [branch-rule API][rules-api]
 
-The relevant current workload definitions remain the
-[expanded inventory](../planning/depot-expanded-coverage.md),
+The relevant current workload definitions remain the [expanded inventory](../planning/depot-expanded-coverage.md),
 the [Windows workflow](../../.github/workflows/music-player-windows.yml),
 the [Alpine workflow](../../.github/workflows/music-player-alpine.yml),
 and the [release workflow](../../.github/workflows/music-player-release.yml).
+
+Note 2026-12-15T18:12:59-05:00:
+`music-player-windows.yml` and `music-player-alpine.yml` were deleted on 2026-10-22 by commit `4a0994eb2b`,
+which moved the Alpine and Windows tests into jobs of the [release workflow](../../.github/workflows/music-player-release.yml);
+the two links above keep their deleted paths and both tests now live in that release workflow.
+
 The inventory distinguishes unit/type/lint,
 native,
 browser,

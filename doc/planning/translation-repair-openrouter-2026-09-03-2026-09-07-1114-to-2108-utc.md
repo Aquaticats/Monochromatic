@@ -20,15 +20,13 @@ no page.
 The Synthetic seats threw once the week dried
 (Qwen3.8-27B 58 of 373 asks,
 Kimi-K3 16,
-GLM-5.3-Flash 11)
-and the pass went on without them.
+GLM-5.3-Flash 11) and the pass went on without them.
 
 Slice 21,
 the poem,
 passed the lane contest under the either-rendering floor,
 had its consolidation standing withheld once by the line-structured rule
-(7 lines against 8)
-and shipped from the valid proposals;
+(7 lines against 8) and shipped from the valid proposals;
 the tenth class is closed where it was found.
 The container halves passed again.
 No slice was unreadable.
@@ -38,16 +36,13 @@ The entry then stopped at the publisher:
 The rule,
 the owner's of 2026-09-02 in `doc/decision/translation-repair-front-matter-guard.md`,
 refuses a page whose visible `name` is the directory id while the source's is not,
-written for
-archives whose metadata was never translated and still name the folder.
+written for archives whose metadata was never translated and still name the folder.
 The source names the person 椛笙,
 whose pinyin is Huasheng;
 the archive's `name` is `Huasheng`;
-the judges' front-matter ballot chose `Huasheng` over the original script by the sheet's own identity
-rule,
+the judges' front-matter ballot chose `Huasheng` over the original script by the sheet's own identity rule,
 and the floor refused it because the string is the directory id.
-The rule cannot tell a folder name left untranslated from a romanisation that coincides with the
-folder name,
+The rule cannot tell a folder name left untranslated from a romanisation that coincides with the folder name,
 and for this entry every correct rendering coincides.
 
 Measured today:
@@ -70,8 +65,7 @@ the other 7
 `interrgned`,
 `lxyddice`,
 `Weideriche_`,
-`XingZ60`)
-are handles the source does not use as the name,
+`XingZ60`) are handles the source does not use as the name,
 the directory-id shape.
 Under the rule as written the first 7 cannot ship unless a lane renders the name some other way.
 
@@ -102,8 +96,7 @@ recorded for the owner:
   not the Japanese reading,
   the literal renderings or `noname`.
 - C,
-  exempt the id-equal name where the source's name appears among the page's aliases in original
-  script.
+  exempt the id-equal name where the source's name appears among the page's aliases in original script.
   Pro:
   no dependency,
   and the identity rule already puts the source name in the alias.
@@ -259,8 +252,7 @@ base times two to the retry limit,
 16 s in production),
 returning the reply for the router to hold the provider out;
 and `markRefused` takes `statedWaitMs` from the refusal (`statedWaitMsOf` in `provider-budget-refusal.ts`,
-called by the router and the re-ask)
-and holds the provider out for at least that long,
+called by the router and the re-ask) and holds the provider out for at least that long,
 whatever the meter reads.
 The existing hold-wait then does the right thing on its own:
 a caller facing only held providers waits out the shortest hold,
@@ -497,8 +489,7 @@ in the same throwaway worktree and for the same reason.
   cost,
   ledger on a disposable directory,
   stream end,
-  client on a recorded transport)
-  and the fourth column added to 185 provider-keyed fixtures across 12 suites,
+  client on a recorded transport) and the fourth column added to 185 provider-keyed fixtures across 12 suites,
   each keeping its case's meaning
   (bedrock dry where no client is configured,
   holding nothing,
@@ -684,8 +675,7 @@ Bedrock now serves only the two seats the roster already names,
 and those only third in line:
 Hyper serves both,
 so when Synthetic dried at 21:24 UTC
-(the week at 0 percent after the seated fidelity run and this pass)
-the two seats went to Hyper,
+(the week at 0 percent after the seated fidelity run and this pass) the two seats went to Hyper,
 60 and 40 calls by 21:35 UTC,
 and the pass had made no Bedrock call at all.
 Bedrock takes them when Hyper holds,

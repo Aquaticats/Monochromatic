@@ -22,8 +22,8 @@ function formatted(milliseconds: number): string {
 }
 
 /**
- One printed line of figures for a scenario. A commit also shows the median, p95 and maximum of its paired deltas, the
- last of which the commit requirement is judged on.
+ One printed line of figures for a scenario. A commit also shows the median, p95 and maximum of its paired deltas, which
+ say how its added time is spread; the requirement itself is judged on each round.
 
  @param entry - the scenario's report
 
@@ -60,6 +60,9 @@ export function reportLine(entry: ScenarioReport): string {
 /**
  One printed line for a requirement a scenario broke.
 
+ A commit's bound is its own round's, so its line also names the round and what real Git took in it; a forwarded command
+ has no rounds and says nothing of them.
+
  @param violation - the broken requirement
 
  @returns the line
@@ -70,6 +73,12 @@ export function reportLine(entry: ScenarioReport): string {
  ```
  */
 export function violationLine(violation: BoundViolation): string {
+  /**
+   The round of a paired commit sample, or nothing for a forwarded command whose bound is one figure.
+   */
+  const round = (violation.round === undefined) || (violation.nativeMilliseconds === undefined)
+    ? ''
+    : ` (round ${String(violation.round,)}, native Git ${formatted(violation.nativeMilliseconds,)})`;
   return `OVER BOUND: ${violation.scenario} ${violation.statistic} ${formatted(violation.value)} `
-    + `>= ${formatted(violation.limit)}`;
+    + `>= ${formatted(violation.limit,)}${round}`;
 }

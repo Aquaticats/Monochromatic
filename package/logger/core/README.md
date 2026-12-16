@@ -2,12 +2,11 @@
 
 Zero-config multi-sink logger with tagged composition.
 Works immediately with no setup call:
- the first log or flush call builds the default logger and auto-discovers available backends for the current runtime,
-and records emitted while async backend verification is still pending replay to those
-backends as soon as they verify.
+the first log or flush call builds the default logger and auto-discovers available backends for the current runtime,
+and records emitted while async backend verification is still pending replay to those backends as soon as they verify.
 Importing the package runs no discovery,
- no timers,
- and no I/O.
+no timers,
+and no I/O.
 
 ## Usage
 
@@ -33,7 +32,7 @@ rl.warn('attempt 3 failed',);
 Composed tags render root-first because each wrapper prepends before delegating to its parent logger.
 
 Convention:
- use `myFn.name` as the tag so prefixes stay in sync with refactors.
+use `myFn.name` as the tag so prefixes stay in sync with refactors.
 
 ```ts
 function handleRequest({ l, }: { l: Logger; },): void {
@@ -54,66 +53,63 @@ logger.error('unexpected shutdown',);
 
 ## Runtime support
 
-The [write completion and file ownership explanation](doc/write-completion.md)
-documents completion tracking,
+The repository file `doc/write-completion.md` documents completion tracking,
 file batching,
 ownership,
 and the regressions motivating those internal parts.
 
 Node 24 or newer (the build calls `Error.isError`),
- plus current browsers,
- Deno,
- Bun,
- and QuickJS-ng 0.16.2 for the sinks whose `verify` finds a backend there.
+plus current browsers,
+Deno,
+Bun,
+and QuickJS-ng 0.16.2 for the sinks whose `verify` finds a backend there.
 QuickJS-ng provides only `console.log` and no global timers:
- its default console sink sends all unsuppressed levels to stdout,
- not to stderr.
-Call `await logger.flush()` before an explicit `std.exit()` so batched records
- are emitted before process termination.
+its default console sink sends all unsuppressed levels to stdout,
+not to stderr.
+Call `await logger.flush()` before an explicit `std.exit()` so batched records are emitted before process termination.
 For stderr output,
- supply a QuickJS-specific sink or keep a host-specific adapter.
+supply a QuickJS-specific sink or keep a host-specific adapter.
 ### Global-scope-restricted runtimes
 
 Cloudflare Workers (and any runtime that forbids timers,
- I/O,
- and random values in global scope) can import the root entry and `tagged` freely:
+I/O,
+and random values in global scope) can import the root entry and `tagged` freely:
 nothing is built at import,
- so no sink probe and no timer runs in global scope.
+so no sink probe and no timer runs in global scope.
 The first log or flush call inside a handler builds the default logger and verifies its sinks there.
-A Worker that wants a logger scoped to one request
-can still build its own with `createLogger`
+A Worker that wants a logger scoped to one request can still build its own with `createLogger`
 over `sinks.createConsoleSink()`
 and hand `flush()` to `ctx.waitUntil`.
 
 The published package exposes the built artifact only.
 The `/ts` source subpath used inside this workspace is stripped at publish time,
- because Node refuses `.ts` files under `node_modules`.
+because Node refuses `.ts` files under `node_modules`.
 
 The root entry is platform-neutral and is built twice.
 The `node` export condition serves a build whose default logger includes the file sink,
- with static `node:fs/promises` and `node:path` imports,
- and which carries no browser storage code.
+with static `node:fs/promises` and `node:path` imports,
+and which carries no browser storage code.
 Every other resolution (`default`) serves a build whose default logger includes the IndexedDB sink
- and which references no Node module.
+and which references no Node module.
 Neither build contains a dynamic `import()`,
- and a unit test reads every chunk of both builds to keep it that way.
+and a unit test reads every chunk of both builds to keep it that way.
 The root types are identical on both conditions.
 A Node consumer whose bundler resolves the `default` condition gets the neutral build and no file logging.
 
 ## Log levels
 
 Six levels,
- each mapping to a dedicated method:
- `trace`,
- `debug`,
- `info`,
- `warn`,
- `error`,
- `fatal`.
+each mapping to a dedicated method:
+`trace`,
+`debug`,
+`info`,
+`warn`,
+`error`,
+`fatal`.
 
 All methods accept a single `string` argument.
 The caller owns serialization;
- template literals cover the common case
+template literals cover the common case
 and keep the logger free of stringify opinions.
 
 ```ts
@@ -122,32 +118,34 @@ l.info(`status ${code} for ${url}`,);
 
 The console sink silences `debug` and `trace` by default in non-browser environments.
 Set `MONOCHROMATIC_VERBOSE=true` or pass `--verbose` to enable them.
+Set `MONOCHROMATIC_WARN=false` to drop `warn`-level records,
+for machine-protocol consumers whose output streams must stay clean on success;
+only the exact string `false` suppresses,
+and any other value leaves them enabled.
 In browsers,
- verbose mode is enabled automatically because DevTools
-already provides its own log-level filtering.
+verbose mode is enabled automatically because DevTools already provides its own log-level filtering.
 
 ## Sinks
 
 The default logger writes to **all** available sinks simultaneously.
 Availability is verified when the logger instance is created,
- with default-instance creation deferred until its first log or flush call.
+with default-instance creation deferred until its first log or flush call.
 Every sink is verified concurrently,
- each under its own time limit when host timers exist (`verifyTimeoutMs`,
- default `DEFAULT_VERIFY_TIMEOUT_MS`,
- 5000 ms).
+each under its own time limit when host timers exist (`verifyTimeoutMs`,
+default `DEFAULT_VERIFY_TIMEOUT_MS`,
+5000 ms).
 The limit bounds how long startup waits,
- not whether a sink keeps its records:
- a probe that has not answered when the limit elapses keeps running,
- its sink stays unavailable until it answers,
- and a positive answer still attaches the sink and replays what was held for it.
+not whether a sink keeps its records:
+a probe that has not answered when the limit elapses keeps running,
+its sink stays unavailable until it answers,
+and a positive answer still attaches the sink and replays what was held for it.
 So one hung backend probe cannot starve the others,
- and a backend that a busy host merely delayed loses nothing.
-Records emitted while a sink is
-still being verified are held and replayed to that sink when it becomes available.
+and a backend that a busy host merely delayed loses nothing.
+Records emitted while a sink is still being verified are held and replayed to that sink when it becomes available.
 That startup buffer holds at most `STARTUP_BUFFER_CAP` records (10000,
- exported);
- past the cap the oldest buffered record is dropped,
- and once every sink has answered one `warn` record naming the dropped count is written to every available sink.
+exported);
+past the cap the oldest buffered record is dropped,
+and once every sink has answered one `warn` record naming the dropped count is written to every available sink.
 
 - **console**:
    formats as `[level] [ISO timestamp] message`;
@@ -158,15 +156,12 @@ That startup buffer holds at most `STARTUP_BUFFER_CAP` records (10000,
   Node.js only.
   `createFileSink({ directory })` selects an explicit destination;
   otherwise `MONOCHROMATIC_LOG_DIRECTORY` selects it for default loggers too.
-  An empty or unset destination walks up from `process.cwd()` to the nearest
-  ancestor `node_modules/`,
-  then appends JSONL records to
-  `<that project>/node_modules/.monochromatic/{YYYY-MM-DD}/{timestamp}.{uuid}.log.jsonl`
+  An empty or unset destination walks up from `process.cwd()` to the nearest ancestor `node_modules/`,
+  then appends JSONL records to `<that project>/node_modules/.monochromatic/{YYYY-MM-DD}/{timestamp}.{uuid}.log.jsonl`
   via `node:fs/promises`.
   One file per process under a UTC day directory,
   created on the first record:
-  verification probes writability with a
-  `{timestamp}.{uuid}.probe.tmp` round-trip it always removes,
+  verification probes writability with a `{timestamp}.{uuid}.probe.tmp` round-trip it always removes,
   so a process that writes no records leaves no files.
   Appends run in invocation order within each sink;
   a large record finishes every filesystem write before the next record starts.
@@ -174,22 +169,19 @@ That startup buffer holds at most `STARTUP_BUFFER_CAP` records (10000,
   so `logger.flush()` also covers queued records.
   `MONOCHROMATIC_LOG_FILE=off` disables the file sink entirely,
   even with an explicit destination.
-  Verification also sweeps the destination down to a retention window of
-  14 days,
+  Verification also sweeps the destination down to a retention window of 14 days,
   512 MiB,
   and 50,000 files
   (`MONOCHROMATIC_LOG_MAX_AGE_DAYS`,
   `MONOCHROMATIC_LOG_MAX_BYTES`,
   and `MONOCHROMATIC_LOG_MAX_FILES` override;
   invalid or negative values fall back to the defaults),
-  deleting only logger-owned names and at most one walk per five minutes
-  per destination directory.
+  deleting only logger-owned names and at most one walk per five minutes per destination directory.
   Without an explicit or environment destination,
   a missing project or failed project-file probe falls back to persistent user state.
   One notice identifies the verified fallback directory and its reason.
   An explicit destination failure reports the error and disables that file sink without redirecting it.
-  See the [file destination contract](doc/file-destinations.md)
-  for layout,
+  See the [file destination contract](doc/file-destinations.md) for layout,
   retention ownership,
   platform locations,
   and verification.
@@ -200,40 +192,32 @@ That startup buffer holds at most `STARTUP_BUFFER_CAP` records (10000,
   string value per transaction in the `monochromatic.log` database
   (`batch` store,
    auto-incremented keys,
-   so concurrent tabs serialize
-  without any key scheme);
+   so concurrent tabs serialize without any key scheme);
    records are readable the moment their transaction settles,
-   DevTools
-  Application tab included,
+   DevTools Application tab included,
    and survive tab close and browser restart;
    retention trims oldest-first past 2048 stored batches;
    `logger.flush()` settles every issued batch transaction
 - **OPFS** (exported but not a default):
    browser only;
-   buffers records and appends them to the Origin Private File System as
-  newline-joined JSONL batches,
+   buffers records and appends them to the Origin Private File System as newline-joined JSONL batches,
    one queued stream write per batch,
-   under
-  the same flush triggers as the sessionStorage sink;
+   under the same flush triggers as the sessionStorage sink;
    keeps a `FileSystemWritableFileStream` open for the session,
    and `logger.flush()` settles every issued batch write;
-   staged stream content only becomes the file on a close a crash never
-  performs,
-   which is why the IndexedDB sink holds the default
-  persistent-browser slot instead (see `DECISIONS.md`)
+   staged stream content only becomes the file on a close a crash never performs,
+   which is why the IndexedDB sink holds the default persistent-browser slot instead (see `DECISIONS.md`)
 - **sessionStorage**:
    available wherever `globalThis.sessionStorage` exists (browsers,
    Node,
    Deno);
    buffers records and stores them as newline-joined JSONL batches under
   `monochromatic.log.{n}` keys with an auto-incrementing counter;
-   one uniform write path on every runtime flushes a batch when it reaches
-  32 KiB,
+   one uniform write path on every runtime flushes a batch when it reaches 32 KiB,
    when a record's severity is `warn` or worse,
    after 250 ms of quiet,
   on `pagehide`/document-hidden where those events exist,
-   and on
-  `logger.flush()`;
+   and on `logger.flush()`;
    caps its own footprint at half the runtime's default sessionStorage quota
   (a measured per-runtime heuristic:
    5 MiB on Node and the browser engines,
@@ -245,11 +229,9 @@ That startup buffer holds at most `STARTUP_BUFFER_CAP` records (10000,
    Deno,
    Node launched with `--localstorage-file`;
    flagless Node skips the probe silently);
-   buffers through the same shared policy and flush triggers as the
-  sessionStorage sink,
+   buffers through the same shared policy and flush triggers as the sessionStorage sink,
    but stores each batch under a run-scoped key
-  (`monochromatic.log.{stamp}.{nonce}.{index}`) because localStorage is shared
-  across tabs and survives restarts;
+  (`monochromatic.log.{stamp}.{nonce}.{index}`) because localStorage is shared across tabs and survives restarts;
    adopts entries left by earlier runs and evicts oldest-first,
    capping the combined footprint at half the runtime's default localStorage
   quota (5 MiB on Node and the browser engines,
@@ -262,52 +244,50 @@ That startup buffer holds at most `STARTUP_BUFFER_CAP` records (10000,
 
 Each sink is a factory.
 The cross-platform ones,
- `createConsoleSink()`,
- `createSessionStorageSink()`,
- `createLocalStorageSink()`,
- and `createNoopSink()`,
- are exported under the `sinks` namespace of the root entry.
+`createConsoleSink()`,
+`createSessionStorageSink()`,
+`createLocalStorageSink()`,
+and `createNoopSink()`,
+are exported under the `sinks` namespace of the root entry.
 `createFileSink()` is exported from `@monochromatic-dev/logger-core/node`,
- and `createIndexedDbSink()` and `createOpfsSink()` from `@monochromatic-dev/logger-core/browser`,
- so importing a platform-only sink is the consumer's own assertion of the platform.
+and `createIndexedDbSink()` and `createOpfsSink()` from `@monochromatic-dev/logger-core/browser`,
+so importing a platform-only sink is the consumer's own assertion of the platform.
 A sink instance keeps its own buffers,
- streams,
- and counters,
- so independent loggers never
-share state.
-The buffered sinks subscribe to `pagehide` and `visibilitychange` only while
-records are waiting,
- and the next drain releases both hooks:
+streams,
+and counters,
+so independent loggers never share state.
+The buffered sinks subscribe to `pagehide` and `visibilitychange` only while records are waiting,
+and the next drain releases both hooks:
 a lifecycle event can only save records that are still buffered,
- so building a sink registers no listener and a drained buffer holds no
-reference to itself.
+so building a sink registers no listener and a drained buffer holds no reference to itself.
 
-Async sinks are fire-and-forget;
- the log call never blocks the caller.
-Call `logger.flush()` before assertions or process shutdown to wait for startup
-verification,
- pending sink writes,
- and sink-owned flush hooks.
-A sink is dropped only when its `verify` reports the backend unavailable (resolves
-`false` or rejects);
- a sink whose `flush` hook rejects is also dropped.
+Async sinks are fire-and-forget:
+the log call awaits no asynchronous backend work.
+The buffered sinks still flush synchronously on the caller's stack
+when a record is `warn` or worse or a batch reaches its byte cap,
+so those records reach the backend before the log call returns.
+Call `logger.flush()` before assertions or process shutdown to wait for startup verification,
+pending sink writes,
+and sink-owned flush hooks.
+A sink is dropped only when its `verify` reports the backend unavailable (resolves `false` or rejects);
+a sink whose `flush` hook rejects is also dropped.
 Individual `write` failures are the sink's own concern and do not disable the backend,
 so one transient I/O hiccup never silently kills a sink for the rest of the run.
 
 ## Console output safety
 
 Log text can carry attacker-influenced content,
- and a terminal treats control characters as commands (clear screen,
- set title,
- move the cursor,
- write the clipboard).
+and a terminal treats control characters as commands (clear screen,
+set title,
+move the cursor,
+write the clipboard).
 The console sink renders every C0 control except newline and tab,
- `DEL`,
- and every C1 control as a `\uXXXX` escape before the text reaches `console.*` or `process.stderr`,
- so the attempted sequence stays visible but inert.
+`DEL`,
+and every C1 control as a `\uXXXX` escape before the text reaches `console.*` or `process.stderr`,
+so the attempted sequence stays visible but inert.
 Newlines and tabs pass through because multi-line messages are core.
 The JSONL sinks need no such step:
- `JSON.stringify` already escapes control characters.
+`JSON.stringify` already escapes control characters.
 
 ## Log record format
 
@@ -322,10 +302,10 @@ type LogRecord = {
 ```
 
 File,
- IndexedDB,
- OPFS,
- sessionStorage,
- and localStorage sinks write records as one JSON object per line (JSONL).
+IndexedDB,
+OPFS,
+sessionStorage,
+and localStorage sinks write records as one JSON object per line (JSONL).
 
 ## Error handling
 
@@ -336,8 +316,7 @@ File,
 - `logger.flush()` awaits startup verification,
    pending sink writes,
    and sink-owned flush hooks,
-   all under one deadline when the host provides `setTimeout` and
-   `clearTimeout` (`flushDeadlineMs`,
+   all under one deadline when the host provides `setTimeout` and `clearTimeout` (`flushDeadlineMs`,
    default `DEFAULT_FLUSH_DEADLINE_MS`,
    5000 ms).
    When the deadline elapses the logger reports one console breadcrumb,
@@ -349,8 +328,7 @@ File,
    the logger awaits operations directly;
    a custom sink that never settles can prevent verification or flush from finishing
 - Throws at log time once initialization has completed with no available backend.
-   The console sink verifies wherever `queueMicrotask` and usable
-   `console.log` or all required level methods exist,
+   The console sink verifies wherever `queueMicrotask` and usable `console.log` or all required level methods exist,
    so this is reachable only through `createLogger` with sinks that all fail verification
 - A sink is dropped when its `verify` reports unavailable,
    rejects,
@@ -418,11 +396,9 @@ unobserved rejected promises returned by those methods are outside the contract.
 ## Custom loggers
 
 The default `logger` is `createLogger` applied to the default sink set,
- and it stays
-zero-config.
- `createLogger` is also exported for building a logger over an explicit sink
-list,
- for example to write to a fixed subset of backends or to inject a fake in tests.
+and it stays zero-config.
+`createLogger` is also exported for building a logger over an explicit sink list,
+for example to write to a fixed subset of backends or to inject a fake in tests.
 
 ```ts
 import { createLogger, sinks, } from '@monochromatic-dev/logger-core';
@@ -433,7 +409,7 @@ await initPromise; // optional; flush() awaits it internally
 ```
 
 Raise the flush deadline for a slow but working backend,
- such as a network filesystem:
+such as a network filesystem:
 
 ```ts
 import { createLogger, } from '@monochromatic-dev/logger-core';
@@ -447,10 +423,9 @@ const { logger, } = createLogger({
 ```
 
 A custom sink is any object satisfying the `Sink` interface,
- a single self-describing
-adapter carrying `verify`,
- `write`,
- and an optional `flush`:
+a single self-describing adapter carrying `verify`,
+`write`,
+and an optional `flush`:
 
 ```ts
 import type { LogRecord, Sink, } from '@monochromatic-dev/logger-core';
@@ -469,13 +444,12 @@ function createArraySink(): { records: LogRecord[]; sink: Sink; } {
 ```
 
 `verify`,
- `write`,
- and `flush` are all async (returning `Promise`) so the logger awaits
-them uniformly.
+`write`,
+and `flush` are all async (returning `Promise`) so the logger awaits them uniformly.
 
 ## Design decisions
 
-See [DECISIONS.md](DECISIONS.md) for rationale on:
+See the repository file `DECISIONS.md` for rationale on:
 
 - No sub-logger hierarchy;
    per-component filtering is a log viewer problem
@@ -485,7 +459,7 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
 - Sinks are self-describing factories;
    the logger owns availability
 - Write failures do not disable a sink;
-   only verify failure does
+   verify failure or a rejected flush hook does
 - localStorage and IndexedDB sink designs and measurements
 - Console output neutralizes control characters
 - `flush()` has a deadline
@@ -497,6 +471,8 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
 
 ## Source files
 
+- `src/index.ts`:
+   the package root entry exports
 - `src/types.ts`:
    `Logger`,
    `LogRecord`,
@@ -508,6 +484,18 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    `createLogger({ sinks })` orchestration (verify,
    startup replay,
    flush)
+- `src/pending-writes.ts`:
+   pending sink-write completion tracking,
+   snapshot drainage,
+   and rejection observation
+- `src/error-format.ts`:
+   logger internal breadcrumb formatting to the host console
+- `src/with-host-timeout.ts`:
+   host-timer deadline waits for sink operations
+- `src/sink-probe-watch.ts`:
+   concurrent sink verification and late-verdict handling
+- `src/sink-verification-reports.ts`:
+   plain-words verification diagnostics naming the sink and its records
 - `src/logger.ts`:
    default singleton built by applying `createLogger` to the default sinks
 - `src/node.ts`:
@@ -530,6 +518,8 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    built-artifact forwarding,
    lazy lookup,
    foreign throw and flush rejection controls
+- `src/sink/index.ts`:
+   cross-platform sink factory namespace
 - `src/sink/console.ts`:
    `createConsoleSink()`,
    verbose-mode gating and microtask batching
@@ -539,6 +529,27 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    `createFileSink()`,
    Node.
   js file sink (JSONL via `appendFile`)
+- `src/sink/file-append.ts`:
+   serial batch append queue for one file sink
+- `src/sink/file-destination.ts`:
+   project-first destination resolution and explicit destination fallback
+- `src/sink/file-open.ts`:
+   destination probe and on-demand log file creation
+- `src/sink/file-project.ts`:
+   nearest ancestor `node_modules` lookup
+- `src/sink/file-state.ts`:
+   per-user fallback log path resolution
+- `src/sink/file-retention-clean.ts`:
+   retention candidate collection,
+   measurement,
+   selection,
+   and deletion
+- `src/sink/file-retention-name.ts`:
+   logger-owned day and log file name classification
+- `src/sink/file-retention-policy.ts`:
+   retention bounds and environment overrides
+- `src/sink/file-retention-sweep.ts`:
+   throttled age-window sweep over one destination
 - `src/sink/indexed-db.ts`:
    `createIndexedDbSink()`,
    default persistent-browser sink (one transaction per batch,
@@ -549,7 +560,10 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    `createOpfsSink()`,
    opt-in browser OPFS sink with persistent writable stream (batched writes)
 - `src/sink/record-buffer.ts`:
-   buffering stage shared by the OPFS and sessionStorage sinks
+   buffering stage shared by the OPFS,
+   IndexedDB,
+   sessionStorage,
+   and localStorage sinks
    (byte cap,
    severity flush,
    quiet-period deadline,
@@ -576,9 +590,10 @@ See [DECISIONS.md](DECISIONS.md) for rationale on:
    and eviction ordering
 - `src/sink/local-storage-quota.ts` and `src/sink/session-storage-quota.ts`:
    fill-probed per-runtime quota tables
+- `src/sink/web-storage-probe-key.ts`:
+   unique per-probe web storage key building
 - `src/sink/web-storage-runtime.ts` and `src/sink/web-storage-quota-error.ts`:
-   host-runtime detection and quota-overflow recognition shared by both
-  web storage engines
+   host-runtime detection and quota-overflow recognition shared by both web storage engines
 - `src/sink/noop.ts`:
    `createNoopSink()`,
    discards all records

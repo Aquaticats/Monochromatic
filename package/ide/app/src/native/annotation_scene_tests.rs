@@ -1,33 +1,58 @@
 //! Annotation pixels in the source tile,
 //! as the GPU draws them:
 //!  one underline style per severity in its ink,
-//!  hints and messages on
-//! virtual rows above their line and never in a code row,
+//!  hints and messages on virtual rows above their line and never in a code row,
 //!  and inks that follow the scheme.
 //! The scene of the shaped rows is rendered on the hardware device and read back.
 
 /// The tile the GPU draws,
 /// read back without a window,
 /// and how far two renders may differ.
-use super::tile_reads::{RENDER_NOISE, rendered_tile};
+use super::tile_reads::{
+    RENDER_NOISE,
+    rendered_tile,
+};
 /// The production layout and packing,
 ///  underline constants,
 ///  vertical mapping,
 ///  shaper,
 ///  and palette.
 use ide_app::{
-    annotation::{Label, Mark, Visible},
-    annotation_layout::{AnnotationColors, lay_out, pack},
+    annotation::{
+        Label,
+        Mark,
+        Visible,
+    },
+    annotation_layout::{
+        AnnotationColors,
+        lay_out,
+        pack,
+    },
     annotation_paint::DROP,
     code_colors::CodeColors,
     document::Document,
     language::diagnostics::Severity,
-    row_map::{CODE_ROW, RowMap},
-    shaped_text::{ShapedView, TextShaper, Viewport},
-    virtual_row::{BLOCK_GAP, Block, MessageRow, ROW_HEIGHT},
+    row_map::{
+        CODE_ROW,
+        RowMap,
+    },
+    shaped_text::{
+        ShapedView,
+        TextShaper,
+        Viewport,
+    },
+    virtual_row::{
+        BLOCK_GAP,
+        Block,
+        MessageRow,
+        ROW_HEIGHT,
+    },
 };
 /// The pixels the GPU drew.
-use slint::{Rgba8Pixel, SharedPixelBuffer};
+use slint::{
+    Rgba8Pixel,
+    SharedPixelBuffer,
+};
 /// Blocks are shared between the window state and the frames that paint them.
 use std::sync::Arc;
 
@@ -143,7 +168,11 @@ pub(super) fn block(
 }
 
 /// How many pixels of rows `rows.0..rows.1` of the tile carry `ink`.
-fn count(pixels: &SharedPixelBuffer<Rgba8Pixel>, rows: (usize, usize), ink: [u8; 4]) -> usize {
+fn count(
+    pixels: &SharedPixelBuffer<Rgba8Pixel>,
+    rows: (usize, usize),
+    ink: [u8; 4],
+) -> usize {
     let mut found = 0;
     for y in rows.0..rows.1 {
         for x in 0..pixels.width() as usize {
@@ -166,7 +195,12 @@ fn count(pixels: &SharedPixelBuffer<Rgba8Pixel>, rows: (usize, usize), ink: [u8;
 /// ```ts
 /// function inked(pixels: Pixels, x: number, y: number, ink: Rgba): boolean;
 /// ```
-fn inked(pixels: &SharedPixelBuffer<Rgba8Pixel>, x: usize, y: usize, ink: [u8; 4]) -> bool {
+fn inked(
+    pixels: &SharedPixelBuffer<Rgba8Pixel>,
+    x: usize,
+    y: usize,
+    ink: [u8; 4],
+) -> bool {
     let pixel = pixels.as_slice()[y * pixels.width() as usize + x];
     if pixel.a < 96 {
         return false;
@@ -357,8 +391,7 @@ fn each_severity_has_its_own_line_style_in_its_ink() {
 
 /// Hints and messages are painted on their own rows above the code row,
 ///  each in its ink;
-///  the gap above the
-/// block stays empty;
+///  the gap above the block stays empty;
 ///  and the code rows carry exactly the pixels they carry without annotations,
 ///  so nothing
 /// that annotates a line is drawn on the line itself or after its end.

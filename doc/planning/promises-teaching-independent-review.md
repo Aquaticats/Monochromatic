@@ -89,8 +89,7 @@ Location:
 - `#workshop` checkpoints 2,
   5,
   and 7 (lines 886 to 891):
-  "Do not use one shared controller slot for overlapping sends" and
-  "share one controller across a send's gate,
+  "Do not use one shared controller slot for overlapping sends" and "share one controller across a send's gate,
   attempts,
   and waits".
 - `#threads` paragraph at line 825:
@@ -110,8 +109,7 @@ Location:
 Blocked learner action:
 the learner must invent the list structure,
 its removal idiom,
-and the abort loop
-using constructs they have not seen taught.
+and the abort loop using constructs they have not seen taught.
 The prose introduces `for` with a counter and `while`,
 never `for...of`;
 `filter` and arrow functions appear once,
@@ -142,8 +140,7 @@ Its solution keeps `controllers: []` on the conversation object,
 pushes on send,
 removes its own entry on completion using taught constructs
 (a counter `for` loop with `indexOf` and `splice`,
-or introduce `filter` and arrow functions
-with two sentences in the `#data` chapter),
+or introduce `filter` and arrow functions with two sentences in the `#data` chapter),
 and aborts through a counter loop.
 Check:
 the new starter shows the defect with the documented paired calls,
@@ -219,8 +216,7 @@ the later chapters explain `querySelector`,
 arrays,
 and callbacks only.
 For the independent build,
-the only taught history-rendering technique is
-`messages.join("\n")` into `textContent`,
+the only taught history-rendering technique is `messages.join("\n")` into `textContent`,
 while both the opening and the reference build DOM nodes.
 The learner is not told which path is expected of them.
 
@@ -286,8 +282,7 @@ press Stop five seconds after Send and still observe the cancellation branch.
 
 Location:
 `exercises.capstone.solution` is `'policy-runtime'` (line 2345).
-`exerciseHtml` prefixes learner code with
-`const { fakeReply, wait, seededRandom } = window.promiseLab;` (line 2384),
+`exerciseHtml` prefixes learner code with `const { fakeReply, wait, seededRandom } = window.promiseLab;` (line 2384),
 and `#policy-runtime` begins with `const { wait, fakeReply, ServiceFault } = window.promiseLab;`.
 
 Reproducible interaction:
@@ -391,8 +386,7 @@ move the explanation there and drop the guard from the single-slot solution.
   The monitor,
   the settlement badge,
   the await trace with independent clicks,
-  and the adoption lab
-  all report real runtime behavior,
+  and the adoption lab all report real runtime behavior,
   and the monitor prints a Promise as "Promise object;
   no public state field" rather than inventing a state.
 - Fixture policy is separated from Promise semantics almost everywhere:
@@ -469,8 +463,7 @@ The records' provisional conclusions that I would qualify:
   They address single-policy prerequisites.
   The controller-list structure that distinguishes the capstone from every exercise remains unpracticed
   (finding 1).
-  The later correction that made the reference accept overlapping sends widened this gap
-  rather than closing it,
+  The later correction that made the reference accept overlapping sends widened this gap rather than closing it,
   because it added a required structure without a teaching step.
 - "Capstone controls passing is not evidence of independent learner mastery."
   Agreed,
@@ -500,8 +493,7 @@ normalization.
 Artifact:
 SHA-256 `aef8e02094efce04096989c4e102c7416edf342e2ff0affd81b8f72c2f478e3b`.
 All work used a copy in the session scratchpad,
-a fresh agent-browser session named
-`promises-independent-review`,
+a fresh agent-browser session named `promises-independent-review`,
 a second session for exports,
 and a fresh Firefox profile.
 All three were closed or stopped at the end.
@@ -601,13 +593,11 @@ and print appendix population.
 Runtime probes outside the lesson:
 adoption,
 await on a fulfilled Promise,
-`Promise.all` ordering and
-rejection,
+`Promise.all` ordering and rejection,
 `AbortSignal.any` reason,
 gate spacing,
 the threads starter misroute,
-`wait` with an aborted
-signal,
+`wait` with an aborted signal,
 microtask before task.
 
 Print pages visually inspected:
@@ -649,6 +639,5 @@ Remaining gaps:
 - Whether the transfer test (4 attempts,
   300,
   600,
-  and 1,200 ms) actually distinguishes understanding
-  from a working copy when the learner may keep the reference open.
+  and 1,200 ms) actually distinguishes understanding from a working copy when the learner may keep the reference open.
 - Whether "Wire Stop" and "Deadline or Stop" are completed without the click race in finding 4.

@@ -20,8 +20,7 @@ This record keeps the names of its time.
 
 Carry the 2026-09-15 overnight request across sessions:
 every workspace package that is meant to publish but cannot publish as-is
-gets a GitHub issue and the minimum changes that land it on
-`https://pnpr.c.aquati.cat/`,
+gets a GitHub issue and the minimum changes that land it on `https://pnpr.c.aquati.cat/`,
 with those changes documented in its issue.
 The owner wants to wake up to every such package on pnpr.
 
@@ -78,8 +77,7 @@ from a scan of every `package/*/*/package.json` against the config list:
 - `config-tofu`:
   its `./ts/*` export maps OpenTofu external data-source scripts
   (`src/fetch_ips.ts`,
-   `src/resolve_hosts.ts`)
-  that `hetzner.tf` runs;
+   `src/resolve_hosts.ts`) that `hetzner.tf` runs;
   no workspace file imports the package.
   Judgment call:
   treated as infrastructure,
@@ -102,8 +100,7 @@ from a scan of every `package/*/*/package.json` against the config list:
 ## Known hazards
 
 - Adding names to `config.yaml` triggers both the Coolify redeploy
-  (watch path `package/config/pnpr/**`)
-  and the pnpr-publish workflow.
+  (watch path `package/config/pnpr/**`) and the pnpr-publish workflow.
   If the workflow publishes before the registry reloads its trust list,
   the new names fail;
   re-dispatch with `gh workflow run pnpr-publish.yml --raw-field only='<names>'` from the repository root.
@@ -151,8 +148,7 @@ from a scan of every `package/*/*/package.json` against the config list:
 - [x] Issues #522 to #525 carry the applied changes and verification and are closed.
 
 Local-state note:
-packing locally needed
-`pnpm_config_dedupe_direct_deps=false pnpm install --force --filter <the four packages>`
+packing locally needed `pnpm_config_dedupe_direct_deps=false pnpm install --force --filter <the four packages>`
 (otherwise `ERR_PNPM_CANNOT_RESOLVE_WORKSPACE_PROTOCOL`),
 which made file-enforcer add their `node_modules/.bin` paths to root `mise.toml`;
 that diff is left uncommitted because it reflects local install layout,
@@ -190,8 +186,7 @@ Open follow-ups for the owner:
   `git cli-git check --policy mono/dependent-version-bump --all` now exits 0,
   while an unknown policy ID still fails with `Unknown built-in policy ID`.
 - #521 in progress:
-  harness at the session scratchpad `pnpr-521/harness.ts`
-  runs in `node:26-slim` with 4 GiB and 4 CPUs.
+  harness at the session scratchpad `pnpr-521/harness.ts` runs in `node:26-slim` with 4 GiB and 4 CPUs.
   Per package it installs from pnpr alone with `npm install --ignore-scripts`,
   checks every export,
   `main`,
@@ -229,8 +224,7 @@ Open follow-ups for the owner:
   #535 `typeface-aquaticat` gains a `build` task and pnpr-publish installs `uv` (`31566eb0e`).
   False positives,
   no change:
-  `config-dprint` (JSON needs an import attribute)
-  and `stub-throwing` (throws by design).
+  `config-dprint` (JSON needs an import attribute) and `stub-throwing` (throws by design).
 - Correction:
   #536 excluded `oxlint-plugin-test-support` as repository-bound (`1ee33b53a`).
   That was wrong:
@@ -261,8 +255,7 @@ Open follow-ups for the owner:
     `fcfed6f98`,
     `4417efca8`);
   #540 TypeScript-source bins (`spawn-claude`,
-   `watch-restart`) are dropped from tarballs (`9efbd971e`)
-   and both packages republished (`d8050e6a8`,
+   `watch-restart`) are dropped from tarballs (`9efbd971e`) and both packages republished (`d8050e6a8`,
     which rippled the eight `claude-code-plugin-*` packages).
   Environment or design,
   no change:

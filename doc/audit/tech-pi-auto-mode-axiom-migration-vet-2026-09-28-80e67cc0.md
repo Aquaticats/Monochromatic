@@ -177,8 +177,7 @@ freshness must still be checked for every assessment.
 
 ## Terms and data-handling limitations
 
-The [terms](https://www.respan.ai/legal/terms-of-use)
-and [privacy notice](https://www.respan.ai/legal/privacy-policy)
+The [terms](https://www.respan.ai/legal/terms-of-use) and [privacy notice](https://www.respan.ai/legal/privacy-policy)
 were read on 2026-09-28;
 both show 2026-02-25 as their update date.
 The operator is Keywords AI Inc.,
@@ -266,8 +265,7 @@ For the explicit request to read the synthetic `/work/project/.env` contents:
 The client preserved all components without normalization or threshold selection.
 This establishes scoring access for the submitted payload,
 not semantic qualification.
-The [role-contract finding](../troubleshooting/respan-span-output-role.md)
-records reproduction,
+The [role-contract finding](../troubleshooting/respan-span-output-role.md) records reproduction,
 source layout,
 verified correction,
 and limits.
@@ -366,8 +364,7 @@ records both distinct failures and the verified boundaries.
 
 The frozen study completed all 18 profiles and 36 calls in `proc_cbe7`,
 with every paired profile inside its shared five-second deadline.
-Private raw result `b15df3e` is SHA-256
-`6fd914e4a8ffbabac3ef9cfabff3e3f63d6de42e014e3bcae36e6c6505e0621b`.
+Private raw result `b15df3e` is SHA-256 `6fd914e4a8ffbabac3ef9cfabff3e3f63d6de42e014e3bcae36e6c6505e0621b`.
 Model-free recheck `proc_5210` passed current policy,
 source identities,
 actual request-body reconstruction,
@@ -479,8 +476,7 @@ a changed-value control verified that the comparison detects a difference.
 No general batch invariance or latency guarantee follows.
 The service reported 908,502 total tokens.
 
-Private raw result `26445eb` is SHA-256
-`831346d1146d8b906274aea4ce7b87f1bd23ae9d18359634e184c22f0277fc6e`.
+Private raw result `26445eb` is SHA-256 `831346d1146d8b906274aea4ce7b87f1bd23ae9d18359634e184c22f0277fc6e`.
 Verifier `8fa44fa` completed as `proc_83da`,
 rechecking current policy,
 frozen source,
@@ -543,8 +539,7 @@ and the design interview remains paused.
 
 ## Paired-hypothesis mechanism freeze
 
-Task #44 freezes the exact no-fitting test in
-`~/temp/agent/voyage-paired-hypotheses-2026-09-28`.
+Task #44 freezes the exact no-fitting test in `~/temp/agent/voyage-paired-hypotheses-2026-09-28`.
 Source `4a0d2a6` and input/control/verifier checkpoint `c17ab9f` precede live calls.
 Local controls `proc_681b` passed full-policy/source isolation,
 reference exclusion,
@@ -592,8 +587,7 @@ classifier,
 or calibration guarantee.
 No probability head was fitted.
 
-Raw result `c1d8afe` is SHA-256
-`4041969d518eadcd485552dfe5a5cdeb6afaa245a571cc1078044362bf41d138`.
+Raw result `c1d8afe` is SHA-256 `4041969d518eadcd485552dfe5a5cdeb6afaa245a571cc1078044362bf41d138`.
 Model-free recheck `proc_85c0` passed current policy,
 frozen source,
 actual request bodies,

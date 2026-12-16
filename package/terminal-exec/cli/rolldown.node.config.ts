@@ -8,7 +8,7 @@ import {
  
  Two entries, inverted from the usual lib/bin split: the LIBRARY entry is
  `src/launch.ts` (spawns a detached terminal, returns) and the BIN entry
- is `src/index.ts` (replaces the process via execvp). They emit
+ is `src/index.ts` (spawns the terminal as a child and waits for it). They emit
  `dist/final/node/launch.mjs` (lib, the `.` export) and `index.mjs`
  (bin). Uses `node:child_process`, so the bundle is node-only.
  `package.json#bin` points at `dist/final/node/index.mjs`.

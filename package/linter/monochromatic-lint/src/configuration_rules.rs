@@ -9,11 +9,21 @@
 //! ```
 
 /// Import shared schema readers and typed errors.
-use crate::config_data::{key_text, strings, text};
+use crate::config_data::{
+    key_text,
+    strings,
+    text,
+};
 /// Import the configuration error type returned when a rule value fails validation.
 use crate::config_error::ConfigError;
+/// Import the largest bound the tracked-image reader reads one image under,
+///  which the option's refusal names.
+use crate::markdown_lfs_context::MAX_IMAGE_BYTES_BOUND;
 /// Import the JSONC model so numbers stay exact until their rule-specific conversion.
-use monochromatic_jsonc_edit::{JsoncKind, JsoncValue};
+use monochromatic_jsonc_edit::{
+    JsoncKind,
+    JsoncValue,
+};
 
 /// What:
 ///  The exact identifiers of the currently specified built-in rules.
@@ -45,6 +55,7 @@ pub const RULE_IDS: &[&str] = &[
     "markdown/link-image-style",
     "markdown/no-pipe-tables",
     "markdown/semantic-line-breaks",
+    "markdown/semantic-line-breaks-at-no-boundary",
     "markdown/lfs-image-url",
     "shell/max-lines",
     "shell/no-pipe",
@@ -75,7 +86,7 @@ pub(crate) fn line_limit(value: &JsoncValue) -> Result<usize, ConfigError> {
 }
 
 /// What:
-///  Convert an exact JSON number to an unsigned platform-sized count for the named rule.
+///  Convert an exact JSON number to an unsigned platform-sized count for the named rule's `max`.
 /// Why:
 ///  `rust/max-lines` and the `shell/` rules share the number grammar,
 ///  and an error must name the rule whose `max` was wrong.
@@ -84,7 +95,94 @@ pub(crate) fn line_limit(value: &JsoncValue) -> Result<usize, ConfigError> {
 /// ```ts
 /// function countLimit(id: string, value: JsoncValue): number;
 /// ```
-pub(crate) fn count_limit(id: &str, value: &JsoncValue) -> Result<usize, ConfigError> {
+pub(crate) fn count_limit(
+    id: &str,
+    value: &JsoncValue,
+) -> Result<usize, ConfigError> {
+    return count_option(id, "max", value);
+}
+
+/// What:
+///  Convert an exact JSON number to an unsigned platform-sized count for one named option of one rule.
+/// Why:
+///  `max` and `max-image-bytes` share the number grammar,
+///  and an error must name the option whose value was wrong.
+///  A string such as `"300"` is refused rather than accepted as a number,
+///  and a negative or fractional spelling is refused too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countOption(id: string, name: string, value: JsoncValue): number;
+/// ```
+fn count_option(
+    id: &str,
+    name: &str,
+    value: &JsoncValue,
+) -> Result<usize, ConfigError> {
+    return count_option_in(id, name, "line index", None, value);
+}
+
+/// What:
+///  Convert an exact JSON number to the `max-image-bytes` bound,
+///  refusing a value the one-byte probe past it cannot hold.
+/// Why:
+///  A name for the option and a unit for the number,
+///  so a wrong byte count never says "line index";
+///  and the check happens at configuration load,
+///  so a release build cannot meet the wrapping arithmetic at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function imageByteBound(value: JsoncValue): bigint;
+/// ```
+pub(crate) fn image_byte_bound(value: &JsoncValue) -> Result<u64, ConfigError> {
+    // What: the count the shared number grammar reads, before the probe past it is checked.
+    // Why: strings, fractions, negatives and values over the platform's word are refused there.
+    let bytes: usize = count_option_in(
+        "markdown/lfs-image-url",
+        "max-image-bytes",
+        "byte count",
+        Some(MAX_IMAGE_BYTES_BOUND),
+        value,
+    )?;
+    // What: the same count as the reader's own type, which is what it adds one to.
+    // Why: the reader takes a `u64` bound and reads `bound + 1` bytes.
+    let wide: u64 = bytes as u64;
+    // What: the bound past which the reader's `+ 1` has no answer.
+    // Why: wrapping there reads nothing in a release build, which hashes empty input.
+    let largest: u64 = MAX_IMAGE_BYTES_BOUND;
+    if wide > largest {
+        return Err(ConfigError::new(
+            format!(
+                "markdown/lfs-image-url max-image-bytes must be at most {largest}: the rule reads one byte past the bound to notice an image over it."
+            )
+            .as_str(),
+        ));
+    }
+    return Ok(wide);
+}
+
+/// What:
+///  Convert an exact JSON number to an unsigned platform-sized count,
+///  naming the unit the count is measured in.
+/// Why:
+///  The same grammar carries line counts and byte counts,
+///  and an error that calls a byte count a "line index" sends the reader to the wrong option.
+///  A count that has a smaller largest accepted value than the platform's word
+///  names that value in every refusal about a number too large to read,
+///  because the word size is not what its reader must stay under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countOptionIn(id: string, name: string, unit: string, ceiling: number | undefined, value: JsoncValue): number;
+/// ```
+fn count_option_in(
+    id: &str,
+    name: &str,
+    unit: &str,
+    ceiling: Option<u64>,
+    value: &JsoncValue,
+) -> Result<usize, ConfigError> {
     // What: Extract the exact-number payload from a borrowed value.
     // Why: A string such as "300" must not be silently accepted as a numeric option.
     //
@@ -92,14 +190,18 @@ pub(crate) fn count_limit(id: &str, value: &JsoncValue) -> Result<usize, ConfigE
     // ```ts
     // if (value.kind !== 'number') throw new ConfigError('...');
     // ```
-    let JsoncKind::Number { identity, .. } = &value.kind else {
+    let JsoncKind::Number {
+        identity,
+        ..
+    } = &value.kind
+    else {
         return Err(ConfigError::new(
-            format!("{id} max must be a nonnegative integer.").as_str(),
+            format!("{id} {name} must be a nonnegative integer.").as_str(),
         ));
     };
     if identity.is_negative() {
         return Err(ConfigError::new(
-            format!("{id} max must be a nonnegative integer.").as_str(),
+            format!("{id} {name} must be a nonnegative integer.").as_str(),
         ));
     }
     // Exact zero accepts every zero spelling, including -0 and 0e100000.
@@ -118,22 +220,73 @@ pub(crate) fn count_limit(id: &str, value: &JsoncValue) -> Result<usize, ConfigE
     // ```
     let (Ok(coefficient), Ok(exponent)) = (coefficient_result, exponent_result) else {
         return Err(ConfigError::new(
-            format!("{id} max must be a nonnegative integer that fits this platform's line index.")
-                .as_str(),
+            not_integer_message(id, name, unit, ceiling).as_str(),
         ));
     };
-    // Checked arithmetic returns absence on overflow instead of wrapping the line limit.
+    // Checked arithmetic returns absence on overflow instead of wrapping the limit.
     let Some(scale) = 10_usize.checked_pow(exponent) else {
         return Err(ConfigError::new(
-            format!("{id} max exceeds this platform's line index.").as_str(),
+            over_message(id, name, unit, ceiling).as_str(),
         ));
     };
     let Some(result) = coefficient.checked_mul(scale) else {
         return Err(ConfigError::new(
-            format!("{id} max exceeds this platform's line index.").as_str(),
+            over_message(id, name, unit, ceiling).as_str(),
         ));
     };
     return Ok(result);
+}
+
+/// What:
+///  The refusal of a number whose digits or exponent do not fit the platform's count.
+/// Why:
+///  A rule with a smaller largest value must name it here too,
+///  or its reader learns only the platform's word size and still picks a value the rule refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function notIntegerMessage(id: string, name: string, unit: string, ceiling?: number): string;
+/// ```
+fn not_integer_message(
+    id: &str,
+    name: &str,
+    unit: &str,
+    ceiling: Option<u64>,
+) -> String {
+    return match ceiling {
+        Some(largest) => {
+            format!(
+                "{id} {name} must be a nonnegative integer that fits this platform's {unit}, and at most {largest}."
+            )
+        }
+        None => {
+            format!("{id} {name} must be a nonnegative integer that fits this platform's {unit}.")
+        }
+    };
+}
+
+/// What:
+///  The refusal of a number past the platform's count.
+/// Why:
+///  Here too a rule with a smaller largest value names it,
+///  so every refusal about a number too large for the rule holds the same value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function overMessage(id: string, name: string, unit: string, ceiling?: number): string;
+/// ```
+fn over_message(
+    id: &str,
+    name: &str,
+    unit: &str,
+    ceiling: Option<u64>,
+) -> String {
+    return match ceiling {
+        Some(largest) => {
+            format!("{id} {name} exceeds this platform's {unit}, and must be at most {largest}.")
+        }
+        None => format!("{id} {name} exceeds this platform's {unit}."),
+    };
 }
 
 /// What:
@@ -145,7 +298,10 @@ pub(crate) fn count_limit(id: &str, value: &JsoncValue) -> Result<usize, ConfigE
 /// ```ts
 /// function validateSetting(id: string, setting: JsoncValue): void;
 /// ```
-pub(crate) fn validate_setting(id: &str, setting: &JsoncValue) -> Result<(), ConfigError> {
+pub(crate) fn validate_setting(
+    id: &str,
+    setting: &JsoncValue,
+) -> Result<(), ConfigError> {
     // Borrow the rule name for registry lookup; membership does not allocate.
     if !RULE_IDS.contains(&id) {
         // The constructor keeps the identifier so startup composition can tell a stale binary
@@ -174,8 +330,27 @@ pub(crate) fn validate_setting(id: &str, setting: &JsoncValue) -> Result<(), Con
             count_limit(id, &entry.value)?;
             continue;
         }
+        if id == "markdown/lfs-image-url" && name == "max-image-bytes" {
+            // Validate the image bound now, including the one-byte probe past it;
+            // the typed rule settings read it once resolution has defaulted it.
+            image_byte_bound(&entry.value)?;
+            continue;
+        }
         if id == "markdown/lfs-image-url" && name == "exclude" {
             strings(&entry.value, "exclude")?;
+            continue;
+        }
+        if (id == "rust/folder-uses-links" || id == "rust/file-order-in-folder") && name == "allow"
+        {
+            // The path is read when the rule runs; an empty one names no file.
+            if text(&entry.value, "allow")?.is_empty() {
+                return Err(ConfigError::new(
+                    format!(
+                        "Rule {id} option allow must name the file that holds the findings it tolerates."
+                    )
+                    .as_str(),
+                ));
+            }
             continue;
         }
         if id == "rust/avoidable-closure" && name == "library" {

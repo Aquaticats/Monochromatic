@@ -9,8 +9,7 @@ maximum length,
 or counting unit.
 A client therefore cannot derive a provider-guaranteed truncation rule from the published REST contract.
 
-A community report shows the GitHub interface message
-`Title can not be longer than 256 characters`.
+A community report shows the GitHub interface message `Title can not be longer than 256 characters`.
 That report is useful operational evidence,
 but it does not define whether the REST API uses the same limit
 or whether “characters” means bytes,
@@ -35,8 +34,7 @@ It does not enumerate title validation errors.
 
 ### The current OpenAPI schema also omits length metadata
 
-The source audit used `github/rest-api-description` commit
-`67c14c7efb01cdeeac0ecd8cee9fae8d7a80e2aa`.
+The source audit used `github/rest-api-description` commit `67c14c7efb01cdeeac0ecd8cee9fae8d7a80e2aa`.
 [`descriptions/api.github.com/api.github.com.2026-03-10.yaml:46459-46471`][openapi-source]
 defines `title` without `minLength` or `maxLength`:
 
@@ -62,8 +60,7 @@ not in a generated TypeScript client.
 
 ### Community evidence is not a provider contract
 
-A public Issue titled
-[`Title can not be longer than 256 characters`][community-256]
+A public Issue titled [`Title can not be longer than 256 characters`][community-256]
 includes a screenshot of that GitHub interface error.
 Other projects have independently truncated generated GitHub titles,
 but those observations do not establish the REST API's current validation unit or exact inclusive boundary.
@@ -177,8 +174,7 @@ that measurement cannot be labeled as GitHub's title-length rule.
 
 ## Upstream filing decision
 
-The repository's issue search found no open or closed report matching
-`issue title maxLength` or `256 characters`.
+The repository's issue search found no open or closed report matching `issue title maxLength` or `256 characters`.
 
 1.  **Is it really upstream's fault?**
     Not yet proven.
@@ -192,8 +188,7 @@ The repository's issue search found no open or closed report matching
     Yes.
     The description publishes the `issues/create` request schema and accepts schema-inaccuracy reports.
 4.  **Would the repo welcome our contribution?**
-    [`CONTRIBUTING.md`][contributing]
-    directs description mismatches to Issues rather than pull requests,
+    [`CONTRIBUTING.md`][contributing] directs description mismatches to Issues rather than pull requests,
     and the repository provides a Schema Inaccuracy template.
     No AI-assistance prohibition was found in the contribution guide,
     issue template,

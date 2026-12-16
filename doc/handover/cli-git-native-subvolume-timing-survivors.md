@@ -9,8 +9,7 @@ or with evidence that one does not hold.
 
 The evidence is `~/temp/agent/mut-q/subvolume-2-survivors.txt` and `subvolume-2-resumed.log` (gate 33's image),
 `timing-service-resumed.log` (gate 34's image),
-and the `mutants.out/diff` files of
-`.claude/worktrees/integrate-060/.../native-mutation-4fa889528dfd` and
+and the `mutants.out/diff` files of `.claude/worktrees/integrate-060/.../native-mutation-4fa889528dfd` and
 `.claude/worktrees/integrate-061/.../native-mutation-a39e48392ce1`.
 The branch is `test/git-policy-cli-subvolume-timing-survivors`,
 based on main `2a0b8e7417`.
@@ -25,24 +24,20 @@ the mutant's original line was found by its text in `fs_mount_options.rs`,
 `subvolume_sync_attrs.rs` and `subvolume_sync.rs` (a few texts also occur on other lines,
 such as `+= 1` counters).
 The two `service_commit.rs` survivors moved:
-`141:83` is `arguments_after_subcommand` here and `213:75` is
-`switched_branch_name`.
+`141:83` is `arguments_after_subcommand` here and `213:75` is `switched_branch_name`.
 
 ## Already dispositioned: the subvolume-2 survivors
 
 The ladder agent killed or argued every one of them on `btrfs-worktree-ladder`,
-commit `b6078d4bf4` (tests) with the record in
-`938b85d751`,
+commit `b6078d4bf4` (tests) with the record in `938b85d751`,
 section "2026-11-02:
 subvolume campaign survivors,
 dispositions".
 That branch is not on main yet,
 so on main they still stand until the ladder lands;
 nothing was done for them here,
-because the
-ladder's commit also changes `subvolume_sync.rs`,
-`subvolume_sync_attrs.rs` and `subvolume_platform.rs` and a second copy of its
-tests would conflict.
+because the ladder's commit also changes `subvolume_sync.rs`,
+`subvolume_sync_attrs.rs` and `subvolume_platform.rs` and a second copy of its tests would conflict.
 The tests exist on the ladder branch under these names (checked with `git grep`):
 
 - `fs_mount_options.rs` `parse_line` (three operators,
@@ -76,8 +71,7 @@ The tests exist on the ladder branch under these names (checked with `git grep`)
   by reading (their record).
   Corroborated here by exhausting the three input bits:
   `(b & c) | (!b & d)` equals `(b & c) ^ (!b & d)`,
-  and
-  `(e & f) ^ (!e & g)` equals `(e & f) | (!e & g)`,
+  and `(e & f) ^ (!e & g)` equals `(e & f) | (!e & g)`,
   for every bit combination,
   and the functions work bitwise.
 
@@ -99,15 +93,13 @@ and three never return
 `stacked_mounts_resolve_to_the_top_and_an_unlinked_table_to_the_longest_mount_point`,
 `the_live_table_answers_for_an_existing_path`):
 the inner `loop` keeps taking another mount,
-because a mount not at the prefix is
-always another one than the one held.
+because a mount not at the prefix is always another one than the one held.
 So it is detected,
 and cargo-mutants scores it as a timeout only because the hanging tests keep the run from ending in its
 bound (the same reading as the 17 loop mutants of the foundation handover:
 "neither caught nor missed").
 No test was added and no bound put into the loop:
-the original loop cannot cycle (a mount is taken only when it is not the one
-held,
+the original loop cannot cycle (a mount is taken only when it is not the one held,
 and the parent ids lead down from the root of the walk,
 so a cycle is not reachable from a real or a cut table),
 and a bound that nothing can reach would be code written for the mutant.
@@ -118,8 +110,7 @@ and a bound that nothing can reach would be code written for the mutant.
 with `*` the words after the subcommand began at the subcommand itself.
 The same expression at the start of `standard_input_for` was caught;
 this one decided `opens_editor`,
-the parse of the service
-commit line and the quiet flag,
+the parse of the service commit line and the quiet flag,
 and nothing compared the slice.
 It is now `arguments_after_subcommand` (both uses),
 with `the_words_of_the_command_start_after_the_subcommand`:
@@ -132,8 +123,7 @@ green after the file was restored.
 
 The closure that named a branch for the message of a worktree that switched under a commit
 (`reference == "HEAD"` gives "a detached head") is now `switched_branch_name`,
-with
-`a_switched_branch_is_named_as_the_person_knows_it`:
+with `a_switched_branch_is_named_as_the_person_knows_it`:
 red with `!=`,
 green after.
 The message wording itself was already controlled in `service_messages_tests.rs`;
@@ -142,8 +132,7 @@ what was not is which reference gets which name.
 ## How each was shown red
 
 The mutant was applied to the worktree source by one exact text replacement,
-only the named tests were run in a capped systemd
-unit (CPU 300%,
+only the named tests were run in a capped systemd unit (CPU 300%,
 memory 8G,
 tasks 512,
 I/O weight 30) with `cargo nextest`,

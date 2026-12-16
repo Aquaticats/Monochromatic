@@ -96,17 +96,41 @@ await describe({
             const recorded = 'Expected branch to point to "badf75b1e556b13256f6c8dd25017f2ce9e1ad7f" but it did not.  Pull and try again.';
             for (const message of [recorded, `${staleHeadMessage} "${head}" but it did not.`, `${staleHeadMessage} x. Pull and try again.`])
               expect(
-                isStaleHeadRefusal(JSON.stringify({ errors: [{ message }] })),
+                isStaleHeadRefusal({ body: JSON.stringify({ errors: [{ message }] }), expectedHeadOid: head }),
               ).toBe(true);
+          },
+        }),
+        it({
+          name: 'requires two distinct full commit IDs and the exact head this mutation expected',
+          fn: async () => {
+            const current = 'b'.repeat(objectNameLength);
+            const refusal = `is at ${current} but expected ${head}`;
+            const body = JSON.stringify({ errors: [{ message: refusal }] });
+            expect(isStaleHeadRefusal({ body, expectedHeadOid: head })).toBe(true);
+            expect(isStaleHeadRefusal({ body, expectedHeadOid: 'c'.repeat(objectNameLength) })).toBe(false);
+            for (const message of [
+              `is at ${head} but expected ${head}`,
+              `is at ${current.slice(1)} but expected ${head}`,
+              `is at ${'z'.repeat(objectNameLength)} but expected ${head}`,
+              `another ref ${refusal}`,
+              `${refusal}\nPermission denied`,
+            ]) {
+              const other = JSON.stringify({ errors: [{ message }] });
+              expect(isStaleHeadRefusal({ body: other, expectedHeadOid: head })).toBe(false);
+            }
+            const short = head.slice(1);
+            const partial = JSON.stringify({ errors: [{ message: `is at ${current} but expected ${short}` }] });
+            expect(isStaleHeadRefusal({ body: partial, expectedHeadOid: short })).toBe(false);
           },
         }),
         it({
           name: 'recognizes it among other errors',
           fn: async () => {
             expect(
-              isStaleHeadRefusal(JSON.stringify({
-                errors: [{ message: 'other' }, { type: 'X' }, { message: staleHeadMessage }],
-              })),
+              isStaleHeadRefusal({
+                body: JSON.stringify({ errors: [{ message: 'other' }, { type: 'X' }, { message: staleHeadMessage }] }),
+                expectedHeadOid: head,
+              }),
             ).toBe(true);
           },
         }),
@@ -122,7 +146,7 @@ await describe({
           return it({
             name: `does not recognize ${label}`,
             fn: async () => {
-              expect(isStaleHeadRefusal(body)).toBe(false);
+              expect(isStaleHeadRefusal({ body, expectedHeadOid: head })).toBe(false);
             },
           });
         }),

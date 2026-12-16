@@ -61,7 +61,7 @@ export type DisposableDir = {
 };
 
 /**
- Creates a uniquely-named temporary directory under the OS temp root, bound to
+ Creates a uniquely-named temporary directory under the tool's scratch parent, bound to
  `await using` so it is recursively removed on scope exit. Probes clone into
  it; nothing here ever touches the user's own repository.
  

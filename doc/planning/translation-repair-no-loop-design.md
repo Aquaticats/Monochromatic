@@ -4,20 +4,17 @@
 
 Proposal,
 2026-09-01,
-implementing the
-[post-redesign direction decision](../decision/translation-repair-post-redesign-direction.md)
+implementing the [post-redesign direction decision](../decision/translation-repair-post-redesign-direction.md)
 and its no-loops refinement
 ("loops are discouraged altogether...
 Discouraged,
 not a ban.
 You can overrule on this if you provide enough evidence and get an approval").
-Grounded in
-[`translation-repair-redesign-insights.md`](translation-repair-redesign-insights.md).
+Grounded in [`translation-repair-redesign-insights.md`](translation-repair-redesign-insights.md).
 Supersedes the loop-bound shape in
 [`translation-repair-bounded-quality-termination.md`](translation-repair-bounded-quality-termination.md).
 Decision points answered 2026-09-01
-(recorded in
-[`translation-repair-roster-blocklist.md`](../decision/translation-repair-roster-blocklist.md)):
+(recorded in [`translation-repair-roster-blocklist.md`](../decision/translation-repair-roster-blocklist.md)):
 the shape is neither approved nor disapproved,
 with prototyping and measurement delegated
 ("You're free to prototype and measure and do anything"),
@@ -85,10 +82,8 @@ this node has no re-ask under any outcome.
 Absolute-naturalness findings are recorded as evidence on the settlement.
 
 As a landed consequence (`4eabf53cf`),
-the persistence completeness guard accepts a rejected or quorumless final
-review as recorded evidence:
-the artifact parser's repeated-acceptance invariant now binds only an
-acceptable final verdict,
+the persistence completeness guard accepts a rejected or quorumless final review as recorded evidence:
+the artifact parser's repeated-acceptance invariant now binds only an acceptable final verdict,
 because `confirmAbsoluteNaturalness` legitimately returns zero acceptance
 confirmations when the decisive reading is not acceptable,
 and the unpatched parser refused exactly the record this remediation ships.
@@ -107,16 +102,14 @@ As built (`consolidate-slice-buy.ts`,
 commit `1ba8f713a`),
 this deviates from the proposal's deterministic best-produced selection:
 when standing lacks contest endorsement and the single attempt kept it,
-the standing text ships with a
-`consolidation-standing-unendorsed` finding recorded as evidence,
+the standing text ships with a `consolidation-standing-unendorsed` finding recorded as evidence,
 and `consolidationWorthResuming` refuses to persist the settlement,
 so a later run buys a fresh attempt instead of resuming the non-endorsement.
 The deterministic pick was rejected during implementation because every
 produced candidate at that point was one the gate or the judges declined,
 so selecting among them would ship text that never passed the fidelity-first
 gate while the standing text is the one wording with a pedigree;
-overriding a deciding stage's recorded verdict with a non-model tiebreak
-inverts the guarantee worth keeping.
+overriding a deciding stage's recorded verdict with a non-model tiebreak inverts the guarantee worth keeping.
 Zero produced candidates remain the bounded provider error.
 
 ### Translate follow-up, fixed depth two
@@ -162,12 +155,9 @@ One coverage round.
 As built (`pass-insertion-admission.ts`,
 commit `7e702e075`),
 a passage still unresolved after that round is not admitted:
-the pass records an
-`insertion-unresolved-after-single-round` finding naming the slice and the
-verdict,
+the pass records an `insertion-unresolved-after-single-round` finding naming the slice and the verdict,
 and the page ships without the passage,
-because an insertion is recovered supplementary content whose absence is a
-recorded gap,
+because an insertion is recovered supplementary content whose absence is a recorded gap,
 not a missing required page.
 This sentence is about the insertion path only:
 a passage that is not admitted has no slice,
@@ -175,8 +165,7 @@ so the artifact records no `sourceText` for it
 and the page stays silent about it.
 A slice that exists and is left unfilled ships its source text under a note
 (owner ruling of 2026-10-23,
-ledger B827 in
-`package/translation-repair/doc/audit-ledger-page-assembly-and-corpus-run-driver.md`).
+ledger B827 in `package/translation-repair/doc/audit-ledger-page-assembly-and-corpus-run-driver.md`).
 The corroboration guard keeps its admission authority unchanged,
 since it is a deterministic-integrity check rather than a quality review.
 `UnfilledPageError` remains the one bounded no-page terminal,
@@ -211,8 +200,7 @@ it stays available if any blocking review survives design review.
 Production's writer seats
 (Qwen3.8-27B,
 Kimi-K3,
-gemma-4-26b)
-were measured before the current Hyper top end existed.
+gemma-4-26b) were measured before the current Hyper top end existed.
 The live Hyper catalog now carries qwen3.8-flash and qwen3.8-max (vision,
 128,000 and 65,536 output),
 qwen3.8-2.4t-a95b,
@@ -221,8 +209,7 @@ deepseek-v4-pro and -flash (384,000 output),
 minimax-m3 (512,000 output),
 and glm-5.3-flash whose own ceiling is 131,072 where the project vetted 32,000.
 Synthetic's live listing today
-(11 rows fetched 2026-09-01 from its models endpoint)
-adds GLM-5.2 and Nemotron-3-Super-120B beyond what is seated,
+(11 rows fetched 2026-09-01 from its models endpoint) adds GLM-5.2 and Nemotron-3-Super-120B beyond what is seated,
 so the advancement is concentrated on the Hyper side.
 
 - R1,

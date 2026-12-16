@@ -40,8 +40,7 @@ a bare HEAD request returned 404,
 while the OCI-aware request returned 200 and this digest.
 The first response does not establish that the image is unavailable.
 
-The first [Depot run][first-run] uses revision
-`a21e6369936689a962de528dce0a0f8b9e22f4fe`.
+The first [Depot run][first-run] uses revision `a21e6369936689a962de528dce0a0f8b9e22f4fe`.
 The native job completed independently.
 The browser preparation job was cancelled to replace an unnecessary browser-install workaround
 with the verified matching image.
@@ -72,8 +71,7 @@ the native job's own terminal conclusion is success.
   passed with warnings denied.
 
 These are 276 test executions covering 80 distinct test names across feature configurations.
-The [companion evidence](depot-expanded-execution-2026-10-16.evidence.json)
-preserves every test name,
+The [companion evidence](depot-expanded-execution-2026-10-16.evidence.json) preserves every test name,
 raw resource samples,
 API timestamps,
 and the log hash.
@@ -97,8 +95,7 @@ executed 69 cases with retries disabled.
   one failed,
   one skipped.
 
-The failure is `verify detects OPFS availability` at
-`package/module/logger/src/sink/opfs.browser.test.ts:41`:
+The failure is `verify detects OPFS availability` at `package/module/logger/src/sink/opfs.browser.test.ts:41`:
 the test expected `true`,
 but sink verification returned `false`.
 The filesystem OPFS fixture skipped after an `UnknownError` reported that storage refused the operation.
@@ -130,8 +127,7 @@ the Playwright test duration was 44.274455 seconds.
 WebKit is not configured by the repository's e2e config.
 
 Both browser workload selectors match 50 events in the historical audit.
-Their stored event lists include shared root inputs and current-manifest reverse consumers
-of the packages under test.
+Their stored event lists include shared root inputs and current-manifest reverse consumers of the packages under test.
 This conservative selector is a proposal for modeling,
 not evidence that these tests ran historically.
 
@@ -158,8 +154,7 @@ Podman exited 125 because `newuidmap` rejected the process identity:
 `uid:1001 pw_uid:1001 st_uid:1001, gid:1001 pw_gid:117 st_gid:1001`.
 The isolated [rootful Podman probe][browser-rootful] built the container successfully
 and ran the browser suites without that user-mapping rejection.
-The [troubleshooting record](../troubleshooting/depot-rootless-podman-group-identity.md)
-contains the identity probe,
+The [troubleshooting record](../troubleshooting/depot-rootless-podman-group-identity.md) contains the identity probe,
 source trace,
 verified workaround,
 and its storage-ownership tradeoffs.

@@ -1,9 +1,9 @@
 # Planning: agentic context management pi extension
 
 Status:
- draft for grill-me review.
- Not built.
- Authored 2026-06-15.
+draft for grill-me review.
+Not built.
+Authored 2026-06-15.
 
 ## Goal
 
@@ -37,8 +37,7 @@ and later debugging can recover exactly what happened.
 ## Source facts verified before this plan
 
 - Pi's extension docs describe `context` as firing before each LLM call,
-  with `event.messages` safe to modify and a `{ messages }` result replacing
-  the request-time message list.
+  with `event.messages` safe to modify and a `{ messages }` result replacing the request-time message list.
   Source path:
   `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.79.4_zod@4.4.3/`
   `node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`.
@@ -75,8 +74,7 @@ and later debugging can recover exactly what happened.
 - `prepareArguments` exists on agent tools and is invoked before schema validation,
   so a compatibility shim for older or shorthand tool-call shapes is supported by the runtime
   (`@earendil-works/pi-agent-core/dist/types.d.ts` and `.../dist/agent-loop.js`).
-- `CustomEntry` is explicitly documented in Pi's session-manager type definitions as ignored by
-  `buildSessionContext`,
+- `CustomEntry` is explicitly documented in Pi's session-manager type definitions as ignored by `buildSessionContext`,
   while `CustomMessageEntry` participates in LLM context
   (`.../dist/core/session-manager.d.ts`).
 
@@ -427,8 +425,7 @@ The `context` handler should:
 - render each changed text block once from its original text and accepted spans;
 - produce deterministic output from the original cloned messages each time.
 
-Matching against original text prevents later rules from matching inside an earlier
-`<omitted>...</omitted>` marker.
+Matching against original text prevents later rules from matching inside an earlier `<omitted>...</omitted>` marker.
 Earlier rules win overlap conflicts.
 
 A skipped rule leaves the original text unchanged and never corrupts the provider request.
@@ -1019,9 +1016,8 @@ or all-prior target scopes.
 Every active rule scans all eligible provider-context text until disabled or expired by compaction.
 User answered this on 2026-06-15:
 "Why do we even have previous_* and recent_* ?
- Don't the rules apply to everything?
-"
-Then the user chose the all-eligible model.
+Don't the rules apply to everything?
+" Then the user chose the all-eligible model.
 
 Pros:
 simpler schema,
@@ -1108,7 +1104,7 @@ empty strings are valid,
 and the marker renders that escaped string between `<omitted>` and `</omitted>`.
 User clarified this on 2026-06-15:
 "It's just a string models pass to the toolcall.
- And in js/json strings can be empty.
+And in js/json strings can be empty.
 "
 
 Pros:
@@ -1808,20 +1804,20 @@ Question 19 is resolved:
 adding an already active normalized matcher replaces the prior active rule.
 Question 20 is resolved:
 exact normalized matcher means `kind`,
- exact `value`,
- and sorted unique regex `flags`.
+exact `value`,
+and sorted unique regex `flags`.
 Question 21 is resolved:
 shorthand keys parse as slash-regex when they start with `/`,
- otherwise as literals.
+otherwise as literals.
 Question 22 is resolved:
 `substitute` and `disable` tool result content include compact matcher summaries without snippets.
 Question 23 is resolved:
 ACM defines no custom caps for descriptions,
- literals,
- patterns,
- inspected text,
- replacements,
- or active rules.
+literals,
+patterns,
+inspected text,
+replacements,
+or active rules.
 Question 24 is resolved:
 ACM makes no load-order guarantee relative to other context-mutating extensions.
 Before implementation,

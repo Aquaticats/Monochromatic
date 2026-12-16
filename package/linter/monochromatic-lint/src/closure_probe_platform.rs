@@ -12,12 +12,20 @@
 //! function androidSetup(cargo: Path): PackageSetup;      // throws string (reason to skip)
 //! ```
 
+/// Import the variable that keeps `rustup` from installing a toolchain.
+use crate::closure_cargo::RUSTUP_INSTALLS_NOTHING;
 /// Import the setup shape that the Android preparation fills.
 use crate::closure_probe::PackageSetup;
 /// Import native paths and the process types that query `cargo ndk-env`.
 use std::{
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Command,
+        Stdio,
+    },
 };
 
 /// What:
@@ -59,7 +67,10 @@ const BUILD_DIRECTORY: &str = "dylint";
 /// function link(location: Path, destination: string): void; // throws string
 /// ```
 #[cfg(unix)]
-fn link(location: &Path, destination: &Path) -> Result<(), String> {
+fn link(
+    location: &Path,
+    destination: &Path,
+) -> Result<(), String> {
     if let Some(parent) = location.parent()
         && let Err(error) = std::fs::create_dir_all(parent)
     {
@@ -87,7 +98,10 @@ fn link(location: &Path, destination: &Path) -> Result<(), String> {
 /// function link(location: Path, destination: string): void; // always throws
 /// ```
 #[cfg(not(unix))]
-fn link(location: &Path, _destination: &Path) -> Result<(), String> {
+fn link(
+    location: &Path,
+    _destination: &Path,
+) -> Result<(), String> {
     return Err(format!(
         "cannot link {}: symbolic links are not made on this platform",
         location.display()
@@ -215,6 +229,7 @@ pub fn ndk_home_of(sysroot: &str) -> Option<String> {
 pub fn android_setup(cargo: &Path) -> Result<PackageSetup, String> {
     let output = match Command::new(cargo)
         .args(["ndk-env", "--target", "arm64-v8a"])
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .output()
     {

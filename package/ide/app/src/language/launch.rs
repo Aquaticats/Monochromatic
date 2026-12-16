@@ -3,10 +3,8 @@
 //!  and what is actually spawned.
 //!
 //! Every server definition passes through one `LaunchPolicy` before Helix sees it.
-//!  The default
-//! policy spawns the resolved server program unchanged.
-//!  A confining policy returns a wrapper
-//! command instead;
+//!  The default policy spawns the resolved server program unchanged.
+//!  A confining policy returns a wrapper command instead;
 //!  if it cannot,
 //!  it returns an error and the server is reported as refused.
 //! There is no fallback to an unconfined launch.
@@ -23,8 +21,7 @@
 use serde_json::Value;
 /// What:
 ///  `HashMap` is a key-value table;
-///  `PermissionsExt` adds Unix permission bits to file
-///       metadata;
+///  `PermissionsExt` adds Unix permission bits to file metadata;
 ///  `Path` is a borrowed filesystem path and `PathBuf` its owned sibling.
 /// Why:
 ///  Executables are found by walking `PATH` and checking the execute permission.
@@ -36,20 +33,21 @@ use serde_json::Value;
 use std::{
     collections::HashMap,
     os::unix::fs::PermissionsExt,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// What:
 ///  Everything the application knows about one server before launch.
-///  `String` and
-///       `PathBuf` own their data;
+///  `String` and `PathBuf` own their data;
 ///  `Vec<String>` is a growable list;
 ///  `Option<...>` is "a value,
 ///       or nothing".
 /// Why:
 ///  A policy needs the real program (already resolved to an absolute path),
-///  the project
-///      it must not write to,
+///  the project it must not write to,
 ///  and the private directory it may write to instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -75,8 +73,7 @@ pub struct LaunchRequest {
     /// Canonical project root.
     pub project_root: PathBuf,
     /// Other spellings of the project root that servers are given,
-    ///  such as the one Helix derives
-    /// from `PWD` when the project was reached through a symbolic link.
+    ///  such as the one Helix derives from `PWD` when the project was reached through a symbolic link.
     pub project_spellings: Vec<PathBuf>,
     /// Directories the server reads but must not write,
     ///  such as the tool directories of mise;
@@ -109,8 +106,7 @@ pub struct ServerLaunch {
     /// Settings table after the policy's overrides.
     pub settings: Option<Value>,
     /// Directories that must exist before every launch;
-    ///  created by the worker below the private state
-    /// root,
+    ///  created by the worker below the private state root,
     ///  which lies inside the project only when the home folder is opened.
     pub directories: Vec<PathBuf>,
     /// Directories emptied before every launch,
@@ -124,8 +120,7 @@ pub struct ServerLaunch {
 ///       `Result<ServerLaunch, String>` is either a launch (`Ok`) or a refusal reason (`Err`).
 /// Why:
 ///  One explicit function decides how every server starts,
-///  so write confinement can be
-///      added without touching the worker.
+///  so write confinement can be added without touching the worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +134,7 @@ pub type LaunchPolicy = fn(&LaunchRequest) -> Result<ServerLaunch, String>;
 ///  unchanged.
 /// Why:
 ///  It keeps the seam explicit while no confinement is wired in.
-///  Servers launched this way
-///      can write to the project,
+///  Servers launched this way can write to the project,
 ///  so real servers may only be pointed at disposable projects.
 ///
 /// In TS you'd write (pseudocode):
@@ -195,8 +189,7 @@ pub(crate) fn is_executable(path: &Path) -> bool {
 /// What:
 ///  Find the absolute path of a server program,
 ///  or nothing.
-///  A command containing a path
-///       separator is taken relative to the project root;
+///  A command containing a path separator is taken relative to the project root;
 ///  a bare name is searched on `PATH`.
 /// Why:
 ///  A wrapper in front of the server would hide a missing server from Helix's own lookup,
@@ -206,7 +199,10 @@ pub(crate) fn is_executable(path: &Path) -> bool {
 /// ```ts
 /// function resolveExecutable(command: string, root: string): string | undefined
 /// ```
-pub fn resolve_executable(command: &str, root: &Path) -> Option<PathBuf> {
+pub fn resolve_executable(
+    command: &str,
+    root: &Path,
+) -> Option<PathBuf> {
     if command.contains('/') {
         // `join` keeps an absolute command as it is and puts a relative one under the root.
         let candidate = root.join(command);
@@ -242,7 +238,11 @@ mod state;
 pub use scratch::scratch_name;
 /// Re-exported:
 /// the confining policy and the worker use them through the seam.
-pub use state::{check_state_directory, prepare, resolve_existing};
+pub use state::{
+    check_state_directory,
+    prepare,
+    resolve_existing,
+};
 
 /// Executable lookup,
 ///  the default policy,

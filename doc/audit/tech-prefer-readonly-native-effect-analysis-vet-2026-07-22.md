@@ -1,28 +1,28 @@
 # Native effect analysis for `prefer-readonly-parameter-type`
 
 Status:
- selected Oxlint JavaScript-rule architecture is catalog free,
+selected Oxlint JavaScript-rule architecture is catalog free,
 fail closed,
 and verified at consumer and platform boundaries.
 
 Lifecycle phase:
- monitoring.
+monitoring.
 
 Subject:
- Prefer-readonly native effect analysis.
+Prefer-readonly native effect analysis.
 
 Decision scope:
 choose an implementation architecture for fail-closed `prefer-readonly-parameter-type` effect analysis
 under a 10-second cold 13-file lint target.
 
 Started:
- 2026-07-22.
+2026-07-22.
 
 Last updated:
- 2026-07-23.
+2026-07-23.
 
 Governing skill commit:
- `25d237fe220d813f5d10367ad3d487707d48bb42`.
+`25d237fe220d813f5d10367ad3d487707d48bb42`.
 
 Governing skill SHA-256:
 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
@@ -31,10 +31,10 @@ Compatibility fingerprint:
 `2a5f32a502953a5e2dcee8ae76de13432a0bb68909b0731e1973659667cff11d`.
 
 Active audit owner:
- current Pi coding-agent session.
+current Pi coding-agent session.
 
 Prior compatible report:
- none found.
+none found.
 
 ## Context
 
@@ -50,8 +50,7 @@ A standalone `openSemanticFile` probe completed project opening in 181.7 millise
 That isolates whole-project effect-summary construction,
 rather than semantic-project startup,
 as the demonstrated cold path.
-The canonical measurements are in
-`doc/troubleshooting/oxlint-prefer-readonly-incremental-cache.md`.
+The canonical measurements are in `doc/troubleshooting/oxlint-prefer-readonly-incremental-cache.md`.
 
 The requested architecture must not recover speed by trusting handwritten external-effect catalogs.
 An unresolved effect must be derived,
@@ -309,8 +308,7 @@ NAPI-RS documentation says an ordinary synchronous `#[napi] fn` runs on the Java
 Its asynchronous forms return promises or complete later on the JavaScript thread.
 
 That matters because Oxlint's JavaScript `lintFile` callback is synchronous.
-Oxc
-`apps/oxlint/src/js_plugins/external_linter.rs:151-198`
+Oxc `apps/oxlint/src/js_plugins/external_linter.rs:151-198`
 routes the callback through a `ThreadsafeFunction` to the main JavaScript thread,
 then blocks the originating Rust worker on `rx.recv()`.
 A synchronous native addon can make work inside that callback faster,
@@ -337,8 +335,7 @@ At revision `90b8fd143c0085f3fb2d47344c578e23ccc33da7`,
 
 The crate is unpublished,
 and its visitor performs an empty walk.
-Oxc's official JavaScript-plugin documentation also lists
-"Lint rules that rely on TypeScript type-awareness"
+Oxc's official JavaScript-plugin documentation also lists "Lint rules that rely on TypeScript type-awareness"
 as unsupported.
 
 Outcome:

@@ -2,10 +2,8 @@
 
 ## Symptom
 
-The design-only `Fold_No_Hardware_Probe` AVD had been running in a
-6 GiB/2 CPU Podman container.
-`podman stop --time 20` warned that `SIGTERM` did not stop the emulator
-within 20 seconds and resorted to `SIGKILL`.
+The design-only `Fold_No_Hardware_Probe` AVD had been running in a 6 GiB/2 CPU Podman container.
+`podman stop --time 20` warned that `SIGTERM` did not stop the emulator within 20 seconds and resorted to `SIGKILL`.
 A later boot attempt of that **same disposable AVD** exited with code `1`:
 
 ```text
@@ -16,14 +14,12 @@ This was emitted by Android Emulator 37.1.11.0 before guest boot,
 not by Gboard or the music-player prototype.
 It is distinct from the host `qemu_thread_create` failure recorded in
 [fedora-44-fold-emulator-user-task-ceiling.md](fedora-44-fold-emulator-user-task-ceiling.md).
-The `-read-only` suggestion in the fatal message does not meet a writable
-disposable-guest test's needs.
+The `-read-only` suggestion in the fatal message does not meet a writable disposable-guest test's needs.
 
 ## Root cause boundary
 
 The local Android 37.1.11 build is not mapped to a public source commit.
-The nearby public `emu-master-dev` source in
-[`android-qemu2-glue/main.cpp`][emulator-main] at lines `1844` to `1873`
+The nearby public `emu-master-dev` source in [`android-qemu2-glue/main.cpp`][emulator-main] at lines `1844` to `1873`
 shows a writable-instance check after the snapshot lock:
 
 ```cpp
@@ -43,16 +39,13 @@ if (opts->read_only) {
 
 That path identifies an unsuccessful lock acquisition as the branch emitting
 the observed fatal message in the available source.
-It does **not** prove which condition made the installed binary's lock
-acquisition fail.
+It does **not** prove which condition made the installed binary's lock acquisition fail.
 A [separate Android automation report][comparable-issue] describes stale
-`hardware-qemu.ini.lock` after a killed architecture probe on other emulator
-versions and AVDs;
+`hardware-qemu.ini.lock` after a killed architecture probe on other emulator versions and AVDs;
 that is comparable precedent,
 not a reproduction of this container failure.
 
-The private AVD directory contained an empty `multiinstance.lock` and a
-three-byte `hardware-qemu.ini.lock`,
+The private AVD directory contained an empty `multiinstance.lock` and a three-byte `hardware-qemu.ini.lock`,
 both with modification times predating this failed restart.
 Before moving them,
 `adb devices -l` found no device,
@@ -78,8 +71,7 @@ rule out a different hidden owner in another environment.
 - **Passing case:**
   Both exact files were moved to private scratch rather than deleted:
   `/home/user/temp/agent/fold-avd-lock-backup.zQiURuZu/`.
-  Repeating the same bounded container command then reported
-  `ADB_BOOT_READY emulator-5580`.
+  Repeating the same bounded container command then reported `ADB_BOOT_READY emulator-5580`.
   Its guest reported AVD name `Fold_No_Hardware_Probe`,
   unfolded device state `2`,
   font scale `2.0`,
@@ -88,13 +80,10 @@ rule out a different hidden owner in another environment.
   UI Automator saw the real `Folders` browser,
   Open,
   `cam` field and complete keyboard-closed playback mode.
-- The paired before/after run proves **joint relocation** recovered this
-  AVD's launch.
-  It does not isolate which lock file was decisive or establish that
-  `SIGKILL` alone created an invalid lock.
+- The paired before/after run proves **joint relocation** recovered this AVD's launch.
+  It does not isolate which lock file was decisive or establish that `SIGKILL` alone created an invalid lock.
 
-No original `Pixel_9_Pro_Fold` AVD path was modified or launched for this
-recovery.
+No original `Pixel_9_Pro_Fold` AVD path was modified or launched for this recovery.
 The failing container was removed on exit;
 the passing container retained the 6 GiB/2 CPU bounds.
 
@@ -102,8 +91,7 @@ the passing container retained the 6 GiB/2 CPU bounds.
 
 On a later design-only visit,
 the same disposable AVD booted within an inspected 6 GiB/2 CPU Podman cap.
-Android Emulator 37.1.11.0 then rejected the host's
-`adb -s emulator-5580 emu kill` console command:
+Android Emulator 37.1.11.0 then rejected the host's `adb -s emulator-5580 emu kill` console command:
 
 ```text
 KO: authentication token does not match ~/.emulator_console_auth_token
@@ -122,8 +110,7 @@ The original AVD was not touched.
 The longer graceful stop is a measured outcome of that visit,
 not proof that every future emulator exit leaves no stale locks.
 
-A later static Search-status capture on the same disposable AVD completed
-without opening an IME.
+A later static Search-status capture on the same disposable AVD completed without opening an IME.
 `podman stop --time 60 fold-search-empty-review-avd` then warned:
 
 ```text
@@ -131,20 +118,16 @@ StopSignal SIGTERM failed to stop container fold-search-empty-review-avd in 60 s
 ```
 
 The Podman process exited `137`;
-`podman ps` and `adb devices -l` then showed no live emulator container or
-device.
-No subsequent reboot or AVD-lock ownership check was attempted during
-this capture session,
+`podman ps` and `adb devices -l` then showed no live emulator container or device.
+No subsequent reboot or AVD-lock ownership check was attempted during this capture session,
 so it does not establish whether writable restart is affected.
 Do not infer that the earlier three-second graceful exit is reliable,
 or relocate a lock merely because this later stop was forced;
-the owner checks described in this document are still required before a
-writable retry.
+the owner checks described in this document are still required before a writable retry.
 
 ## TalkBack-study restart recurrence and console shutdown
 
-A later 6 GiB/2 CPU `Fold_No_Hardware_Probe` TalkBack study reproduced
-the writable-startup FATAL before guest boot.
+A later 6 GiB/2 CPU `Fold_No_Hardware_Probe` TalkBack study reproduced the writable-startup FATAL before guest boot.
 The container named `fold-search-talkback-review-avd` returned code `1`.
 ADB,
 Podman,
@@ -155,16 +138,14 @@ paths before they were jointly moved to private backup
 `/home/user/temp/agent/fold-search-talkback-lock-backup.ugdNRZd1/`.
 The same bounded launch in `fold-search-talkback-review-avd-retry`
 then reached `ADB_BOOT_READY emulator-5580`.
-Inspection reported memory `6442450944` bytes and NanoCPUs
-`2000000000`.
+Inspection reported memory `6442450944` bytes and NanoCPUs `2000000000`.
 This is a further bounded failing/passing pair for joint lock relocation,
 not identification of which lock failed or proof of a forced-stop cause.
 
 At study end,
 the disposable guest's speech overlay was verified disabled,
 Speak usage hints restored enabled,
-and `accessibility_enabled=0` with
-`enabled_accessibility_services=null`.
+and `accessibility_enabled=0` with `enabled_accessibility_services=null`.
 Shutdown used the owning container's ADB context:
 
 ```text
@@ -178,36 +159,29 @@ the container and ADB device were still present.
 A later owner check found no matching container,
 ADB device or `Fold_No_Hardware_Probe` emulator process.
 No `podman stop` or forced kill was needed in this visit.
-The automatically removed container's final exit status/log was not
-retained,
-so console acceptance plus eventual disappearance is the measured
-shutdown evidence,
+The automatically removed container's final exit status/log was not retained,
+so console acceptance plus eventual disappearance is the measured shutdown evidence,
 not a stronger assertion about exit code or every saved guest setting.
 No subsequent restart was attempted and no further locks were moved.
 The original AVD remained untouched.
 See [the console-token boundary](android-emulator-console-token-container-home.md)
-for why the owning container's ADB avoids the previously observed host
-authentication mismatch.
+for why the owning container's ADB avoids the previously observed host authentication mismatch.
 
 ## Recurrence after an emulator crash in an owned Fold container (2026-10-05)
 
 Android Emulator 37.2.12.0 (build_id 16428233) ran the owned AVD copy
-`Pixel9ProFold_Fresh_5FXdOc` in the 6 GiB/2 CPU container
-`music-player-settings-pane-fold`.
+`Pixel9ProFold_Fresh_5FXdOc` in the 6 GiB/2 CPU container `music-player-settings-pane-fold`.
 The emulator received `SIGSEGV` mid-session,
 so no shutdown ran;
 see [the separate crash record](android-emulator-37-software-renderer-sigsegv.md).
-The next writable boot of that same AVD copy returned the quoted FATAL and
-exited `1` before guest boot.
+The next writable boot of that same AVD copy returned the quoted FATAL and exited `1` before guest boot.
 
-The AVD directory held an empty `multiinstance.lock` and a three-byte
-`hardware-qemu.ini.lock`,
+The AVD directory held an empty `multiinstance.lock` and a three-byte `hardware-qemu.ini.lock`,
 both last modified when the crashed boot started.
 The three bytes were ASCII `31` and a NUL.
 The emulator logged itself as `pid 31` inside the container in every owner
 log of that session that reached a graceful shutdown.
-That is consistent with a process-ID liveness check passing on a reused ID
-in the new container,
+That is consistent with a process-ID liveness check passing on a reused ID in the new container,
 but the installed binary is not mapped to source,
 so the failed lock condition is still not established.
 
@@ -232,11 +206,9 @@ That visit's recorded baseline was restored and read back,
 the owning namespace's `adb emu kill` was accepted,
 the owner exited `0` and no container or emulator process remained.
 
-After that clean shutdown the AVD directory again held an empty
-`multiinstance.lock` and no `hardware-qemu.ini.lock`,
+After that clean shutdown the AVD directory again held an empty `multiinstance.lock` and no `hardware-qemu.ini.lock`,
 and the next writable boot succeeded with it present.
-An empty `multiinstance.lock` alone therefore did not block a writable boot
-here.
+An empty `multiinstance.lock` alone therefore did not block a writable boot here.
 A boot with only `hardware-qemu.ini.lock` present was not tried,
 so that file is implicated,
 not isolated.
@@ -364,8 +336,7 @@ Lock relocation is not a generic fix for every multiple-instance warning.
   the message itself identifies read-only as a different multi-instance mode.
 - Removing locks from the original AVD or deleting arbitrary `*.lock` files:
   not attempted or authorized.
-- Treating the GPU Vulkan warning in the failed boot log as this incident's
-  cause:
+- Treating the GPU Vulkan warning in the failed boot log as this incident's cause:
   the deciding diagnostic was the later lock-related FATAL,
   and the same host-rendering setup booted after the exact lock relocation.
 
@@ -377,14 +348,11 @@ but the observed cleanup followed a forced stop of a private writable fixture:
 
 1.  An emulator fault is not isolated from the local forced-stop lifecycle.
 2.  An upstream cleanup change may be possible,
-    but the installed binary's source identity and failed lock condition are
-    not established.
+    but the installed binary's source identity and failed lock condition are not established.
 3.  Normal writable AVD startup is supported;
-    this failed post-`SIGKILL` state is not proven to be a supported
-    recovery guarantee.
+    this failed post-`SIGKILL` state is not proven to be a supported recovery guarantee.
 4.  Contribution policy for the responsible source revision was not audited.
-5.  No Android Emulator maintainer response to this exact case was
-    established;
+5.  No Android Emulator maintainer response to this exact case was established;
     the separate automation issue is not the emulator's upstream tracker.
 6.  No upstream patch or source-level positive control was built.
 

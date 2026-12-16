@@ -2,15 +2,22 @@
 
 ## Scope
 
-This document records the two failures exposed while restoring
-`.github/workflows/toml-edit-fuzz.yml` on 2026-08-19.
+Note 2026-12-06T15:44:00-05:00:
+the workflow this record is about was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
+Its steps live on as that workflow's `toml-edit-fuzz` check,
+run by `package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts`,
+and the bootstrap this record repaired is the task CLI's setup step there.
+The record keeps the failures as they were met,
+and every line it quotes from the file names the shape of its time.
+
+This document records the two failures exposed while restoring `.github/workflows/toml-edit-fuzz.yml` on 2026-08-19.
 The workflow had not reached its package checks in retained history because its tool bootstrap stopped first.
 Correcting that bootstrap exposed a separate stale coverage baseline.
 
 ## Symptom: pnpm tries to install itself
 
-GitHub Actions run
-[32284667273](https://github.com/Aquaticat/Monochromatic/actions/runs/32284667273)
+GitHub Actions run [32284667273](https://github.com/Aquaticat/Monochromatic/actions/runs/32284667273)
 failed in `Install only the tools this workflow needs`.
 The exact mise diagnostic was:
 
@@ -49,15 +56,13 @@ This is not a package-manager substitution.
 It asks mise for its logical pnpm tool through the registry's primary backend,
 then the later dependency step continues to invoke the repository-selected pnpm version.
 
-Mise maintainer guidance in
-[discussion 7622](https://github.com/jdx/mise/discussions/7622)
+Mise maintainer guidance in [discussion 7622](https://github.com/jdx/mise/discussions/7622)
 recommends the short `pnpm` request,
 which uses the registry's primary backend,
 instead of explicitly requesting `npm:pnpm`.
 The maintainer also explains that mise treats those backend forms as representations of one logical tool.
 
-Run
-[32285631499](https://github.com/Aquaticat/Monochromatic/actions/runs/32285631499)
+Run [32285631499](https://github.com/Aquaticat/Monochromatic/actions/runs/32285631499)
 proved the bootstrap repair at the GitHub boundary:
 installation,
 bundle build,
@@ -104,19 +109,16 @@ The runtime-version hypothesis was therefore rejected.
 
 ## Verified coverage fix
 
-Commit `4e2e0e65e87949e46b7475a3802cde3cc3c2b1e2` refroze
-`package/toml-edit/core/coverage-baseline.json` with:
+Commit `4e2e0e65e87949e46b7475a3802cde3cc3c2b1e2` refroze `package/toml-edit/core/coverage-baseline.json` with:
 
 ```text
 mise run //package/toml-edit/core.fuzz:fuzz:coverage --write
 ```
 
-`package/toml-edit/core/coverage-baseline.json` is not in the working tree and no commit in this
-repository carries it.
+`package/toml-edit/core/coverage-baseline.json` is not in the working tree and no commit in this repository carries it.
 
 A subsequent check-mode invocation passed locally.
-GitHub Actions run
-[32286257673](https://github.com/Aquaticat/Monochromatic/actions/runs/32286257673)
+GitHub Actions run [32286257673](https://github.com/Aquaticat/Monochromatic/actions/runs/32286257673)
 then passed every workflow step:
 
 - core pnpm tool installation and dependency installation;
@@ -128,9 +130,9 @@ then passed every workflow step:
 ## Symptom: every valid and encoder case fails with a mise warning on stderr
 
 Observed on 2026-09-06 (runs for `3d6c20c9f`,
- `6e3ffeb76`,
- `abe8b9434`,
- `36e48b299`):
+`6e3ffeb76`,
+`abe8b9434`,
+`36e48b299`):
 the Conformance step reports `valid tests: 0 passed, 205 failed`
 and `encoder tests: 0 passed, 205 failed` for both TOML versions,
 while every invalid case passes,
@@ -139,7 +141,7 @@ and each failure's `output from parser-cmd (stderr)` is one line:
 
 Cause:
 toml-test runs the adapters as `node <adapter>`,
- and on the runner `node` is a mise shim;
+and on the runner `node` is a mise shim;
 mise-action installs the latest mise (2026.9.1 that day),
 which deprecates the root config's `experimental_monorepo_root` key
 and prints the warning to stderr on every shim invocation.

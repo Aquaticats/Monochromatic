@@ -236,8 +236,14 @@ function foldSlowPath(value: string,): string {
  
  @example
  ```ts
- foldCase('Unicorn', false); // => 'UNICORN'
- foldCase('Unicorn', true); // => 'Unicorn'
+ foldCase({
+   value: 'Unicorn',
+   caseSensitive: false,
+ }); // => 'UNICORN'
+ foldCase({
+   value: 'Unicorn',
+   caseSensitive: true,
+ }); // => 'Unicorn'
  ```
  */
 export function foldCase(

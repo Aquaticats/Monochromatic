@@ -40,8 +40,7 @@ The final abort is separate from the two Advisor tool timeouts.
 
 A second live reproduction occurred while diagnosing this incident.
 Session `019fb733-a7f7-7fda-baba-e3ecfb77c287` explicitly selected
-`openai-codex/gpt-5.6-luna` with `215130` serialized context characters and
-`53791` estimated input tokens.
+`openai-codex/gpt-5.6-luna` with `215130` serialized context characters and `53791` estimated input tokens.
 It ran from `2026-07-31T08:24:46.097Z` to `2026-07-31T08:28:34.991Z`,
 then stored the same `advisor: advisor call was aborted` error with empty details and no top-level usage.
 The smaller uncompacted input proves that context inflation is not required to trigger a provider failure.
@@ -50,11 +49,9 @@ The retry and error-handling defects amplify any provider failure.
 ## Root cause
 
 Source findings for upstream Pi refer to tag `v0.82.1`,
- commit
-`b4f293684bba718d59cc1157679bcf6157b3a7f5`.
+commit `b4f293684bba718d59cc1157679bcf6157b3a7f5`.
 The relevant contracts are unchanged at Pi `v0.83.0`,
- commit
-`845d6ff1f6643aba440341cce877ce1c43ebbc39`.
+commit `845d6ff1f6643aba440341cce877ce1c43ebbc39`.
 
 ### Advisor bypasses Pi's compaction-aware context boundary
 
@@ -66,6 +63,11 @@ const selectionContext = selectAdvisorRunContext({
     .sessionManager
     .getBranch(),
 ```
+
+Note 2026-12-15T17:57:55-05:00:
+this excerpt records the pre-fix revision cited above.
+The current selection uses `buildContextEntries()` in `package/agent-harness-shared/advisor/src/run-preparation.ts:73-80`,
+and `package/pi-plugin/advisor/src/tool.ts` is now the Pi host adapter.
 
 Pi documents `getBranch()` as the full path and directs LLM consumers to the resolved context.
 Upstream `packages/coding-agent/src/core/session-manager.ts:1255-1277` says:
@@ -116,7 +118,7 @@ The incident measurement at Task 8 was:
 Advisor therefore resent messages that Pi had already summarized.
 It serialized `1148938` more characters than the compaction-aware boundary.
 This explains the oversized Task 8 request,
- but the later Luna reproduction shows it is not the sole precondition for a provider failure.
+but the later Luna reproduction shows it is not the sole precondition for a provider failure.
 
 The default also retains prior Advisor results.
 `package/pi-plugin/advisor/src/config.ts:37-42` sets:
@@ -138,8 +140,7 @@ move the advisor core files).
 `package/agent-harness-shared/model-selection/src/cost-ranking.ts` in `b710410e81` (refactor(*):
 move model-selection to agent-harness-shared).
 
-Disabling prior results on the raw Task 8 branch reduced the serialized context from `1512228` to
-`1503716` characters.
+Disabling prior results on the raw Task 8 branch reduced the serialized context from `1512228` to `1503716` characters.
 This is not the primary inflation source.
 The measurement establishes retained review text,
 not whether those reviews are unrelated or whether excluding them improves judgment.
@@ -166,7 +167,7 @@ export class AssistantMessageEventStream extends EventStream<AssistantMessageEve
 
 The returned `AssistantMessage` carries `stopReason: "error" | "aborted"` and `errorMessage`.
 This is a documented Pi API contract,
- not an upstream defect.
+not an upstream defect.
 
 Advisor checks only for text before retrying.
 `package/pi-plugin/advisor/src/advisor-client.ts:319-345` does not inspect the terminal state:
@@ -220,7 +221,7 @@ That produced both approximately 240-second failures in this session.
 ### Advisor turns a terminal `error` into a successful empty result
 
 `package/pi-plugin/advisor/src/tool.ts:322-358` replaces missing text and stores the provider stop reason only
- in details:
+in details:
 
 ```typescript
 const text = extractAdvisorText(response,)
@@ -236,6 +237,12 @@ return {
 };
 ```
 
+Note 2026-12-15T17:57:55-05:00:
+this excerpt records the pre-fix revision cited above.
+`extractAdvisorText` is now `package/agent-harness-shared/advisor/src/advisor-client.ts:592-605`,
+an empty answer throws after two attempts at `package/agent-harness-shared/advisor/src/advisor-completion.ts:157-159`,
+and request settlement stores `stopReason` and `usage` at `package/agent-harness-shared/advisor/src/advisor-client.ts:483-487`.
+
 `package/pi-plugin/advisor/src/tool.ts:147-158` throws only for `aborted`:
 
 ```typescript
@@ -248,16 +255,22 @@ return {
 };
 ```
 
+Note 2026-12-15T17:57:55-05:00:
+this excerpt records the pre-fix revision cited above.
+The current host adapter calls `runAdvisor` and rethrows `AdvisorOperationError` at `package/pi-plugin/advisor/src/tool.ts:161-201`;
+`package/agent-harness-shared/advisor/src/advisor-completion.ts:278-297` throws for `error`,
+`aborted`,
+and `toolUse`.
+
 The first Kimi-K3 response had `stopReason: "error"`,
- so the tool result was incorrectly marked successful.
+so the tool result was incorrectly marked successful.
 The exact provider `errorMessage` is no longer recoverable because Advisor never persisted it.
 
 ### Thrown tool errors lose details, then the renderer trusts them
 
 Pi correctly converts thrown tool errors into failed tool results.
 Upstream `packages/agent/src/agent-loop.ts:692-703` catches the exception,
- and
-`packages/agent/src/agent-loop.ts:756-760` creates this result:
+and `packages/agent/src/agent-loop.ts:756-760` creates this result:
 
 ```typescript
 return {
@@ -274,7 +287,7 @@ function createErrorToolResult(message: string): AgentToolResult<any> {
 ```
 
 Advisor's manual-message renderer validates details,
- but its tool renderer does not.
+but its tool renderer does not.
 `package/pi-plugin/advisor/src/rendering.ts:128-140` passes the empty object directly:
 
 ```typescript
@@ -306,12 +319,13 @@ That directly produces `undefined NaNs undefined undefined/undefined chars undef
 ### Nested Advisor usage is not included in Pi session accounting
 
 Successful Advisor responses keep provider usage inside `details`,
- but
-`package/pi-plugin/advisor/src/tool.ts:152-158` does not return the tool result's top-level `usage` field.
+but `package/pi-plugin/advisor/src/tool.ts:152-158` does not return the tool result's top-level `usage` field.
 Every inspected Advisor tool result in the session therefore had persisted `usage: null`,
- even when
-`details.usage` reported provider input and output tokens.
+even when `details.usage` reported provider input and output tokens.
 Retries also discard the first attempt's usage.
+
+Note 2026-12-15T17:57:55-05:00:
+`package/pi-plugin/advisor/src/tool.ts:182-192` now returns `result.details.usage` as the tool result's top-level `usage` field.
 
 ### Default selection rewards larger requests
 
@@ -327,7 +341,7 @@ const expectedCost = (estimatedInputTokens * inputCost)
 `package/pi-shared/model-selection/src/cost-ranking.ts:276-293` sorts highest expected cost first.
 A model can therefore rank higher because its context window admits more of the oversized history.
 For Task 8,
- Kimi-K3 won with `378312` estimated input tokens and an expected-cost score of `1380696`.
+Kimi-K3 won with `378312` estimated input tokens and an expected-cost score of `1380696`.
 This couples default model choice to context inflation rather than observed reliability.
 
 ## Verification
@@ -339,16 +353,13 @@ This couples default model choice to context inflation rather than observed reli
    repository commit `a6cea9ac8` at diagnosis time.
 - Pi:
    installed `0.82.1`;
-   upstream tag commit
-  `b4f293684bba718d59cc1157679bcf6157b3a7f5`.
+   upstream tag commit `b4f293684bba718d59cc1157679bcf6157b3a7f5`.
 - Pi comparison release:
    `0.83.0`;
-   upstream tag commit
-  `845d6ff1f6643aba440341cce877ce1c43ebbc39`.
+   upstream tag commit `845d6ff1f6643aba440341cce877ce1c43ebbc39`.
 - Synthetic provider:
    `@benvargas/pi-synthetic-provider@1.2.2`,
-   using Pi's
-  `openai-completions` stream implementation.
+   using Pi's `openai-completions` stream implementation.
 - Incident session file:
    `6705507` bytes,
    `2296` JSONL lines,
@@ -434,7 +445,7 @@ Successful calls in this session under-estimated provider-reported input by:
    `10.11%`.
 
 A context budget that fills the model metadata limit using the four-characters-per-token estimate has no measured safety
- margin for this workload.
+margin for this workload.
 
 ## Verified workarounds
 
@@ -453,8 +464,8 @@ Use the existing global configuration boundary:
 
 This bounds the incident's serialized context before provider dispatch.
 Tradeoff:
- current truncation keeps character-level head and tail slices,
- so it can still retain old history and remove evidence from the middle.
+current truncation keeps character-level head and tail slices,
+so it can still retain old history and remove evidence from the middle.
 It does not fix terminal-state handling or the doubled retry deadline.
 
 ### Request an explicit alternate model
@@ -470,13 +481,13 @@ Use the tool's explicit `model` field after a default model fails:
 
 This bypasses the cost-ranked default selection.
 Tradeoff:
- a terminal no-text error on the explicit model still triggers two attempts,
- and selecting the primary model removes reviewer independence.
+a terminal no-text error on the explicit model still triggers two attempts,
+and selecting the primary model removes reviewer independence.
 
 ### Set the operation deadline to expected provider latency
 
 After the shared-deadline correction,
- `timeoutMs` bounds the complete Advisor operation rather than each attempt.
+`timeoutMs` bounds the complete Advisor operation rather than each attempt.
 The user selected a ten-minute default for providers whose valid reviews can exceed two minutes:
 
 ```json
@@ -487,7 +498,7 @@ The user selected a ten-minute default for providers whose valid reviews can exc
 ```
 
 Tradeoff:
- a genuinely stuck provider can now hold the tool call for up to ten minutes.
+a genuinely stuck provider can now hold the tool call for up to ten minutes.
 Terminal provider errors and caller cancellation still fail immediately.
 
 ## What does not work
@@ -549,13 +560,13 @@ Terminal provider errors and caller cancellation still fail immediately.
    and fallback state without exposing reasoning text.
 
 Regression coverage must include compaction sentinels,
- every provider stop reason,
- caller abort versus deadline expiry,
- a shared deadline across retries,
- default fallback versus explicit selection,
- malformed error details,
- top-level nested usage,
- and a host-level Pi invocation that renders a failed Advisor call without `undefined` or `NaN`.
+every provider stop reason,
+caller abort versus deadline expiry,
+a shared deadline across retries,
+default fallback versus explicit selection,
+malformed error details,
+top-level nested usage,
+and a host-level Pi invocation that renders a failed Advisor call without `undefined` or `NaN`.
 
 ## Resolution
 
@@ -571,9 +582,9 @@ The P0 correction landed on 2026-07-31:
    and `8d25c5535` render missing or malformed error details as raw error text.
 
 Package verification passed the complete Advisor unit suite,
- TypeScript lint,
- Oxlint with zero warnings,
- and built-extension registration verification.
+TypeScript lint,
+Oxlint with zero warnings,
+and built-extension registration verification.
 A disposable real Pi host loaded the built extension and a faux provider.
 The reviewer returned `stopReason: "error"` with `fixture provider failure`.
 Pi recorded one failed Advisor tool result containing:
@@ -588,7 +599,7 @@ The queued faux response sequence proves no identical reviewer retry consumed a 
 ### Continued-session provider variability
 
 On 2026-08-01,
- the same persisted session produced three different provider failures after the P0 correction:
+the same persisted session produced three different provider failures after the P0 correction:
 
 - Spark returned no visible text after two successful terminal responses;
 - Luna reached the shared `120000` ms deadline on its first attempt;
@@ -601,37 +612,67 @@ The current compaction path was active.
 .buildContextEntries(),
 ```
 
+Note 2026-12-15T17:57:55-05:00:
+the host adapter exposes `buildContextEntries()` at `package/pi-plugin/advisor/src/run-context.ts:141-143`,
+called from `package/agent-harness-shared/advisor/src/run-preparation.ts:73-80`.
+
 At the Qwen call,
- the full branch contained `2597` entries while the compaction-aware branch contained `847`.
+the full branch contained `2597` entries while the compaction-aware branch contained `847`.
 Advisor serialized `599445` characters and estimated `150061` input tokens.
 The same request tokenized locally with the official Qwen tokenizer at commit
-[`6a9e13bd6fc8f0983b9b99948120bc37f49c13e9`][qwen-tokenizer]
-used `172314` chat-template input tokens.
+[`6a9e13bd6fc8f0983b9b99948120bc37f49c13e9`][qwen-tokenizer] used `172314` chat-template input tokens.
 With the configured `16384` output reserve,
- the total was `188698`,
- which is `73446` below the model configuration's `262144` positions.
+the total was `188698`,
+which is `73446` below the model configuration's `262144` positions.
 The character estimate understated this tokenizer by `14.83%`,
- but the request still fit the documented native window.
+but the request still fit the documented native window.
 
 The same session also disproves a stable character threshold:
- Luna previously succeeded with `989163` serialized characters but later timed out with `599004`,
- and Spark previously succeeded with `404629` but later returned no text with `444292`.
+Luna previously succeeded with `989163` serialized characters but later timed out with `599004`,
+and Spark previously succeeded with `404629` but later returned no text with `444292`.
 One variable provider failure therefore does not establish a safe global context cap.
 A proposed `300000`-character default was rejected and removed.
 Model-aware budgeting remains in place
- while issue `#410` tracks measured reserve improvements without treating one failure as a stable capacity limit.
+while issue `#410` tracks measured reserve improvements without treating one failure as a stable capacity limit.
 
 Commits `7a13ad30c` and `f4d57a2be` raise the tested and documented default operation deadline to `600000` ms.
 The user-level `~/.pi/agent/extensions/pi-advisor.json` now carries the same value.
 This addresses the Luna wait policy only;
- it does not reinterpret Spark's empty terminal responses or Qwen's transient provider 400 as local timeout failures.
+it does not reinterpret Spark's empty terminal responses or Qwen's transient provider 400 as local timeout failures.
 
 The prior-review default proposal in issue `#407` was withdrawn and closed as not planned.
 Other follow-up findings were tracked in issues `#408` to `#411`:
- nested usage accounting,
- model selection,
- input budgeting,
- and progress updates.
+nested usage accounting,
+model selection,
+input budgeting,
+and progress updates.
+
+Issue `#412` closed the two provider-variability outcomes this page records,
+and both are decided per request rather than per model:
+
+- A transient failure of one request is retried once by the provider adapter,
+   per `package/agent-harness-shared/advisor/src/provider-transient-retry.ts`,
+   with the delay a server states capped at the time the operation has left.
+   Pi's own classifier bounds what that retry covers:
+   a transport failure,
+   HTTP 408,
+   HTTP 409,
+   HTTP 429,
+   and every HTTP 5xx.
+   An answer of 400,
+   401,
+   402,
+   403,
+   404 or 413 is returned at once.
+- A successful answer with no visible text is asked again,
+   one supported reasoning level lower,
+   per `package/agent-harness-shared/advisor/src/advisor-reasoning-level.ts`,
+   and a model advertising no lower level is not asked twice.
+
+Every attempt and every request now records why it was sent as `recovery`,
+beside the reasoning level name,
+so a repeated request is read from the ledger,
+instead of inferred from an absent field.
 
 ## Upstream filing decision
 

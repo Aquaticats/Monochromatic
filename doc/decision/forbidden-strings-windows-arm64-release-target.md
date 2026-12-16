@@ -67,8 +67,7 @@ so a patch version is semver-compatible.
 Verified 2026-09-17:
 
 - Commit `43404709a` published `forbidden-regex` 0.1.1 to crates.io
-  (sparse index checksum `2df22dea`)
-  after `mise run //package/forbidden-strings/core:test` passed.
+  (sparse index checksum `2df22dea`) after `mise run //package/forbidden-strings/core:test` passed.
 - Commit `207bed93f` published `forbidden-strings` 0.4.1 to crates.io
   (sparse index checksum `724eb91c`,
   `forbidden-regex` requirement `^0.1.1` for normal and build dependencies)

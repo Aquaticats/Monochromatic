@@ -1,0 +1,40 @@
+
+running 2 tests
+test zfs_sweep_guest::a_clones_line_is_found_by_its_whole_name_and_never_by_a_longer_name_that_holds_it ... ok
+test zfs_sweep_guest::the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch ... MEASUREMENT sweep-attach-ms=124
+SWEEP attached item=1 slot=one origin=checkout-snapshot mount-row=361 352 0:51 / /root/sweep-checkout/.claude/worktrees/one rw,nosuid,nodev,relatime - zfs git-policy-cli-store/step8/monochromatic-git-worktree-clone-datasets/one rw,xattr,noacl,casesensitive
+SWEEP first-attach outcome=attached slot=one
+SWEEP attached twice=1 slot=one standing=true
+SWEEP twice-swept receipt=done nonce=<hex-32>
+SWEEP second-request answered=done mounts=1 nonce=<hex-32> mount=361
+SWEEP no-configuration shape=no-file attached slot=one
+SWEEP no-configuration shape=empty-object attached slot=one
+SWEEP no-configuration shape=only-start-probe attached slot=one
+SWEEP no-configuration shape=dataset-names attached slot=one
+SWEEP no-configuration several=two-pools refused slot=one mounted=false
+SWEEP refusal item=5 step=key-unavailable receipt=refused
+SWEEP attached item=5 slot=two mount-row=370 352 0:52 / /root/sweep-checkout/.claude/worktrees/two rw,nosuid,nodev,relatime - zfs git-policy-cli-store/step8-encrypted/monochromatic-git-worktree-clone-datasets/two rw,xattr,noacl,casesensitive
+SWEEP refusal item=2 step=intent
+SWEEP nothing inherited=true
+SWEEP refusal item=2 step=clone-origin
+SWEEP refusal item=2 step=clone-origin-foreign
+STOPPAGE account-clone attached slot=monochromatic-git-checkout container=git-policy-cli-store/account-clones
+STOPPAGE probe passed container=git-policy-cli-store/account-clones
+PROBE listing several names-every-row=true container=git-policy-cli-store/account-clones
+PROBE listing none names-what-was-found=true
+umount: /root/sweep-checkout/.claude/worktrees/monochromatic-git-checkout: not mounted.
+STOPPAGE cleanup done container=git-policy-cli-store/account-clones
+[warn] [2026-11-30T10:01:14.247Z] [monochromatic-git-policy-cli] [attachTheClone] unmount for `/root/sweep-checkout/.claude-moved-by-probe/worktrees/five` refused: Device or resource busy (os error 16)
+SWEEP rollback unmount=EBUSY mount=379 standing=true
+SWEEP rollback unmount=ok mount=379 standing=false
+MEASUREMENT child-bound-listing-ms=20365 children=4097 bound=4096
+SWEEP bound stopped=true children=4097
+SWEEP stale-diag order-ms=7260 row-after-change=[1471 388 0:1078 / /root/sweep-stale-checkout/.claude/worktrees/c118 rw,relatime - zfs git-policy-cli-store/step8-stale/monochromatic-git-worktree-clone-datasets/c118 rw,xattr,noacl,casesensitive]
+SWEEP stale flags-changed=refused slot=c118
+SWEEP stale replaced=refused slot=c118 reused=true attempt=1
+SWEEP stale swapped=refused slot=c118 source=git-policy-cli-store/step8-stale/monochromatic-git-worktree-clone-datasets/c118-moved-away
+SNAPDIR-REPLY local-visible=1 inherited-disabled=2 default=absent
+SWEEP done pool=git-policy-cli-store layout=design slot=one
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 286.16s

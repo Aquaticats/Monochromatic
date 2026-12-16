@@ -1,0 +1,46 @@
+```text
+NAME: search-shadow-the-pipe-refusal-reads-ripgreps-flag-values
+KIND: fix
+ISSUES: 6770, 6771
+TITLE: The pipe refusal and the wide-walk refusal read every ripgrep flag whose value can be a path, a pattern file or `-`, so no working search is refused and no wide walk is let through
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: ripgrep reads the named paths and never the pipe there, so the piped lines would be dropped and the search would run over the path.
+REPORT: the red for every spelling named here, quoted; the rule you built and how a flag the shadow does not know is treated; what the wide-walk refusal does now; the README paragraph before and after; each control red and green; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family, the finders and the whole-tree counters. Started under one of those names it lowers its own disk priority and replaces itself with the real tool, and it refuses a few searches that stall this machine's disk, with exit status 2 and a line that names the command and the ways forward. Read `package/search-shadow/cli/README.md` whole first: its bullet on "Refuses `rg` when its standard input is a pipe and it names a search path" and its bullet on the `--hidden` walk are the two rules this work touches. Read `package/search-shadow/cli/src/policy.rs` whole: `describe_walk` and `rg_refusal` are the whole of it.
+
+The refusal for a piped standard input exists because `rg PATTERN PATH` with a pipe drops the pipe: ripgrep reads the path and never the pipe. To decide that, `describe_walk` walks the argument list with two hand-written lists of flags that take a value, `VALUE_LONG_FLAGS` and `VALUE_SHORT_LETTERS`, and counts every other word as a pattern or a search path.
+
+Two GitHub issues are open, and they are one piece of work in that one function.
+
+Issue 6770: ripgrep reads its pattern file from standard input when the value of `-f` or `--file` is `-`, and reads its list of paths from standard input when the value of `--in` or `--in0` is `-`. The shadow knows none of that, so `printf 'needle\n' | rg -f - a.txt`, `--file=- a.txt`, `--file - a.txt`, `-f- a.txt` and `printf 'a.txt\n' | rg --in - needle` are all refused with the "the piped lines would be dropped" line, though the real `rg` runs them and prints the match. `--in=-` is let through, so the spelling decides.
+
+Issue 6771: ripgrep 16's own manual (`rg --generate man`) has value flags neither list holds: `-G`, `--glob-not`, `--max-bytes`, `--hostname-bin`, `--in`, `--in0`. Their values are counted as positionals, so `printf x | rg --max-bytes 10000 needle` is refused with the pipe line while the real `rg` runs, and `rg --hidden --max-bytes 100000 needle` at a repository root is let through while `rg --hidden needle` is refused: a walk of the whole repository, unrefused.
+
+## Your task
+
+One thing: the two refusals read ripgrep's command line correctly, and a flag the shadow does not know can never turn into a silent false refusal.
+
+1. Show each of them red first, in a fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH` (the shadow's links first, then a real `rg`): every spelling in the two paragraphs above, plus the controls that must keep working, `printf x | rg PATTERN PATH` and `rg --hidden needle` at a repository root. Quote each line and status.
+2. Decide, and say why, what the shadow does with a flag it does not know. The review's suggestion is to fail open: a token starting with `-` that is in neither list is not grounds for refusing, because a missed refusal costs a dropped pipe and a false refusal costs the search. Design that and the alternative (complete the lists from ripgrep's own manual and refuse only from them) until a disqualifying problem shows, and build the one that is best for a person searching through this shadow. Whatever you build, a token the shadow does not know must not silently widen what is refused.
+3. The `-` values: when the value of `-f`, `--file`, `--in` or `--in0` (attached, separate or after `=`) is exactly `-`, the pipe is read by ripgrep and the pipe refusal does not apply. That is the same fact as `-` among the search paths the code already knows (`stdin_marker_named`).
+4. Keep the refusals that earn their place: `printf X | rg PATTERN PATH` still refused; `rg --hidden needle` at a repository root still refused; `rg -r` unchanged; `--files` unchanged; a lone version or help flag unchanged.
+5. `package/search-shadow/cli/README.md`'s bullet on the pipe states what the code now does, and its wide-walk bullet too if the flag reading changes what is refused. Quote each sentence before and after. No refusal message may send a person to a command that loses the pipe.
+6. A test compares the shadow's lists with the installed ripgrep's own manual (`rg --generate man`), skipping with a line that says so when no `rg` is installed; and both spellings of every new case are held by a unit test in `src/policy_tests.rs` and by one real-pipe test in `tests/shim.rs`.
+
+## What the build has to meet
+
+- The red first, quoted, for `-f -`, `--file=-`, `--file -`, `-f-`, `--in -`, `--in0 -`, `-G GLOB`, `--glob-not GLOB`, `--max-bytes N` and `--hostname-bin PATH` with a pipe, and for `rg --hidden --max-bytes 100000 needle` at a repository root.
+- After the change, in the same fixture: each of those runs through the shadow with the real tool's standard output, standard error and exit status, compared byte for byte; `--in=-` unchanged; and the two refusals that earn their place still fire with status 2 and the same words where the words are still true.
+- The unit tests and the real-pipe test go red on today's code.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red for every spelling named above, quoted with statuses, and the control that showed each refusal still fires. The rule you built for a flag the shadow does not know, what disqualified the other, and what a person sees at a refusal now. What the wide-walk refusal does for `--hidden` with and without an unlisted value flag. The README paragraphs before and after, with file and line. Each control's red and green. What you did not verify, and why.

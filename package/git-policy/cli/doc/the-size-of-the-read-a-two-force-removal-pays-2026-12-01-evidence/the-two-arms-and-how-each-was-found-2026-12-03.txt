@@ -1,0 +1,26 @@
+# the two arms, found by the commands beside each line
+
+$ git log origin/main --merges --format='%h %cI %s' --grep='path holders'
+0e73bfa63b 2026-12-01T12:34:41-05:00 Merge branch 'feat/git-policy-cli-the-path-holders-of-the-commands-own-mount-namespace-are-read': round C1 of the plan: the path holders of the command's own mount namespace are read (guest xv, three machines one after the 
+
+$ git show --no-patch --format='%H %cI %P' 0e73bfa63b
+0e73bfa63bff068b4e6bbc12b62f6687ecfd251a 2026-12-01T12:34:41-05:00 65f31d9abe2369183a274fc68916a8e79ce900bb 520eeda1035aae6b47f4402d1e454388d524b810
+
+$ git show --no-patch --format='%H %cI' 65f31d9abe   # round C1's first parent: the build before round C1
+65f31d9abe2369183a274fc68916a8e79ce900bb 2026-12-01T12:30:55-05:00
+
+$ git show --no-patch --format='%H %cI %s' 569318daa1   # round C5's merge
+569318daa1e219a2871a6afad39520f6e595c768 2026-12-02T19:08:39-05:00 Merge branch 'feat/git-policy-cli-the-fresh-entry-reads-the-holders-before-a-person
+
+$ git show --no-patch --format='%H %cI' 1677a20e47   # the round's base: the tree the rented machine unpacked
+1677a20e479822656f224e4e44a3e17bab953936 2026-12-02T19:37:09-05:00
+
+$ git merge-base --is-ancestor 0e73bfa63b 1677a20e47   # round C1 stands in the base: exit 0
+$ git merge-base --is-ancestor 569318daa1 1677a20e47   # round C5 stands in the base: exit 0
+
+# the scan's own read is the same code in both arms, and only the text it prints changed
+
+$ git diff --stat 65f31d9abe 1677a20e47 -- package/git-policy/cli/src/native/clone_holder_scan package/git-policy/cli/src/native/mount_namespace_scan
+.../native/clone_holder_scan/holder_scan_text.rs   | 146 ++++++++++++++++++---
+ .../clone_holder_scan/holder_scan_text_tests.rs    | 101 +++++++++++++-
+ 2 files changed, 228 insertions(+), 19 deletions(-)

@@ -4,6 +4,17 @@ Note 2026-11-09T16:54:06-05:00:
 `package/module/translation-repair/` was split into packages under
 `package/translation-repair/` on 2026-10-18 in `4bd1aea8d5`.
 
+Note 2026-12-15T17:44:21-05:00:
+Two sibling records diagnose the same mise 2026.7.0 path-keyed trust boundary and are read with this one:
+`doc/troubleshooting/mise-disposable-worktree-trust.md` uses an isolated state directory (`MISE_STATE_DIR`) for trust and execution,
+with the tradeoff that every command in that worktree must receive the same override or ordinary state returns the error;
+`doc/troubleshooting/mise-untrusted-temporary-worktree-shell.md` starts in a trusted directory and passes the target explicitly,
+or exposes an exact config path with `MISE_TRUSTED_CONFIG_PATHS`,
+with the tradeoff that the directory option must exist on the tool or the config is authorized for that process,
+and persistent `mise trust` leaves trust state for a disposable path.
+This record's own remedy is the process-scoped `MISE_TRUSTED_CONFIG_PATHS` root with empty NUL inventories and explicit dependency links,
+with the tradeoff that every config below the fresh root is trusted for that child process and descendants can inherit the variable.
+
 ## Symptom
 
 A guard-failure proof creates a detached Git worktree from a repository whose root `mise.toml` is already trusted.
@@ -100,8 +111,7 @@ fn add_trusted(path: PathBuf) {
 The earlier hypothesis that copied ignored dependencies caused the first failure was incomplete.
 A separate probe with dependencies available still emitted the untrusted-config diagnostic before `rolldown` launched.
 After process-scoped trust was supplied,
-a probe without dependency links advanced past trust and then failed with
-`rolldown: command not found`.
+a probe without dependency links advanced past trust and then failed with `rolldown: command not found`.
 That second diagnostic proved trust and dependency availability are separate preconditions.
 
 ## Verification
@@ -195,6 +205,53 @@ so only verified build and test commands that do not install or mutate dependenc
 It tests source mutations and built behavior,
 not dependency reproducibility.
 
+## What does not work
+
+- Assuming trust follows equal `mise.toml` content to another canonical path.
+- Running `mise run` before the new worktree has process-scoped trust.
+- Treating `rolldown: command not found` as another trust failure.
+  It occurs only after trust succeeds and means dependencies are absent.
+- Calling `mise trust` from the disposable proof harness.
+  The command is a valid remediation for a deliberately persistent,
+  user-controlled worktree,
+  but its persistent trust-state tradeoff is wrong for an ephemeral proof fixture.
+- Setting a broad trusted root or disabling trust globally.
+  That weakens the boundary beyond the one fresh fixture.
+- Treating any nonzero or signal-terminated child as guard detection.
+  Only a normal successful rebuild followed by a normal nonzero targeted-test exit qualifies.
+
+## Upstream filing decision
+
+`.out-of-scope/` contains no mise-specific exemption.
+GitHub issue searches for `detached worktree trust config`,
+`MISE_TRUSTED_CONFIG_PATHS`,
+and `worktree trust` returned no results because the `jdx/mise` repository has disabled issues.
+No upstream issue or comment should be filed because the observed behavior matches documented trust semantics.
+
+1.  Upstream fault:
+    **no**.
+    A copied config at a new canonical path is intentionally untrusted.
+2.  Upstream can fix:
+    **not applicable**.
+    Automatically inheriting trust by equal content would weaken the path boundary.
+3.  Supported use case:
+    **yes**.
+    Current documentation explicitly provides `MISE_TRUSTED_CONFIG_PATHS` for trusted roots.
+4.  Contribution welcome:
+    **not investigated further** because there is no upstream defect to report.
+5.  Likely upstream fix:
+    **not applicable** because no behavior change is requested.
+6.  Minimal compatible prototype:
+    **implemented at the consumer boundary** by disabling ignored-state worktree copying,
+    requiring empty exact NUL inventories,
+    then passing exact temporary root through command-scoped,
+    non-persistent environment.
+
+## Upstream filing artifact
+
+Nothing to file or comment upstream.
+The local workaround uses mise's documented configuration surface and preserves the intended trust boundary.
+
 ## Enforcing the shared-dependency write boundary on 2026-09-11
 
 The reviewed-fidelity guard proof used the same installed mise version and source revision.
@@ -273,50 +330,3 @@ Mise emitted `no task //package/module/translation-repair:format found` before a
 the same mistake now names `//package/translation-repair/<package>:format`.
 The declared task `format:oxlint` was then invoked successfully.
 That task-name error was not a trust or sandbox failure.
-
-## What does not work
-
-- Assuming trust follows equal `mise.toml` content to another canonical path.
-- Running `mise run` before the new worktree has process-scoped trust.
-- Treating `rolldown: command not found` as another trust failure.
-  It occurs only after trust succeeds and means dependencies are absent.
-- Calling `mise trust` from the disposable proof harness.
-  The command is a valid remediation for a deliberately persistent,
-  user-controlled worktree,
-  but its persistent trust-state tradeoff is wrong for an ephemeral proof fixture.
-- Setting a broad trusted root or disabling trust globally.
-  That weakens the boundary beyond the one fresh fixture.
-- Treating any nonzero or signal-terminated child as guard detection.
-  Only a normal successful rebuild followed by a normal nonzero targeted-test exit qualifies.
-
-## Upstream filing decision
-
-`.out-of-scope/` contains no mise-specific exemption.
-GitHub issue searches for `detached worktree trust config`,
-`MISE_TRUSTED_CONFIG_PATHS`,
-and `worktree trust` returned no results because the `jdx/mise` repository has disabled issues.
-No upstream issue or comment should be filed because the observed behavior matches documented trust semantics.
-
-1.  Upstream fault:
-    **no**.
-    A copied config at a new canonical path is intentionally untrusted.
-2.  Upstream can fix:
-    **not applicable**.
-    Automatically inheriting trust by equal content would weaken the path boundary.
-3.  Supported use case:
-    **yes**.
-    Current documentation explicitly provides `MISE_TRUSTED_CONFIG_PATHS` for trusted roots.
-4.  Contribution welcome:
-    **not investigated further** because there is no upstream defect to report.
-5.  Likely upstream fix:
-    **not applicable** because no behavior change is requested.
-6.  Minimal compatible prototype:
-    **implemented at the consumer boundary** by disabling ignored-state worktree copying,
-    requiring empty exact NUL inventories,
-    then passing exact temporary root through command-scoped,
-    non-persistent environment.
-
-## Upstream filing artifact
-
-Nothing to file or comment upstream.
-The local workaround uses mise's documented configuration surface and preserves the intended trust boundary.

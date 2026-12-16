@@ -4,8 +4,8 @@ Keyboard end-to-end runner for the desktop music player.
 It hosts the release binary of `package/music-player/desktop-app` in a nested Wayland compositor,
 presses every shortcut as a real key event through the compositor's control socket,
 and reads what happened from the app's own `ui_state` log lines,
- from screenshots,
- from files and from the nested clipboard.
+from screenshots,
+from files and from the nested clipboard.
 
 ## Run it
 
@@ -18,7 +18,7 @@ mise run //package/music-player/desktop-app:test:e2e
 
 The command can also run alone against an existing release build.
 It looks for `target/release/music-player` in the current directory,
- or in the directory named by `--app-dir`:
+or in the directory named by `--app-dir`:
 
 ```sh
 # shell, from the repository root
@@ -37,12 +37,11 @@ node package/music-player/desktop-e2e/src/cli.ts --app-dir package/music-player/
 ```
 
 The output has one `PASS`,
- `FAIL` or `SKIP` line per check,
- then a table and a summary such as
-`<passed> passed, 0 failed, 1 not injectable; <seconds> s`.
+`FAIL` or `SKIP` line per check,
+then a table and a summary such as `<passed> passed, 0 failed, 1 not injectable; <seconds> s`.
 The command exits with a non-zero status when a check fails or a safety stop ends the run.
 Run it alone:
- it refuses to start while another run of this suite is active.
+it refuses to start while another run of this suite is active.
 
 ## What the suite needs
 
@@ -55,13 +54,18 @@ Run it alone:
    ImageMagick (`magick`),
    and `wl-paste`.
 - The nested compositor `monochromatic-nested-wayland-session`,
-  installed through mise (`"cargo:monochromatic-nested-wayland-session" = "latest"` in the root `mise.toml`),
+  installed by `mise run chromapm:install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
-  The run starts the install that mise reports for `mise where cargo:monochromatic-nested-wayland-session`,
+  The run starts the first `monochromatic-nested-wayland-session` on `PATH`,
+  which `mise run` gives `.cache/toolchain-bin`,
   whatever its version:
   the runner pins no version,
   and the path it uses is absolute,
-  because the mise shim needs a trusted config that the compositor's systemd unit does not have.
+  because the compositor's systemd unit does not get the task's `PATH`.
+  The path is used as found:
+  the toolchain's link is a launcher that picks the locked version by the name it was started under.
+  Before 2026-12-02 the run asked `mise where`,
+  which stopped working when the toolchain moved its installs out of mise.
   Before it starts,
   the run asks the compositor for `--version` and requires 0.6.0 or newer for a headless run (`FIRST_VERSION_WITH_HEADLESS_GPU_CHOICE` in `src/compositor-version.ts`,
   the first version with `--headless` together with `--gpu` and `--list-gpus`) and 0.4.0 or newer for a visible one (`FIRST_VERSION_WITH_RUNNER_CONTROLS`,
@@ -71,7 +75,7 @@ Run it alone:
   is always accepted.
   An older version,
   or output with no version,
-  is refused with a plain message that names `mise upgrade cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
+  is refused with a plain message that names `mise run chromapm:update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
   Version 0.4.0 added the key names the checks press (Menu,
   F10 and the other F keys,
   chords,
@@ -193,8 +197,8 @@ and the run goes on with the next session instead of ending without a report.
   used instead of the `--list-gpus` probe.
 - `E2E_COMPOSITOR`:
    path of the compositor executable;
-   default the active mise install,
-  found with `mise where` from the app directory.
+   default the first `monochromatic-nested-wayland-session` on `PATH`,
+  the toolchain's link when the run starts through `mise run`.
    Use it to run against a build that is not installed yet,
    such as `package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session`.
 - `E2E_LIBRARY_GENERATOR`:
@@ -219,7 +223,7 @@ and the run goes on with the next session instead of ending without a report.
   `--visible` and the environment,
   runs the suite,
   and fails the command when checks fail.
-- `src/compositor-path.ts` finds the installed compositor with `mise where`,
+- `src/compositor-path.ts` finds the installed compositor on `PATH`,
    and `src/compositor-version.ts` refuses one without the controls the checks use.
 - `src/gpu-choice.ts` decides where the compositor draws and,
   for a headless run,
@@ -275,8 +279,7 @@ and the run goes on with the next session instead of ending without a report.
 - `src/wide-menu.ts` holds the menu placement checks:
    a right click opens the track menu at the pointer in the two-pane layout,
    and the menu is wider than the 280 px that cut its longest shortcut hint.
-   The app reports the menu card's position and size
-   in its `ui_state` lines
+   The app reports the menu card's position and size in its `ui_state` lines
    (`menu_x`,
   `menu_y`,
   `menu_width`,
@@ -294,17 +297,16 @@ and the run goes on with the next session instead of ending without a report.
 Run one with `mise run //package/music-player/desktop-e2e:<task>`.
 
 The unit tests cover everything that needs no display:
- the log parser,
- the filter,
- the scenario table (every check id belongs to a session the filter reaches,
- and the suite keeps its published count of checks that run and its 1 not-injectable one),
- the command lines sent to the compositor,
- the routing proof with allowed and rejected graphs,
- the unit and process guards,
- the report and the summary file.
+the log parser,
+the filter,
+the scenario table (every check id belongs to a session the filter reaches,
+and the suite keeps its published count of checks that run and its 1 not-injectable one),
+the command lines sent to the compositor,
+the routing proof with allowed and rejected graphs,
+the unit and process guards,
+the report and the summary file.
 The folder selection,
- the library folder count and the session loop
- (a session that stops is recorded as `session/<name>` and the run goes on;
- a safety stop ends the run at once)
- are unit tested too.
+the library folder count and the session loop
+(a session that stops is recorded as `session/<name>` and the run goes on;
+a safety stop ends the run at once) are unit tested too.
 The scenarios and the session start-up run only in the real end-to-end run.

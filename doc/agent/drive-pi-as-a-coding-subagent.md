@@ -31,7 +31,7 @@ so a held pipe is not the cause.
 The same README paragraph says the wrapper starts each tool's offline repair in the new worktree after the copy
 (`pnpm install --offline --frozen-lockfile`,
 a Cargo build directory clone,
-and `mpm-shadow install --frozen-lockfile`).
+and `chromapm install --frozen-lockfile`).
 That the add waits for those repairs is inferred from the delay and is not stated in the README.
 Run the add in the background with its output in a file,
 and check the worktree directly.
@@ -250,8 +250,7 @@ three runs per cell,
 one time of day,
 one prompt of each size.
 The tokens-per-second figures for the large prompt are meaningless (tiny outputs,
-or text arriving at once) and are not
-reported.
+or text arriving at once) and are not reported.
 Cached-input counts differ by provider,
 so prefill is compared by time and not by token rate.
 Behavior of the neuralwatt model under real tool-using work is not measured here.
@@ -445,8 +444,7 @@ lints or tests them.
 Resolved 2026-11-08:
 the driver moved to `package/pi-shared/subagent-driver`,
 and the shim went,
-because the owner decided
-"We have to be happy with Pi committing directly on main.
+because the owner decided "We have to be happy with Pi committing directly on main.
 We are not building another git wrapper or shim when we're already so busy with one."
 
 ## Cross-vendor review of the recipe, run 2026-11-08T13:49:08-05:00
@@ -595,11 +593,22 @@ Resuming its session with a short deadline and the order to report recovered the
 ## Retrying a failed attempt, read 2026-11-09T08:05:00+00:00
 
 Pi retries a failed assistant turn itself,
-and this machine does not:
-the owner's `~/.pi/agent/settings.json` holds `"retry": {"enabled": false}`,
+and this machine did not on that day:
+the owner's `~/.pi/agent/settings.json` held `"retry": {"enabled": false}`,
 so one transient provider failure ends a run.
-The settings `docs/settings.md` names in Pi 1.5.0 are
-`retry.enabled` (`true` by default),
+
+The file was read again at 2026-11-11T22:33:00+00:00 and held `retry.enabled` true,
+`retry.maxRetries` 8,
+`retry.baseDelayMs` 1000 and `retry.provider.maxRetryDelayMs` 0,
+while the runs of that evening reported `maxAttempts` 3 and delays of 1 s,
+2 s and 4 s in each `auto_retry_start`.
+So a run here now meets a 429 only after Pi's retry has finished with it,
+and the driver leaves every 429 to that retry,
+answering with its own attempts only the model errors that are no 429
+(`package/pi-shared/subagent-driver/README.md`,
+"Which layer retries what").
+
+The settings `docs/settings.md` names in Pi 1.5.0 are `retry.enabled` (`true` by default),
 `retry.maxRetries` (3),
 `retry.baseDelayMs` (2000),
 `retry.maxAgentDelayMs` (60000),
@@ -612,8 +621,7 @@ and `{"type": "abort_retry"}` cancels one that is waiting
 section "Retry").
 The first is not a per-run switch,
 which a real invocation showed:
-with `PI_CODING_AGENT_DIR` at a throwaway folder holding
-`{"retry": {"enabled": false, "maxRetries": 3}}`,
+with `PI_CODING_AGENT_DIR` at a throwaway folder holding `{"retry": {"enabled": false, "maxRetries": 3}}`,
 `pi --mode rpc` answered `{"command": "set_auto_retry", "success": true}`,
 and the folder's `settings.json` then read `"enabled": true`.
 The source says the same:
@@ -650,8 +658,7 @@ each prompt answered `"disposition": "started"`,
 and each was followed by `agent_start`,
 `turn_start`,
 one assistant message,
-`agent_end` and
-`agent_settled`.
+`agent_end` and `agent_settled`.
 The probe asked two questions that each answer with one word and wrote its session to a scratch file,
 so no session folder and no setting of the owner's was touched;
 the first settle there was a success rather than an error,

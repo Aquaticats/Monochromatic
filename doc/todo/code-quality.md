@@ -32,7 +32,7 @@
 #### TypeScript Compilation Errors (New - Critical Priority)
 
 **Status**:
- Critical (blocks builds)
+Critical (blocks builds)
 
 Recent analysis shows critical TypeScript compilation errors that must be fixed:
 
@@ -47,7 +47,7 @@ Recent analysis shows critical TypeScript compilation errors that must be fixed:
   - Pattern matcher type compatibility issues
 
 **Cross-Reference**:
- See [Build System Todo](build-system.md#missing-export-issues-new---high-priority) for complete list and fixes.
+See [Build System Todo](build-system.md#missing-export-issues-new---high-priority) for complete list and fixes.
 
 #### Remaining Files to Fix
 
@@ -69,14 +69,14 @@ Recent analysis shows critical TypeScript compilation errors that must be fixed:
 2.  Fix remaining void expression issues in test assertions.
 
 **Cross-Reference**:
- See [Automation Todo](automation.md#code-quality-automation) for automated linting improvements.
+See [Automation Todo](automation.md#code-quality-automation) for automated linting improvements.
 
 ## Code Patterns and Best Practices
 
 ### Meilisearch Task Polling Implementation Evolution
 
 **Learning Example**:
- The user guided progressive simplification through "Do you really need..." questions:
+The user guided progressive simplification through "Do you really need..." questions:
 
 1.  Started with mutable `let taskStatus` and `while` loop with inline constants
 2.  "Do you really need a mutable variable?
@@ -139,7 +139,7 @@ catch (error) {
        a single `findAsync` that polls ALL tasks in each iteration
 
 **Cross-Reference**:
- See [Packages Todo](packages.md#async-iterator-utilities) for async utility function development.
+See [Packages Todo](packages.md#async-iterator-utilities) for async utility function development.
 
 ### Lessons from "Do you really need..."
 
@@ -159,7 +159,7 @@ This questioning pattern teaches:
      Don't stop at the first working solution
 
 **Cross-Reference**:
- See [Performance Todo](performance.runtime.md#javascript-performance) for performance-focused patterns.
+See [Performance Todo](performance.runtime.md#javascript-performance) for performance-focused patterns.
 
 ## Testing Requirements and Standards
 
@@ -172,12 +172,12 @@ This questioning pattern teaches:
   - `mise run test:browser -- package/module/es/src/boolean.equal.browser.test.ts`
 
 **Cross-Reference**:
- See [Automation Todo](automation.md#testing-automation) for comprehensive testing automation.
+See [Automation Todo](automation.md#testing-automation) for comprehensive testing automation.
 
 ### Coverage Requirements
 
 If certain lines or branches can't be tested,
- use V8 ignore comments:
+use V8 ignore comments:
 
 ```typescript
 /* v8 ignore next -- @preserve */
@@ -238,7 +238,7 @@ expect(isError(new Error(),),).toBe(true,);
 - **Document expected errors with comments**
 
 **Cross-Reference**:
- See [Security Todo](security.md#secure-coding-practices) for security-focused error handling.
+See [Security Todo](security.md#secure-coding-practices) for security-focused error handling.
 
 ## Linting Configuration Philosophy
 
@@ -277,12 +277,12 @@ expect(isError(new Error(),),).toBe(true,);
 - Use `Promise.all()` for concurrent operations
 
 **Cross-Reference**:
- See [Performance Todo](performance.runtime.md#async-performance) for comprehensive async optimization.
+See [Performance Todo](performance.runtime.md#async-performance) for comprehensive async optimization.
 
 ### Functional Programming Utilities
 
 Function composition lives in `@monochromatic-dev/pipe-core`,
- not module-es:
+not module-es:
 
 - Use `piped` for eager synchronous function composition
 - Use `pipedAsync` for eager async function composition
@@ -291,7 +291,7 @@ Function composition lives in `@monochromatic-dev/pipe-core`,
 - Functions generally don't require `.bind()` for `this` context
 
 **Cross-Reference**:
- See [Packages Todo](packages.md#module-library-packagemodulees) for functional utility expansion.
+See [Packages Todo](packages.md#module-library-packagemodulees) for functional utility expansion.
 
 ## Code Organization Standards
 
@@ -317,7 +317,7 @@ Function composition lives in `@monochromatic-dev/pipe-core`,
 ### Secure Coding Practices
 
 **Status**:
- High Priority (security integration)
+High Priority (security integration)
 
 - [ ] Implement input validation in all user-facing functions
 - [ ] Add proper error handling without information disclosure
@@ -326,7 +326,7 @@ Function composition lives in `@monochromatic-dev/pipe-core`,
 - [ ] Add code review focus on security patterns
 
 **Cross-Reference**:
- See [Security Todo](security.md#secure-coding-practices) for comprehensive security guidelines.
+See [Security Todo](security.md#secure-coding-practices) for comprehensive security guidelines.
 
 ### Dependency Security Integration
 
@@ -336,7 +336,7 @@ Function composition lives in `@monochromatic-dev/pipe-core`,
 - [ ] Create secure dependency usage patterns
 
 **Cross-Reference**:
- See [Security Todo](security.md#dependency-security) for dependency security management.
+See [Security Todo](security.md#dependency-security) for dependency security management.
 
 ## Future Quality Improvements
 
@@ -348,7 +348,7 @@ Function composition lives in `@monochromatic-dev/pipe-core`,
 - Integrate with development workflow
 
 **Cross-Reference**:
- See [Automation Todo](automation.md#code-quality-automation) for comprehensive automation.
+See [Automation Todo](automation.md#code-quality-automation) for comprehensive automation.
 
 ### Developer Experience
 
@@ -358,7 +358,7 @@ Function composition lives in `@monochromatic-dev/pipe-core`,
 - Implement automated refactoring tools
 
 **Cross-Reference**:
- See [Development Todo](development.md#development-workflow-improvements) for developer experience enhancements.
+See [Development Todo](development.md#development-workflow-improvements) for developer experience enhancements.
 
 ### Performance Integration
 
@@ -368,7 +368,7 @@ Function composition lives in `@monochromatic-dev/pipe-core`,
 - [ ] Add performance impact analysis for code changes
 
 **Cross-Reference**:
- See [Performance Todo](performance.md#monitoring--metrics) for performance measurement integration.
+See [Performance Todo](performance.md#monitoring--metrics) for performance measurement integration.
 
 ## Success Criteria
 

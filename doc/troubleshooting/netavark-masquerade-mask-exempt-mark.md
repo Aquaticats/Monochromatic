@@ -2,8 +2,7 @@
 
 `netavark`,
 the podman network backend,
-installs one unconditional postrouting
-masquerade rule keyed on the mark bit `0x2000`.
+installs one unconditional postrouting masquerade rule keyed on the mark bit `0x2000`.
 `wg-quicker`'s documented application-exemption mark `8888` is `0x22b8` and carries that bit,
 so every socket the exemption watcher marks is source-NATed,
 IPv4 loopback included.
@@ -15,15 +14,14 @@ Recorded from [issue 553](https://github.com/Aquaticat/Monochromatic/issues/553)
 
 Every Gradle build launched from an exempted application cgroup under the watched `app.slice`
 (Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- Qure,
- and OdyTTY)
-fails with:
+Steam,
+Helium,
+Pale Moon,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+Qure,
+and OdyTTY) fails with:
 
 ```text
 Could not dispatch a message to the daemon.
@@ -40,16 +38,19 @@ The daemon listened on `127.0.0.1`,
 the client connected to `127.0.0.1`,
 and the accepted socket reported the Wi-Fi address as its peer.
 
-Three properties distinguish this from an ordinary Gradle or JVM fault:
+These properties distinguish this from an ordinary Gradle or JVM fault:
 
 - The client's own `getsockname()` still reports `127.0.0.1`;
   only the peer the server reads is rewritten.
-- IPv6 loopback is unaffected:
-  the same probe over `::1` reports `::1`.
 - An unmarked socket is untouched:
   the same probe run without `SO_MARK` reports `127.0.0.1`,
   which is why a shell outside a watched cgroup cannot reproduce the failure and
   the fault looks intermittent per terminal rather than system-wide.
+- IPv6 loopback was noted as unaffected:
+  the same probe over `::1` reported `::1`.
+  No run of it is recorded,
+  and the harness on this page opens IPv4 sockets only,
+  so test it before relying on it.
 
 ## Root cause
 
@@ -57,17 +58,15 @@ Three properties distinguish this from an ordinary Gradle or JVM fault:
 
 `wg-quicker` enables application exemptions with `ExemptMark` under `[Interface]`.
 `package/wg/cli-quicker/README.md` and the `up` warning both recommended `8888`.
-`wg-quicker-exempt` loads a `BPF_PROG_TYPE_CGROUP_SOCK_ADDR` program on the
-`connect4`,
+`wg-quicker-exempt` loads a `BPF_PROG_TYPE_CGROUP_SOCK_ADDR` program on the `connect4`,
 `connect6`,
 `udp4_sendmsg`,
-and `udp6_sendmsg` hooks of each watched
-application cgroup;
+and `udp6_sendmsg` hooks of each watched application cgroup;
 the program calls `bpf_setsockopt(SOL_SOCKET, SO_MARK, mark)` on every socket,
 with no destination test.
 
 ```rust
-// package/wg/cli-quicker-exempt/src/bpf.rs:110-116 (instruction builder)
+// package/wg/cli-quicker-exempt/src/bpf_mark_program.rs:95-101 (instruction builder)
 BpfInsn::new(BPF_JEQ_IMM, 0, 0, 9, 0),
 BpfInsn::new(BPF_MOV64_REG, 1, 6, 0, 0),
 BpfInsn::new(BPF_MOV32_IMM, 2, 0, 0, SOL_SOCKET),
@@ -79,8 +78,7 @@ BpfInsn::new(BPF_CALL, 0, 0, 0, FN_SETSOCKOPT),
 
 Marking loopback sockets is harmless on its own.
 Policy routing never sends them anywhere unusual,
-because the `local` table rule at priority `0` resolves `127.0.0.1` before any
-fwmark rule is consulted:
+because the `local` table rule at priority `0` resolves `127.0.0.1` before any fwmark rule is consulted:
 
 ```console
 $ ip rule show
@@ -132,8 +130,7 @@ const MASK: u32 = 0x2000;
 
 and installs a postrouting rule matching it with no interface,
 address,
-or
-namespace restriction:
+or namespace restriction:
 
 ```rust
 // netavark v1.17.2 src/firewall/nft.rs:136-154
@@ -161,8 +158,7 @@ batch.add(make_rule(
 The rule's only guard is the mark.
 netavark's own packets reach it through `NETAVARK-HOSTPORT-SETMARK`,
 which sets the bit with `meta mark set meta mark | 0x00002000`.
-Any other subsystem that sets a mark sharing that bit is indistinguishable from
-netavark's own traffic at this rule.
+Any other subsystem that sets a mark sharing that bit is indistinguishable from netavark's own traffic at this rule.
 
 `8888` is `0x22b8`.
 `0x22b8 & 0x2000 == 0x2000`,
@@ -174,8 +170,7 @@ The rule persists for as long as podman's tables exist,
 whether or not any container is running,
 so the failure is continuous rather than intermittent.
 What varies is which processes carry the mark,
-which is why a build started from Ghostty fails while the same command from an
-unwatched cgroup succeeds.
+which is why a build started from Ghostty fails while the same command from an unwatched cgroup succeeds.
 
 The iptables backend uses the same value:
 
@@ -283,8 +278,7 @@ Tradeoffs:
 the tunnel drops for the duration of the cycle,
 every exempted application's existing connections are marked with the old value
 until their sockets close,
-and the value is only safe against the masks
-`package/wg/cli-quicker/src/exempt-mark-reservation.ts` lists.
+and the value is only safe against the masks `package/wg/cli-quicker/src/exempt-mark-reservation.ts` lists.
 A future subsystem claiming low bits would need another change.
 
 ### Remove podman's nftables tables
@@ -306,8 +300,7 @@ after which the artifact is installed with the host's `adb`.
 
 Tradeoffs:
 the build loses host network access,
-`/root/.android` becomes unwritable and Gradle logs
-`Unable to initialize metrics, ensure /root/.android is writable`,
+`/root/.android` becomes unwritable and Gradle logs `Unable to initialize metrics, ensure /root/.android is writable`,
 and every invocation needs the wrapper.
 This was the workaround issue 553 asked to retire;
 the `ExemptMark` change retires it.
@@ -353,10 +346,8 @@ recorded so a rebuild does not pay them again:
   iproute2 on this host prints `uid`,
   `ino`,
   `sk`,
-  and `cgroup` but never a
-  `fwmark` field,
-  so `ss --tcp --all --extended | grep fwmark` returns zero matches whether or
-  not sockets carry a mark.
+  and `cgroup` but never a `fwmark` field,
+  so `ss --tcp --all --extended | grep fwmark` returns zero matches whether or not sockets carry a mark.
   The zero is an artifact of the output format,
   not evidence.
 - **Waiting for the rule to disappear.**
@@ -427,12 +418,10 @@ were changed to `ExemptMark = 100` in place,
 preserving inode,
 owner,
 mode,
-and
-link count,
+and link count,
 and `gb-lon-gb2` was cycled.
 `ip rule` then shows `50: from all fwmark 0x64 lookup 52000 proto 201`,
 the watcher runs as `wg-quicker-exempt __watch gb-lon-gb2 100 1000`,
 the marked probe at `100` reports `127.0.0.1`,
 the same probe at `8888` still reports `192.168.253.108`,
-and `./gradlew help --no-daemon` succeeds in
-`package/music-player/android-app` on the host.
+and `./gradlew help --no-daemon` succeeds in `package/music-player/android-app` on the host.

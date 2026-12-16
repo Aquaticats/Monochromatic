@@ -612,8 +612,7 @@ so the order adds sibling builds to a dependency that exists.
   so it reads every package's sources,
   not only its own.
 - Production-reach guards (dead code,
-  unused values) and the other whole-package source scans
-  measure the family as one program,
+  unused values) and the other whole-package source scans measure the family as one program,
   so a function one package exports and another uses still counts as reached.
 - `build-entries.ts` moves to `coverage-census` (the map said `stage`;
   only the census reads it in production).
@@ -632,10 +631,8 @@ which a move breaks without a type or build error:
 
 - Source scans and their allowlist fixtures,
   keyed by `src/<file>` path.
-  The 48 scans (the `source-scans` task plus every importer of the scan fixtures)
-  and the 11 fixtures only scans import
-  (the `position-references-*` allowlists and the scan helpers)
-  all move to `source-scan`,
+  The 48 scans (the `source-scans` task plus every importer of the scan fixtures) and the 11 fixtures only scans import
+  (the `position-references-*` allowlists and the scan helpers) all move to `source-scan`,
   which reads every family package's `src`.
 - The coverage census,
   through `build-entries.ts`.
@@ -729,8 +726,7 @@ The semantic-wrap config change (`3d844e0315`,
 so the move runs again at `76eb00d8fc`,
 and that commit's gate g100 (suite 2484 passing,
 lint,
-types and scans clean)
-replaces `94ebefa1e3` as the suite baseline in "Controls".
+types and scans clean) replaces `94ebefa1e3` as the suite baseline in "Controls".
 
 ## Docs
 
@@ -739,8 +735,7 @@ Done on 2026-10-18 in the commits that follow the source move.
 - Docs about the family as a whole
   (the ledger,
    the prevention doc,
-   the writer brief and the rest of the 133 package-local `.md` files)
-  moved with `git mv`,
+   the writer brief and the rest of the 133 package-local `.md` files) moved with `git mv`,
   contents unchanged,
   to `package/translation-repair/doc/` under the same file names,
   beside the packages,
@@ -801,17 +796,13 @@ Done on 2026-10-18 in the commits that follow the source move.
   Relative Markdown links are recomputed from the new location.
 - Historical records keep the path as written,
   with an in-place note after the path or its code span:
-  `(moved on 2026-10-18 to \`<new path>\`)`.
-  A path inside a fenced block gets no note inside the block,
+  `(moved on 2026-10-18 to \`<new path>\`)`. A path inside a fenced block gets no note inside the block,
   since the block holds commands and code,
   and a sentence after the block names each old path and its new one.
-  A Markdown link target in a historical record is the one exception:
-  it is retargeted so the link resolves,
-  and its visible text is left as written.
-  A bare `src/<path>` in a moved record names the old package's `src`:
+  A Markdown link target in a historical record is the one exception: it is retargeted so the link resolves,
+  and its visible text is left as written. A bare `src/<path>` in a moved record names the old package's `src`:
   a record with fewer than four such paths gets a note on each,
-  and a record with four or more gets one note at the top instead.
-  Twenty-two audit-ledger parts carry that note,
+  and a record with four or more gets one note at the top instead. Twenty-two audit-ledger parts carry that note,
   and the map file `doc/audit/translation-repair-package-split-map-2026-10-18.json` gives each file's current path.
 - JSON audit records under `doc/audit/` stay as written,
   and so does every citation of `package/module/translation-repair/node_modules/.monochromatic`,
@@ -856,8 +847,7 @@ in a fresh keyless worktree:
 ### Measured after the move
 
 All at `8d09e8e092` in the keyless worktree `w165`,
-by the family gate g101 (`s245/split/gate-family.ts`)
-and the controls after it (`s245/split/control/run-controls.ts`);
+by the family gate g101 (`s245/split/gate-family.ts`) and the controls after it (`s245/split/control/run-controls.ts`);
 a path written `s245/...` is under `/var/home/user/temp/agent/tr-fan`.
 
 - Every step of g101 exited 0:

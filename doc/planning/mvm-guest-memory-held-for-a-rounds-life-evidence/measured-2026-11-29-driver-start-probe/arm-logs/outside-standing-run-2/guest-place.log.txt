@@ -1,0 +1,6 @@
+9c62b24347e98b321cd98336fdd7dc41e5d142aed3b8bd118a7ec96f23214ca4  /opt/git-policy-cli-start-probe/package/git-policy/cli/target/release/monochromatic-git-policy-cli
+0a9fc94c122f1a1f2246a9e94805a537f6ea921b20051a1b896b2f4cfa83ffea  /opt/git-policy-cli-start-probe/package/git-policy/cli/target/raised-deadline/release/monochromatic-git-policy-cli
+32543272 /opt/git-policy-cli-start-probe/package/git-policy/cli/target/release/monochromatic-git-policy-cli
+cargo=none-on-PATH
+triple-folder=absent
+monochromatic-git-policy-cli

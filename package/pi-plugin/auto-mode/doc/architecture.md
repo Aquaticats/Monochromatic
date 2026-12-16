@@ -1,7 +1,16 @@
 # Auto-mode architecture
 
-Auto-mode owns review of a complete prepared Pi tool group before any member executes.
-Its permission decision uses selected readable instructions and visible conversation,
+## Retired native implementation architecture and measurements, repaired 2026-12-15T17:40:19-05:00
+
+The architecture,
+measurements,
+and verification records below describe the retired native implementation removed on 2026-10-19.
+The package is now an export-free placeholder while the ground-up rebuild is reviewed
+([Rebuild status](../README.md#rebuild-status));
+the removed source is preserved in Git history at `ff55ced353^` and the pre-rebuild worktree named there.
+
+The retired native auto-mode owned review of a complete prepared Pi tool group before any member executed.
+Its permission decision used selected readable instructions and visible conversation,
 locally parsed operation structure,
 the existing Luna Decisions model,
 and scoped human confirmation when automatic review cannot resolve the operation.
@@ -29,8 +38,7 @@ The private `character-role-audit-final.json` receipt records each source and ro
 Character measurement does not replace max-lines enforcement;
 wrapping remains valid formatting and over-limit modules still need coherent splits.
 
-The independent full-package lint checkpoint at `329df9f855`
-reports 11,047 warnings and 129 errors across 885 files.
+The independent full-package lint checkpoint at `329df9f855` reports 11,047 warnings and 129 errors across 885 files.
 Of those warnings,
 8,498 concern unsafe member access,
 assignment,
@@ -98,7 +106,8 @@ excluding imports generated during the build.
 Those graph counts include type imports and are a source-maintenance inventory,
 not a claim about loaded runtime code or dead native code.
 
-The package occupies 7,354,649,993 apparent bytes at the initial measurement.
+At the initial measurement,
+the package occupied 7,354,649,993 apparent bytes.
 The diagnostic directory accounts for 7,089,712,671 bytes in 12,728 files;
 retained build output accounts for 258,159,664 bytes.
 Source and native trees account for 2,265,351 and 2,025,723 bytes respectively.
@@ -184,8 +193,7 @@ Its installed-directory counts are distinct from a deployment or executed-import
 The [retired extension pipeline](retired-extension.md) no longer supplies another execution-permission path.
 The tracked inventory changes from 881 files to 847 files,
 including the new architecture documents and regressions.
-The inventory's maintained non-test `src` category changes from 96 files and 18,761 lines
-to 65 files and 10,484 lines.
+The inventory's maintained non-test `src` category changes from 96 files and 18,761 lines to 65 files and 10,484 lines.
 Verification changes from 49,012 lines to 41,673 lines by removing tests exclusive to retired behavior.
 Native production remains approximately 55,855 lines;
 this refactor does not claim that every retained internal module is minimal.
@@ -216,9 +224,9 @@ See [diagnostic storage](diagnostics.md) and [build lifecycle](build-lifecycle.m
 
 The disposable,
 two-CPU,
-2 GiB `test:unit` run passes,
+2 GiB `test:unit` run passed,
 including release publication and native lifecycle regressions.
-`lint:types` passes.
+`lint:types` passed.
 Both complete configured replays exercise 52 original calls and 62 actual Luna requests with zero selectors.
 Actual transmitted requests pass positive-controlled required and excluded payload checks.
 The logger dependency's completion and file ownership repair is published and registry-consumer-verified as `0.4.2`.
@@ -246,5 +254,6 @@ and verification boundary.
 These responsibilities do not justify duplicating the retired permission pipeline or public export lists.
 
 The root `TCV` rule remains unchanged by the user's explicit decision.
-Request-payload verification belongs in
-[review input verification](../native/review-input-verification.md).
+Request-payload verification belongs in `native/review-input-verification.md`
+(removed 2026-10-19;
+retained in the pre-rebuild worktree named in [Rebuild status](../README.md#rebuild-status)).

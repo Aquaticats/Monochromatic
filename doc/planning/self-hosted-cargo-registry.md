@@ -22,8 +22,7 @@ Source:
 The owner separately requested the pnpr `0.1.0-alpha.17` upgrade.
 That npm upgrade has completed;
 the Cargo registry and its authentication extension remain this proposal.
-The [alpha.17 upgrade assessment](pnpr-alpha17-upgrade.md)
-records its separate storage,
+The [alpha.17 upgrade assessment](pnpr-alpha17-upgrade.md) records its separate storage,
 configuration,
 and npm workload-publishing checks,
 with a link to the completed production verification.
@@ -94,8 +93,7 @@ lines 18 to 27.
 Cargo metadata parsing must have explicit bounds,
 and the authorized crate identity must agree with the uploaded archive and stored index identity.
 No implementation of this extension has been selected or adopted.
-The existing [npm registry decision](../decision/private-npm-registry.md)
-rejected stored publishing tokens;
+The existing [npm registry decision](../decision/private-npm-registry.md) rejected stored publishing tokens;
 this proposal preserves workload publishing rather than introducing one implicitly.
 
 ## Work to authorize and verify
@@ -121,8 +119,7 @@ this proposal preserves workload publishing rather than introducing one implicit
   rebuilding a lost version can produce different archive bytes from those recorded in existing lockfiles.
   Retaining exact published archives and accepting loss of historical locked versions are different recovery policies.
 - [ ] If this repository will consume its own packages through the registry,
-  extend the existing Rust catalog and cargo-shadow owners to carry registry identity through
-  dependency declarations,
+  extend the existing Rust catalog and cargo-shadow owners to carry registry identity through dependency declarations,
   policy lookups,
   comparisons,
   and caches.

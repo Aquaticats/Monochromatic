@@ -28,8 +28,7 @@ The file moved on 2026-10-04 to `package/test-harness/core-sandbox/src/sandbox-c
 `package/test-harness/core/src/sinon-cleanup.unit.test.ts` exercises automatic restoration,
 manual restoration and restubbing,
 completed-attempt guards,
-and combined body/cleanup failures
-through the public artifact.
+and combined body/cleanup failures through the public artifact.
 
 ## Confirmed change
 
@@ -52,8 +51,7 @@ the patch must preserve both explicitly.
 
 - `7a1df4dce` moved the declaration and referenced issue 582 for closure.
 - The first build/unit run passed,
-  but lint reported `stylistic(max-statements-per-line)`
-  on the moved one-line declaration.
+  but lint reported `stylistic(max-statements-per-line)` on the moved one-line declaration.
   `fd6dbba98` placed its body on a separate line without changing the method call.
 - Final `mise run //package/test-harness/core:lint` exited successfully,
   including `lint:types`,

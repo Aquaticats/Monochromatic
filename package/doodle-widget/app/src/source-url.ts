@@ -71,7 +71,7 @@ async function resolveRepoUrl(): Promise<string> {
  
  @param value - value to check
  
- @returns true when {@link value} is a plain object (non-null, non-array)
+ @returns true when {@link value} is a non-null object, including arrays and class instances
  */
 function isRecord(value: unknown,): value is Record<string, unknown> {
   return ((typeof value) === 'object') && (value !== null);
@@ -140,7 +140,7 @@ async function resolveDirectory(packageDir: string,): Promise<string> {
  @example
  ```ts
  const url = await resolveSourceUrl('/path/to/doodle-widget');
- // 'https://github.com/Aquaticat/Monochromatic/tree/main/packages/webapp-productivity/doodle-widget'
+ // 'https://github.com/Aquaticat/Monochromatic/tree/main/package/doodle-widget/app'
  ```
  */
 export async function resolveSourceUrl(packageDir: string,): Promise<string> {

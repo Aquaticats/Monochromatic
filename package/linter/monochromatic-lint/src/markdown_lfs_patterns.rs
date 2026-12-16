@@ -2,14 +2,11 @@
 //!  Gitignore-syntax path matching for the LFS rule's two pattern lists.
 //! Why:
 //!  Root `.gitattributes` `filter=lfs` lines decide which files are LFS-tracked,
-//!  and the rule's
-//! `exclude` option names files the rule leaves alone.
-//!  The incumbent evaluates both with one
-//! gitignore matcher,
+//!  and the rule's `exclude` option names files the rule leaves alone.
+//!  The incumbent evaluates both with one gitignore matcher,
 //!  so both keep last-match-wins and excluded-parent semantics here.
 //!  Every pattern reaches that matcher through `crate::gitignore_pattern`,
-//!  because the glob compiler under it
-//!       reads a brace as an alternate group while Git reads one as text.
+//!  because the glob compiler under it reads a brace as an alternate group while Git reads one as text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,7 +21,10 @@ use crate::markdown_lfs_config::js_trim;
 ///  already a dependency of file discovery.
 use ignore::{
     Match,
-    gitignore::{Gitignore, GitignoreBuilder},
+    gitignore::{
+        Gitignore,
+        GitignoreBuilder,
+    },
 };
 
 /// What:
@@ -46,7 +46,10 @@ pub struct PathPatternError {
 /// Render the rejection through the ordinary error interface.
 impl std::fmt::Display for PathPatternError {
     /// Borrow the formatter only while writing the stored explanation.
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return formatter.write_str(self.message.as_str());
     }
 }
@@ -103,7 +106,11 @@ impl PathPatterns {
             }
         }
         match builder.build() {
-            Ok(matcher) => return Ok(PathPatterns { matcher }),
+            Ok(matcher) => {
+                return Ok(PathPatterns {
+                    matcher,
+                });
+            }
             Err(error) => {
                 return Err(PathPatternError {
                     message: format!("Cannot compile path patterns: {error}."),
@@ -124,7 +131,10 @@ impl PathPatterns {
     /// ```ts
     /// matches(repoRelativePath: string): boolean
     /// ```
-    pub fn matches(&self, repo_relative_path: &str) -> bool {
+    pub fn matches(
+        &self,
+        repo_relative_path: &str,
+    ) -> bool {
         let mut prefix: String = String::new();
         let mut components: std::iter::Peekable<std::str::Split<'_, char>> =
             repo_relative_path.split('/').peekable();

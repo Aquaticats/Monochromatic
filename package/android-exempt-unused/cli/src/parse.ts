@@ -20,7 +20,9 @@ const ALLOWED_PACKAGE_CHARS: ReadonlySet<string> = new Set(
 );
 
 /**
- Report whether `name` is a syntactically valid Android application id.
+ Report whether `name` is a non-empty string of ASCII letters, digits,
+ underscores, and dots; this is a character allow-list, not the Android
+ application-id grammar.
  
  Validation matters because each name is later interpolated into an
  `adb shell cmd appops ...` command string the device shell parses; rejecting

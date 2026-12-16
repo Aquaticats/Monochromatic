@@ -3,16 +3,18 @@
 Tool-call guardrails for pi.
 
 The extension blocks misleading `bun test` Bash tool calls,
- refuses Bash tool calls that run a mutating Git subcommand through a path to a
- real Git binary,
- and refuses `edit` or `write` calls for protected paths matched with
- `.gitignore` semantics.
+refuses Bash tool calls that start an interactive editor whose call would never end,
+refuses Bash tool calls that run a mutating Git subcommand through a path to a real Git binary,
+refuses Bash,
+`write`,
+`edit` and `codemode` calls that delete a path the shell computes instead of spelling it,
+and refuses `edit` or `write` calls for protected paths matched with `.gitignore` semantics.
 
 ## Pi dependency trust
 
 PJY:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Installation
@@ -27,15 +29,13 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
 }
 ```
 
-Keep project `.pi/settings.json` package-free unless the guardrail becomes
-shared project policy.
+Keep project `.pi/settings.json` package-free unless the guardrail becomes shared project policy.
 
 ## Built-in behavior
 
 ### `bun test` Bash blocking
 
-The guardrail blocks Bash tool calls that invoke `bun test` at a shell command
-segment boundary.
+The guardrail blocks Bash tool calls that invoke `bun test` at a shell command segment boundary.
 
 Use package mise tasks instead:
 
@@ -44,20 +44,20 @@ mise run //package/<path>:test:unit
 ```
 
 When no such task exists,
- add one to the target package's `mise.toml` first.
+add one to the target package's `mise.toml` first.
 For ad-hoc single-file runs,
- use `node <file>` directly.
+use `node <file>` directly.
 
 ### Absolute-path real Git blocking
 
 `git` on `PATH` in this repository is a wrapper.
- It applies the repository's policies,
- runs the commit-time checks,
- and pushes after each commit.
+It applies the repository's policies,
+runs the commit-time checks,
+and pushes after each commit.
 A command that spells the Git binary by path,
- such as `/usr/bin/git commit`,
- starts the real binary instead,
- so every one of those policies is skipped.
+such as `/usr/bin/git commit`,
+starts the real binary instead,
+so every one of those policies is skipped.
 So does a command that takes the wrapper off the search path:
 `PATH=/usr/bin:$PATH git commit`,
 `export PATH=/usr/bin; git commit`,
@@ -65,44 +65,42 @@ So does a command that takes the wrapper off the search path:
 `env -i git commit`,
 and `env -u PATH git commit`.
 
-The guardrail therefore blocks a Bash tool call that runs a mutating Git
-subcommand outside that wrapper.
- The refusal names the subcommand to run instead:
+The guardrail therefore blocks a Bash tool call that runs a mutating Git subcommand outside that wrapper.
+The refusal names the subcommand to run instead:
 
 ```sh
 git -C <repository-root> commit -m "message" path/to/file
 ```
 
 `git -C <root>` is the same `git` the wrapper provides,
- so it works from any directory.
+so it works from any directory.
 Without `-C`,
- plain `git` works from the repository root.
+plain `git` works from the repository root.
 
 Read-only probes through the same absolute path,
- or under any of those search-path forms,
- stay allowed,
- because they change nothing:
- `status`,
- `log`,
- `show`,
- `diff`,
- `rev-parse`,
- `for-each-ref`,
- `ls-remote`,
- `cat-file`,
- `ls-files`,
- and `merge-base`.
-A subcommand whose effect the analyzer cannot prove read-only counts as
-mutating,
- so only a proven read passes.
+or under any of those search-path forms,
+stay allowed,
+because they change nothing:
+`status`,
+`log`,
+`show`,
+`diff`,
+`rev-parse`,
+`for-each-ref`,
+`ls-remote`,
+`cat-file`,
+`ls-files`,
+and `merge-base`.
+A subcommand whose effect the analyzer cannot prove read-only counts as mutating,
+so only a proven read passes.
 
 The check parses shell grammar rather than matching text,
- so quoting,
- chaining,
- and wrappers such as `env`,
- `sudo`,
- `timeout`,
- or a shell `-c` string do not hide a mutation.
+so quoting,
+chaining,
+and wrappers such as `env`,
+`sudo`,
+`timeout`,
+or a shell `-c` string do not hide a mutation.
 
 A Git path that only the shell knows at run time stays undetected:
 `bash -c "$CMD commit"` and `G=/usr/bin/git; $G commit` are not refused,
@@ -110,8 +108,305 @@ because the check reads command text and runs no shell evaluator.
 The shared analyzer README lists every undetected form.
 
 Unlike the `bun test` guard,
- this one has no config switch:
- running the real binary skips guards that protect committed work.
+this one has no config switch:
+running the real binary skips guards that protect committed work.
+
+### Interactive editor blocking
+
+A call that starts an interactive editor under this tool never ends.
+The tool gives every command the null device as its standard input,
+so the editor's input has already ended when it starts,
+and an editor that reaches the end of its input reads its standard error instead.
+The tool never writes there,
+so the editor waits for ever:
+on 2026-12-08 one such call held a run of this project for 7 hours and 36 minutes.
+
+The guardrail therefore refuses a Bash tool call that starts one of the editors measured in that state,
+wherever the shared shell analysis sees it in command position.
+Program wrappers are stripped before the program word is read,
+so `env vim x`,
+`command vim x`,
+`timeout 60 vim x`,
+`sudo vim x` and `printf x | xargs vim` are the same start,
+and so are a start after `cd`,
+behind an assignment,
+by absolute path,
+inside `$(...)`,
+in a pipeline,
+after a newline,
+and inside a shell's `-c` string.
+A word that names an editor where no program runs stays allowed:
+`echo vim`,
+`grep vim notes.txt`,
+`git commit -m "fix the vim mode"`,
+`ls plugin/vim/`,
+`cat vimrc`,
+and a here-document whose body spells `vim x`.
+A name lookup is one of those:
+`command -v vim`,
+`command -V view` and `command -pv vi` ask where a name is found and start nothing,
+so they pass,
+while `command vim x` and `command -p vim x` start the editor and are refused.
+A program run by a relative path is a project's own program of that name,
+so `./view`,
+`bin/edit` and `tools/vi` pass;
+an absolute path to an editor,
+such as `/usr/bin/vim x`,
+is the system's editor and is refused.
+A relative path that happens to be the real editor is therefore not caught,
+and a project that keeps its own `vim` on a relative path is why.
+
+The refusal names the editor,
+says why the call would never end,
+and says what to use instead:
+the `read`,
+`edit` and `write` tools for a file change,
+`sed --in-place='' 's/<pattern>/<replacement>/g' <file>` for a change a command should make,
+and `git commit --message "<message>"` or `git commit --file <path>` for a commit's message.
+
+#### What each installed editor did, measured 2026-12-09
+
+Versions measured:
+Vim 9.2 with patches 1 to 1178,
+NVIM 0.12.7,
+GNU nano 9.3,
+Helix 25.07.1 (installed as `/usr/bin/helix`,
+a link to `/usr/lib/helix/hx`),
+`@earendil-works/pi-coding-agent` 1.8.0,
+and Node 26.14.0.
+Each call went through a real Pi session with Pi's own `bash` tool,
+under a bound of 6 s after which the call was aborted,
+because nothing else ends a waiting call.
+Control:
+`echo hi` and `sh -c 'exit 3'` ended by themselves,
+in 19 ms and 13 ms,
+so the probe could tell an end from a wait.
+After every call the probe listed every process naming the file that call had asked for,
+and no editor process stood after any of them.
+
+```text
+name      no argument                 one file argument
+vim       waits                       waits
+ex        waits                       waits
+view      waits                       waits
+vimdiff   waits                       waits
+rvim      waits                       waits
+vi        waits                       waits
+edit      waits                       waits
+nvim      waits                       waits
+nano      ends, status 1, 12 ms       ends, status 1, 8 ms
+helix     ends, status 101, 87 ms     ends, status 101, 37 ms
+```
+
+A second run the same day measured the three further names this machine installs,
+each in the same shape and under the same bound:
+
+```text
+rview     waits, aborted at 6023 ms   waits, aborted at 6022 ms
+vedit     waits, aborted at 6021 ms   waits, aborted at 6022 ms
+vimtutor  waits, aborted at 6011 ms   ends, status 1, 11 ms
+```
+
+`vimtutor` reads its word as a language rather than as a file,
+so a word that names no bundled language prints its usage and ends:
+`vimtutor probe-file.txt` is that case.
+A bundled language starts the tutor and waits (`vimtutor es`),
+and so does the ordinary form with no word at all,
+which is why the name is refused.
+A listing of every name on this machine's `PATH` that is the same file as one of the refused programs
+(`readlink --canonicalize` of each name in the `PATH` folders against theirs) reads ten names:
+`edit`,
+`ex`,
+`rview`,
+`rvim`,
+`vedit`,
+`view`,
+`vim` and `vimdiff` are links to `/usr/bin/vim`,
+`vi` is the script that starts it,
+and `nvim` is a link to the Neovim binary.
+Every one of them has a row above.
+
+`nano`'s words are `Standard output is not a terminal`,
+and Helix's are a panic from its terminal library,
+`reader source not set`.
+So `nano` and `helix` are not refused:
+the rule is for the state,
+not against a program.
+`vi` is a script of this machine that starts `vim` with `-C`,
+and `ex`,
+`view`,
+`vimdiff`,
+`rvim` and `edit` are links to the same `vim` binary.
+
+#### Forms of a refused name that end by themselves
+
+Measured the same way,
+on the same day:
+
+```text
+vim -es a-file                                    waits
+vim -es -c 'qa!' a-file                           ends, 23 ms
+vim -es -c '%s/one/two/g' -c 'wq' a-file          ends, 93 ms, and the file changed
+ex -s a-file                                      waits
+ex -s -c 'qa!' a-file                             ends, 17 ms
+nvim --headless a-file                            waits
+nvim --headless +qa a-file                        ends, 89 ms
+nvim --headless -c '%s/one/two/g' -c 'wq' a-file   ends, 37 ms, and the file changed
+vim -c 'qa!' a-file                               ends, 2055 ms
+hx a-file                                         not installed on `PATH`; `/usr/bin/helix` is that program
+sed --in-place='' 's/one/two/g' a-file            ends, 8 ms, and the file changed
+```
+
+Every form of a refused name is refused,
+scripted forms included.
+The measurement is the reason an option cannot carry the answer:
+the same option word waits in one form and ends in the next,
+so telling `vim -es a-file` from `vim -es -c 'qa!' a-file` means reading that editor's own
+commands and knowing which of them end it.
+A guard that did that would be guessing about a language it does not read,
+and one wrong guess is a call that never ends.
+`sed --in-place` ends and makes the change,
+which is the form the refusal names instead.
+
+#### What the guardrail does not see
+
+These are the limits of the reading,
+not shapes it chases:
+
+- a script file that starts the editor,
+  such as `deploy.sh` holding `vim "$1"`,
+- an editor reached through a variable (`"$EDITOR" f`,
+  or `c=$EDITOR; $c f`),
+- an alias,
+- a here-document body inside a command the parser rejects,
+  which is read as raw words
+  and so may be refused although a shell would run it as document text,
+- an editor this table did not measure,
+  such as `emacs`,
+  `gvim`,
+  `subl`,
+  `code`,
+  `sudoedit` or `sudo -e`,
+- a script a program runs from its own configuration rather than from the command line,
+- an alias that names an editor,
+  which passes and is read nowhere else,
+  while a function whose body starts an editor is refused even where nothing calls it.
+
+Like the absolute real-Git guard,
+this one has no config switch:
+no session under this tool has a use for an editor that waits,
+so no configuration value could make `vim` a sensible thing to start,
+and the `blockBunTest` switch keeps its meaning unchanged.
+
+### Literal deletion path blocking
+
+The repository's rule is that a deletion command writes every path literally,
+and what the rule covers is the owner's decision in
+[`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record]:
+`rm`,
+`rmdir`,
+`unlink`,
+`shred` and `find -delete`,
+plus targets that collapsed to a broader path,
+with globs and `~` left allowed.
+a path spelled through a variable,
+a substitution,
+or an arithmetic expression can widen when that value is unset or empty,
+while the command text still looks narrow.
+The shared `@monochromatic-dev/agent-harness-shared-shell-command-analyzer` package holds the reader,
+and its README lists every form it reads and every form it does not.
+
+#### The Bash surface
+
+A `bash` call is refused when it would run such a deletion with `rm`,
+`rmdir`,
+`unlink` or `shred`,
+including one behind a program wrapper (`sudo`,
+`env`,
+`timeout`,
+`systemd-run`,
+`flock`,
+`nice`,
+`command`,
+`xargs`),
+one written in a here-document body,
+one inside a `bash -c` string or an `eval` or `ssh` command line,
+one inside a function body,
+one `find -exec` runs,
+one `find -delete` asks for whatever its starting points spell,
+one whose target is `/`,
+the home folder itself,
+a top-level folder,
+a path holding `//`,
+or a path with a segment `undefined` or `null`,
+and one inside a script file the command hands a shell
+(`bash deploy.sh`,
+`source env.sh`,
+`./cleanup` with a shell shebang),
+read from disk relative to the session's working directory.
+
+#### The `write` and `edit` surface
+
+A `write` or `edit` call is refused when the file it would leave on disk is a shell
+script holding a deletion the file does not hold now.
+A script is recognized by `.sh`,
+`.bash`,
+`.zsh`,
+`.ksh`,
+`.dash`,
+or `.bats`,
+or by a first line that asks for a shell.
+The whole resulting file is judged,
+so two edits cannot split one violation between them,
+and a change that repairs an old script is never refused.
+The deletion family and the collapsed targets are read the same way here.
+The protected-path rules above still run first and keep their own messages.
+
+#### The `codemode` surface
+
+Code mode runs a script a model wrote,
+and Pi dispatches the `codemode` call itself through `tool_call`,
+with its input `{ code }`,
+so this extension reads the script before any of it runs.
+A script is refused when it builds a deletion command at run time,
+for `rm`,
+`rmdir`,
+`unlink`,
+`shred` and `find -delete` alike:
+
+- a template literal holding a `${` substitution whose literal text puts `rm` in command position,
+- a string holding an `rm` command joined with `+`,
+- a string that is exactly `rm`.
+
+The nested calls a script makes arrive as ordinary tool calls carrying their parent's id,
+so a script that reads its command from somewhere this extension cannot see still
+meets the Bash guard at the nested `bash` call,
+which is refused,
+and the script receives the rejection.
+That was measured through a real Pi session on 2026-11-24:
+`src/pi-runtime-verifier-literal-rm.ts` records every dispatched call.
+
+What stays undetected on this surface:
+a command the script assembles from values no literal spells (a file's text through `tools.read`,
+a stored value through `load`) is not read by the script guard,
+a literal that puts `sh` or another shell in command position
+(`` `sh -c \`rm -rf ${d}\`` ``) names no deletion program of its own,
+and a regular expression in the script is read as arithmetic rather than skipped,
+so a quote inside one can hide a literal after it.
+A collapsed target inside a fully literal command is refused by the nested `bash` call rather than here,
+which is the same answer.
+
+#### Globs and the home-folder tilde stay allowed
+
+The owner answered two questions in the same record:
+globs stay allowed
+("Allow globs"),
+and `~` in a deletion path stays allowed
+("Allow ~"),
+although an empty `HOME` turns `~/x` into `/x`.
+So `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here.
+
+[the-record]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md
 
 ### `pnpm-lock.yaml` edit and write blocking
 
@@ -124,8 +419,7 @@ The guardrail ships this protected-path rule:
 ```
 
 Because matching follows `.gitignore` semantics,
- `pnpm-lock.yaml` matches that
-basename anywhere under pi's current working directory.
+`pnpm-lock.yaml` matches that basename anywhere under pi's current working directory.
 
 ## Global config
 
@@ -156,8 +450,7 @@ Advanced form can also disable the `bun test` guard:
 ```
 
 Rules are appended after built-in defaults.
- Use `.gitignore` negation to unguard
-a built-in rule:
+Use `.gitignore` negation to unguard a built-in rule:
 
 ```json
 {
@@ -170,7 +463,11 @@ a built-in rule:
 ```text
 src/
   index.ts                         # Extension entry point and tool_call registration
-  bash-guard.ts                    # Shared analyzer backed `bun test` and absolute real-Git checks
+  bash-guard.ts                    # Shared analyzer backed `bun test`, editor, absolute real-Git, and literal-`rm` checks
+  editor-that-waits-in-command.ts  # Reads a command for the editors whose start under the tool never ends
+  script-file-guard.ts             # Literal-`rm` check for `write` and `edit` on shell scripts
+  codemode-script-guard.ts         # Refuses a code-mode script that builds an `rm` command at run time
+  codemode-script-literals.ts      # Reads the string and template literals one script spells
   path-guard.ts                    # `ignore`-backed protected-path matching
   path-normalize.ts                # Tool path extraction and cwd-relative normalization
   config.ts                        # Global config loader orchestration
@@ -183,7 +480,10 @@ src/
   *.unit.test.ts                   # Unit tests
   mise.verify-extension.ts         # Built extension smoke verification
   mise.verify-pi-runtime.ts        # Real Pi session in a throwaway repository
+  pi-runtime-verifier-literal-rm.ts # The bash, write and codemode arms of that session
+  pi-runtime-verifier-literal-rm-session.ts # The session, its code-mode extension, and its recorder
   pi-runtime-verifier-session.ts   # Real agent session running scripted Bash calls
+  pi-runtime-verifier-editor.ts    # Real agent session asking for an editor whose call never ends
   pi-runtime-verifier-scripted-provider.ts # Pi faux provider playing those calls
   pi-runtime-verifier-repository.ts # Throwaway Git repository and its reads
 ```
@@ -201,9 +501,28 @@ mise run //package/pi-plugin/guardrail:verify:pi-runtime
 ```
 
 `verify:pi-runtime` drives a real Pi session in a throwaway repository.
- The session asks its Bash tool to run `/usr/bin/git commit`,
- which is refused with the remedy text,
- and then `/usr/bin/git status`,
- which runs and prints the fixture.
+It runs three arms:
+the absolute real-Git sequence below,
+a literal-`rm` sequence that refuses a computed deletion on `bash`,
+refuses a `write` of a violating script and lands a literal one,
+refuses a `codemode` script that builds its command,
+and shows a nested `bash` call refused inside a script that reads its command from a file,
+and an editor arm that asks the `bash` tool to start `vim` on one file.
+A recorder extension beside the guardrail logs every dispatched `tool_call`,
+and the run prints them,
+which is how the codemode answer above was measured.
+The editor arm's call must come back refused with the refusal's own words,
+and no process naming that file may stand afterwards;
+the arm aborts its own prompt at a bound,
+because the state it tests is a call that never ends.
+
+Pi loads the built file its manifest names,
+so a change to this package's source reaches the next Pi run only after `mise run //package/pi-plugin/guardrail:build`.
+
+
+The session asks its Bash tool to run `/usr/bin/git commit`,
+which is refused with the remedy text,
+and then `/usr/bin/git status`,
+which runs and prints the fixture.
 The same commit then runs through the PATH wrapper and lands,
- which shows the refused call would otherwise have committed.
+which shows the refused call would otherwise have committed.

@@ -5,8 +5,7 @@
 Accepted on 2026-10-14:
 option 1,
 "Restyle within decisions",
-recorded as D126 in
-`package/music-player/design/decisions.md`,
+recorded as D126 in `package/music-player/design/decisions.md`,
 which also holds the exact specification the desktop port copies.
 
 Rulings:
@@ -36,15 +35,13 @@ Implemented on branch `feat/android-search-restyle` (Android only):
   starts 8 dp before the content and keeps the D117 and D120 ring just inside its edge.
 - The empty and no-result states in a 72 dp circle,
   `titleMedium` at weight 500,
-  starting 72 dp under the divider on
-  both panels,
+  starting 72 dp under the divider on both panels,
   padded by the keyboard inset on the cover and scrollable.
 - Tests:
   `SearchLayoutTest` and `SearchPageWiringTest` (pixel and geometry cases under Robolectric native graphics).
 - The Android README gallery image `android-cover-search-light.png` was retaken.
 - The two items of the unverified list were read from the code and left open:
-  the query survives a fold change because
-  the host keeps it with the route,
+  the query survives a fold change because the host keeps it with the route,
   and `Ctrl+F` on an open page only refocuses the field while the caret of the
   rebuilt field restarts at the start of its text,
   so a second `lan` typed after a fold landed inside the first (the
@@ -60,19 +57,16 @@ parity being the human's ruling (R5):
   flat rows with the rounded 21.3 px shape
   (hover layer,
   D117 and D120 ring pair and pointer target inside it),
-  the 40 px `secondary-container` circle in the 48
-  px slot,
+  the 40 px `secondary-container` circle in the 48 px slot,
   and the one scrollable status block for the five states.
   The desktop choices (pointer target,
   scrollbar track against the shape's end,
   no hint badge to keep,
-  no crease inset
-  in the app as built) are the addendum in D126.
+  no crease inset in the app as built) are the addendum in D126.
 - Tests:
   `src/ui_search_restyle_tests.rs` (thirteen window tests on the software renderer) and the updated row case in
   `src/ui_focus_ring_pages_tests.rs`.
-- `desktop-search-light.png` and `desktop-search-dark.png` were retaken from the release build of the branch
-  (`doc/handover/music-player-readme-and-gallery.md`).
+- `desktop-search-light.png` and `desktop-search-dark.png` were retaken from the release build of the branch.
 - Unverified:
   macOS,
   Windows,
@@ -94,12 +88,10 @@ Copy and the Rust page model do not change.
   filled with `canvas` (pure white in light,
   pure black in dark),
   so the status strip above it,
-  the
-  header and the results are one tone.
+  the header and the results are one tone.
   Remove the `Theme.surface-high` fill.
   Back and Clear keep their 48 targets,
-  40
-  circular state layers and 24 glyphs at the same x as before.
+  40 circular state layers and 24 glyphs at the same x as before.
 - Divider:
   1 high,
   full pane width,
@@ -114,54 +106,43 @@ Copy and the Rust page model do not change.
   and the row content is padded 8 on each side so every glyph
   and title keeps its D58 x.
   On the inner panel `content-start-x` already holds half the crease plus 16,
-  so the shape starts 8 after the crease
-  clear zone and never inside it.
+  so the shape starts 8 after the crease clear zone and never inside it.
 - Row icon:
   a 48 wide slot at the content start holding a 40 circle,
   centered in the slot (4 inside its edge),
-  filled
-  `secondary-container`,
+  filled `secondary-container`,
   with the folder or music glyph at 24,
   centered,
   in `on-secondary-container`.
-  The title starts
-  at the content start plus 48 with no extra gap.
+  The title starts at the content start plus 48 with no extra gap.
   The kind label stays on the glyph for assistive technology (D77).
 - Row states:
   the hover and pressed layers (and the Android indication) are clipped to the 21.3 rounded shape.
-  The
-  keyboard highlight is the D117 pair of solid rings,
+  The keyboard highlight is the D117 pair of solid rings,
   drawn just inside the same rounded shape (D120):
-  the outer ring
-  1 wide in `on-primary` at the shape's edge,
+  the outer ring 1 wide in `on-primary` at the shape's edge,
   the near ring 2 wide in `primary` inside it,
   following the 21.3 corners,
   shown for keyboard focus only,
   with no fill,
   tint,
   bold or size change.
-  The ring and the state layers never leave the
-  shape.
+  The ring and the state layers never leave the shape.
 - Empty and no-result states (all five status states share one block):
-  the block starts 72 below the divider's bottom
-  edge on both layouts (no longer centered in the body),
+  the block starts 72 below the divider's bottom edge on both layouts (no longer centered in the body),
   and it holds,
   top to bottom:
-  a 72 circle filled
-  `secondary-container` holding the 32 magnifier glyph in `on-secondary-container`;
-  24 below it the title in the
-  Material 3 `titleMedium` role (16 on a 24 line,
+  a 72 circle filled `secondary-container` holding the 32 magnifier glyph in `on-secondary-container`;
+  24 below it the title in the Material 3 `titleMedium` role (16 on a 24 line,
   tracking 0.15) at weight 500 (was `titleLarge` at 600);
-  then the
-  support line in `bodyMedium` in `on-surface-variant`,
+  then the support line in `bodyMedium` in `on-surface-variant`,
   8 below the title on the cover and 12 on the inner panel.
   Cover:
   block centered horizontally,
   16 side padding.
   Inner:
   block left aligned at the content start,
-  the circle's left
-  edge at `content-start-x`.
+  the circle's left edge at `content-start-x`.
 - Keyboard clearance:
   on Android the cover block is padded by the keyboard and navigation insets,
   like the result list,
@@ -169,8 +150,7 @@ Copy and the Rust page model do not change.
   split or floating keyboard).
   The inner panel was already lifted by its row inset and also scrolls.
   Desktop has no on-screen keyboard;
-  it keeps
-  the block scrollable when the window is short.
+  it keeps the block scrollable when the window is short.
 - Unchanged on desktop and Android:
   highlight (bold plus the match fill role,
   square corners),
@@ -179,12 +159,10 @@ Copy and the Rust page model do not change.
   the 72 minimum row height,
   scrolling,
   the key hint rule (the Android app has no key hint badges;
-  on
-  desktop a hint badge slot at the row's end keeps its place inside the rounded shape's end padding).
+  on desktop a hint badge slot at the row's end keeps its place inside the rounded shape's end padding).
 
 The rest of this document is the proposal as written,
-with the file and line numbers it cited on 2026-10-14 before the
-change.
+with the file and line numbers it cited on 2026-10-14 before the change.
 
 
 ## Reading of the request
@@ -306,8 +284,7 @@ with no new color role and no new library component.
   `open_search_view_divider`,
   `open_search_view_clear_button`,
   `open_search_view_edit_text`,
-  `open_search_view_content_container`) are exactly the ids of `mtrl_search_view.xml` in
-  material-components-android.
+  `open_search_view_content_container`) are exactly the ids of `mtrl_search_view.xml` in material-components-android.
   So the screen is the View-system Material `SearchView`,
   full-screen.
 - The public AOSP `SearchFragment.java` of SettingsIntelligence uses an older toolbar `SearchView` and is not what
@@ -331,8 +308,7 @@ read from the installed `classes.jar` with `javap`:
   `ExpandedFullScreenContainedSearchBar`,
   `ExpandedDockedSearchBar`,
   and the state factories `rememberSearchBarState`,
-  `rememberContainedSearchBarState` and
-  `rememberSearchBarWithGapState`.
+  `rememberContainedSearchBarState` and `rememberSearchBarWithGapState`.
 - `ExpandedFullScreenSearchBar` takes a `DialogProperties` parameter and its implementation
   (`ExpandedFullScreenSearchBarImpl`) references `DialogProperties`,
   so it is a full-screen dialog window.
@@ -457,8 +433,7 @@ and D109 states the human's taste against header bands and tinted surfaces for S
 while the Search header is still a `surfaceContainerHigh` band.
 Second,
 the Android README says the key hint badges are left out on Android,
-so key hints constrain only the desktop
-port.
+so key hints constrain only the desktop port.
 
 ## Differences found
 
@@ -526,8 +501,7 @@ ours dark on the cover (the two dark captures are not the same panel).
   dark `#303238` on `#17191F`.
 - Ours:
   `outline` at 1 dp (`SearchPage.kt:946` and `:1016`),
-  which renders as `#757780` in light and `#8E9099` in dark
-  against pure black,
+  which renders as `#757780` in light and `#8E9099` in dark against pure black,
   the strongest line on the page.
   It is the baseline token (`SearchViewTokens` divider color is `Outline`).
 - Touches:
@@ -552,16 +526,14 @@ ours dark on the cover (the two dark captures are not the same panel).
 - Stock:
   each result is a rounded card of about 68 dp (167 px at 2.4375 px per dp) inset 16 dp,
   corner radius about 20 dp (estimated from the corner profile of the capture),
-  title in body large and a breadcrumb
-  line (`Network & internet > Internet`) in body medium,
+  title in body large and a breadcrumb line (`Network & internet > Internet`) in body medium,
   some with a trailing switch.
   Rows of one group sit 2 dp apart;
   groups are separated by a small primary-tinted label.
 - Ours:
   flat rows on the canvas,
   `heightIn(min = 72.dp)` (`SearchPage.kt:1252`),
-  a bare 24 dp glyph centered in a 48
-  dp slot (`:1272`),
+  a bare 24 dp glyph centered in a 48 dp slot (`:1272`),
   no container,
   no pressed shape (rectangular ring at `:1253`).
   The title is the same type role
@@ -609,8 +581,7 @@ ours dark on the cover (the two dark captures are not the same panel).
   and "wifi" matches "Wi-Fi" with no emphasis.
 - Ours:
   bold plus an accent fill with square corners (`SearchPage.kt:856`),
-  which reads as a hard rectangle behind
-  letters.
+  which reads as a hard rectangle behind letters.
 - Touches:
   D59 requires emphasis in place with a second cue.
 - Proposal:
@@ -629,12 +600,10 @@ ours dark on the cover (the two dark captures are not the same panel).
   measured) holding a primary search glyph,
   and the line "No recent search results";
   with a recent result it shows a letter-spaced "Recent search results" label,
-  a "Clear" text button and the recent
-  row.
+  a "Clear" text button and the recent row.
 - Ours:
   a 24 dp glyph,
-  a SemiBold `titleLarge` "Search your music" and a body line (`SearchPage.kt:1128` to
-  `:1157`).
+  a SemiBold `titleLarge` "Search your music" and a body line (`SearchPage.kt:1128` to `:1157`).
   On the cover the block is centered in the whole area under the header,
   not in the area the keyboard leaves free:
   the status column has no IME inset while the result list does (`:961`),
@@ -658,8 +627,7 @@ ours dark on the cover (the two dark captures are not the same panel).
   the D70 copy is unchanged.
 - Captures:
   stock `c2-empty-kbd-light.png`,
-  `s2-empty-light.png` and `s6-recents-light.png` against ours
-  `a1-empty-kbd-light.png`.
+  `s2-empty-light.png` and `s6-recents-light.png` against ours `a1-empty-kbd-light.png`.
 
 ### No-result state
 
@@ -762,8 +730,7 @@ ours dark on the cover (the two dark captures are not the same panel).
   Not proposed.
 - Captures:
   stock `c1-home-light.png`,
-  `s1-home-light.png` and `d3-recents-dark.png` show only the stock pill (the
-  last is the Settings home page in dark,
+  `s1-home-light.png` and `d3-recents-dark.png` show only the stock pill (the last is the Settings home page in dark,
   not a recents state despite its name);
   ours has no pill to capture.
 
@@ -804,8 +771,7 @@ rounded pressed and ring shape).
 - Cons:
   leaves the white strip,
   the gray band and the heavy divider,
-  which are the most visible dated cues in the
-  captures;
+  which are the most visible dated cues in the captures;
   the empty and no-result states stay low and heavy.
 
 Option 3:
@@ -847,13 +813,11 @@ adopt `ExpandedFullScreenSearchBar` wholesale.
   so on the unfolded panel it covers the folder browser and the deck (D50,
   D51),
   it is a modal focus trap (D76),
-  key events go to another window (host keyboard shortcuts and the D117 ring
-  at risk),
+  key events go to another window (host keyboard shortcuts and the D117 ring at risk),
   it cannot be mirrored in Slint (A3,
   A4,
   D49),
-  and its contained variant is the Expressive style A2 rules
-  out.
+  and its contained variant is the Expressive style A2 rules out.
 
 Ranking:
 1 > 2 > 3 > 4 > 5,
@@ -874,12 +838,10 @@ because:
   D52 and D61 and adds roles to both platforms.
 - 4 over 5:
   4 can be built inside the existing composables and the D51 layout,
-  while 5 breaks the deck rule on the
-  inner panel.
+  while 5 breaks the deck rule on the inner panel.
 
 If the human rules yes on R1 and R3 in the rulings section,
-option 4 becomes the top option and option 1 is its
-first step,
+option 4 becomes the top option and option 1 is its first step,
 because every item of option 1 is also part of option 4.
 
 ## Rulings requested
@@ -955,16 +917,14 @@ put as a question and not adopted.
     results:
     the same toolbar with "lan" and Clear;
     rows flat on the canvas,
-    each with a 40 dp tonal circle holding the music or folder glyph at the same center as
-    Back;
+    each with a 40 dp tonal circle holding the music or folder glyph at the same center as Back;
     the title with its highlight,
     bold with the accent fill;
     the parent line "Aster Vale/Salt Garden" in body medium;
     the pressed or focused row takes a 21.3 dp rounded shape.
 3.  No results:
     the same container as state 1 with a help glyph,
-    the title "No results for “zzq”" and "Try another
-    name."
+    the title "No results for “zzq”" and "Try another name."
 4.  Dark:
     the page and toolbar pure black,
     glyph circles in the dark secondary container,
@@ -996,8 +956,7 @@ put as a question and not adopted.
   it is read from the signature and class references.
 - Seen but not diagnosed:
   after folding to the cover and unfolding,
-  the query "lan" survived and a second "lan"
-  typed after Ctrl+F gave "lanlan" with the caret between them.
+  the query "lan" survived and a second "lan" typed after Ctrl+F gave "lanlan" with the caret between them.
   D66 covers a new visit,
   not a posture change,
   so this is recorded as observed and not as a confirmed defect.

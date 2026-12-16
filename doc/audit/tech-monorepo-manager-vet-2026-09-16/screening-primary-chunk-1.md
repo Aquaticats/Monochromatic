@@ -29,8 +29,7 @@ Interpretation notes applied to every candidate:
   and chat.
   A one-line tool list entry without behavior (what is observed,
   how it is discovered,
-  limits) does not count as
-  behavior-level docs.
+  limits) does not count as behavior-level docs.
 - Once a gate fails,
   later gates are not evaluated;
   G4 lists only evidence already gathered,
@@ -104,8 +103,7 @@ Interpretation notes applied to every candidate:
   not evaluated.
   Incidental:
   the README "Quickstart" links to `specs/001-parallel-cmd-runner/quickstart.md`,
-  which does not exist in
-  the repo tree (broken link).
+  which does not exist in the repo tree (broken link).
 - G4 (incidental):
   - d:
     no watch mode.
@@ -160,8 +158,7 @@ Interpretation notes applied to every candidate:
   not evaluated.
   Incidental:
   the README's docs site <https://dev.standardbeagle.com/brummer/> returned HTTP 404 on 2026-09-16;
-  docs
-  sources exist under `docs-site/docs/` and a separate,
+  docs sources exist under `docs-site/docs/` and a separate,
   overlapping `docs/` tree of implementation plans and test notes.
 - G4 (incidental):
   - d:
@@ -234,13 +231,10 @@ Interpretation notes applied to every candidate:
     Legacy Package Management,
     FAQ,
     Lerna 6 obsolete options,
-    Troubleshooting) has no plugin or
-    extension page;
+    Troubleshooting) has no plugin or extension page;
     text search of <https://lerna.js.org/docs/lerna-and-nx> for "plugin" or "extend" returns no hits,
-    the
-    configuration reference has none,
-    and a `site:lerna.js.org plugin` web search surfaces only the Nx Console
-    editor-integration page.
+    the configuration reference has none,
+    and a `site:lerna.js.org plugin` web search surfaces only the Nx Console editor-integration page.
   - d,
     watch mode (claimed):
     documented at <https://lerna.js.org/docs/features/workspace-watching>,
@@ -273,8 +267,7 @@ Interpretation notes applied to every candidate:
 - Final:
   exit at G3 coverage (no extension or plugin mechanism documented).
   Also a G3 confusion trigger under the retroactive rule:
-  <https://lerna.js.org/docs/api-reference/commands> sends each
-  command's options out to per-command GitHub READMEs,
+  <https://lerna.js.org/docs/api-reference/commands> sends each command's options out to per-command GitHub READMEs,
   so the site alone does not show where command behavior lives.
 
 ## vercel/turborepo
@@ -321,8 +314,7 @@ Interpretation notes applied to every candidate:
     corpus <https://turborepo.dev/llms-full.txt> for "plugin" returns only ESLint/Buildkite/Nx-migration mentions and the
     Nx comparison ("Nx uses layers of plugins ...").
     The only third-party surfaces are generators (`turbo gen`,
-    code scaffolding) and the Remote Cache OpenAPI spec (a
-    cache backend protocol);
+    code scaffolding) and the Remote Cache OpenAPI spec (a cache backend protocol);
     neither lets third parties add task-running behavior.
   - d,
     watch mode (claimed):
@@ -332,8 +324,7 @@ Interpretation notes applied to every candidate:
     f:
     not claimed.
     <https://turborepo.dev/docs/reference/configuration> (`daemon`):
-    "The daemon is still used by `turbo watch` and the
-    Turborepo LSP",
+    "The daemon is still used by `turbo watch` and the Turborepo LSP",
     with no documented client interface.
   - Structure signals:
     - The configuration reference `daemon` entry says it is deprecated for `turbo run` but still used by `turbo watch`,
@@ -367,8 +358,7 @@ Interpretation notes applied to every candidate:
 - Final:
   exit at G3 coverage (no extension or plugin mechanism documented).
   Also a G3 confusion trigger under the retroactive rule:
-  <https://turborepo.dev/docs/reference/configuration> (`daemon`)
-  says the daemon still backs `turbo watch`,
+  <https://turborepo.dev/docs/reference/configuration> (`daemon`) says the daemon still backs `turbo watch`,
   while <https://turborepo.dev/docs/reference/watch> never mentions it.
 
 ## nrwl/nx
@@ -432,11 +422,9 @@ Interpretation notes applied to every candidate:
     daemon),
     or what the returned data contains.
     The nx-console repo README (`apps/nx-mcp/README.md`) repeats the same one-liners,
-    and
-    `libs/shared/running-tasks/README.md` is generator boilerplate.
+    and `libs/shared/running-tasks/README.md` is generator boilerplate.
     The only longer treatment is the blog post "Real-time Terminal Integration" linked from the docs,
-    which does not
-    count.
+    which does not count.
   - f:
     not claimed (TUI control is keyboard-only,
     <https://nx.dev/docs/kb/terminal-ui>).
@@ -499,8 +487,7 @@ Interpretation notes applied to every candidate:
   Confusion (retroactive rule):
   watch mode is not reachable from the main sidebar and sits only in the Knowledge Base
   (<https://nx.dev/docs/kb/workspace-watching>),
-  and "Enforce module boundaries" has four locations with no single
-  canonical page.
+  and "Enforce module boundaries" has four locations with no single canonical page.
   With the confusion rule applied,
   this exit no longer depends on the borderline coverage reading.
 
@@ -918,11 +905,9 @@ Interpretation notes applied to every candidate:
     network API,
   - or via its own sbt shell".
     The 2.x table of contents (<https://www.scala-sbt.org/2.x/docs/en/toc.html>) has no page for that network API;
-    the
-    only server protocol page is in the 1.x docs set,
+    the only server protocol page is in the 1.x docs set,
     <https://www.scala-sbt.org/1.x/docs/sbt-server.html>,
-    which says
-    "The wire protocol we use is Language Server Protocol 3.0 (LSP),
+    which says "The wire protocol we use is Language Server Protocol 3.0 (LSP),
     which in turn is based on JSON-RPC".
     The current docs name a different protocol than the only protocol page,
     which lives in the older version's docs.
@@ -1163,12 +1148,10 @@ Interpretation notes applied to every candidate:
     then inlines full rule references for first-party plugins;
     it has no text on writing a plugin.
     The only plugin-authoring material is the `[PluginDefinition]` section of <https://please.build/config.html>,
-    flagged
-    "This feature is still experimental;
+    flagged "This feature is still experimental;
     some aspects may not work fully or at all just yet."
     Custom rules are separately in "Advanced Topics & Custom Rules" (<https://please.build/build_rules.html>),
-    so it is
-    unclear which extension path is documented and supported.
+    so it is unclear which extension path is documented and supported.
   - Also noted:
     the sidebar ends with "Browse the source".
   - Coverage evidence seen before the trigger:
@@ -1222,8 +1205,7 @@ Interpretation notes applied to every candidate:
     alt" and "vim integration",
     ending "The source code for this command is here".
     The page title does not describe its content (apparent mistranslation of "auxiliary features"),
-    so auxiliary
-    commands cannot be found by name.
+    so auxiliary commands cannot be found by name.
   - Coverage evidence seen before the trigger:
     a <https://blade-build.github.io/docs/en/config/>;
     b
@@ -1608,8 +1590,7 @@ Interpretation notes applied to every candidate:
   - NPM script in your monorepo packages."
     No ordering by package relationships is documented,
     and the dependency list has no graph or topology library;
-    not a
-    watch process with RPC either.
+    not a watch process with RPC either.
 - G2,
   G3,
   G4:
@@ -1687,11 +1668,9 @@ Interpretation notes applied to every candidate:
     "Build configuration reference ... You can see the definition in Typescript (as embedded in JSDoc) here",
   - linking `./packages/build-with-configuration/src/types.js`.
     Relative to `docs/`,
-    that target does not exist (the repo tree has only
-    `packages/build-with-configuration/src/types.js`),
+    that target does not exist (the repo tree has only `packages/build-with-configuration/src/types.js`),
     so the link is broken,
-    and it points at source for the type
-    definition.
+    and it points at source for the type definition.
   - Coverage evidence seen before the trigger:
     a `.biltrc.json` in
   - <https://github.com/giltayar/bilt/blob/main/docs/reference.md>;
@@ -1747,5 +1726,4 @@ G3 exits by primary reason:
 
 Closest to passing before the confusion rule:
 bazel and gradle had full coverage evidence,
-and nx failed coverage only
-on the one-line MCP running-task listings.
+and nx failed coverage only on the one-line MCP running-task listings.

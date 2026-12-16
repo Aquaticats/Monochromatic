@@ -1,56 +1,56 @@
 # Material Design 3 Design System
 
 A design system built from Google's official **Material Design 3** documentation site (m3.material.io),
- including the "M3 Expressive" update.
- This is a personal-use design-system recreation for prototyping — **any product built from it must credit Google's
- Material Design 3** as the source design language.
- Not affiliated with or endorsed by Google.
+including the "M3 Expressive" update.
+This is a personal-use design-system recreation for prototyping — **any product built from it must credit Google's
+Material Design 3** as the source design language.
+Not affiliated with or endorsed by Google.
 
 **Source material:**
- a full offline (SingleFile) capture of `m3.material.io` — styles,
- foundations,
- component specs,
- and images — supplemented with exact token values read from Google's open-source `material-components/material-web`
- GitHub repo (`tokens/versions/latest/sass/`),
- which is the canonical machine-readable source for M3's color roles,
- type scale,
- shape,
- elevation,
- motion,
- and state tokens (design system version 34.0.21,
- "M3 Expressive").
+a full offline (SingleFile) capture of `m3.material.io` — styles,
+foundations,
+component specs,
+and images — supplemented with exact token values read from Google's open-source `material-components/material-web`
+GitHub repo (`tokens/versions/latest/sass/`),
+which is the canonical machine-readable source for M3's color roles,
+type scale,
+shape,
+elevation,
+motion,
+and state tokens (design system version 34.0.21,
+"M3 Expressive").
 
 ## What Material Design 3 is
 
 Material Design 3 is Google's cross-platform design system for building adaptive,
- accessible UI across Android,
- iOS,
- Flutter,
- and web.
- It's organized as **Foundations** (color,
- typography,
- shape,
- elevation,
- motion,
- spacing,
- icons) and **Components** (buttons,
- cards,
- navigation,
- forms,
- feedback — ~35 families),
- all driven by a token system (`md.ref.*` raw values → `md.sys.*` semantic roles → `md.comp.*` per-component tokens).
- "M3 Expressive" (2025) is the current evolution:
- bolder shapes,
- springier motion,
- and a wider size ladder on components like buttons and FABs — this system uses the Expressive tokens throughout.
+accessible UI across Android,
+iOS,
+Flutter,
+and web.
+It's organized as **Foundations** (color,
+typography,
+shape,
+elevation,
+motion,
+spacing,
+icons) and **Components** (buttons,
+cards,
+navigation,
+forms,
+feedback — ~35 families),
+all driven by a token system (`md.ref.*` raw values → `md.sys.*` semantic roles → `md.comp.*` per-component tokens).
+"M3 Expressive" (2025) is the current evolution:
+bolder shapes,
+springier motion,
+and a wider size ladder on components like buttons and FABs — this system uses the Expressive tokens throughout.
 
 ## Components represented
 
 There is one product here:
- **the Material Design 3 system itself** — a UI kit (`ui_kits/m3-docs-site/`) recreates the m3.material.io
- documentation site's own chrome (nav rail,
- hero cards,
- styles/components index) as a demonstration of the tokens and components in use.
+**the Material Design 3 system itself** — a UI kit (`ui_kits/m3-docs-site/`) recreates the m3.material.io
+documentation site's own chrome (nav rail,
+hero cards,
+styles/components index) as a demonstration of the tokens and components in use.
 
 ## Content fundamentals
 
@@ -183,7 +183,7 @@ docs-site UI kit recreation;
    color/typography section illustrations).
 
 **No separate brand logo exists beyond the M3 mark** — Material Design 3 is a design language,
- not a consumer brand with a wordmark identity.
+not a consumer brand with a wordmark identity.
 
 ## Tokens
 
@@ -273,23 +273,23 @@ rounded or approximated.
    `Icon`
 
 **Intentional additions:**
- `Icon` (a thin wrapper around the Material Symbols glyph font — needed since M3 icons aren't a per-icon SVG set)
- and `Toolbar` (a simplified version of M3's floating/docked toolbar spec).
- `Carousel`,
- `DatePicker`,
- and `TimePicker` from the full M3 catalog were **not built** — they are complex,
- stateful components better hand-rolled per product than approximated here;
- flag if you need them.
+`Icon` (a thin wrapper around the Material Symbols glyph font — needed since M3 icons aren't a per-icon SVG set)
+and `Toolbar` (a simplified version of M3's floating/docked toolbar spec).
+`Carousel`,
+`DatePicker`,
+and `TimePicker` from the full M3 catalog were **not built** — they are complex,
+stateful components better hand-rolled per product than approximated here;
+flag if you need them.
 
 ## UI kit
 
 `ui_kits/m3-docs-site/` — an interactive recreation of m3.material.io's own site chrome:
- a left navigation rail,
- a Home screen (hero + topic cards),
- a Styles index,
- and a Components index.
- Demonstrates the tokens and primitives above in a real layout.
- Open `ui_kits/m3-docs-site/index.html`.
+a left navigation rail,
+a Home screen (hero + topic cards),
+a Styles index,
+and a Components index.
+Demonstrates the tokens and primitives above in a real layout.
+Open `ui_kits/m3-docs-site/index.html`.
 
 ## Index
 

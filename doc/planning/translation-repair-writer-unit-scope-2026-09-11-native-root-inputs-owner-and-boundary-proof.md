@@ -24,8 +24,7 @@ Unconsumed historical support remains `opaque-selection-support`;
 its filename does not establish execution or interpretive authority.
 
 The first committed owner is `5e02bc978`.
-The disposable verification worktree was
-`/var/home/user/temp/agent/translation-repair-root-inputs-20260913`.
+The disposable verification worktree was `/var/home/user/temp/agent/translation-repair-root-inputs-20260913`.
 It is now removed;
 retained evidence is under `/var/home/user/temp/agent/semantic-root-guard-proof-20260913`.
 `root-inputs-native-verification-20260913.out` records successful build,
@@ -234,8 +233,7 @@ The frozen proof plan registers 58 listed boundary and invariant mutations.
 It is not a claim about every private branch,
 serial collector implementation detail,
 digest collision or independent parser correctness.
-Its identity is
-`135d63d5defef464f0a7786aa49542dcdd788b54ce04b47b61e7d0c256102d38`.
+Its identity is `135d63d5defef464f0a7786aa49542dcdd788b54ce04b47b61e7d0c256102d38`.
 The independently recorded baseline report identity is
 `67f01888e2f1b3a0d13b2ddd143ed96c856f6f79987a0270169bddfeec86b194`.
 Both identities and the literal baseline commit are fixed in the copied worker before execution.
@@ -275,8 +273,7 @@ Removing batch resolution produces three executable `readFile` inspections inste
 while the explicit-path control remains zero.
 These observations do not imply model acquisition or publication.
 
-`/var/home/user/temp/agent/semantic-root-guard-proof-20260913`
-retains 776 hash-checked copies totaling 30122944 bytes,
+`/var/home/user/temp/agent/semantic-root-guard-proof-20260913` retains 776 hash-checked copies totaling 30122944 bytes,
 plus separately hashed assertion-review and cleanup supplements.
 The audit accounts for 7586 owned untracked or ignored paths,
 21197 filesystem entries,

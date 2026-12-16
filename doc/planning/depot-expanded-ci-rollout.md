@@ -16,14 +16,12 @@ The [evaluation](depot-expanded-ci-evaluation.md) supplies the evidence and its 
 The [independent review record](depot-expanded-ci-evaluation-independent-review.md) records the
 whole-report review and the closure controls.
 The [adoption decision](../decision/depot-ci-adoption.md) records the accepted operating decisions.
-The [handover](../handover/depot-trial-grilling.md) records the interview answers and the
-2026-10-18 settlement.
+The [handover](../handover/depot-trial-grilling.md) records the interview answers and the 2026-10-18 settlement.
 
 ## Purpose and accepted constraints
 
 The permanent design uses GitHub-hosted execution,
-Depot-managed GitHub runners and selected native
-Depot CI capabilities.
+Depot-managed GitHub runners and selected native Depot CI capabilities.
 GitHub remains the forge,
 the check consumer,
 the release holder and the default executor.
@@ -39,13 +37,11 @@ No paid overage is authorized.
 The [adoption decision](../decision/depot-ci-adoption.md) governs the subscription transition.
 
 The combined planning ceiling remains USD 200,
-but with overage disabled it is a capacity
-ceiling,
+but with overage disabled it is a capacity ceiling,
 not a spending authority.
 The user reports that product caps are configured;
 the exact values are not recorded.
-Current Depot documentation exposes configured caps for container build minutes and GitHub
-Actions runner minutes only.
+Current Depot documentation exposes configured caps for container build minutes and GitHub Actions runner minutes only.
 Native CI,
 Tests and storage caps are not documented as configurable.
 That is a recorded residual control gap,
@@ -73,8 +69,7 @@ Adding a blocking gate later requires a new decision record.
 
 GitHub-hosted runners are the default executor for ordinary Node type,
 lint,
-unit and process
-validation,
+unit and process validation,
 for Windows and Mac validation,
 for untrusted pull-request source and for publishing.
 
@@ -85,8 +80,7 @@ The first fast subset is five owning build tasks and their tests:
 `logger/core`,
 `upstream-fork/p-map`,
 `toml-edit/core`,
-`forbidden-strings/cli` and
-`linter/monochromatic-lint`.
+`forbidden-strings/cli` and `linter/monochromatic-lint`.
 Desktop,
 Android,
 Qt and Podman stay in the weekly prepared environment.
@@ -97,15 +91,13 @@ Its results are check runs on the commit and a step summary;
 no required checks and no branch-protection change follow.
 Pull requests to `main` run the same profile and do not consume the push budget;
 manual dispatch is available for qualification.
-The default-branch run uses the sliding-window limiter currently used by the Scorecard workflow as
-its starting point:
+The default-branch run uses the sliding-window limiter currently used by the Scorecard workflow as its starting point:
 2 admitted starts per rolling minute,
 4 per hour and 8 per day.
 The limits adjust from measured capacity.
 Excess events are skipped and recorded;
 the newest skipped tip is marked pending,
-not retried
-blindly.
+not retried blindly.
 
 Depot-managed GitHub runners and native Depot CI execute only admitted profiles.
 The repeated complete profile runs only through one bounded weekly native matrix.
@@ -132,8 +124,7 @@ The matrix still uses explicit dispatch so admission and duplicate execution sta
 
 Paused-session SSH,
 `--ssh-after-step`,
-tmate and interactive session strings are excluded from
-the matrix.
+tmate and interactive session strings are excluded from the matrix.
 The bounded paused-session qualification did not reach a job and remains unqualified
 ([paused-session evidence](../audit/depot-paused-session-qualification-2026-10-18.evidence.json)).
 A future debug-feature decision may revisit it.
@@ -146,8 +137,7 @@ At revision `4f3d5a65`:
 - static:
   `mise run lint:monochromatic-lint` exits 1 with 85,719 findings across 1,046 files,
   dominated by 81,700 semantic line-break findings,
-  2,077 rustdoc findings and 1,894 bare-URL
-  findings;
+  2,077 rustdoc findings and 1,894 bare-URL findings;
 - unit:
   `mise run test:unit` exits 1 with 1,979 `ERR_MODULE_NOT_FOUND` and 987 `Cannot find` errors;
   the run lacked built prerequisites,
@@ -173,8 +163,7 @@ At revision `4f3d5a65`:
   the only failure annotation is the tolerated tool-install step.
   This is the first known-good fast-subset baseline.
 
-The [baseline evidence](../audit/depot-current-baseline-2026-10-18.evidence.json) retains the
-compressed logs.
+The [baseline evidence](../audit/depot-current-baseline-2026-10-18.evidence.json) retains the compressed logs.
 The static baseline is advisory;
 the fast-subset unit baseline is valid;
 the whole-repository unit baseline is invalid until a prepared build succeeds;
@@ -192,16 +181,14 @@ It starts with:
   fast static,
   build and unit advisory subset;
   Node type,
-  lint and unit
-  default;
+  lint and unit default;
   ordinary per-push work.
 - GitHub-hosted Windows and Mac:
   platform validation and publication boundaries.
 - GitHub-hosted public fallback:
   any admitted profile that cannot run inside the no-overage cap.
 - Depot-managed GitHub runners:
-  admitted complete-profile work and the weekly matrix where the
-  measured profile and resource shape qualify.
+  admitted complete-profile work and the weekly matrix where the measured profile and resource shape qualify.
 - Native Depot CI:
   the weekly matrix categories,
   explicit dispatch only.
@@ -217,8 +204,7 @@ case and artifact identities.
 ## Spend and admission
 
 Every paid profile declares resource and execution bounds,
-retention exposure and a conservative
-reservation.
+retention exposure and a conservative reservation.
 No profile starts without an admission record.
 The active plan and allowance source are recorded at implementation start.
 The repository does not assume unused included credits.
@@ -226,16 +212,14 @@ The repository does not assume unused included credits.
 When an included allowance is exhausted or a cap stops a run:
 
 - an ordinary Linux,
-  Windows or Mac workload falls back to free public GitHub when a qualified
-  equivalent exists;
+  Windows or Mac workload falls back to free public GitHub when a qualified equivalent exists;
 - a capability with no equivalent is marked incomplete for that period;
 - publishing waits or stays on GitHub-hosted compute;
 - no overage is incurred and no cap is raised automatically.
 
 Storage is the weak meter.
 The 25 GB included storage is an hourly-sampled monthly average,
-and no combined hard cap was
-documented.
+and no combined hard cap was documented.
 The pilot records the storage average,
 retention settings and an operational stop near 25 GB.
 If storage becomes the binding constraint,
@@ -257,8 +241,7 @@ Pull requests,
 merge groups and untrusted source restore only.
 This applies to GitHub Actions cache,
 Depot Actions cache,
-Depot project BuildKit cache and
-organization-global Disk.
+Depot project BuildKit cache and organization-global Disk.
 
 The measured cache decisions are:
 
@@ -282,8 +265,7 @@ writes stop and the affected family is invalidated before resuming.
 ## Trust and publishing
 
 Untrusted pull-request source,
-fork pull requests and Dependabot updates run only on public
-GitHub-hosted runners.
+fork pull requests and Dependabot updates run only on public GitHub-hosted runners.
 Depot executes trusted `main` pushes,
 explicit dispatches and the weekly trigger only.
 Fork approval settings and Dependabot exclusion are verified before any Depot runner receives work.
@@ -291,8 +273,7 @@ Fork approval settings and Dependabot exclusion are verified before any Depot ru
 Egress filtering and Tailscale are not assumed.
 No secret-bearing workflow runs on Depot unless separately admitted.
 Publishing stays on GitHub-hosted runners:
-npm trusted publishing excludes self-hosted runners and
-the pnpr binding names the exact GitHub workflow.
+npm trusted publishing excludes self-hosted runners and the pnpr binding names the exact GitHub workflow.
 Native CI does not sign or publish.
 
 ## Recovery and rollback
@@ -316,13 +297,11 @@ Advisory-only results leave no required check to unwind.
 
 ## Optional products
 
-The per-product dispositions are recorded in the
-[adoption decision](../decision/depot-ci-adoption.md).
+The per-product dispositions are recorded in the [adoption decision](../decision/depot-ci-adoption.md).
 The default is out of scope.
 Enabling a product requires a new dated decision record with eligibility,
 meter,
-cost and trust
-boundary.
+cost and trust boundary.
 "Applicable capabilities" language authorizes nothing.
 
 Depot Code,
@@ -332,8 +311,7 @@ GPU,
 managed AWS,
 customer AWS,
 private connectivity,
-external
-observability sinks,
+external observability sinks,
 Fast CDN,
 server-side registry promotion and unbounded autoscaling are out.
 Custom GitHub runner images and registry pull-through are out for the pilot and conditional for
@@ -346,8 +324,7 @@ an acceptance artifact,
 a threshold and a rollback.
 The implementing agent owns the engineering steps;
 the user owns acceptance,
-account changes and
-the subscription transition.
+account changes and the subscription transition.
 
 1.  Baseline refresh and triage.
     Pin the implementation candidate.
@@ -358,11 +335,9 @@ the subscription transition.
     Split product failures from harness,
     environment and resource failures.
     Produce a failure disposition register with exact case identities.
-    The register and the refreshed coverage manifest define the admitted owner set used by later
-    coverage targets.
+    The register and the refreshed coverage manifest define the admitted owner set used by later coverage targets.
     Acceptance:
-    the register lists every observed failure class with a disposition and the baseline commands
-    reproduce it.
+    the register lists every observed failure class with a disposition and the baseline commands reproduce it.
     Rollback:
     none;
     this is measurement.
@@ -371,8 +346,7 @@ the subscription transition.
     Add the fast static,
     build and unit subset,
     the changed-path static selector,
-    the
-    sliding-window limiter and release-run visibility.
+    the sliding-window limiter and release-run visibility.
     Keep direct commits and auto-push.
     No required checks and no branch-protection change.
     Acceptance:
@@ -428,8 +402,7 @@ the subscription transition.
     Verify fork approval,
     Dependabot exclusion,
     publishing-host bindings,
-    secret boundaries and
-    cache isolation.
+    secret boundaries and cache isolation.
     Acceptance:
     a fork or Dependabot event cannot reach a Depot runner;
     a publish workflow stays GitHub-hosted;
@@ -440,8 +413,7 @@ the subscription transition.
 
 7.  Native evidence closure.
     Keep the registration and duplicate controls.
-    Decide whether to rerun the paused-session qualification from a checkout with working
-    default-branch detection.
+    Decide whether to rerun the paused-session qualification from a checkout with working default-branch detection.
     Record the result either way.
     Acceptance:
     the evidence register states exactly which native features are qualified and which are not.
@@ -455,12 +427,10 @@ the subscription transition.
     failure results and allocation exposure.
     Finalize the relative targets:
     25 percent faster core feedback,
-    100 percent admitted-owner
-    coverage,
+    100 percent admitted-owner coverage,
     zero unclassified failures and spend at or below the Developer fee with no overage.
     Acceptance:
-    a review point compares the measured results with those targets before the recurring schedule
-    is relied on.
+    a review point compares the measured results with those targets before the recurring schedule is relied on.
     Rollback:
     stop the schedule and fall back to public GitHub.
 
@@ -494,20 +464,16 @@ The evaluation is sufficient for a bounded pilot,
 not for a production certification.
 It does not establish complete coverage,
 an aggregate invoice guarantee,
-provider availability or a
-universal speed multiplier.
+provider availability or a universal speed multiplier.
 The source cohort and the pinned baseline are recorded;
-later source changes require a fresh
-baseline.
+later source changes require a fresh baseline.
 The plan does not claim every product feature or source branch is covered.
 Runner labels,
 cache encodings,
-retry timers and workflow file names are engineering details chosen
-during implementation.
+retry timers and workflow file names are engineering details chosen during implementation.
 Required-check membership,
 spend authority,
-trust boundaries and the weekly matrix membership are
-not engineering details;
+trust boundaries and the weekly matrix membership are not engineering details;
 they are recorded in the sections from `Purpose and accepted constraints` to `Verification`,
 or remain explicitly open.
 

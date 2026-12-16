@@ -1,0 +1,22 @@
+Running as unit: run-p2562746-i10931076.scope; invocation ID: c5a7959454254ea98cfa3e52e61b9de2
+read at 2026-11-30T09:08:15.440Z
+worktree directories, dot entries included: 34
+  worktrees (not dot-prefixed): 31
+  stage folders (.cli-git-worktree-copy-*): 3
+worktrees born after 2026-11-30T02:54:48-05:00: 6
+  2026-11-30T07:57:22.351Z pi-git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds image=none
+  2026-11-30T07:57:42.289Z pi-monorepo-task-the-daily-updates-dependency-group-lands-what-can-move-when-one-family-of-packages-cannot image=none
+  2026-11-30T09:01:38.333Z pi-troubleshooting-the-free-space-record-and-its-proposal-are-revised-against-their-gate-read-finding-by-finding image=none
+  2026-11-30T09:04:48.827Z pi-cargo-shadow-alpha-26-read-a-base-that-is-not-mounted-and-a-mount-point-holding-a-stray-file-are-not-read-as-gone image=none
+  2026-11-30T09:05:10.777Z pi-pi-shared-subagent-driver-the-unit-suites-pass-again-on-main-after-the-plugin-refresh-reached-the-launcher image=none
+  2026-11-30T09:05:28.819Z pi-mvm-cli-a-guest-rounds-branch-is-scanned-for-traces-of-rented-machines-by-a-repository-tool-before-it-is-pushed image=none
+  of those carrying the image: 0
+worktrees born at or before that time: 25
+  of those carrying the image: 22
+  older worktree without the image: 2026-11-30T01:11:40.299Z pi-guest-build-measurement-the-slot-state-and-move-refusal-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size
+  older worktree without the image: 2026-11-30T01:11:43.685Z pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size
+  older worktree without the image: 2026-11-30T01:11:42.811Z pi-guest-build-measurement-the-zfs-step-21-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size
+stage folders holding the image: 2 of 3
+  2026-11-30T01:18:23.636Z .cli-git-worktree-copy-5335e357-928e-4363-a553-d9df239fa987 image=3966238720
+  2026-11-30T01:02:08.770Z .cli-git-worktree-copy-8037f9e2-4341-4291-bb1c-5364f80e758d image=none
+  2026-11-30T01:18:23.636Z .cli-git-worktree-copy-df75aa20-be29-4d5c-9d24-4eb62769baf8 image=3966238720

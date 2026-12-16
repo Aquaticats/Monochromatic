@@ -5,8 +5,7 @@
 //! Why:
 //! Every consumer must read a manifest the same way,
 //! so the byte handling,
-//! the duplicate detection and the section walk
-//! live here once and nothing else in the repository re-implements them.
+//! the duplicate detection and the section walk live here once and nothing else in the repository re-implements them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,12 +41,24 @@ use std::collections::HashSet;
 /// ```ts
 /// import { parseJsonc, unitsToString, type JsoncKey, type JsoncKind, type JsoncValue } from '@monochromatic-dev/jsonc-edit-core-ts';
 /// ```
-use monochromatic_jsonc_edit::{JsoncKey, JsoncKind, JsoncValue, parse_jsonc, units_to_string};
+use monochromatic_jsonc_edit::{
+    JsoncKey,
+    JsoncKind,
+    JsoncValue,
+    parse_jsonc,
+    units_to_string,
+};
 
 /// Imports the finding types from the sibling module.
-use crate::finding::{Finding, FindingKind};
+use crate::finding::{
+    Finding,
+    FindingKind,
+};
 /// Imports the grammar test and the section kind from the sibling module.
-use crate::grammar::{SectionKind, is_allowed_specifier};
+use crate::grammar::{
+    SectionKind,
+    is_allowed_specifier,
+};
 
 /// What:
 /// `const CHECKED_SECTIONS: [(&str, SectionKind); 4]` is a fixed-size array (length 4,
@@ -55,8 +66,7 @@ use crate::grammar::{SectionKind, is_allowed_specifier};
 /// `(&str, SectionKind)` is a tuple:
 /// two values side by side.
 /// The sibling collection `Vec<T>` can grow,
-/// and `&[T]` is a
-/// borrowed view of either;
+/// and `&[T]` is a borrowed view of either;
 /// a fixed array is used because the four section names never change.
 /// Why:
 /// One table drives both "is this root member a checked section" and "which grammar applies".
@@ -78,8 +88,7 @@ const UNSUPPORTED_FILE_NAMES: [&str; 3] = ["package.json5", "package.yaml", "pac
 /// What:
 /// `const BYTE_ORDER_MARK: [u8; 3]` is a fixed array of three `u8` (unsigned 8-bit integers,
 /// 0 to 255;
-/// the siblings are
-/// `i8`,
+/// the siblings are `i8`,
 /// `u16`,
 /// `u32`).
 /// `0xEF` is a number written in base 16.
@@ -105,7 +114,10 @@ const BYTE_ORDER_MARK: [u8; 3] = [0xEF, 0xBB, 0xBF];
 /// ```ts
 /// function bareFinding(kind: FindingKind, path: string): Finding { return { kind, path }; }
 /// ```
-fn bare_finding(kind: FindingKind, path: &str) -> Finding {
+fn bare_finding(
+    kind: FindingKind,
+    path: &str,
+) -> Finding {
     // What: `path.to_string()` allocates a new owned `String` holding a copy of the borrowed text.
     // `None` is the empty case of `Option`, the Rust stand-in for `undefined`.
     // Why: The struct owns its path, so it can outlive the call; every optional field starts absent.
@@ -128,12 +140,10 @@ fn bare_finding(kind: FindingKind, path: &str) -> Finding {
 /// `fn key_text(key: &JsoncKey) -> String` turns an object key into text.
 /// `&JsoncKey` borrows the key read-only.
 /// `String::from_utf16_lossy` converts UTF-16 code units to a `String`,
-/// replacing any lone surrogate with the
-/// replacement character instead of failing.
+/// replacing any lone surrogate with the replacement character instead of failing.
 /// Why:
 /// A manifest key may hold an escaped unpaired surrogate that a Rust `String` cannot express.
-/// Names are only shown and
-/// compared,
+/// Names are only shown and compared,
 /// so the lossy form is enough;
 /// two different lone surrogates would compare equal,
 /// which only over-reports a duplicate.
@@ -211,7 +221,10 @@ fn check_specifier(
     // if (value.kind.type !== 'string') { findings.push({ kind: 'non-string-specifier', /* ... */ }); return; }
     // ```
     match &value.kind {
-        JsoncKind::Text { units, .. } => {
+        JsoncKind::Text {
+            units,
+            ..
+        } => {
             // What: `units_to_string(units)` returns `Result<String, FromUtf16Error>`: `Ok(text)` or `Err(error)`.
             // `&units` is not needed because `units` is already a borrow here.
             // Why: A lone surrogate has no UTF-8 form, so such a specifier cannot be a catalog reference and is refused.
@@ -277,7 +290,13 @@ fn check_specifier(
 /// ```ts
 /// function checkSection(path: string, section: string, kind: SectionKind, value: JsoncValue, findings: Finding[]): void
 /// ```
-fn check_section(path: &str, section: &str, kind: SectionKind, value: &JsoncValue, findings: &mut Vec<Finding>) {
+fn check_section(
+    path: &str,
+    section: &str,
+    kind: SectionKind,
+    value: &JsoncValue,
+    findings: &mut Vec<Finding>,
+) {
     // What: `value.entries()` returns `Some(members)` for an object and `None` for any other JSON type.
     // `let ... else { ... }` binds on `Some` and otherwise runs the block, which must leave the function.
     // Why: A section holding `null`, an array, a string, a number or a boolean is one `malformed-section` finding.
@@ -325,8 +344,7 @@ fn check_section(path: &str, section: &str, kind: SectionKind, value: &JsoncValu
 /// Why:
 /// pnpm reads those formats and this crate has no parser for them,
 /// so the name alone is refused.
-/// The comparison is case
-/// sensitive on the last path segment,
+/// The comparison is case sensitive on the last path segment,
 /// so `my-package.yaml` and `package.yaml.bak` pass.
 ///
 /// In TS you'd write (pseudocode):
@@ -372,7 +390,10 @@ pub fn check_manifest_path(path: &str) -> Option<Finding> {
 /// ```ts
 /// export function checkManifestBytes(path: string, bytes: Uint8Array): Finding[]
 /// ```
-pub fn check_manifest_bytes(path: &str, bytes: &[u8]) -> Vec<Finding> {
+pub fn check_manifest_bytes(
+    path: &str,
+    bytes: &[u8],
+) -> Vec<Finding> {
     // What: `bytes.strip_prefix(&BYTE_ORDER_MARK[..])` returns `Some(rest)` when the bytes start with the marker.
     // `[..]` slices the whole array into a `&[u8]`. `match` picks the stripped bytes or the original.
     // Why: pnpm removes one leading marker, so the contract does too.
@@ -460,7 +481,10 @@ pub fn check_manifest_bytes(path: &str, bytes: &[u8]) -> Vec<Finding> {
 ///   return checkManifestPath(path) ? [checkManifestPath(path)!] : checkManifestBytes(path, bytes);
 /// }
 /// ```
-pub fn check_manifest(path: &str, bytes: &[u8]) -> Vec<Finding> {
+pub fn check_manifest(
+    path: &str,
+    bytes: &[u8],
+) -> Vec<Finding> {
     // What: `if let Some(finding) = check_manifest_path(path)` runs the block only when the name is unsupported.
     // Why: Return that one finding and skip reading the bytes.
     if let Some(finding) = check_manifest_path(path) {

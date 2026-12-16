@@ -35,21 +35,38 @@ pub use closure_findings::RULE as CLOSURE_RULE;
 /// The lockfile name and table header the stale-binary hint measures,
 ///  exported for the executable's black-box tests.
 #[doc(hidden)]
-pub use config_pin::{LOCK_NAME, TOOL_TABLE};
+pub use config_pin::{
+    LOCK_NAME,
+    TOOL_TABLE,
+};
 
 /// The diagnostic codes the executable's black-box tests assert,
 ///  exported so they need not repeat the strings.
 #[doc(hidden)]
-pub use directive_findings::{NON_SUPPRESSIBLE, UNUSED};
+pub use directive_findings::{
+    NON_SUPPRESSIBLE,
+    UNUSED,
+};
 
 /// The `cargo` processes of the closure check.
 mod closure_cargo;
+/// The offline dependency probe of the closure check:
+///  whether every platform's dependencies are already in the cargo cache.
+mod closure_cargo_dependencies;
 /// The offline check that the Dylint driver exists or can be built from the cargo cache.
 mod closure_driver;
+/// Where this machine keeps its Dylint driver,
+///  and what it reports about the driver and the cargo cache.
+mod closure_driver_probe;
 /// Mapping of compiler reports to findings with the configured severity.
 mod closure_findings;
+/// The lockfile a git answer is measured against.
+mod closure_lockfile;
 /// The per-package prerequisite manifest of the closure check.
 mod closure_manifest;
+/// What a failed offline cargo answer says,
+///  and the messages the dependency probe makes of it.
+mod closure_offline_answer;
 /// Grouping of the files that select the closure check by owning package.
 mod closure_packages;
 /// Machine prerequisite checks of the closure check.
@@ -63,6 +80,9 @@ mod closure_probe_platform;
 mod closure_report;
 /// The closure check as a step of a lint run.
 mod closure_step;
+/// One package's outcome of the closure check,
+///  with the skip and failure words it carries.
+mod closure_step_package;
 /// Internal data-shape checks,
 ///  including duplicate decoded keys.
 mod config_data;
@@ -82,6 +102,10 @@ mod config_pin;
 pub mod configuration;
 /// Internal fixed-registry rule-option validation.
 mod configuration_rules;
+/// The work counts the crate's cost controls read,
+///  carried by a test build alone.
+#[cfg(test)]
+mod counted_work;
 /// Internal typed JSONL findings shared by rule execution and processor mapping.
 #[doc(hidden)]
 pub mod diagnostic;
@@ -113,6 +137,31 @@ pub mod fix_loop;
 ///  for every consumer of the gitignore matcher.
 #[doc(hidden)]
 pub mod gitignore_pattern;
+/// One line of a layout rule's allow list:
+///  the shape it reads as and the words that spell it.
+mod layout_allow_entries;
+/// The words that spell each shape of a line,
+///  and the reading of an arrow a name holding a space sets off with whitespace.
+mod layout_allow_entries_arrows;
+/// The package folder a list is read against,
+///  with the longest name it holds and whether a folder holds a module file.
+mod layout_allow_entries_package_folder;
+/// The notes a message writes when a line or a folder name holds a character a reader cannot see.
+mod layout_allow_entries_unseen_character_notes;
+/// The findings a layout rule tolerates today,
+///  read from the file its `allow` option names.
+mod layout_allow_list;
+/// The reading of a dead line one edit would leave,
+///  and the words and runs that reading is built from.
+mod layout_allow_list_dead_entry_edits;
+/// The findings for the allow-list entries that tolerate nothing.
+mod layout_allow_list_dead_entry_findings;
+/// The sentences a dead line earns:
+///  the file name advice and the characters a repair takes out.
+mod layout_allow_list_dead_entry_messages;
+/// Reading one allow-list file,
+///  under the byte cap its reader accepts.
+mod layout_allow_list_reading;
 /// Where a Cargo package's code starts:
 ///  its library root and executable roots.
 mod layout_crate_roots;
@@ -120,6 +169,15 @@ mod layout_crate_roots;
 ///  no loops between the files of a folder,
 ///  and a top doc that lists them in dependency order.
 mod layout_file_order;
+/// The uses between a folder's files,
+///  with the reference that proves each,
+///  and the loops those uses make.
+mod layout_file_order_file_loops;
+/// What the allow list tolerates of a folder's file uses,
+///  and the uses a tolerated loop holds.
+mod layout_file_order_tolerated_uses;
+/// The findings about how a folder's top doc lists its files.
+mod layout_file_order_top_doc_list;
 /// The shape of a finding of a layout rule.
 mod layout_finding;
 /// The files of each folder,
@@ -130,6 +188,19 @@ mod layout_folder_index_files;
 ///  `uses` links that match the folders the code uses,
 ///  and no loop between folders.
 mod layout_folder_links;
+/// The findings about the links of one folder,
+///  its glob re-exports,
+///  and the source folders below a `uses` folder.
+mod layout_folder_links_entries;
+/// The loops each source folder and each entry of a group sits in,
+///  and the searches over the uses that answer it.
+mod layout_folder_links_loops;
+/// The loop a group's own file closes,
+///  and the uses that sit inside it.
+mod layout_folder_links_own_file_loops;
+/// What the allow list tolerates of a package's folder uses,
+///  and the uses a tolerated loop holds.
+mod layout_folder_links_tolerated_uses;
 /// The folders each folder uses with a proving reference,
 ///  and loops among folders or entries.
 mod layout_folder_uses;
@@ -146,6 +217,9 @@ mod layout_group_summary_links;
 /// What an index file (`mod.rs`,
 ///  or a crate root that is a folder's index) holds besides the index.
 mod layout_index_file_items;
+/// The bounded,
+/// one-read line spans a layout finding points at.
+mod layout_line_spans;
 /// The `uses` folder of one source folder,
 ///  entry by entry.
 mod layout_link_entries;
@@ -165,8 +239,21 @@ mod layout_reference_paths;
 mod layout_source_facts;
 /// The two layout rules as a step of a lint run.
 mod layout_step;
+/// The diagnostics and `--debug` notes a layout rule's findings become,
+///  and the failure a list that cannot be read turns into.
+mod layout_step_diagnostics;
+/// Which packages a layout run checks,
+///  the severity each rule was selected with,
+///  and the allow list each of them names.
+mod layout_step_packages;
+/// The names of a package that no allow-list line could hold,
+///  with the reason each cannot be written.
+mod layout_step_unlistable_names;
 /// The file list in a folder's top doc.
 mod layout_top_doc;
+/// Which characters print as nothing a reader can see,
+///  so every message spells them.
+mod layout_unseen_characters;
 /// Prose fix boundary that must not create new Markdown block syntax.
 mod markdown_block_start;
 /// Byte-addressed prose break points and abbreviation exclusions.
@@ -189,6 +276,8 @@ pub mod markdown_dispatch;
 pub mod markdown_duplicate_headings;
 /// Shared Markdown diagnostic construction.
 mod markdown_finding;
+/// Fragment joins that put a word the old hard wrap cut back with its clause.
+mod markdown_fragment_joins;
 /// Internal report-only heading checks.
 #[doc(hidden)]
 pub mod markdown_headings;
@@ -198,9 +287,15 @@ pub mod markdown_lfs_config;
 /// Repository discovery and per-file LFS target resolution.
 #[doc(hidden)]
 pub mod markdown_lfs_context;
+/// Every image destination a Markdown file writes,
+///  in the forms a reader sees as an image.
+mod markdown_lfs_destinations;
 /// The single LFS endpoint normalizer.
 #[doc(hidden)]
 pub mod markdown_lfs_endpoint;
+/// HTML start tags of one Markdown fragment,
+///  with each attribute value's own byte range.
+mod markdown_lfs_html_tags;
 /// Object URLs for images whose target is LFS-tracked.
 #[doc(hidden)]
 pub mod markdown_lfs_image_url;
@@ -211,11 +306,18 @@ mod markdown_lfs_oid;
 pub mod markdown_lfs_patterns;
 /// SHA-256 of smudged file bytes.
 mod markdown_lfs_sha256;
+/// The URLs of one HTML `srcset` value,
+///  each with its own byte range.
+mod markdown_lfs_srcset;
 /// Lexical classification of image destinations.
 mod markdown_lfs_target;
+/// The kinds of line break that decide whether the class at no boundary reports.
+mod markdown_line_break_kinds;
 /// Internal link normalization checks.
 #[doc(hidden)]
 pub mod markdown_links;
+/// One paragraph's inline nodes folded once into the byte ranges its words stand in.
+mod markdown_paragraph_prose;
 /// Measured incumbent lexical-boundary conformance fixtures.
 #[cfg(test)]
 mod markdown_parity_tests;
@@ -223,6 +325,8 @@ mod markdown_parity_tests;
 mod markdown_positions;
 /// Paragraph/container ancestry for prose line-break fixes.
 mod markdown_prose_context;
+/// Detect horizontal whitespace that only indents ordinary root paragraphs.
+mod markdown_prose_indent;
 /// Heading punctuation checks with complete source escape/entity edits.
 #[doc(hidden)]
 pub mod markdown_punctuation;
@@ -234,9 +338,16 @@ pub mod markdown_rule_settings;
 ///  delimiter and block guards.
 #[doc(hidden)]
 pub mod markdown_semantic_breaks;
+/// A line break at no prose break point that a join can repair,
+///  reported as a class of its own.
+#[doc(hidden)]
+pub mod markdown_semantic_breaks_at_no_boundary;
 /// Internal native Markdown/MDX parser interface.
 #[doc(hidden)]
 pub mod markdown_source;
+/// Bounded ancestor and descendant walks over one parsed document,
+///  beside the parse whose fields they read.
+mod markdown_source_walk;
 /// Pipe-table reporting.
 #[doc(hidden)]
 pub mod markdown_tables;
@@ -396,6 +507,9 @@ pub mod shell_scan;
 mod shell_scan_cmd;
 /// The POSIX-family and fish scanner.
 mod shell_scan_posix;
+/// The state a POSIX-family or fish scan keeps,
+///  and the movement its steps share.
+mod shell_scan_posix_state;
 /// The PowerShell scanner.
 mod shell_scan_powershell;
 
@@ -409,6 +523,9 @@ mod workflow_run;
 mod workflow_shape;
 /// The structural walk that finds every step of a workflow or composite action.
 mod workflow_walk;
+/// The keys and sequence items one workflow walk keeps open,
+///  and how a line moves that stack.
+mod workflow_walk_frames;
 
 /// Disposable native filesystem helpers used only by tests.
 #[cfg(test)]

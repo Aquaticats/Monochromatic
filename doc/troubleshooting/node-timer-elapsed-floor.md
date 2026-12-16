@@ -2,8 +2,7 @@
 
 ## Symptom
 
-The first-party Jev study runner stopped with
-`AssertionError: Research pacing timer returned early`.
+The first-party Jev study runner stopped with `AssertionError: Research pacing timer returned early`.
 Its outer error was
 `JevStudyStopped: Frozen Jev phase stopped; inspect retained evidence, with no automatic retry or expansion`.
 
@@ -171,8 +170,7 @@ Not investigated because no upstream issue or patch is proposed.
 ### Maintainer willingness
 
 No claim is made.
-The read-only query `gh search issues 'setTimeout early' --repo nodejs/node --limit 20`
-returned no results;
+The read-only query `gh search issues 'setTimeout early' --repo nodejs/node --limit 20` returned no results;
 that bounded literal search is not proof no related issue exists.
 
 ### Upstream prototype

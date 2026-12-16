@@ -3,12 +3,35 @@
 //!  and the retry rule.
 
 use super::{
-    ARGUMENTS, COMMAND_LINE, Failed, PLAN_FILE, PROGRAM, Provided, RETRY_AFTER, Runner, TIME_LIMIT,
-    ToolchainRequest, ToolchainState,
-    command::{Completed, Invocation, RunFailure},
-    due, entry_point, resolve_disabled, resolve_with,
+    ARGUMENTS,
+    COMMAND_LINE,
+    Failed,
+    INSTALL_TASK,
+    PLAN_FILE,
+    PROGRAM,
+    Provided,
+    RETRY_AFTER,
+    Runner,
+    TIME_LIMIT,
+    ToolchainRequest,
+    ToolchainState,
+    command::{
+        Completed,
+        Invocation,
+        RunFailure,
+    },
+    due,
+    entry_point,
+    resolve_disabled,
+    resolve_with,
 };
-use std::{cell::RefCell, fs, path::Path, path::PathBuf, time::Duration};
+use std::{
+    cell::RefCell,
+    fs,
+    path::Path,
+    path::PathBuf,
+    time::Duration,
+};
 
 fn request(root: &Path) -> ToolchainRequest {
     return ToolchainRequest {
@@ -18,7 +41,10 @@ fn request(root: &Path) -> ToolchainRequest {
     };
 }
 
-fn done(stdout: &str, stderr: &str) -> Result<Completed, RunFailure> {
+fn done(
+    stdout: &str,
+    stderr: &str,
+) -> Result<Completed, RunFailure> {
     return Ok(Completed {
         success: true,
         status: "exit status: 0".to_string(),
@@ -45,24 +71,31 @@ struct Double {
 }
 
 impl Runner for Double {
-    fn run(&self, invocation: &Invocation, limit: Duration) -> Result<Completed, RunFailure> {
+    fn run(
+        &self,
+        invocation: &Invocation,
+        limit: Duration,
+    ) -> Result<Completed, RunFailure> {
         self.seen.borrow_mut().push((invocation.clone(), limit));
         return self.answer.clone();
     }
 }
 
 /// A disposable worktree:
-///  `root` with a plan file and an installed `mpm-shadow` link in it.
+///  `root` with its plan file and an installed program link in it.
 fn worktree(root: &Path) -> PathBuf {
     let program = root.join(PROGRAM);
     fs::create_dir_all(program.parent().expect("parent")).expect("directory");
-    fs::write(&program, "fixture mpm-shadow\n").expect("program");
+    fs::write(&program, format!("fixture {COMMAND_LINE}\n")).expect("program");
     fs::write(root.join(PLAN_FILE), "{}\n").expect("plan");
     return root.to_path_buf();
 }
 
-/// The pinned answer of `doc/planning/mpm-toolchain-migration.md`.
-fn answer(dirs: &[&str], bins: &[(&str, &str)]) -> String {
+/// The pinned answer of `package/chromapm/cli/README.md`.
+fn answer(
+    dirs: &[&str],
+    bins: &[(&str, &str)],
+) -> String {
     let listed: Vec<String> = dirs.iter().map(|dir| format!("{dir:?}")).collect();
     let links: Vec<String> = bins
         .iter()
@@ -84,7 +117,10 @@ fn program_of(root: &Path) -> PathBuf {
 
 /// The two arguments of the lookup.
 fn lookup_arguments() -> Vec<String> {
-    return ARGUMENTS.iter().map(|argument| return (*argument).to_string()).collect();
+    return ARGUMENTS
+        .iter()
+        .map(|argument| return (*argument).to_string())
+        .collect();
 }
 
 /// Run resolution and return the state with every invocation and limit the double saw.
@@ -139,7 +175,7 @@ fn a_project_in_a_toolchain_worktree_gets_the_directories_the_lookup_prints() {
 }
 
 #[test]
-fn the_lookup_is_only_the_worktrees_mpm_shadow_asked_for_its_bin_document() {
+fn the_lookup_is_only_the_worktrees_own_program_asked_for_its_bin_document() {
     let base = crate::test_scratch::scratch().expect("directory");
     let root = worktree(base.path());
     let (state, seen) = resolve(&root, done(&answer(&[], &[]), ""));
@@ -233,14 +269,17 @@ fn an_answer_of_another_shape_fails_instead_of_guessing() {
 fn a_failed_run_quotes_the_lookup() {
     let base = crate::test_scratch::scratch().expect("directory");
     let root = worktree(base.path());
-    let stderr = "mpm-shadow: toolchain.lock.json is unreadable
-";
+    // A stand-in for the lookup's own words: the test is that they are quoted verbatim, whatever they say.
+    let stderr = "chromapm: chromapm.lock.json is unreadable\n";
     let (state, _) = resolve(&root, exited(stderr));
-    let ToolchainState::Failed(Failed { message }) = state else {
+    let ToolchainState::Failed(Failed {
+        message,
+    }) = state
+    else {
         panic!("not failed: {state:?}");
     };
     assert!(
-        message.contains("toolchain.lock.json is unreadable"),
+        message.contains("chromapm.lock.json is unreadable"),
         "{message}"
     );
 }
@@ -256,7 +295,7 @@ fn a_failure_without_a_message_still_says_what_ended() {
     assert!(
         failed
             .message
-            .contains("`mpm-shadow bin --json` ended with exit status: 1"),
+            .contains(&format!("`{COMMAND_LINE}` ended with exit status: 1")),
         "{}",
         failed.message
     );
@@ -273,7 +312,7 @@ fn a_run_that_timed_out_or_could_not_start_fails_and_a_refused_sandbox_does_not(
     };
     assert_eq!(
         failed.message,
-        "`mpm-shadow bin --json` did not finish within 10 s and was stopped"
+        format!("`{COMMAND_LINE}` did not finish within 10 s and was stopped")
     );
     let (refused, seen) = resolve(
         &root,
@@ -297,7 +336,9 @@ fn a_worktree_without_the_installed_program_fails_with_the_install_remedy_and_ru
         panic!("not failed: {state:?}");
     };
     assert!(
-        failed.message.starts_with(&format!("`{COMMAND_LINE}` cannot run: ")),
+        failed
+            .message
+            .starts_with(&format!("`{COMMAND_LINE}` cannot run: ")),
         "{}",
         failed.message
     );
@@ -305,7 +346,11 @@ fn a_worktree_without_the_installed_program_fails_with_the_install_remedy_and_ru
     assert!(state.serves_project());
     assert!(seen.is_empty(), "the lookup ran without a program");
     let remedy = state.advisory(base.path()).join("\n");
-    assert!(remedy.contains("mise run toolchain:install"), "{remedy}");
+    assert!(
+        remedy.contains(&format!("mise run {INSTALL_TASK}")),
+        "{remedy}"
+    );
+    assert!(remedy.contains(COMMAND_LINE), "{remedy}");
 }
 
 #[test]

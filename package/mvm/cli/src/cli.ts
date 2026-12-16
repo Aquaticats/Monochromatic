@@ -8,10 +8,25 @@ import { message, } from '@optique/core/message';
 import { runSync, } from '@optique/run';
 
 import {
+  BACKEND_FLAG,
   resolveBackendKind,
   selectBackend,
 } from './backend/registry.ts';
+import {
+  describeSizeRequest,
+  isEmptySizeRequest,
+  memoryGiBArgument,
+  SERVER_TYPE_FLAG,
+  sizeRequest,
+  vcpusArgument,
+  type SizeRequest,
+} from './backend/size-request.ts';
+import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
+import { machinesOfRound, } from './machines-of-round.ts';
+import { refuseNetworkNoneOnAClone, } from './network-mode.ts';
+import { runOneShotInAMachine, } from './run-command.ts';
+import { machineFolder, } from './vm-folder.ts';
 
 
 
@@ -28,11 +43,6 @@ import { parser, } from './index-parsers.ts';
  ```
  */
 const INFRA_FLAGS: ReadonlySet<string> = new Set(['--verbose',],);
-
-/**
- Long flag selecting the backend; consumes the following token as its value.
- */
-const BACKEND_FLAG = '--backend';
 
 /**
  Inline form `--backend=value`.
@@ -141,7 +151,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <libvirt|hetzner> (or set MVM_BACKEND) to choose the backend; defaults to libvirt.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <hetzner|libvirt|ovh> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
   },
 );
 
@@ -157,25 +167,76 @@ const args = runSync(
  */
 async function dispatch(): Promise<void> {
   /**
-   Selected backend, resolved from `--backend`/`MVM_BACKEND` (default libvirt)
-   and guarded against the current platform before any work runs.
+   Selected backend, resolved from `--backend`/`MVM_BACKEND` and guarded against the
+   current platform before any work runs. A command that names neither is refused in
+   the resolution itself, so no command and no MCP tool can take a default.
    */
   const backend = await selectBackend(resolveBackendKind(backendValue,),);
 
   if (args.cmd
     === 'create') {
-    await (args.from
-      !== undefined
-      ? backend.clone({
-        destination: args.name,
-        source: args.from,
-      },)
-      : backend.create({
+    /**
+     The floors this create set, empty when it set none.
+     */
+    const request: SizeRequest = sizeRequest({
+      memoryGiB: memoryGiBArgument(args.memoryGiB,),
+      vcpus: vcpusArgument(args.vcpus,),
+    },);
+    if (args.from
+      === undefined) {
+      await backend.create({
         name: args.name,
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),
-      },));
+        ...(args.network !== undefined ? { network: args.network, } : {}),
+        ...(isEmptySizeRequest({ request, },) ? {} : request),
+        overrideFlag: SERVER_TYPE_FLAG,
+      },);
+    }
+    else {
+      // A clone boots its source's own size, so a floor cannot be honoured by one.
+      if (!isEmptySizeRequest({ request, },)) {
+        throw new Error(
+          `--from clones an existing machine and keeps its size, so --vcpus and --memory cannot be honoured with it: ${
+            describeSizeRequest({ request, },)
+          } was asked; drop --from, or drop the size and clone as the source is`,
+        );
+      }
+      // A clone's definition is built here from its source's disk and image, and it
+      // takes the network device every guest got before the switch existed, so the
+      // switch is refused beside --from rather than dropped.
+      refuseNetworkNoneOnAClone({
+        ...(args.network === undefined ? {} : { network: args.network, }),
+        source: args.from,
+      },);
+      // A size named outright is passed on rather than dropped: a cloud backend
+      // refuses it and names the one way a clone's size can be named there, and
+      // the libvirt backend has no such size to honour, as it has none anywhere.
+      await backend.clone({
+        destination: args.name,
+        source: args.from,
+        ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
+      },);
+    }
+  }
+  else if (args.cmd
+    === 'sizes') {
+    /**
+     What a create with these arguments would take, read through the create's own
+     resolution and printed without making anything.
+     */
+    const answer = await backend.sizes({
+      ...(args.image !== undefined ? { image: args.image, } : {}),
+      ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
+      ...(args.location !== undefined ? { location: args.location, } : {}),
+      ...(args.vcpus !== undefined ? { vcpus: args.vcpus, } : {}),
+      ...(args.memoryGiB !== undefined ? { memoryGiB: args.memoryGiB, } : {}),
+      overrideFlag: SERVER_TYPE_FLAG,
+    },);
+    for (const line of answer.lines) {
+      console.log(line,);
+    }
   }
   else if (args.cmd
     === 'shell')
@@ -186,41 +247,122 @@ async function dispatch(): Promise<void> {
      All managed VMs queried from the selected backend.
      */
     const vms = await backend.list();
-    if (vms.length
-      === 0)
-      console.error('no VMs found',);
+    /**
+     This round's own machines and the count left out: a round that names its own
+     prefix reads only its own, and the count says how many machines of other
+     rounds shared the listing without naming one of them.
+     */
+    const listing = (args.prefix === undefined)
+      ? {
+        leftOut: 0,
+        shown: vms,
+      }
+      : machinesOfRound({
+        machines: vms,
+        prefix: args.prefix,
+      },);
+    /**
+     The machines this listing shows, which is every machine of the backend's when
+     the caller named no prefix.
+     */
+    const { shown, } = listing;
+    if (shown.length === 0)
+      console.error((args.prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
     else {
       /**
        Column width for aligned output.
        */
       const NAME_COL_WIDTH = 24;
-      vms.forEach(function printVm(vm: ReadonlyDeep<(typeof vms)[number]>,) {
-        console.log(`${vm.name
-          .padEnd(NAME_COL_WIDTH,)} ${vm.state}`,);
+      /**
+       How many rows of this listing carry each name, so a row whose name another
+       row also holds can say which machine it is and no other row does.
+       */
+      const rowsPerName = new Map<string, number>();
+      for (const vm of shown) {
+        rowsPerName.set(
+          vm.name,
+          (rowsPerName.get(vm.name,) ?? 0) + 1,
+        );
+      }
+      shown.forEach(function printVm(vm: ReadonlyDeep<(typeof shown)[number]>,) {
+        /**
+         The place the machine stands in, when the backend has more than one, so
+         one listing says where each machine is.
+         */
+        const region = (vm.region === undefined) ? '' : `  in ${vm.region}`;
+        /**
+         The size the machine was made with, as two clauses the terminal can
+         compare down the column, empty when the backend cannot tell.
+         */
+        const size = [
+          ...((vm.vcpus === undefined) ? [] : [`${String(vm.vcpus,)} vCPUs`,]),
+          ...((vm.memoryGiB === undefined) ? [] : [`${String(vm.memoryGiB,)} GiB`,]),
+        ].join(', ',);
+        /**
+         The provider's identifier, printed at the end of a row whose name another
+         row also holds and on no other row: that is the one listing where a person
+         has to tell two machines of a name apart.
+         */
+        const identifier = (
+          (vm.identifier === undefined) || ((rowsPerName.get(vm.name,) ?? 0) < 2)
+        )
+          ? ''
+          : `  ${vm.identifier}`;
+        console.log(
+          `${vm.name
+            .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}${identifier}`,
+        );
       },);
+      if (listing.leftOut > 0) {
+        console.error(
+          `other rounds' machines are not shown: their names do not begin this round's prefix (${String(
+            listing.leftOut,
+          )} left out)`,
+        );
+      }
+    }
+  }
+  else if (args.cmd
+    === 'leftovers') {
+    /**
+     Folders under the vms directory that no machine of this backend is behind,
+     which nothing here removes.
+     */
+    const folders = await backend.leftovers();
+    if (folders.length
+      === 0)
+      console.log('no folder stands under the vms directory without a machine behind it',);
+    else {
+      for (const folder of folders) {
+        /**
+         Absolute path of the folder, which a person needs to look inside it.
+         */
+        const path = machineFolder({ name: folder, },);
+        console.log(`${folder}  ${path}`,);
+      }
+      console.log(
+        'nothing here was removed; `mvm destroy <name>` ends the remains of that name, or `ls` the folder first for a file you want to keep',
+      );
     }
   }
   else if (args.cmd
     === 'update')
     await backend.update();
   else if (args.cmd
-    === 'destroy') {
-    if (args.all)
-      await backend.destroyAll();
-    else if (args.name
-      !== undefined)
-      await backend.destroy({ name: args.name, },);
-    else
-      throw new Error('usage: mvm destroy <name> | --all',);
-  }
+    === 'destroy')
+    await runDestroy({
+      args,
+      backend,
+    },);
   else if (args.cmd
     === 'exec') {
     /**
      Execution result with stdout, stderr, and exit code.
      */
     const result = await backend.exec({
-      command: args.command,
       name: args.name,
+      standardInput: args.standardInput ? 'forward' : 'end',
+      words: args.words,
     },);
     if (result.stdout
       .length
@@ -267,28 +409,11 @@ async function dispatch(): Promise<void> {
     );
     console.log(`pulled ${args.guestPath} -> ${args.hostPath} from VM ${args.name}`,);
   }
-  else {
-    /**
-     Execution result from the ephemeral VM.
-     */
-    const result = await backend.run({
-      command: args.command,
-      ...(args.from !== undefined ? { from: args.from, } : {}),
+  else
+    await runOneShotInAMachine({
+      args,
+      backend,
     },);
-    if (result.stdout
-      .length
-      > 0)
-      process.stdout
-        .write(result.stdout,);
-    if (result.stderr
-      .length
-      > 0)
-      process.stderr
-        .write(result.stderr,);
-    if (result.exitCode
-      !== 0)
-      process.exitCode = result.exitCode;
-  }
 }
 
 //endregion Dispatch

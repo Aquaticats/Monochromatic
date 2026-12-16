@@ -1,0 +1,5 @@
+LoadState=loaded
+ActiveState=active
+UnitFileState=enabled
+TimersCalendar={ OnCalendar=*-*-* 00:00:00 ; next_elapse=Sun 2026-11-29 00:00:00 EST }
+RandomizedDelayUSec=2h

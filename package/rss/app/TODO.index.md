@@ -1,7 +1,7 @@
 # RSS Reader Improvement TODOs - Index
 
 This directory contains detailed improvement plans for the RSS reader package,
- organized by category and priority.
+organized by category and priority.
 
 ## 1. 📁 TODO Files Overview
 
@@ -134,7 +134,7 @@ This directory contains detailed improvement plans for the RSS reader package,
 ## 4. 🔄 Status Tracking
 
 Track implementation progress in each individual TODO file by checking off completed tasks.
- Each file contains detailed task lists with checkboxes for tracking completion.
+Each file contains detailed task lists with checkboxes for tracking completion.
 
 ## 5. 💡 Design Philosophy
 

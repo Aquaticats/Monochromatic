@@ -1,11 +1,10 @@
 # forbidden-regex-fuzz
 
 libFuzzer (cargo-fuzz) harnesses for the `forbidden-regex` engine.
- Mirrors
-`package/forbidden-strings/cli.fuzz`.
- The Rust toolchain (nightly) comes from the repo-root
-mise tools;
- no per-package `[tools]`.
+Mirrors `package/forbidden-strings/cli.fuzz`.
+The Rust toolchain (nightly) is managed repo-wide in [`chromapm.plan.jsonc`](../../../chromapm.plan.jsonc)
+and pinned in [`chromapm.lock.json`](../../../chromapm.lock.json);
+no per-package `[tools]`.
 
 ## Targets
 
@@ -24,24 +23,19 @@ mise tools;
 - `fuzz_roundtrip`:
    a generated valid pattern compiled,
    serialized,
-   and reloaded must
-  give the same verdict on the generated content.
+   and reloaded must give the same verdict on the generated content.
    Serialization is verdict-preserving.
 - `fuzz_differential`:
-   a generated pattern in the shared dialect (no `&`/`~`) compared
-  against the `regex` crate (`unicode(false)`,
+   a generated pattern in the shared dialect (no `&`/`~`) compared against the `regex` crate (`unicode(false)`,
    byte mode) on single-line content.
-   Byte
-  verdicts must agree.
+   Byte verdicts must agree.
 - `fuzz_line_matches`:
    a generated ruleset and a generated multi-line buffer
   (lines joined with a mix of `\n`,
    `\r\n`,
-   and an unterminated final
-  line) compared against per-line `matches()` sliced out by hand per the
+   and an unterminated final line) compared against per-line `matches()` sliced out by hand per the
   documented contract.
-   `RegexSet::line_matches` must agree with that naive
-  per-line delegation on every line,
+   `RegexSet::line_matches` must agree with that naive per-line delegation on every line,
    including empty ones.
 - `fuzz_is_match_matches`:
    the boolean face of a generated ruleset
@@ -51,22 +45,17 @@ mise tools;
    `line_matches`) on every generated line.
    The two faces must agree:
   a rule `line_matches` attributes implies `is_match`,
-   and `is_match(line)` is
-  exactly `matches(line).next().is_some()`.
+   and `is_match(line)` is exactly `matches(line).next().is_some()`.
 
 `src/is_match_matches_tests.rs` runs the same invariant as a unit test over a fixed
-ruleset with one line per routing path plus a deterministic sweep of generated
-rulesets,
- so a regression fails on every `test` run instead of only when libFuzzer
-reaches it.
+ruleset with one line per routing path plus a deterministic sweep of generated rulesets,
+so a regression fails on every `test` run instead of only when libFuzzer reaches it.
 
 The structured pattern/content generator is `src/generators.rs`
 (`PatternAndContent`,
- bounded depth and repetition;
- records `uses_algebra` so the
-differential target skips set algebra `regex` cannot express).
- The same file's
-`RulesetAndBuffer` generates a small compiled ruleset plus a matching
+bounded depth and repetition;
+records `uses_algebra` so the differential target skips set algebra `regex` cannot express).
+The same file's `RulesetAndBuffer` generates a small compiled ruleset plus a matching
 multi-line buffer and `starts` array for `fuzz_line_matches`.
 
 ## Commands
@@ -77,5 +66,4 @@ A crash artifact or corpus directory is passed as an input path before the cargo
 libFuzzer flags go after it.
 
 All tasks pin `--target x86_64-unknown-linux-gnu --sanitizer address`;
- macOS/Windows
-hosts need a per-platform target switch.
+macOS/Windows hosts need a per-platform target switch.

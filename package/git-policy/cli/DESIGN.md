@@ -38,6 +38,41 @@ The owner has said the same thing in other words earlier in this work:
 - On flaky tests:
   they "should be fixed properly".
 
+From lines 48306 to 48321 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+### The ceiling is about 16 s, and the three steps over it (2026-11-08)
+
+The owner was shown the scratch `git commit` steps of this repository's commit timing log
+(886 records that name the step,
+twelve of them past the 3,006 ms ceiling then in force),
+chose "About 16 seconds",
+three times the slowest ordinary step (5,444 ms),
+and added:
+"About 16s,
+and investigate what happened for those 3 commits.
+If we can't figure it out,
+then we have a defect and should log more."
+"Those 3 commits" are the steps that would still run past 16 s:
+26,256,
+36,651 and 171,383 ms.
+
+From lines 48912 to 48923 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+Recorded here only (no other home found):
+- "We also have the advantage of git itself being OSS so we're not just wrapping a black box."
+  (2026-11-03T07:36:28-05:00).
+  Practice:
+  for every Git step the wrapper runs or replaces,
+  read Git 2.56.0's own source for what it locks,
+  waits on and can exit nonzero for,
+  cite file and line,
+  and where a step moves in process port Git's logic so the result equals Git's.
+  A v2.56.0 clone is at `~/temp/agent/git-v2.56.0-2026-11-03`.
+
 ## Concurrent committers will keep growing
 
 The owner also said:
@@ -59,8 +94,7 @@ is what grows.
 
 A design,
 a test,
-a measurement or a release that looks good against the cases we thought of
-is a claim about the real world,
+a measurement or a release that looks good against the cases we thought of is a claim about the real world,
 and the real world here is hostile in ordinary ways:
 loaded hosts,
 slow fsync,
@@ -95,6 +129,51 @@ Each is recorded here with its measurement.
   A waiter could give up after 95 s on a holder that was still legitimately working,
   and waiters retry every 20 ms with no order among them.
 
+## The directory a command starts in is an input
+
+The current directory belongs to the whole process.
+`cargo test` runs a crate's tests as threads of one process,
+so a control that moved it made every other control read that control's fixture,
+or a fixture it had already deleted,
+and issue 6454 measured exactly that:
+seven controls called `std::env::set_current_dir`,
+and a module run read another control's directory.
+
+The release executable reads its own directory once,
+at the entry,
+(`src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/start_directory.rs`),
+and hands it down as an input:
+`ResolutionInputs::current_directory` for the search for the real Git,
+`ShippedChecks::start_directory` for the guard,
+the shell directory,
+the worktree plans and the policies,
+`CommitCommand::start_directory` for a commit's own relative options,
+`RepairEnvironment::start_directory` for a tool's relative search path,
+and the `directory` argument of a program lookup.
+A caller that starts somewhere else names that directory instead,
+which is how a control starts the code under test in its own fixture,
+and what the shipped commands decide does not change:
+production passes the directory the process was started in,
+except for the `git-lfs` lookup,
+which is given the directory the started program will run in.
+That lookup exists so the pre-check and the start agree about which file runs,
+and the started program reads its own relative `PATH` entries where it runs;
+the two directories differ only for a command moved by `-C` or for a push whose repository is not the
+wrapper's directory,
+and there the lookup now names the file the child itself would.
+
+`checking_the_source_tree_against_the_rules/no_test_changes_the_process_directory_tests.rs` fails any source of this crate that calls
+`std::env::set_current_dir`,
+so a control that needs a fixture to be the working directory passes its path rather than moving the process.
+
+A path that still reads the process directory directly is a gap to close when a decision depends on it:
+the repository reader,
+the discard audit record's directory,
+the forwarded lock notice,
+the repair environment's own snapshot,
+and the directory a `-C` chain reaches for an interactive upload.
+None of them is reached by a control that used to move the process.
+
 ## What this asks of contributors
 
 These are working suggestions derived from the owner's words and from the history above.
@@ -109,8 +188,7 @@ the quotes above are the requirements.
   several committers at once,
   with alternating arms and a same-binary control for the spread.
   A benchmark on a toy fixture is not a result.
-- Prefer a design whose failure is bounded and visible
-  over one that is fast only when everything goes right.
+- Prefer a design whose failure is bounded and visible over one that is fast only when everything goes right.
 - When a "good enough" decision rests on today's load,
   write down the load it assumed,
   so that the decision can be reopened when the load changes.
@@ -163,6 +241,5 @@ Whatever the system can resolve itself (a version mismatch,
 a stale socket,
 a crashed service,
 a slow start,
-a client killed mid-request)
-is resolved without the user,
+a client killed mid-request) is resolved without the user,
 and no internal state reaches the user.

@@ -23,8 +23,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Note 2026-11-02:
@@ -40,24 +39,21 @@ workflow or package script).
 They stay readable at the parent of that commit.
 The results below remain the record of the matrix run.
 
-Evidence for the trailing gate "old-and-new wrapper interop matrix" of
-`doc/handover/cli-git-rust-implementation.md`.
+Evidence for the trailing gate "old-and-new wrapper interop matrix" of `doc/handover/cli-git-rust-implementation.md`.
 Paths starting with `src/`,
 `bin/` or `native-interop/` are relative to `package/git-policy/cli/`;
 every other path is repository-relative.
 
 Terms:
 the incumbent is the retired TypeScript wrapper,
-built from the pinned last revision
-`f4fc1fa213ece65672e4314983a75266837892f9`;
+built from the pinned last revision `f4fc1fa213ece65672e4314983a75266837892f9`;
 native is the release `cli-git-native` (crate version 0.1.2) built from this branch's checkout.
 
 ## Decision and end state
 
 The user decided that the matrix runs once,
 its results are recorded here,
-and everything that can build or run the
-incumbent is then deleted,
+and everything that can build or run the incumbent is then deleted,
 so that the old wrapper cannot be found or used.
 The branch therefore ends in this order:
 the provisioning step and the drivers (the evidence),
@@ -77,8 +73,7 @@ What stays after the deletions:
 What is deleted and where it can be read:
 the incumbent builder `bin/provision-incumbent.mjs`,
 the incumbent steps of the image runner,
-and every driver that
-starts the incumbent (`smoke`,
+and every driver that starts the incumbent (`smoke`,
 `owner-locks`,
 `phase-recovery`,
 `hook-dispatch`,
@@ -97,8 +92,7 @@ in order:
 
 - `b003b8b224`:
   `bin/provision-incumbent.mjs`,
-  the incumbent steps of `bin/interop-native-container.mjs` and the
-  `native:interop:provision` task.
+  the incumbent steps of `bin/interop-native-container.mjs` and the `native:interop:provision` task.
 - `c603e53eb9`:
   the nine drivers that start the incumbent.
 - `3a5b620529`:
@@ -133,13 +127,11 @@ and `doc` finds only the historical records of these documents.
 
 The reduced image (`localhost/git-policy-native-interop:interop`,
 id `924148b30506`,
-no `/opt/cli-git`) ran
-`old-format-fixtures` after the last deletion:
+no `/opt/cli-git`) ran `old-format-fixtures` after the last deletion:
 41 checks passed,
 0 failed.
 The container gate on the tree after the probe deletion passed (1666 unit tests with 3 ignored,
-118 binary-level
-tests with 1 ignored,
+118 binary-level tests with 1 ignored,
 Clippy inside the gate).
 
 ## Incumbent provisioning
@@ -152,8 +144,7 @@ the way it was built before the retirement:
 3.  The pinned revision's own `pack:npm` task (the rolldown bundle `dist/final/node/index.mjs`,
     then `pnpm pack`).
 4.  `npm install --ignore-scripts` of that tarball into a staging directory,
-    the layout the end-to-end image once
-    carried as `/opt/cli-git`.
+    the layout the end-to-end image once carried as `/opt/cli-git`.
 5.  The worktree is removed with its administrative entry,
     whether provisioning passed or failed.
 
@@ -216,8 +207,7 @@ shadow repository,
 Both wrappers then landed follow-up commits,
 and no stale lock directory remained after them.
 A lock directory of a dead holder stays after a command that takes no lock (`status`,
-an `add` that needs no landing)
-in both wrappers alike;
+an `add` that needs no landing) in both wrappers alike;
 the next lock-taking command retires it,
 so the driver allows it only for such commands.
 
@@ -226,10 +216,8 @@ Lock waits with real commits on both sides (`lock-waits.mjs`,
 0 failed):
 a holder paused at `capture-locked` or `landing-locked` makes a commit,
 and for `landing-locked` an `add`,
-of the other
-wrapper wait for the whole blocked window and then finish after the release,
-with both commits on the branch and the
-staged path installed.
+of the other wrapper wait for the whole blocked window and then finish after the release,
+with both commits on the branch and the staged path installed.
 A dead holder killed at either phase does not block an `add` of the other wrapper.
 All four pairings pass.
 
@@ -275,8 +263,7 @@ with the wrappers assigned to workers in a seeded order.
 - `killed` (six workers,
   one killed at a seeded phase):
   passes once per seed,
-  but fails on repetition in the mixed
-  assignment,
+  but fails on repetition in the mixed assignment,
   see `Open findings`.
 
 Totals with seeds 1 to 3 on the final native code:
@@ -285,8 +272,7 @@ native only 189 passed and 0 failed,
 incumbent only 189 passed and 0 failed.
 Earlier runs of the same seeds failed in the mixed set (187 passed and 2 failed,
 then 186 and 3),
-before the last three
-native fixes below;
+before the last three native fixes below;
 the failures vary from run to run.
 
 Repeated `killed` runs with the victim killed at `landing-locked` (seed 2) before the last three native fixes,
@@ -297,8 +283,7 @@ mixed 998 passed and 39 failed,
 with a survivor failing in 19 of the 60 repetitions
 (19 incumbent survivor exits and 1 native survivor exit).
 A second batch of 40 mixed repetitions with debug output on had a survivor fail in 22,
-and a native survivor exited 2
-in 3 of those.
+and a native survivor exited 2 in 3 of those.
 Seeds 4 to 25 for the `killed` scenario:
 mixed 374 passed and 0 failed,
 native only (seeds 4 to 20) 289 and 0,
@@ -333,16 +318,14 @@ They are races between recoverers of one dead transaction.
   a lock that still exists but cannot be identified stays an error.
   Controls:
   `a_lock_released_by_a_peer_mid_release_is_absent` (two races,
-  through a replaceable identity mechanism)
-  and `an_unidentifiable_lock_is_still_an_error`.
+  through a replaceable identity mechanism) and `an_unidentifiable_lock_is_still_an_error`.
   Commits `e2606bca07` and `89f7e54313` (Clippy findings in the controls).
 - Startup recovery took the landing lock only for a dead transaction with a landing record.
   A transaction killed at `landing-locked` or `objects-migrated` holds the real `index.lock` and has only an
   `index-lock-<n>.json` record,
   so it was recovered without the landing lock:
   a slow recoverer could then release,
-  by
-  device and inode,
+  by device and inode,
   an `index.lock` that a lander had created after another recoverer released the dead one.
   `needs_landing_lock` in `src/native/recovery_scan.rs` now uses `entered_landing` (an index-lock record or a landing
   record),
@@ -362,8 +345,7 @@ They are races between recoverers of one dead transaction.
   (`code content-unavailable`,
   seen in a native-only run).
   `recover_dead_transaction_unless_vanished` reports such a transaction as vanished,
-  as the incumbent does for an
-  owner record that disappeared;
+  as the incumbent does for an owner record that disappeared;
   a failure with the directory still present stays a failure.
   Control:
   `a_dead_transaction_a_peer_finished_after_inspection_is_vanished`.
@@ -385,14 +367,12 @@ The incumbent's startup recovery keys its landing-lock requirement on a landing 
 although its own `enteredLanding` predicate and the doc comment of
 `recoverDeadLandings` say that an owner killed holding the landing lock and `index.lock` has no landing record yet.
 So an incumbent survivor recovers a native worker killed at `landing-locked` without the landing lock,
-and releases the
-recorded `index.lock` by identity.
+and releases the recorded `index.lock` by identity.
 The merged timelines of the failing runs (the driver prints them with `--verbose`) show the order:
 
 1.  A native survivor recovered the dead landing under the lock,
     released the dead worker's `index.lock`,
-    and started
-    landing its own commit,
+    and started landing its own commit,
     which created a new `index.lock`.
 2.  An incumbent survivor that had classified the same owner as dead earlier then logged `released owned lock
     .../index.lock` and removed the shadow repository of the same dead transaction,
@@ -402,8 +382,7 @@ The merged timelines of the failing runs (the driver prints them with `--verbose
     exit status 2,
     and left its own transaction behind.
 4.  Every later command of either wrapper in that repository failed with the same error,
-    because the left transaction
-    has a landed commit and an index install that needs a lock that no longer exists.
+    because the left transaction has a landed commit and an index install that needs a lock that no longer exists.
     The repository was whole (`git fsck` clean) but wedged until the state is removed by hand.
 
 Rates on the final native code,
@@ -438,8 +417,7 @@ concurrent recovery of one dead transaction made an incumbent survivor exit 1 wi
 `ENOENT: ... rename .../cli-git-transactions/<id> -> ....retired` (incumbent only,
 seed 12;
 mixed,
-seed 2) and with
-`ENOENT ... scandir .../cli-git-transactions/<id>` (incumbent only,
+seed 2) and with `ENOENT ... scandir .../cli-git-transactions/<id>` (incumbent only,
 seed 18);
 an incumbent hook dispatcher exited 1 with `ESRCH: no such process, read` inside its process birth identity reader
 (mixed `hooked`,
@@ -465,8 +443,7 @@ directories that hold nothing are recreated on restore.
 Each fixture restores to the absolute path it was captured at,
 since its records name absolute paths.
 The only executable file left in the fixtures is `hook-lock-dead/hook.sh`,
-the three-line test hook the capture
-ran (it appends `start` and `end` to a log);
+the three-line test hook the capture ran (it appends `start` and `end` to a log);
 it holds no wrapper code.
 The commit hook's final-newline fixer changed seven files of the captured set (six driver marker files and
 `objects/info/packs` of Git itself);
@@ -495,8 +472,7 @@ no record written by the incumbent differs from its capture.
   Observed:
   `landing-locked` and `objects-migrated` recover `git status` and leave the incumbent's `index.lock`
   alone because its identity differs;
-  `ref-updated` and `index-installed` refuse with
-  `Commit transaction file link identity changed`.
+  `ref-updated` and `index-installed` refuse with `Commit transaction file link identity changed`.
 - `completed`:
   a native commit lands over the incumbent's capture store and advances the sequence.
 - `hook-lock-dead`:

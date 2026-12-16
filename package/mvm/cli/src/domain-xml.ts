@@ -13,6 +13,10 @@ import {
   sharedMemoryBacking,
   virtiofsShare,
 } from './domain-xml-builders.ts';
+import {
+  DEFAULT_NETWORK_MODE,
+  type NetworkMode,
+} from './network-mode.ts';
 import type { OsFamily, } from './registry.ts';
 
 //region CDROM type
@@ -53,8 +57,6 @@ export type CdromSpec = {
  {@link ideCdromDevices} for installation media (Windows ISO, autounattend,
  virtio-win ISO).
  
-   OS family, boot device, and additional CDROMs
- 
  @param bootDev - Boot device: `hd` or `cdrom`
  
  @param cdroms - Additional IDE CDROMs
@@ -63,11 +65,21 @@ export type CdromSpec = {
  
  @param diskPath - Absolute path to the VM disk image
  
+ @param memoryMiB - Memory the guest gets, in mebibytes
+ 
  @param name - VM name without the mvm- prefix
+ 
+ @param network - the guest's network device, or `none` for a guest with no network
+ at all; a create that names no mode gets the user-mode interface every guest got
+ before the switch existed
  
  @param osFamily - Guest OS family
  
  @param seedIsoPath - Absolute path to the cloud-init seed ISO
+ 
+ @param sharedDir - Absolute path to a host directory shared via virtiofs
+ 
+ @param vcpus - Virtual CPUs the guest gets
  
  @returns Complete libvirt domain XML string
  
@@ -78,6 +90,9 @@ export type CdromSpec = {
  
  // Windows VM (normal boot)
  domainXml({ name: 'win', diskPath: '/path/disk.qcow2', osFamily: 'windows' });
+ 
+ // Linux VM with no network device at all
+ domainXml({ name: 'quiet', diskPath: '/path/disk.qcow2', network: 'none' });
  
  // Windows template creation (boot from ISO)
  domainXml({
@@ -98,10 +113,13 @@ export function domainXml(
     cdroms = [],
     diskBus = 'virtio',
     diskPath,
+    memoryMiB = DEFAULT_MEMORY_MIB,
     name,
+    network = DEFAULT_NETWORK_MODE,
     osFamily = 'linux',
     seedIsoPath,
     sharedDir,
+    vcpus = DEFAULT_VCPUS,
   }: {
     /**
      Boot device: `hd` for normal operation, `cdrom` for ISO-based installation.
@@ -124,9 +142,22 @@ export function domainXml(
      */
     readonly diskPath: string;
     /**
+     Memory the guest gets, in mebibytes, which is the unit libvirt's domain XML
+     states it in. A create that asked for a number of gibibytes converts once,
+     where the request meets this builder.
+     */
+    readonly memoryMiB?: number;
+    /**
      VM name without the mvm- prefix.
      */
     readonly name: string;
+    /**
+     The guest's network device: `user` for QEMU user-mode networking (SLIRP), or
+     `none` to define the domain with no network device at all. A create that
+     names no mode gets `user`, which is what every guest got before this option
+     existed, so no call site changes meaning.
+     */
+    readonly network?: NetworkMode;
     /**
      Guest OS family for platform-specific optimizations.
      */
@@ -141,6 +172,10 @@ export function domainXml(
      neither the share nor the shared memory backing the share needs.
      */
     readonly sharedDir?: string;
+    /**
+     Virtual CPUs the guest gets.
+     */
+    readonly vcpus?: number;
   },
 ): string {
   /**
@@ -230,7 +265,10 @@ export function domainXml(
   // IDE CDROMs for Windows template creation (Windows ISO, autounattend, virtio-win)
   devices.push(
     ...ideCdromDevices(cdroms,),
-    ...commonDevices(osFamily,)
+    ...commonDevices({
+      network,
+      osFamily,
+    },)
   );
 
   /**
@@ -244,11 +282,11 @@ export function domainXml(
     h({
       tag: 'memory',
       attrs: { unit: 'MiB', },
-      text: String(DEFAULT_MEMORY_MIB,),
+      text: String(memoryMiB,),
     },),
     h({
       tag: 'vcpu',
-      text: String(DEFAULT_VCPUS,),
+      text: String(vcpus,),
     },),
   ];
 

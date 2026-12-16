@@ -2,7 +2,8 @@
  Pure application of a {@link CargoManifestPlan} to `Cargo.toml` text.
  
  Guarded keyed enforcements run through `tomlSet` in splice mode (comments and
- unowned keys survive byte-identically); absent-block insertions are appended
+ unowned keys survive byte-identically on LF input; `parseTomlEdit` normalizes
+ CRLF newlines to LF); absent-block insertions are appended
  as canonical block text, because `tomlSet`'s create path would otherwise emit
  a dotted top-level key rather than a `[table]` block.
  
@@ -112,13 +113,15 @@ function applyEnforcement(
  
  Absent-block eligibility is decided against the original parse (before any
  enforcement runs) so an inserted block is never double-counted. Blocks are
- appended after a single trailing newline, each separated by one blank line.
+ appended after a single trailing newline; each block's `text` must end with a
+ newline so blocks stay separated by one blank line.
  
  @param content - Original `Cargo.toml` text
  
  @param plan - Enforcements and block insertions for that manifest
  
- @returns Updated text; identical to `content` when nothing changed
+ @returns Updated text with LF newlines; identical to `content` when nothing
+          changed and `content` already uses LF newlines
  
  @example
  ```ts

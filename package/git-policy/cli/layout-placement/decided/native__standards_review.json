@@ -1,0 +1,14 @@
+{
+  "native/standards_review/standards_review_run_containment.rs": {
+    "crate": "cli",
+    "folder": "reviewing_landed_commits_against_standards",
+    "file": "standards_review_run_containment",
+    "why": "It is a module split from `standards_review_run`, which the plan places in this folder under the name `running_a_review_end_to_end`; the split rule matches the module a file came from by its name, and the row that renames the subject no longer starts this file's name, so this row names the target the split gives it."
+  },
+  "native/standards_review/standards_review_run_options.rs": {
+    "crate": "cli",
+    "folder": "reviewing_landed_commits_against_standards",
+    "file": "standards_review_run_options",
+    "why": "It is a module split from `standards_review_run`, which the plan places in this folder under the name `running_a_review_end_to_end`; the split rule matches the module a file came from by its name, and the row that renames the subject no longer starts this file's name, so this row names the target the split gives it."
+  }
+}

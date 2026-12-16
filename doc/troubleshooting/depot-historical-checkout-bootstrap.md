@@ -163,8 +163,7 @@ all jobs checked out `3b3be538e7`,
 then failed on a missing `.depot/workflows/depot-complete-logger-remainder.yml`
 and an unapplied `package/logger/core.fuzz/mise.toml` hunk.
 The provider logs contain the patch diagnostic and no source-check artifact.
-The October 17 retry uses independently pushed branch `trial/depot-final-recovery-20261017`
-at `409e6ec106`,
+The October 17 retry uses independently pushed branch `trial/depot-final-recovery-20261017` at `409e6ec106`,
 with clean local status and a matching remote SHA measured before dispatch.
 
 ## Linux completion replay omits desktop tool selection
@@ -234,8 +233,7 @@ The trial's private systemd container declares two CPUs,
 2 GiB memory,
 and a 512-task PID limit.
 The initial failing attempts did not retain live cgroup counters or process limits.
-Subsequent runtime-only diagnostics `fs5t4ns6j6` and `tlc73pbmkk`
-retain `pids.current`,
+Subsequent runtime-only diagnostics `fs5t4ns6j6` and `tlc73pbmkk` retain `pids.current`,
 `pids.max`,
 `pids.events`,
 `memory.events`,
@@ -297,8 +295,7 @@ The harness had overridden `E2E_COMPOSITOR` with a binary built from the histori
 The authored task normally selects the published compositor declared in that source's `mise.lock`.
 Both declare version `0.6.0`,
 which does not establish that their executable bytes or implementation match.
-Harness `9f4a01f699f09abb25f10258455ac0faed0ecae8`
-installs the locked published tool,
+Harness `9f4a01f699f09abb25f10258455ac0faed0ecae8` installs the locked published tool,
 retains its ELF SHA-256 and actual version output,
 and clears the inherited override before running the unchanged authored task.
 The source-built software parent and resource bounds remain the same.
@@ -348,15 +345,13 @@ These development controls do not establish a passing source gate or final coher
 
 The original `package/music-player/desktop-e2e/src/run.ts` writes the summary,
 then removes its scratch base.
-`package/music-player/desktop-e2e/src/session.ts`
-writes each session's stdout/stderr as a log inside that base.
+`package/music-player/desktop-e2e/src/session.ts` writes each session's stdout/stderr as a log inside that base.
 The trial's post-command collector therefore copies the directory after those completed-run logs have disappeared.
 Historical continuation controls `s3cmrhf2kp` and `wxq11xm2hd` retain summaries and screenshots,
 but have no raw session logs.
 This retention boundary is separate from aborted-session coverage and the TOML active-evidence loss.
 
-Trial implementation `b6b44d679853c29e39a3c801b64ca66a32d30a97`
-extends the existing source-hash-checked loader hook.
+Trial implementation `b6b44d679853c29e39a3c801b64ca66a32d30a97` extends the existing source-hash-checked loader hook.
 It copies only regular top-level `*.log` files to a private archive outside the source scratch base,
 checks copied byte counts and SHA256,
 and writes an archive manifest.
@@ -386,8 +381,7 @@ The `desktopRuntimeSessionLogArchiveControl` field in the final recovery evidenc
 
 ## Source identity input coverage
 
-The helper-specific incident is tracked in
-[#1114](https://github.com/Aquaticats/Monochromatic/issues/1114),
+The helper-specific incident is tracked in [#1114](https://github.com/Aquaticats/Monochromatic/issues/1114),
 closed after the metadata/path and independent index-invariant controls met its acceptance criteria.
 The issue keeps the original gap,
 both repair stages,
@@ -447,8 +441,7 @@ confirmed empty tracked status,
 and ran the actual after task.
 Every changed omitted input was accepted with exit zero and the original saved identity.
 In contrast,
-the same index-hidden change to the hashed `mise.lock` was rejected with
-`Configured source input differs: mise.lock`.
+the same index-hidden change to the hashed `mise.lock` was rejected with `Configured source input differs: mise.lock`.
 The byte-comparison positive control therefore detected a hidden change when its path was enumerated.
 
 This demonstrates a hash coverage gap under index-hidden edits;
@@ -465,8 +458,7 @@ both source/tree/manifest identities,
 input hashes,
 terminal control outcomes,
 and changed/original hashes for each omitted input.
-The fixture driver and complete command output remain in
-`~/temp/agent/depot-source-identity-controls-20261017`.
+The fixture driver and complete command output remain in `~/temp/agent/depot-source-identity-controls-20261017`.
 
 ### Verified repair
 
@@ -493,8 +485,7 @@ manifest-change,
 invalid-phase,
 and missing-baseline controls also retained their expected rejection outcomes.
 
-An additional disposable source commit added nested `Cargo.toml` metadata whose directory name contains
-spaces,
+An additional disposable source commit added nested `Cargo.toml` metadata whose directory name contains spaces,
 single and double quotes,
 and a newline.
 The actual before/after task included its exact path and correct byte hash.
@@ -515,8 +506,7 @@ Only disposable fixture state and documentation were changed;
 no cloud run or production test suite was dispatched.
 These controls verify the named input and path boundaries,
 not every possible repository path.
-The repaired fixture driver and command logs remain in
-`~/temp/agent/depot-source-identity-repaired-controls-20261017`.
+The repaired fixture driver and command logs remain in `~/temp/agent/depot-source-identity-repaired-controls-20261017`.
 
 ### Index exclusions are rejected
 
@@ -651,8 +641,7 @@ retains the initial failure and corrected controls separately from actual provid
 
 Local Mise `2026.10.0 linux-x64 (2026-10-02)` ran `mise install dprint@0.61.1`
 inside the prepared root trial harness with `MISE_LOCKED=0`.
-The named installation changed `mise.lock`'s recorded Rust version from `nightly-2026-10-13`
-to `nightly-2026-10-17`.
+The named installation changed `mise.lock`'s recorded Rust version from `nightly-2026-10-13` to `nightly-2026-10-17`.
 The tracked diff established the unrelated lock change;
 it does not establish that an unrelated Rust compiler was installed.
 Only this exact owned diff was restored,

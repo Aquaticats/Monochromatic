@@ -216,7 +216,7 @@ not merely JSON compatibility.
 
 ## 7. The chosen update mechanism has not been shown to preserve the accepted npm rollback policy
 
-`doc/decision/mpm-toolchain-adoption.md`:
+`doc/decision/chromapm-adoption.md`:
 
 > “`toolchain:update` follows the registry's `latest` dist-tag,
 > so a publisher rollback can move a tool down in the update diff”

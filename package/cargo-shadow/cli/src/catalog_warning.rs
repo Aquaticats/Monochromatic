@@ -1,16 +1,14 @@
 //! What:
 //! Finds dependencies in a `Cargo.toml` that do not use the workspace catalog:
 //! a literal version,
-//! or a table with neither
-//! `workspace = true`,
+//! or a table with neither `workspace = true`,
 //! `path` nor `git`.
 //! Why:
 //! `cargo add` writes a literal version,
 //! and the repository's rule is that every registry version lives in
 //! `rust-catalog.toml` (<https://pnpm.io/catalogs> is the model:
 //! `catalog:` references instead of ranges).
-//! `mise run sync:files`
-//! adopts the literal into the catalog,
+//! `mise run sync:files` adopts the literal into the catalog,
 //! so the warning names that command.
 //! pnpm-shadow warns the same way about specifiers
 //! that are not `catalog:`;
@@ -23,6 +21,17 @@
 //! export function literalDependencies(manifestText: string): { table: string; name: string }[]
 //! ```
 
+/// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The line this module writes for a manifest begins with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
 /// What:
 /// `use std::io::Write;` imports `Write` from the standard library so this file can name it unqualified.
 /// Why:
@@ -57,7 +66,11 @@ use std::path::Path;
 /// ```ts
 /// import { DocumentMut, Item, Table } from 'toml_edit';
 /// ```
-use toml_edit::{DocumentMut, Item, Table};
+use toml_edit::{
+    DocumentMut,
+    Item,
+    Table,
+};
 
 /// The dependency tables of a package manifest.
 const DEPENDENCY_TABLES: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
@@ -83,10 +96,17 @@ fn is_catalog_or_local(item: &Item) -> bool {
 }
 
 /// Collects the offenders of one dependency table.
-fn collect(table_name: &str, table: &Table, found: &mut Vec<Literal>) {
+fn collect(
+    table_name: &str,
+    table: &Table,
+    found: &mut Vec<Literal>,
+) {
     for (name, item) in table.iter() {
         if !is_catalog_or_local(item) {
-            found.push(Literal { table: table_name.to_string(), name: name.to_string() });
+            found.push(Literal {
+                table: table_name.to_string(),
+                name: name.to_string(),
+            });
         }
     }
 }
@@ -95,8 +115,7 @@ fn collect(table_name: &str, table: &Table, found: &mut Vec<Literal>) {
 /// `pub fn literal_dependencies(manifest_text: &str) -> Vec<Literal>` lists the offenders in the package's own dependency
 /// tables,
 /// including `[target.<cfg>.*dependencies]`;
-/// `[workspace.dependencies]` is the catalog's generated table and is
-/// skipped.
+/// `[workspace.dependencies]` is the catalog's generated table and is skipped.
 /// Why:
 /// Text that is not valid TOML yields nothing:
 /// cargo reports that itself.
@@ -130,14 +149,17 @@ pub fn literal_dependencies(manifest_text: &str) -> Vec<Literal> {
 
 /// Writes the warning for a manifest to `sink`;
 /// nothing when every dependency uses the catalog or the file is unreadable.
-pub fn warn_about_manifest(manifest: &Path, sink: &mut dyn Write) {
+pub fn warn_about_manifest(
+    manifest: &Path,
+    sink: &mut dyn Write,
+) {
     let text: String = match std::fs::read_to_string(manifest) {
         Ok(found) => found,
         Err(_) => return,
     };
     for literal in literal_dependencies(&text) {
         let line: String = format!(
-            "cargo-shadow: warning: {}: [{}] {} does not use the workspace catalog; run `mise run sync:files` to move its version into rust-catalog.toml and write `{} = {{ workspace = true }}`\n",
+            "{WARNING_LEAD}{}: [{}] {} does not use the workspace catalog; run `mise run sync:files` to move its version into rust-catalog.toml and write `{} = {{ workspace = true }}`\n",
             manifest.display(),
             literal.table,
             literal.name,
@@ -146,3 +168,21 @@ pub fn warn_about_manifest(manifest: &Path, sink: &mut dyn Write) {
         let _ = sink.write_all(line.as_bytes());
     }
 }
+
+/// What:
+/// `#[cfg(test)] mod catalog_warning_tests;` declares the tests in `src/catalog_warning_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the catalog warning:"
+/// so the behavior of `catalog_warning` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // catalog_warning_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "catalog_warning_tests.rs"]
+mod catalog_warning_tests;

@@ -52,8 +52,7 @@ and pipeline `sha256-tree-v1:5d4265dfab83b5a6e61b5b8c23d597519c7ca24293065473c88
 The brief gives the launch as 12:30:44 UTC;
 the `START` line carries no time.
 The log's first timestamped line is 12:31:31.474 UTC (line 199,
-`republish: 0 settled pages judged`)
-and its last is 13:20:58.428 UTC (line 4210,
+`republish: 0 settled pages judged`) and its last is 13:20:58.428 UTC (line 4210,
 a `stream quota` line);
 the log has 4224 lines (`wc --lines`),
 and its last line reads `Finished in 2989.20s`.
@@ -66,8 +65,7 @@ the run directory
 892 stored reply-only payloads,
 40 ledger files,
 an empty `slice-cache`
-and the shipped `fixed/people/zheermao101/page.en.md`)
-and the sibling reads named in the introduction.
+and the shipped `fixed/people/zheermao101/page.en.md`) and the sibling reads named in the introduction.
 No file in any git checkout was edited,
 and no pass,
 probe,
@@ -512,8 +510,7 @@ The owner settled it on 2026-10-22,
 after this read:
 the NeuralWatt key of the owner's dsh harness
 (`package/dsh-plugin/neuralwatt`,
-which reads `NEURALWATT_API_KEY`)
-is on the same account,
+which reads `NEURALWATT_API_KEY`) is on the same account,
 so the plan figure counts that harness's use as well as the run's.
 It is not a code defect,
 and it is the third run in a row with a nonzero plan figure.
@@ -660,8 +657,7 @@ Reading them:
   and `unserved=google.gemma-4-e2b,google.gemma-4-31b`,
   with `readers=6 seeing=5 writers=9 roster=9`.
   The lines at 3153 and 3350 (13:13:53 and 13:15:06 UTC,
-  after Synthetic went dry) read `synthetic=dry` and
-  `withheld=hf:Qwen/Qwen3.8-27B,hf:moonshotai/Kimi-K3`
+  after Synthetic went dry) read `synthetic=dry` and `withheld=hf:Qwen/Qwen3.8-27B,hf:moonshotai/Kimi-K3`
   (the two classed alike,
   as in `zheermao22`),
   `wide=6 select=6 slate=6 readers=5 seeing=4 writers=8 roster=8`.
@@ -731,8 +727,7 @@ OpenRouter:
   `gemma-4-26b-a4b-it` 118,
   `glm-5.3` 70,
   `glm-5.3-flash` 56,
-  `kimi-k3` 35 and
-  `qwen3.8-27b` 11
+  `kimi-k3` 35 and `qwen3.8-27b` 11
   (a script over the `SPEND` lines;
   `zheermao22`:
   `minimax-m3` 140,
@@ -783,10 +778,7 @@ and whether any reached the 90000 ms first-content window.
 - The `SEAT` line (log line 4218) reads
   `SEAT inception/mercury-2.5 asked=121 usable=118 unusable=3 threw=0 silent=0 abandoned=0 unreachable=0`
   (`zheermao22`:
-  `asked 107,
-  usable 106,
-  unusable 1,
-  abandoned 11`).
+  `asked 107, usable 106, unusable 1, abandoned 11`).
 - Streams:
   121 `stream inception/mercury-2.5` lines (a script over the stream lines),
   all 121 `completed`,

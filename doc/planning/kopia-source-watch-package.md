@@ -1,20 +1,18 @@
 # Planning: Kopia source watch package
 
 Status:
- design plan only.
- The earlier per-source systemd unit generator shape is rejected.
- The
-package should be one supervised daemon using Chokidar directly.
+design plan only.
+The earlier per-source systemd unit generator shape is rejected.
+The package should be one supervised daemon using Chokidar directly.
 
 Date of plan:
- 2026-05-31.
+2026-05-31.
 
 ## Problem
 
 Kopia supports policy schedules through `kopia server start`,
- but that command starts an
-HTTP and gRPC server.
- That is more surface area than needed for local automatic snapshots.
+but that command starts an HTTP and gRPC server.
+That is more surface area than needed for local automatic snapshots.
 
 The current operational baseline is a user systemd timer that runs:
 
@@ -23,7 +21,7 @@ kopia snapshot create --all
 ```
 
 That baseline is robust and simple,
- but it has two limitations:
+but it has two limitations:
 
 - Every run rescans all local Kopia sources,
    even when only one source changed.
@@ -40,8 +38,7 @@ network listener or generating systemd units for every source.
 - Use Chokidar directly for recursive filesystem watching.
 - Reconcile sources dynamically inside the daemon.
 - Trigger `kopia snapshot create <source>` for only the source that changed.
-- Keep a periodic `snapshot create --all` timer as a safety net for missed events and source
-  changes.
+- Keep a periodic `snapshot create --all` timer as a safety net for missed events and source changes.
 - Make status and logs visible through the daemon log and journald.
 
 ## Non-goals
@@ -80,10 +77,9 @@ Current recursive watch cost estimate:
    0.0 percent.
 
 The watcher cost tracks directory count,
- not file count.
- The expensive action remains the Kopia
-snapshot scan,
- so debouncing matters more than watcher overhead for the current source set.
+not file count.
+The expensive action remains the Kopia snapshot scan,
+so debouncing matters more than watcher overhead for the current source set.
 
 ## Package shape
 
@@ -96,17 +92,14 @@ The package exposes a CLI named `kopia-source-watch` with these commands:
 - `kopia-source-watch list`:
    print discovered local Kopia sources and current watch eligibility.
 - `kopia-source-watch run-source <path>`:
-   run one source snapshot through the same command builder
-  used by the daemon.
+   run one source snapshot through the same command builder used by the daemon.
 - `kopia-source-watch run-all`:
-   run `kopia snapshot create --all` through the same command builder
-  used by the daemon.
+   run `kopia snapshot create --all` through the same command builder used by the daemon.
 - `kopia-source-watch check`:
    validate Kopia,
    Chokidar configuration,
    source discovery,
-   and system
-  limits.
+   and system limits.
 
 The package should follow normal workspace package requirements:
 
@@ -120,8 +113,7 @@ The package should follow normal workspace package requirements:
    source matching,
    debounce state,
    queue behavior,
-   Chokidar event
-  handling,
+   Chokidar event handling,
    and command rendering.
 
 ## Daemon responsibilities
@@ -134,7 +126,7 @@ The daemon owns four loops:
 4.  Snapshot worker loop.
 
 The daemon should not ask systemd to represent each source.
- Systemd supervises only the daemon.
+Systemd supervises only the daemon.
 The daemon represents sources as in-memory state:
 
 ```text
@@ -181,9 +173,8 @@ kopia snapshot list --json --max-results=1
 
 The daemon should parse each JSON item and keep entries whose `source.host` and `source.userName`
 match the current client.
- If Kopia's default filtering already restricts output to the current
-client,
- the explicit filter still protects future command changes.
+If Kopia's default filtering already restricts output to the current client,
+the explicit filter still protects future command changes.
 
 Source candidates must be validated before watching:
 
@@ -206,15 +197,12 @@ Discovery cadence:
 - Run every 15 minutes while the daemon is active.
 - Run after `SIGHUP`.
 - Run after any successful `run-all` safety-net snapshot,
-   if the daemon can observe that action in
-  a future integration.
+   if the daemon can observe that action in a future integration.
 
 Future enhancement:
- include per-path policies from `kopia policy list --json` when a path policy
-exists before the first snapshot.
- The first implementation can rely on snapshot sources because
-`kopia snapshot create --all` also operates on files or directories previously backed up by this
-user on this computer.
+include per-path policies from `kopia policy list --json` when a path policy exists before the first snapshot.
+The first implementation can rely on snapshot sources because
+`kopia snapshot create --all` also operates on files or directories previously backed up by this user on this computer.
 
 ## Watcher backend choice
 
@@ -245,14 +233,12 @@ Source-audited facts from Chokidar 5.0.0:
 - Source `src/index.ts` exposes `.add()`,
    `.unwatch()`,
    async `.close()`,
-   and `.getWatched()` on
-  `FSWatcher`.
+   and `.getWatched()` on `FSWatcher`.
 - Source `src/handler.ts` follows the configured `followSymlinks` behavior and recursively adds
   directory watches through the Node filesystem handler.
 - README warns that Chokidar creates recursive watchers for everything in scope and recommends
   avoiding broader watch roots than needed.
-- README troubleshooting names `EMFILE` and `ENOSPC` as file-handle and inotify-watch exhaustion
-  cases,
+- README troubleshooting names `EMFILE` and `ENOSPC` as file-handle and inotify-watch exhaustion cases,
    and names `fs.inotify.max_user_watches` as the Linux watch limit to inspect or tune.
 
 Pros:
@@ -261,8 +247,7 @@ Pros:
 - Library integration keeps source reconciliation,
    event routing,
    debouncing,
-   and snapshot queuing
-  in one process.
+   and snapshot queuing in one process.
 - No generated per-source systemd units.
 - No watcher child process.
 - `awaitWriteFinish` and `atomic` cover chunked writes and editor atomic-write patterns.
@@ -272,14 +257,12 @@ Pros:
 Cons:
 
 - Chokidar 5 requires Node `>= 20.19.0`;
-   runtime compatibility with the repo's Node CLI path
-  must be tested before implementation commits to Node execution.
+   runtime compatibility with the repo's Node CLI path must be tested before implementation commits to Node execution.
 - Recursive watching still consumes one or more underlying watches per directory on Linux.
 - `awaitWriteFinish` uses polling of file size for pending writes and can reduce responsiveness
   when the stability threshold is high.
 - Network or unusual filesystems may need `usePolling: true`,
-   which Chokidar documents as more
-  resource intensive.
+   which Chokidar documents as more resource intensive.
 
 ### Alternative: raw Node `fs.watch`
 
@@ -295,8 +278,7 @@ Cons:
 - Raw events would push atomic-write,
    chunked-write,
    duplicate-event,
-   and recursive edge cases into
-  this package.
+   and recursive edge cases into this package.
 - This package would need to rebuild features Chokidar already exposes.
 
 ### Alternative: watchexec event stream
@@ -324,8 +306,7 @@ Pros:
 Cons:
 
 - systemd path units use inotify and are not recursive for deep source trees.
-- systemd documentation says hidden files whose names start with a dot are generally ignored when
-  monitoring paths.
+- systemd documentation says hidden files whose names start with a dot are generally ignored when monitoring paths.
 - It pushes source reconciliation back into systemd unit generation,
    which is the rejected shape.
 
@@ -392,8 +373,7 @@ Rationale:
 
 The daemon should still apply its own source-level debounce after Chokidar emits an event.
 Chokidar's `awaitWriteFinish` protects file completeness;
- daemon debounce protects repository and
-disk load.
+daemon debounce protects repository and disk load.
 
 ## Systemd integration
 
@@ -418,8 +398,7 @@ WantedBy=default.target
 ```
 
 This unit can live in package documentation or packaging output.
- It should not be generated once
-per source.
+It should not be generated once per source.
 
 The hourly safety net remains separate:
 
@@ -441,7 +420,7 @@ The safety net covers:
 ## Debounce and concurrency defaults
 
 Chokidar write-finish threshold:
- 30 seconds.
+30 seconds.
 
 Reasoning:
 
@@ -449,7 +428,7 @@ Reasoning:
 - The daemon still owns source-level backup debounce.
 
 Source backup debounce:
- 10 minutes.
+10 minutes.
 
 Reasoning:
 
@@ -458,7 +437,7 @@ Reasoning:
 - The hourly `--all` timer remains the upper-bound safety net.
 
 Busy behavior:
- queue one rerun per source.
+queue one rerun per source.
 
 Reasoning:
 
@@ -506,8 +485,7 @@ Tests must cover:
    queued,
    snapshot-running,
    rerun-queued,
-   and
-  disabled.
+   and disabled.
 - Snapshot worker behavior with global concurrency 1.
 - Chokidar `.add()` and `.unwatch()` calls when sources change.
 - Chokidar `add`,
@@ -520,8 +498,7 @@ Tests must cover:
 - Runtime compatibility under the package's selected execution runtime.
 
 Integration tests should use temporary directories and a fake Kopia executable that records argv.
-The package should not run destructive or state-mutating verification against the real user
-repository.
+The package should not run destructive or state-mutating verification against the real user repository.
 
 ## Operational rollout
 
@@ -538,12 +515,9 @@ repository.
 ## Open questions
 
 - Should `kopia-source-watch` live under `package/cli/` or `package/dev-script/`?
-   Current plan
-  uses `package/cli/` because the result is an operator-facing command.
+   Current plan uses `package/cli/` because the result is an operator-facing command.
 - Should the daemon include its own periodic `run-all` loop later,
-   or should systemd keep owning
-  the safety-net timer?
+   or should systemd keep owning the safety-net timer?
 - Should the daemon expose a polling mode for network or FUSE filesystems?
 - Should source-specific snapshots suppress identical snapshot manifests through Kopia policy,
-   or
-  should the package leave that entirely to user policy?
+   or should the package leave that entirely to user policy?

@@ -54,23 +54,23 @@
 ## Frozen criteria before candidate rating
 
 Every validated candidate receives the same weight of 1 for each relevant soft concern:
- API clarity for exact values,
- source auditability,
- release/maintenance evidence,
- dependency and build surface,
- and measured performance on the library's input corpus.
- The maximum for each is 4;
- no candidate has been scored.
- Hard constraints are not scored.
- Sensitivity must rerun each weight from 1 through 5 and each uncertain rating endpoint before any recommendation.
+API clarity for exact values,
+source auditability,
+release/maintenance evidence,
+dependency and build surface,
+and measured performance on the library's input corpus.
+The maximum for each is 4;
+no candidate has been scored.
+Hard constraints are not scored.
+Sensitivity must rerun each weight from 1 through 5 and each uncertain rating endpoint before any recommendation.
 
 ## Query ledger and saturation
 
 The literal numeric query schedule was frozen in `doc/planning/jsonc-edit-rust-port.md` before these calls.
- Required source classes are registry,
- repository host,
- broader web,
- and in-repo precedent.
+Required source classes are registry,
+repository host,
+broader web,
+and in-repo precedent.
 
 - Registry:
    `cargo search 'exact decimal' --limit 100` returned a truncated result with 1139 additional hits.
@@ -198,7 +198,7 @@ The literal numeric query schedule was frozen in `doc/planning/jsonc-edit-rust-p
 ## Targeted source screening, still incomplete
 
 All clones sit under private `~/temp/agent/`;
- these reads did not execute upstream command trees.
+these reads did not execute upstream command trees.
 A dependency plus repository-owned adapter remains distinct from the dependency used alone.
 None has yet passed the full vet gates.
 
@@ -291,41 +291,41 @@ None has yet passed the full vet gates.
    It does not cover the admitted JSON-number grammar alone.
 
 The grammar-valid raw-token representation with custom exact normalization remains a serious **candidate**,
- not an adoption.
+not an adoption.
 Compare it with `json-number` plus that normalization after inspecting the latter's license,
- transitive dependencies,
- CI,
- issue history,
- and full test path.
+transitive dependencies,
+CI,
+issue history,
+and full test path.
 
 ## Registry pagination progress
 
 The first pages of the registry searches returned 100 entries each and advertised more hits.
 The crates.io API was read via `web_fetch` for pages 2 and 3 of the original three queries;
- each returned 100 entries.
+each returned 100 entries.
 The full metadata and a transparent keyword filter are saved in `~/temp/agent/jsonc-registry-pages.json`.
 The keyword filter can hide numerically relevant crates whose name and description omit its keywords,
- so the full page data is retained.
+so the full page data is retained.
 Notable new leads include `fpdec`,
- `fraction`,
- `dashu-int`,
- `arbi`,
- `b10`,
- `scientific`,
- `ordecimal`,
- and `decimal-bytes`.
+`fraction`,
+`dashu-int`,
+`arbi`,
+`b10`,
+`scientific`,
+`ordecimal`,
+and `decimal-bytes`.
 No saturation conclusion follows until each page's candidates are screened and the two-page condition holds.
 
 ## Repository-owned equality prototype and limits
 
 A disposable JavaScript reference prototype at `~/temp/agent/jsonc-number-probe.mjs` validates a JSON number token,
- separates sign and significand digits,
- collapses zero,
- strips leading and trailing coefficient zeros,
- and compares the adjusted decimal exponent without materializing exponent-sized zero padding.
+separates sign and significand digits,
+collapses zero,
+strips leading and trailing coefficient zeros,
+and compares the adjusted decimal exponent without materializing exponent-sized zero padding.
 It retains the raw spelling separately in its call site.
- This is an algorithm probe,
- **not** a Rust library implementation or consumer validation.
+This is an algorithm probe,
+**not** a Rust library implementation or consumer validation.
 
 - `cd -- ~/temp/agent && mise run test:number` passed,
    reporting `validated 1120 generated literals against a bounded BigInt oracle, plus edge cases`.
@@ -359,19 +359,19 @@ It retains the raw spelling separately in its call site.
    or published crate behavior.
 
 Further source screening:
- `fpdec` 0.14.1,
- `~/temp/agent/fpdec-2026-09-24` at `b9ac6e5`,
- `src/lib.rs:98-131` stores `coeff: i128` and restricts fractional digits to `MAX_N_FRAC_DIGITS`;
- it cannot be the only representation for arbitrary JSON numbers.
- Its `LICENSE.TXT:1-3` identifies BSD 3-Clause despite registry `cargo info` reporting `license: unknown` (manifest uses
-  `license-file`,
- not a license identifier).
- `fraction` 0.17.0 at `~/temp/agent/fraction-2026-09-24` uses `BigInt`-backed rationals but does not
-  by itself preserve a raw JSON number token
-  or provide unbounded exponents without magnitude-sized denominator/numerator expansion;
- a custom exponent layer would still be needed.
- The latter is an architectural inference,
- not a verified execution result.
+`fpdec` 0.14.1,
+`~/temp/agent/fpdec-2026-09-24` at `b9ac6e5`,
+`src/lib.rs:98-131` stores `coeff: i128` and restricts fractional digits to `MAX_N_FRAC_DIGITS`;
+it cannot be the only representation for arbitrary JSON numbers.
+Its `LICENSE.TXT:1-3` identifies BSD 3-Clause despite registry `cargo info` reporting `license: unknown` (manifest uses
+`license-file`,
+not a license identifier).
+`fraction` 0.17.0 at `~/temp/agent/fraction-2026-09-24` uses `BigInt`-backed rationals but does not
+by itself preserve a raw JSON number token
+or provide unbounded exponents without magnitude-sized denominator/numerator expansion;
+a custom exponent layer would still be needed.
+The latter is an architectural inference,
+not a verified execution result.
 
 ## Pending evidence and validation
 

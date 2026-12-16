@@ -40,8 +40,7 @@ and `turso_core` 0.8.2 and 0.8.3-pre.1 still require `^0.4.3`,
 so neither a `branches` patch release nor a Turso upgrade removes the failure.
 
 A scratch crate that depends on `branches` with default features builds fine on the same nightly,
-because `std` is on
-there.
+because `std` is on there.
 Only the real graph reproduces the failure,
 so reproduce with the app's own build,
 not a scratch crate.

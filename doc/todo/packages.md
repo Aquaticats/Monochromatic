@@ -3,7 +3,7 @@
 ## Package Development and Improvements
 
 This file tracks improvements needed across different packages in the monorepo,
- organized by package category.
+organized by package category.
 
 ### Quick Links
 
@@ -29,8 +29,8 @@ This file tracks improvements needed across different packages in the monorepo,
 #### Expand Array Utilities
 
 **Status**:
- Normal priority,
- core library expansion
+Normal priority,
+core library expansion
 
 - [ ] Add `array.shuffle()`:
        Random array shuffling with proper Fisher-Yates algorithm
@@ -52,8 +52,8 @@ This file tracks improvements needed across different packages in the monorepo,
 #### Async Iterator Utilities
 
 **Status**:
- High priority,
- missing critical functionality
+High priority,
+missing critical functionality
 
 - [ ] Add `asyncIterable.map()`:
        Transform async iterables
@@ -73,8 +73,8 @@ This file tracks improvements needed across different packages in the monorepo,
 #### Object Utilities
 
 **Status**:
- Normal priority,
- common operations
+Normal priority,
+common operations
 
 - [x] Add record `pick` helper in current `module-es` taxonomy
 - [x] Add record `omit` helper in current `module-es` taxonomy
@@ -94,8 +94,8 @@ This file tracks improvements needed across different packages in the monorepo,
 #### Date and Time Utilities
 
 **Status**:
- Normal priority,
- common need
+Normal priority,
+common need
 
 - [ ] Add `date.format()`:
        Format dates with locale support
@@ -115,8 +115,8 @@ This file tracks improvements needed across different packages in the monorepo,
 #### Validation and Type Guards
 
 **Status**:
- High priority,
- type safety
+High priority,
+type safety
 
 - [ ] Add `validate.email()`:
        Email validation with proper RFC compliance
@@ -241,8 +241,8 @@ This file tracks improvements needed across different packages in the monorepo,
 ### RSS Reader (package/rss/app)
 
 **Note**:
- RSS package has comprehensive TODO files already.
- See:
+RSS package has comprehensive TODO files already.
+See:
 
 - [`package/rss/app/TODO.index.md`](../../package/rss/app/TODO.index.md) for overview
 - Individual TODO files for testing,

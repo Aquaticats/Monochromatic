@@ -1,0 +1,88 @@
+Running as unit: run-p1353951-i5607436.scope; invocation ID: b72ada124dbf48bd8ef34cf8f8149dae
+=== the tool directories ===
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tools-released/bin:
+total 2
+lrwxrwxrwx 1 user user 58 Nov 29 19:36 cargo-dylint -> /home/user/Monochromatic/.cache/toolchain-bin/cargo-dylint
+lrwxrwxrwx 1 user user 57 Nov 29 19:36 dylint-link -> /home/user/Monochromatic/.cache/toolchain-bin/dylint-link
+lrwxrwxrwx 1 user user 12 Nov 29 19:36 git -> /usr/bin/git
+lrwxrwxrwx 1 user user 64 Nov 29 19:36 monochromatic-lint -> /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint
+
+/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tools-upstream/bin:
+total 2
+lrwxrwxrwx 1 user user 177 Nov 29 19:36 cargo-dylint -> /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin/cargo-dylint
+lrwxrwxrwx 1 user user 176 Nov 29 19:36 dylint-link -> /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin/dylint-link
+lrwxrwxrwx 1 user user  12 Nov 29 19:36 git -> /usr/bin/git
+lrwxrwxrwx 1 user user  64 Nov 29 19:36 monochromatic-lint -> /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint
+library copy: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-2026-11-16
+channel line: nightly-2026-11-29 -> nightly-2026-11-16
+patch: none
+=== diff against the worktree's crate (Cargo.toml and rust-toolchain.toml) ===
+--- /home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly/package/linter/monochromatic-lint-closure/rust-toolchain.toml	2026-11-29 19:12:14.922363051 -0500
++++ /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-2026-11-16/rust-toolchain.toml	2026-11-29 19:36:33.277187529 -0500
+@@ -2,5 +2,5 @@
+ # Edit the lock (or the plan it is resolved from), not this file.
+ 
+ [toolchain]
+-channel = "nightly-2026-11-29"
++channel = "nightly-2026-11-16"
+ components = ["llvm-tools-preview", "rustc-dev"]
+library copy: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch
+channel line: nightly-2026-11-29 -> nightly-2026-11-29
+patch: dylint-linting
+=== diff against the worktree's crate (Cargo.toml and rust-toolchain.toml) ===
+--- /home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly/package/linter/monochromatic-lint-closure/Cargo.toml	2026-11-29 19:12:14.894363167 -0500
++++ /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch/Cargo.toml	2026-11-29 19:36:33.297187421 -0500
+@@ -41,3 +41,10 @@
+ [workspace.dependencies]
+ dylint_linting = ">=6.4.0"
+ dylint_testing = ">=6.4.0"
++
++# Added by the measurement round of 2026-11-29, in a scratch copy of this crate only:
++# the library depends on `dylint_linting` from crates.io, whose 6.4.0 does not compile on the compiler
++# `toolchain.lock.json` names (`error[E0603]`, a private `ErrorOutputType`). This names upstream's own
++# `utils/linting` at the commit that merged pull request 2203 instead.
++[patch.crates-io]
++dylint_linting = { path = "/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/utils/linting" }
+=== /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/configs/config-worktree-library.jsonc ===
+[
+  {
+    "name": "rust",
+    "files": ["**/*.rs"],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "warn",
+        "library": "/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly/package/linter/monochromatic-lint-closure"
+      }
+    }
+  }
+]
+=== /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/configs/config-library-at-2026-11-16.jsonc ===
+[
+  {
+    "name": "rust",
+    "files": ["**/*.rs"],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "warn",
+        "library": "/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-2026-11-16"
+      }
+    }
+  }
+]
+=== /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/configs/config-library-with-linting-patch.jsonc ===
+[
+  {
+    "name": "rust",
+    "files": ["**/*.rs"],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "warn",
+        "library": "/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch"
+      }
+    }
+  }
+]
+=== arm upstream-2026-11-29-with-linting-patch-cold-cache starts 2026-11-29T19:36:33-05:00 ===
+=== arm upstream-2026-11-29-with-linting-patch-cold-cache ends 2026-11-29T19:36:44-05:00, status 0 ===
+{"message":"rust/avoidable-closure skipped package/wg/cli-quicker-exempt: the Dylint driver for toolchain `nightly-2026-11-29-x86_64-unknown-linux-gnu` at /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch-cold-cache/nightly-2026-11-29-x86_64-unknown-linux-gnu/dylint-driver is absent (cargo-dylint is 6.4.0), and `dylint_driver` 6.4.0 with its dependencies is not in the cargo cache, so `cargo dylint` would have to download it, which this linter does not do; run `env --unset=CARGO_NET_OFFLINE cargo dylint --path /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch --manifest-path package/wg/cli-quicker-exempt/Cargo.toml -- --locked` once with network access (it writes the cargo registry and the Dylint driver directory, and is needed again after each cargo-dylint upgrade). Cargo's error: failed to download `aho-corasick v1.1.5`. Nothing in this package was checked by this rule, so a run without findings says nothing about its closures.","code":"rust/avoidable-closure","severity":"warn","causes":[],"filename":"package/wg/cli-quicker-exempt/Cargo.toml","labels":[{"span":{"offset":0,"length":0,"line":1,"column":1}}],"related":[]}
+=== arms finished 2026-11-29T19:36:44-05:00 ===

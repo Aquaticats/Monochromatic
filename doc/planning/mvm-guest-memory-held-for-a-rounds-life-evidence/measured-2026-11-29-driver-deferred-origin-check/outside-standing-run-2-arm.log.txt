@@ -1,0 +1,12 @@
+
+running 1 test
+test worktree_removal_deferred_origin_check::origin_verdict::live_tests::the_deferred_origin_guest_arms ... DEFERRED guest=mvm-yb-doc-o5 pool=zfsstep15
+DEFERRED planned=proceed mark=0
+DEFERRED marked counts clones=1 holds=Counted(0)
+DEFERRED marked=refused step=origin-mark
+DEFERRED reaped=gone origin=zfsstep15/checkout@git-worktree-clone-origin-0011223344556677
+DEFERRED promoted=refused cause=clone-has-no-origin step=clone-origin
+DEFERRED done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.32s

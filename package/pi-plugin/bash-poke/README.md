@@ -5,8 +5,8 @@ Pi extension that runs `!` commands in the background and pokes the model when t
 ## Pi dependency trust
 
 PJU:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Behavior
@@ -33,13 +33,16 @@ which is the escape hatch for a command whose output should never reach the mode
 ### What the model receives
 
 A poke is a custom message with the `bash-poke` type,
-sent with `triggerTurn` and `deliverAs: "followUp"`,
-so it fires immediately when the agent is idle and queues behind current work otherwise.
+sent with `triggerTurn` and `deliverAs: "steer"`,
+so it fires immediately when the agent is idle
+and lands after the agent's current batch of tool calls while it works.
+A follow-up would wait for the whole run to end;
+see `doc/troubleshooting/pi-follow-up-messages-wait-for-the-whole-agent-run.md`.
 Its content is:
 
 `````text
 [bash finished] $ make test (exit 2)
-[complete output: /tmp/pi-bash-poke/6f1c....log]
+[complete output: /path/to/project/node_modules/.monochromatic/bash-poke/pi-bash-poke/6f1c....log]
 ```
 FAILED tests/foo.test.ts
 ```
@@ -54,7 +57,9 @@ so a poke never looks like something you typed.
 
 Output is middle-out truncated:
 the head and the tail are kept and the middle is elided with a marker naming the loss.
-The complete output is spooled to an owner-only file below the OS temp directory,
+The complete output is spooled to an owner-only file in `node_modules/.monochromatic/bash-poke/pi-bash-poke/`
+under the nearest `node_modules` above Pi's working directory
+(`$XDG_CACHE_HOME/monochromatic-dev/bash-poke/pi-bash-poke/` outside a project),
 and the poke names that path whenever elision happened,
 so a truncated result is never a dead end.
 
@@ -166,6 +171,17 @@ because Pi auto-discovers that directory and both copies would intercept `!`.
 
 ## Known limitations in v0.x
 
+- While the agent is working,
+  a finished command's poke waits for the agent's current batch of tool calls,
+  so a tool call that itself waits (a long `sleep` or build) holds the poke until that call returns.
+  The `(running in background; output will be sent when it finishes)` placeholder never changes,
+  and the progress row disappears when the command exits,
+  so nothing on screen shows that the command finished until the card arrives.
+  Pressing Escape during that run discards a poke still queued
+  (shown through Pi's RPC `clear_queue`,
+  the call Escape makes).
+  The complete output is already in the spool file.
+  See `doc/troubleshooting/pi-follow-up-messages-wait-for-the-whole-agent-run.md`.
 - Jobs are not tracked across session transitions.
   Pi invalidates an extension runtime on reload and on session replacement,
   and Pi exits through `process.exit` without killing children it does not own,
@@ -189,10 +205,21 @@ Run package validation from the repository root:
 mise run //package/pi-plugin/bash-poke:build
 mise run //package/pi-plugin/bash-poke:lint
 mise run //package/pi-plugin/bash-poke:test:unit
+mise run //package/pi-plugin/bash-poke:verify:extension
 ```
 
 Unit tests import the built artifact,
 so build before testing.
+
+`verify:extension` imports the built file and calls its factory against the shared fake host of
+`@monochromatic-dev/pi-shared-extension-verification`,
+under a throwaway `HOME` it puts back,
+and compares what the factory registered with every registration this package's extension makes:
+`renderer:bash-poke`,
+`event:session_start` and `event:user_bash`.
+A registration the list does not name,
+and a second handler on a listed event,
+fail it.
 
 The fake-terminal suite drives a real Pi TUI inside `tmux` and is excluded from the default run:
 
@@ -214,11 +241,23 @@ The nested Pi it starts uses an empty `PI_CODING_AGENT_DIR`,
 and `PI_OFFLINE=1`,
 so it has no credentials and cannot reach a provider.
 
+The host suite,
+`src/busy-agent-delivery.unit.test.ts`,
+runs in the default run.
+It starts a disposable Pi in RPC mode with the built bundle
+and the guarded fixture `src/busy-agent-host-fixture.ts`,
+whose scripted fake model keeps calling a slow tool.
+It checks that a poke lands after the current tool batch while the agent works,
+starts a run when the agent is idle,
+and is dropped when Pi clears its queue as Escape does.
+The fake model has no network transport,
+so this suite does not skip inside a Pi session.
+Switching the poke back to `deliverAs: "followUp"` fails its busy case.
+
 ### Manual check with a real model
 
-The automated suites stop at the poke,
-because the isolated agent directory has no provider.
-To verify the turn itself:
+The host suite checks the turn against a scripted fake model.
+To check it against a real model:
 
 1. Add the package path to `~/.pi/agent/settings.json` under `packages`.
 2. Run `/reload` in Pi.

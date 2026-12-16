@@ -141,6 +141,18 @@ private fun albumModel(): PlayerContentModel = buildPlayerContent(
 private fun albumPlaceFor(currentIndex: Int?): PlayingPlace =
     playingPlaceOf(folderTitle = "Album", playingItems = ALBUM_ITEMS, currentIndex = currentIndex)
 
+// What:     `private fun albumExamples(): List<TemplatePreviewTrack>` gives the editor the Album page's tracks.
+// Why:      Every editor-preview case previews the same three tracks of one folder, chosen by the D138 rule.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const albumExamples = () => templatePreviewTracksFor([{ label: "Album", entries: ALBUM_ITEMS }]);
+// ```
+/** Builds the example tracks the editor previews for the Album page. */
+private fun albumExamples(): List<TemplatePreviewTrack> = PlayerHostModel.templatePreviewTracksFor(
+    pages = listOf(Page(label = "Album", entries = ALBUM_ITEMS)),
+)
+
 // What:     `private fun resultsOf(query: String): List<SearchResult>` returns the Search results for one query.
 // Why:      The folder and track checks read the same results, and an empty list stands for no results.
 //
@@ -445,7 +457,7 @@ class PlayerHostModelTest {
         /** Editor with no page tracks to preview. */
         val editor: TemplateEditorState = PlayerHostModel.editorWithPreview(
             editor = PlayerHostModel.restoredEditor(defaultTemplates()),
-            pageItems = emptyList(),
+            examples = emptyList(),
         )
         assertTrue(editor.usesSampleValues)
         assertEquals(TEMPLATE_SAMPLE_TRACKS, editor.previewTracks)
@@ -468,7 +480,7 @@ class PlayerHostModelTest {
         /** Editor previewing the first two tracks of the Album page with their measures. */
         val editor: TemplateEditorState = PlayerHostModel.editorWithPreview(
             editor = PlayerHostModel.restoredEditor(defaultTemplates()),
-            pageItems = ALBUM_ITEMS,
+            examples = albumExamples(),
             measuresByIndex = measures,
         )
         assertFalse(editor.usesSampleValues)
@@ -495,7 +507,7 @@ class PlayerHostModelTest {
         /** Editor previewing the Album page with its measures. */
         val editor: TemplateEditorState = PlayerHostModel.editorWithPreview(
             editor = PlayerHostModel.restoredEditor(defaultTemplates()),
-            pageItems = ALBUM_ITEMS,
+            examples = albumExamples(),
             measuresByIndex = measures,
         )
         assertFalse(editor.usesSampleValues)
@@ -517,13 +529,95 @@ class PlayerHostModelTest {
         /** Editor previewing the Album page before any measure exists. */
         val editor: TemplateEditorState = PlayerHostModel.editorWithPreview(
             editor = PlayerHostModel.restoredEditor(defaultTemplates()),
-            pageItems = ALBUM_ITEMS,
+            examples = albumExamples(),
             measuresByIndex = emptyMap(),
         )
         assertTrue(editor.usesSampleValues)
         assertEquals(TEMPLATE_UNREAD_NOTE, editor.sampleNote)
         assertEquals(listOf(TEMPLATE_UNREAD_NOTE), editor.previewNotes)
         assertTrue(editor.settingsLine(TemplateKind.TRACK_ROWS).isNotEmpty())
+    }
+
+    // What:     `fun examplesPrefersTracksInsideAFolder()` checks the D138 choice against loose files at the root.
+    // Why:      A library whose first page holds loose files still shows every field, because the examples come from
+    //           the first tracks that sit in a folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("folder tracks first", () => expect(templatePreviewTracksFor([rootPage, folderPage]).map(t => t.entry.name))
+    //   .toEqual(["Camellia/a.flac", "Camellia/b.flac"]));
+    // ```
+    /** The examples are the first two tracks inside a folder, even when the first page holds loose files. */
+    @Test
+    fun examplesPrefersTracksInsideAFolder() {
+        /** Examples of a library whose letter page comes first and holds loose files only. */
+        val examples: List<TemplatePreviewTrack> = PlayerHostModel.templatePreviewTracksFor(
+            pages = listOf(
+                Page(
+                    label = "R",
+                    entries = listOf(PageEntry(index = 0, name = "root-a.flac"), PageEntry(index = 1, name = "root-b.flac")),
+                ),
+                Page(
+                    label = "Camellia",
+                    entries = listOf(PageEntry(index = 2, name = "Camellia/a.flac"), PageEntry(index = 3, name = "Camellia/b.flac")),
+                ),
+            ),
+        )
+        assertEquals(listOf("Camellia/a.flac", "Camellia/b.flac"), examples.map { example -> example.entry.name })
+    }
+
+    // What:     `fun examplesFallBackToTheFirstTracks()` checks the D138 fallback for a library with one folder track.
+    // Why:      Fewer than two tracks sit in a folder, so the examples stay the first two library tracks, as before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("fallback", () => expect(templatePreviewTracksFor(pages).map(t => t.entry.name)).toEqual(["root-a.flac", "C/a.flac"]));
+    // ```
+    /** With one folder track the examples are the first two library tracks, not the single folder track. */
+    @Test
+    fun examplesFallBackToTheFirstTracks() {
+        /** Examples of a library holding one file at the root and one track inside a folder. */
+        val examples: List<TemplatePreviewTrack> = PlayerHostModel.templatePreviewTracksFor(
+            pages = listOf(
+                Page(
+                    label = "Camellia",
+                    entries = listOf(PageEntry(index = 0, name = "Camellia/a.flac")),
+                ),
+                Page(label = "R", entries = listOf(PageEntry(index = 1, name = "root-a.flac"))),
+            ),
+        )
+        assertEquals(listOf("Camellia/a.flac", "root-a.flac"), examples.map { example -> example.entry.name })
+    }
+
+    // What:     `fun examplesCarryTheirPlaceAndFolderSize()` checks the counts the previewed place field reads.
+    // Why:      An example's place and total come from its own folder, so a previewed "3 of 7" is true of that track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("place and total", () => expect(examples[1]).toMatchObject({ placeInFolder: 2, tracksInFolder: 3 }));
+    // ```
+    /** Each example carries its own one-based place in its folder and that folder's track count. */
+    @Test
+    fun examplesCarryTheirPlaceAndFolderSize() {
+        /** Examples of the Album page, whose tracks are two of three and three of three. */
+        val examples: List<TemplatePreviewTrack> = albumExamples()
+        assertEquals(2, examples.size)
+        assertEquals(1, examples.first().placeInFolder)
+        assertEquals(2, examples.last().placeInFolder)
+        assertEquals(ALBUM_ITEMS.size, examples.last().tracksInFolder)
+    }
+
+    // What:     `fun examplesOfAnEmptyLibraryAreNone()` checks the last branch of the D138 rule.
+    // Why:      A library with no page has no example track, which leaves the editor on its stand-in values.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("no pages", () => expect(templatePreviewTracksFor([])).toEqual([]));
+    // ```
+    /** A library with no page yields no example track. */
+    @Test
+    fun examplesOfAnEmptyLibraryAreNone() {
+        assertTrue(PlayerHostModel.templatePreviewTracksFor(pages = emptyList()).isEmpty())
     }
 
     // What:     `fun deckLineShowsDurationWhenKnown()` checks that a known duration reaches the playing template.

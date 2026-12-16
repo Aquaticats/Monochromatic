@@ -11,8 +11,7 @@ with a template-literal-safe autofix in `@monochromatic-dev/oxlint-plugin-stylis
 plus one `format:oxlint` sweep.
 The issue also asked whether the git wrapper should enforce it instead.
 Research for that question
-(`doc/planning/trailing-whitespace-enforcement-layer.md`)
-found no layer enforcing line-end whitespace today,
+(`doc/planning/trailing-whitespace-enforcement-layer.md`) found no layer enforcing line-end whitespace today,
 and the wrapper's `final-newline` policy rewriting only the run of LF bytes at end of file
 (`package/git-policy/cli/src/native/policy_final_newline.rs`).
 The owner judged enforcement not worth its cost:
@@ -30,8 +29,7 @@ and a language-aware fixer exists for one language family only.
   No check verifies it,
   and it is not a promise the repository makes.
 - The measured whitespace-only lines stay in the tree.
-- `package/translation-repair/source-scan/src/trailing-whitespace.unit.test.ts`
-  keeps guarding its own package alone,
+- `package/translation-repair/source-scan/src/trailing-whitespace.unit.test.ts` keeps guarding its own package alone,
   unchanged.
 - Issue [#585][] is closed as not planned.
 

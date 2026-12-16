@@ -1,12 +1,12 @@
 # Cargo work runs directly on the host, like the sibling desktop apps. This package
-# builds against the system Qt6 (6.11.1), whose -devel packages (qt6-qtbase-devel,
+# builds against the system Qt6, whose -devel packages (qt6-qtbase-devel,
 # qt6-qtdeclarative-devel, qt6-qtshadertools-devel) are layered via rpm-ostree; see the
 # package README. clang/cmake (already layered) provide the C++ toolchain cxx-qt needs.
 
 [env]
-# cxx-qt-build (via qt-build-utils) locates Qt by running `qmake` on PATH, but Fedora/
-# Bazzite ship only `qmake6` (there is no bare `qmake` for Qt6), so point the build at it
-# explicitly. Without this, the build fails to find Qt even though it is installed.
+# cxx-qt-build (via qt-build-utils) runs `QMAKE` when it is set, otherwise searches
+# `qmake6`, `qmake-qt5` and `qmake` on PATH; Fedora/Bazzite ship only `qmake6` (there
+# is no bare `qmake` for Qt6), so this pins the build to the system Qt6 explicitly.
 QMAKE = "/usr/bin/qmake6"
 
 [tasks.build]

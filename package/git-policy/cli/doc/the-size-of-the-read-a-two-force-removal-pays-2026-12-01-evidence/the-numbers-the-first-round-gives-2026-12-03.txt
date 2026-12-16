@@ -1,0 +1,36 @@
+## the spread on unchanged input, 42 readings of each arm
+base whole read: 10.65 ms, from 10.578 to 10.847, the largest over the smallest 1.025
+old whole read: 2.192 ms, from 2.164 to 2.326, the largest over the smallest 1.075
+base scan: 2.235 ms (2.203 to 2.321), pass: 8.405 ms (8.343 to 8.582)
+old scan: 2.192 ms (2.164 to 2.326)
+
+## the ratio of the two arms, round by round, on unchanged input
+spread-1: base 10.594 ms over old 2.192 ms = 4.832
+spread-2: base 10.667 ms over old 2.188 ms = 4.876
+spread-3: base 10.613 ms over old 2.223 ms = 4.773
+spread-4: base 10.671 ms over old 2.197 ms = 4.856
+spread-5: base 10.781 ms over old 2.184 ms = 4.937
+spread-6: base 10.644 ms over old 2.184 ms = 4.873
+median 4.865, from 4.773 to 4.937 over 6 rounds
+
+## how the number moves with the account's process count
+0 sleeping fixture processes: base 10.65 ms (pass 8.405 ms), old 2.192 ms, ratio 4.859; the machine held 209 process records, 4 of this account
+32 sleeping fixture processes: base 27.595 ms (pass 24.804 ms), old 2.632 ms, ratio 10.483; the machine held 240 process records, 36 of this account
+128 sleeping fixture processes: base 78.287 ms (pass 74.048 ms), old 3.882 ms, ratio 20.166; the machine held 335 process records, 132 of this account
+base whole read at 128 over the same at 0: 7.351
+base pass at 128 over the same at 0: 8.810
+
+## the parts, on the same input
+the scan alone: 2.212 ms; one pass alone: 4.172 ms
+the scan and two passes added by the reader: 10.555 ms
+measured base whole read on the same input: 10.65 ms, so the residual is 0.095 ms
+
+## the positive control: one holder of the fixture's own
+base: with the holder standing, holders 1,1,1,1,1,1,1,1,1,1,1,1,1,1; with nothing holding the slot, holders 0
+old: with the holder standing, holders 0,0,0,0,0,0,0,0,0,0,0,0,0,0; with nothing holding the slot, holders 0
+with one holder: base 10.632 ms, old 2.17 ms, ratio 4.900
+the one holder's own share of the base pass: 0.009 ms over the pass with nothing holding it
+
+## the blind reads, which no run of this round made
+base: blind 0
+old: blind 0

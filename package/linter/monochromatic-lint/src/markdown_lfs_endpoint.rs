@@ -7,8 +7,7 @@
 //! This is the restricted normalizer selected in
 //! `doc/planning/native-lfs-url-normalization-evaluation.md` (section `Selected owner`):
 //! it accepts `http` and `https` endpoints written in a plain ASCII form,
-//!  returns exactly what the
-//! incumbent `lfsObjectBase` returns for them,
+//!  returns exactly what the incumbent `lfsObjectBase` returns for them,
 //!  and rejects every other input with a named reason.
 //! It is not a URL parser and never returns a best-effort string.
 //! `fixtures/lfs-url-parity.json` holds the measured incumbent outputs it is tested against.
@@ -69,8 +68,7 @@ pub enum LfsUrlRejection {
 ///  The fixture identifier and the user-facing explanation of each rejection.
 /// Why:
 ///  Tests compare the identifier with the measured fixture;
-///  a person reading the diagnostic
-/// needs what was wrong and how to write the endpoint instead.
+///  a person reading the diagnostic needs what was wrong and how to write the endpoint instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,7 +140,10 @@ impl LfsUrlRejection {
 /// Render the explanation through the ordinary error interface.
 impl std::fmt::Display for LfsUrlRejection {
     /// Borrow the formatter only while writing the fixed explanation.
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return formatter.write_str(self.explanation());
     }
 }
@@ -168,8 +169,7 @@ const MAX_HOST_BYTES: usize = 253;
 /// Why:
 ///  A port is 16 bits.
 ///  `u32` (not `u16`) holds the value while one more digit is added,
-///  so
-/// the range check runs before anything can overflow.
+///  so the range check runs before anything can overflow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,7 +234,10 @@ fn is_hex_byte(byte: u8) -> bool {
 /// ```ts
 /// function allBytes(text: string, accept: (byte: number) => boolean): boolean;
 /// ```
-fn all_bytes(text: &str, accept: fn(u8) -> bool) -> bool {
+fn all_bytes(
+    text: &str,
+    accept: fn(u8) -> bool,
+) -> bool {
     for byte in text.bytes() {
         if !accept(byte) {
             return false;
@@ -253,8 +256,7 @@ fn is_decimal(text: &str) -> bool {
 /// Why:
 ///  A last label of decimal digits,
 ///  or `0x` followed by zero or more hexadecimal digits,
-///  makes
-/// the incumbent parse the whole host as an IPv4 address.
+///  makes the incumbent parse the whole host as an IPv4 address.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -351,7 +353,10 @@ fn supported_scheme(endpoint: &str) -> Option<(&'static str, u32)> {
 /// ```ts
 /// function parsePort(digits: string, defaultPort: number): number | undefined;
 /// ```
-fn parse_port(digits: &str, default_port: u32) -> Result<Option<u32>, LfsUrlRejection> {
+fn parse_port(
+    digits: &str,
+    default_port: u32,
+) -> Result<Option<u32>, LfsUrlRejection> {
     if digits.is_empty() {
         return Ok(None);
     }
@@ -436,12 +441,10 @@ fn check_path(path: &str) -> Result<(), LfsUrlRejection> {
 ///  Turn an `lfs.url` or `remote.<name>.lfsurl` value into the base that object URLs start with.
 /// Why:
 ///  Whenever this returns `Ok`,
-///  the string equals the incumbent `lfsObjectBase` output for the
-/// same endpoint;
+///  the string equals the incumbent `lfsObjectBase` output for the same endpoint;
 ///  every other input returns the first applicable rejection.
 ///  Credentials,
-///  query and
-/// fragment are discarded without inspection,
+///  query and fragment are discarded without inspection,
 ///  and exactly one final slash is removed.
 ///
 /// In TS you'd write (pseudocode):

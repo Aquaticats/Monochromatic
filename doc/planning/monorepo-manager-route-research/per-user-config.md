@@ -9,7 +9,7 @@ which lives at `package/file-enforcer/core/src/jetbrains/options-dir.ts:334-338`
 rather than the path this research cited.
 
 Every decision it feeds applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 
 ## Status
 
@@ -19,12 +19,12 @@ Nothing here is adopted.
 Rule `DRR` requires the user's explicit acceptance before any `doc/decision/` record,
 and rule `VRB` forbids non-document mutations for a research task,
 so no product code,
- dependency,
- or decision record changed.
+dependency,
+or decision record changed.
 
 Every claim below is marked Verified with the command,
- file,
- or fetched page that backs it,
+file,
+or fetched page that backs it,
 or Unverified.
 
 ## Settled requirements recorded, not re-asked
@@ -61,8 +61,7 @@ These come from the design and decision records and close the choices they touch
    `doc/decision/monorepo-manager-cache-key-hash.md`).
 - Rules that write outside the repository live in a per-user `meow` configuration
    (Verified:
-   "Answers on 2026-09-17" in
-   `doc/planning/monorepo-manager-from-scratch-design.md:1221-1248`).
+   "Answers on 2026-09-17" in `doc/planning/monorepo-manager-from-scratch-design.md:1221-1248`).
   A per-user configuration therefore exists;
    refusing to have one is closed,
    and is recorded under `Options designed` as a rejected design rather than ranked.
@@ -73,8 +72,7 @@ These come from the design and decision records and close the choices they touch
 All measurements are from the development machine on 2026-09-17.
 
 - `XDG_CONFIG_HOME` is not set.
-  `XDG_CONFIG_DIRS` is
-   `/home/user/.config/kdedefaults:/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg`,
+  `XDG_CONFIG_DIRS` is `/home/user/.config/kdedefaults:/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg`,
    `XDG_RUNTIME_DIR` is `/run/user/1000`,
    and `HOME` is `/home/user`
    (Verified:
@@ -120,17 +118,13 @@ All measurements are from the development machine on 2026-09-17.
 
 ### What the repository writes outside itself today
 
-- The only home-directory use in the whole file-enforcer implementation is the JetBrains
-   options-directory lookup
+- The only home-directory use in the whole file-enforcer implementation is the JetBrains options-directory lookup
    (Verified:
    an `rg` for `homedir()`,
    `os.homedir`,
-   and `process.env.HOME`
-   over `file-enforcer.config.ts` and `package/file-enforcer/core/src/`
-   returns exactly one hit,
+   and `process.env.HOME` over `file-enforcer.config.ts` and `package/file-enforcer/core/src/` returns exactly one hit,
    `package/file-enforcer/core/src/jetbrains/options-dir.ts:336`).
-- That lookup is
-   `process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config')`,
+- That lookup is `process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config')`,
    then `JetBrains`
    (Verified:
    `package/file-enforcer/core/src/jetbrains/options-dir.ts:332-340`).
@@ -149,8 +143,7 @@ All measurements are from the development machine on 2026-09-17.
    and `$HOME/.cache` is the fallback.
   Its error type deliberately renders no environment values
    (Verified:
-   the `Display` implementation is commented
-   "Renders static root-resolution errors without environment values").
+   the `Display` implementation is commented "Renders static root-resolution errors without environment values").
 - The repository owns no XDG directory crate:
    no `dirs`,
    `dirs-next`,
@@ -184,7 +177,7 @@ It reads and writes `LanguageServersSettings.xml` and `UserDefinedLanguageServer
 in the latest `IntelliJIdea*` or `IdeaIC*` options directory,
 and its `process.cwd()` becomes `path.root` in the HCL sketch
 (Verified:
- `doc/planning/monorepo-manager-route-research/stack-declarative-config.md:927-985`).
+`doc/planning/monorepo-manager-route-research/stack-declarative-config.md:927-985`).
 The research already names the problem in that entry:
 
 > Awkward:
@@ -195,7 +188,7 @@ The rule's content is repository policy:
 it is the repository that wants `AGENTS.md` and `CLAUDE.md` excluded from Harper's prose rules,
 and that names the rule identifiers to disable
 (Verified:
- `file-enforcer.config.ts:1307-1367`).
+`file-enforcer.config.ts:1307-1367`).
 Only the destination is a fact about the user's machine.
 That split is the hinge of the whole design and recurs in every question
 in the `Question 1: discovery` to `Question 5: multiple repositories and multiple daemons` sections
@@ -208,18 +201,15 @@ Each entry is either a live run against the installed binary or a quoted primary
 ### Discovery
 
 - OpenTofu 1.12.6.
-  The documentation says the CLI configuration file
-   "configures per-user settings for CLI behaviors,
+  The documentation says the CLI configuration file "configures per-user settings for CLI behaviors,
    which apply across all OpenTofu working directories.
    This is separate from your infrastructure configuration",
    that it must be `.tofurc` in the home directory
    "or be named `tofurc` and placed in a valid XDG Base Directory config directory
    such as `$XDG_CONFIG_HOME/opentofu`",
    and that "The configuration file uses the same HCL syntax as `.tf` and `.tofu` files,
-   but with different attributes and blocks"
-   (Verified:
-   fetched
-   `https://raw.githubusercontent.com/opentofu/opentofu/main/website/docs/cli/config/config-file.mdx`).
+   but with different attributes and blocks" (Verified:
+   fetched `https://raw.githubusercontent.com/opentofu/opentofu/main/website/docs/cli/config/config-file.mdx`).
   The implementation reaches the XDG path only when `XDG_CONFIG_HOME` is non-empty
    and neither home dotfile exists
    (Verified:
@@ -240,9 +230,7 @@ Each entry is either a live run against the installed binary or a quoted primary
   The source comments the override rationale:
    "we interpret the environment variable being set as an intention to ignore the default set of CLI config
    files because we're doing something special,
-   like running OpenTofu in automation with a
-   locally-customized configuration"
-   (Verified:
+   like running OpenTofu in automation with a locally-customized configuration" (Verified:
    fetched `internal/command/cliconfig/cliconfig.go:166-181`).
 - dprint 0.57.4.
   The per-user directory comes from `DPRINT_CONFIG_DIR` if set and non-empty,
@@ -269,23 +257,20 @@ Each entry is either a live run against the installed binary or a quoted primary
    "Hierarchical structure").
 - Bazel.
   "The system RC file ... `/etc/bazel.bazelrc`",
-   "The workspace RC file ... `.bazelrc` in your workspace
-   directory",
+   "The workspace RC file ... `.bazelrc` in your workspace directory",
    "The home RC file ... `$HOME/.bazelrc`",
    the `BAZELRC` environment variable,
    and `--bazelrc=file`,
    where "`/dev/null` indicates that all further `--bazelrc`s will be ignored,
    which is useful to disable the search for a user rc file,
-   such as in release builds"
-   (Verified:
+   such as in release builds" (Verified:
    fetched `https://bazel.build/run/bazelrc`).
 - ripgrep 15.2.0.
   Configuration comes only from `RIPGREP_CONFIG_PATH`,
    and `--no-config` disables it,
    with the help text adding
    "If ripgrep ever grows a feature to automatically read configuration files in pre-defined locations,
-   then this flag will also disable that behavior as well"
-   (Verified:
+   then this flag will also disable that behavior as well" (Verified:
    `rg --help`).
 - `gh` and starship on this machine use `$HOME/.config` with `XDG_CONFIG_HOME` unset:
    `/home/user/.config/gh/config.yml` exists at mode `0600` inside a `0710` directory,
@@ -295,16 +280,14 @@ Each entry is either a live run against the installed binary or a quoted primary
 - The XDG Base Directory Specification,
    version 0.8,
    08 May 2021,
-   states that
-   "All paths set in these environment variables must be absolute.
+   states that "All paths set in these environment variables must be absolute.
    If an implementation encounters a relative path in any of these variables it should consider the path
    invalid and ignore it",
    that `$XDG_CONFIG_HOME` defaults to `$HOME/.config` when "either not set or empty",
    that `$XDG_CONFIG_DIRS` defaults to `/etc/xdg`,
    that `$XDG_CONFIG_HOME` "is considered more important than any of the base directories defined by
    `$XDG_CONFIG_DIRS`",
-   and that a missing destination directory should be created "with permission 0700"
-   (Verified:
+   and that a missing destination directory should be created "with permission 0700" (Verified:
    fetched `https://specifications.freedesktop.org/basedir-spec/latest/`).
 
 ### Precedence and merging
@@ -318,8 +301,7 @@ Each entry is either a live run against the installed binary or a quoted primary
    and says "The files are read in the order given above,
    with last value found taking precedence over values read earlier",
    and that "When the XDG_CONFIG_HOME environment variable is not set or empty,
-   $HOME/.config/ is used as $XDG_CONFIG_HOME"
-   (Verified:
+   $HOME/.config/ is used as $XDG_CONFIG_HOME" (Verified:
    `man git-config`,
    `FILES`).
   The repository file therefore wins over the per-user file.
@@ -328,13 +310,11 @@ Each entry is either a live run against the installed binary or a quoted primary
    the values will get merged together.
    Numbers,
    strings,
-   and booleans will use the value in the deeper config directory taking precedence over
-   ancestor directories,
+   and booleans will use the value in the deeper config directory taking precedence over ancestor directories,
    where the home directory is the lowest priority.
    Arrays will be joined together with higher precedence items being placed later in the merged array",
    and "Configuration values specified this way take precedence over environment variables,
-   which take precedence over configuration files"
-   (Verified:
+   which take precedence over configuration files" (Verified:
    fetched Cargo configuration reference).
 - npm.
   Project `.npmrc`,
@@ -357,14 +337,12 @@ Each entry is either a live run against the installed binary or a quoted primary
   So mise's per-user configuration can add tasks that run in every repository the user visits.
 - Bazel reverses the direction:
    the home rc file is interpreted after the workspace rc file,
-   and "options in later files can override a value from an earlier file if a conflict arises"
-   (Verified:
+   and "options in later files can override a value from an earlier file if a conflict arises" (Verified:
    fetched `https://bazel.build/run/bazelrc`).
 - Turborepo reverses it too.
   Its sources,
    listed highest priority first,
-   are
-   `Cli`,
+   are `Cli`,
    `Environment`,
    `OverrideEnvironment`,
    `LocalConfig`,
@@ -381,8 +359,7 @@ Each entry is either a live run against the installed binary or a quoted primary
    and "Security-sensitive fields (`headers`,
    `use_remote_cache_token`) are coupled to `endpoint`:
    once an endpoint is set by a source,
-   credentials from lower-priority sources are discarded"
-   (Verified:
+   credentials from lower-priority sources are discarded" (Verified:
    same file,
    lines 1 to 18).
 - OpenTofu's own merge is per-field and hand-written,
@@ -394,20 +371,16 @@ Each entry is either a live run against the installed binary or a quoted primary
    once either configuration sets it,
    there is no way to override it back to off again",
    and a map merge carries "We just clobber an entry from the other file right now.
-   Will improve on this later"
-   (Verified:
+   Will improve on this later" (Verified:
    fetched `internal/command/cliconfig/cliconfig.go:150-158`,
    `:417-468`).
 - EditorConfig is the one measured precedent where the repository can cut off outer configuration.
   `root` is "Set to `true` to tell the core not to check any higher directory for EditorConfig settings",
-   and otherwise "pairs in closer files take precedence"
-   (Verified:
+   and otherwise "pairs in closer files take precedence" (Verified:
    fetched `https://spec.editorconfig.org/`).
 - ESLint removed its per-user configuration on purpose.
   The RFC's summary is "This RFC deprecates the personal config that is `.eslintrc` files on home directory",
-   and the deprecation message directs users to
-   "config files for each project or '--config' option"
-   (Verified:
+   and the deprecation message directs users to "config files for each project or '--config' option" (Verified:
    fetched `https://github.com/eslint/rfcs/blob/main/designs/2019-deprecating-personal-config/README.md`
    and the search result quoting the runtime warning).
   Unverified:
@@ -426,25 +399,20 @@ Each entry is either a live run against the installed binary or a quoted primary
    and a per-user `direnv.toml` at `$XDG_CONFIG_HOME/direnv/direnv.toml` may carry a `[whitelist]`
    whose `prefix` entries mean
    "If any of the strings in this list are a prefix of an .envrc file's absolute path,
-   that file will be implicitly allowed"
-   (Verified:
+   that file will be implicitly allowed" (Verified:
    fetched `https://direnv.net/man/direnv.1.html` and `https://direnv.net/man/direnv.toml.1.html`).
 - git splits scopes by trust.
   "Protected configuration refers to the system,
    global,
    and command scopes.
    For security reasons,
-   certain options are only respected when they are specified in protected
-   configuration,
+   certain options are only respected when they are specified in protected configuration,
    and ignored otherwise",
-   with the rationale
-   "Git treats these scopes as if they are controlled by the user or a trusted administrator".
+   with the rationale "Git treats these scopes as if they are controlled by the user or a trusted administrator".
   `safe.directory`,
    `safe.bareRepository`,
-   and `uploadpack.packObjectsHook` each carry
-   "This prevents untrusted repositories from tampering with this value"
-   or "This is a safety measure against fetching from untrusted repositories"
-   (Verified:
+   and `uploadpack.packObjectsHook` each carry "This prevents untrusted repositories from tampering with this value"
+   or "This is a safety measure against fetching from untrusted repositories" (Verified:
    `man git-config`,
    `SCOPES` and the option entries).
 - VS Code does the same at setting granularity:
@@ -464,8 +432,7 @@ Each entry is either a live run against the installed binary or a quoted primary
    and extensions",
    trust is keyed to a folder,
    a parent folder can be trusted for all its subfolders,
-   and policy settings "always override other setting values"
-   (Verified:
+   and policy settings "always override other setting values" (Verified:
    fetched `https://code.visualstudio.com/docs/configure/settings`
    and `https://code.visualstudio.com/docs/editing/workspaces/workspace-trust`).
 - mise implements the same split,
@@ -473,8 +440,7 @@ Each entry is either a live run against the installed binary or a quoted primary
   A repository-local config may set ordinary settings:
    `jobs = 7` written into a project's `mise.toml` is reported by `mise settings get jobs`.
   A repository-local config may not set the trust list:
-   mise emits
-   `mise WARN trusted_config_paths in non-global config <path> is ignored for security reasons`
+   mise emits `mise WARN trusted_config_paths in non-global config <path> is ignored for security reasons`
    (Verified:
    `scratchpad/per-user-config/mise-settings-scope.ts`).
   mise's own settings list contains `ignored_config_paths`,
@@ -486,8 +452,7 @@ Each entry is either a live run against the installed binary or a quoted primary
   Caveat:
    the probe ran with `MISE_YES=1`,
    so it does not prove that an ungranted nested config would have been refused;
-   that refusal is already recorded from a separate probe in
-   `doc/troubleshooting/mise-disposable-worktree-trust.md`.
+   that refusal is already recorded from a separate probe in `doc/troubleshooting/mise-disposable-worktree-trust.md`.
 - Cargo has no trust model.
   Its configuration reference contains no occurrence of "trust",
    "security",
@@ -501,7 +466,7 @@ Each entry is either a live run against the installed binary or a quoted primary
 
 Measured live on disposable homes with a valid repository configuration present
 (Verified:
- `scratchpad/per-user-config/malformed-per-user.ts`).
+`scratchpad/per-user-config/malformed-per-user.ts`).
 
 - git 2.55.0 exits 128 with `fatal: bad config line 1 in file <home>/.gitconfig`,
    for a query the repository file alone could have answered.
@@ -520,7 +485,7 @@ Measured live on disposable homes with a valid repository configuration present
 
 Measured with `inotifywait --monitor` against a watch on the file and a watch on its directory
 (Verified:
- `scratchpad/per-user-config/inotify-rename.ts`).
+`scratchpad/per-user-config/inotify-rename.ts`).
 
 - Positive control,
    an in-place append:
@@ -567,12 +532,10 @@ So a watch on the per-user configuration file alone stops working the first time
    home dotfile first with an XDG fallback.
   OpenTofu's measured shape:
    `$HOME/.meowrc`,
-   and `$XDG_CONFIG_HOME/meow/meow.hcl`
-   only when the dotfile is absent and the variable is non-empty.
+   and `$XDG_CONFIG_HOME/meow/meow.hcl` only when the dotfile is absent and the variable is non-empty.
 - Q1E,
    XDG directory with fragments.
-  `$XDG_CONFIG_HOME/meow/meow.hcl` plus `$XDG_CONFIG_HOME/meow/conf.d/*.hcl`
-   merged in lexicographic order.
+  `$XDG_CONFIG_HOME/meow/meow.hcl` plus `$XDG_CONFIG_HOME/meow/conf.d/*.hcl` merged in lexicographic order.
 - Q1F,
    no default path.
   Only `MEOW_CONFIG` and `--user-config`,
@@ -580,7 +543,7 @@ So a watch on the per-user configuration file alone stops working the first time
 
 Rejected without ranking:
 having no per-user configuration at all,
- ESLint's answer.
+ESLint's answer.
 The user settled on 2026-09-17 that rules writing outside a repository live in a per-user configuration,
 so this option is closed by a settled requirement.
 
@@ -589,30 +552,29 @@ so this option is closed by a settled requirement.
 Q1A.
 Pros:
 one path,
- nothing to resolve;
+nothing to resolve;
 survives an unset or hostile `XDG_CONFIG_HOME`.
 Cons:
 this machine holds 159 entries under `.config` and only three configuration dotfiles in `$HOME`
- (Verified),
- so meow would land in the minority location;
+(Verified),
+so meow would land in the minority location;
 no override,
- so a reproducible or automated run cannot ignore the file;
+so a reproducible or automated run cannot ignore the file;
 a daemon has no way to be told to use a different file.
 
 Q1B.
 Pros:
 matches where the user's other tools already are,
- measured;
+measured;
 the absolute-path check follows the XDG specification's explicit instruction
- and reuses the repository's own Rust policy in
- `package/forbidden-strings/cli/src/runtime_cache/path.rs:116-140`,
- so no new dependency;
+and reuses the repository's own Rust policy in `package/forbidden-strings/cli/src/runtime_cache/path.rs:116-140`,
+so no new dependency;
 the override pair covers both "use this file instead" and "use no file",
- which are the two needs Bazel covers with `--bazelrc` and `--nohome_rc`
- and ripgrep covers with `RIPGREP_CONFIG_PATH` and `--no-config`.
+which are the two needs Bazel covers with `--bazelrc` and `--nohome_rc`
+and ripgrep covers with `RIPGREP_CONFIG_PATH` and `--no-config`.
 Cons:
 a user who expects a dotfile finds nothing,
- and meow must say where it looked;
+and meow must say where it looked;
 a single file means machine-specific and user-specific settings share one document.
 
 Q1C.
@@ -622,11 +584,11 @@ would let an administrator ship a site-wide default.
 Cons:
 disqualifying for this design.
 On this machine two of the three `XDG_CONFIG_DIRS` entries are owned by `root` and the third is
- written by KDE (Verified),
- so a file discovered there is not "the user's own file",
- which is the premise question 3 rests on.
+written by KDE (Verified),
+so a file discovered there is not "the user's own file",
+which is the premise question 3 rests on.
 A configuration that decides what may be written outside a repository
- and which repositories may run tasks must not arrive from a directory the user does not author.
+and which repositories may run tasks must not arrive from a directory the user does not author.
 
 Q1D.
 Pros:
@@ -635,22 +597,22 @@ a user migrating a `.tofurc` habit finds the same shape.
 Cons:
 disqualifying on measured behaviour.
 With `XDG_CONFIG_HOME` unset,
- which is this machine's state,
- a file at `$HOME/.config/meow/meow.hcl` is never read,
- and the tool reports nothing because the dotfile is simply absent
- (Verified:
- case C of the OpenTofu probe).
+which is this machine's state,
+a file at `$HOME/.config/meow/meow.hcl` is never read,
+and the tool reports nothing because the dotfile is simply absent
+(Verified:
+case C of the OpenTofu probe).
 The obvious location becomes a silent no-op.
 
 Q1E.
 Pros:
 separates concerns inside one directory,
- for instance machine paths against personal preferences;
+for instance machine paths against personal preferences;
 lets a dotfile manager drop a fragment in without rewriting a shared file.
 Cons:
 reintroduces an ordering question inside one author's own configuration,
- which is precisely where OpenTofu's merge admits it
- "was unfortunately never well specified what is overriding what here" (Verified);
+which is precisely where OpenTofu's merge admits it
+"was unfortunately never well specified what is overriding what here" (Verified);
 diagnostics must name which fragment set a value;
 nobody has asked for it in 0.x.
 
@@ -661,8 +623,8 @@ no path policy to get wrong;
 an explicit path is always unambiguous in a diagnostic.
 Cons:
 the only path comes from the environment,
- and a daemon's environment is fixed when it starts,
- so a per-user file created later is invisible to a running daemon until it is restarted;
+and a daemon's environment is fixed when it starts,
+so a per-user file created later is invisible to a running daemon until it is restarted;
 the user must edit a shell profile before meow has any per-user configuration at all.
 
 ### Ranking
@@ -671,8 +633,7 @@ Q1B > Q1E > Q1D > Q1A > Q1F > Q1C.
 
 - Q1B over Q1E:
    Q1E reopens a precedence question inside a single author's own configuration,
-   and the only measured tool that layers configuration fragments this way documents its own order as
-   never specified;
+   and the only measured tool that layers configuration fragments this way documents its own order as never specified;
    Q1B has one file and therefore nothing to order.
 - Q1E over Q1D:
    Q1E always finds a file placed in the directory the user's other tools already use,
@@ -682,8 +643,7 @@ Q1B > Q1E > Q1D > Q1A > Q1F > Q1C.
    Q1D reaches the XDG directory when the variable is set,
    and Q1A never does;
    on a machine with 159 `.config` entries against three dotfiles,
-   never reaching it is worse than
-   sometimes reaching it.
+   never reaching it is worse than sometimes reaching it.
 - Q1A over Q1F:
    Q1A has a discoverable default the user can create with one `mkdir`,
    while Q1F requires editing a shell profile and leaves a running daemon unable to see a file created
@@ -740,13 +700,13 @@ What follows decides only what happens when both files set the same thing.
 Q2A.
 Pros:
 one file decides,
- so no merge semantics exist to specify;
+so no merge semantics exist to specify;
 dprint's measured fallback shows the shape working in practice.
 Cons:
 a repository always has a configuration,
- so under a strict reading the per-user file would never apply;
+so under a strict reading the per-user file would never apply;
 under the looser per-target reading,
- a per-user typo can silently delete rules the repository needs;
+a per-user typo can silently delete rules the repository needs;
 it is the only option where adding a per-user file can reduce what the repository enforces.
 
 Q2B.
@@ -755,38 +715,38 @@ matches four measured incumbents the user already runs;
 a repository can guarantee its own policy holds on every machine.
 Cons:
 lets a repository override a fact about the user's machine,
- for instance which JetBrains options directory exists,
- which is the failure Turborepo's coupled-field rule exists to prevent (Verified source comment).
+for instance which JetBrains options directory exists,
+which is the failure Turborepo's coupled-field rule exists to prevent (Verified source comment).
 
 Q2C.
 Pros:
 matches the two measured incumbents that are closest to meow by category,
- Bazel and Turborepo;
+Bazel and Turborepo;
 the per-user file's reason to exist is machine-scope facts,
- and those should not be overridable by a repository.
+and those should not be overridable by a repository.
 Cons:
 gives the user's file the last word on attributes the repository is entitled to fix,
- such as which prose rules a repository's writing policy disables;
+such as which prose rules a repository's writing policy disables;
 a per-user file that drifts silently weakens every repository it touches.
 
 Q2D.
 Pros:
 no merge rule to write,
- no diagnostics to design;
+no diagnostics to design;
 the smallest surface of any option;
 follows the settled HCL ancestor's own answer.
 Cons:
 cannot express LI14,
- the one measured case that motivated the per-user file,
- where the repository owns the rule content and only the destination is user-scope;
+the one measured case that motivated the per-user file,
+where the repository owns the rule content and only the destination is user-scope;
 forces the whole Harper policy into every developer's personal file,
- so the repository stops being able to state it at all.
+so the repository stops being able to state it at all.
 
 Q2E.
 Pros:
 never resolves an ambiguity silently;
 the diagnostic can carry both byte spans,
- which `hcl-edit` provides on every node (Verified).
+which `hcl-edit` provides on every node (Verified).
 Cons:
 turns any accidental overlap into a hard stop across every repository the per-user file serves;
 the four measured merging incumbents all resolve overlap without stopping and remain usable.
@@ -794,16 +754,16 @@ the four measured merging incumbents all resolve overlap without stopping and re
 Q2F.
 Pros:
 answers per attribute rather than per file,
- so the LI14 split is expressible directly:
- rule names and exclusion patterns are `both` with the repository winning,
- while the options-directory destination is `user_only`;
+so the LI14 split is expressible directly:
+rule names and exclusion patterns are `both` with the repository winning,
+while the options-directory destination is `user_only`;
 the wrong-layer diagnostic is already proven in a shipping tool,
- measured as mise's `ignored for security reasons` warning;
+measured as mise's `ignored for security reasons` warning;
 it composes with whichever answer question 3 gets,
- because scope is a schema property.
+because scope is a schema property.
 Cons:
 the schema grows a column that must be decided for every attribute meow ever adds,
- and getting one wrong is a security decision made by omission;
+and getting one wrong is a security decision made by omission;
 a reader must consult the schema to know what a configuration does.
 
 ### Ranking
@@ -836,7 +796,7 @@ Two separable decisions (rule `QSP`):
 which layer may write outside the repository,
 and what gates running a repository's tasks at all.
 They are not alternatives,
- and answering both is reachable.
+and answering both is reachable.
 
 ### Question 3-i: which layer may write outside the repository
 
@@ -868,7 +828,7 @@ simplest rule to state and to check;
 a cloned repository cannot reach outside its tree by any spelling.
 Cons:
 the repository loses the Harper policy it holds today,
- so every developer must maintain the rule names and exclusion patterns personally;
+so every developer must maintain the rule names and exclusion patterns personally;
 the repository cannot tell a new contributor what the policy is except in prose.
 
 Q3iC.
@@ -876,30 +836,28 @@ Pros:
 no new concepts.
 Cons:
 this is the direnv scenario verbatim:
- "any git repo that you pull ... would be able to wipe your hard drive once you cd into it" (Verified);
+"any git repo that you pull ... would be able to wipe your hard drive once you cd into it" (Verified);
 it also contradicts the settled 2026-09-17 answer.
 
 Q3iD.
 Pros:
 keeps the repository as the author of policy and the user as the author of consent,
- which is the split the LI14 case actually has;
+which is the split the LI14 case actually has;
 matches Turborepo's measured coupling rule,
- where a destination set by one layer discards
- credentials supplied by a lower-priority layer;
+where a destination set by one layer discards credentials supplied by a lower-priority layer;
 the acceptance can name a path prefix,
- so one acceptance can serve many repositories.
+so one acceptance can serve many repositories.
 Cons:
 two block kinds instead of one,
- and a matching rule between them;
+and a matching rule between them;
 a proposal without an acceptance is a silent no-op unless meow reports it,
- so an extra diagnostic is mandatory rather than optional.
+so an extra diagnostic is mandatory rather than optional.
 
 Ranking:
- Q3iD > Q3iA > Q3iC > Q3iB.
+Q3iD > Q3iA > Q3iC > Q3iB.
 
 - Q3iD over Q3iA:
-   Q3iA discards the repository's ability to state a policy that today lives in
-   `file-enforcer.config.ts:1307-1367`,
+   Q3iA discards the repository's ability to state a policy that today lives in `file-enforcer.config.ts:1307-1367`,
    with nothing replacing it;
    Q3iD keeps the policy in the repository and moves only the consent and the destination.
 - Q3iA over Q3iC:
@@ -944,64 +902,64 @@ Pros and cons.
 Q3iiA.
 Pros:
 no friction,
- no state,
- no command.
+no state,
+no command.
 Cons:
 meow serves repositories other than Monochromatic by settled requirement,
- so a fresh clone is exactly the input direnv's security note describes;
+so a fresh clone is exactly the input direnv's security note describes;
 Cargo's own reference never mentions trust,
- and adding one later is a breaking change.
+and adding one later is a breaking change.
 
 Q3iiB.
 Pros:
 proven in a tool the user runs daily,
- with 687 trusted paths already recorded on this machine;
+with 687 trusted paths already recorded on this machine;
 keyed by absolute path,
- so a new worktree is a new decision,
- which the repository already documented as expected behaviour
- (`doc/troubleshooting/mise-disposable-worktree-trust.md`).
+so a new worktree is a new decision,
+which the repository already documented as expected behaviour
+(`doc/troubleshooting/mise-disposable-worktree-trust.md`).
 Cons:
 a prompt needs a client,
- and 0.x emits only JSON with no TUI;
+and 0.x emits only JSON with no TUI;
 a trusted path stays trusted after its configuration changes.
 
 Q3iiC.
 Pros:
 a configuration change is a new decision,
- which is the honest reading of "trust this content".
+which is the honest reading of "trust this content".
 Cons:
 this repository's configuration changes constantly,
- so the user would answer the same question repeatedly;
+so the user would answer the same question repeatedly;
 a digest prompt trains the user to accept without reading.
 
 Q3iiD.
 Pros:
 no prompt at all,
- which fits JSON-only output perfectly;
+which fits JSON-only output perfectly;
 one line in the per-user file covers a whole directory of repositories;
 direnv ships exactly this.
 Cons:
 a prefix grants trust to repositories that do not exist yet,
- so the clone scenario direnv's own documentation names is unguarded inside the prefix.
+so the clone scenario direnv's own documentation names is unguarded inside the prefix.
 
 Q3iiE.
 Pros:
 an untrusted repository stays useful:
- meow can still list tasks,
- report the graph,
- and answer queries,
- which a daemon watching many repositories needs;
+meow can still list tasks,
+report the graph,
+and answer queries,
+which a daemon watching many repositories needs;
 maps cleanly onto JSON output,
- since the refusal is an object naming what would be needed;
+since the refusal is an object naming what would be needed;
 matches the measured VS Code shape,
- including trusting a parent folder for its subfolders.
+including trusting a parent folder for its subfolders.
 Cons:
 every capability must be classified as restricted or not,
- and the list must stay correct;
+and the list must stay correct;
 the restricted state is a second mode to test.
 
 Ranking:
- Q3iiE > Q3iiB > Q3iiD > Q3iiC > Q3iiA.
+Q3iiE > Q3iiB > Q3iiD > Q3iiC > Q3iiA.
 
 - Q3iiE over Q3iiB:
    Q3iiB makes an untrusted repository useless until answered,
@@ -1012,8 +970,7 @@ Ranking:
    which is the clone case direnv's own security note names,
    while Q3iiB decides each path once.
 - Q3iiD over Q3iiC:
-   Q3iiC re-asks on every legitimate configuration edit in a repository whose configuration changes
-   constantly,
+   Q3iiC re-asks on every legitimate configuration edit in a repository whose configuration changes constantly,
    which trains acceptance without reading;
    Q3iiD asks once,
    in a file the user wrote deliberately.
@@ -1025,12 +982,12 @@ Ranking:
 
 Recommended in all cases:
 refuse the evaluation,
- not the whole configuration,
+not the whole configuration,
 and emit a JSON object naming the repository root,
- the offending block,
- its byte span,
+the offending block,
+its byte span,
 the resolved absolute destination,
- and the acceptance that would permit it,
+and the acceptance that would permit it,
 following rules `DGT` and `DNL`.
 
 Containment must be decided on canonicalized real paths.
@@ -1075,11 +1032,11 @@ so that `/var/home/user/Monochromatic-notes` is not treated as inside `/var/home
 Q4A.
 Pros:
 one digest,
- impossible to get subtly wrong;
+impossible to get subtly wrong;
 satisfies the settled requirement that the cache key include both configurations' digests.
 Cons:
 every repository's cache is invalidated by any per-user edit,
- which is the outcome the brief asks to avoid;
+which is the outcome the brief asks to avoid;
 a comment added to the per-user file rebuilds unrelated work everywhere.
 
 Q4B.
@@ -1092,12 +1049,12 @@ contradicts the settled statement that the read set is the cache key and watch l
 Q4C.
 Pros:
 the finest instrument available,
- and it reuses machinery the design already has;
+and it reuses machinery the design already has;
 an edit to a block nothing consumed invalidates nothing.
 Cons:
 configuration evaluation itself needs a key,
- and deciding whether to re-evaluate by consuming a record produced by evaluation is circular
- unless evaluation is always re-run;
+and deciding whether to re-evaluate by consuming a record produced by evaluation is circular
+unless evaluation is always re-run;
 `UserValue` entries multiply the read set's size.
 
 Q4D.
@@ -1106,22 +1063,22 @@ cheaper bookkeeping than Q4C;
 invalidation stays confined to repositories whose rules name the edited block.
 Cons:
 a comment or an unrelated attribute inside a named block still invalidates,
- and meow ships no formatter,
- so the file keeps whatever the author wrote,
- which makes incidental edits common.
+and meow ships no formatter,
+so the file keeps whatever the author wrote,
+which makes incidental edits common.
 
 Q4E.
 Pros:
 puts the cheap instrument where the work is cheap and the precise one where it is expensive:
- a 12,618-byte configuration parses in 371 microseconds median (Verified),
- while tasks are the expensive thing the cache exists for;
+a 12,618-byte configuration parses in 371 microseconds median (Verified),
+while tasks are the expensive thing the cache exists for;
 an editing session re-evaluates configuration freely without touching task entries;
 it keeps the settled "both configurations' digests" property at the evaluation layer,
- where it is true.
+where it is true.
 Cons:
 two key shapes to document and to explain in a diagnostic;
 a task entry's key no longer contains the per-user file's digest,
- so "why did this not rebuild" needs the consumed-subset record to answer.
+so "why did this not rebuild" needs the consumed-subset record to answer.
 
 ### Ranking
 
@@ -1188,14 +1145,13 @@ Pros and cons.
 Q5iA.
 Pros:
 one repository's broken configuration,
- frozen task,
- or crash does not reach another;
+frozen task,
+or crash does not reach another;
 matches the existing design,
- which has the user starting the daemon in its own terminal
- under a delegated cgroup (Verified);
+which has the user starting the daemon in its own terminal under a delegated cgroup (Verified);
 the per-user file must be evaluated per repository anyway,
- see the paragraph `The per-repository evaluation point is load bearing`,
- so a shared reader saves nothing.
+see the paragraph `The per-repository evaluation point is load bearing`,
+so a shared reader saves nothing.
 Cons:
 the per-user file is parsed once per repository;
 a per-user change must reach every running daemon.
@@ -1203,13 +1159,13 @@ a per-user change must reach every running daemon.
 Q5iB.
 Pros:
 one reader,
- one watch,
- one reload;
+one watch,
+one reload;
 one socket,
- which is what `$XDG_RUNTIME_DIR` naturally holds.
+which is what `$XDG_RUNTIME_DIR` naturally holds.
 Cons:
 the failure domain is every repository at once,
- and the measured malformed-configuration outcomes show shared readers failing whole tools;
+and the measured malformed-configuration outcomes show shared readers failing whole tools;
 one cgroup tree for unrelated repositories complicates the per-task sandbox.
 
 Q5iC.
@@ -1217,14 +1173,14 @@ Pros:
 a single authoritative reader without a single failure domain for tasks.
 Cons:
 a second process,
- a second socket,
- and a protocol between them,
- for a file whose parse is measured in microseconds;
+a second socket,
+and a protocol between them,
+for a file whose parse is measured in microseconds;
 buys nothing Q5iB does not,
- at higher cost.
+at higher cost.
 
 Ranking:
- Q5iA > Q5iB > Q5iC.
+Q5iA > Q5iB > Q5iC.
 
 - Q5iA over Q5iB:
    Q5iB shares one failure domain across repositories,
@@ -1240,10 +1196,10 @@ Ranking:
 The per-repository evaluation point is load bearing.
 The LI14 sketch uses `path.root` inside the block that moved to the per-user file
 (Verified:
- `doc/planning/monorepo-manager-route-research/stack-declarative-config.md:943`,
+`doc/planning/monorepo-manager-route-research/stack-declarative-config.md:943`,
 "`process.cwd()` becomes `path.root`",
 and `:962`,
- where the exclusion patterns interpolate it;
+where the exclusion patterns interpolate it;
 `:363` defines `path.root` as the repository root),
 and Bazel's rc files use `%workspace%` the same way (Verified).
 So `path.root` inside the per-user file names the repository currently being served,
@@ -1267,7 +1223,7 @@ and its read set and cache participation are per-repository.
    where in-flight tasks keep the generation they started under.
 
 Ranking:
- Q5iiD > Q5iiC > Q5iiB > Q5iiA.
+Q5iiD > Q5iiC > Q5iiB > Q5iiA.
 
 - Q5iiD over Q5iiC:
    a task's cache key was computed under a configuration snapshot,
@@ -1300,7 +1256,7 @@ Ranking:
    drop the per-user file and continue with the repository configuration only.
 
 Ranking:
- Q5iiiC > Q5iiiB > Q5iiiD > Q5iiiA.
+Q5iiiC > Q5iiiB > Q5iiiD > Q5iiiA.
 
 - Q5iiiC over Q5iiiB:
    a daemon holds a snapshot that was valid moments earlier and has clients attached,
@@ -1338,28 +1294,28 @@ No `XDG_CONFIG_DIRS` search list in 0.x.
 
 Other platforms follow the shape of the repository's own incumbent resolver,
 explicit override,
- then platform-native directory,
- then XDG,
- then the home fallback,
+then platform-native directory,
+then XDG,
+then the home fallback,
 rather than inventing a second policy
 (Verified shape:
- `package/forbidden-strings/cli/src/runtime_cache/path.rs:116-140`).
+`package/forbidden-strings/cli/src/runtime_cache/path.rs:116-140`).
 The concrete per-platform values differ from that incumbent's,
 because it resolves a cache directory and this resolves a configuration directory:
 macOS uses `$HOME/Library/Application Support/meow/meow.hcl`
 and Windows uses `%APPDATA%\meow\meow.hcl`,
 with `XDG_CONFIG_HOME` honoured first on macOS as dprint was measured to do.
 Those two values are this appendix's proposal,
- not a Verified incumbent choice.
+not a Verified incumbent choice.
 These are code paths only;
 0.x guarantees Linux,
- and an issue on another system does not block publishing.
+and an issue on another system does not block publishing.
 
 Resolution is hand written over `std::env::var_os`,
 matching the incumbent,
- so no dependency and no binary-size change.
+so no dependency and no binary-size change.
 Rule `RCI` applies:
- the responsibility already has an owner in this repository.
+the responsibility already has an owner in this repository.
 A missing directory is created with mode `0700` when meow first writes state,
 which is what the specification instructs.
 
@@ -1370,14 +1326,14 @@ because a repository file and a per-user file may both be called `meow.hcl`.
 
 Per-attribute declared scope (Q2F).
 Each attribute in meow's schema carries `user_only`,
- `repository_only`,
- or `both`,
+`repository_only`,
+or `both`,
 and `both` carries which layer wins.
 A value in a layer that may not set it is ignored,
 with a JSON diagnostic naming the file,
- the byte span,
- the attribute,
- and the reason,
+the byte span,
+the attribute,
+and the reason,
 in the shape mise was measured to emit.
 
 ### Outside-the-repository writes
@@ -1387,7 +1343,7 @@ A repository declares content and names no destination outside its own tree.
 A per-user block supplies the destination and the consent,
 and may match a path prefix so one acceptance serves many repositories.
 An unmatched proposal is reported,
- never silently skipped.
+never silently skipped.
 For LI14 this means the repository keeps the Harper rule names and exclusion patterns,
 while the per-user file names the JetBrains options directory and accepts the proposal.
 
@@ -1395,36 +1351,36 @@ while the per-user file names the JetBrains options directory and accepts the pr
 
 Restricted mode (Q3iiE) with trust keyed by canonical repository root path,
 recorded under `$XDG_STATE_HOME/meow`,
- mise's measured location for the same purpose.
+mise's measured location for the same purpose.
 In the restricted state meow parses,
- reports the task graph,
- and answers queries,
+reports the task graph,
+and answers queries,
 but refuses to run tasks,
- to write outside the repository,
- and to evaluate impure functions.
+to write outside the repository,
+and to evaluate impure functions.
 Trusting a parent path covers its children,
- as VS Code documents.
+as VS Code documents.
 The per-user file may also carry prefix acceptances,
 which is direnv's whitelist by another name;
 the prefix grants the outside-write acceptance,
- not the task-running trust,
+not the task-running trust,
 so the clone scenario stays gated.
 
 ### Cache and watching
 
 Two-level keys (Q4E).
 The whole per-user file digest,
- computed with XXH3-128 like every other meow key,
+computed with XXH3-128 like every other meow key,
 participates in the configuration evaluation key.
 Task entries carry consumed-subset fingerprints:
 `UserValue` read-set entries naming the block address,
- the attribute,
- and the value digest.
+the attribute,
+and the value digest.
 The per-user configuration's containing directory is watched,
- never the file inode.
+never the file inode.
 The per-user file's own `file`,
- `fileset`,
- and `templatefile` reads join the watch list,
+`fileset`,
+and `templatefile` reads join the watch list,
 under a declared bound with a diagnostic when the bound is reached.
 
 ### Daemons and reload
@@ -1468,8 +1424,7 @@ A malformed per-user file keeps the last good snapshot and emits a diagnostic (Q
 - Uncacheable evaluations:
    a per-user file calling `timestamp`,
    `uuid`,
-   or `bcrypt` makes evaluations uncacheable in every
-   repository that user opens,
+   or `bcrypt` makes evaluations uncacheable in every repository that user opens,
    not just one.
   The existing diagnostic already names the function and the block;
    it should also name that the call sits in the per-user file.
@@ -1481,10 +1436,8 @@ A malformed per-user file keeps the last good snapshot and emits a diagnostic (Q
    per-user digests and `UserValue` fingerprints use XXH3-128 from `twox-hash` 2.1.4,
    as settled.
 - One recorded statement needs refining if Q4E is taken.
-  The design currently says "the cache key includes both the repository and per-user configuration digests"
-   (Verified:
-   "Consequences and risks" in
-   `doc/planning/monorepo-manager-from-scratch-design.md`).
+  The design currently says "the cache key includes both the repository and per-user configuration digests" (Verified:
+   "Consequences and risks" in `doc/planning/monorepo-manager-from-scratch-design.md`).
   That sentence is a consequence the HCL research recorded,
    not a user answer,
    and under Q4E it holds for the configuration evaluation key but not for a task entry's key,
@@ -1500,8 +1453,7 @@ A malformed per-user file keeps the last good snapshot and emits a diagnostic (Q
    make the scope a required field of the schema definition so omission does not compile.
 - Proposal and acceptance can drift.
   A repository can rename a proposal and every user's acceptance stops matching,
-   silently reducing
-   enforcement.
+   silently reducing enforcement.
   Mitigation:
    report unmatched proposals and unmatched acceptances,
    both,
@@ -1528,7 +1480,7 @@ A malformed per-user file keeps the last good snapshot and emits a diagnostic (Q
 ## Questions for the user
 
 Each hinges on preference or authority,
- not on something measurable.
+not on something measurable.
 Ranking and adjacent reasons are given for each.
 
 ### May the repository declare outside-the-repository write proposals
@@ -1540,8 +1492,7 @@ Ranking and adjacent reasons are given for each.
   Pros:
    the Harper policy stays in the repository where a new contributor can read it;
    the repository can change rule names without asking every developer to edit a personal file;
-   matches the measured coupling rule that keeps a destination and its payload from being chosen by
-   different layers.
+   matches the measured coupling rule that keeps a destination and its payload from being chosen by different layers.
   Cons:
    two block kinds and a matching rule;
    an unmatched proposal is a no-op that only a diagnostic makes visible.
@@ -1565,7 +1516,7 @@ Ranking and adjacent reasons are given for each.
    which conflates two permissions that the rest of this design keeps separate.
 
 Ranking:
- A > B > C.
+A > B > C.
 A over B because B discards a policy that exists in the repository today with nothing replacing it.
 B over C because B makes the dangerous construction unwritable rather than relying on one trust decision
 to cover two very different permissions.
@@ -1613,17 +1564,17 @@ to cover two very different permissions.
    adding a gate later changes behaviour for existing users.
 
 Ranking:
- A > B > C > D.
+A > B > C > D.
 A over B because restricted mode keeps an untrusted repository readable.
 B over C because C grants trust to repositories that do not exist yet.
 C over D because C records an explicit decision that can be audited and revoked,
- while D records nothing.
+while D records nothing.
 
 ### May the per-user file define tasks and checks that run in every repository
 
 mise allows this,
- measured:
- a task defined only in the per-user config is listed and runs inside a project.
+measured:
+a task defined only in the per-user config is listed and runs inside a project.
 
 - Option A,
    no.
@@ -1661,7 +1612,7 @@ mise allows this,
    so a per-user edit can change a repository build's result.
 
 Ranking:
- B > A > C.
+B > A > C.
 B over A because B delivers the facility without letting it touch a repository's graph.
 A over C because C lets a file outside version control change a repository build,
 which is the property that makes a cache result explainable.
@@ -1698,12 +1649,11 @@ which is the property that makes a cache result explainable.
    which is the complaint that ended ESLint's personal configuration.
 
 Ranking:
- A > B > C.
-A over B because B decides a build's inputs from an inferred environment rather than from what someone
-wrote down.
+A > B > C.
+A over B because B decides a build's inputs from an inferred environment rather than from what someone wrote down.
 B over C because B at least has a switch,
- inferred or not,
- while C has no path to a reproducible run.
+inferred or not,
+while C has no path to a reproducible run.
 
 ## Probe inventory
 
@@ -1728,14 +1678,13 @@ the recorded commands and outputs in `Comparable tools, measured` are the eviden
 - `inotify-rename.ts`:
    file watch against directory watch under a same-directory temporary file and rename.
 
-Fetched pages are cached under `~/temp/agent/` as
-`opentofu-config-file.mdx`,
- `tofu-cliconfig.go`,
- `tofu-config-unix.go`,
+Fetched pages are cached under `~/temp/agent/` as `opentofu-config-file.mdx`,
+`tofu-cliconfig.go`,
+`tofu-config-unix.go`,
 `cargo-config.html`,
- `dprint-resolve.rs`,
- `bazelrc.html`,
- `xdg-basedir.txt`,
+`dprint-resolve.rs`,
+`bazelrc.html`,
+`xdg-basedir.txt`,
 `turbo-commands.rs`,
- and `turbo-config-lib.rs`.
+and `turbo-config-lib.rs`.
 Every request used a generic User-Agent with no personal identifier.

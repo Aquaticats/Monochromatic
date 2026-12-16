@@ -4,13 +4,11 @@
 //!  and hover through the Language module.
 //!
 //! This module owns the window's one `LanguageWorker`.
-//!  A 20 ms timer keeps the worker told about
-//! the displayed file,
+//!  A 20 ms timer keeps the worker told about the displayed file,
 //!  polls status,
 //!  replies,
 //!  and snapshots,
-//!  and applies a reply only while it
-//! still answers the request it was sent for and describes the displayed text.
+//!  and applies a reply only while it still answers the request it was sent for and describes the displayed text.
 //!  Accepted inlay hints
 //! and diagnostics go into `State::annotations`,
 //!  the library's `ide_app::annotation::Annotations`,
@@ -20,7 +18,11 @@
 /// One source owner,
 ///  one window,
 ///  and the navigation state that opens other files.
-use super::{AppWindow, State, navigation::Navigation};
+use super::{
+    AppWindow,
+    State,
+    navigation::Navigation,
+};
 /// What:
 ///  `anyhow::Result<T>` is a value or an error with a readable chain of causes.
 /// Why:
@@ -37,17 +39,26 @@ use anyhow::Result;
 ///  and the states and replies it reports.
 use ide_app::language::{
     LanguageWorker,
-    identity::{DocumentStamp, ServerIdentity},
-    reply::{RequestKind, RequestOutcome},
+    identity::{
+        DocumentStamp,
+        ServerIdentity,
+    },
+    reply::{
+        RequestKind,
+        RequestOutcome,
+    },
     status::LanguageStatus,
 };
 /// Weak window handles and a retained repeating timer.
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{
+    ComponentHandle,
+    Timer,
+    TimerMode,
+};
 /// What:
 ///  `Rc<RefCell<T>>` is one shared,
 ///  run-time borrow-checked owner on this thread;
-///  `Arc` is a
-///       thread-safe shared pointer;
+///  `Arc` is a thread-safe shared pointer;
 ///  `Path` and `PathBuf` are borrowed and owned paths;
 ///       `Duration` and `Instant` are a time span and a point on a monotonic clock.
 /// Why:
@@ -59,10 +70,16 @@ use slint::{ComponentHandle, Timer, TimerMode};
 /// ```
 use std::{
     cell::RefCell,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
     rc::Rc,
     sync::Arc,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// Window callbacks:
@@ -103,7 +120,10 @@ mod sync;
 mod targets;
 
 /// The file-open path places the caret at a target once its file is shown.
-pub(super) use targets::{Jump, place};
+pub(super) use targets::{
+    Jump,
+    place,
+};
 
 /// Server hints and diagnostics painted by the poll,
 ///  and the problem card yielding to the popup.
@@ -157,8 +177,7 @@ mod watched_tests;
 /// Why:
 ///  The same reply leads to different results:
 ///  Ctrl+B falls back to references,
-///  a
-///      Ctrl+click does not,
+///  a Ctrl+click does not,
 ///  and a resting pointer never shows a failure.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,8 +235,7 @@ impl Action {
 ///  the list holds each server's answer with its name.
 /// Why:
 ///  Replies are matched by number and stamp,
-///  and a request with several servers finishes
-///      only when the last of them answered.
+///  and a request with several servers finishes only when the last of them answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,7 +307,9 @@ pub(super) struct LanguageBinding {
 impl LanguageBinding {
     /// What:
     ///  Stop polling and drop the worker,
-    ///  which stops every server and waits up to about a second.
+    ///  which stops every server and waits up to about three seconds:
+    ///  the one-second `SHUTDOWN_GRACE` for the servers to exit,
+    ///  then up to two more seconds of `REAP_GRACE` for the killed processes to be reaped.
     /// Why:
     ///  Called after the window closed,
     ///  so the wait never freezes a visible window.
@@ -310,8 +330,7 @@ impl LanguageBinding {
 
 /// What:
 ///  Bind the language callbacks and start polling.
-///  `worker` is the started handle or the
-///       reason it could not start.
+///  `worker` is the started handle or the reason it could not start.
 /// Why:
 ///  A worker that failed to start leaves every other feature working;
 ///  the reason is shown
@@ -373,5 +392,8 @@ pub(super) fn bind(
         };
         poll::tick(&active, &tick_source, &tick_navigation, &mut current);
     });
-    return LanguageBinding { timer, language };
+    return LanguageBinding {
+        timer,
+        language,
+    };
 }

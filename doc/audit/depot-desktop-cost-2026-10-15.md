@@ -169,8 +169,7 @@ The latest full trial records:
 - Visual:
   12 passed.
 
-The failed `browse/ctrl-shift-o` assertion reports
-`no dialog window covered the player (0 pixels differ)`.
+The failed `browse/ctrl-shift-o` assertion reports `no dialog window covered the player (0 pixels differ)`.
 The non-injectable `double-shift/repeat` case remains a skip,
 not a passed interaction assertion.
 The full check records and terminal summaries are retained as a follow-up without replacing the original failure record.

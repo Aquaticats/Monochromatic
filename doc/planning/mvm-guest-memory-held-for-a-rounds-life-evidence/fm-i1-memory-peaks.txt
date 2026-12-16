@@ -1,0 +1,29 @@
+# guest memory, from the guest's own /proc/meminfo
+samples 373
+MemTotal 7937936 kB
+first sample 2026-11-29T02:58:00.000Z
+last sample 2026-11-29T03:29:02.000Z
+
+window prepare 2026-11-29T02:58:03.000Z to 2026-11-29T03:10:49.000Z samples 153
+  AnonPages highest 1521836 kB at 2026-11-29T03:10:06.000Z; lowest 54904 kB at 2026-11-29T02:58:10.000Z
+  MemAvailable highest 7544796 kB at 2026-11-29T02:58:10.000Z; lowest 5944396 kB at 2026-11-29T03:10:06.000Z
+  Committed_AS highest 1068000 kB at 2026-11-29T03:06:51.000Z; lowest 239424 kB at 2026-11-29T02:58:10.000Z
+  SwapFree highest 0 kB at 2026-11-29T02:58:05.000Z; lowest 0 kB at 2026-11-29T02:58:05.000Z
+  SwapTotal highest 0 kB at 2026-11-29T02:58:05.000Z; lowest 0 kB at 2026-11-29T02:58:05.000Z
+  MemTotal highest 7937936 kB at 2026-11-29T02:58:05.000Z; lowest 7937936 kB at 2026-11-29T02:58:05.000Z
+
+window build 2026-11-29T03:11:12.000Z to 2026-11-29T03:28:49.000Z samples 211
+  AnonPages highest 2646952 kB at 2026-11-29T03:23:47.000Z; lowest 54348 kB at 2026-11-29T03:28:37.000Z
+  MemAvailable highest 7431648 kB at 2026-11-29T03:11:36.000Z; lowest 4796052 kB at 2026-11-29T03:23:47.000Z
+  Committed_AS highest 2359700 kB at 2026-11-29T03:20:47.000Z; lowest 435420 kB at 2026-11-29T03:11:16.000Z
+  SwapFree highest 6291452 kB at 2026-11-29T03:11:41.000Z; lowest 0 kB at 2026-11-29T03:11:16.000Z
+  SwapTotal highest 6291452 kB at 2026-11-29T03:11:41.000Z; lowest 0 kB at 2026-11-29T03:11:16.000Z
+  MemTotal highest 7937936 kB at 2026-11-29T03:11:16.000Z; lowest 7937936 kB at 2026-11-29T03:11:16.000Z
+
+window arm 2026-11-29T03:28:49.000Z to 2026-11-29T03:29:13.000Z samples 3
+  AnonPages highest 69848 kB at 2026-11-29T03:28:57.000Z; lowest 54464 kB at 2026-11-29T03:28:52.000Z
+  MemAvailable highest 7415216 kB at 2026-11-29T03:28:52.000Z; lowest 7325952 kB at 2026-11-29T03:29:02.000Z
+  Committed_AS highest 461664 kB at 2026-11-29T03:28:57.000Z; lowest 435420 kB at 2026-11-29T03:28:52.000Z
+  SwapFree highest 6291452 kB at 2026-11-29T03:28:52.000Z; lowest 6291452 kB at 2026-11-29T03:28:52.000Z
+  SwapTotal highest 6291452 kB at 2026-11-29T03:28:52.000Z; lowest 6291452 kB at 2026-11-29T03:28:52.000Z
+  MemTotal highest 7937936 kB at 2026-11-29T03:28:52.000Z; lowest 7937936 kB at 2026-11-29T03:28:52.000Z

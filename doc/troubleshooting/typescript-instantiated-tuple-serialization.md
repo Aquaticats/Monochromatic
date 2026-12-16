@@ -26,8 +26,7 @@ stable middle reads verbatim:
 checker.TypeData is *checker.TypeReference, not *checker.TupleType
 ```
 
-The crash appeared whenever the compiler serialized the instantiated tuple type back to
-JavaScript,
+The crash appeared whenever the compiler serialized the instantiated tuple type back to JavaScript,
 so it surfaced during effect-summary construction and killed the whole process,
 not one call.
 Any tool asking the 7.0.2 API for that type's data hit the same wall.
@@ -69,8 +68,7 @@ only the format lives in the runtime,
 while `checker.TypeData`,
 `*checker.TypeReference`,
 and `*checker.TupleType` are reflect names.
-The plugin pinned the stable middle as
-`TYPESCRIPT_TUPLE_PANIC_FRAGMENT`
+The plugin pinned the stable middle as `TYPESCRIPT_TUPLE_PANIC_FRAGMENT`
 before commit `62ca73197b` retired the category,
 and that historical string is the verbatim quote above.
 
@@ -81,8 +79,7 @@ The assertion survives in current source
 checked 2026-10-20),
 still reading `tuple := t.AsTupleType()`.
 What changed is the type construction behind it:
-the same fixture shapes no longer reach the serializer as tuple-flagged
-`*TypeReference` data,
+the same fixture shapes no longer reach the serializer as tuple-flagged `*TypeReference` data,
 so no panic occurs.
 Measured,
 not inferred:
@@ -92,8 +89,7 @@ built 22 effect summaries with zero omissions on `7.1.0-beta`
 (`${HOME}/temp/agent/omission-probe-2026-10-20.ts` during the move),
 and the suite that crashed at 7.0.2 runs green on 7.1.0-beta.
 
-An earlier reading of this investigation treated
-`rg -c 'checker\.TypeData is' <tsc binary>`
+An earlier reading of this investigation treated `rg -c 'checker\.TypeData is' <tsc binary>`
 as evidence of the fix.
 It is not:
 Go assembles the message from reflect names at panic time,
@@ -125,11 +121,9 @@ including the consumer fixture that stages its own install of the pinned compile
 Failing catalog,
 scoped to `typescript@7.0.2`:
 
-- a call of `take<Fn>(fn, args: Parameters<Fn>)` crashed summary serialization with the panic
-  quoted in `Symptom`;
+- a call of `take<Fn>(fn, args: Parameters<Fn>)` crashed summary serialization with the panic quoted in `Symptom`;
 - the 16-shape probe battery could not complete,
-  which is why the plugin recorded the affected callables as deliberate omissions instead of
-  summaries.
+  which is why the plugin recorded the affected callables as deliberate omissions instead of summaries.
 
 Working catalog,
 `typescript@7.1.0-beta`:
@@ -138,8 +132,7 @@ Working catalog,
   the probe battery built 22 summaries with zero omissions;
 - `package/oxlint-plugin/prefer-readonly-parameter-type/src/effect-summaries.unit.test.ts`'
 s tuple fixture persists `omittedCallableKeys: []` and `omissionReasons: []`,
-  asserted as the cold-scan baseline in
-  `restores deliberate callable omissions from persistent cache`.
+  asserted as the cold-scan baseline in `restores deliberate callable omissions from persistent cache`.
 
 ## Verified workarounds
 
@@ -210,8 +203,7 @@ No draft issue or comment is kept.
     and the 7.1 API documentation presents type data crossing the boundary as supported.
 4.  Would the repo welcome our contribution?
     Not evaluated,
-    because the incident is fixed upstream and opening an external issue needs the user's
-    authorization.
+    because the incident is fixed upstream and opening an external issue needs the user's authorization.
 5.  Will they likely fix it?
     Moot;
     already fixed before this report.

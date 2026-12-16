@@ -1,0 +1,5 @@
+/root/rustup-init: OK  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0 83 20.3M   83 17.0M    0     0  40.9M      0 --:--:-- --:--:-- --:--:-- 40.9M100 20.3M  100 20.3M    0     0  43.0M      0 --:--:-- --:--:-- --:--:-- 43.0M
+Read from remote host <address>: Connection timed out
+client_loop: send disconnect: Broken pipe

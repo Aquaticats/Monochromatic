@@ -45,8 +45,7 @@ an answer that does not ask for it adds 4 more.
 Answers that follow one another without a covering answer between them add 4 each.
 
 Frames of the code view recorded in the nested compositor
-(1080 by 1880 logical px at scale 2)
-while the pointer clicked the minimap where line 96 is in view,
+(1080 by 1880 logical px at scale 2) while the pointer clicked the minimap where line 96 is in view,
 then far away,
 then back,
 with a real TypeScript 7.1.0-beta server on a disposable copy of the file:
@@ -102,8 +101,7 @@ A line the answer did not ask about keeps what the answer that asked about it ga
 and a debug record names how many hints were left out.
 
 The tests are `hints_outside_the_asked_lines_are_not_part_of_an_answer` in `tests/annotation.rs` and
-`an_answer_for_other_lines_adds_no_hint_to_a_line_it_did_not_ask_about` in
-`src/native/annotation_range_tests.rs`,
+`an_answer_for_other_lines_adds_no_hint_to_a_line_it_did_not_ask_about` in `src/native/annotation_range_tests.rs`,
 and the guards `hints-asked-lines` and `hints-asked-lines-window` in `bin/inspect-source-guards.ts`
 remove the rule in a disposable copy and watch those tests fail.
 
@@ -132,8 +130,7 @@ and the picture is not what differs.
   [0,
   154),
   [137,
-  287))
-  were identical hint by hint for equal ranges (68 and 68 and 68,
+  287)) were identical hint by hint for equal ranges (68 and 68 and 68,
   41 and 41),
   after delays of 0,
   100,
@@ -313,8 +310,7 @@ before and after the change.
   So the first visit and the later visit land on the same first line after the change (223 and 223),
   where they landed on 214 and 223 before.
 - The minimap crops of the first visit and of the later visit differ by 994.01 px before the change (the box outline,
-  120 device rows apart)
-  and by 0.38 px after it.
+  120 device rows apart) and by 0.38 px after it.
 - The click at y=1000 is aimed again as well:
   4884 to 4878 px,
   from line 178 to line 171 (row 1) of the caret,
@@ -371,8 +367,7 @@ alternating,
   A press after a visit elsewhere costs one report for the press,
   in both binaries.
   The second range is within the first answered range,
-  so a rule in the hint request that skips a window the last answer already covers
-  would remove the extra request;
+  so a rule in the hint request that skips a window the last answer already covers would remove the extra request;
   it was not built,
   because it was not asked for.
   (Built on 2026-10-24 after the owner asked for it:
@@ -532,8 +527,7 @@ skips the lines `skipped the hint request`.
   403,
   and 421 ms in fix.
   The spread of the same binary is 14 ms in base and 29 ms in fix,
-  and the two binaries differ by less than that spread
-  at the median (427 against 403 ms),
+  and the two binaries differ by less than that spread at the median (427 against 403 ms),
   so the hints appear within the same time.
   The three smaller steps that followed,
   one notch up,
@@ -587,8 +581,7 @@ and its `content modified` errors are retried by the worker.
   and 200;
   the skipped view would start at line 186):
   an external edit sent 2 requests,
-  the first starting at line 200 (the window the worker was told)
-  and then one starting at line 186 (the view);
+  the first starting at line 200 (the window the worker was told) and then one starting at line 186 (the view);
   a tree without the rule was not measured for this.
   The answer for the earlier window is dropped as "no longer wanted" when the current window differs.
 - A partial answer of a loading server (some of its hints,
@@ -617,8 +610,7 @@ and its `content modified` errors are retried by the worker.
   being skipped (`a_view_leaving_the_answered_lines_sends_a_request`,
   `an_edit_forgets_the_lines_the_earlier_revision_asked_about`,
   `opening_the_file_again_forgets_the_lines_asked_about`),
-  all with the message
-  `a view whose request asks only answered lines sent a request`.
+  all with the message `a view whose request asks only answered lines sent a request`.
   `a_pending_request_does_not_cover_its_lines` and `a_failed_request_does_not_cover_its_lines` pass on such a tree,
   because the request they wait for is sent anyway;
   they fail against the guard cases `hint-skip-pending` and `hint-skip-failed`,
@@ -666,8 +658,7 @@ and fixed the same day.
 ### Symptom
 
 Opening `package/css/cli/src/build.unit.test.ts` (287 lines,
-window of 1080 by 1880 logical px at scale 2)
-and pressing the minimap at y=1000,
+window of 1080 by 1880 logical px at scale 2) and pressing the minimap at y=1000,
 1700,
 1000,
 560,
@@ -710,8 +701,7 @@ A press places the view at another place,
 and the tile there has another height
 (188 lines for the first press and 117 lines for the second,
 in the 287-line file,
-the log line
-`window thread measured and built a tile`),
+the log line `window thread measured and built a tile`),
 so a press almost always replaces the textures.
 
 Before the skip rule the frame that showed the slices came by chance.
@@ -738,8 +728,7 @@ The test harness shows the same blank when the change is a reset or a new model;
 what it shows in the same frame is a row replaced in the list the window already holds
 (`set_row_data`,
 the case of a tile whose textures kept their number).
-The full trace with Slint's source lines is in
-`slint-repeater-model-change-inside-rendering-notifier.md`,
+The full trace with Slint's source lines is in `slint-repeater-model-change-inside-rendering-notifier.md`,
 and the tests that count the pixels of the very frame after a hand-over are in the section
 "The frame after a hand-over,
 counted in pixels" below.
@@ -759,8 +748,7 @@ and shows the tile.
 The notifier keeps the old step for a tile handed over before the first frame,
 when no device is held yet,
 and asks for one more frame when it replaced the slices (`request_redraw`,
-logged as
-`replaced the slices of the source tile inside a frame, so asking for the next`).
+logged as `replaced the slices of the source tile inside a frame, so asking for the next`).
 That step is reached only by the very first tile of a window,
 and its tests are in the section "The first tile and the minimap picture".
 Textures of the same size are reused as before,
@@ -827,8 +815,7 @@ the tree before the fix (`5e9584aa51`) and the fixed tree (`433856b8a6`):
   0.509927 in 3 of 3 runs.
   All five are drawn.
 - The first design (a frame asked for after the slices were replaced inside a frame,
-  commit `e0b6493f30`) also drew
-  all five in 4 of 4 runs.
+  commit `e0b6493f30`) also drew all five in 4 of 4 runs.
   The tree before the skip rule drew the first two presses here (0.511073,
   0.509927),
   and the verification agent reported all five.
@@ -846,15 +833,13 @@ zero-based),
 in the fixed tree and in the tree before it,
 and the two minimap screenshots differ by 0 pixels.
 In the five-press sequence the log counted no slice list replaced inside a frame:
-every tile that needed new textures
-got them when it was handed over.
+every tile that needed new textures got them when it was handed over.
 
 The 88-click recording (the script of the verification agent:
 88 presses around the minimap,
 in order,
 reversed,
-and
-shuffled;
+and shuffled;
 PNG frames;
 a frame whose code area has a mean grey below 0.5005 is blank;
 the gap above the line-number row of line 96 is read by template):
@@ -863,8 +848,7 @@ the gap above the line-number row of line 96 is read by template):
   726 frames at 22.0 per second,
   0 blank,
   line 96 found in 382 frames,
-  the gap above it 82 logical px in all
-  382 (a gap above 82 would be the doubled hints).
+  the gap above it 82 logical px in all 382 (a gap above 82 would be the doubled hints).
   The log counts 4 hint requests and 29 skips.
 - Tree before the fix (`5e9584aa51`):
   732 frames at 22.3 per second,
@@ -899,8 +883,7 @@ the gap above the line-number row of line 96 is read by template):
   `the window still holds the slices of the tile before the press`).
 - The first tests could not see the blank column,
   and a later pair can (section "The frame after a hand-over,
-  counted
-  in pixels").
+  counted in pixels").
   A first version compared the last frame an event loop would draw with a frame drawn right after it and passed on the
   tree without any fix:
   the press it used kept the tile's number of textures,
@@ -966,8 +949,7 @@ then the guard script).
 With the `request_redraw` line replaced by `let _ = &active;` in the tree of commit `a7c840eb36`,
 both tests failed
 (`the frame that gave the window the slices of the first tile asked for no frame to show them` and
-`the first frame asked for no frame, so the test cannot tell a frame that asks from one that does not`)
-and a third,
+`the first frame asked for no frame, so the test cannot tell a frame that asks from one that does not`) and a third,
 `a_tile_of_another_size_gives_the_window_its_slices_before_any_frame`,
 still passed;
 the line was restored by an edit and the tests passed again.
@@ -1178,8 +1160,7 @@ which follows the tile's height (`tile_texture_rows`).
 The minimap picture keeps its one texture almost always.
 That is the whole difference.
 The same-count half was measured in the real window too:
-in recordings of presses on a 287-line and a 1500-line plain text with the slices handed over inside the frame
-again,
+in recordings of presses on a 287-line and a 1500-line plain text with the slices handed over inside the frame again,
 every list change was a replaced row and the picture did not change.
 The count-changing half was reproduced in the test harness only.
 The trace with Slint's source lines is in the new troubleshooting file.
@@ -1225,8 +1206,7 @@ and `minimap-slices-applied-drawn`.
 Each case ran in three phases
 (baseline,
 line removed,
-line restored)
-and all four were accepted in all three phases:
+line restored) and all four were accepted in all three phases:
 the baseline and the restored run passed (status 0),
 and the run with the line removed failed (status 100).
 The failures with the line removed read:

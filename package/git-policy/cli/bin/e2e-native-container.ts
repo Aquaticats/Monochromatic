@@ -26,8 +26,6 @@
  mise passes the `run` task's flags as `usage_memory` and `usage_cpus`.
  */
 import {
-  mkdir,
-  mkdtempDisposable,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -35,6 +33,7 @@ import {
   resolve,
 } from 'node:path';
 
+import { createNativeContext, } from './native-container-scratch.ts';
 import {
   buildLimitArguments,
   parallelJobs,
@@ -53,22 +52,6 @@ import {
   runCommand,
 } from './native-verification-process.ts';
 
-// Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
-// whose backing device is unknowable.
-/**
- Parent of every scratch directory this script creates.
- */
-const scratchBase = join(
-  import.meta.dirname,
-  '..',
-  'node_modules',
-  '.monochromatic',
-  'git-policy'
-);
-await mkdir(
-  scratchBase,
-  { recursive: true }
-);
 
 /**
  Concurrent worktrees set GIT_POLICY_NATIVE_IMAGE_TAG so one snapshot never runs another's image.
@@ -180,10 +163,7 @@ async function buildImage(): Promise<void> {
   /**
    Disposable build context that holds the snapshot, the vendored sources and the Containerfile.
    */
-  await using context = await mkdtempDisposable(join(
-    scratchBase,
-    'cli-git-e2e-native-',
-  ));
+  await using context = await createNativeContext({ prefix: 'cli-git-e2e-native-', });
   await copyEndToEndSnapshot({ context: context.path });
   await vendorLockedDependencies({ context: context.path });
   await writeFile(
@@ -198,7 +178,10 @@ async function buildImage(): Promise<void> {
       'COPY cargo-config /work/.cargo',
       `ENV CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=${String(parallelJobs(containerLimits))} CARGO_INCREMENTAL=0`,
       'WORKDIR /work/package/git-policy/cli',
-      'RUN ["cargo", "build", "--offline", "--locked", "--release", "--bin", "monochromatic-git-policy-cli"]',
+      // The scenarios arm the service's own fault points and the phase markers, so this build carries the test-only
+      // switches; it is the image's test executable and never an installed one
+      // (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
+      'RUN ["cargo", "build", "--offline", "--locked", "--release", "--features", "test-only-switches", "--bin", "monochromatic-git-policy-cli"]',
       '',
       `FROM ${endToEndBase.id}`,
       'RUN ["mkdir", "--parents", "/opt/native/bin"]',

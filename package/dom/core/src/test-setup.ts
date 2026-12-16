@@ -1,7 +1,7 @@
 /**
  Test setup helper: loads the harness HTML and injects the built bundle
  as an inline module script, then waits for the bridge to expose
- `globalThis.moduleDom`. Centralised here so every `*.e2e.test.ts`
+ `globalThis.domCore`. Centralised here so every `*.e2e.test.ts`
  has the same loading guarantee without repeating boilerplate.
  
  Direct `<script type="module" src="...relative...">` loads from a
@@ -20,10 +20,10 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 
 declare global {
   /**
-   Bundled module-dom helpers exposed on `globalThis` by the test harness.
+   Bundled `@monochromatic-dev/dom-core` helpers exposed on `globalThis` by the test harness.
    */
   // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- typeof import() cannot use import type syntax
-  var moduleDom: typeof import('./index.ts');
+  var domCore: typeof import('./index.ts');
 }
 
 /**
@@ -125,7 +125,7 @@ function isWordChar(c: string,): boolean {
  `export { ... }` clause is missing or malformed. A unique `Symbol` keeps
  "no clause" distinct from any parsed result without a nullish escape.
  */
-const NO_CLAUSE: unique symbol = Symbol('module-dom trailing export clause absent',);
+const NO_CLAUSE: unique symbol = Symbol('dom-core trailing export clause absent',);
 
 /**
  Locates the trailing `export { ... }` clause of a rolldown bundle and
@@ -221,11 +221,11 @@ function parseTrailingExportClause(source: string,): {
 /**
  Reads the built bundle, locates the trailing `export ` ... ` ` clause via
  {@link parseTrailingExportClause} (throwing below on {@link NO_CLAUSE}),
- rewrites it into a `globalThis.moduleDom = ` ... ` ` assignment, and
+ rewrites it into a `globalThis.domCore = ` ... ` ` assignment, and
  returns the resulting module source ready for inline injection.
  
  @returns Module-script source that, when injected, exposes all named
-   exports as `globalThis.moduleDom`
+   exports as `globalThis.domCore`
  
  @throws Error when the bundle is missing its trailing
    `export ` ... ` ` (the rebuild may have failed or the format changed)
@@ -269,9 +269,9 @@ async function bundleAsGlobalAssignment(): Promise<string> {
     clause.clauseStart,
   );
   /**
-   Final bundle text where the named exports are assigned to `globalThis.moduleDom` for inline-script consumption.
+   Final bundle text where the named exports are assigned to `globalThis.domCore` for inline-script consumption.
    */
-  const rewritten = `${stripped}globalThis.moduleDom = { ${clause.namedExports} };`;
+  const rewritten = `${stripped}globalThis.domCore = { ${clause.namedExports} };`;
   bundleSourceCache.set(
     BUNDLE_PATH,
     rewritten,
@@ -298,7 +298,7 @@ type HarnessPage = Readonly<{
   addScriptTag: Page['addScriptTag'];
 
   /**
-   Polls until `globalThis.moduleDom` is set.
+   Polls until `globalThis.domCore` is set.
    */
   waitForFunction: Page['waitForFunction'];
 }>;
@@ -306,7 +306,7 @@ type HarnessPage = Readonly<{
 /**
  Loads the {@link HARNESS_URL} page, injects the bundled helpers built by
  {@link bundleAsGlobalAssignment} as an inline script, and waits until
- `globalThis.moduleDom` is set so subsequent `page.evaluate` calls can
+ `globalThis.domCore` is set so subsequent `page.evaluate` calls can
  reference it directly.
  
  @param page - Playwright Page to set up
@@ -320,7 +320,7 @@ type HarnessPage = Readonly<{
  @example
  ```ts
  await loadHarness({ page, query: '--brand=red', },);
- await page.evaluate(() => globalThis.moduleDom.onLoadSetCssFromUrlParams(),);
+ await page.evaluate(() => globalThis.domCore.onLoadSetCssFromUrlParams(),);
  ```
  */
 export async function loadHarness(
@@ -341,7 +341,7 @@ export async function loadHarness(
   await page.goto(url,);
 
   /**
-   Bundle text where the named exports are rewritten as a `globalThis.moduleDom` assignment for inline injection.
+   Bundle text where the named exports are rewritten as a `globalThis.domCore` assignment for inline injection.
    */
   const content = await bundleAsGlobalAssignment();
   await page.addScriptTag({
@@ -350,7 +350,7 @@ export async function loadHarness(
   },);
 
   await page.waitForFunction(function isReady() {
-    return globalThis.moduleDom
+    return globalThis.domCore
       !== undefined;
   },);
 }

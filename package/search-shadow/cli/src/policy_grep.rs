@@ -1,10 +1,8 @@
 //! What:
-//! The rule that refuses a recursive `grep` (and `egrep` and `fgrep`)
-//! that would start from a repository root,
+//! The rule that refuses a recursive `grep` (and `egrep` and `fgrep`) that would start from a repository root,
 //! the home directory or the filesystem root:
 //! `-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`
-//! with no file operand (which searches the current directory)
-//! or an operand that resolves to one of those places.
+//! with no file operand (which searches the current directory) or an operand that resolves to one of those places.
 //! Why:
 //! Such a walk reads hundreds of thousands of files and stalls the NVMe for every session.
 //! A narrower directory or `rg PATTERN PATH` does the same job bounded.
@@ -23,7 +21,11 @@ use std::path::Path;
 use crate::constants::ALLOW_WIDE_VARIABLE;
 
 /// Imports the walk-start classifier and the words the refusal message uses for each case.
-use crate::walk_target::{WalkTarget, classify, phrase};
+use crate::walk_target::{
+    WalkTarget,
+    classify,
+    phrase,
+};
 
 /// What:
 /// `const VALUE_SHORT_LETTERS: &str = "..."` is a constant text slice with grep's one-letter flags that take a
@@ -177,7 +179,10 @@ pub fn describe_grep(arguments: &[String]) -> GrepDescription {
     if !pattern_from_flag && !operands.is_empty() {
         operands.remove(0);
     }
-    return GrepDescription { recursive, operands };
+    return GrepDescription {
+        recursive,
+        operands,
+    };
 }
 
 /// What:

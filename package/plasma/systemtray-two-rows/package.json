@@ -1,0 +1,27 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/plasma-systemtray-two-rows",
+  "description": "Stopgap pure-QML Plasma 6.8 helper plasmoid that keeps a 48px panel System Tray in two rows until Plasma 6.9 adds native row controls.",
+  "type": "module",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/logger-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "rolldown": "catalog:"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/plasma/systemtray-two-rows"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/plasma/systemtray-two-rows"
+}

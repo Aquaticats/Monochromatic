@@ -87,15 +87,13 @@ verbatim:
   `62ccbc6fa5`).
   Option 1,
   `path` plus exact version between crates and the `archive` route for tools,
-  works for crates using
-  each other,
+  works for crates using each other,
   for installing tools and alongside the crates.io releases that continue;
   it does not serve outside users.
   Floating git is blocked for both inside uses (the catalog refuses moving git links;
   installing from git compiles).
   GitHub Packages has no Cargo registry;
-  a static sparse index on GitHub Pages with `.crate` files as release
-  assets works,
+  a static sparse index on GitHub Pages with `.crate` files as release assets works,
   with new code in `mpm-shadow`,
   the catalog and `cargo-shadow`.
   A crate on crates.io may depend only on crates on crates.io (the server checks it;
@@ -114,14 +112,14 @@ verbatim:
 - Choices made by the session under the owner's 2026-11-05 instruction
   ("make any non-destructive options (when they are the ones I would likely have picked) yourself"):
   tools install from GitHub releases and stop publishing after their one release each (not started:
-  layout and lint
-  come first);
+  layout and lint come first);
   the lock follows the newest release;
   test files stay in the crates that stay published.
-- Open for the owner,
-  in `doc/handover/questions-for-the-owner.md`:
-  where the libraries go,
-  and when the one release of each crate happens.
+- Answered by the owner in the question tool on 2026-11-07T02:03:01-05:00:
+  where the libraries go ("Four libraries (Recommended)",
+  recorded in `doc/planning/cli-git-source-layout-target-tree.md`),
+  and when the one release of each crate happens ("After the test gap is fixed",
+  recorded in this file).
 
 ## What crates.io holds now
 
@@ -142,8 +140,7 @@ Read from the public API at about 2026-11-05T00:10Z
 - No crate outside this repository depends on any of ours:
   every reverse dependency crates.io lists is one of our own crates
   (`monochromatic-jsonc-edit` by five of ours,
-  `monochromatic-catalog-specifier` and
-  `monochromatic-dependency-catalog` by two,
+  `monochromatic-catalog-specifier` and `monochromatic-dependency-catalog` by two,
   the rest by one or none).
 - `crates.io/api/v1/crates/monochromatic-git-policy-cli/owners` lists one owner,
   the account `Aquaticat`.
@@ -212,8 +209,7 @@ No other change shrinks the count as much as publishing less often.
 
 ### What each version holds
 
-`cargo package --list` for `monochromatic-git-policy-cli` at `1942f0de53`
-packs 1,170 files,
+`cargo package --list` for `monochromatic-git-policy-cli` at `1942f0de53` packs 1,170 files,
 13,214 KiB before compression;
 602 of them are test files (`*_tests.rs` and test support),
 6,877 KiB,
@@ -238,8 +234,7 @@ ignoring test `native_binary` as `src/native/binary/binary_tests.rs` is not incl
 
 The owner's crate split (`doc/planning/cli-git-source-layout.md`,
 "Splitting into crates (owner,
-2026-11-04)")
-makes each reusable part its own published crate with exact version pins.
+2026-11-04)") makes each reusable part its own published crate with exact version pins.
 On crates.io each new crate means:
 
 - a new name;
@@ -401,8 +396,7 @@ the batch record is `doc/planning/one-release-each-batch-2026-11.md`,
 
 - Plan:
   each of the seven entries is `"request": "github:Aquaticats/Monochromatic@latest"`,
-  `"route": "archive"` with
-  `options.tagPrefix` `monochromatic-<crate>-v`,
+  `"route": "archive"` with `options.tagPrefix` `monochromatic-<crate>-v`,
   the way `mpm-shadow` is.
   The ids keep their `cargo:` spelling (two workflows read the lock by them).
   The wrapper's `bins` and link `sourceBin` are `monochromatic-git-policy-cli`.
@@ -426,8 +420,7 @@ the batch record is `doc/planning/one-release-each-batch-2026-11.md`,
   (the global install of the earlier rehearsal took 14 min 34 s because it compiled the wrapper).
 - `postinstall` `link` (wrapper,
   `cargo-shadow`,
-  `pnpm-shadow`) and `run` (`search-shadow link`) both worked on the
-  `archive` route:
+  `pnpm-shadow`) and `run` (`search-shadow link`) both worked on the `archive` route:
   `.cache/cli-git-bin/git`,
   `.cache/cargo-shadow-bin/cargo`,
   `.cache/pnpm-shadow-bin/pnpm` and the

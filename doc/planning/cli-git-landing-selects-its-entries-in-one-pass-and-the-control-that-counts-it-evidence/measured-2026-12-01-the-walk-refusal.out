@@ -1,0 +1,33 @@
+# The change list ten times as long is refused by the object reader's input bound (2026-12-01, machine wc-r2)
+
+The diagnostic build's own lines from the run, then the declines it printed on the service's standard error,
+then the tree object the walk could not read, measured in the same fixture.
+
+## The diagnostic run
+
+MEASURE: the diagnostic build is made at 2026-12-02T03:35:54+00:00
+measure shape=d arm=one-pass build=/home/ubuntu/git-policy-cli-rented/diagnose-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/diagnose/d/service-one-pass.log
+measure shape=d arm=one-pass pass=0 side=direct ms=22.0
+measure shape=d arm=one-pass pass=0 side=wrapped ms=933.1
+MEASURE: 2026-12-02T03:36:14+00:00 ends
+
+## The declines the build printed
+
+SCRATCH-WALK walk: the object is not there or unreadable
+SCRATCH-WALK walk_pair: the old side below gone/ could not be pushed
+SCRATCH-WALK walk: the object is not there or unreadable
+SCRATCH-WALK walk_pair: the old side below gone/ could not be pushed
+
+## The object the walk could not read, measured in that fixture
+
+```text
+gone tree: d733701fff26db657d4538a9c8caeaf3e11454b4
+size of that tree object: 1545750 bytes of content
+-r--r--r--  .git/objects/d7/33701fff26db657d4538a9c8caeaf3e11454b4   1008931 bytes on disk
+in-pack: 0 (count-objects -v), so the object is loose
+```
+
+`INFLATE_INPUT_LIMIT` is 512 KiB (`repo_read_object.rs:135`), and `inflate_zlib` cuts its input there
+(`repo_read_object.rs:161`), so a loose object of 1,008,931 bytes never reaches the decoder's end:
+`parse_loose` answers `None` (`repo_read_object.rs:190`), `ObjectDatabase::read` answers `None`,
+and `walk` (`repo_read_tree.rs:158`) with `walk_pair` above it answer `None` in turn.

@@ -69,8 +69,7 @@ refused "ash dice",
 同居者 ("housemate",
 "roommate";
 refused "cohabitant",
-"cohabiter")
-and 精神霸凌 ("psychologically bullied",
+"cohabiter") and 精神霸凌 ("psychologically bullied",
 "emotionally bullied";
 refused "spiritual bull",
 "spiritually bull").
@@ -104,8 +103,7 @@ refused "jk skirt",
 "jk-skirt",
 "jk uniform",
 "jk-style",
-"jk dress")
-and 高考 ("National College Entrance Examination",
+"jk dress") and 高考 ("National College Entrance Examination",
 "college entrance examination";
 refused "gaokao").
 The OD term carries its leading space:
@@ -203,8 +201,7 @@ OWNER ANSWER,
 on the question from the shi_Yumiaoya24 read:
 "Leave it".
 每日大量服用精神药物 ("took large amounts of psychiatric medication every day",
-then the ICU)
-stays as the original writes it;
+then the ICU) stays as the original writes it;
 the reader-protection rule reaches a death and an attempt only.
 Read under the same answer (my reading,
 not the owner's words):
@@ -216,8 +213,7 @@ under the owner's standing instruction of 2026-09-25.
 Two passages the archive never translated shipped as calques:
 滑档二本 as "slid down into a second-tier admission slot"
 (the English is that she missed her chosen schools and ended up at a second-tier university),
-and 用这种方式告诉大家 as "she was only using this way to tell everyone"
-("use this way to" is not English).
+and 用这种方式告诉大家 as "she was only using this way to tell everyone" ("use this way to" is not English).
 Each form appears once in the pinned corpus,
 on this page.
 Fixed in `67da525a2`:
@@ -231,8 +227,7 @@ refused "slid down",
 "slid into",
 "slipped a file",
 "sliding file",
-"huadang")
-and 用这种方式 ("this was her way of",
+"huadang") and 用这种方式 ("this was her way of",
 "in this way";
 refused "using this way to",
 "use this way to",
@@ -267,8 +262,7 @@ Han only inside the archive's comments;
 2 retry rounds.
 
 Class one hundred twenty-two is live:
-the death paragraph reads "Although she had taken medication before she died"
-and "ended her brief and tragic life",
+the death paragraph reads "Although she had taken medication before she died" and "ended her brief and tragic life",
 with no drug class,
 no count and no rooftop.
 Class one hundred twenty-three is live:
@@ -277,8 +271,7 @@ Class one hundred twenty-three is live:
 CLASS ONE HUNDRED TWENTY-FOUR.
 The January 16 sentence,
 two sentences before the ICU waking,
-reads
-"she swallowed a large amount of medication in the early hours of January 16 and attempted to end her life".
+reads "she swallowed a large amount of medication in the early hours of January 16 and attempted to end her life".
 The method (吞下大量药物) is on the page for a survived attempt.
 The winning ballots show why:
 one wrote that the candidate "adheres to the 'Reader protection' rule ... appropriate way to handle the specific method",
@@ -291,8 +284,7 @@ Fixed in `2fe4def37`:
 the bullet opens "When a death or an attempt was by suicide,
 the specific method is deliberately kept vague,
 whether she died or survived",
-and after the 自杀 sentence it states
-"A survived attempt is no exception:
+and after the 自杀 sentence it states "A survived attempt is no exception:
 the page says that she attempted suicide or tried to end her life,
 never by what means".
 Guard red first `fe230891b` (`attempt-method-policy.unit.test.ts`:
@@ -306,8 +298,7 @@ shi_Yumiaoya25 launched 03:03 UTC on `.frozen-dist-2fe4def37` (pid 2596683,
 waiter wait-s25).
 
 Not a class:
-the ICU paragraph reads "Magic Chewing Gum and interrgned"
-where shi_Yumiaoya9 to 23 wrote "Chewing Gum and Danpian".
+the ICU paragraph reads "Magic Chewing Gum and interrgned" where shi_Yumiaoya9 to 23 wrote "Chewing Gum and Danpian".
 Both are the entries' own renderings:
 interrgned's original declares 单片 as name and alias,
 its English page declares `name: interrgned` (the handle on every site in its `info.yml`) and `alias: Danpian`,
@@ -315,8 +306,7 @@ the same shape as a2581911655's `name: Magic Chewing Gum` and `alias: Chewing Gu
 the page names both people by their entries' English names,
 once each.
 Line 237 ("she took large amounts of psychiatric medication every day",
-before the second ICU stay)
-renders 每日大量服用精神药物 as the original writes it:
+before the second ICU stay) renders 每日大量服用精神药物 as the original writes it:
 daily overuse whose harm to her body led to the ICU,
 which the original does not call an attempt.
 It stands under the rule as written (a death or an attempt);
@@ -327,8 +317,7 @@ whether reader protection also reaches medication overuse the original does not 
 The owner read the shi_Yumiaoya23 note and wrote on 2026-09-25:
 "these should obviously be translated better.
 From now on whenever you see anything that can be translated better do it."
-and
-"dropping "swallowing a large amount of medication" is fine.
+and "dropping "swallowing a large amount of medication" is fine.
 It's documented somewhere that not showing suicide methods therefore promoting replication is expected."
 Both are standing instructions:
 a rendering that reads badly is a class to fix,
@@ -651,11 +640,9 @@ the Huai An parenthetical "(𝓠𝓾𝓪𝓷’s classmate in high school)" drop
 (a Qwen3.8-27B ballot:
 "does not add an unsupported relationship for Huai An";
 mikaela6 recorded the same);
-the excerpt line now renders the magazine's full title
-"Tea Dwelling · Star-Lingering Pavilion · Star-Trace Chronicle,
+the excerpt line now renders the magazine's full title "Tea Dwelling · Star-Lingering Pavilion · Star-Trace Chronicle,
 2023,
-Issue No. 33"
-where the archive writes "Chronicle Issue No.33".
+Issue No. 33" where the archive writes "Chronicle Issue No.33".
 
 Class one hundred twenty-one:
 the body shipped "Huai An and I decided to get off at Xiawafang Station[^2]"

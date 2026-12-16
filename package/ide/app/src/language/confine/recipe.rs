@@ -8,20 +8,25 @@
 //! and a private `/tmp` writable,
 //!  `/run` hidden,
 //!  no network,
-//!  and a cleared environment that
-//! receives only an allowlist.
+//!  and a cleared environment that receives only an allowlist.
 //!  The project is then bound again read-only at its own path,
-//!  so a
-//! project below `/tmp`,
+//!  so a project below `/tmp`,
 //!  `/run`,
 //!  or `/dev` stays visible.
 
 /// How the project is mounted inside.
-use super::project::{project_binds, read_only_binds};
+use super::project::{
+    project_binds,
+    read_only_binds,
+};
 /// The settings overrides a confined server gets live beside the recipe.
 pub use super::settings::confined_settings;
 /// The seam's input and output types.
-use crate::language::launch::{LaunchRequest, ServerLaunch, scratch_name};
+use crate::language::launch::{
+    LaunchRequest,
+    ServerLaunch,
+    scratch_name,
+};
 /// What:
 ///  `BTreeMap` is a key-value table kept sorted by key (sibling:
 ///  `HashMap`,
@@ -29,8 +34,7 @@ use crate::language::launch::{LaunchRequest, ServerLaunch, scratch_name};
 ///       `Path`/`PathBuf` are borrowed and owned filesystem paths.
 /// Why:
 ///  A sorted table gives the same argument order on every launch,
-///  so tests can compare
-///      exact argument lists.
+///  so tests can compare exact argument lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,7 +42,10 @@ use crate::language::launch::{LaunchRequest, ServerLaunch, scratch_name};
 /// ```
 use std::{
     collections::BTreeMap,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// Servers that watch the client's process id and exit inside a process-id namespace,
@@ -46,8 +53,8 @@ use std::{
 /// The Node servers built on `vscode-languageserver` 9.0.1 check `process.kill(processId, 0)` every 3 s
 /// (`lib/node/main.js`) and exit with status 1 when the client's id is not visible;
 /// measured:
-/// all nine ended
-/// about 3 s after start with a pid namespace and stayed alive without one.
+/// nine of these servers, all but the two TypeScript servers, ended about 3 s after start with a pid namespace
+/// and stayed alive without one.
 pub const NO_PID_NAMESPACE: &[&str] = &[
     "typescript-native",
     "typescript-language-server",
@@ -69,11 +76,9 @@ pub const CARGO_SERVERS: &[&str] = &["rust-analyzer"];
 /// Inherited variables a server receives;
 ///  every other variable of the application is cleared,
 /// so credentials in the application's environment never reach project code.
-///  Bubblewrap adds
-/// `PWD` itself after clearing (measured).
+///  Bubblewrap adds `PWD` itself after clearing (measured).
 ///  Measured needs:
-///  without `PATH` the TypeScript 7
-/// launcher's `#!/usr/bin/env node` fails;
+///  without `PATH` the TypeScript 7 launcher's `#!/usr/bin/env node` fails;
 ///  without `RUSTUP_TOOLCHAIN` the rustup proxy starts the
 /// default toolchain's rust-analyzer instead of the one the user selected.
 pub const ALLOWED_ENVIRONMENT: &[&str] = &[
@@ -135,8 +140,7 @@ pub fn isolation(pid_namespace: bool) -> Vec<String> {
 
 /// What:
 ///  Build the complete launch for one server.
-///  `inherited` holds the application's values
-///       of the allowlisted variables,
+///  `inherited` holds the application's values of the allowlisted variables,
 ///  as `(name, value)` pairs.
 /// Why:
 ///  Kept free of system access so the exact command line can be tested anywhere.

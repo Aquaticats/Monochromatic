@@ -15,8 +15,7 @@ TianqiChen66622 launched on 2026-10-11 at 18:31 UTC at `f58e30822`
 through the runbook's task (`mise run //package/module/translation-repair:corpus-pass -- --only TianqiChen666` (moved on
 2026-10-18 to `//package/translation-repair/corpus-pass:corpus-pass`),
 a systemd user unit,
-the owner's go-ahead of that day)
-into a throwaway runs directory,
+the owner's go-ahead of that day) into a throwaway runs directory,
 and settled in 7,377,286 ms
 (`TALLY TianqiChen666 status=SETTLED slices=24`):
 159 repair issues,
@@ -145,12 +144,10 @@ it is shown to judges as candidates only
 
 ## TianqiChen66623 read, 2026-10-12: SETTLED, the tense holds and the consistency pass changes nothing
 
-TianqiChen66623 launched on 2026-10-12 at 08:58 UTC at `9c0406f113`
-through the runbook's unit form
+TianqiChen66623 launched on 2026-10-12 at 08:58 UTC at `9c0406f113` through the runbook's unit form
 (`mise run //package/module/translation-repair:corpus-pass -- --only TianqiChen666` (moved on 2026-10-18 to
 `//package/translation-repair/corpus-pass:corpus-pass`),
-`StandardError=inherit` read back from systemd right after the launch)
-into a throwaway runs directory,
+`StandardError=inherit` read back from systemd right after the launch) into a throwaway runs directory,
 and settled in 7,339,457 ms
 (`TALLY TianqiChen666 status=SETTLED slices=24`):
 144 repair issues,

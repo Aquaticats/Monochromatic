@@ -1,10 +1,8 @@
 //! Observed-state output for the nested-Wayland boundary test.
 //!
 //! When `FM_STICKY_STATE_PATH` is set,
-//!  the controller mirrors a shallow JSON snapshot into that
-//! file after every model mutation and every scroll change,
-//!  using the exact key set the Electron
-//! prototype's main process writes (`activePath`,
+//!  the controller mirrors a shallow JSON snapshot into that file after every model mutation and every scroll change,
+//!  using the exact key set the Electron prototype's main process writes (`activePath`,
 //!  `columnCount`,
 //!  `overlapCount`,
 //!  `paneCount`,
@@ -12,10 +10,8 @@
 //!  `rootPinned`,
 //!  `scrolledDown`,
 //!  `scrollTopPx`),
-//!  so both apps' boundary tests share their
-//! assertions.
-//!  Writes are atomic (unique temp file plus rename) so a poller never reads a
-//! truncated JSON document.
+//!  so both apps' boundary tests share their assertions.
+//!  Writes are atomic (unique temp file plus rename) so a poller never reads a truncated JSON document.
 
 /// What:
 ///  imports filesystem write/rename helpers.
@@ -31,22 +27,30 @@ use std::process;
 ///  imports the wall-clock type used in the temp filename.
 /// Why:
 ///  a timestamp keeps successive temp names unique within one process.
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
 
 /// What:
 ///  imports the JSON object and value types.
 /// Why:
-///  the snapshot is a shallow scalar object built explicitly (the `json!` macro expands to a
-///      disallowed `unwrap`,
+///  the snapshot is a shallow scalar object built explicitly (the `json!` macro expands to a disallowed `unwrap`,
 ///  so the map is assembled by hand).
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 
 /// What:
 ///  imports the pure band math and its placement snapshot type.
 /// Why:
 ///  pinning and overlap facts are recomputed from placements plus scroll,
 ///  never from widgets.
-use crate::band::{self, Placement};
+use crate::band::{
+    self,
+    Placement,
+};
 /// What:
 ///  imports the state-path env-var name.
 /// Why:
@@ -79,8 +83,7 @@ pub(crate) struct ObservedInputs {
 ///  mirror `inputs` into the boundary-test state file when one is configured.
 /// Why:
 ///  called after every reconcile and scroll change;
-///  a missing env var makes this a no-op so
-///      normal runs never touch the filesystem.
+///  a missing env var makes this a no-op so normal runs never touch the filesystem.
 pub(crate) fn write_observed_state(inputs: &ObservedInputs) {
     let Some(path) = std::env::var_os(STATE_PATH_ENV) else {
         return;
@@ -99,7 +102,10 @@ pub(crate) fn write_observed_state(inputs: &ObservedInputs) {
         Value::from(band::root_pinned(&inputs.placements, inputs.scroll)),
     );
     snapshot.insert("scrolledDown".into(), Value::from(inputs.scroll > 0.0));
-    snapshot.insert("scrollTopPx".into(), Value::from(inputs.scroll.round() as i64));
+    snapshot.insert(
+        "scrollTopPx".into(),
+        Value::from(inputs.scroll.round() as i64),
+    );
     let snapshot_value = Value::Object(snapshot);
     let stamp = match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(elapsed) => elapsed.as_nanos(),

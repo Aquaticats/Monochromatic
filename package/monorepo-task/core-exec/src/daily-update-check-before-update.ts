@@ -6,11 +6,14 @@
  */
 
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
-import { runChecks, } from './daily-update-check-run.ts';
-import { checksFromTaskNames, } from './daily-update-package-check-discovery.ts';
+import { CHECK_KINDS, runChecks, } from './daily-update-check-run.ts';
+import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
+import { checksFromTasks, } from './daily-update-package-check-discovery.ts';
+import { checksWithBuilds, } from './daily-update-package-built-file.ts';
 import type {
   BeforeUpdate,
   CheckEffects,
+  PackageCheck,
 } from './daily-update-package-check-types.ts';
 import type { UpdateGroup, } from './daily-update-plan.ts';
 import type { DailyUpdateEffects, } from './daily-update-run-types.ts';
@@ -30,7 +33,8 @@ type ExternalFile = {
 };
 
 /**
- Reads the text of files outside the repository; a file that cannot be read counts as empty.
+ Reads the text of files outside the repository; a file that is not there counts as empty, and so does one that exists
+ and cannot be read.
 
  @param effects - the outside world
 
@@ -40,7 +44,7 @@ type ExternalFile = {
 
  @example
  ```ts
- const texts = await readExternal({ effects, paths: ['/config/toolchain.lock.json',], },);
+ const texts = await readExternal({ effects, paths: ['/config/chromapm.lock.json',], },);
  ```
  */
 export async function readExternal({
@@ -56,9 +60,20 @@ export async function readExternal({
    */
   const entries = await Promise.all(paths.map(async function readOne(path,): Promise<ExternalFile> {
     try {
+      /**
+       The file's text, or that nothing is at the path.
+       */
+      const text = await effects.readText(path,);
+      if (text === FILE_NOT_THERE) {
+        effects.log(`a file outside the repository is not there, so it counts as empty: ${path}`,);
+        return {
+          path,
+          text: '',
+        };
+      }
       return {
         path,
-        text: await effects.readText(path,),
+        text,
       };
     }
     catch (error) {
@@ -80,6 +95,28 @@ export async function readExternal({
       text,
     ] as const;
   },),);
+}
+
+/**
+ How many checks of each kind a pass found, as `46 rust and 219 typescript`, so the journal shows which kind each
+ check was given.
+
+ @param checks - the checks of one pass
+
+ @returns the counts, in the order of {@link CHECK_KINDS}
+
+ @example
+ ```ts
+ const counts = kindCounts(checks,); // '46 rust and 219 typescript'
+ ```
+ */
+function kindCounts(checks: readonly PackageCheck[],): string {
+  return CHECK_KINDS.map(function countOf(kind,) {
+    return `${checks.filter(function isKind(check,) {
+      return check.kind === kind;
+    },).length} ${kind}`;
+  },)
+    .join(' and ',);
 }
 
 /**
@@ -121,10 +158,18 @@ export async function checkBeforeUpdate({
     },),
   },);
   /**
-   Checks of every package.
+   Every task of every package, as the task listing answers it.
    */
-  const checks = checksFromTaskNames({ taskNames: await checkEffects.listCheckTaskNames(), },);
-  effects.log(`checking ${checks.length} package checks before the update`,);
+  const tasks = await checkEffects.listTasks();
+  /**
+   Checks of every package, each with the build that runs before it when its package's check reads a built file.
+   */
+  const checks = await checksWithBuilds({
+    checks: checksFromTasks({ tasks, },),
+    tasks,
+    checkEffects,
+  },);
+  effects.log(`checking ${checks.length} package checks before the update: ${kindCounts(checks,)}`,);
   return {
     headBefore,
     externalBefore,

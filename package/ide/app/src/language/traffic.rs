@@ -4,8 +4,7 @@
 //! helix-lsp frames,
 //!  matches replies,
 //!  and delivers;
-//!  everything a server sends on its own
-//! arrives here and is answered,
+//!  everything a server sends on its own arrives here and is answered,
 //!  stored,
 //!  logged,
 //!  or ignored.
@@ -13,7 +12,11 @@
 /// Server lifecycle steps triggered by synthetic notifications.
 use super::attach;
 /// The reply policy for server requests.
-use super::incoming::{ClientView, Effect, decide};
+use super::incoming::{
+    ClientView,
+    Effect,
+    decide,
+};
 /// Diagnostics are pulled again when a server asks for a refresh.
 use super::request;
 /// Configured feature exclusions apply to pushed diagnostics too.
@@ -21,18 +24,19 @@ use super::session::allowed;
 /// Servers that could not follow a reload are not listened to.
 use super::status::ServerState;
 /// The target validator resolves the address a server names.
-use super::target::{Classified, classify};
+use super::target::{
+    Classified,
+    classify,
+};
 /// The worker whose state these steps change.
 use super::worker::Worker;
 /// The feature name pushed diagnostics are filed under in Helix's configuration.
 use helix_core::syntax::config::LanguageServerFeature;
 /// What:
 ///  `Call` is one server-to-client message;
-///  `Notification` is helix-lsp's parsed form of
-///       the notifications it models;
+///  `Notification` is helix-lsp's parsed form of the notifications it models;
 ///  `jsonrpc` holds the wire-level types;
-///  `lsp` the protocol's
-///       data types.
+///  `lsp` the protocol's data types.
 /// Why:
 ///  Messages arrive unparsed so the embedder decides what each means.
 ///
@@ -40,7 +44,14 @@ use helix_core::syntax::config::LanguageServerFeature;
 /// ```ts
 /// import { type Call, Notification, jsonrpc, lsp } from 'helix-lsp';
 /// ```
-use helix_lsp::{Call, Client, LanguageServerId, Notification, jsonrpc, lsp};
+use helix_lsp::{
+    Call,
+    Client,
+    LanguageServerId,
+    Notification,
+    jsonrpc,
+    lsp,
+};
 /// What:
 ///  `Arc` is a thread-safe shared pointer (siblings:
 ///  `Rc`,
@@ -82,8 +93,7 @@ fn shortened(message: &str) -> String {
 ///  then apply its side effect.
 /// Why:
 ///  The decision is made by the pure policy;
-///  this function only supplies the client's
-///      settings and folders and carries out what the policy asks for.
+///  this function only supplies the client's settings and folders and carries out what the policy asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,10 +150,8 @@ async fn on_request(
 ///  Judge and store diagnostics a server pushed.
 /// Why:
 ///  Only the displayed file's diagnostics are kept,
-///  compared by resolved path because
-///      servers spell the same path differently,
-///  and only from a server that holds the
-///      document open and in sync.
+///  compared by resolved path because servers spell the same path differently,
+///  and only from a server that holds the document open and in sync.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,7 +217,11 @@ fn on_published(
 /// ```ts
 /// function onProgress(worker: Worker, server: ServerId, progress: ProgressParams): void
 /// ```
-fn on_progress(worker: &mut Worker, server: LanguageServerId, progress: lsp::ProgressParams) {
+fn on_progress(
+    worker: &mut Worker,
+    server: LanguageServerId,
+    progress: lsp::ProgressParams,
+) {
     let Some(index) = worker.session.index_of(server) else {
         return;
     };
@@ -278,14 +290,17 @@ fn on_notification(
 ///  Handle one message from the merged `Registry::incoming` stream.
 /// Why:
 ///  Every request gets a reply and every lifecycle signal updates the session;
-///  a message
-///      from a server that was already removed is dropped.
+///  a message from a server that was already removed is dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function onCall(worker: Worker, server: ServerId, call: Call): Promise<void>
 /// ```
-pub(super) async fn on_call(worker: &mut Worker, server: LanguageServerId, call: Call) {
+pub(super) async fn on_call(
+    worker: &mut Worker,
+    server: LanguageServerId,
+    call: Call,
+) {
     // What: `get_by_id` returns `Option<&Arc<Client>>`; `cloned()` copies the shared pointer.
     // Why: An owned pointer does not keep the registry borrowed while the session is changed.
     //
@@ -304,7 +319,9 @@ pub(super) async fn on_call(worker: &mut Worker, server: LanguageServerId, call:
         Call::MethodCall(request) => {
             on_request(worker, &client, server, request).await;
         }
-        Call::Invalid { id } => {
+        Call::Invalid {
+            id,
+        } => {
             tracing::warn!(
                 server = client.name(),
                 ?id,

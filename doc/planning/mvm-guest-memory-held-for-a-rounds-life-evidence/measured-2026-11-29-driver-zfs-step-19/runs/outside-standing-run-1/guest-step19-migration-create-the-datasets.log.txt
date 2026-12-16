@@ -1,0 +1,5 @@
+STEP19-MIGRATION section=Create the two datasets step=create-the-datasets
+snapdir	disabled	local
+snapdir	disabled	local+ zfs create -o mountpoint=/mnt/checkout-migration -o snapdir=disabled zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout
++ zfs create -o mountpoint=legacy -o canmount=off -o setuid=off -o devices=off -o snapdir=disabled zfsstep19mig/ROOT/cos/home/monochromatic-git-worktree-clone-datasets
++ zfs get -H -o property,value,source snapdir zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout zfsstep19mig/ROOT/cos/home/monochromatic-git-worktree-clone-datasets

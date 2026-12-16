@@ -1,14 +1,12 @@
 //! Language module sessions against the scripted server:
 //!  one child process per test,
-//!  because
-//! Helix roots servers at the process working directory.
+//!  because Helix roots servers at the process working directory.
 
 /// What:
 ///  `#[path = "..."]` names the file a module is read from.
 ///  A test crate's root file looks
 ///       for its modules beside itself,
-///  so the modules kept under `tests/language/` are named
-///       explicitly.
+///  so the modules kept under `tests/language/` are named explicitly.
 /// Why:
 ///   One test crate links the application library once and lets every test share the
 ///       support code without unused-code warnings.

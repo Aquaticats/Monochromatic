@@ -27,13 +27,11 @@ and the one `for now` was located and read.
 
 THE SINGLE `for now` IS NOT DEBT.
 It sits in `chunk-document.ts` explaining that a
-misleading name is kept because the scorecard renders it into a finding string that 56
-settled artifacts share,
+misleading name is kept because the scorecard renders it into a finding string that 56 settled artifacts share,
 so renaming it is a comparability change rather than a rename,
 and it moves with `#99`.
 That is a decision with its reason and its trigger recorded,
-which is the opposite of a
-loose end.
+which is the opposite of a loose end.
 
 ## Suppressions and escapes, the fifth layer
 
@@ -65,10 +63,8 @@ and the split is the whole finding.
 All 48 are in tests,
 none in production source.
 That is what a suite obeying `THR` and `GFP` looks like:
-a guard is only trusted once it has
-been shown to reject something,
-and building the thing it must reject means constructing a
-value the types forbid.
+a guard is only trusted once it has been shown to reject something,
+and building the thing it must reject means constructing a value the types forbid.
 The same 48 in production source would be the opposite finding.
 
 ## What this does not say
@@ -79,13 +75,10 @@ and these layers say nothing about
 that;
 an attempt to measure it the same afternoon produced a headline of 160 untested
 exported functions that fell to 64 once the search recursed into `src/corpus-run`,
-and the
-64 turned out to include guards tested by message and helpers tested through their callers.
+and the 64 turned out to include guards tested by message and helpers tested through their callers.
 Coverage against implementation BRANCHES,
 which is what `TC2` actually asks for,
-has not been
-measured and is not measured by counting mentions.
+has not been measured and is not measured by counting mentions.
 
-What it does say is that this package carries essentially no inline debt and no bare
-suppressions,
+What it does say is that this package carries essentially no inline debt and no bare suppressions,
 which is a real and unusual result for a package of this size.

@@ -25,15 +25,13 @@ Current repository HEAD when this file was created:
 ## User requirements
 
 - Ban TypeScript `while (true)` through option 1 from the policy review.
-- Option 1 is Oxlint's built-in `eslint/no-constant-condition` rule with
-  `checkLoops: 'all'`.
+- Option 1 is Oxlint's built-in `eslint/no-constant-condition` rule with `checkLoops: 'all'`.
 - Do not add a literal-only custom `while (true)` rule.
 - Create this handover now and update it from time to time during implementation.
 
 ## Settled design
 
-Configure the shared rule in
-`package/config/oxlint/src/rule/correctness.ts`:
+Configure the shared rule in `package/config/oxlint/src/rule/correctness.ts`:
 
 ```ts
 // package/config/oxlint/src/rule/correctness.ts
@@ -59,9 +57,7 @@ which `no-constant-condition` intentionally accepts:
 - `package/runtime-error/bun/src/infinite-loop.ts`
 - `package/runtime-error/bun/src/oom.ts`
 
-The existing production `for (;;)` at
-`package/ssg/aquati.cat/src/lib/content.ts:110`
-is a known gap in option 1.
+The existing production `for (;;)` at `package/ssg/aquati.cat/src/lib/content.ts:110` is a known gap in option 1.
 Do not expand this task into a custom conditionless-`for` rule unless the user separately requests it.
 
 ## Verified Oxlint behavior
@@ -140,8 +136,7 @@ or rewritten:
 
 - Modified:
   `doc/handover/css-edit.md`.
-- Untracked under
-  `package/oxlint-plugin/prefer-readonly-parameter-type/src/`:
+- Untracked under `package/oxlint-plugin/prefer-readonly-parameter-type/src/`:
   - `csstools-css-tokenizer-package-effect-catalog.unit.test.ts`.
   - `prefer-readonly-parameter-types/csstools-css-tokenizer-package-effect-catalog.ts`.
 

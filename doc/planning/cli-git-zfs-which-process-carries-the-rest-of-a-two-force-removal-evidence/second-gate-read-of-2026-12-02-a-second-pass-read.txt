@@ -1,0 +1,534 @@
+VERDICT: READY
+A second pass by a Claude model, not an independent review; unapproved and non-final
+
+# Second gate read of "Which process carries the rest of a two-force removal"
+
+Page read whole (4,842 lines) at `main` `6ddcea7808`, merged 2026-12-02T02:04:52-05:00.
+Read only: nothing was built, run or changed; no service manager, guest, container or ZFS command was touched.
+
+What READY covers.
+It covers the last section of this review, "What I would put to the owner".
+That section stands without the page and can be acted on today.
+It does not cover the page's own three questions, which should not be put as written (G2, G6, G7).
+The faults of the page I set aside, because the section does not rest on them, are listed at the end of the findings.
+
+## The size of the state
+
+SZ3 asks three things before anything else.
+Everything below hangs on the answers, so each is given with its source.
+
+### The state, split in three
+
+The page treats "the removal must outlive the shell" as one state.
+It is three, and they do not need the same thing.
+
+- A holder the command may end in place (any process of the account that is not the command, its session leader,
+  an ancestor, or a task of the command's own unit).
+  This needs no carrier.
+  The owner decided on 2026-11-30 that the removal ends such a process before the plan
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4204`,
+  "End it before the plan (Recommended)").
+  The release does not do it yet:
+  `rg` over `package/git-policy/cli/src` for `the_path_holders_the_command_ends`, files named `_tests.rs` left out,
+  finds no call, only its own file, the folder's `mod.rs`, a doc comment and the source guard's list of names
+  (round C2's ending and round C1's read exist as modules with no release caller).
+  So today a holder that stands in the clone through its working folder or an open file,
+  ordinary or not, meets the same cancellation.
+- The shell the command was typed in, its session leader, or an ancestor.
+  This is the case the brief names.
+- A task of the command's own unit.
+  `CLAUDE.md` says every session's Bash commands share one `claude-code-bash` cgroup,
+  so for an agent this class holds its own earlier background jobs and other sessions' jobs.
+  Whether that is common is not counted (see "How often").
+
+### Has a real run met it?
+
+No real run has met the state this page is about,
+which is a two-force removal whose own command ends before the removal is done because it ended its own shell.
+No release can produce it: the read of path holders before the first unmount is not wired, so the unmount refuses first.
+
+The nearest recorded real runs are the guest arms 7a and 7b, a typed `git worktree remove --force --force`
+against a clone held by a `sleep` (a working directory in the slot, or an open file):
+
+```text
+REMOVAL-FORCE arm=13 holder-shape=working-directory ... exit=1 clone-after=stands mounted-at-the-slot-after=yes plan-after=0 act-line=none
+```
+
+(`package/git-policy/cli/e2e/README.md:3445-3446`).
+The command's own words:
+"removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session,
+so nothing was destroyed and every snapshot survives. The clone is mounted at its slot."
+and "Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`"
+(`e2e/README.md:3459-3463`).
+The owner's own record says the same on 2026-11-30:
+"with two forces the build does not end a process that stands in the clone, the removal does not finish,
+and the clone stays mounted at its slot with nothing destroyed"
+(`owner-answers-of-2026-11-29-...md:4242-4245`).
+
+I re-ran the design page's own check, because the arms ran at `012c437ae4`:
+`git diff --stat 012c437ae4 HEAD` over the cancellation's files
+(`the_cancelled_removal.rs`, `removal_self_cancelling_step.rs`, `the_self_cancelling_seam.rs`,
+`unmount_turn.rs`, `sweep_unmount_answers.rs`) prints nothing,
+and the log of the folders it lives in since then holds one commit that touches test files only (`5db5ae6aea`).
+So the arms' behavior stands at this tree by diff, not by a run at this tree.
+
+Two limits on that evidence, so it is not read as more than it is.
+The holder in both arms was a `sleep` in another session, not the typed-in shell.
+The typed-in shell meets the same kernel refusal, so I infer the same outcome,
+but the cancellation's first line says "a holder in another session",
+which would misdescribe a shell of the command's own session.
+Also, the arms ran as root in a guest (the package README says its guest arms "run as root", `README.md:3215`).
+
+### What a person finds afterwards, and whether a later command finishes it
+
+The clone is mounted at its slot, nothing is destroyed, no plan stands, the command exited 1,
+and the sentence names two ways forward.
+A later command is a fresh removal of a mounted clone with no plan and nothing in the way,
+which is the state the arms 1, 2 and 4c record finishing (`e2e/README.md:2029-2039`).
+I found no recorded run of that second command following a cancellation, so "a later command finishes it" is read, not run.
+For an agent the later command costs one more tool call after it ends the job the sentence names.
+
+### What is lost when it is met
+
+Nothing that cannot be made again.
+The cost is one more command, typed after closing the shell or ending the job.
+
+### How often
+
+Not counted.
+The page says so itself ("How often the shell a command was typed in is a holder at all. No arm counted it").
+I searched `doc/troubleshooting`, `doc/handover` and `doc/agent` for
+`target is busy`, `dataset is busy`, `EBUSY`, `cancelled itself`, `blocked by a holder` and `cancel-worktree-removal`.
+The only hits about this removal are the design record quoting the guest arms;
+every other `EBUSY` hit is about zram, mounts of another tool or a text-file-busy test.
+I did not search the issue tracker or any session log.
+So no report of a person or an agent meeting the state is on record in those folders.
+
+### The sizing result
+
+By SZ1 and SZ2 the state is one nobody has met that loses nothing:
+one stated sentence, no round, no page of alternatives.
+Two recorded owner answers (2026-11-28 "Two force does everything" and "Detach first",
+2026-11-30 "End it before the plan") promise more than that for the shell,
+so SZ1 alone does not decide it, and one question is owed (see the last section).
+The owner's words of 2026-12-02T00:22:48 are the reason the question is small:
+"You're choosing to build build and build for edge cases of edge cases
+instead of dealing with these edge cases of edge cases with effort matched to their rareness"
+(`owner-answers-of-2026-11-29-...md:6354-6361`), and "cut and clean as you go" follows the same sizing.
+
+The page does not size anything.
+It never cites SZ1 to SZ3 (`rg` for `SZ[123]`, `rareness`, `effort matched`, `500k` in the page finds nothing),
+and it was merged at 02:04:52, after the rules were written at 00:28:44 (`51dfad6d2d`).
+
+### The budget, as a scale and not as the reason
+
+The owner's ceiling is about 500,000 lines of non-test code;
+his session measured 334,569 for the wrapper (`owner-answers-...md:6451` and the lines after).
+By `wc --lines`, doc comments included (so more than `tokei` counts),
+the service folder is 139 non-test files and 32,403 lines,
+and the five files that hold the detached child and the never-end set are 3,503 lines.
+The headroom is not what rules the large ways out.
+What does is that each large way buys a loss that costs one command to undo.
+
+## Findings
+
+The ones that change what the owner would be asked come first.
+
+### G1. The page never sizes the state, and its question set omits the zero-build answer
+
+Heading: "What a person meets today", and the Ranking's opening paragraph.
+
+Quoted: "so a shell standing in the clone refuses the unmount with `EBUSY`, the removal stops with the cancellation a person reads,
+and the shell survives" (page lines 99 to 103);
+"Effort to build, likeness to what exists and a decision a way needs changed are costs, stated beside each way,
+and never a reason to rank it higher or lower" (page lines 2952 to 2955).
+
+Evidence: the section above.
+The page has the recorded cancellation in reach (it cites the unmount design page's "The build's order, as it stands",
+`doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md:494-527`,
+and that page's own "What a person meets today" quotes arm 7a)
+and never says that it is the zero-build answer, that nothing is lost, or that a person's next command finishes.
+
+What the page should say instead: the three-way split, the arm 7a result, the one-command loss,
+and that the first decision is whether the typed-in shell, its ancestors and its unit's tasks need ending at all.
+RBE says to rank by what a way delivers to the target workload;
+the workload's size is part of what is delivered, and the page never states it.
+
+### G2. Question one recommends the largest base carrier and ranks the zero-build way last, on a reason that is not a loss
+
+Heading: "Question one: which process carries the rest wherever the commit service is not there".
+
+Quoted: "C first because it ends your shell from a process of its own, starts a fresh image that `fork(2)`'s restriction does not reach,
+and cannot produce the self-started chain" and "F last because F does not finish a removal whose holder is the shell you typed it in"
+(page lines 4207 to 4218); the option is marked "(Recommended)" (line 4221).
+
+Evidence.
+C needs a second shipped program, which gives up the owner's 2026-11-04 word "Bazel doesn't need to distribute as 2 bins."
+(`service/service_main.rs:4-7`), a helper path the page says is "still undecided" (page line 4247),
+and an install step.
+Its one advantage is a fresh image, which answers the hazard the page itself calls one "nobody has produced"
+(way D, "What it gives up"; `the_detached_child.rs:341-357` says the controls plant a stand-in and the fault "cannot be produced on demand").
+The crate already carries two fork-without-exec sites with the parent's own bound answering a child that says nothing
+(`the_detached_child.rs`, `the_line_can_be_read_within`, lines 280 to 341).
+Under SZ2 that is already "the cheapest change that makes it safe and one control".
+B and C also need the owner to lift a rule or decision he kept on four recorded occasions or declined on 2026-12-01,
+so a session could not adopt either; they are not live options for the session to rank.
+F is today's recorded behavior, and the page's "Gives up" for F ("a two-force removal no longer ends what stops the unmount by itself")
+overstates it: F still ends everything it may in place; only the protected set is left to the person.
+
+What the page should say instead: F is the shipped behavior, nothing is lost, and the owner is choosing whether to buy one saved command.
+Order the options by what each delivers for the sized workload (F, then J, G4), not C first.
+
+### G3. The demotion of D and G rests on a measurement taken at the wrong fork
+
+Headings: "Way D ... What the measurements of 2026-12-01 show about this way", "Way G ...", the pairs "E above D" and "D above G",
+and question one's option D.
+
+Quoted: "'Does the path to the hand-over need a runtime before the fork' answers yes: the unmount step's last call is the `run_on_runtime` of the wait
+[...], so a typed removal always builds the runtime before it reaches the fork" (page lines 1635 to 1639);
+"this child also runs the unmount, whose wait runs on the process's runtime, and the fork leaves that runtime in the child without the threads
+that drive it, so that wait has no demonstrated way to finish" (page lines 4333 to 4336).
+
+Evidence.
+The thread record measured the fork that exists today, which comes after the unmount and the plan:
+"`complete_the_removal` ... unmounts the clone and writes the plan ... and only then asks the act, which reaches `detach_the_act` and its fork"
+(`measured-2026-12-01T23-05-00-...md:388-395`).
+Way D, in the page's own words and example, forks before the unmount ("The command takes the claim, reads the three holders, forks, ...
+The child ... asks for the unmount"), which is also the order the owner chose on 2026-12-01
+("only then come the staging folder, the one unmount request", `owner-answers-...md:4681-4690`).
+For that fork the record says the opposite of the page:
+"Move the fork before the unmount step: The child would ask the unmount and write the plan,
+and being single-threaded when it was forked, it would build its own runtime for its own wait" (record lines 435 to 444),
+and it lists as not measured "Whether the wrapper's startup fact read builds the runtime before the removal begins" (record line 501).
+So the ten threads, the "always builds the runtime first" and the stall are facts about a fork D does not make.
+Way G ("not reachable on the path a removal takes") is the same error: in the owner's order the fork precedes the unmount,
+so G is D, and what the record calls the cost of moving the fork ("the command can no longer print the unmount's answer")
+is a cost of every carrier, because every carrier does the unmount.
+
+The stall itself is a reading of three lines (`lazy_runtime.rs:109`, `:565-573`, `unmount_request.rs:309`) and could still apply
+if something earlier in the invocation builds the runtime (every spawn of a Git child goes through `run_on_runtime`,
+`process/step_output_pipes_attached_before_the_child_starts.rs:54`).
+Whether one does is a read of the entry path or one more probe; the page does not say so.
+
+What the page should say instead: D's runtime question is open, not measured against it;
+if it applies, the record's own first remedy (a synchronous spelling of that one wait) is a build condition with one control,
+not a ranking reason.
+The pairs "E above D" and "D above G", and question one's "D below J because the child D puts the rest in inherits a runtime with no worker in it",
+lose their support.
+
+Related overstatement: the "set aside" ranking says "D's mechanism is built and measured where it runs today" (page line 3214).
+What is recorded is the survival primitive in a guest arm (a child that ignored `SIGHUP` or called `setsid` survived its leader's death,
+in the unmount design page, lines 1566 to 1589) and unit controls;
+I found no recorded typed removal finishing through the detached child on a real pool
+(`rg detach` over `e2e/README.md` finds only the driver's own detached scripts).
+
+### G4. Way J is the smallest way that finishes, and the reasons the page gives against it are decided or wrong
+
+Headings: "Way J", the pair "B above J", question one's option J.
+
+Quoted: "J below B because J finishes without a fork at all but needs the act's own refusal excepted for the command,
+and leaves no line on your terminal" (page lines 4213 to 4214);
+"a command that survives its shell has no terminal to print on" (way J, "What it gives up").
+
+Evidence.
+The owner already took that cost for exactly this case on 2026-11-28 ("Detach first"):
+"What you see: the shell dies, the clone is gone, and the removal's own lines are in its receipt and plan, not on the dead terminal.
+Gives up: the terminal output and the exit status"
+(`owner-answers-of-2026-11-28-...md:1066-1072`).
+J loses the terminal only when the holder it ends is the shell itself.
+Where the holder is a task of its own unit, or any holder the command may end but the order hands on, J keeps the terminal and the exit status
+that D, B and C give up by always handing over and exiting 1.
+J also skips the costs the page lists for every hand-over: the claim takeover by a second process, the pipe and the parent's bound,
+the order's own-claim refusal that a re-entering carrier "stops on" (page lines 382 to 388), and a second call site of the fork body.
+Its change is read from source, not measured:
+the command ignores `SIGHUP` and leaves the clone's folder (the child's two calls, `the_detached_child.rs:836-863`),
+and `end_here` is given `detached = true` for the command (`the_acts_shapes_and_endings.rs:101-140`).
+Two measured facts stand under it: a whole two-force removal in the command's own process finished in 1,283, 1,289 and 1,300 ms
+(record 23-49-03, Measurement 3, as root, with no holder to end), and a process that ignored `SIGHUP`
+survived its session leader's `SIGKILL` (the unmount design page, lines 1566 to 1589; the same arm shows `setsid` alone surviving too).
+
+What J does not have, and what it owes:
+the child's own session, which a process-group kill would not reach, so "does the command survive a group kill" is unmeasured for J
+(and the page's own item "Whether a forked carrier is killed when the command's own unit or scope ends" is unmeasured for D as well);
+and one control that a write to a hung-up terminal does not fail it
+(the crate's diagnostics already drop lines for a reader that stopped, `foundation/diagnostic_lines_off_the_calling_thread.rs`, head comment).
+Both are one guest arm and one control, not a design page.
+
+What the page should say instead: J is the smallest way that makes a one-command removal finish,
+keeps all four recorded owner decisions (the page says so itself, line 2562),
+and its terminal cost is the one the owner already accepted.
+
+### G5. Way A is not measured, E and A are not ordered by measurement, and K is the largest way, not the first
+
+Headings: "Way A ... What the measurements of 2026-12-01 show about this way", the pairs "E above A" and "K above C", the "set aside" ranking.
+
+Quoted: "A's carrier shape, a message of its own on the service's socket, was run by no arm, so the one whole order
+a manager-started carrier is measured to finish is E's and not A's" (page lines 3070 to 3073).
+
+Evidence.
+The stand-in started a transient unit with `systemd-run --user` whose command was the same `git worktree remove --force --force <slot>`
+(record 23-49-03, lines 500 to 508), so the unit's process took the slot's claim as its first step
+and "`take_claim_over` was not called by any process that is not a fork child" (lines 509 to 514).
+It ran as root in a guest (the record says the root account's service was "measured in the arm that runs as root", lines 92 to 94;
+the slots are under `/root/...` and the unit's control group under `user-0.slice`, lines 271 and 288), on a scene "with nothing" holding the clone ("the act ended nothing", lines 303 to 308).
+What it shows is that a process a manager started can run the order.
+That is equally true of the commit service, which is a process the manager starts.
+So "E's shape was measured, A's was not" does not order them;
+what separates A from E is the trigger, and both triggers are unmeasured read facts:
+A needs a message, a protocol version 13, a handler and the service rule for its own children;
+E needs a hidden word whose rule status the page leaves open (page lines 2039 to 2056) and a poll of the claim.
+"Don't we already have the service?" is answered below; the pair is a tie on measurement.
+
+K is the service where it answers plus a base carrier elsewhere, so it holds A's whole build and the base's.
+Its stated lead over C ("on every account it delivers at least what its base carrier delivers") is inferred (page line 2992 to 2993),
+and what the service adds over a base carrier is a control group of its own,
+whose one recorded loss is a kill of the command's cgroup, and the page says that loss "is the removal's work and not its state".
+
+The figures the page quotes for a removal ("1,283, 1,289 and 1,300 milliseconds") are for a guest account that was root, on a scene with no holder to end.
+The page and question two say "a measured removal of 1.3 seconds" without "as root";
+the signal windows alone (`forced_arm_numbers.rs`: a 2,000 ms wait after `SIGTERM`, the same for the stop wait) can add seconds when a holder is ended.
+
+What the page should say instead: the stand-in shows an environment, not the way;
+A, E and K each have an unmeasured trigger and a base carrier or manager dependence;
+nothing measured says a removal needs a carrier with a control group of its own.
+
+### G6. Question two's yes option does not say what a yes decides, and its lingering argument overreaches
+
+Heading: "Question two: where your commit service answers, does it carry the rest as well?"
+
+Quoted: "on an account without lingering, a manager that was measured stopping its units ten seconds after the last login session ends,
+which is the case in which your shell is the holder" (page lines 4421 to 4424);
+the same in way A's "Measurement 5" bullet: "the case the workload is about is exactly this one,
+because the shell that holds the clone is the last login session's shell" (page lines 781 to 783).
+
+Evidence.
+The measured session was an ssh login of the guest's account (record 23-49-03, lines 313 to 315).
+A shell in a terminal tab of a graphical session is not the last login session: ending it does not end the session,
+so the manager's ten-second stop does not start.
+The stop applies to an account whose only login is the ssh or console session that holds the clone.
+The page uses it to weigh A, E and K down on the workload it names; it fits a narrower workload than the page says.
+(It cuts against A less than the page implies, and that is a point in A's favor the page does not give.)
+
+The yes option's "Gives up" also omits two things the page itself says A needs:
+"the way needs the owner to say that the requester may be a process the person's command did not start" (page lines 1187 to 1188),
+and that "the two carriers have to be kept in step" (way K, "What it gives up").
+YSC says a yes covers only what the option's text stated;
+as worded a yes would not cover the duration-rule reading, and the owner would not know he had given it.
+The option "Not yet: build the message first" is a speculative build round before a decision,
+which is the pattern the owner objected to on 2026-12-02.
+
+What the page should say instead: name the duration-rule reading in the yes option;
+state the lingering stop for an account whose last login is the ssh or console session that holds the clone,
+and say a desktop terminal's shell is not that case.
+
+### G7. Question three is already settled by a recorded answer and should not be asked
+
+Heading: "Question three: if the service carries it, which of the service's own tasks may it end?"
+
+Evidence.
+The owner's recorded answer is "Never cut a branch write (Recommended)" (`service/service_busy.rs:11-13`, 2026-11-04),
+and the page's third option "Gives up: your 'Never cut a branch write' answer" (page lines 4552 to 4554).
+An option that contradicts a recorded answer is not an option.
+Its first two options differ in a race the page itself states;
+the first (refuse and name) is the recorded answer applied.
+The question also exists only if question two answers yes.
+By QGR a settled decision determining one answer is adopted and recorded unasked.
+
+What the page should say instead: the service, if ever built to carry a removal, refuses and names the Git that holds the clone.
+No question.
+
+### G8. The second open point is stated too widely
+
+Heading: "The duration rule was written for a command that writes a request"; "The owner's decisions, counted the same way for every way".
+
+Quoted: "Every way but way F makes a process other than the person's command the requester the claim names,
+so every one of them needs the rule read as binding that requester" (page lines 4057 to 4059; also lines 615 to 621).
+
+Evidence.
+Way J keeps the command as the requester, and the page's own J section says "All four are kept as recorded" (line 2562).
+For D and G (and the exec'd child of B and C) the requester is the command's own forked child,
+and the owner already chose that child "records itself as the requester" on 2026-11-28
+(`owner-answers-of-2026-11-28-...md:1060-1064`); the page's way D says the rule "is what the child is built for" (line 1846).
+So the reading is new only for a requester the person's command did not start: A, E, the service half of K, and H.
+This matters because it is a cost that falls on the service and the unit and on nothing smaller.
+
+What the page should say instead: restrict the open point to those ways.
+The three points otherwise stand, below.
+
+### The three open points as stated
+
+- The base of 2026-11-12 no longer holds for a commit on Linux: stated truly.
+  `SPEC.md:21889-21894` and `:21922-21924` read as quoted ("names `loginctl enable-linger` ... and the requirement of a systemd user manager";
+  "the service is the only writer, so a commit with no way to reach it changes nothing and stops").
+  My searches of `doc/decision`, `doc/planning`, `doc/handover` and the package's `doc` for `detached start`,
+  `enable-linger`, `machines with no way to reach` and `hard dependency` found no later owner decision that settles it.
+  One more source bears and is not cited: `doc/planning/cli-git-resident-service.md:1529` records
+  "a lock-based fallback writer on any machine (the owner's decision: locks are an anti-pattern)" as rejected,
+  while the 2026-11-12 record (`:182`) says "the detached start follows with no message where there is none".
+  Both are the owner's; the page should show them side by side so he can see the departure is not an accident of the build.
+- The duration rule was written for a command that writes a request: true as to the words
+  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:188-194`), too wide as to which ways need it (G8).
+- The first gate read's order against the page's: stated truly (the cited lines 894 to 924 of the read hold the order and its reasons),
+  but it is a disagreement between two Claude readers, not a matter for the owner, and belongs out of an "open points" list.
+
+### Spot checks of the first read's C1 to C24
+
+Checked and holding as the page states them:
+C4 (the owner chose none of the three on 2026-12-01, `owner-answers-...md:5984-6045`; the two "Never (Recommended)" answers at
+`cli-git-typed-network-command-next-step-at-a-new-host-key.md:43-57`),
+C5 (the ten-second `UserStopDelaySec` stop, `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:889-898`,
+and now measured on a guest),
+C7 (`SPEC.md` lines above),
+C9 (`end_here`'s `half == SparedBy::RequesterUnit` is the one half a detached child ends, `the_acts_shapes_and_endings.rs:101-140`),
+C10 (the 2026-11-28 "Detach first" text, `owner-answers-of-2026-11-28-...md:1055-1075`),
+C14 (`service_units_of_removed_worktrees.rs:47-52` says the sweep removes the journal later),
+C16 (`service_client_reach_service.rs:163-166` answers `NoCommonVersion` only when the service's version is greater).
+Not made as stated: C19.
+The page says "the examples are the typed-in shell's case".
+Way A's example types the command "in the checkout's root" in a second terminal and puts the shell in a first terminal,
+so the holder is not the typed-in shell and, unless two terminals share a unit (unmeasured),
+needs no carrier at all; ways B to K say "the same holders as way A's example, with the shell typed in standing in the clone",
+which A's example is not. Question one's examples do show the typed-in case.
+C8 is made (the questions are three and the complement is reachable), but see G6 and G7 for what the three then ask.
+C11, C17 and C21 to C24 I did not check.
+
+### Faults I set aside, because the last section does not rest on them
+
+- The pair "J above E" argues mostly about A's advantages (page lines 3037 to 3064); its conclusion (J needs no manager) stands.
+- Question one lists the shared control group only under D, though the page says B, C and J share it too
+  (way B and way C, "What it gives up"); it makes D look worse alone.
+- Question one's D says "ten of them at the fork"; it is the post-plan fork's count (G3).
+- The "set aside" ranking's I over F and the closing sentence of the "I above F" pair
+  (the page says the order is the owner's); sizing settles it: F is today's behavior, I rebuilds the 0.5.26 chain by construction.
+- The thread record's own text calls the ten "arithmetic over measured parts and one source fact"; fine as a record, wrong as a fact about D (G3).
+
+## The ranking with inferred reasons set aside
+
+The page's order is K > C > B > J > E > A > D > G > H > I > F.
+Each adjacent pair, graded, and whether the order survives with inferred reasons set aside:
+
+- K over C: inferred (the service half never ran; the measured parts are the environment).
+  K contains C's code and A's, so it is the largest, not the first. Does not survive.
+- C over B: both can fail to find the file to start (read); that C cannot produce the 0.5.26 chain is inferred (the guard may or may not hold).
+  They deliver the same, and each needs the owner to lift something he kept or declined, so a session cannot adopt either. A tie; neither is recommended.
+- B over J: read (J's exception and J's lost terminal); the lost terminal is the cost the owner accepted on 2026-11-28 (G4).
+  Reverses: J over B.
+- J over E: read (E needs a manager, a poll, and a hidden word whose rule status is open).
+  The page's text for the pair mostly argues about A, but the order survives on E's read costs.
+- E over A: the measured fact is that a manager-started process ran the order, which is true of A's process too (G5); the rest is read.
+  Not ordered by measurement; a tie, with A carrying the rule question less than E does.
+- A over D, and D over G: the demotion of D rests on the thread record applied to the wrong fork (G3), so D over A on read costs
+  (D needs no manager, no protocol, no owner change; A needs all three). G is D in the owner's order, so D and G tie.
+- G over H: read (H breaks the duration rule); survives, both low.
+- H over I: read; survives.
+- I over F: the page says the axis alone decides. With the state sized, F is the shipped behavior and I recreates the 0.5.26 shape by construction. Reverses.
+
+My order, with only measured or read reasons, in three groups:
+
+1. Ways that add no program, protocol, unit or rule exception and keep all four recorded decisions:
+   F (nothing to build), then J (the smallest that finishes in one command), then D (a fork-before-the-unmount, with its runtime question as a build condition).
+   G is D.
+2. Ways that need a manager: E, then A, then K (A plus a base; the largest). Each has an unmeasured trigger.
+3. Ways that need the owner to lift something he kept or declined: B and C. Then H (breaks the duration rule), then I (rebuilds the chain).
+
+What each larger way adds over J, for its added code:
+D adds a session of its own (so a process-group kill does not reach it), at the price of a second fork site, a hand-over that always exits 1,
+and the runtime question.
+B and C add a fresh image against a fault no run has produced.
+E, A and K add a control group of its own and a hand-over that survives a kill of the command's cgroup, at the price of a manager, a protocol or a hidden word, and a base carrier beside them.
+None of them adds a measured delivery the person misses today.
+
+## What I would put to the owner
+
+One question.
+Nothing else needs asking, and the page's three questions should not be put.
+
+### The question
+
+When a two-force removal finds that what keeps the clone mounted is the shell you typed the command in,
+a program above that shell, or a job of the same unit,
+should the command end it and finish in the same command, or stop and tell you what to close?
+
+Terms.
+A holder is a process that keeps a worktree's clone mounted, because its working folder is in the clone or it has a file open there.
+Your answer of 2026-11-30 decided that the command ends, with two forces, every holder it may end in place;
+that work is planned and separate from this question.
+This question is only about these three kinds, which the command may not end in place, because ending the shell ends the command.
+
+- **Stop and name it, then you run it again (Recommended).**
+  How it works: before it touches the clone the command names the holder and the line to run again, and exits 1.
+  You close that shell or end that job, and run the same command; it finds nothing in the way and finishes.
+  Until the in-place endings of your answer of 2026-11-30 are wired, the release already does this for every holder that stands in the clone:
+  it stops, says so in a cancellation, and leaves the clone mounted;
+  this option keeps that for these three kinds once the endings are wired, with words that name the holder.
+  What it changes for good: nothing beyond the words of that one refusal and one sentence in the package's `README.md` that states the limit;
+  the carrier pages and rounds close without a build.
+  What it gives up: your answers of 2026-11-28 ("Two force does everything", "the shell dies, the clone is gone") and 2026-11-30
+  ("End it before the plan") for these three kinds of holder: the clone stands mounted until you act.
+  Nothing is destroyed and no plan is written in between.
+  Example: you type `git worktree remove --force --force .claude/worktrees/one` in a shell whose folder is `.claude/worktrees/one`,
+  with `make -j4` running there.
+  The command ends `make` (the decided in-place ending), prints that your own shell holds the clone and what to run, exits 1;
+  you `cd ..` and run the same line, and the clone is destroyed.
+  The words are a proposal; round C4 of the build plan writes them.
+  Why it ranks first: no real run has met the state and nothing is lost but one command (your rule of 2026-12-02);
+  the other option saves that one command at the price of a build round, a guest arm and two unmeasured facts.
+- **End it and finish in the same command.**
+  How it works: before it ends anything the command ignores the hang-up signal and moves its own working folder out of the clone,
+  then ends the shell and the rest, asks for the unmount, writes the plan and destroys the clone, all in the same process.
+  The terminal closes when the shell ends, so the removal's own lines go to its receipt (as you accepted on 2026-11-28);
+  where the holder is a job of the same unit and not the shell, the terminal and the exit status stay.
+  What it changes for good: one exception in the order's refusal of the command's own session leader and ancestors,
+  and no new message, program, unit or rule exception; the detached child that exists after the plan stays as it is.
+  What it gives up: the terminal output and exit status in the one case where the shell itself is ended (already given up on 2026-11-28);
+  and two facts nobody has measured, that the command survives the kill of its whole process group, and that a write to the closed terminal does not fail it.
+  If a guest run shows the first does not hold, the session moves to the fork child of 2026-11-28 with the same behavior and asks nothing.
+  Example: the same line; the shell and `make` end, the terminal window closes, the clone is destroyed,
+  and the next command in any worktree prints once that the removal finished.
+
+### What the session adopts unasked, with the owner's veto open
+
+- The plain answer to "Don't we already have the service?":
+  we do have it, and it is not the carrier.
+  It is a manager-started process with a session and a control group of its own (measured on a guest),
+  and a whole removal ran in a manager-started unit in 1,273 to 1,287 ms with no holder to end (measured as root, no message, no takeover).
+  Nobody has run a message to it, a claim takeover by it, or an ending by it.
+  Using it needs a new message and protocol version 13, a destructive path in a process that has never unmounted or destroyed anything,
+  an instance that does not exist for a worktree that never committed (the command sets up the socket first),
+  a second carrier beside it for any account with no manager, a rule for its own Git children,
+  and your reading that the requester may be a process the person's command did not start.
+  What a person waits for is unmeasured: the manager's start of the service plus its answer;
+  on an account whose last login is the ssh or console session that holds the clone, the manager stops the service ten seconds after that session ends.
+  It gives up the no-manager base for this path.
+  What it adds over the options above is a control group of its own, which protects against a kill of the command's cgroup,
+  whose recorded cost is a re-run.
+  So it is not built for this, and the third question (which of its own tasks it may end) falls away:
+  the recorded "Never cut a branch write" answer already says it refuses and names the Git.
+- The helper program and the second exception are not offered:
+  each needs a decision of yours that you kept or declined on 2026-12-01, and each buys a fresh image against a fault no run has produced.
+- D is the fallback to the second option, and G is D.
+- The wiring of the in-place endings and the words of the refusal (rounds C4 to C7 of the build plan) are your decided work and not part of this question.
+- The page and its two records stay as the record, unapproved and non-final; no further round on them is asked.
+  If the page is ever put to the owner again, G1, G3, G4, G6, G7 and G8 must be fixed first.
+
+## What I did not read or check, and why
+
+- Read whole: the page; the two measurement records; the first gate read at lines 1 to 120, 150 to 330 and 780 to 1224
+  (so its C-items C10 to C24 only through the page's answers, with the spot checks above); the owner's records at the sections named in the findings.
+- Not opened: `the-rounds-report.md` beyond "Open questions for the owner" (read); the carrier-arm logs, the measuring patch,
+  the checker scripts and their run, the manuals file and the issue 6805 file, because they are logs and instruments the records quote;
+  I did not re-run any checker.
+- `the_detached_child.rs` read at lines 1 to 420 and by `rg` after that; the parent's wait (`:556-620`) and the child's body (`:660-770`)
+  were not read line by line, so the page's account of them is taken from the page and from the thread record.
+- `take_claim_over` and `single_owner_claim.rs` not opened; the page's account of what it refuses and of its signature is unchecked by me.
+- The service client and server read only at the places cited above (`service_server_connection_handling_whose_message_it_is.rs`,
+  `service_units_of_removed_worktrees.rs`, `service_client_reach_service.rs:150-175`, `service_busy.rs` head, the unit template,
+  `PROTOCOL_VERSION`, the seven `ClientMessage` variants, `IDLE_EXIT`, `OWN_WORKTREE_CHECK`).
+- Whether anything before a pre-unmount fork builds the runtime (G3) is not resolved: it needs a read of the invocation's path
+  for `git worktree remove` up to the removal, or one more probe on the rented kind of machine; I ran nothing.
+- Frequency: no count exists; I did not search the issue tracker or any session log, and I ran no `gh` command.
+- I did not run any recorded arm again, and the diff check at `012c437ae4` shows the cancellation's files unchanged, not the behavior run at this tree.
+- The size of J, the service message and the fork move is by reading, not measured; line counts above are `wc --lines` of non-test files, doc comments included.
+- `AGENTS.md` was read at the sizing rules and by `rg` for the codes cited here; the owner's rule on self-invocation is not in `AGENTS.md`
+  (my `rg` for it there finds nothing); it is in `doc/decision/cli-git-typed-network-command-next-step-at-a-new-host-key.md:37`
+  and the owner-answers record at `:5991`.

@@ -13,16 +13,14 @@ production adoption,
 provider/cutoff selection,
 or permission creation.
 
-The accepted investigation has established that data copying and private fields can preserve
-selected native consumers,
+The accepted investigation has established that data copying and private fields can preserve selected native consumers,
 but neither closes the measured method routes.
 The [instruction snapshot findings](../troubleshooting/pi-instruction-snapshots.md)
 and private result records retain the evidence.
 
 ## Native run-source consumer checkpoint
 
-The current private graph is
-`contract/collector/run-prompt-sdk-copy-v2/stage-private/manifest.json`.
+The current private graph is `contract/collector/run-prompt-sdk-copy-v2/stage-private/manifest.json`.
 It uses the existing session,
 resource,
 base,
@@ -166,8 +164,7 @@ three updated-SDK sessions,
 six injected requests,
 child entries `[3, 1, 1]`,
 and sibling-root entries `[1, 0, 1]`.
-The [SDK staging report](../troubleshooting/pi-sdk-staging.md)
-retains the source delta,
+The [SDK staging report](../troubleshooting/pi-sdk-staging.md) retains the source delta,
 separate failed setup attempts,
 and exact verification scope.
 
@@ -1018,8 +1015,7 @@ The subsequent `proc_62e1` contrasts preserved two original failure witnesses an
 A synchronous group-consumer callback could capture `drain()` before `work = dispatch()` assigned its result.
 The original callback control failed with `AssertionError [ERR_ASSERTION]: true !== false`;
 the candidate publishes its drain ticket before entering callbacks.
-The original malformed completion array also caused Node to report
-`Error: Owned unbound completion failure`.
+The original malformed completion array also caused Node to report `Error: Owned unbound completion failure`.
 The candidate observes and drains short,
 sparse,
 and extra completion arrays,
@@ -1027,8 +1023,7 @@ retaining their outcomes as unbound diagnostics rather than admitted member comp
 The initial review's no-window conclusion covered ordinary callers after invocation return,
 not the synchronous callback exercised by this contrast.
 
-The current collector source is
-`contract/lifecycle/codemode-group-drain/collect.mjs`.
+The current collector source is `contract/lifecycle/codemode-group-drain/collect.mjs`.
 Consumed predecessors remain preserved.
 These checks assume ordinary finite arrays from the fixed native consumer;
 they do not qualify hostile publishers or callbacks that await their own drain to produce its pending completions.
@@ -1145,8 +1140,7 @@ the successor stayed unreached and the sibling root stayed unentered.
 Its expected assertion `AssertionError [ERR_ASSERTION]: 3 !== 1`
 retained the successful producer and two transformed inert sink entries.
 
-Current private sources are
-`contract/lifecycle/result-binding-guard/`
+Current private sources are `contract/lifecycle/result-binding-guard/`
 and `contract/collector/result-program-sdk-copy-guarded/`.
 This is a finite string-result producer/successor profile,
 not universal program analysis,

@@ -1,0 +1,8 @@
+== the two build logs: birth and last change
+/root/probe-build.log birth=2026-11-30 <ipv6>.935506767 +0000 changed=2026-11-30 <ipv6>.981361369 +0000 modified=2026-11-30 <ipv6>.981361369 +0000
+/root/probe-build-raised.log birth=2026-11-30 <ipv6>.053364789 +0000 changed=2026-11-30 <ipv6>.618430124 +0000 modified=2026-11-30 <ipv6>.618430124 +0000
+== the two binaries: birth and last change
+/opt/git-policy-cli-start-probe/package/git-policy/cli/target/release/monochromatic-git-policy-cli birth=2026-11-30 <ipv6>.914358185 +0000 changed=2026-11-30 <ipv6>.946359706 +0000 modified=2026-11-30 <ipv6>.979361274 +0000
+/opt/git-policy-cli-start-probe/package/git-policy/cli/target/raised-deadline/release/monochromatic-git-policy-cli birth=2026-11-30 <ipv6>.543423367 +0000 changed=2026-11-30 <ipv6>.579426610 +0000 modified=2026-11-30 <ipv6>.616429944 +0000
+== the guest's own clock now
+2026-11-30T04<ipv6>+00:00

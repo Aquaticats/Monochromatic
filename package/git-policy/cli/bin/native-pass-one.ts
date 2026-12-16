@@ -57,7 +57,7 @@ export type PassOne = {
 
  @example
  ```ts
- await passOneFor({ crateDirectory, scopes: ['src/native/lock.rs'], command });
+ await passOneFor({ crateDirectory, scopes: ['src/lock.rs'], command });
  ```
  */
 export async function passOneFor({

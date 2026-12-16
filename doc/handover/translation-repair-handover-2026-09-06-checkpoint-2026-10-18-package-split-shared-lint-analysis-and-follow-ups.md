@@ -135,8 +135,7 @@ before the other queued work.
     The per-package lint times in that census (2.5 to 37 s) were taken under four agents' load
     and are not the measurement the plan owes;
     `w169` landed (`a77972ac5c` and the twelve before it):
-    the census measures every family package and reads the union of the six runner packages'
-    entry lists;
+    the census measures every family package and reads the union of the six runner packages' entry lists;
     the cache-account audit reads every package's `src`;
     both source-set controls match (`w169-notes/control-output.txt`).
     It left:
@@ -284,19 +283,16 @@ before the other queued work.
     the delegated items:
     the finalist extension (not started before 2026-10-18;
     the lead's veto-open rule that a lone leader without a majority is run off with the second-count labels,
-    fixing the 2-1-1 regression the `TianqiChen66625` replay showed in n171)
-    is done in `w180` (`c3d881805b`,
+    fixing the 2-1-1 regression the `TianqiChen66625` replay showed in n171) is done in `w180` (`c3d881805b`,
     `7123ffb2f8`,
     `114c8dbc52`,
     ledger B656;
     not yet on the branch):
     the artifact reader's recount now refuses a recorded group with a lone leader and no run-off,
-    so whether any stored artifact is refused is being measured (`w180-notes/reader-check/`)
-    before it lands,
+    so whether any stored artifact is refused is being measured (`w180-notes/reader-check/`) before it lands,
     and the guard-failure demonstrations
     (missing for n171 and n168,
-    unmapped for n173's `s244/guards/`)
-    run in `w181` (notes `w181-notes/report.md`);
+    unmapped for n173's `s244/guards/`) run in `w181` (notes `w181-notes/report.md`);
     the docs batch's leftovers (the batch itself landed in `065353a34f` to `8194356f4d`;
     `1939670f87` brought `design-commitments.md` up to the B619 landing and the B641 carry run-off;
     gate g102 on `1939670f87` is green,
@@ -347,8 +343,7 @@ before the other queued work.
     each red first,
     runs in `w184` on top of the extension's head `114c8dbc52`;
     the first stored-artifact check searched only the pooled runs directory (164 legacy artifacts,
-    none with a
-    consistency record);
+    none with a consistency record);
     re-run over the five consistency-era TianqiChen666 run directories,
     the new reader refuses `corpus-pass-TianqiChen66624` group 0 (generation 17,
     2-1-1 of 4,
@@ -379,8 +374,7 @@ before the other queued work.
     (787 of 823 source commits named by none,
     `s245/split/audit-3eb2.txt`),
     so the cache account since `29d606470` (n171's code,
-    where seven versions were last set) is read from the code
-    in `w185` (`w185-notes/cache-account.md`),
+    where seven versions were last set) is read from the code in `w185` (`w185-notes/cache-account.md`),
     n173's fold change being the one with no recorded cache decision;
     it found no version that must move (every stored record is a judge reply keyed by its exact sheet,
     or a derived result whose producing packages changed only in formatting,
@@ -416,8 +410,7 @@ before the other queued work.
     so the finalist extension the owner kept was not exercised
     (group 1 had exactly quorum,
     3 usable ballots of a bench of 4);
-    both Bedrock Gemma seats were dead all run on an expired security token (HTTP 401)
-    while every meter read `wet`;
+    both Bedrock Gemma seats were dead all run on an expired security token (HTTP 401) while every meter read `wet`;
     the Synthetic meter was unreadable in 126 of 126 readings,
     so 651 subscription calls ran with no allowance reading;
     and 58 Qwen3.8-27B replies were cut at the straggler deadline without showing in the seat census;
@@ -441,16 +434,13 @@ before the other queued work.
     the Synthetic meter reader for the provider's changed `/quotas` body.
     Done there (`074599761e` to `dcf55b5eae`,
     ledger B668 to B671):
-    emphasis in the proof and the edge readers takes
-    the page's definitions;
+    emphasis in the proof and the edge readers takes the page's definitions;
     the version TSDoc is consistent;
-    pairing need not move (the pipeline digest retires its
-    records);
+    pairing need not move (the pipeline digest retires its records);
     no public source gives Synthetic's new body,
     so only a note.
     A second round there (`54e693c569` to `67c9b1accb`,
-    ledger B672 and B673) corrected a local time the agent
-    labelled UTC (20:58 to 21:00 UTC,
+    ledger B672 and B673) corrected a local time the agent labelled UTC (20:58 to 21:00 UTC,
     not the host's 16:58 to 17:00 EDT) and made the Synthetic warning name the received keys
     and JSON types,
     never values.
@@ -464,8 +454,7 @@ before the other queued work.
     Decided 2026-10-18:
     the words of a place stay read alone (B673's first option),
     which planner,
-    apply and
-    reader already share;
+    apply and reader already share;
     `withProvenApostrophes` takes definitions for the locator only.
     Gate g104 on `67c9b1accb` was green (every step exit 0,
     suite 2528 pass and 0 fail,
@@ -493,8 +482,7 @@ before the other queued work.
     turn the four unreachable markup-range branches that silently return `[]`
     (`linkResourcesOf` past end and unplaced,
     a link with no offset,
-    a node with no start)
-    into named invariant throws,
+    a node with no start) into named invariant throws,
     test first;
     one gate;
     land;
@@ -505,11 +493,9 @@ before the other queued work.
     suite 2532 pass and 0 fail),
     the round landed as far as `5c1d1aef1b` with the tree identical to the gated one,
     the corpus check found no page that reaches the new throws (184 texts),
-    and the correction is
-    commit comment 205562500 on `5a0fe85281`.
+    and the correction is commit comment 205562500 on `5a0fe85281`.
     The docs round filing `s245/w187-notes.md`,
-    `s245/w188-notes.md` and the `w191` notes
-    into the package ledger from B675 and M265 runs in `w193`;
+    `s245/w188-notes.md` and the `w191` notes into the package ledger from B675 and M265 runs in `w193`;
     the `w190` notes follow in a later round.
     `w190` finished the per-snapshot request memo of the readonly plugin
     (cold lint median over the 36 packages 191.5 s to 159.2 s in an alternating measurement,
@@ -566,8 +552,7 @@ before the other queued work.
     and the commit body counts the failures without naming them.
     `w194` redoes it on `abab8e541a`:
     the harness gap,
-    the seven spread-rule cases that already fail on a
-    28-thread host,
+    the seven spread-rule cases that already fail on a 28-thread host,
     and the bridge-start failure.
     The catch-all that warns `semantic evidence unavailable` and skips a file stays as it is:
     `doc/troubleshooting/typescript-go-tuple-type-panic.md` records it as the deliberate handling
@@ -581,6 +566,5 @@ before the other queued work.
     and the whole repository is compared once more under that bundle before `0f2f380e59` to `f931308964` land.
 6.  Done 2026-10-18:
     the owner authorized issue comments and added a permission rule;
-    status comments posted on 527 and 541 (`cbedea3574` removed the code on the branch)
-    and 542 (fixed by ledger X15),
+    status comments posted on 527 and 541 (`cbedea3574` removed the code on the branch) and 542 (fixed by ledger X15),
     each saying the issue stays open until the branch merges to `main`.

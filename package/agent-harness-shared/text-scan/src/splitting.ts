@@ -11,8 +11,8 @@ import { isWhitespace, } from './characters.ts';
 /**
  Splits a string into non-empty whitespace-separated tokens.
  
- Matches `s.split(/\\s+/).filter(Boolean)` behavior without invoking the
- regular expression engine.
+ Splits on the ASCII whitespace characters space, tab, newline, carriage return,
+ form feed, and vertical tab without invoking the regular expression engine.
  
  @param s - input string to tokenize
  

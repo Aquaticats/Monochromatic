@@ -1,8 +1,7 @@
 //! The inlay-hint answer,
 //!  and the scripted steps that leave one unanswered,
 //!  hold it back,
-//!  or
-//! supersede it.
+//!  or supersede it.
 
 /// Framing and the report.
 use crate::framing::Wire;
@@ -30,8 +29,7 @@ use serde_json::Value;
 ///  a kind,
 ///  padding,
 ///  edits,
-///  and resolve data the client must
-///      ignore;
+///  and resolve data the client must ignore;
 ///  the other names a line past the end of every test text,
 ///  which the client drops.
 ///
@@ -39,7 +37,10 @@ use serde_json::Value;
 /// ```ts
 /// function answer(id: unknown, firstLine: number): object { return { id, result: [/* two hints, and one on firstLine */] }; }
 /// ```
-fn answer(id: &Value, first_line: u64) -> Value {
+fn answer(
+    id: &Value,
+    first_line: u64,
+) -> Value {
     let mut hints = answer_hints();
     // A request for lines below the first also gets a hint on its first line, as a server answers the lines asked.
     if first_line > 0 {
@@ -69,7 +70,10 @@ fn answer_hints() -> Vec<Value> {
 
 /// Write one message,
 ///  turning a write failure into a line on standard error.
-fn send(wire: &Wire, message: Value) {
+fn send(
+    wire: &Wire,
+    message: Value,
+) {
     if let Err(error) = wire.send(message) {
         eprintln!("scripted language server cannot write an inlay-hint answer: {error}");
     }
@@ -82,13 +86,10 @@ fn send(wire: &Wire, message: Value) {
 ///       `&mut Option<Value>` lends the slot for changing.
 /// Why:
 ///  A held answer is written right after the next answer,
-///  so the client receives the answer
-///      to its earlier request after the answer to its later one,
-///  in that order however busy the
-///      machine is.
+///  so the client receives the answer to its earlier request after the answer to its later one,
+///  in that order however busy the machine is.
 ///  A superseded answer makes the client send the request again;
-///  the
-///      notification after one gives the client a message that is not an answer.
+///  the notification after one gives the client a message that is not an answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,7 +101,13 @@ fn send(wire: &Wire, message: Value) {
 ///   if (held.value) { wire.send(held.value); held.value = undefined; }
 /// }
 /// ```
-pub fn respond(wire: &Wire, id: &Value, step: Step, held: &mut Option<Value>, first_line: u64) {
+pub fn respond(
+    wire: &Wire,
+    id: &Value,
+    step: Step,
+    held: &mut Option<Value>,
+    first_line: u64,
+) {
     match step {
         Step::Silent => return,
         Step::Hold => {

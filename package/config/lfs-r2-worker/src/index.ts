@@ -30,6 +30,43 @@ export {
   type AuthorizedParams,
 } from './authorize.ts';
 export {
+  type CheckClientRowParams,
+  type ClientRowFailure,
+  type ClientRowVerdict,
+  checkClientRow,
+  clientIdFor,
+  type ClientIdForParams,
+  constantTimeEqual,
+  type ConstantTimeEqualParams,
+  generateClientToken,
+  generateIdSuffix,
+  HASH_ALGORITHM,
+  hashClientToken,
+  type HashClientTokenParams,
+  ID_SLUG_MAX_LENGTH,
+  ID_SUFFIX_BYTES,
+  type BasicCredentialResult,
+  type ParseBasicCredentialParams,
+  parseBasicCredential,
+  slugOfLabel,
+  type SlugOfLabelParams,
+  TOKEN_BYTES,
+  TOKEN_LENGTH,
+  WRITE_SCOPE,
+} from './client-tokens.ts';
+export {
+  type ClientRow,
+  type ClientRowWrite,
+  findClient,
+  type FindClientParams,
+  insertClientStatement,
+  type InsertClientStatementParams,
+  revokeClientStatement,
+  type RevokeClientStatementParams,
+  SELECT_CLIENT_SQL,
+  sqlStringLiteral,
+} from './clients.ts';
+export {
   BAD_REQUEST as BATCH_BAD_REQUEST,
   type BatchObject,
   type BatchOperation,
@@ -73,6 +110,14 @@ export {
   createMemoryPresenceIndex,
   type MemoryPresenceIndex,
 } from './memory-presence-index.ts';
+/**
+ @internal
+ */
+export {
+  createMemoryClientsIndex,
+  type MemoryClientsIndex,
+  type CreateMemoryClientsIndexParams,
+} from './memory-clients-index.ts';
 export {
   DOWNLOAD_MISS_CHECK_LIMIT,
   type Presence,
@@ -106,9 +151,9 @@ export {
 } from './oid.ts';
 export type {
   ExecutionContextLike,
+  IndexDatabase,
+  IndexStatement,
   ObjectStore,
-  PresenceIndexDatabase,
-  PresenceIndexStatement,
   StoredObject,
   StoredObjectHead,
   WorkerEnv,
@@ -187,7 +232,7 @@ export type HandleRequestParams = {
    */
   readonly request: Request;
   /**
-   Worker env exposing the store and upload secret.
+   Worker env exposing the store, the clients database and the shared secret.
    */
   readonly env: WorkerEnv;
   /**
@@ -201,7 +246,7 @@ export type HandleRequestParams = {
 
  @param request - inbound HTTP request from git-lfs, a browser, or GitHub's image proxy
 
- @param env - Worker env exposing the store and upload secret
+ @param env - Worker env exposing the store, the clients database and the shared secret
 
  @param l - logger for the routing decision
 

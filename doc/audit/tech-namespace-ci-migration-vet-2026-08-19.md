@@ -52,8 +52,7 @@ The GitHub Actions API hit its 1,000-run response cap for that interval,
 and the latest 1,000 runs contained 483 CodeQL push runs.
 The peak observed start rate was 131 workflow runs in one hour.
 
-The cause is now traced in
-`doc/troubleshooting/github-codeql-protected-branch-run-amplification.md`:
+The cause is now traced in `doc/troubleshooting/github-codeql-protected-branch-run-amplification.md`:
 
 1.  Classic GitHub branch-protection pattern `*` matches every non-default branch.
 2.  All 25 live branches were protected when measured.
@@ -495,8 +494,7 @@ Primary sources:
 <https://namespace.so/docs/architecture/compute/resource-limits>.
 
 A full migration must use Team or higher because the repository has required Windows host-evidence jobs.
-Namespace's open-source customer stories mention an OSS sponsorship program and provide
-`opensource@namespacelabs.com`,
+Namespace's open-source customer stories mention an OSS sponsorship program and provide `opensource@namespacelabs.com`,
 but no public eligibility,
 capacity,
 renewal,
@@ -774,7 +772,7 @@ No runtime claim is inferred from static configuration or vendor benchmarks.
 ### Namespace as a complete CI migration
 
 Outcome:
- **fail**.
+**fail**.
 
 Reason:
 Namespace changes job execution after GitHub has generated the job.
@@ -788,7 +786,7 @@ It therefore cannot fix all measured CI problems.
 ### Namespace as a selective accelerator
 
 Outcome:
- **pending,
+**pending,
 not validated**.
 
 It passes preliminary platform and GitHub Actions compatibility checks.
@@ -809,7 +807,7 @@ It does not pass the complete validation gate because:
 ### Repository split
 
 Outcome:
- **rejected as unnecessary**.
+**rejected as unnecessary**.
 
 Classic branch protection pattern `*` and CodeQL setup type can be changed without changing repository topology.
 Future package CI can select affected tasks inside the monorepo.

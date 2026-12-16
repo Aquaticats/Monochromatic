@@ -1,0 +1,3 @@
+[//package/git-policy/cli:e2e:settling-command] $ node e2e/settling-command-guest.ts prepare --name yl-i1 --log-dir <round folder>/round/logs/inside-standing-1
+the guest 'yl-i1' boots kernel 6.8.0-136-generic, which this run prepares against
+zfs step 2 fixture: step 'prepare' finished; logs in <round folder>/round/logs/inside-standing-1

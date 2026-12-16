@@ -2,7 +2,10 @@
 //! placed in the build directory so no test writes under `/tmp`.
 
 /// Import the path types the scratch root is built from.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Whether a directory,
 /// or an ancestor of it,
@@ -17,15 +20,12 @@ fn has_owning_manifest(directory: &Path) -> bool {
 /// `test-scratch` in the build directory of the running test executable
 ///  (three levels above it,
 /// the package's build directory in the current Cargo layout),
-/// never the system temporary
-///  directory.
+/// never the system temporary directory.
 /// A shared tmpfs with a per-user quota fills up when tests leave fixtures behind (issue 1809).
 /// Some tests need a file that no Cargo.toml owns,
 /// and a build directory inside the package (the default layout,
-/// as in
-///  the test container) sits below the package's own manifest;
-/// then the fixtures go in the home directory's cache
-///  directory instead,
+/// as in the test container) sits below the package's own manifest;
+/// then the fixtures go in the home directory's cache directory instead,
 /// which no manifest owns.
 pub(crate) fn scratch_root() -> PathBuf {
     let target: Option<PathBuf> = std::env::current_exe().ok().and_then(|executable| {

@@ -21,8 +21,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 Those folders are `package/git-policy/cli/bin`,
 `package/git-policy/cli/native-interop` and `package/git-policy/cli.fuzz/bin`.
@@ -35,13 +34,11 @@ The port covers applicability and bypass,
 created-worktree detection,
 ignored-state selection,
 copy-on-write staging,
-installation with exact existing-entry
-checks and rollback,
+installation with exact existing-entry checks and rollback,
 journals and the install log,
 the settlement lock,
 crash recovery,
-the summary line and exit
-codes,
+the summary line and exit codes,
 and a small public entry point for the integrator.
 
 The commit refusal is not wired to this code.
@@ -64,8 +61,7 @@ newest last in the lane:
   recovery,
   transaction and lifecycle modules.
 - `1c4333924d` words raw failures at the nearest owner,
-  adds the seven planted controls and the incumbent-journal
-  fixture test.
+  adds the seven planted controls and the incumbent-journal fixture test.
 - `ee58aaade6` and `8405c79db6` satisfy the implicit-return,
   shadowing and collapsible-if lints.
 - `d2176acbcb` covers the settlement waiter's live-holder line and release.
@@ -79,18 +75,15 @@ additively only:
 ## Public entry point
 
 The integrator calls `worktree_copy::run_with_worktree_copy` once per forwarded command.
-The caller supplies the
-bypass facts (`--no-worktree-copy`,
+The caller supplies the bypass facts (`--no-worktree-copy`,
 short-circuit help or version,
 whether the command creates or moves worktrees
 after alias resolution),
 the repository identity,
 the effective working directory,
-and a runner that starts real Git
-with the lease token in its environment.
+and a runner that starts real Git with the lease token in its environment.
 `exit_code` turns the returned `Settlement` into the process status,
-and
-`summary_line` renders the one-line summary.
+and `summary_line` renders the one-line summary.
 The module docs state the contract.
 
 ## Gates
@@ -104,8 +97,7 @@ The gate failed.
 The lib test target stopped at Clippy with four findings in files this lane does not own:
 `src/native/invocation/entry_tests.rs:114`,
 `src/native/lock/index_lock_wait_tests.rs:190` and `:201`,
-and
-`src/native/index_writer_coordination_tests.rs:192`.
+and `src/native/index_writer_coordination_tests.rs:192`.
 The coordinator said these belong to the transactions branch.
 The binary and interop targets therefore did not run in this gate.
 
@@ -116,10 +108,8 @@ in the same container image:
   963 passed,
   2 ignored.
 - Earlier container run (before the final commits) on the same tree apart from the rollback control fix:
-  the binary
-  target had 36 passed and 3 timed out at the 5-second bound under host load.
-  Those timeouts are in the native binary
-  frontier tests,
+  the binary target had 36 passed and 3 timed out at the 5-second bound under host load.
+  Those timeouts are in the native binary frontier tests,
   not in worktree-copy code.
 
 Host run:
@@ -146,8 +136,7 @@ started after the planted-control fix:
 - Planted controls:
   all seven worktree-copy controls were noticed,
   each by a named test.
-  The campaign also noticed the
-  nine controls from other lanes.
+  The campaign also noticed the nine controls from other lanes.
 - The campaign exited 1 because cargo-mutants exits non-zero on any missed or timed-out mutant.
 
 Host filtered run,
@@ -161,24 +150,19 @@ with the same two excluded kinds and the test filter `-- worktree_copy` (output 
   2 timed out.
 - The mutant count differs from the container run (176 versus 454).
   This is not explained yet.
-  The filter reduces
-  the test set per mutant,
+  The filter reduces the test set per mutant,
   so the host run reports a different set of mutants and outcomes,
-  and its results are not a
-  substitute for the container run.
+  and its results are not a substitute for the container run.
 
 Causes seen in the timeouts:
 several mutants make a blocking lock acquisition wait forever on a holder the test itself
 owns (for example `validate_inherited_lease` returning `Ok(false)` in the lifecycle inherited-lease test).
-These are
-hangs in the tests rather than slow passes,
+These are hangs in the tests rather than slow passes,
 and the campaign counts them as timeouts.
-The missed mutants cluster in
-journal path and stage validation,
+The missed mutants cluster in journal path and stage validation,
 lock release and retirement branches,
 and recovery notices.
-Individual survivors
-have not yet been proven equivalent or killed by new tests.
+Individual survivors have not yet been proven equivalent or killed by new tests.
 
 ## Deviations
 
@@ -196,13 +180,11 @@ have not yet been proven equivalent or killed by new tests.
   manifest,
   compare,
   stage) were written before their tests in some commits,
-  so
-  test-first order was not followed there.
+  so test-first order was not followed there.
 - The reflink and non-reflink filesystem paths are not exercised on separate filesystems.
 - The two-process settlement race is not tested.
 - The alias and flag-position `--no-worktree-copy` consumer tests belong to the wrapper modules.
-  This module receives
-  the bypass facts only.
+  This module receives the bypass facts only.
 - The excluded mutant kinds (`replace += with *=`,
   `replace -= with /=`) are inherited from the repository runner.
 - No fuzz target was added for worktree-copy input.
@@ -218,15 +200,13 @@ have not yet been proven equivalent or killed by new tests.
 Skipped or not yet run in this lane:
 
 - Full container gate with the binary and interop targets.
-  Blocked by the four Clippy findings in transactions-branch
-  files.
+  Blocked by the four Clippy findings in transactions-branch files.
   Rerun after merging the transactions branch:
   `GIT_POLICY_NATIVE_IMAGE_TAG=worktree-copy node ~/temp/agent/gate-slot.ts mise run //package/git-policy/cli:native:test:container`
 - Container scoped mutation over `src/native/worktree_copy*.rs`,
   to triage the 45 missed and 62 timed-out mutants.
   Mutation campaigns trail the cutover by coordinator decision on 2026-10-11,
-  and the host unit was stopped as
-  instructed.
+  and the host unit was stopped as instructed.
   Rerun command:
   `GIT_POLICY_NATIVE_IMAGE_TAG=worktree-copy node ~/temp/agent/gate-slot.ts mise run //package/git-policy/cli:native:mutation:scoped -- --file 'src/native/worktree_copy*.rs'`
 - Host filtered mutation,
@@ -242,46 +222,36 @@ Branch `fix/git-policy-cli-worktree-copy-ignored-names-keep-bytes`.
 
 The copy kept a repository path as text.
 The manifest walk read each name the filesystem listed with `to_string_lossy`,
-and the
-journal,
+and the journal,
 the install log and the stage claim carried the result,
-so a name that is not
-UTF-8 became a name holding U+FFFD.
+so a name that is not UTF-8 became a name holding U+FFFD.
 
 Measured on the real binary (`target/debug`,
 real Git 2.56.0,
-a fixture whose ignored
-`heavy/` held `bad\xff.bin`,
+a fixture whose ignored `heavy/` held `bad\xff.bin`,
 a name with a newline and a name with a tab,
-beside an
-ignored file `top\x80.log`):
-`git worktree add` ended with status 2 and the bare text
-`No such file or directory (os error 2)`,
+beside an ignored file `top\x80.log`):
+`git worktree add` ended with status 2 and the bare text `No such file or directory (os error 2)`,
 copied nothing,
 and left the worktree registered
 but unfilled.
 A second fixture,
-holding `heavy/bad\xff.bin` next to a file whose name is exactly the
-lossy spelling,
+holding `heavy/bad\xff.bin` next to a file whose name is exactly the lossy spelling,
 failed with `File exists (os error 17)` while staging.
 So no name was silently renamed:
 the copy refused,
-but it could not carry the ignored
-state of such a repository at all.
+but it could not carry the ignored state of such a repository at all.
 
 Every repository path is now the bytes the filesystem reported,
-from the selection through
-the manifest,
+from the selection through the manifest,
 the stage,
 install,
 rollback and the records;
-a diagnostic renders them with
-replacement characters only where a person reads one.
+a diagnostic renders them with replacement characters only where a person reads one.
 The order of a manifest is the UTF-16 order of the path's text,
 then its bytes,
 so a name
-that is text keeps the order the incumbent gave it and a name that is not text has a
-reproducible place.
+that is text keeps the order the incumbent gave it and a name that is not text has a reproducible place.
 
 The record rule,
 in `foundation/path_bytes_in_records.rs`:
@@ -289,13 +259,10 @@ the four stage roots keep the text field and the bytes field,
 always;
 a list (`selectedRoots`,
 `intendedEntries`,
-an install log's `intended`) and a single
-`relativePath` keep the text form only when the text spells every byte,
-and otherwise the
-bytes form alone.
+an install log's `intended`) and a single `relativePath` keep the text form only when the text spells every byte,
+and otherwise the bytes form alone.
 A record the previous release wrote holds text only and is read as it is;
-a record this
-release writes for a name that is not text has no text field,
+a record this release writes for a name that is not text has no text field,
 so that release refuses it
 (the same rule `root_fields` already used) instead of acting on a replacement spelling.
 Reason for the difference:
@@ -307,26 +274,20 @@ after the change:
 
 - the same fixture copies every name exactly (`bad\xff.bin`,
   the newline name,
-  the tab
-  name,
+  the tab name,
   `top\x80.log`,
   and an ignored directory whose own name is `dir\xfe`),
-  and the
-  destination holds no replacement spelling;
-- four cuts killed the wrapper with `SIGKILL` on its own process group and let an ordinary
-  read-only command recover:
+  and the destination holds no replacement spelling;
+- four cuts killed the wrapper with `SIGKILL` on its own process group and let an ordinary read-only command recover:
   on the staged journal (0 of 2,003 entries installed),
-  after
-  the awkward names were installed,
+  after the awkward names were installed,
   and after the whole install before the cleanup.
   Each recovery reported `recovered ignored-state copies for 1 worktree transaction`,
   finished with 2,003 entries,
-  missed none of the four names and left no replacement
-  spelling;
+  missed none of the four names and left no replacement spelling;
 - proof by removal:
   with the walk's bytes replaced by `to_string_lossy` again,
-  the new
-  manifest control fails with `manifest: WorktreeCopyError("No such file or directory
+  the new manifest control fails with `manifest: WorktreeCopyError("No such file or directory
   (os error 2)")`.
 
 Controls added:
@@ -343,8 +304,7 @@ and `recovery_installs_an_ignored_name_that_is_not_text_under_its_own_name`.
 Open,
 found while driving those cuts and not changed here:
 a kill in the middle of one destination file leaves that file partly written,
-because the
-install copies bytes when the destination worktree is its own btrfs subvolume (a hard link
+because the install copies bytes when the destination worktree is its own btrfs subvolume (a hard link
 across subvolumes is `EXDEV`),
 and the resumed copy refuses it as a differing entry:
 `ignored-state copy would overwrite differing destination entry "heavy/zzz-pad-01016.txt"`,
@@ -356,8 +316,7 @@ but the worktree stays unfilled.
 
 Commits:
 `87dbe215b0` (the bytes),
-`91ef3e7485` and `389919c65c` (the records' controls and
-the corrected hexadecimal comparison),
+`91ef3e7485` and `389919c65c` (the records' controls and the corrected hexadecimal comparison),
 `53394e2d59` (this record),
 `c30f6367e3`,
 `b60f909509` and `cd84905dfd` (the linter's prose breaks,
@@ -378,11 +337,9 @@ and a file that will not settle is left in its source and named.
 
 Every one of those paths is the bytes the filesystem reported,
 so the two walks,
-the settling loop and the unsettled notice compare and report the real name of a file that is
-not text,
+the settling loop and the unsettled notice compare and report the real name of a file that is not text,
 never a replacement spelling.
-The lane's three bound controls and main's five settling controls name their roots and their
-entry lists as bytes;
+The lane's three bound controls and main's five settling controls name their roots and their entry lists as bytes;
 none of them asserts anything different from before.
 
 Measured on the built binary,

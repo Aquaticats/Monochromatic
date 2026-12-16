@@ -1,8 +1,7 @@
 # cli-git scanner protocol mismatch after copying an older worktree artifact
 
 Note 2026-11-09T16:47:44-05:00:
-`package/git-policy/cli/src/optional/forbidden-strings/scan-candidates.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/optional/forbidden-strings/scan-candidates.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
 ## Symptom
 
@@ -19,10 +18,8 @@ A direct invocation identified the rejected option:
 error: unexpected argument '--name-path' found
 ```
 
-This was separate from the new worktree's initial `config-untrusted`
-diagnostic.
-Reviewing and trusting the exact repository configuration resolved the
-trust gate,
+This was separate from the new worktree's initial `config-untrusted` diagnostic.
+Reviewing and trusting the exact repository configuration resolved the trust gate,
 not the subsequent scanner protocol failure.
 No policy was disabled.
 
@@ -64,13 +61,11 @@ The current forbidden-strings 0.4.1 artifact's `--help` lists it.
 pub name_paths: Vec<String>,
 ```
 
-The private old artifact measured SHA-256
-`3007f75aeacc5ffa64685ed42c63b179e8c7b2da0f9d40e450b428f6be365563`.
+The private old artifact measured SHA-256 `3007f75aeacc5ffa64685ed42c63b179e8c7b2da0f9d40e450b428f6be365563`.
 The compatible main-worktree artifact measured SHA-256
 `73c909716de5d843dfd4792493df75cd23a60e7b8282698cb047bdb8cc1d2538`.
 The cli-git worktree-copy output recorded ignored artifact copying;
-that does not synchronize old native artifacts with the current wrapper's
-protocol.
+that does not synchronize old native artifacts with the current wrapper's protocol.
 
 ## Verification and scoped repair
 
@@ -79,8 +74,7 @@ Its current Git wrapper sent logical-name operands to the copied scanner.
 The direct old-scanner invocation with those operands exited 2;
 the compatible 0.4.1 invocation scanned the actual debug fixture and exited 0.
 
-Only the new worktree's ignored native scanner artifact was replaced with
-the inspected main-worktree executable.
+Only the new worktree's ignored native scanner artifact was replaced with the inspected main-worktree executable.
 Its repository configuration,
 rules,
 source and the older prototype's artifact were not changed.
@@ -95,17 +89,14 @@ Additional disposable controls used one authoritative literal rule:
 
 This verifies both usable protocol and retained pathname enforcement.
 The repair is artifact synchronization,
-not a change to the scanner's decisions or an assertion that all copied
-artifacts are current.
+not a change to the scanner's decisions or an assertion that all copied artifacts are current.
 Rebuild via the package's owning task when a compatible,
 inspected executable is not already available.
 
 ## What did not work
 
-- Trusting the reviewed configuration did not fix the missing scanner
-  option.
-- Reusing the ignored 0.4.0 binary with current logical-name operands
-  failed before scanning.
+- Trusting the reviewed configuration did not fix the missing scanner option.
+- Reusing the ignored 0.4.0 binary with current logical-name operands failed before scanning.
 - Broadly bypassing the guard was not tried and is not a repair.
 
 ## Filing decision

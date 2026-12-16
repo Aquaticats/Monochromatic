@@ -3,8 +3,7 @@
 //! The package task `inspect:language` builds this program in the bounded container and runs it
 //! on the host against disposable projects with real language servers.
 //!  It reads one JSON plan,
-//! makes the plan's project root the working directory exactly as the application does at
-//! startup,
+//! makes the plan's project root the working directory exactly as the application does at startup,
 //!  and prints one JSON object per observation on standard output.
 
 /// JSON rendering of replies,
@@ -16,7 +15,11 @@ mod render;
 mod session;
 
 /// Failures name the operation that failed.
-use anyhow::{Context, Result, bail};
+use anyhow::{
+    Context,
+    Result,
+    bail,
+};
 /// The production setup and the unconfined control setup.
 use ide_app::language::config::LanguageSetup;
 /// What:
@@ -43,14 +46,12 @@ use std::path::PathBuf;
 
 /// What:
 ///  One instruction of a plan.
-///  `#[serde(tag = "do")]` selects the variant by the JSON
-///       member `do`;
+///  `#[serde(tag = "do")]` selects the variant by the JSON member `do`;
 ///  `usize` is the address-sized index type and `u64` an unsigned 64-bit count.
 /// Why:
 ///  The same few steps express every real-server check:
 ///  all five feature paths,
-///  the
-///      reload,
+///  the reload,
 ///  and the stale-reply case.
 ///
 /// In TS you'd write (pseudocode):
@@ -172,8 +173,7 @@ struct Plan {
     extra_languages: Option<String>,
     /// Watch the project's folders for the servers and forward changes,
     ///  as the application does;
-    ///  false
-    /// is the positive control in which servers hear about no change made outside the IDE.
+    ///  false is the positive control in which servers hear about no change made outside the IDE.
     #[serde(default = "forward_by_default")]
     forward_file_changes: bool,
     /// Steps in order.
@@ -183,13 +183,11 @@ struct Plan {
 /// What:
 ///  The program entry point.
 ///  `Result<()>` is success without a value,
-///  or an error that is
-///       printed and turns into a failure exit status.
+///  or an error that is printed and turns into a failure exit status.
 /// Why:
 ///  The working directory is set before anything else,
 ///  as the application must do,
-///  because
-///      Helix reads it once and roots every server from it.
+///  because Helix reads it once and roots every server from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

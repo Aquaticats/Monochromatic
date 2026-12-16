@@ -63,8 +63,7 @@ and the rest are `OVERLAP` (200),
 
 The line "no provider can take X:
 every provider serving this model is out of budget,
-seat unreachable" appears in
-5,773 lines,
+seat unreachable" appears in 5,773 lines,
 of which 5,770 match the seat-refusal shape and sum,
 per model,
 to exactly the `SEAT` unreachable counts

@@ -158,7 +158,7 @@ type ResolveShellCommandOptions = {
  Resolves a shell command to a single timestamp.
  
  Commands must output a parseable timestamp on stdout:
- unix epoch (seconds or ms), ISO 8601, `Infinity`, or `-Infinity`.
+ unix epoch (seconds or ms), a date `Date.parse` accepts, `Infinity`, or `-Infinity`.
  
  Non-zero exit codes throw an error rather than being silently
  interpreted, preventing subtle bugs when commands fail unexpectedly.

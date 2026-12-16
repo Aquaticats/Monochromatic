@@ -1,32 +1,24 @@
 //! Track cache-key fingerprint JNI entry.
 //!  The hash and the hashed byte layout (a domain tag,
 //!  the path length,
-//!  the path
-//! bytes,
+//!  the path bytes,
 //!  the size as 8 little-endian bytes,
 //!  and the mtime nanoseconds as 16 little-endian bytes)
 //! live in the shared `truepeak-core` crate (`track_fingerprint`,
-//!  XXH3-64 with the default
-//! seed),
+//!  XXH3-64 with the default seed),
 //!  the same function the desktop crate calls,
-//!  so identical inputs hash identically on both
-//! flavors by construction.
+//!  so identical inputs hash identically on both flavors by construction.
 //!  This file only decodes the Java arguments and calls it.
 //!
 //! Testing:
-//!  this crate is Android-only (its `ndk`/`ndk-sys` dependency refuses to
-//! compile off-Android),
+//!  this crate is Android-only (its `ndk`/`ndk-sys` dependency refuses to compile off-Android),
 //!  so there is no host `cargo test` here.
-//!  The digest is pinned to the
-//! xxHash reference C implementation by the host known-answer tests in
+//!  The digest is pinned to the xxHash reference C implementation by the host known-answer tests in
 //! `truepeak-core/src/fingerprint_tests.rs`;
 //!  the JNI path (argument decoding,
-//!  the
-//! sign-preserving `jlong` cast) is verified ON DEVICE by `NativeBridgeTest`,
-//!  which asserts
-//! the same known-answer value through `NativeBridge.nativeFingerprint`.
-//!  The value is the raw
-//! `u64` (returned as a Kotlin `Long`),
+//!  the sign-preserving `jlong` cast) is verified ON DEVICE by `NativeBridgeTest`,
+//!  which asserts the same known-answer value through `NativeBridge.nativeFingerprint`.
+//!  The value is the raw `u64` (returned as a Kotlin `Long`),
 //!  which the shared `DecisionCache` keys on directly.
 
 /// What:
@@ -45,26 +37,29 @@ use jni::EnvUnowned;
 /// Runs a body with the call's `Env`,
 /// catching a panic and logging it,
 /// as every entry point of this crate does.
-use crate::jni_call::{ReadJavaString, run_with_env};
+use crate::jni_call::{
+    ReadJavaString,
+    run_with_env,
+};
 
 /// What:
 ///      `use jni::objects::{JClass, JString};`.
-///  `JClass` is the calling Java
-///           class handle (unused here);
-///  `JString` is a borrowed handle to a Java
-///           `String` argument (sibling:
+///  `JClass` is the calling Java class handle (unused here);
+///  `JString` is a borrowed handle to a Java `String` argument (sibling:
 ///  `JObject`,
 ///  the untyped object handle).
 /// Why:
 ///       The JNI entry's signature names both:
-///  `_class` is the class handle and
-///           `path` is the incoming Java string.
+///  `_class` is the class handle and `path` is the incoming Java string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // both are opaque host-runtime handles
 /// ```
-use jni::objects::{JClass, JString};
+use jni::objects::{
+    JClass,
+    JString,
+};
 
 /// What:
 ///      `use jni::sys::jlong;`.
@@ -84,12 +79,10 @@ use jni::sys::jlong;
 
 /// What:
 ///      `use truepeak_core::track_fingerprint;`.
-///  The shared fingerprint function
-///           `track_fingerprint(path: &str, size: u64, mtime_nanos: u128) -> u64`.
+///  The shared fingerprint function `track_fingerprint(path: &str, size: u64, mtime_nanos: u128) -> u64`.
 /// Why:
 ///       The one place that owns the hashed layout and the hash,
-///  shared with the desktop
-///           crate,
+///  shared with the desktop crate,
 ///  so the two flavors cannot drift.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,31 +107,24 @@ use truepeak_core::track_fingerprint;
 ///           + method (`nativeFingerprint`),
 ///  underscore-joined.
 ///  Params:
-///  `env` (the JNI
-///           gateway),
+///  `env` (the JNI gateway),
 ///  `_class` (the calling class,
 ///  unused),
 ///  `path: JString<'local>`
 ///           (the borrowed Java string),
 ///  `size`/`mtime_nanos` (`jlong`,
-///  i.e. Kotlin
-///           `Long`).
+///  i.e. Kotlin `Long`).
 ///  `-> jlong` returns the raw `u64` fingerprint bit-cast to `i64`.
 /// Why:
-///       Kotlin's `NativeBridge.nativeFingerprint(path, size, mtimeNanos)` calls
-///           this;
-///  it returns the cache key that `nativeResolveGain`/`nativeWarmTrack`
-///           take.
+///       Kotlin's `NativeBridge.nativeFingerprint(path, size, mtimeNanos)` calls this;
+///  it returns the cache key that `nativeResolveGain`/`nativeWarmTrack` take.
 ///  Returning the `u64` as a `Long` avoids a hex-string round-trip.
 /// Gotcha:
 ///    `extern "system"` means a panic must NEVER cross this boundary;
-///  the body
-///           only does infallible work plus one `match` that returns `0` on the
+///  the body only does infallible work plus one `match` that returns `0` on the
 ///           (practically unreachable) JNI string-read failure.
-///  A `0` key is a benign
-///           collision risk only when the read fails,
-///  which never happens for a real
-///           Kotlin string.
+///  A `0` key is a benign collision risk only when the read fails,
+///  which never happens for a real Kotlin string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,7 +150,13 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeFin
     // let pathStr: string;
     // try { pathStr = env.getString(path); } catch { return 0n; }
     // ```
-    let Some(path_str) = run_with_env(&mut env, "nativeFingerprint path", ReadJavaString { text: &path }) else {
+    let Some(path_str) = run_with_env(
+        &mut env,
+        "nativeFingerprint path",
+        ReadJavaString {
+            text: &path,
+        },
+    ) else {
         return 0;
     };
     // What:     `let fingerprint = track_fingerprint(&path_str, size as u64, mtime_nanos as u64 as u128);`.
@@ -191,5 +183,5 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeFin
     // ```ts
     // return BigInt.asIntN(64, fingerprint);
     // ```
-    return fingerprint as jlong
+    return fingerprint as jlong;
 }

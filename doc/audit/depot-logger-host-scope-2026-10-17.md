@@ -34,8 +34,7 @@ Every other helper,
 including changed-Cargo formatting,
 is byte-identical to the parent base.
 The primary logger manifest is unchanged in this child patch;
-its correction and digest regeneration belong
-to the parent.
+its correction and digest regeneration belong to the parent.
 
 Artifact follow-up `face4f61997c698f1ab1d2f77dfc09ed2f9a7abe` adds the original runner label to upload names.
 A same-architecture simulation produces three unique legacy names for four rows,
@@ -59,6 +58,13 @@ The companion JSON retains every control,
 source workflow text/blob and protected-helper hash.
 
 Incident [#1168](https://github.com/Aquaticats/Monochromatic/issues/1168) remains open.
+
+Note 2026-12-15T18:12:59-05:00:
+GitHub shows `#1168` closed on 2026-10-17T11:48:38Z,
+titled "Depot logger host manifest omits the authored macos-15 semantic route",
+so the incident is not open today;
+the parent correction described below was the work it tracked.
+
 Inspect the exact source matrices,
 command strings,
 runtime/applicability gates and sensitivity result when reviewing.

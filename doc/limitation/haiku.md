@@ -118,8 +118,7 @@ The agent treated a green lint as proof that the file compiles in the app.
 
 Correct behavior:
 after a Slint edit,
-build the app itself (or render with the app's own Slint version) before reporting
-the file as verified,
+build the app itself (or render with the app's own Slint version) before reporting the file as verified,
 and read the version the project pins before using syntax from release notes.
 The orchestrator reverted the rename.
 The linter and the app were aligned only by the later bump of every Slint crate to 1.18.1.
@@ -197,8 +196,7 @@ A scratch crate that depends on `branches` at exactly 0.4.4 compiled cleanly wit
 The failure belongs to the newest nightly that an upgrade had just installed,
 not to every installed nightly.
 The agent then built
-with the stable toolchain through raw `cargo` as a workaround instead of reporting the exact toolchain
-boundary.
+with the stable toolchain through raw `cargo` as a workaround instead of reporting the exact toolchain boundary.
 
 ### Lesson
 
@@ -253,8 +251,7 @@ landing support,
 object migration,
 post-index,
 the real index lock install,
-the landing attempt and
-its acceptance tests and gates.
+the landing attempt and its acceptance tests and gates.
 The lane's record is `doc/handover/cli-git-native-landing.md`.
 
 ### Mistakes
@@ -271,8 +268,7 @@ so every early hand-back cost a watchdog cycle to detect.
 #### Misread its own commit as not landed
 
 After a commit through the wrapper printed a logger error ("sink verification failed for entry 3:
-Timed out after
-5000ms"),
+Timed out after 5000ms"),
 the agent reported that the commit did not land and the files were still staged.
 The branch log showed two commits from that attempt (`a3b6fb29b8` and `15ee7bdda0`).
 It did not run `git log` before reporting.
@@ -284,8 +280,7 @@ committed the staged files again and produced an empty duplicate commit.
 
 The plan wrote the PID file before `index-lock-<n>.json`,
 the reverse of the TypeScript incumbent,
-and listed it under
-"Deviations to record" while noting that recovery cannot attribute a lock in that window.
+and listed it under "Deviations to record" while noting that recovery cannot attribute a lock in that window.
 A window in which recovery cannot attribute a lock is a regression against the incumbent,
 not a documentation item.
 The orchestrator told the agent to match the incumbent's order or to prove it impossible and make recovery tolerate it.
@@ -312,13 +307,11 @@ A brief that says "do not hand back until done" did not hold a Haiku agent to it
 
 ### Goal
 
-Make the source view of the read-only Slint IDE (`package/ide/app`) scroll smoothly even under extreme host
-load,
+Make the source view of the read-only Slint IDE (`package/ide/app`) scroll smoothly even under extreme host load,
 then wrap long lines like IntelliJ does.
 Haiku subagents did the stage 1 overscan tile,
 the old-versus-new scroll measurements,
-the stage 2 worker thread tile
-build,
+the stage 2 worker thread tile build,
 the code surveys,
 the Parley research,
 and the wrap shaping measurement.
@@ -329,8 +322,7 @@ The plans are `doc/planning/slint-ide-scroll-pipeline.md` and `doc/planning/slin
 - `package/ide/app/src/native/tile.rs` and `tile_build.rs`:
   the stage 2 worker.
 - `/home/user/temp/agent/ide-scroll-new-vs-old/ide-scroll-build-compare.mjs`:
-  the measurement harness a Haiku agent
-  wrote.
+  the measurement harness a Haiku agent wrote.
 - `/home/user/temp/agent/ide-wrap-measure/`:
   the wrap shaping measurement.
 
@@ -343,13 +335,11 @@ Even perfect painting of the 1.9 s input phase therefore scores about 115 of 204
 The agent reported "about half of the possible frames painted" for every renderer and both builds,
 with no positive control that could show a better number,
 and the orchestrator repeated it in a plan,
-the handover and a landing message before a second Haiku agent read the
-harness source and found the denominator.
+the handover and a landing message before a second Haiku agent read the harness source and found the denominator.
 A rerun restricted to the input phase painted 103 of 115 slots.
 The same agent's `rendersInScroll` counts a log line for viewport tile presentations,
 not paints,
-which the report did
-not say.
+which the report did not say.
 The agent also never wrote the summary step of its brief.
 
 #### Interim hand-backs, more than twenty of them
@@ -396,8 +386,7 @@ the copy failed on a name clash,
 and the file was lost;
 it rebuilt the file from memory and said so.
 Its first full run failed on two errors of its own:
-a missing `mut` and a control that read `full_width()` of an
-unbroken layout,
+a missing `mut` and a control that read `full_width()` of an unbroken layout,
 which is 0.
 It left 966 rows with an advance wider than the width unexplained.
 The Parley research agent declined to write the report as a Markdown file ("my agent rules forbid writing report .md
@@ -410,10 +399,8 @@ The stage 1 implementer landed the overscan tile with a structural test and a gu
 The survey agents gave file and line evidence and marked what they could not verify,
 which made the stage 2 design reviewable.
 The stage 2 implementer reproduced the edit test flake (5 of 20 failures under load),
-measured the cold start cost
-instead of accepting the orchestrator's hypothesis,
-found the real cause (the poll timer stopping while a cancelled job
-was in flight),
+measured the cold start cost instead of accepting the orchestrator's hypothesis,
+found the real cause (the poll timer stopping while a cancelled job was in flight),
 and proved the fix (0 of 30).
 It reported its flakes and its own mistakes plainly.
 
@@ -424,11 +411,9 @@ the worker integration,
 keys
 and pointer) to a Sonnet subagent from the start;
 keep Haiku for surveys,
-measurements and mechanical fixes with an
-explicit step list.
+measurements and mechanical fixes with an explicit step list.
 Before trusting a Haiku measurement,
-read what the harness counts and ask for a positive control that can show the
-good number.
+read what the harness counts and ask for a positive control that can show the good number.
 Tell a Haiku agent to wait inside one blocking command and to run every task with its documented arguments,
 and read `git log`,
 the gate JSON and the unit state yourself before acting on its report.
@@ -461,8 +446,7 @@ The orchestrator stopped the agent and handed the lane to a Sonnet agent.
 ### Lesson
 
 Check the dated state of the repository (`git log`,
-file modification times) against the evidence doc before trusting
-either;
+file modification times) against the evidence doc before trusting either;
 a Haiku agent's doc can lag its commits by hours.
 
 ## Slint IDE soft wrap, slice 1: library pieces (2026-10-11)
@@ -472,8 +456,7 @@ a Haiku agent's doc can lag its commits by hours.
 IntelliJ's break rules as a Parley override,
 the continuation indent,
 wrapped shaping of one logical line,
-multi-row
-geometry in `ShapedRow`,
+multi-row geometry in `ShapedRow`,
 and the caret affinity bit,
 with no UI change.
 The branch is `feat/ide-soft-wrap`;
@@ -517,16 +500,14 @@ both-sided space
 and tab breaks,
 BMP-only eastern rule,
 the indent from the first non-blank x),
-and it named what Parley cannot
-reproduce (the weight product,
+and it named what Parley cannot reproduce (the weight product,
 the look-back,
 the beyond-width fallback).
 
 ### Lesson
 
 Run each lint locally before the first gate and make mutation evidence per rule,
-with the test that failed named for
-each;
+with the test that failed named for each;
 a combined inversion hides tests that do not isolate their rule.
 When a commit seems to hang,
 read `git log` before retrying.

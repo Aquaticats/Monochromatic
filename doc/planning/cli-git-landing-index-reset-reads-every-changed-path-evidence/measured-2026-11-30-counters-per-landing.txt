@@ -1,0 +1,20 @@
+# the counter lines of one landing per shape, read from each service log
+# shape a: git commit -a, 4,096 files edited
+SCRATCH-MEASURE names=4096 tree_entries=4096 walk_ms=2517 reset_ms=101 tree_reads=8192 tree_parsed_entries=16789504 tree_names=4096 selected_calls=8398848 puts=4096 index_entries=4098
+SCRATCH-PROOF calls=4096 proved=4096 bytes=48045
+
+# shape b: 4,097 paths staged
+SCRATCH-MEASURE names=4097 tree_entries=4097 walk_ms=2478 reset_ms=32 tree_reads=8194 tree_parsed_entries=16793603 tree_names=4097 selected_calls=8398850 puts=0 index_entries=4098
+SCRATCH-PROOF calls=0 proved=0 bytes=0
+
+# shape c: the record's shape, 4,200 paths, everything staged
+SCRATCH-MEASURE names=4200 tree_entries=4199 walk_ms=3417 reset_ms=38 tree_reads=8397 tree_parsed_entries=17631617 tree_names=4200 selected_calls=8830498 puts=0 index_entries=4201
+SCRATCH-PROOF calls=0 proved=0 bytes=0
+
+# shape a with the cache hunks of the patch applied
+SCRATCH-MEASURE names=4096 tree_entries=4096 walk_ms=599 reset_ms=98 tree_reads=2 tree_parsed_entries=4099 tree_names=4096 selected_calls=8398848 puts=4096 index_entries=4098
+SCRATCH-PROOF calls=4096 proved=4096 bytes=48045
+
+# shape b with the cache hunks of the patch applied
+SCRATCH-MEASURE names=4097 tree_entries=4097 walk_ms=623 reset_ms=28 tree_reads=2 tree_parsed_entries=4099 tree_names=4097 selected_calls=8398850 puts=0 index_entries=4098
+SCRATCH-PROOF calls=0 proved=0 bytes=0

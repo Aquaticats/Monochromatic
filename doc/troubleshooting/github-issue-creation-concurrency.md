@@ -14,8 +14,7 @@ not a reproduced GitHub outage or an upstream `p-limit` defect.
 
 ### GitHub treats concurrency and mutation pacing as separate secondary-rate-limit risks
 
-[GitHub's REST API best-practices document][github-best-practices]
-says under “Avoid concurrent requests”:
+[GitHub's REST API best-practices document][github-best-practices] says under “Avoid concurrent requests”:
 
 > To avoid exceeding secondary rate limits,
 > you should make requests serially instead of concurrently.
@@ -34,8 +33,7 @@ Issue creation is a `POST` operation.
 A concurrency cap controls how many requests run together,
 but it does not make those requests serial or impose time between their starts.
 
-GitHub's “Handle rate limit errors appropriately” section also requires clients
-to honor `retry-after`,
+GitHub's “Handle rate limit errors appropriately” section also requires clients to honor `retry-after`,
 wait until `x-ratelimit-reset` when the remaining count is zero,
 or wait at least one minute and increase later delays for a secondary limit without either header.
 Continuing while rate-limited can result in integration banning.
@@ -118,8 +116,7 @@ and result diagnostics must disclose that residual risk.
 
 The selected adapter delegates authentication and HTTP to GitHub CLI 2.97.0,
 but retains its own retry policy.
-[`pkg/cmd/api/api.go:369-381`][gh-api-input]
-opens the named `--input` file and supplies it as the request body:
+[`pkg/cmd/api/api.go:369-381`][gh-api-input] opens the named `--input` file and supplies it as the request body:
 
 ```go
 if opts.RequestInputFile != "" {
@@ -145,8 +142,7 @@ if opts.ShowResponseHeaders {
 ```
 
 For each non-paginated command invocation,
-[`pkg/cmd/api/http.go:83`][gh-api-do]
-performs the request through one client call:
+[`pkg/cmd/api/http.go:83`][gh-api-do] performs the request through one client call:
 
 ```go
 return client.Do(req)
@@ -157,8 +153,7 @@ and then wraps it for sanitization,
 optional caching,
 logging,
 and headers.
-[`pkg/api/http_client.go:59-69`][go-gh-transport]
-shows no retry transport in that chain:
+[`pkg/api/http_client.go:59-69`][go-gh-transport] shows no retry transport in that chain:
 
 ```go
 transport := http.DefaultTransport
@@ -181,10 +176,8 @@ and decide whether to start another command.
 It must not claim control over undocumented lower-level transport behavior.
 
 GitHub CLI's command options also supply no timeout to that client.
-[`pkg/cmd/api/api.go:390-405`][gh-api-client]
-constructs `HTTPClientOptions` without one,
-while [`cli/go-gh/pkg/api/client_options.go:59-61`][go-gh-timeout]
-documents the resulting default:
+[`pkg/cmd/api/api.go:390-405`][gh-api-client] constructs `HTTPClientOptions` without one,
+while [`cli/go-gh/pkg/api/client_options.go:59-61`][go-gh-timeout] documents the resulting default:
 
 ```go
 // Timeout specifies a time limit for each API request.
@@ -223,8 +216,7 @@ The deciding GitHub behavior is an explicit provider instruction,
 and exercising the rejected schedule would mutate external state without proving that GitHub permits it.
 The `p-limit` scheduler and cancellation boundaries were verified from source and type declarations.
 
-A read-only probe of `GET /repos/Aquaticat/Monochromatic/issues`
-with `state=all`,
+A read-only probe of `GET /repos/Aquaticat/Monochromatic/issues` with `state=all`,
 `sort=created`,
 `direction=desc`,
 and `per_page=5` returned descending integer numbers and included a pull request entry.

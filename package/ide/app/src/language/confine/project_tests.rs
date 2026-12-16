@@ -1,16 +1,30 @@
 //! Project mounts:
 //!  the canonical root always,
-//!  other spellings only where the sandbox replaced the
-//! directory,
+//!  other spellings only where the sandbox replaced the directory,
 //!  all with one mount option,
 //!  and all after the replacements.
 
-use super::{PROJECT_MOUNT, project_binds, read_only_binds, replaced_location};
+use super::{
+    PROJECT_MOUNT,
+    project_binds,
+    read_only_binds,
+    replaced_location,
+};
 use crate::language::confine::recipe::recipe;
-use crate::language::launch::{LaunchRequest, scratch_name};
-use std::{collections::HashMap, path::Path, path::PathBuf};
+use crate::language::launch::{
+    LaunchRequest,
+    scratch_name,
+};
+use std::{
+    collections::HashMap,
+    path::Path,
+    path::PathBuf,
+};
 
-fn request(project: &str, spellings: &[&str]) -> LaunchRequest {
+fn request(
+    project: &str,
+    spellings: &[&str],
+) -> LaunchRequest {
     return LaunchRequest {
         server: "rust-analyzer".to_string(),
         executable: PathBuf::from("/opt/servers/bin/server"),
@@ -25,7 +39,10 @@ fn request(project: &str, spellings: &[&str]) -> LaunchRequest {
 }
 
 /// Position of the first argument equal to `wanted`.
-fn position_of(args: &[String], wanted: &str) -> Option<usize> {
+fn position_of(
+    args: &[String],
+    wanted: &str,
+) -> Option<usize> {
     for (index, part) in args.iter().enumerate() {
         if part == wanted {
             return Some(index);
@@ -35,7 +52,12 @@ fn position_of(args: &[String], wanted: &str) -> Option<usize> {
 }
 
 /// Position of the first argument triple `option source destination`.
-fn triple(args: &[String], option: &str, source: &str, destination: &str) -> Option<usize> {
+fn triple(
+    args: &[String],
+    option: &str,
+    source: &str,
+    destination: &str,
+) -> Option<usize> {
     for (index, window) in args.windows(3).enumerate() {
         if window[0] == option && window[1] == source && window[2] == destination {
             return Some(index);
@@ -146,10 +168,8 @@ fn replaced_locations_compare_whole_components() {
 }
 
 /// The home folder opened as the project holds the private state below `~/.cache`;
-///  bubblewrap
-/// applies mounts in order and a later one covers an earlier one,
-///  so the writable state bind must
-/// come after the read-only project bind or the server could not write its own state.
+///  bubblewrap applies mounts in order and a later one covers an earlier one,
+///  so the writable state bind must come after the read-only project bind or the server could not write its own state.
 #[test]
 fn state_inside_the_project_is_bound_writable_after_the_read_only_project() {
     let wanted = request("/var/home/someone", &["/home/someone"]);
@@ -213,7 +233,12 @@ fn read_only_directories_below_replaced_locations_are_bound_back_read_only() {
         "the tool directories must come after the replacements and before the state bind: {args:?}"
     );
     // A directory elsewhere is visible through the read-only root and gets no mount of its own.
-    assert!(!args.contains(&"/usr/local/tools".to_string()), "{args:?}");
+    assert!(
+        !args
+            .iter()
+            .any(|argument| return argument == "/usr/local/tools"),
+        "{args:?}"
+    );
     // No tool directory is ever mounted writable.
     let mut writable_tool = false;
     for window in args.windows(3) {

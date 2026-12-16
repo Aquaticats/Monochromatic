@@ -44,24 +44,17 @@ these tasks this document names no longer exist:
 `//package/git-policy/cli:test:built:trust` went with the trust workflow on 2026-10-13 (`642b6d72cb`);
 
 Note 2026-10-13:
-`package/git-policy/api`
-`package/git-policy/forbidden-strings`
-`package/git-policy/markdown-lint`
-`package/git-policy/repository`
-were deleted by `a2b56c548c`
-with the four git-policy authoring packages;
+`package/git-policy/api` `package/git-policy/forbidden-strings` `package/git-policy/markdown-lint`
+`package/git-policy/repository` were deleted by `a2b56c548c` with the four git-policy authoring packages;
 no same-name package replaced them.
 The scanner moved to `package/forbidden-strings/cli` on 2026-10-29 (`113633b259`)
 and the candidate scan it fed is `package/git-policy/cli/src/native/candidate/scanner_adapter.rs`.
 
 Note 2026-10-13:
-the TypeScript wrapper this document names under `package/git-policy/cli/src`
-was deleted by `642b6d72cb`,
+the TypeScript wrapper this document names under `package/git-policy/cli/src` was deleted by `642b6d72cb`,
 and the four authoring packages by `a2b56c548c`.
-That covered `package/git-policy/cli/src/bin.ts`
-`package/git-policy/cli/src/optional`
-`package/git-policy/cli/src/parser`
-`package/git-policy/cli/src/policy-engine`
+That covered `package/git-policy/cli/src/bin.ts` `package/git-policy/cli/src/optional`
+`package/git-policy/cli/src/parser` `package/git-policy/cli/src/policy-engine`
 and `package/git-policy/cli/src/rule`;
 no `.ts` path under `package/git-policy` survives,
 and that work is Rust under `package/git-policy/cli/src/native/`.
@@ -108,10 +101,8 @@ The Pi Bash result-loss priority investigation is complete through implementatio
 user-boundary verification,
 and `doc/troubleshooting/pi-bash-output-spool-write-failure.md`.
 
-The canonical decision is
-`doc/decision/cli-git-policies-platform.md`.
-The implementation interface is
-`package/git-policy/cli/SPEC.md`.
+The canonical decision is `doc/decision/cli-git-policies-platform.md`.
+The implementation interface is `package/git-policy/cli/SPEC.md`.
 This handover remains the current execution-state and evidence record.
 
 Earlier checkpoint sections are retained as chronological evidence;
@@ -139,8 +130,7 @@ absolute path.
 - `package/git-policy/cli/package.json` maps both its package import and `git` binary to the same
   `dist/final/node/index.mjs` artifact.
 - The package-root import exposes authoring declarations and `repositoryPolicyPlugin` without starting cli-git
-or enabling
-  the optional policy.
+or enabling the optional policy.
 - `package/git-policy/repository/src/index.ts`
   (deleted 2026-10-13:
   now `package/git-policy/cli/src/native/dependent_version/policy_dependent_version.rs`)
@@ -148,14 +138,12 @@ or enabling
   File-enforcer generates `package/git-policy/cli/src/optional/repository-policy.ts`
   (deleted 2026-09-14 and 2026-10-13:
   now `package/git-policy/cli/src/native/dependent_version/policy_dependent_version.rs`)
-  for self-contained source-level
-  trusted config bundling.
+  for self-contained source-level trusted config bundling.
 - `package/git-policy/api` owns the cycle-free policy contract used by separately owned policy source packages.
 - `package/git-policy/cli/src/bin.ts`
   (moved on 2026-10-13 with the TypeScript wrapper:
   now `package/git-policy/cli/src/native/main.rs`)
-  runs the configurable policy engine before a sequential fixed-transform `RULES`
-array.
+  runs the configurable policy engine before a sequential fixed-transform `RULES` array.
 - Current policy order is:
   - `require-root`
   - `linked-worktree-only`
@@ -189,8 +177,7 @@ array.
   - automatic descendant trust occurs only when the trusted root config declares `monorepo_root = true`;
   - the relevant source is `src/cli/trust.rs`,
     `src/config/mod.rs:1903-1908`,
-    and `src/config/config_file/mod.rs:378-386` in the disposable clone
-    `/tmp/agent/mise-trust-20260709`.
+    and `src/config/config_file/mod.rs:378-386` in the disposable clone `/tmp/agent/mise-trust-20260709`.
 - The repository Oxlint wrapper uses an eight-pass autofix cap in
   `package/dev-script/task-util/src/oxlint-fix-loop.ts` and detects stable and cyclic states.
 
@@ -252,8 +239,7 @@ The exact TypeScript types remain open.
 
 Cli-git does not merge shared and local config layers.
 `defineConfig` receives one final config object and is only a typed identity helper.
-A consumer that wants inheritance performs an ordered deep merge in ordinary JavaScript before calling
-`defineConfig`,
+A consumer that wants inheritance performs an ordered deep merge in ordinary JavaScript before calling `defineConfig`,
 using `deepmerge-ts` or its own explicit merge logic.
 The merge library and its array or collection semantics remain consumer dependencies and visible source code;
 they are not cli-git runtime behavior.
@@ -319,8 +305,7 @@ Fixed transforms must be idempotent because a changed candidate tree restarts th
 `@monochromatic-dev/git-policy-cli` becomes npm-ready instead of remaining private.
 The prepared artifact is the Node package only;
 standalone native executables are out of the first platform release.
-Actual npm registry publication is recorded in #358 and deferred indefinitely until a maintainer explicitly resumes
-it.
+Actual npm registry publication is recorded in #358 and deferred indefinitely until a maintainer explicitly resumes it.
 The package installs the shadowing `git` bin and includes the runtime needed for trusted TypeScript config bundling.
 The same package exposes side-effect-free public config and plugin API entry points,
 including `defineConfig`,
@@ -868,8 +853,7 @@ Unless later grilling changes them:
   keep-going collection,
   and immediate stop on a thrown policy.
 - Added flag-position parsing for `--no-enforce-require-root` and `--cli-git-keep-going`
-while preserving option values and
-  post-`--` pathspec bytes.
+while preserving option values and post-`--` pathspec bytes.
 - Added Optique `git cli-git status` and built-in-only `check` dispatch.
   Direct check requires exactly one scope source,
   rejects positional input before `--`,
@@ -1009,8 +993,7 @@ path.
   build,
   and unit tests pass locally.
 - Maintained packed-bin task passed after final runtime corrections with `built-trust-consumer-ok`.
-- Windows ACL workflow run
-  [29072787369](https://github.com/Aquaticat/Monochromatic/actions/runs/29072787369)
+- Windows ACL workflow run [29072787369](https://github.com/Aquaticat/Monochromatic/actions/runs/29072787369)
   passed protected directory and file ACL application plus deliberate broad-ACL tamper rejection,
   emitting `windows-trust-acl-ok`.
 - Independent review found assigned-long-option bypass,
@@ -1583,8 +1566,7 @@ path.
 
 ### Issue #354 forbidden-strings policy decisions
 
-- The policy implementation lives in a separate private source package under
-  `package/git-policy/forbidden-strings/`.
+- The policy implementation lives in a separate private source package under `package/git-policy/forbidden-strings/`.
   It does not broaden `@monochromatic-dev/git-policy-repository`.
 - Repo-owned policy source packages are statically bundled into cli-git's single public MJS artifact and exported from
   `@monochromatic-dev/git-policy-cli`.
@@ -1626,8 +1608,7 @@ path.
   `package/git-policy/cli/src/optional/forbidden-strings/` so the single cli-git MJS artifact exports the inert
   plugin without a package cycle or secondary runtime chunk.
 - Root `cli-git.config.ts` registers `forbiddenStringsPlugin` under namespace `security`
-and points it at the repository's
-  release scanner binary.
+and points it at the repository's release scanner binary.
   Default plugin behavior still resolves `forbidden-strings` from `PATH`.
 - Scanner invocation uses an argument array without a shell.
   Redacted exit-`1` output becomes findings.
@@ -1694,19 +1675,16 @@ and points it at the repository's
   then passed locally for all 20 changed paths.
   A full-tree run with the active repository rules also passed with no findings.
   The first integration push used the explicit `security/forbidden-strings` lifecycle escape because intermediate
-  commits
-  retained the old remote violation before later commits removed it;
+  commits retained the old remote violation before later commits removed it;
   every other policy remained enforced.
   Hosted push workflow [29130940967](https://github.com/Aquaticat/Monochromatic/actions/runs/29130940967) then passed
-  its
-  independent full-tree scan at revision `295a61834`.
+  its independent full-tree scan at revision `295a61834`.
 - A following unescaped incremental push exposed a path-semantics mismatch:
   explicit `candidate-N` temporary paths bypassed the scanner's `--all` exclusions and reported its canonical rules
   sources as findings.
   The wrapper blocked the push and left remote `main` unchanged.
   Commit `298876aeb` filters the configured rules file and four canonical self-match sources before materialization
-  while
-  retaining unrelated nested basename candidates.
+  while retaining unrelated nested basename candidates.
   Focused unit,
   type,
   Oxlint,
@@ -1867,12 +1845,10 @@ The Windows sequence fixed two host-only defects:
 real Git resolution now follows PATH directory order plus Windows `PATHEXT`,
 and every newly created nested trust-registry component receives its own protected ACL before deeper creation.
 Missing records are classified before ACL probing so Windows absence remains `untrusted` rather than `corrupt`.
-Troubleshooting evidence lives in
-`doc/troubleshooting/cli-git-windows-pathext-resolution.md` and
+Troubleshooting evidence lives in `doc/troubleshooting/cli-git-windows-pathext-resolution.md` and
 `doc/troubleshooting/cli-git-windows-nested-registry-acls.md`.
 
-The measured lifecycle baseline is
-`package/git-policy/cli/perf/lifecycle-latency-2026-07-16.json`.
+The measured lifecycle baseline is `package/git-policy/cli/perf/lifecycle-latency-2026-07-16.json`.
 Its scenario-specific ceilings are derived as twice the measured maximum rounded to 25 milliseconds,
 and every ceiling is below 2,000 milliseconds.
 The performance workflow stores each run's complete raw-sample JSON as a retained CI artifact.
@@ -1929,8 +1905,7 @@ the task `cleanup:hk-git-config`,
 the fixture task `test:hk-config-cleanup`
 and `doc/runbook/remove-retired-hk-git-config.md` (deleted 2026-10-13 with the hk cleanup,
 no replacement) are deleted;
-the manual removal is in
-`doc/troubleshooting/cli-git-hk-retirement-stale-hook-config.md`.)
+the manual removal is in `doc/troubleshooting/cli-git-hk-retirement-stale-hook-config.md`.)
 
 Current documentation now treats hk/Pkl behavior as historical evidence,
 points local enforcement to cli-git,
@@ -2261,8 +2236,7 @@ Bare-repository empty-source behavior remains applicable.
 Outcome-based administrative identity comparison for applicable sources covers ordinary aliases,
 `--no-checkout`,
 and worktrees retained after Git or hook failure.
-The settled contract is now canonical in
-`doc/decision/cli-git-policies-platform.md` and
+The settled contract is now canonical in `doc/decision/cli-git-policies-platform.md` and
 `package/git-policy/cli/SPEC.md`.
 
 The implementation uses destination-sibling private staging,

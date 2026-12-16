@@ -17,8 +17,7 @@ The original source case remains unchanged.
 ## Root cause and verification boundary
 
 The immediate failing operation is Git's working-tree checkout.
-The [Git for Windows documentation][long-paths]
-states that long-path support is disabled by default
+The [Git for Windows documentation][long-paths] states that long-path support is disabled by default
 and that `core.longpaths=true` enables support in C-based Git commands.
 The prior run did not probe its effective configuration,
 so an unset or false setting on those particular runners is not yet a measured fact.
@@ -66,8 +65,7 @@ The recovery harness starts with a Node command before either checkout.
 It queries the effective `core.longpaths` value and origin,
 enables the option in the disposable runner's user configuration,
 and verifies that the effective value is `true`.
-The [Git configuration documentation][git-config]
-defines the user configuration scope used by `--global`.
+The [Git configuration documentation][git-config] defines the user configuration scope used by `--global`.
 
 The executed configuration change,
 inside the disposable Windows runner,

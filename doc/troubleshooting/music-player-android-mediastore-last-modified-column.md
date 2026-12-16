@@ -2,50 +2,41 @@
 
 The Android app computed the cache fingerprint of a track from its byte size and a last-modified time.
 For a media store row it asked the media provider for the document column `last_modified`,
-which the media store does
-not have.
+which the media store does not have.
 The provider threw `IllegalArgumentException: Invalid column last_modified` and logged a stack of about forty lines in
 its own process,
 once for every fingerprint the app computed.
 At 10,000 tracks the cold sweep and every start of the app produced thousands of these.
 The fix (commit `cfd1d882c2`) stops asking.
 No fingerprint changed,
-and the scroll jank that the release-build audit recorded at 10,000 tracks is not caused by
-these calls.
+and the scroll jank that the release-build audit recorded at 10,000 tracks is not caused by these calls.
 
 This document records the root cause,
 the measurements before and after on the Android emulator,
-and the scroll jank
-result with the emulator crash confound separated.
+and the scroll jank result with the emulator crash confound separated.
 It answers findings 2 and 3 of `doc/audit/music-player-release-build-measurements-2026-10-15.md`.
 
 ## Symptom
 
 On a release build with an invented library of 10,000 tracks the audit counted the log line
 `Invalid column last_modified` 772 to 1,005 times in 15 seconds with the app in the foreground and no input,
-and none at
-1,000 tracks.
+and none at 1,000 tracks.
 Each exception comes with the provider's `Writing exception to parcel` stack in logcat,
-so a 17-second window carried
-48,000 to 117,000 log lines.
+so a 17-second window carried 48,000 to 117,000 log lines.
 The audit could not say what repeated the call,
-and could not tell whether the scroll jank at 10,000 tracks (13 of 23
-windows with more than 100 janky frames,
-against 2 of 20 at 1,000 tracks) came from library size or from the emulator
-sessions that later crashed.
+and could not tell whether the scroll jank at 10,000 tracks (13 of 23 windows with more than 100 janky frames,
+against 2 of 20 at 1,000 tracks) came from library size or from the emulator sessions that later crashed.
 
 ## Root cause
 
 ### Who throws
 
 The media provider enforces strict columns for any caller that is not the provider itself,
-and a projection naming an
-unknown column throws.
+and a projection naming an unknown column throws.
 Android main branch,
 fetched 2026-10-18;
 the line numbers are those of the fetched files,
-and the behavior is the
-one the emulator log shows (the emulator image is the build `CE2A.260420.050`).
+and the behavior is the one the emulator log shows (the emulator image is the build `CE2A.260420.050`).
 
 `packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java:6052`:
 
@@ -81,8 +72,7 @@ because `IllegalArgumentException` is not one of the exceptions that skip the lo
 ```
 
 So the behavior is documented and intended:
-a third-party caller that names a column the media store does not have gets
-an exception,
+a third-party caller that names a column the media store does not have gets an exception,
 and the provider logs it.
 The cost of the mistake falls on the provider's process (a binder round trip and a forty-line stack per call).
 
@@ -117,11 +107,12 @@ each at these lines on `main` before the fix:
   to find the normalization gain.
 
 The page measure pass is the one that explains "10,000 tracks and never 1,000".
-`PlayerHost.kt:626` starts it at every process start,
+The `pageMeasurePasses(` call in `PlayerHost.kt` starts it at every process start in its `LaunchedEffect`,
 over every track of the selected page,
 in batches
-(`core/PageMeasureRefresh.kt:67`,
+(`core/PageMeasureRefresh.kt`,
 `readPageInBatches`),
+with the call's `read = { batch -> TrackMeasures.readMeasures(context, batch) }` binding,
 and `TrackMeasures.readMeasures` logs one line per batch
 (`track measures read count=N`).
 A page of 1,000 tracks finishes in under 2 seconds after the start,
@@ -146,13 +137,11 @@ invented providers):
 - At the red commit `127cde590a` (the test,
   with the read made `internal`):
   4 cases ran,
-  2 failed with
-  `no query names the column the media store lacks expected:<0> but was:<3>` and
+  2 failed with `no query names the column the media store lacks expected:<0> but was:<3>` and
   `the refused column is asked for once, not once per row expected:<1> but was:<5>`.
   The value assertions of the media store case (`listOf(0L, 0L, 0L)`,
   "as before") passed there,
-  which measures that the
-  old code returned the unknown time for media store rows.
+  which measures that the old code returned the unknown time for media store rows.
 - On the branch:
   5 of 5 pass (`app/build/test-results/testDebugUnitTest`,
   summed from the XML).
@@ -163,8 +152,7 @@ invented providers):
 commit `00fe30a859`) reads 25 media store rows of the invented
 library and requires each fingerprint to equal `NativeBridge.nativeFingerprint(uri, size, 0)`.
 It ran on the Pixel 9 Pro Fold emulator (Android 17,
-API 37) against a debug build of `main` and a debug build of the
-fix,
+API 37) against a debug build of `main` and a debug build of the fix,
 on the same private AVD copy,
 and logged each `uri`,
 `size` and `fingerprint`:
@@ -172,21 +160,17 @@ and logged each `uri`,
 and the assertion held in both.
 So the media store fingerprints are unchanged,
 the peak cache and the duration cache stay valid across the upgrade,
-and
-no cache version bump is made.
+and no cache version bump is made.
 Where the column is valid (a Storage Access Framework provider) the value is read exactly as before;
-the unit case
-`aDocumentProvidersTimeIsReturnedUnchangedForEveryRow` pins it.
+the unit case `aDocumentProvidersTimeIsReturnedUnchangedForEveryRow` pins it.
 
 The remaining behavior change is deliberate and recorded in the code comment:
-once a provider refuses the column with a
-message that names it,
+once a provider refuses the column with a message that names it,
 that authority is not asked again in the process,
 so a provider that reports the column for some
 documents and refuses it for others would read the unknown time for the rest.
 The media store never reports it,
-and the Storage Access Framework providers that the app uses report it for every
-document.
+and the Storage Access Framework providers that the app uses report it for every document.
 
 ### Method of the emulator measurements
 
@@ -208,10 +192,8 @@ document.
   launched as in "Working agent launch:
   headful,
   host GPU,
-  no container" of
-  `doc/troubleshooting/android-emulator-37-software-renderer-sigsegv.md`:
-  its own `systemd-run --user` unit with
-  `MemoryMax=12G`,
+  no container" of `doc/troubleshooting/android-emulator-37-software-renderer-sigsegv.md`:
+  its own `systemd-run --user` unit with `MemoryMax=12G`,
   a fresh reflink copy of the owned AVD per session,
   own ports,
   no `-no-window`,
@@ -222,23 +204,20 @@ document.
   in the same order:
   1,000 tracks,
   then 10,000,
-  then 1,000 again (the last
-  cell separates a state left by the 10,000 work from library size).
+  then 1,000 again (the last cell separates a state left by the 10,000 work from library size).
   Libraries are invented tones (0.5 s,
   mono,
   44.1 kHz) in one folder,
   pushed to `/sdcard/Music/` and scanned.
   A 64 MiB logcat buffer was set (`logcat -G 64M`) so that no burst overflows it;
-  the audit's buffer size was not
-  recorded,
+  the audit's buffer size was not recorded,
   so its counts are not compared with these.
 - Per cell,
   in this order:
   one cold run (`pm clear`,
   start,
   wait for the sweep's last line),
-  one discarded warm-up
-  scroll window per session,
+  one discarded warm-up scroll window per session,
   five idle windows,
   five early scroll windows,
   five settled scroll windows.
@@ -255,15 +234,13 @@ document.
   `sleep 0.6`,
   back),
   14 s,
-  read with
-  `dumpsys gfxinfo reset` and `dumpsys gfxinfo`;
+  read with `dumpsys gfxinfo reset` and `dumpsys gfxinfo`;
   slow means more than 100 janky frames,
   the audit's rule.
 - Counts come from `logcat -d -v epoch` lines whose timestamps fall in the window.
   Host CPU pressure was read from `/proc/pressure/cpu` (the `some` total over the window) and,
   before each start,
-  the
-  driver waited up to 5 minutes for the 10-second average to fall under 12 percent.
+  the driver waited up to 5 minutes for the 10-second average to fall under 12 percent.
   The host is shared with other agents;
   the pressure of the scroll windows of sessions 2 and 3 is 0.7 to 25.5 percent.
   Session 1 recorded no pressure,
@@ -293,8 +270,7 @@ whole run from the process start until the sweep ended and the first page pass f
   after:
   0 in the first and last cell of session 2 and in the first cells of sessions 4 and 5.
   The count matches the fingerprint calls:
-  1,936 rows read by the page pass plus 1,000 swept tracks is 2,936 against
-  2,896.
+  1,936 rows read by the page pass plus 1,000 swept tracks is 2,936 against 2,896.
 - 10,000 tracks,
   before:
   27,137 (session 3) and 24,932 (session 1);
@@ -357,12 +333,21 @@ session 1:
 2,816,
 571,
 0, 0.
-Exceptions and rows read agree to within 1 percent in every window where the pass was running:
-one exception per row,
+In the windows where rows were read,
+exceptions and rows read agree to within 1.5 percent:
+the differences are 13,
+1,
+11,
+16 and 3,
+about one exception per row,
 which is the link the audit lacked.
-The windows with 0 are the starts at which the pass had already finished before the 12-second mark,
-which depends on
-host load.
+Session 3 window 4 has nine exceptions and no count line:
+its batch's count line landed before the 12-second mark,
+so a batch's count line can land outside the window that carries its exceptions.
+The other windows with 0 rows are starts at which the pass had already finished before the 12-second mark
+(session 3 windows 3 and 5,
+session 1 windows 4 and 5),
+which depends on host load.
 After the fix,
 window 3 of session 2 read 3,544 rows and logged none.
 
@@ -473,32 +458,25 @@ What this shows:
   In session 2 the slow settled windows ran with no page pass active (0 rows read,
   0 exceptions).
 - The larger library has more slow windows in these two crash-free sessions (4 of 20 against 2 of 40),
-  but the
-  difference is not established (p = 0.089),
+  but the difference is not established (p = 0.089),
   and the two sessions disagree on where the slow windows fall:
-  session 3's
-  settled 10,000-track windows all have 6 to 16 janky frames,
+  session 3's settled 10,000-track windows all have 6 to 16 janky frames,
   session 2's have 5 to 118.
 - Host CPU pressure explains the session 2 outliers better than size does:
   its settled windows with 118,
-  94 and 53 janky
-  frames ran at 25.5,
+  94 and 53 janky frames ran at 25.5,
   16.3 and 14.2 percent pressure,
   the two with 5 and 26 at 7.3 and 2.9 percent;
-  session 3's settled
-  windows ran at 3.6 to 5.9 percent.
+  session 3's settled windows ran at 3.6 to 5.9 percent.
 - Slow windows are not specific to the large library.
   Session 1's 1,000-track cell ran under host load 28 to 54 (other agents' work) and 6 of its 15 windows were slow
   (5 of 5 early windows,
-  116 to 149 janky frames) with the same library that gave 0 of 5 early slow windows at load 5 to
-  7 in session 2.
+  116 to 149 janky frames) with the same library that gave 0 of 5 early slow windows at load 5 to 7 in session 2.
   Session 3's 1,000-track cells had 2 slow windows (101 and 110 janky frames),
-  and the first of them had a 99th
-  percentile of GPU time of 4,950 ms,
+  and the first of them had a 99th percentile of GPU time of 4,950 ms,
   the value of the audit's slow 1,000-track window.
 - Where the frames were lost:
-  in every slow window of sessions 2 and 3 `Number Slow issue draw commands` is within 10 of
-  the janky count,
+  in every slow window of sessions 2 and 3 `Number Slow issue draw commands` is within 10 of the janky count,
   `Number Slow UI thread` is 0 to 6,
   and there are 0 to 6 garbage collections.
   The time is spent issuing draw commands on the render thread,
@@ -509,8 +487,7 @@ the jank at 10,000 tracks persists as a weak size effect in sessions that did no
 against 2 of 40),
 it is the same with and without the fix,
 and it tracks host CPU and GPU contention,
-which
-also produced slow windows at 1,000 tracks.
+which also produced slow windows at 1,000 tracks.
 It was not profiled:
 a profile needs an on-demand repeat of a slow window,
 and the emulator crashed in sessions 4 and 5
@@ -521,14 +498,12 @@ The next step is the one the audit named,
 a `perfetto` trace of slow and normal windows at 10,000 tracks,
 on a host
 that is quiet,
-with the Settings-app control window of the unfinished sessions 4 and 5 to separate host contention from
-the app.
+with the Settings-app control window of the unfinished sessions 4 and 5 to separate host contention from the app.
 
 ### Emulator crashes during this work
 
 Three emulator processes died;
-each was the headful host-GPU launch of
-`doc/troubleshooting/android-emulator-37-software-renderer-sigsegv.md`,
+each was the headful host-GPU launch of `doc/troubleshooting/android-emulator-37-software-renderer-sigsegv.md`,
 not a container.
 
 - Session 1:
@@ -546,8 +521,7 @@ not a container.
   01:58 local time,
   core 1.4 GB),
   4 minutes after the launch,
-  in the 1,000-track
-  cell,
+  in the 1,000-track cell,
   in a gRPC callback (`grpc::internal::CallbackWithSuccessTag::Proceed`),
   the incident of 2026-10-14.
 - Session 5:
@@ -555,47 +529,40 @@ not a container.
   02:26 local time,
   core 1.4 GB),
   2 minutes after the launch,
-  in the 1,000-track
-  cell,
+  in the 1,000-track cell,
   with the same `TextureResize` stack as session 1.
 
 An additional emulator launch for the instrumented tests (not a crash) never became visible to `adb` for 30 minutes
 (cause not established;
 the launch before it had used the same adb server port,
-and a launch on other ports worked at
-once).
+and a launch on other ports worked at once).
 The session driver of the first three sessions did not notice a dead emulator and recorded empty windows for 25 minutes
 in session 4 until a window needed a scrollable node;
-the driver now stops at the first `adb` error that names a lost
-device.
+the driver now stops at the first `adb` error that names a lost device.
 
 ## Verified fix
 
 Commit `cfd1d882c2`:
 `TrackFingerprint.queryLastModifiedMs` returns the unknown time without a query for the media store
 authority (`MediaStore.AUTHORITY`),
-and remembers an authority that refuses the column by name for the life of the
-process.
+and remembers an authority that refuses the column by name for the life of the process.
 Result:
 0 exceptions in every cold run and idle window of the sessions on the fixed build (sessions 2,
 4 and 5),
-against
-thousands on the build of `main` in the same protocol;
+against thousands on the build of `main` in the same protocol;
 fingerprint values unchanged for 25 of 25 media store rows.
 
 ## What does not work
 
 - Reading the audit's "idle foreground" count as steady idle work:
   the app does nothing at idle;
-  the count is the
-  tail of the page pass that follows every process start.
+  the count is the tail of the page pass that follows every process start.
 - Looking for a second source of the exceptions:
   the only Kotlin code that names the column is
   `TrackFingerprint.queryLastModifiedMs` and `SafTreeSource` (tree documents,
   which the media store path never reaches);
   after the fix the counts are 0 in every window,
-  and the count before the fix matches the fingerprint calls to within
-  1.5 percent.
+  and the count before the fix matches the fingerprint calls to within 1.5 percent.
 - Comparing the audit's 772 to 1,005 with the counts here:
   the audit's windows opened at an unrecorded point of the pass
   and its logcat buffer size was not recorded.

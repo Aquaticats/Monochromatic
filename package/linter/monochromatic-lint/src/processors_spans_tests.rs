@@ -11,9 +11,22 @@
 //! ```
 
 /// Import the consumer helpers and atomic fix models shared by every processor test module.
-use super::{Edit, Fix, FixClass, ProcessorLanguage, VirtualSource, finding, inputs};
+use super::{
+    Edit,
+    Fix,
+    FixClass,
+    ProcessorLanguage,
+    VirtualSource,
+    finding,
+    inputs,
+};
+/// The work counts the host index's cost control reads.
+use crate::counted_work;
 /// Inspect mapped labels and severities exactly as an output engine would.
-use crate::diagnostic::{Diagnostic, Severity};
+use crate::diagnostic::{
+    Diagnostic,
+    Severity,
+};
 /// Typed refusals carry the original-host anchor under test.
 use crate::processors::ProcessorError;
 /// Reach the empty-snippet and semantic-refusal anchors through real rule selection.
@@ -28,12 +41,19 @@ const DOC_HOST: &str = "fn before() {}\n/// Alpha.\n/// Beta.\nfn item() {}\n";
 const NESTED_HOST: &str = "fn before() {}\n/// ```rust\n/// //! Example.\n/// # let value: u32 = 1;\n/// value;\n/// ```\nfn item() {}\n";
 
 /// Find authored host text or fail the control loudly instead of comparing against a sentinel.
-fn at(host: &str, needle: &str) -> usize {
+fn at(
+    host: &str,
+    needle: &str,
+) -> usize {
     return host.find(needle).expect("authored host text");
 }
 
 /// Map one virtual label and return its original-host byte offset and length.
-fn mapped(input: &VirtualSource, start: usize, length: usize) -> (usize, usize) {
+fn mapped(
+    input: &VirtualSource,
+    start: usize,
+    length: usize,
+) -> (usize, usize) {
     let mut label: Diagnostic = finding(input, start, 0);
     // The finding helper clamps to one virtual line; multi-line labels set their length afterwards.
     label.labels[0].span.length = length;
@@ -300,4 +320,85 @@ fn processors_host_range_seam_refuses_malformed_spans() {
     assert_eq!(crate::processors_spans::host_range(mapping, 2, 3), None);
     // Past the end of the virtual text.
     assert_eq!(crate::processors_spans::host_range(mapping, 2, 99), None);
+}
+
+/// A host file's position index is built once for every finding projected through it,
+///  and that one build reads the host's bytes once.
+/// The control reads the bytes the builds covered,
+///  so a projection that built an index for each finding would cover the host's size times its findings here.
+/// The counts are the crate's own:
+///  a control that timed the projection would read this machine's load.
+#[test]
+fn a_host_file_s_position_index_is_built_once_for_every_finding() {
+    let mut host: String = String::from("//! Alpha beta gamma.\n");
+    for index in 0..20 {
+        host.push_str(format!("/// Line {index} of the module docs.\n").as_str());
+    }
+    host.push_str("pub fn item() {}\n");
+    let documents: Vec<VirtualSource> = inputs(host.as_str(), ProcessorLanguage::Rust);
+    assert!(
+        documents.len() > 1,
+        "the host holds one doc comment at least"
+    );
+    counted_work::reset();
+    let mut projected: usize = 0;
+    for document in &documents {
+        let reported: Diagnostic = finding(document, 0, 4);
+        if document
+            .project_diagnostic(reported)
+            .expect("a mapped label")
+            .is_some()
+        {
+            projected += 1;
+        }
+    }
+    // The positive control: a count of one index answers nothing if no finding reached the host.
+    assert!(projected > 1, "the projection answered no finding");
+    assert_eq!(
+        counted_work::host_indexes(),
+        1,
+        "the host's index was built more than once for {} findings",
+        projected
+    );
+    assert_eq!(
+        counted_work::host_index_bytes(),
+        host.len(),
+        "the builds covered {} bytes of a {} byte host",
+        counted_work::host_index_bytes(),
+        host.len()
+    );
+}
+
+/// A host file's position index answers exactly what the Rust source's own span answers,
+///  for every state a line ending,
+///  a tab,
+///  a multi-byte character,
+///  a byte-order mark
+///  and a missing final newline can put a byte in.
+/// The second-pass read's Low 1 says no control compared the two,
+///  and that the agreement rested on reading the one shared function.
+#[test]
+fn a_host_position_index_answers_what_the_rust_source_span_answers() {
+    for host in [
+        "fn before() {}\n/// Alpha beta.\nfn item() {}\n",
+        "fn before() {}\n\t///\tAlpha beta.\nfn item() {}\n",
+        "fn before() {}\n/// Alpha 😀 beta.\nfn item() {}\n",
+        "fn before() {}\r\n/// Alpha beta.\r\nfn item() {}\r\n",
+        "\u{feff}/// Alpha beta.\nfn item() {}\n",
+        "fn before() {}\n/// Alpha beta.\nfn item() {}",
+        "fn before() {}\n/// Alpha beta.",
+    ] {
+        let index: crate::rust_source::RustLineIndex = crate::rust_source::RustLineIndex::new(host);
+        let parsed: crate::rust_source::RustSource =
+            crate::rust_source::RustSource::new(String::from("host.rs"), String::from(host));
+        // Every byte of the host is asked about, with the whole host as the length,
+        //  so no state above is answered for only part of its line.
+        for offset in 0..=host.len() {
+            assert_eq!(
+                index.span(host, offset, host.len()),
+                parsed.span(offset, host.len()),
+                "offset {offset} of {host:?}"
+            );
+        }
+    }
 }

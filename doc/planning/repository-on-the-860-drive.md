@@ -43,8 +43,7 @@ subagents send it the exact privileged commands instead of running them.
   "No,
   that would be the wrong design.
   Make ordering don't matter."
-  (2026-11-07)
-  So the design works whichever starts first,
+  (2026-11-07) So the design works whichever starts first,
   the 860's unlock and mount or anything that uses the repository.
   No unit gets `Requires=` or `After=` on the mount.
 - Design pick over the plan's recommended automount:
@@ -93,6 +92,26 @@ subagents send it the exact privileged commands instead of running them.
 - `AGENTS.md` rule RBT:
   a reboot can make data on this machine's NVMe permanently unreadable,
   so commit and push before any reboot and never count on uncommitted files surviving one.
+
+From lines 49462 to 49464 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+- During the 860 cut-over the owner's other processes were stopped:
+  "Stop agents and adb for me",
+  2026-11-08T06:45:53-05:00.
+  The seven processes were sent TERM by PID after each command line was re-read,
+  and all exited;
+  the owner closed Zed and the terminals.
+
+From lines 49487 to 49487 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+- The 860 move's old trees are deleted:
+  "860 move:
+  You delete it.",
+  2026-11-10T07:24:16-05:00.
 
 ## What the plan decides and what it leaves to the owner
 
@@ -156,13 +175,11 @@ and where the text is.
     5 plain directories),
     and a depth-3 `find -xdev -inum 256` of the main checkout,
     excluding the worktree folders,
-    found no other
-    subvolume root.
+    found no other subvolume root.
     That search does not descend into the worktree subvolumes (`-xdev` stops at each),
     so it says nothing about subvolumes inside a worktree.
     The complete answer is the filesystem's own list,
-    which needs root (step R0 lists the whole filesystem and filters
-    by path,
+    which needs root (step R0 lists the whole filesystem and filters by path,
     because `btrfs subvolume list -o` is documented as not recursive):
     unverified until the owner runs it.
 3.  "Ready" did not establish identity:
@@ -406,6 +423,19 @@ None needs an answer for the plan to proceed.
   `btrfs property set -ts <path> ro true` per subvolume,
   plus holder scans before and after (review item 4).
 
+From lines 39952 to 39960 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+- The plan's scratch subvolumes in `/var/home/user/temp/agent/dangling` (`svfix`,
+  `svfix-snap`,
+  `svfix-snap-ro`,
+  `svfix-asm` and two nested ones) are deleted,
+  without sudo:
+  the owner said "I don't think they need sudo.",
+  and emptying then `rmdir` works (kernel feature `rmdir_subvol`).
+  The plan's reason for adding `user_subvol_rm_allowed` is corrected to the wrapper's one-step subvolume removal.
+
 ## Measurements
 
 All sizes were taken on 2026-11-07 between 05:16:00-05:00 and 05:47:00-05:00 while other sessions kept committing,
@@ -414,20 +444,17 @@ not a quiet-host figure.
 
 ### Tools and bounds
 
-- `du --summarize --one-file-system --block-size=1M` ran inside `systemd-run --user --scope`
-  with `CPUQuota=100%`,
+- `du --summarize --one-file-system --block-size=1M` ran inside `systemd-run --user --scope` with `CPUQuota=100%`,
   `MemoryMax=1G`,
   `TasksMax=16` and `IOWeight=10`.
 - `btrfs filesystem du --summarize --raw` ran in the same scope bounds.
-- One unwrapped `du` of the pnpm store (`~/.local/share/pnpm/store`) was started by mistake and stopped within
-  minutes;
+- One unwrapped `du` of the pnpm store (`~/.local/share/pnpm/store`) was started by mistake and stopped within minutes;
   its size is therefore not reported.
 
 ### The trap in `du --one-file-system` on this repository
 
 Every btrfs subvolume has its own device number (`stat --format=%d` printed 65 for the repository,
-244 and 110 for two
-worktrees).
+244 and 110 for two worktrees).
 `du --one-file-system` therefore skips subvolumes.
 Of the 246 entries in `.claude/worktrees`,
 242 are subvolume roots (inode 256) and 4 are plain directories.
@@ -509,8 +536,7 @@ and the worktree subvolumes are nested inside it.
   The main worktree without worktrees is therefore about 80.5 GiB on disk.
 - Worktrees nested in `.claude/worktrees`:
   243 measured of 246 listed (3 vanished while `du` ran,
-  removed by other
-  sessions).
+  removed by other sessions).
   Sum of per-worktree `du` is 3843069 MiB,
   which is 3753 GiB,
   and it counts shared extents once per worktree.
@@ -574,8 +600,7 @@ because the nested worktrees decide what can fit:
   main plus all 243 worktrees copied file by file (`cp`,
   `rsync`):
   about 3753 GiB,
-  which exceeds 662G
-  by more than five times.
+  which exceeds 662G by more than five times.
   This scope cannot be done.
 - Scope three:
   main plus all worktrees with extent sharing kept (send and receive with clone sources):
@@ -591,8 +616,7 @@ because the nested worktrees decide what can fit:
   up to the shared-extent footprint of that copy comes back,
   which this plan did not separate from other data on the NVMe pool and does not estimate.
 - Scope four:
-  main plus a chosen subset of worktrees (for example the 44 unmerged branches plus the 116 detached
-  ones,
+  main plus a chosen subset of worktrees (for example the 44 unmerged branches plus the 116 detached ones,
   owner's choice):
   between scope one and scope three.
 
@@ -612,8 +636,7 @@ it descends into nested subvolumes) printed:
   the footprint with sharing preserved,
   as logical bytes before zstd compression.
   The per-worktree `du` sum (3753 GiB) is on-disk compressed bytes per worktree with sharing ignored,
-  which is why it
-  is close to the Total.
+  which is why it is close to the Total.
 - Unreadable files:
   126 permission errors (all root-owned mode 600 `*.log.jsonl` and `*.probe.tmp` files under
   `node_modules/.monochromatic/`):
@@ -647,8 +670,7 @@ programs that call `realpath` or `canonicalize` see the first.
   `chromium-issue-581090722-watch.service`,
   `kopia-snapshot-all.service`;
   the last two only name `~/.local/share/monochromatic-dev`,
-  the toolchain outside the
-  repository).
+  the toolchain outside the repository).
   Without `--follow`,
   `rg` skips symlinks and misses the first:
   the unit file `claude-cpu-watch.service` is itself a
@@ -665,14 +687,12 @@ programs that call `realpath` or `canonicalize` see the first.
   `/etc/xdg/autostart` found nothing;
   `~/.config/autostart/key-helper-service.desktop` names the repository.
 - Generated and transient units:
-  the wrapper writes `cli-git@.service` and `cli-git@.socket` to
-  `/run/user/1000/systemd/user/`;
+  the wrapper writes `cli-git@.service` and `cli-git@.socket` to `/run/user/1000/systemd/user/`;
   12 service instances and 12 socket instances are loaded now.
   `/run/user/1000/systemd/transient` holds 33 units,
   12 of which name the repository (terminals,
   a browser,
-  the music
-  player,
+  the music player,
   `rust-nightly-*` runs,
   `cargo-shadow` scopes);
   they are running work,
@@ -683,29 +703,25 @@ programs that call `realpath` or `canonicalize` see the first.
   `$PATH` holds 6 repository directories at the front (`.cache/*-bin`) and a long tail of
   `package/*/node_modules/.bin`;
   `git` resolves first to `.cache/cli-git-bin/git`,
-  which is a symlink to
-  `.cache/toolchain-launchers/cli-git-native` inside the repository;
+  which is a symlink to `.cache/toolchain-launchers/cli-git-native` inside the repository;
   second is `~/.local/bin/git`.
 - Toolchain links in `.cache`:
   187 symlinks,
-  of which 12 point back into the repository's own
-  `.cache/toolchain-launchers`,
+  of which 12 point back into the repository's own `.cache/toolchain-launchers`,
   the rest into `~/.local/share/monochromatic-dev`,
   `~/.local/share/pnpm`,
   `~/.cargo`.
   16 launcher files embed the repository path (for example `cli-git-native.launch` holds the absolute lock file path).
 - mise trust:
   `~/.local/state/mise/trusted-configs` holds 48642 links;
-  18700 point into the repository and 13897 into
-  `/var/mnt/encrypted`.
+  18700 point into the repository and 13897 into `/var/mnt/encrypted`.
   mise canonicalizes a config path and hashes the canonical path (`trust` code in `src/config/config_file/mod.rs`,
   `path.canonicalize()` then `hash_to_str(&canonicalized_path)`,
   read from the `main` branch on 2026-11-07).
   A different canonical path therefore means every config is untrusted until trusted again.
 - Wrapper state:
   `~/.local/state/cli-git/service` holds 591 instance directories and 3194 files,
-  all finished
-  records (none pending at the time of counting);
+  all finished records (none pending at the time of counting);
   3963 files under `~/.local/state/cli-git` embed the path text.
   The instance name is `instance_of` in `package/git-policy/cli/src/native/service/service_instance.rs`:
   FNV-1a 128-bit over the bytes of `std::fs::canonicalize(git_dir)`.
@@ -715,8 +731,7 @@ programs that call `realpath` or `canonicalize` see the first.
   `cli-git-captures` (2);
   they move with `.git`.
 - Worktree administrative files:
-  340 `.git/worktrees/<id>/gitdir` files and the same number of `.git` files in the
-  worktrees,
+  340 `.git/worktrees/<id>/gitdir` files and the same number of `.git` files in the worktrees,
   all absolute (`git worktree list` printed 341 lines).
 - Editor workspaces:
   `rg --files-with-matches` over `~/.config` found 34 JetBrains files
@@ -736,11 +751,9 @@ programs that call `realpath` or `canonicalize` see the first.
   `monochromatic.code-workspace` and `.idea` use relative or repository-relative paths.
 - Harness:
   `~/.claude/projects` has 14 folders;
-  `-var-home-user-Monochromatic` (134 session entries) is keyed by the
-  working directory string.
+  `-var-home-user-Monochromatic` (134 session entries) is keyed by the working directory string.
   `~/.claude/settings.json` has 4 hook,
-  statusline and permission lines naming
-  `package/claude-code-plugin/...`;
+  statusline and permission lines naming `package/claude-code-plugin/...`;
   `~/.claude.json` names the repository 5 times (two MCP servers `mvm` and
   `search-fetch` run from `package/mcp/mvm/dist/` and `package/search-fetch/mcp/dist/`);
   `~/.codex/config.toml` names it 3 times (one MCP server with `--cd /home/user/Monochromatic`).
@@ -756,8 +769,7 @@ programs that call `realpath` or `canonicalize` see the first.
   the build output (`target`) is inside the repository.
 - Containers:
   19 podman containers;
-  5 are in state `created` with bind mounts of worktree paths under
-  `.claude/worktrees`;
+  5 are in state `created` with bind mounts of worktree paths under `.claude/worktrees`;
   1 is running and does not mount the repository.
 - Backups:
   `kopia snapshot list --all` lists the source `user@bazzite:/home/user/Monochromatic` among 10;
@@ -768,21 +780,17 @@ programs that call `realpath` or `canonicalize` see the first.
   `/var/mnt/encrypted/Archive` and `/var/mnt/encrypted/low`,
   are already on the 860.
   `btrfs-qgroup-rescan-home.service` documents that snapper snapshots `/var/home` hourly;
-  snapshots of a parent
-  subvolume do not contain nested subvolumes,
+  snapshots of a parent subvolume do not contain nested subvolumes,
   so the repository (a nested subvolume) is not part of them;
-  this is
-  btrfs semantics,
+  this is btrfs semantics,
   not probed here.
 - Running processes:
   30 with the repository root as working directory,
-  6 each in `settle-command-review-fixes` and
-  `rust-latest-nightly`,
+  6 each in `settle-command-review-fixes` and `rust-latest-nightly`,
   3 in `rust-baseline-nightly`,
   7 `claude` processes,
   12 `cli-git-service` processes,
-  plus
-  MCP servers,
+  plus MCP servers,
   the Codex app server,
   `claude-cpu-watch`,
   an IDE.
@@ -798,8 +806,7 @@ is in the section "Work items per tool".
 
 - `claude-cpu-watch.service`:
   the user manager reads the unit file through a symlink into the repository;
-  if the
-  target is missing at manager start or at `daemon-reload`,
+  if the target is missing at manager start or at `daemon-reload`,
   the unit is not loaded and nothing retries.
   If it is loaded and `cpu-watch.ts` is missing,
   `Restart=always` with `RestartSec=2` and the default start limit
@@ -820,13 +827,11 @@ is in the section "Work items per tool".
   fails to start.
 - `~/.config/autostart/key-helper-service.desktop`:
   already broken today,
-  it names `packages/kwin/...` and the
-  directory is `package` (`ls` printed "No such file or directory");
+  it names `packages/kwin/...` and the directory is `package` (`ls` printed "No such file or directory");
   independent of this move.
 - `$PATH` entries inside the repository:
   missing directories are skipped by the shell;
-  `git` then resolves to
-  `~/.local/bin/git`,
+  `git` then resolves to `~/.local/bin/git`,
   the wrapper outside the repository.
 - Wrapper services:
   their program (`~/.local/share/monochromatic-dev/toolchain/cargo/...`),
@@ -837,8 +842,7 @@ is in the section "Work items per tool".
   so a dangling link makes a different name.
 - kopia:
   an unreachable source path is reported as an error by the hourly job;
-  behavior with an empty stub (a snapshot
-  of nothing) is inferred,
+  behavior with an empty stub (a snapshot of nothing) is inferred,
   not probed,
   and the locked stub below avoids it.
 - mise:
@@ -847,8 +851,7 @@ is in the section "Work items per tool".
   (inside the repository only;
   shells elsewhere are unaffected).
 - Worktrees on the NVMe outside the repository (22):
-  their `.git` file points into the repository's
-  `.git/worktrees`;
+  their `.git` file points into the repository's `.git/worktrees`;
   unreachable means "not a git repository" errors,
   no loss.
 - Worktrees on the 860 (71):
@@ -866,8 +869,7 @@ is in the section "Work items per tool".
   it is the owner's existing pattern and is unaffected by the repository.
 - Containers in state `created`:
   their bind sources are resolved at start;
-  a start while the repository is
-  unreachable fails with a missing source.
+  a start while the repository is unreachable fails with a missing source.
 
 ## Options considered (history; the owner picked option B on 2026-11-07)
 
@@ -887,8 +889,7 @@ measured" and the work items answer them.
 
 All options are judged on the owner's rule:
 whichever starts first,
-the unlock and mount or anything that uses the
-repository,
+the unlock and mount or anything that uses the repository,
 the result must be correct,
 nothing waits forever,
 nothing is written to the NVMe by mistake.
@@ -905,15 +906,13 @@ so the fixture test in the runbook repeats these):
 - A process that waits on the path is released with an error when the mount unit reaches dead or failed:
   `automount_send_ready(a, a->tokens, -ENODEV)` in `automount_trigger_notify`.
   `job_finish_and_invalidate` calls `unit_trigger_notify` even for a timed-out or dependency-failed job,
-  so a
-  failed unlock also ends in that error.
+  so a failed unlock also ends in that error.
 - If the mount unit hits its start limit,
   the automount unit fails and unmounts the autofs;
   the waiters get `-EHOSTDOWN` and the path becomes the bare directory underneath.
   So the directory underneath must be safe to expose.
 - The automount `Where=` must be a canonical path (`unit_fail_if_noncanonical_mount_path`),
-  so the unit is named for
-  `/var/home/user/Monochromatic`,
+  so the unit is named for `/var/home/user/Monochromatic`,
   not `/home/user/Monochromatic`.
 - A mount unit gains `Before=local-fs.target` unless `nofail` is among its options
   (`systemd.mount(5)`,
@@ -936,8 +935,7 @@ so the fixture test in the runbook repeats these):
   a subvolume `/var/mnt/encrypted/Monochromatic` holds the repository (nested worktree subvolumes inside it).
   `var-home-user-Monochromatic.automount` and `.mount` (bind) serve `/var/home/user/Monochromatic`.
   The mount unit has `Requires=mount-860.service` and `After=mount-860.service`,
-  so the first access starts the
-  unlock;
+  so the first access starts the unlock;
   `mount-860.service` gets a start timeout and a bounded notification.
   The old directory is a root-owned,
   mode 000,
@@ -945,8 +943,7 @@ so the fixture test in the runbook repeats these):
 - Before the 860 is mounted:
   the first access blocks only for the time the unlock takes (bounded by the unit
   timeouts) and then either succeeds or returns `ENODEV` ("No such device");
-  no process ever holds a handle inside
-  the stub,
+  no process ever holds a handle inside the stub,
   because every lookup goes through autofs.
   If the automount itself is absent or failed (for example the start-limit case),
   the stub answers `EACCES`
@@ -958,12 +955,10 @@ so the fixture test in the runbook repeats these):
   dependency of automount units);
   no process needs the 860 until it touches the path.
   Login-time readers (the user manager reading the symlinked `claude-cpu-watch.service`,
-  the hourly kopia job)
-  trigger the unlock themselves.
+  the hourly kopia job) trigger the unlock themselves.
   Hazard to test:
   `mount-860.service` ends with `notify-send` through the user session bus;
-  if the user manager is
-  itself blocked on the repository path,
+  if the user manager is itself blocked on the repository path,
   that bus may be unable to start and `notify-send` can wait.
   The fix is `timeout 5` around that call (see the runbook);
   it is a deadlock candidate,
@@ -971,8 +966,7 @@ so the fixture test in the runbook repeats these):
   not seen.
 - If `mount-860.service` fails:
   three failed attempts end with exit status 1;
-  the mount unit fails with a dependency
-  error;
+  the mount unit fails with a dependency error;
   waiters get `ENODEV`;
   the next access retries,
   within the unit's own start limit
@@ -986,19 +980,16 @@ so the fixture test in the runbook repeats these):
   they stay as subvolumes inside the 860 subvolume;
   `worktree add` snapshots still work (same filesystem;
   the snapshot source is the bind-mounted subvolume root,
-  which
-  must be probed on the fixture).
+  which must be probed on the fixture).
   Worktrees on the 860 under `/var/mnt/encrypted/temp/agent` become same-filesystem with main for the first time.
   Worktrees on the NVMe (22) cross filesystems:
   the wrapper's copy fallback applies,
-  as it already does for the 71
-  on the 860.
+  as it already does for the 71 on the 860.
 - Wrapper:
   the canonical path is unchanged,
   so the 340 instance hashes,
   the 591 state directories,
-  the 12 live
-  units,
+  the 12 live units,
   mise trust links (18700),
   the harness project folder,
   kopia's source path and every `.git` file stay valid.
@@ -1008,8 +999,7 @@ so the fixture test in the runbook repeats these):
   stop and disable the automount,
   `chattr -i` and remove the stub,
   rename the kept NVMe copy back;
-  commits made
-  on the 860 since the cut-over are carried back by a reverse copy first (runbook,
+  commits made on the 860 since the cut-over are carried back by a reverse copy first (runbook,
   "Undo").
 - Needs root:
   unit files,
@@ -1017,8 +1007,7 @@ so the fixture test in the runbook repeats these):
   `systemctl`,
   `chattr`,
   the stub,
-  and (for the copy) `btrfs send` and
-  `btrfs receive`.
+  and (for the copy) `btrfs send` and `btrfs receive`.
 
 ### Option A2: plain bind mount unit (no automount) over the same locked stub
 
@@ -1028,8 +1017,7 @@ so the fixture test in the runbook repeats these):
   the stub answers `EACCES`;
   nothing writes to the NVMe.
   Nothing triggers the unlock when a program arrives first,
-  so a login-time reader that comes before the mount
-  fails and,
+  so a login-time reader that comes before the mount fails and,
   for `claude-cpu-watch`,
   stays failed.
   That is a start-order dependency,
@@ -1045,11 +1033,9 @@ so the fixture test in the runbook repeats these):
 - Same automount,
   but the mount unit mounts the device instead of binding a path under `/var/mnt/encrypted`.
 - It removes the dependency on `/var/mnt/encrypted` being mounted,
-  but it mounts the same btrfs a second time with
-  different options (`compress`,
+  but it mounts the same btrfs a second time with different options (`compress`,
   `noatime`);
-  how the kernel treats conflicting options on a second mount was not
-  probed,
+  how the kernel treats conflicting options on a second mount was not probed,
   and it still needs `mount-860.service` to create `/dev/mapper/crypt_sda`.
 - Worth a fixture test next to A;
   not recommended before that test.
@@ -1060,22 +1046,19 @@ so the fixture test in the runbook repeats these):
   the old path is removed or becomes a stub.
 - Before the 860 is mounted:
   `/var/mnt/encrypted` is an ordinary NVMe directory,
-  so `mkdir --parents` of a path
-  under it succeeds on the NVMe and is hidden by the mount later,
+  so `mkdir --parents` of a path under it succeeds on the NVMe and is hidden by the mount later,
   the hazard the owner named.
   Guarding it needs an immutable underlying directory that cannot be set while the 860 is mounted
   (a private mount namespace can reach it;
   see the runbook).
 - Reboot and failed unlock:
   every reference fails with "No such file or directory" until the 860 is up,
-  with no
-  trigger that brings it up;
+  with no trigger that brings it up;
   start-order dependent.
 - Changes:
   340 worktree `.git` and `gitdir` files (`git worktree repair`),
   all 340 instance hashes,
-  591 state
-  directories orphaned,
+  591 state directories orphaned,
   18700 mise trust links,
   the harness project folder,
   kopia's source,
@@ -1097,8 +1080,7 @@ so the fixture test in the runbook repeats these):
   hidden by the mount later.
 - Canonical path changes for every program that resolves links:
   the wrapper (`canonicalize`),
-  mise (hash of the
-  canonical path),
+  mise (hash of the canonical path),
   `git` itself.
   Programs that keep the old spelling see a second spelling of one directory;
   the repository already has a record of
@@ -1114,8 +1096,7 @@ so the fixture test in the runbook repeats these):
   and forcing it destroys the 860's 3.0T of data
   (`never discard user data`).
   The pool would then need the 860 present to mount `/var/home`,
-  so a late or failed unlock stops the home
-  directory from mounting:
+  so a late or failed unlock stops the home directory from mounting:
   the strongest possible start-order dependency.
   Undo is a full balance and device removal.
 
@@ -1136,32 +1117,25 @@ because:
 
 - A over A2:
   both keep the canonical path,
-  but only A turns the first access into the trigger for the unlock and
-  returns an error after a bounded time,
+  but only A turns the first access into the trigger for the unlock and returns an error after a bounded time,
   so it does not depend on which starts first;
-  A2 depends on someone starting
-  the mount.
+  A2 depends on someone starting the mount.
 - A2 over C:
   A2 keeps the path,
   the 340 instance hashes,
   18700 trust links,
-  the harness folder and kopia's source
-  unchanged and fails clearly with `EACCES`;
-  C changes every reference and has the unguarded
-  `mkdir --parents` hazard.
+  the harness folder and kopia's source unchanged and fails clearly with `EACCES`;
+  C changes every reference and has the unguarded `mkdir --parents` hazard.
 - C over B:
   both change the canonical path,
   but C changes it everywhere and explicitly,
-  so a missed reference fails
-  loudly;
+  so a missed reference fails loudly;
   B leaves two spellings of one directory alive,
   which is the pnpm failure class,
-  and hides the same hazard
-  behind a dangling link.
+  and hides the same hazard behind a dangling link.
 - B over D:
   B is undone with `rm` and loses nothing;
-  D destroys the 860's data and makes the home mount depend on
-  the 860.
+  D destroys the 860's data and makes the home mount depend on the 860.
 - A3 sits next to A:
   it needs the fixture result on conflicting mount options before it can be ranked.
 
@@ -1228,8 +1202,7 @@ the pre-flight and the first pass and then stops;
 its `cutover` command runs the freeze,
 the final pass,
 the verification,
-the swap and the release inside a stated
-maximum duration;
+the swap and the release inside a stated maximum duration;
 its `thaw` and `rollback` commands undo the freeze and the fast path.
 The runbook also lists where this plan no longer matches the repository and which commands of the plan it changes.
 
@@ -1241,25 +1214,20 @@ The runbook also lists where this plan no longer matches the repository and whic
   `btrfs-send(8)` says all snapshots in a send must be read-only and a
   clone source must be in exactly the same state on both sides.
 - A send of the main subvolume does not include nested subvolumes (btrfs semantics);
-  each worktree subvolume needs its
-  own send,
+  each worktree subvolume needs its own send,
   with the already sent main and worktrees as clone sources (`-c`),
-  so the receiver can clone shared
-  extents instead of writing them again.
+  so the receiver can clone shared extents instead of writing them again.
 - `--compressed-data` (protocol 2) sends compressed extents as they are,
   if both kernels support it.
 - The received subvolumes are read-only;
   a writable snapshot of each,
   placed at its final path,
-  is instant and keeps
-  sharing.
+  is instant and keeps sharing.
 - Reads root-owned files too (the 90 or more unreadable log files).
 - Unverified here:
-  that the clone sources actually preserve sharing between worktrees that were snapshots or reflink
-  copies of main,
+  that the clone sources actually preserve sharing between worktrees that were snapshots or reflink copies of main,
   and the run time of the extent lookups;
-  the fixture measures both with `btrfs filesystem du` on the
-  receiver.
+  the fixture measures both with `btrfs filesystem du` on the receiver.
 
 ### M2: unprivileged copy plus per-worktree snapshots
 
@@ -1268,11 +1236,9 @@ The runbook also lists where this plan no longer matches the repository and whic
   and run `rsync --inplace --no-whole-file` from the old worktree onto it,
   so unchanged files stay shared.
 - No root for the data (subvolume create and snapshot on a user-owned top directory are allowed on btrfs),
-  but it
-  cannot read the root-owned files,
+  but it cannot read the root-owned files,
   and whether `rsync` keeps extents shared (modification times,
-  in-place writes) is
-  unverified.
+  in-place writes) is unverified.
 
 ### M3: plain `cp` or `rsync` of everything
 
@@ -1283,8 +1249,7 @@ The runbook also lists where this plan no longer matches the repository and whic
 Ranking for scope three:
 M1 > M2 > M3,
 because M1 keeps sharing and reads everything,
-M2 keeps sharing only if
-`rsync` behaves as assumed and skips root-owned files,
+M2 keeps sharing only if `rsync` behaves as assumed and skips root-owned files,
 M3 does not fit.
 
 
@@ -1688,8 +1653,7 @@ The probe returns one of these answers:
   the target is missing and `/var/mnt/encrypted` is not a mount point in `/proc/self/mountinfo`.
   Message:
   "the 860 drive is not mounted yet (/var/mnt/encrypted is empty),
-  so the repository at /var/home/user/Monochromatic is
-  not there;
+  so the repository at /var/home/user/Monochromatic is not there;
   unlock it (the mount-860 service does that at login) and run this again".
 - Mounted but the folder is missing:
   the mountpoint is a mount point and the target is missing.
@@ -1748,8 +1712,7 @@ none creates anything.
     replaced by a folder,
     no marker,
     a link to a directory on another filesystem,
-    a wrong filesystem mounted at the mountpoint)
-    run against the library,
+    a wrong filesystem mounted at the mountpoint) run against the library,
     both bins and the Rust copy,
     with adversarial paths (a target with a newline,
     a space,
@@ -1786,8 +1749,7 @@ none creates anything.
     the stale NVMe path),
     and for any Git directory the wrapper resolves through `GIT_DIR`,
     `GIT_WORK_TREE`,
-    `GIT_COMMON_DIR` or a
-    worktree `.git` file:
+    `GIT_COMMON_DIR` or a worktree `.git` file:
     the test is on the canonical path the wrapper finally uses,
     not on the text of the argument,
     so a command that spells the repository by its physical path is checked too;
@@ -1831,8 +1793,7 @@ none creates anything.
     (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
     function `run_launcher`) [read from source].
     `ensure_launcher` calls `fs::create_dir_all` on the launcher folder;
-    Rust `create_dir_all` through a dangling link returned `File exists (os error 17)` and created nothing
-    [measured].
+    Rust `create_dir_all` through a dangling link returned `File exists (os error 17)` and created nothing [measured].
     The launchers themselves live inside the repository,
     so when it is away the program is not found at all [measured with `which -a`].
     Change:
@@ -1889,8 +1850,7 @@ none creates anything.
     the command becomes `<absolute path>/repository-link-run node <script>`,
     so the message is plain and the status is 75 (non-blocking);
     a hook that enforces a rule (the `guardrail` package under `package/claude-code-plugin`,
-    if it is configured) sets
-    `onFailure: block`
+    if it is configured) sets `onFailure: block`
     so a missing script blocks instead of letting the action through.
     The output filter only trims text,
     so it stays non-blocking.
@@ -1910,8 +1870,7 @@ none creates anything.
     which re-asks every second for at most twenty seconds before failing,
     so a server started in the login race still comes up;
     a server that missed even that is restarted by `/mcp reconnect all` in the session (documented behavior,
-    see the
-    review table,
+    see the review table,
     item 14).
     A proxy that answers `initialize` before the repository exists and starts its backend later is not built:
     it is a new MCP frontend for two servers,
@@ -1938,8 +1897,7 @@ none creates anything.
     `StartLimitBurst=5`,
     `Restart=always`,
     `RestartUSec=2s`,
-    `NRestarts=0` for the live unit)
-    restarts without end and never reaches a failed state.
+    `NRestarts=0` for the live unit) restarts without end and never reaches a failed state.
     Measured after the owner approved the probe that the tool guard had refused:
     a transient unit `dangling-probe-cpu-watch` with the same restart settings,
     running Node on a script behind a link to a missing target,
@@ -2095,8 +2053,7 @@ with tests for every answer of the contract (the identity file also records the 
 so fixtures can vary it).
 The install outside the repository copies the built bins to `~/.local/share/monochromatic-dev/repository-link/`
 (the plan's `toolchain-global` folder holds launchers that name the repository,
-so a separate folder keeps the check
-free of it).
+so a separate folder keeps the check free of it).
 The stalled drive on a hung mount and a wrong filesystem mounted at the real mount point need root and are untested.
 The Rust copy of the check in the wrapper (W2) is not built.
 Nothing else of W2 to W15 is built.
@@ -2185,8 +2142,7 @@ so the order below is the order in which they stop a bad first login.
     from the plan's items 13 and 14.
 10. W15,
     owners W1 (built:
-    it reports a real folder at the link path in phase `after`) and `package/git-policy/cli` (the wrapper's
-    `doctor`,
+    it reports a real folder at the link path in phase `after`) and `package/git-policy/cli` (the wrapper's `doctor`,
     with W2).
 
 Identity file.
@@ -2265,8 +2221,7 @@ That pair is the source of every two-spelling effect below.
   Handling:
   the configuration keeps one spelling,
   the link `/var/home/user/Monochromatic` (not the third spelling `/home/user/Monochromatic`);
-  after cut-over run `pnpm install` in a fresh worktree and then
-  `find node_modules -xtype l` in it,
+  after cut-over run `pnpm install` in a fresh worktree and then `find node_modules -xtype l` in it,
   which must print nothing;
   the existing store setting `${HOME}/.local/share/pnpm/store` is unchanged.
   Not measured:
@@ -2313,8 +2268,7 @@ That pair is the source of every two-spelling effect below.
   5.  Copy the `projects` entry in `~/.claude.json` to the new key with a scratch `.ts`
       (read the file,
       compare its modification time and size to the values read at the start,
-      write a temporary file
-      beside it,
+      write a temporary file beside it,
       compare again,
       then rename it over the original;
       abort without writing if either changed).
@@ -2493,8 +2447,7 @@ rebase,
 cherry-pick,
 revert or bisect,
 and none has a held `index.lock`.
-The largest is 782 files in
-`/var/home/user/temp/agent/music-player-theme-compose-prototype` (on the 860,
+The largest is 782 files in `/var/home/user/temp/agent/music-player-theme-compose-prototype` (on the 860,
 so it does not move).
 The table is `/var/home/user/temp/agent/dangling/real-uncommitted.tsv`.
 Only the dirty nested worktrees and the 2 dirty external ones move.
@@ -2566,20 +2519,17 @@ and a snapshot that is kept pins old extents while the live tree changes.
 ## The send plan, 2026-11-07 (coordinator's pick, owner's veto open)
 
 Found on the first real fixture runs of the guided runner;
-the source trace and the measurements are in
-`doc/troubleshooting/btrfs-send-clone-sources-need-a-parent.md`.
+the source trace and the measurements are in `doc/troubleshooting/btrfs-send-clone-sources-need-a-parent.md`.
 `btrfs send` with clone sources and no parent stops ("parent determination failed"),
 and a parent that is a snapshot of
 another subvolume can pair two different inodes made in one transaction (the kernel pairs inodes by number and
 generation),
 which failed loudly on the fixture and could silently misdescribe a file on a real run.
 The copy tool therefore sends every first-pass subvolume as `-p <empty parent> -c <every earlier copy>`,
-sends the final
-pass `-p` the first-pass snapshot of the same subvolume,
+sends the final pass `-p` the first-pass snapshot of the same subvolume,
 refuses a destination that holds two subvolumes with one
 received UUID or an entry of the received folder that no record knows,
-and verifies every first-pass copy against its
-snapshot (`--pass=verify-first`,
+and verifies every first-pass copy against its snapshot (`--pass=verify-first`,
 stage `p4f-verify-first`,
 required before the cut-over) before the window.
 Clone reach,
@@ -2603,17 +2553,14 @@ three resolve only to a deleted subvolume (6087) waiting for the cleaner,
 with 13,038,362,624 bytes (12.14 GiB) referenced.
 So the clone limit adds at most 12.14 GiB to the copy,
 beyond the 263.6 GiB shared estimate,
-and only if every such
-reference were in the repository.
+and only if every such reference were in the repository.
 Limits:
 `dump-tree` skips a subtree whose block was rewritten during the read (one block was skipped),
-so the counts are
-lower bounds,
+so the counts are lower bounds,
 and the count covers all of `/home`,
 not only the repository.
 The capacity preflight (`p3`) counts the 12.14 GiB as part of the estimate (`CLONE_LIMIT_ALLOWANCE_BYTES`),
-then adds the
-plan margin,
+then adds the plan margin,
 before the first send.
 
 The final pass also asks btrfs what changed:
@@ -2628,8 +2575,7 @@ size,
 time and mode) compares only the final copies that changed or have no first-pass copy,
 and a checksum-depth pass over the
 same copies (`c22-verify-final-checksum`) runs after the release while the old tree is kept;
-the runner's `status` says not
-to delete the old tree until it is done.
+the runner's `status` says not to delete the old tree until it is done.
 The snapshot generation was not used as the test,
 because creating a snapshot sets a new generation
 (`create_pending_snapshot` in `fs/btrfs/transaction.c`),
@@ -2703,8 +2649,7 @@ sudo findmnt --list --output TARGET,SOURCE,FSTYPE | grep -F /var/home/user/Monoc
 
 `btrfs-subvolume(8)` documents `list -o` as not recursive,
 so the command lists the whole filesystem instead (paths are relative to the top level,
-so the checkout appears as
-`home/user/Monochromatic`).
+so the checkout appears as `home/user/Monochromatic`).
 The script reads the file with `--inventory`,
 keeps only the lines below `--inventory-main` (`home/user/Monochromatic`) at any depth and skips every other line,
 maps the `home/` prefix of each kept path to `/var/home/` (the prefix is a flag,
@@ -3061,8 +3006,7 @@ Until the swap the NVMe tree is the repository.
     Then write the identity file with phase `after` (the owner's step records the link text,
     the canonical root,
     the 860 filesystem UUID read with `findmnt --noheadings --output UUID --target /var/mnt/encrypted`,
-    and the root-commit marker `.git/monochromatic-root-commit`)
-    and run `repository-link-check`.
+    and the root-commit marker `.git/monochromatic-root-commit`) and run `repository-link-check`.
     The old trees stay frozen (`ro true`) and read-only,
     so nothing can write to the stale copy through a habit or a stale path.
     The renames are within one filesystem and atomic;
@@ -3102,8 +3046,7 @@ Until the swap the NVMe tree is the repository.
     It also needs every consumer of the 860 stopped by its owner (pcloud,
     backups,
     scratch sessions,
-    external
-    worktrees),
+    external worktrees),
     because "before opening the repository" does not mean nothing holds the 860.
     The test of a locked drive uses a drop-in instead of stopping the unit:
     `sudo systemctl edit mount-860.service` with `[Service]`,
@@ -3280,3 +3223,35 @@ so its length depends on what changed since the first pass.
   were deleted without root (emptied,
   then `rmdir`),
   so none remain.
+
+## The space rule's first refusal, and the scratch it found (2026-11-07)
+
+The space rule refused on 2026-11-07,
+as designed,
+copying nothing:
+the estimate was 389 GiB (nested checkout 303 GiB with sharing counted once,
+external worktrees 74 GiB,
+a clone-limit allowance of 12 GiB),
+487 GiB with the plan's 25 percent margin,
+against 493 GiB free on the 860,
+which would leave 6 GiB where the rule requires 150 GiB.
+The 860 had 662 G free when the plan was measured.
+
+Agents' scratch folder `~/temp/agent` is a link to `/var/mnt/encrypted/temp/agent`,
+which is on the 860,
+and held 22,242 entries;
+the 25 largest alone measured about 1,113 GiB with `du` (which counts reflinked data once per file,
+so the space freed may be less),
+for example `agent-notify` 252 GiB (2026-10-11),
+`pi-mimo-preparation-failure-20261018` 102 GiB,
+`tr-fan` 89 GiB,
+and about twenty `ide-*` and review build folders of 19 to 50 GiB from October and July.
+
+Asked what to do,
+the owner chose option A at 2026-11-07T21:28:26-05:00,
+"Delete old scratch (Recommended)":
+delete scratch entries last changed before 2026-10-31 that no tracked file in the repository names,
+listing every entry and its size first (the list kept as a file),
+then deleting exactly those,
+and rerun the space rule.
+Options B (a review of the list first) and C (shrink the move instead) were not taken.

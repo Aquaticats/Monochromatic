@@ -279,8 +279,7 @@ gh issue view "$URL" --comments &
 wait
 ```
 
-The planner in `package/search-fetch/pi-plugin/src/gh-invocation-plan.ts` emits both invocations as one
-attempt,
+The planner in `package/search-fetch/pi-plugin/src/gh-invocation-plan.ts` emits both invocations as one attempt,
 marking the body read required and the comment read optional,
 and `package/search-fetch/pi-plugin/src/gh-client.ts` runs them concurrently,
 drops empty parts,
@@ -399,8 +398,7 @@ Walking the six constraints:
     because constraints 1 and 5 already fail,
     and the consumer-side workaround is in place and measured.
 
-Duplicate search performed with `gh search issues --repo cli/cli` over the phrases
-`issue view --comments`,
+Duplicate search performed with `gh search issues --repo cli/cli` over the phrases `issue view --comments`,
 `issue view comments body missing`,
 and `RawCommentList minimized`.
 The first two returned `cli/cli#13322`,

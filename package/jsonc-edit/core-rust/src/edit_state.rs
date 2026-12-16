@@ -3,8 +3,7 @@
 //!  one parsed document plus the operations that derive a new one.
 //! Why:
 //!       Every edit returns a fresh state and leaves the previous state usable,
-//!  which is the contract
-//!           the maintained TypeScript package documents and the port must keep.
+//!  which is the contract the maintained TypeScript package documents and the port must keep.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -87,7 +86,9 @@ pub struct JsoncEditState {
 ///  or a 513th container.
 pub fn parse_jsonc_edit(source: &str) -> Result<JsoncEditState, JsoncParseError> {
     let root = parse_jsonc(source)?;
-    return Ok(JsoncEditState { root });
+    return Ok(JsoncEditState {
+        root,
+    });
 }
 
 /// What:
@@ -95,23 +96,23 @@ pub fn parse_jsonc_edit(source: &str) -> Result<JsoncEditState, JsoncParseError>
 /// Why:
 ///       A caller that parsed a value directly,
 ///  or built one from constructors,
-///  can still use the
-///           edit surface without reparsing text.
+///  can still use the edit surface without reparsing text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function jsoncStateFromValue(root: JsoncValue): JsoncEditState;
 /// ```
 pub fn jsonc_state_from_value(root: JsoncValue) -> JsoncEditState {
-    return JsoncEditState { root };
+    return JsoncEditState {
+        root,
+    };
 }
 
 /// What:
 ///      Serialize one state to canonical JSONC text.
 /// Why:
 ///       Output is normalized rather than byte-preserving,
-///  so an unedited document round-trips to the
-///           house style while comments stay attached to the same key or value.
+///  so an unedited document round-trips to the house style while comments stay attached to the same key or value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

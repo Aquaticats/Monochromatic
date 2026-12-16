@@ -1,8 +1,7 @@
 //! What:
 //! Round 6 tests of what a bounded run contains:
 //! descendants that leave the process group,
-//! the group record made before the child
-//! can run,
+//! the group record made before the child can run,
 //! and the scope of that record.
 //! Why:
 //! Fifth review 5a F1,
@@ -18,9 +17,16 @@
 use std::fs;
 use std::path::Path;
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
-use crate::bounded_run::{Bound, RunError, output_within};
+use crate::bounded_run::{
+    Bound,
+    RunError,
+    output_within,
+};
 use crate::crates::LockSnapshot;
 use crate::journal::begin;
 use crate::journal_support::journal_dirs;
@@ -28,7 +34,11 @@ use crate::test_scratch::scratch;
 
 /// A bound for the commands of these tests.
 fn bound(limit: Duration) -> Bound {
-    return Bound { limit, what: "the contained command".to_string(), rerun: "contained-command".to_string() };
+    return Bound {
+        limit,
+        what: "the contained command".to_string(),
+        rerun: "contained-command".to_string(),
+    };
 }
 
 /// The script of a parent that starts a writer in a session of its own (it also closes every standard stream,
@@ -37,14 +47,19 @@ fn bound(limit: Duration) -> Bound {
 /// then a ready file exists),
 /// and then does `after`.
 /// The writer lives on until it is stopped.
-fn script_with_escaped_writer(directory: &Path, after: &str) -> String {
+fn script_with_escaped_writer(
+    directory: &Path,
+    after: &str,
+) -> String {
     let ready = directory.join("ready");
     let pid_file = directory.join("pid");
     return format!(
         "setsid sh -c 'exec </dev/null >/dev/null 2>&1; echo $$ > {pid}; : > {ready}; exec sleep 600' & \
-         while [ ! -e {ready} ]; do sleep 0.02; done; {after}",
+         n=0; while [ ! -e {ready} ] && [ $n -lt {looks} ]; do sleep 0.02; n=$((n+1)); done; {after}",
         ready = ready.display(),
-        pid = pid_file.display()
+        pid = pid_file.display(),
+        // The writer makes the gate; where it fails to, the loop gives up instead of polling for ever (issue 6576).
+        looks = crate::cgroup_test_support::gate_looks(Duration::from_millis(20))
     );
 }
 
@@ -53,7 +68,15 @@ fn recorded_transaction() -> (tempfile::TempDir, crate::journal::Transaction) {
     let workspace = scratch();
     fs::create_dir_all(workspace.path().join("package/c/one")).expect("dir");
     fs::write(workspace.path().join("package/c/one/Cargo.lock"), "lock").expect("lock");
-    let transaction = begin(workspace.path(), &[LockSnapshot { crate_dir: "package/c/one".to_string(), source: "lock".to_string() }], false).expect("begin");
+    let transaction = begin(
+        workspace.path(),
+        &[LockSnapshot {
+            crate_dir: "package/c/one".to_string(),
+            source: "lock".to_string(),
+        }],
+        false,
+    )
+    .expect("begin");
     return (workspace, transaction);
 }
 
@@ -67,22 +90,31 @@ fn writer_pid(directory: &Path) -> i32 {
 /// a descendant that left the process group and closed the pipes is stopped before a normal exit returns.
 #[test]
 fn a_writer_in_another_session_is_stopped_before_a_normal_exit_returns() {
-    if crate::cgroup_test_support::delegated_route().is_none() {
-        return;
-    }
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let directory = scratch();
     let script = script_with_escaped_writer(directory.path(), "echo done");
     let (workspace, transaction) = recorded_transaction();
-    let journal = journal_dirs(workspace.path()).into_iter().next().expect("a journal");
+    let journal = journal_dirs(workspace.path())
+        .into_iter()
+        .next()
+        .expect("a journal");
 
-    let output = output_within(Command::new("sh").args(["-c", &script]), None, &bound(Duration::from_secs(20))).expect("runs");
+    let output = output_within(
+        Command::new("sh").args(["-c", &script]),
+        None,
+        &bound(Duration::from_secs(20)),
+    )
+    .expect("runs");
     let writer = writer_pid(directory.path());
     // The run used the scope it recorded (9b 3.5): a downgraded run records no scope.
     crate::cgroup_test_support::assert_scope_record(&journal.join("groups").display().to_string());
     drop(transaction);
 
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "done");
-    assert!(!crate::contain_counterexample_tests::is_running(writer), "a descendant is still running after the run had returned");
+    assert!(
+        !crate::contain_counterexample_tests::is_running(writer),
+        "a descendant is still running after the run had returned"
+    );
 }
 
 /// Round 6 (5a F1,
@@ -90,23 +122,34 @@ fn a_writer_in_another_session_is_stopped_before_a_normal_exit_returns() {
 /// the same at the bound.
 #[test]
 fn a_writer_in_another_session_is_stopped_at_the_bound() {
-    if crate::cgroup_test_support::delegated_route().is_none() {
-        return;
-    }
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let directory = scratch();
     let script = script_with_escaped_writer(directory.path(), "sleep 30");
     let (workspace, transaction) = recorded_transaction();
-    let journal = journal_dirs(workspace.path()).into_iter().next().expect("a journal");
+    let journal = journal_dirs(workspace.path())
+        .into_iter()
+        .next()
+        .expect("a journal");
 
     // The bound covers the record's sync and the manager's start as well, so it is long enough for a loaded disk (the release gate
     // ran this test beside the whole suite); the writer is started in the first moments and the script then waits for the bound.
-    let result = output_within(Command::new("sh").args(["-c", &script]), None, &bound(Duration::from_secs(8)));
+    let result = output_within(
+        Command::new("sh").args(["-c", &script]),
+        None,
+        &bound(Duration::from_secs(8)),
+    );
     let writer = writer_pid(directory.path());
     crate::cgroup_test_support::assert_scope_record(&journal.join("groups").display().to_string());
     drop(transaction);
 
-    assert!(matches!(result, Err(RunError::TimedOut { .. })), "{result:?}");
-    assert!(!crate::contain_counterexample_tests::is_running(writer), "a descendant is still running after the run had returned");
+    assert!(
+        matches!(result, Err(RunError::TimedOut { .. })),
+        "{result:?}"
+    );
+    assert!(
+        !crate::contain_counterexample_tests::is_running(writer),
+        "a descendant is still running after the run had returned"
+    );
 }
 
 /// Round 6 (5a P1,
@@ -118,44 +161,93 @@ fn a_child_whose_group_cannot_be_recorded_is_not_started() {
     let root = scratch();
     fs::create_dir_all(root.path().join("package/c/one")).expect("dir");
     fs::write(root.path().join("package/c/one/Cargo.lock"), "lock").expect("lock");
-    let transaction = begin(root.path(), &[LockSnapshot { crate_dir: "package/c/one".to_string(), source: "lock".to_string() }], false).expect("begin");
-    let journal = journal_dirs(root.path()).into_iter().next().expect("a journal");
+    let transaction = begin(
+        root.path(),
+        &[LockSnapshot {
+            crate_dir: "package/c/one".to_string(),
+            source: "lock".to_string(),
+        }],
+        false,
+    )
+    .expect("begin");
+    let journal = journal_dirs(root.path())
+        .into_iter()
+        .next()
+        .expect("a journal");
     fs::remove_file(journal.join("groups")).expect("remove the record");
-    fs::create_dir(journal.join("groups")).expect("a directory where the record was, so appending to it fails");
+    fs::create_dir(journal.join("groups"))
+        .expect("a directory where the record was, so appending to it fails");
     let marker = root.path().join("ran");
     let script = format!(": > {}", marker.display());
 
-    let result = output_within(Command::new("sh").args(["-c", &script]), None, &bound(Duration::from_secs(20)));
+    let result = output_within(
+        Command::new("sh").args(["-c", &script]),
+        None,
+        &bound(Duration::from_secs(20)),
+    );
     std::thread::sleep(Duration::from_millis(300));
 
     assert!(result.is_err(), "a child ran with no record of its group");
-    assert!(!marker.exists(), "the child ran before its group was recorded");
+    assert!(
+        !marker.exists(),
+        "the child ran before its group was recorded"
+    );
     drop(transaction);
 }
 
 /// Round 6 (5b2 6):
 /// dropping an inner transaction does not stop the recording of the outer one,
 /// and dropping the outer one first does not stop the inner one's.
+/// The record it reads is a delegated scope's (the scope,
+/// its launcher,
+/// its end),
+/// which a host that cannot give one never writes,
+/// so this test asks for the route first like every other test that needs a scope.
 #[test]
 fn nested_transactions_keep_their_own_records() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let first = scratch();
     let second = scratch();
     for root in [&first, &second] {
         fs::create_dir_all(root.path().join("package/c/one")).expect("dir");
         fs::write(root.path().join("package/c/one/Cargo.lock"), "lock").expect("lock");
     }
-    let snapshot = LockSnapshot { crate_dir: "package/c/one".to_string(), source: "lock".to_string() };
+    let snapshot = LockSnapshot {
+        crate_dir: "package/c/one".to_string(),
+        source: "lock".to_string(),
+    };
     let outer = begin(first.path(), std::slice::from_ref(&snapshot), false).expect("outer");
     let inner = begin(second.path(), std::slice::from_ref(&snapshot), false).expect("inner");
     drop(inner);
 
-    output_within(&mut Command::new("true"), None, &bound(Duration::from_secs(20))).expect("runs");
+    output_within(
+        &mut Command::new("true"),
+        None,
+        &bound(Duration::from_secs(20)),
+    )
+    .expect("runs");
 
-    let outer_record = fs::read_to_string(journal_dirs(first.path()).into_iter().next().expect("journal").join("groups")).expect("groups");
+    let outer_record = fs::read_to_string(
+        journal_dirs(first.path())
+            .into_iter()
+            .next()
+            .expect("journal")
+            .join("groups"),
+    )
+    .expect("groups");
     // One run records its scope, then its launcher (round 11), then its end.
     let lines: Vec<&str> = outer_record.lines().collect();
-    assert_eq!(lines.len(), 3, "the outer transaction stopped recording: {outer_record:?}");
-    assert!(lines[0].starts_with("scope ") && lines[1].starts_with("launcher ") && lines[2].starts_with("settled "), "{outer_record:?}");
+    assert_eq!(
+        lines.len(),
+        3,
+        "the outer transaction stopped recording: {outer_record:?}"
+    );
+    assert!(
+        lines[0].starts_with("scope ")
+            && lines[1].starts_with("launcher ")
+            && lines[2].starts_with("settled "),
+        "{outer_record:?}"
+    );
     drop(outer);
 }
 
@@ -164,10 +256,8 @@ fn nested_transactions_keep_their_own_records() {
 /// Certification,
 /// third pass:
 /// the program is known to have started (it writes its pid file before it ignores its input),
-/// the input
-/// is larger than any pipe buffer so the feeder is blocked by backpressure when the bound passes,
-/// and the answer is the bound's
-/// `TimedOut`,
+/// the input is larger than any pipe buffer so the feeder is blocked by backpressure when the bound passes,
+/// and the answer is the bound's `TimedOut`,
 /// not an error of the start that spent the budget.
 #[test]
 fn a_timeout_returns_promptly_even_when_the_child_ignores_its_input() {
@@ -177,15 +267,32 @@ fn a_timeout_returns_promptly_even_when_the_child_ignores_its_input() {
     let started = Instant::now();
     let script = format!("echo $$ > {}; exec sleep 30", pid_file.display());
 
-    let result = output_within(Command::new("sh").args(["-c", &script]), Some(&input), &bound(Duration::from_secs(3)));
+    let result = output_within(
+        Command::new("sh").args(["-c", &script]),
+        Some(&input),
+        &bound(Duration::from_secs(3)),
+    );
 
-    assert!(matches!(result, Err(RunError::TimedOut { .. })), "{result:?}");
-    assert!(pid_file.exists(), "the program never started, so the feeder was never blocked by a program that ignores its input");
+    assert!(
+        matches!(result, Err(RunError::TimedOut { .. })),
+        "{result:?}"
+    );
+    assert!(
+        pid_file.exists(),
+        "the program never started, so the feeder was never blocked by a program that ignores its input"
+    );
     // The program is gone when the run returned (fourth certification pass), not only the call: the feeder that was blocked on its
     // input is cancelled with it.
     let payload: i32 = crate::contain_counterexample_tests::read_pid(&pid_file);
-    assert!(!crate::contain_counterexample_tests::is_running(payload), "the program that ignores its input still runs after the timeout returned");
-    assert!(started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
+    assert!(
+        !crate::contain_counterexample_tests::is_running(payload),
+        "the program that ignores its input still runs after the timeout returned"
+    );
+    assert!(
+        started.elapsed() < Duration::from_secs(10),
+        "{:?}",
+        started.elapsed()
+    );
 }
 
 /// Round 7 (retires the round 6 refusal of a second run):
@@ -194,13 +301,27 @@ fn a_timeout_returns_promptly_even_when_the_child_ignores_its_input() {
 /// because only the spawn of each is serialized.
 #[test]
 fn two_runs_in_one_process_are_contained_each_and_neither_waits_for_the_other() {
-    let first = std::thread::spawn(|| { return output_within(Command::new("sleep").arg("2"), None, &bound(Duration::from_secs(20))); });
+    let first = std::thread::spawn(|| {
+        return output_within(
+            Command::new("sleep").arg("2"),
+            None,
+            &bound(Duration::from_secs(20)),
+        );
+    });
     std::thread::sleep(Duration::from_millis(400));
     let started = Instant::now();
 
-    let second = output_within(&mut Command::new("true"), None, &bound(Duration::from_secs(20)));
+    let second = output_within(
+        &mut Command::new("true"),
+        None,
+        &bound(Duration::from_secs(20)),
+    );
 
     assert!(second.is_ok(), "the second run was refused: {second:?}");
-    assert!(started.elapsed() < Duration::from_millis(1500), "the second run waited for the first: {:?}", started.elapsed());
+    assert!(
+        started.elapsed() < Duration::from_millis(1500),
+        "the second run waited for the first: {:?}",
+        started.elapsed()
+    );
     assert!(first.join().expect("first run thread").is_ok());
 }

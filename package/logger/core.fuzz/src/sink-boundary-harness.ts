@@ -211,11 +211,13 @@ export function parseJsonlLines({ text, }: { readonly text: string; },): readonl
 
 /**
  Reads the one log file the file sink created under a throwaway package
- and reparses its lines. The first line is the sink's own verify probe.
+ and reparses its lines. The sink probes its destination with a temp file it
+ removes and keeps no verify probe record, so the file holds only the
+ appended records.
 
  @param dir - Throwaway package root.
 
- @returns Parsed value per line, probe first.
+ @returns Parsed value per line, in the order appended.
 
  @throws Error when the log directory holds more than one log file.
 

@@ -1,19 +1,15 @@
 //! Spawning and lifecycle of the single hosted client process.
 //!
 //! The fixture forks exactly one client,
-//!  pointed at the nested socket via
-//! `WAYLAND_DISPLAY`,
-//!  and stops the event loop (propagating the exit code) when that
-//! client exits.
-//!  Child exit is detected by a periodic calloop timer that polls
-//! `try_wait`,
+//!  pointed at the nested socket via `WAYLAND_DISPLAY`,
+//!  and stops the event loop (propagating the exit code) when that client exits.
+//!  Child exit is detected by a periodic calloop timer that polls `try_wait`,
 //!  which keeps everything on the event loop's single thread.
 
 /// What:
 ///      `use std::time::Duration;`.
 ///  `Duration` is the exit-poll interval.
-///  The child
-///           `Command` itself is built by the `systemd` module,
+///  The child `Command` itself is built by the `systemd` module,
 ///  so it is not named here.
 /// Why:
 ///       Needed to schedule the exit poll.
@@ -25,7 +21,10 @@
 use std::{
     ffi::OsStr,
     process::Command,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// What:
@@ -38,8 +37,11 @@ use std::{
 /// import { Timer, TimeoutAction, LoopHandle } from "smithay/calloop";
 /// ```
 use smithay::reexports::calloop::{
-    timer::{TimeoutAction, Timer},
     LoopHandle,
+    timer::{
+        TimeoutAction,
+        Timer,
+    },
 };
 
 /// What:
@@ -57,32 +59,34 @@ use crate::lazy_error_text::with_message;
 ///  Structured log macros.
 /// Why:
 ///       Report spawn and exit events.
-use tracing::{info, warn};
+use tracing::{
+    info,
+    warn,
+};
 
 /// What:
 ///      `use crate::{state::Compositor, systemd::Isolation};`.
-///  Our state type and the
-///           CPU-isolation settings.
+///  Our state type and the CPU-isolation settings.
 /// Why:
-///       `spawn_child` reads/writes state and builds the child command per the isolation
-///           settings.
+///       `spawn_child` reads/writes state and builds the child command per the isolation settings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Compositor } from "./state"; import { Isolation } from "./systemd";
 /// ```
-use crate::{state::Compositor, systemd::Isolation};
+use crate::{
+    state::Compositor,
+    systemd::Isolation,
+};
 
 /// How often to poll the hosted child for exit.
 ///
 /// What:
 ///      `const POLL_INTERVAL: Duration = Duration::from_millis(200);`.
-///  A fixed
-///           200-millisecond interval.
+///  A fixed 200-millisecond interval.
 /// Why:
 ///       Frequent enough to shut down promptly after the app exits,
-///  rare enough to
-///           cost nothing measurable.
+///  rare enough to cost nothing measurable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,7 +181,10 @@ pub fn spawn_child(
     //           `.with_context(closure)` lazily attaches a message on error; `?` unwraps
     //           or returns the error.
     // Why:      Actually launch the client, failing cleanly if the binary is missing.
-    let child = with_message(cmd.spawn(), format_args!("failed to spawn hosted client: {program}"))?;
+    let child = with_message(
+        cmd.spawn(),
+        format_args!("failed to spawn hosted client: {program}"),
+    )?;
 
     // What:     `info!(...)`. Log the spawn with the socket the child will use.
     // Why:      Make the wiring visible for debugging.
@@ -213,7 +220,10 @@ pub fn request_hosted_client_shutdown(state: &mut Compositor) {
 }
 
 /// Returns whether pending graceful shutdown passed its fallback deadline.
-fn shutdown_expired(deadline: Option<Instant>, now: Instant) -> bool {
+fn shutdown_expired(
+    deadline: Option<Instant>,
+    now: Instant,
+) -> bool {
     return matches!(deadline, Some(value) if now >= value);
 }
 
@@ -238,15 +248,18 @@ fn shutdown_expired(deadline: Option<Instant>, now: Instant) -> bool {
 /// ```ts
 /// function onChildPollTimer(_deadline, _metadata, state) { pollChild(state); return reschedule(POLL_INTERVAL); }
 /// ```
-fn on_child_poll_timer(_deadline: Instant, _metadata: &mut (), state: &mut Compositor) -> TimeoutAction {
+fn on_child_poll_timer(
+    _deadline: Instant,
+    _metadata: &mut (),
+    state: &mut Compositor,
+) -> TimeoutAction {
     poll_child(state);
-    return TimeoutAction::ToDuration(POLL_INTERVAL)
+    return TimeoutAction::ToDuration(POLL_INTERVAL);
 }
 
 /// What:
 ///      `pub fn register_exit_poll(loop_handle: &LoopHandle<Compositor>)`.
-///  Borrows
-///           the loop handle to insert a repeating timer source.
+///  Borrows the loop handle to insert a repeating timer source.
 /// Why:
 ///       Turns "the child exited" into a loop-stopping event without a second thread.
 ///

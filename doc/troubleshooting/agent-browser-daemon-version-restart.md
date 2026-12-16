@@ -8,8 +8,7 @@ A read-only-looking `agent-browser --session promises-open-chat-present ... tab 
 ⚠ Daemon version mismatch detected, restarting...
 ```
 
-Its JSON reported `lifecycle.restartedBackground: true` and
-`lifecycle.restoreStatus: "not_configured"`,
+Its JSON reported `lifecycle.restartedBackground: true` and `lifecycle.restoreStatus: "not_configured"`,
 with only one `about:blank` tab.
 The session had previously been used to present a local choice form,
 but its immediate pre-restart tabs and any unsubmitted draft were not captured.
@@ -53,8 +52,7 @@ if daemon_ready(session) {
         restarted = true;
 ```
 
-`cli/src/connection.rs:774-789` first sends internal action
-`__agent_browser_internal_shutdown`,
+`cli/src/connection.rs:774-789` first sends internal action `__agent_browser_internal_shutdown`,
 then falls back to terminating a stale daemon.
 `cli/src/native/actions.rs:2692-2700` routes that internal action to `handle_close`.
 `cli/src/native/actions.rs:5666-5669` saves configured state and closes browser backends:
@@ -65,8 +63,7 @@ async fn handle_close(state: &mut DaemonState) -> Result<Value, String> {
     close_all_browser_backends(state).await?;
 ```
 
-`cli/src/native/actions.rs:4718-4723` returns without a saved state when the session has no
-restore configuration:
+`cli/src/native/actions.rs:4718-4723` returns without a saved state when the session has no restore configuration:
 
 ```rust
 let Some(session_name) = state.session_name.clone() else {
@@ -81,8 +78,7 @@ let Some(session_name) = state.session_name.clone() else {
 and `cli/src/native/actions.rs:2892-2917` launches and ensures a page.
 Thus the restarted session can answer tab-list with a new blank tab.
 This trace explains the disposable reproduction;
-it does not establish what was open
-immediately before the real warning.
+it does not establish what was open immediately before the real warning.
 
 ## Verification
 
@@ -97,8 +93,7 @@ not the user's named session:
 cd -- /home/user/temp/agent/promises-revision && mise run probe:browser-version-reset
 ```
 
-`probe-agent-browser-version.mjs` creates a private socket directory under
-`/home/user/temp/agent`,
+`probe-agent-browser-version.mjs` creates a private socket directory under `/home/user/temp/agent`,
 opens a data-URL sentinel,
 verifies same-version tab-list reuses it,
 then changes only that disposable session's `.version` file to `0.0.0`.
@@ -128,8 +123,7 @@ It does not recreate or inspect any possible pre-restart user draft.
 ## Verified workarounds
 
 - Before contacting a named daemon,
-  compare the CLI version with its
-  `<session>.version` sidecar in the socket directory.
+  compare the CLI version with its `<session>.version` sidecar in the socket directory.
   `cli/src/connection.rs:100-160` defines the socket directory priority and version filename.
   `ux-choice-session-preflight.mjs` applies this at the consumer boundary:
   on mismatch it chooses a version-qualified **different** session instead of contacting the old daemon.
@@ -175,8 +169,7 @@ post no comment and file no new issue.
     No. The observed restart is the merged compatibility behavior.
 2.  **Can upstream change it?**
     Technically yes,
-    but a different preservation design
-    would be a new request,
+    but a different preservation design would be a new request,
     not a fix established by this incident.
 3.  **Supported use case?**
     Named sessions and optional restore are supported;
@@ -188,8 +181,7 @@ post no comment and file no new issue.
 5.  **Likely fix?**
     No signal that maintainers want to revert the merged restart behavior.
 6.  **Minimal compatible upstream fix prototyped?**
-    No. The consumer-side version preflight
-    was verified instead;
+    No. The consumer-side version preflight was verified instead;
     the upstream fix gate is not entered because constraint 1 fails.
 
 No fileable issue or additive comment draft exists for this expected behavior.

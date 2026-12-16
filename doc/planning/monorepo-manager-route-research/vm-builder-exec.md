@@ -1,7 +1,6 @@
 # Replacing vm-builder's `exec` import from file-enforcer
 
-Design research appendix for
-[`monorepo-manager-from-scratch-design.md`](../monorepo-manager-from-scratch-design.md),
+Design research appendix for [`monorepo-manager-from-scratch-design.md`](../monorepo-manager-from-scratch-design.md),
 covering the last item under "Design work not yet started" in that document's "Open questions"
 plus the three other migration items named in
 [`monorepo-manager-all-rust.md`](../../decision/monorepo-manager-all-rust.md).
@@ -22,19 +21,19 @@ Repository paths are relative to `/var/home/user/Monochromatic`.
 Merged into "vm-builder migration" in `doc/planning/monorepo-manager-from-scratch-design.md` on 2026-09-17.
 Spot-checked then:
 `platformCommands` appears only in `exec.ts`,
- its unit test,
- and the README;
+its unit test,
+and the README;
 vm-builder holds three `run()` helpers;
 and `mise.toml` still carries the generated header while `file-enforcer.config.ts:718-721` writes it.
 
 Every decision it feeds applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 
 ## Settled requirements recorded, not re-asked
 
 Rule `QGR`:
 these are already decided,
- so they are recorded here and never offered as questions.
+so they are recorded here and never offered as questions.
 
 - meow is a single-file Rust binary that a user runs directly.
   Verified:
@@ -74,8 +73,7 @@ rg --line-number --glob '!node_modules' --glob '!**/dist/**' \
   "from '@monochromatic-dev/file-enforcer-core" package/ *.ts --type ts
 ```
 
-- The workspace dependency edge is
-  `package/vm-builder/cli/package.json:16`.
+- The workspace dependency edge is `package/vm-builder/cli/package.json:16`.
   Verified by reading that manifest.
 - `exec` is called 14 times,
   seven per file:
@@ -107,8 +105,7 @@ rg --line-number "await exec\(|await run\(" \
   Verified by reading both files.
 - Two calls per file are existence probes whose only signal is the thrown error:
   `virsh dominfo` (`build-and-import.ts:275`,
-   `import.ts:132`)
-  and `flatpak info` (`build-and-import.ts:360`,
+   `import.ts:132`) and `flatpak info` (`build-and-import.ts:360`,
    `import.ts:231`).
   Both `catch` blocks log through `caughtValueText` and return.
   Verified by reading both files.
@@ -121,10 +118,8 @@ rg --line-number "await exec\(|await run\(" \
 
 ### What `exec` actually provides
 
-- `exec` is declared at
-  `package/file-enforcer/core/src/pipeline/exec.ts:66`
-  and re-exported at
-  `package/file-enforcer/core/src/index.ts:96`.
+- `exec` is declared at `package/file-enforcer/core/src/pipeline/exec.ts:66`
+  and re-exported at `package/file-enforcer/core/src/index.ts:96`.
   Verified:
   `rg --line-number "export (async )?(function|const) exec" package/file-enforcer/core/src`.
 - It accepts a discriminated union:
@@ -134,13 +129,11 @@ rg --line-number "await exec\(|await run\(" \
   Verified by reading that file.
 - The direct path delegates to `execDirect` (`exec.ts:89-114`),
   which logs the command line at debug level through file-enforcer's own tagged logger
-  (`exec.ts:101-105`)
-  and returns `nano-spawn`'s `stdout` string (`exec.ts:109-113`).
+  (`exec.ts:101-105`) and returns `nano-spawn`'s `stdout` string (`exec.ts:109-113`).
   Verified by reading that file.
 - Failure behavior comes from `nano-spawn`,
    not from file-enforcer:
-  the package's own test asserts the thrown message is
-  `Command failed with exit code 1: false`
+  the package's own test asserts the thrown message is `Command failed with exit code 1: false`
   and that stderr text appears in the message
   (`package/file-enforcer/core/src/pipeline/exec.unit.test.ts:38-58`).
   Verified by reading that file.
@@ -154,8 +147,7 @@ rg --line-number "await exec\(|await run\(" \
 ### The platform-aware form has no caller anywhere
 
 - Every `exec` call site in the repository uses the direct `{ cmd, args }` form.
-  The `platformCommands` key appears only in
-  `package/file-enforcer/core/src/pipeline/exec.ts`,
+  The `platformCommands` key appears only in `package/file-enforcer/core/src/pipeline/exec.ts`,
   `package/file-enforcer/core/src/pipeline/exec.unit.test.ts:108`,
    `:121`,
    `:134`,
@@ -171,8 +163,7 @@ rg --line-number "await exec\(|await run\(" \
   `rg --line-number --after-context=8 "exec\(" ` on both files.
 - So the platform-aware dispatch,
    its `PlatformMatchError`,
-  and `evaluatePredicate` in
-  `package/file-enforcer/core/src/platform/evaluate-predicate.ts`
+  and `evaluatePredicate` in `package/file-enforcer/core/src/platform/evaluate-predicate.ts`
   are reachable only from tests and prose.
   They are retired behavior,
    not behavior to port.
@@ -215,8 +206,7 @@ rg --only-matching '[^"]*file-enforcer/src/[^"]*' \
   against 3 from `pipeline/exec.ts` alone.
   Verified:
   a scratch walker
-  (`closure.ts` beside this document)
-  run as `node closure.ts package/file-enforcer/core/src/index.ts`
+  (`closure.ts` beside this document) run as `node closure.ts package/file-enforcer/core/src/index.ts`
   and `node closure.ts package/file-enforcer/core/src/pipeline/exec.ts`.
   The walker mis-resolved two specifiers
   (`src/package/ensure-package.ts` and `src/data/packages.ts`,
@@ -225,8 +215,7 @@ rg --only-matching '[^"]*file-enforcer/src/[^"]*' \
 - Rule `ST3` is why this is the shape:
   cross-package imports resolve to TypeScript source so no build precedes type-check or lint.
   Verified:
-  `AGENTS.md:1186` and
-  `doc/decision/workspace-ts-source-imports.md`.
+  `AGENTS.md:1186` and `doc/decision/workspace-ts-source-imports.md`.
   The cost is intended,
    not a defect;
   it is nonetheless 72 files of a package being deleted sitting in a VM builder's program.
@@ -251,8 +240,7 @@ rg --only-matching '[^"]*file-enforcer/src/[^"]*' \
    `:255`,
    `:415`,
    `:423` and `import.ts:268`,
-   `:282`
-  all pass `cmd: 'sudo'`.
+   `:282` all pass `cmd: 'sudo'`.
 - `sign-and-push.ts` imports no file-enforcer symbol.
   Verified:
   `rg --line-number "spawn|exec" package/vm-builder/cli/src/sign-and-push.ts`.
@@ -271,14 +259,13 @@ rg --files-with-matches --glob '!node_modules' --glob '!**/dist/**' \
   "from 'nano-spawn'" package/ --type ts | wc --lines
 ```
 
-  and the same command piped through `rg --invert-match "test"`.
+and the same command piped through `rg --invert-match "test"`.
 - The root file-enforcer configuration itself spawns with `nano-spawn` directly rather than through `exec`
   (`file-enforcer.config.ts:13` and `:774`).
   Verified by reading that file.
 - No repository document argues for a shared process-execution owner.
   Verified:
-  `rg --files-with-matches --ignore-case "nano-spawn" doc/`
-  returns route research,
+  `rg --files-with-matches --ignore-case "nano-spawn" doc/` returns route research,
    troubleshooting,
    handovers,
    and audits,
@@ -292,13 +279,13 @@ rg --files-with-matches --glob '!node_modules' --glob '!**/dist/**' \
 Rule `RCO`.
 The incumbent is the TypeScript file-enforcer's public API as vm-builder consumes it.
 Each entry names the responsibility,
- the owner after the rewrite,
- the selection status,
+the owner after the rewrite,
+the selection status,
 the parity test that would prove the replacement,
- and the retired behavior.
+and the retired behavior.
 
 Rule `MD5` forbids tables,
- so each entry is a list.
+so each entry is a list.
 
 ### L1: run an executable with an argv vector and capture stdout
 
@@ -326,8 +313,7 @@ Rule `MD5` forbids tables,
   the four probe `catch` blocks
   (`build-and-import.ts:285-291` and `:387-393`,
   `import.ts:142-147` and `:239-244`),
-  each of which renders the caught value through
-  `caughtValueText` from `@monochromatic-dev/caught-value-core/ts`.
+  each of which renders the caught value through `caughtValueText` from `@monochromatic-dev/caught-value-core/ts`.
   Verified by reading both files.
 - Owner after the rewrite:
   vm-builder's `src/process.ts`.
@@ -428,11 +414,9 @@ Rule `MD5` forbids tables,
 - Selection status:
   recommended.
 - Parity test:
-  `mise run //package/vm-builder/cli:lint:types` and `:build` both pass
-  with the file-enforcer entry removed.
+  `mise run //package/vm-builder/cli:lint:types` and `:build` both pass with the file-enforcer entry removed.
 - Retired behavior:
-  the `@monochromatic-dev/file-enforcer-core` workspace edge at
-  `package/vm-builder/cli/package.json:16`,
+  the `@monochromatic-dev/file-enforcer-core` workspace edge at `package/vm-builder/cli/package.json:16`,
   and with it 72 file-enforcer source files leaving vm-builder's type program.
 
 ### L7: the `/ts` subpath and the barrel re-export
@@ -488,8 +472,7 @@ Rule `MD5` forbids tables,
   the implementation takes one object
   (`exec.ts:66`).
   Verified by reading both.
-  `README.md:290` also imports
-  `@monochromatic-dev/file-enforcer-core/data/packages.ts`,
+  `README.md:290` also imports `@monochromatic-dev/file-enforcer-core/data/packages.ts`,
   a subpath the manifest does not export.
   Verified by reading `package/file-enforcer/core/package.json`.
 - Parity test:
@@ -512,17 +495,17 @@ each option is designed until a disqualifying problem surfaces or none does.
 
 Shape:
 `package/module/process-run`,
- named `@monochromatic-dev/module-process-run` under rule `SGD`,
+named `@monochromatic-dev/module-process-run` under rule `SGD`,
 exporting `runCaptured` and `runInherited`,
 built on `nano-spawn`,
 with `mise.toml`,
- `package.json`,
- `tsconfig.json`,
- `rolldown.node.config.ts`,
- `README.md`,
+`package.json`,
+`tsconfig.json`,
+`rolldown.node.config.ts`,
+`README.md`,
 `LICENSES/`,
- and unit tests,
- per rules `AP1` to `AP4` and `PKG`.
+and unit tests,
+per rules `AP1` to `AP4` and `PKG`.
 Rule `AP5` does not apply:
 no client bundle.
 Name checked against the forbidden strings appendices;
@@ -543,8 +526,7 @@ Pros:
 - Later consumers could migrate:
   `package/open-code-review-issue/cli/src/github-process.ts:122`,
   `package/ssg/aquati.cat/src/lib/git-dates.ts:48`,
-  and `package/oxlint-plugin/test-support/src/index.ts:275`
-  each hand-roll a `nano-spawn` wrapper.
+  and `package/oxlint-plugin/test-support/src/index.ts:275` each hand-roll a `nano-spawn` wrapper.
   Verified:
   `rg --line-number "nano-spawn" package/ --type ts`.
 - vm-builder's type program drops from 72 foreign files to a handful.
@@ -576,11 +558,10 @@ No disqualifying problem.
 ### Option B: vm-builder owns a private copy
 
 Shape:
-one new file `package/vm-builder/cli/src/process.ts`
-exporting `runInherited({ cmd, args }): Promise<void>`
+one new file `package/vm-builder/cli/src/process.ts` exporting `runInherited({ cmd, args }): Promise<void>`
 and `runCaptured({ cmd, args }): Promise<string>`.
 `runInherited` is the existing helper,
- moved once instead of copied three times.
+moved once instead of copied three times.
 `runCaptured` is `nano-spawn` with the return value's `stdout`.
 vm-builder's manifest drops the file-enforcer entry and gains `"nano-spawn": "catalog:"`.
 
@@ -610,8 +591,7 @@ Cons:
 - vm-builder has no tests today,
   so the parity tests are new work.
   Verified:
-  `rg --files package/vm-builder/cli/src`
-  lists four source files and no `*.test.ts`.
+  `rg --files package/vm-builder/cli/src` lists four source files and no `*.test.ts`.
   Rule `PKG` already required them,
    so this is a debt paid,
    not a debt created.
@@ -672,8 +652,7 @@ Cons:
   Verified by reading `package/monorepo-task/core-exec/package.json`.
 - `src/command.ts` is a top-level script:
   it parses `process.argv` through Optique at module scope
-  (`command.ts:91-97`)
-  and throws at module scope
+  (`command.ts:91-97`) and throws at module scope
   (`command.ts:104-117`).
   Importing it for a function would execute an argument parser.
   Verified by reading that file.
@@ -715,8 +694,7 @@ Cons and disqualifying problems:
   Verified:
   `doc/planning/monorepo-manager-from-scratch-design.md:2259-2266`.
   Adding an ad-hoc command executor turns the socket into a remote shell,
-  and the design already records that
-  "Anyone who can connect to the socket can run tasks as the user,
+  and the design already records that "Anyone who can connect to the socket can run tasks as the user,
   so socket permissions are the security boundary".
   Verified:
   `doc/planning/monorepo-manager-from-scratch-design.md:2274-2275`.
@@ -743,7 +721,7 @@ Disqualified.
 
 Shape:
 `meow exec -- virsh domstate monochromatic-dev`,
- parsing the JSON lines back into stdout.
+parsing the JSON lines back into stdout.
 
 Pros:
 
@@ -803,7 +781,7 @@ Cons:
   and would then need its own removal decision later if the shared-owner idea is rejected.
 
 No disqualifying problem,
- but strictly dominated by Option A on content
+but strictly dominated by Option A on content
 and by Option B on cost.
 
 ## Ranking
@@ -839,8 +817,8 @@ Adjacent-pair reasons:
 ## Recommended design
 
 Option B,
- in one new file,
- with vm-builder's manifest edited.
+in one new file,
+with vm-builder's manifest edited.
 
 ### The module
 
@@ -887,8 +865,7 @@ Verified:
 
 ### The call sites
 
-- Replace the two `import { exec, }` lines with
-  `import { runCaptured, runInherited, } from './process.ts';`.
+- Replace the two `import { exec, }` lines with `import { runCaptured, runInherited, } from './process.ts';`.
 - Replace all 14 `exec(` calls with `runCaptured(`.
 - Delete the three local `run` declarations and point their 7 call sites at `runInherited`.
 - `domain-xml.ts` and `sign-and-push.ts` need no other change,
@@ -896,8 +873,7 @@ Verified:
 
 ### The manifest
 
-- Remove `"@monochromatic-dev/file-enforcer-core": "workspace:*"`
-  at `package/vm-builder/cli/package.json:16`.
+- Remove `"@monochromatic-dev/file-enforcer-core": "workspace:*"` at `package/vm-builder/cli/package.json:16`.
 - Add `"nano-spawn": "catalog:"`.
 - Rule `LFW`:
   regenerate `pnpm-lock.yaml` with pnpm,
@@ -910,7 +886,7 @@ vm-builder has none today,
 and rule `PKG` requires passing tests covering every exported code path,
 so the new module arrives with `src/process.unit.test.ts`.
 Rule `TCV` wants one test per branch,
- not per function:
+not per function:
 
 1.  `runCaptured` returns a command's stdout.
 2.  `runCaptured` throws on a non-zero exit,
@@ -924,11 +900,11 @@ Rule `TCV` wants one test per branch,
 
 Rule `THR`:
 these run `echo`,
- `false`,
- and `sh -c`,
+`false`,
+and `sh -c`,
 never `virsh`,
- `flatpak`,
- or `sudo`,
+`flatpak`,
+or `sudo`,
 and never against the user's libvirt state.
 
 Run with `mise run //package/vm-builder/cli:test:unit`,
@@ -972,8 +948,7 @@ its two internal callers keep using `pipeline/exec.ts` directly.
 What it is:
 
 - `package/test-fixture/file-enforcer-perf` benchmarks the TypeScript implementation.
-  `src/perf.bench.test.ts:9-21` imports
-  `cat`,
+  `src/perf.bench.test.ts:9-21` imports `cat`,
    `classifyEvent`,
    `dedup`,
    `expandGlob`,
@@ -984,8 +959,7 @@ What it is:
    `trackDest`,
    `trackRead`,
    `trackWriteTime`;
-  `src/perf.config.ts:13-21` imports
-  `cat`,
+  `src/perf.config.ts:13-21` imports `cat`,
    `dedup`,
    `getJsonProperty`,
    `overwrite`,
@@ -1116,12 +1090,10 @@ What it is:
   `workspace-source-effect.unit.test.ts:67-70`.
 - It runs under `test:unit`,
    not under a named CI job;
-  `readonly-semantic-bridge.yml:72-78` runs only
-  `build:js:node`,
+  `readonly-semantic-bridge.yml:72-78` runs only `build:js:node`,
    `test:semantic-bridge-host`,
    and `test:external-consumer-host`.
-  Verified by reading that workflow and
-  `package/oxlint-plugin/prefer-readonly-parameter-type/mise.toml:38-44`.
+  Verified by reading that workflow and `package/oxlint-plugin/prefer-readonly-parameter-type/mise.toml:38-44`.
 
 Ledger:
 
@@ -1143,14 +1115,13 @@ A constraint worth naming:
 after file-enforcer is deleted,
 `@monochromatic-dev/toml-edit-core` has no remaining non-fuzz TypeScript consumer.
 Verified:
-`rg --files-with-matches "module-toml-edit" package/ --type ts`
-returns only `toml-edit/core` itself,
- `toml-edit/core.fuzz`,
- `jsonc-edit/core-ts/src/index.ts`,
+`rg --files-with-matches "module-toml-edit" package/ --type ts` returns only `toml-edit/core` itself,
+`toml-edit/core.fuzz`,
+`jsonc-edit/core-ts/src/index.ts`,
 file-enforcer,
- and this test;
+and this test;
 and the `jsonc-edit` hit is a doc comment,
- not an import
+not an import
 (`package/jsonc-edit/core-ts/src/index.ts:4-8`).
 
 Options:
@@ -1209,13 +1180,11 @@ What they are:
 
 - `mise.no-env.toml:1120-1128` defines `sync:files`
   (alias `file-enforcer`,
-   running `node package/file-enforcer/core/src/cli.ts`)
-  and `watch:sync:files` (the same with `--watch`).
+   running `node package/file-enforcer/core/src/cli.ts`) and `watch:sync:files` (the same with `--watch`).
   Verified by reading that file.
 - The generated `mise.toml:1121-1128` carries the same two tasks.
   Verified by reading that file.
-- `sync:files` writes at least
-  `./CLAUDE.md`,
+- `sync:files` writes at least `./CLAUDE.md`,
    `./LICENSE`,
    `./mise.toml`,
    `./.browserslistrc.resolved.local.json`,
@@ -1233,8 +1202,7 @@ What they are:
   `rg --line-number "sync:files" .`.
 - No GitHub workflow runs it.
   Verified:
-  `rg --files-with-matches "sync:files|file-enforcer" .github/`
-  returns only `pnpr-publish.yml`,
+  `rg --files-with-matches "sync:files|file-enforcer" .github/` returns only `pnpr-publish.yml`,
   whose single hit is a comment at `:15` naming `file-enforcer.config.ts`.
 
 A discrepancy worth recording:
@@ -1281,7 +1249,7 @@ which cannot be written until meow's command surface is named.
 Rule `DGT` requires them to name the affected input and the calls plainly,
 so they change from "run `mise run sync:files`" to whatever meow's enforcement command is called.
 That is downstream of meow's CLI design,
- not of this research.
+not of this research.
 
 Options considered and rejected for completeness:
 
@@ -1318,16 +1286,14 @@ While the TypeScript file-enforcer still runs and meow does not yet replace it:
 4.  `sync:files` keeps running the TypeScript CLI unchanged.
     Nothing about it moves until meow supports the full platform matrix,
     at which point Mise and the tasks go together.
-5.  `export { exec, } from './pipeline/exec.ts';` at
-    `package/file-enforcer/core/src/index.ts:96`
+5.  `export { exec, } from './pipeline/exec.ts';` at `package/file-enforcer/core/src/index.ts:96`
     can be deleted once vm-builder stops importing it,
     but leaving it is harmless:
     the file is deleted wholesale later,
     and `watch/notify.ts` and `package/manager.ts` import `pipeline/exec.ts` directly,
     not through the barrel.
 6.  No coexistence protocol is needed for any of this.
-    The interim-coexistence concern in
-    `stack-all-rust-rewrite.md:1225-1231`
+    The interim-coexistence concern in `stack-all-rust-rewrite.md:1225-1231`
     is about two enforcers writing the same tree,
     which the separate-worktree decision already prevents.
     Verified by reading both.
@@ -1393,20 +1359,19 @@ Rule `QGR`:
 only choices that hinge on non-measurable preference or authority appear here.
 Rule `QSP`:
 they are separable,
- and answering several of them is reachable.
+and answering several of them is reachable.
 Rule `OPT`:
 each carries pros,
- cons,
- and a ranking with the reason deciding each adjacent pair.
+cons,
+and a ranking with the reason deciding each adjacent pair.
 
 ### Q1: does the repository get a shared process-execution owner?
 
 This is separable from "what replaces vm-builder's `exec`",
 which the settled rules already determine (Option B).
 Q1 asks whether,
- in addition,
- the repository should start consolidating
-the 63 non-test files that spawn processes directly.
+in addition,
+the repository should start consolidating the 63 non-test files that spawn processes directly.
 
 - Option 1a:
   no shared owner;
@@ -1520,8 +1485,7 @@ while frozen numbers cannot be compared under the same conditions.
 ### Q4: where does the `prefer-readonly-parameter-type` fixture live?
 
 - Option 4a:
-  a new `package/test-fixture/prefer-readonly-parameter-type`
-  holding a frozen copy of `apply-plan.ts`
+  a new `package/test-fixture/prefer-readonly-parameter-type` holding a frozen copy of `apply-plan.ts`
   and depending on `@monochromatic-dev/toml-edit-core`.
   Pros:
   keeps a real cross-package chain,
@@ -1555,10 +1519,8 @@ but `4b` also removes a fragility that exists today.
 
 ### Q5: is the root `mise.toml` generated or hand-maintained?
 
-Recorded as hand-maintained in
-`doc/decision/monorepo-manager-all-rust.md:76`,
-still generated in
-`file-enforcer.config.ts:712-724`.
+Recorded as hand-maintained in `doc/decision/monorepo-manager-all-rust.md:76`,
+still generated in `file-enforcer.config.ts:712-724`.
 This is the user's call because it is an authority question about which record stands,
 and it changes what `sync:files` owns.
 
@@ -1595,8 +1557,7 @@ so hand-maintaining a generated file buys nothing before then.
 
 ## Evidence index
 
-Every command in this document was run from `/var/home/user/Monochromatic`
-with no repository mutation.
+Every command in this document was run from `/var/home/user/Monochromatic` with no repository mutation.
 
 - Consumer discovery:
   `rg --line-number --glob '!node_modules' --glob '!**/dist/**' "dev-search" ...`
@@ -1612,23 +1573,20 @@ with no repository mutation.
    the pnpr configuration,
   and one paused-package handover.
 - Type program size:
-  the `tsbuildinfo` search recorded under "The cost of the barrel import"
-  reported 72.
+  the `tsbuildinfo` search recorded under "The cost of the barrel import" reported 72.
 - Import closure:
   `node closure.ts package/file-enforcer/core/src/index.ts` reported 75,
   `node closure.ts package/file-enforcer/core/src/pipeline/exec.ts` reported 3.
   The walker is `closure.ts` beside this document,
    in the session scratchpad.
 - Spawn pattern census:
-  the `nano-spawn` search recorded under
-  "Direct spawning is the repository's incumbent pattern"
-  reported 123,
+  the `nano-spawn` search recorded under "Direct spawning is the repository's incumbent pattern" reported 123,
   and the same piped through `rg --invert-match "test" | wc --lines` reported 63.
 - Filesystem:
   `findmnt --noheadings --output TARGET,FSTYPE,OPTIONS /tmp`.
 
 Unverified claims,
- marked as such where they appear:
+marked as such where they appear:
 
 - Node's default `maxBuffer` for `execFile` was not read from Node's documentation in this session.
 - `nano-spawn`'s default stdio is inferred from the repository's own tests rather than read from its source.

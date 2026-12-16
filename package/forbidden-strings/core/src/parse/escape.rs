@@ -3,8 +3,7 @@
 //!  shared by atom parsing and character-class parsing.
 //! Why:
 //!      This file is the Rust module that groups the escape implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,10 +17,8 @@
 ///  `digit_set`,
 ///  `singleton`,
 ///  `space_set`,
-///  `word_set`
-///          directly;
-///  importing from `crate/charset` keeps each call site focused on the matcher
-///          logic instead of the full Rust path.
+///  `word_set` directly;
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,14 +30,19 @@
 ///   word_set,
 /// } from "crate/charset";
 /// ```
-use crate::charset::{ByteSet, digit_set, singleton, space_set, word_set};
+use crate::charset::{
+    ByteSet,
+    digit_set,
+    singleton,
+    space_set,
+    word_set,
+};
 
 /// What:
 ///     Imports the node algebra produced by an atom-position escape.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,8 +54,7 @@ use crate::ast::node::Node;
 ///     Imports the error type for unsupported escapes.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +80,7 @@ use crate::parse::cursor::Cursor;
 /// What:
 ///  either one literal byte,
 ///  a shorthand byte set,
-///  or the `\b` word-boundary
-/// assertion.
+///  or the `\b` word-boundary assertion.
 ///  Why:
 ///  the same escape grammar is reused inside a class (where only
 /// `Byte`/`Set` are legal) and in atom position (where `Boundary` is also legal).
@@ -95,11 +95,9 @@ pub enum EscapeResult {
     ///     A single literal byte (`\t`,
     ///  `\#`,
     ///  an escaped metacharacter,
-    ///  escaped
-    ///          whitespace).
+    ///  escaped whitespace).
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -109,8 +107,7 @@ pub enum EscapeResult {
         /// What:
         ///     Literal byte value the escape denotes.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -121,8 +118,7 @@ pub enum EscapeResult {
     /// What:
     ///     A shorthand byte set (`\d \w \s` and their negations).
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -132,8 +128,7 @@ pub enum EscapeResult {
         /// What:
         ///     Byte set the shorthand expands to.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -144,8 +139,7 @@ pub enum EscapeResult {
     /// What:
     ///     The `\b` word-boundary assertion.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -159,13 +153,10 @@ pub enum EscapeResult {
 ///
 /// What:
 ///  consumes the backslash and its following byte and classifies it;
-///  `\b`
-/// is a boundary only outside a class and an error inside one.
+///  `\b` is a boundary only outside a class and an error inside one.
 ///  Why:
-///  the engine's
-/// escape vocabulary is deliberately small,
-///  and unknown escapes must fail loudly
-/// rather than silently become literals.
+///  the engine's escape vocabulary is deliberately small,
+///  and unknown escapes must fail loudly rather than silently become literals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,7 +164,10 @@ pub enum EscapeResult {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-pub fn parse_escape(cur: &mut Cursor, in_class: bool) -> Result<EscapeResult, CompileError> {
+pub fn parse_escape(
+    cur: &mut Cursor,
+    in_class: bool,
+) -> Result<EscapeResult, CompileError> {
     let pos = cur.pos();
     cur.bump();
     // What: read the escaped byte; a dangling backslash is an error.
@@ -200,10 +194,11 @@ pub fn parse_escape(cur: &mut Cursor, in_class: bool) -> Result<EscapeResult, Co
             if in_class {
                 return Err(CompileError::Syntax {
                     pos,
-                    message: "\\b (word boundary) is not allowed inside a character class".to_string(),
-                })
+                    message: "\\b (word boundary) is not allowed inside a character class"
+                        .to_string(),
+                });
             } else {
-                return Ok(EscapeResult::Boundary)
+                return Ok(EscapeResult::Boundary);
             }
         }
         b'd' => return Ok(EscapeResult::Set(digit_set())),
@@ -222,10 +217,12 @@ pub fn parse_escape(cur: &mut Cursor, in_class: bool) -> Result<EscapeResult, Co
         // // Same step as the Rust statement below, written with ordinary TS objects/functions.
         // ```
         byte if byte.is_ascii_whitespace() => return Ok(EscapeResult::Byte(byte)),
-        _ => return Err(CompileError::Syntax {
-            pos,
-            message: format!("unsupported escape \\{}", e as char),
-        }),
+        _ => {
+            return Err(CompileError::Syntax {
+                pos,
+                message: format!("unsupported escape \\{}", e as char),
+            });
+        }
     }
 }
 
@@ -233,12 +230,10 @@ pub fn parse_escape(cur: &mut Cursor, in_class: bool) -> Result<EscapeResult, Co
 ///
 /// What:
 ///  `Byte`/`Set` become one-byte classes;
-///  `Boundary` becomes the
-/// `WordBoundary` node.
+///  `Boundary` becomes the `WordBoundary` node.
 ///  Why:
 ///  atom parsing wants a `Node`,
-///  not the intermediate
-/// escape classification.
+///  not the intermediate escape classification.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

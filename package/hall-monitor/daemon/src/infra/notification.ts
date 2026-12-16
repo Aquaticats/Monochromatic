@@ -17,7 +17,7 @@ const l = tagged({
  Sends a critical desktop notification via `notify-send` to alert the user
  about sustained unproductive activity.
  
- @param summary - LLM-generated analysis summary shown in the notification body
+ @param summary - complete LLM response text shown in the notification body, including the final verdict line
  
  @example
  ```ts

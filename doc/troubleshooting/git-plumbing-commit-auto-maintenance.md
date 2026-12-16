@@ -2,10 +2,8 @@
 
 Note 2026-11-09T16:47:44-05:00:
 these citations in this record name paths that no longer exist.
-`package/git-policy/cli/src/policy-engine/commit-landing-objects.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
-`package/git-policy/cli/src/policy-engine/commit-landing-support.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/commit-landing-objects.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/commit-landing-support.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 `package/git-policy/cli/src/policy-engine/` is not in the tree;
 its files were deleted over several commits,
 most of them on 2026-10-13 in `642b6d72cb`.
@@ -25,8 +23,7 @@ Reproduced on the host with the built wrapper
 Git 2.55.0,
 Node 26.10.0),
 300 serialized wrapper commits in one disposable repository:
-medians per block of 50 commits were
-356,
+medians per block of 50 commits were 356,
 378,
 395,
 411,
@@ -103,7 +100,7 @@ while the wrapper's landings accumulated packs without limit.
 
 Every Git process that looks up an object walks the pack list until one pack holds it
 (`packfile.c:2149`,
- `find_pack_entry`):
+`find_pack_entry`):
 
 ```c
 	for (l = store->packs.head; l; l = l->next) {
@@ -228,8 +225,7 @@ which enables `core.fsmonitor`).
 
 ### Run automatic maintenance after each landing (adopted)
 
-`runAutoMaintenance` reads the four config keys in one
-`git config --type=bool-or-int --null --get-regexp` call,
+`runAutoMaintenance` reads the four config keys in one `git config --type=bool-or-int --null --get-regexp` call,
 mirrors `prepare_auto_maintenance`,
 and runs `git maintenance run --auto --quiet --detach` or `--no-detach`
 before `post-commit`,
@@ -285,4 +281,4 @@ and nothing reminds the user.
     Not applicable.
 
 Decision:
- nothing to file.
+nothing to file.

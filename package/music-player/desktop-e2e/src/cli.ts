@@ -139,9 +139,13 @@ export async function main(args: readonly string[],): Promise<void> {
     ...visible ? { visible: true, } : {},
   };
   /**
-   The compositor to start: `E2E_COMPOSITOR`, else the one mise has installed.
+   The search path the run started with, which `mise run` gives the toolchain's links folder.
    */
-  const compositorPath = overrides.compositorPath ?? await installedCompositorPath({ cwd: appDir, },);
+  const { PATH: searchPath = '', } = process.env;
+  /**
+   The compositor to start: `E2E_COMPOSITOR`, else the toolchain's, found on `PATH`.
+   */
+  const compositorPath = overrides.compositorPath ?? await installedCompositorPath({ searchPath, },);
   rl.info(`compositor ${compositorPath}`,);
 
   /**

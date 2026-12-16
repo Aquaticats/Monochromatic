@@ -56,11 +56,10 @@ OXLINT_THREADS = "1"
 ```
 
 That pin was based on the incorrect assumption that Oxlint runs JavaScript-plugin callbacks
- on separate JavaScript workers.
+on separate JavaScript workers.
 Oxlint `1.74.0` instead routes Rust worker requests through one N-API `ThreadsafeFunction` and executes callbacks
- on the main JavaScript thread.
-`apps/oxlint/src/js_plugins/external_linter.rs:148-156` at Oxc commit
-`2d4e8d20644e0e7446f0a381894b45ea339a0625` says:
+on the main JavaScript thread.
+`apps/oxlint/src/js_plugins/external_linter.rs:148-156` at Oxc commit `2d4e8d20644e0e7446f0a381894b45ea339a0625` says:
 
 ```rust
 /// Unlike `loadPlugin`,
@@ -79,7 +78,7 @@ Direct package tasks do not need that pin.
 Without `--threads`,
 Oxlint chooses the available processor count.
 `apps/oxlint/src/command/lint.rs:122-136` selects `available_parallelism()` and builds Rayon's global pool with
- that count:
+that count:
 
 ```rust
 let thread_count = if let Some(thread_count) = threads
@@ -123,8 +122,7 @@ pub const BUFFER_SIZE: usize = 2147483576;
 ```
 
 The 16-worker host therefore established a large virtual-memory reservation before the first rule callback.
-This is the same allocator family tracked by upstream
-[issue 20331](https://github.com/oxc-project/oxc/issues/20331),
+This is the same allocator family tracked by upstream [issue 20331](https://github.com/oxc-project/oxc/issues/20331),
 which documents Linux failures under commit-accounting constraints.
 
 ### The semantic rule started its child too late
@@ -279,8 +277,7 @@ VmRSS:   6655708 kB
 VmSwap: 11931316 kB
 ```
 
-That process accounted for 74.7 percent of swap visible through per-process `VmSwap`
-in the snapshot.
+That process accounted for 74.7 percent of swap visible through per-process `VmSwap` in the snapshot.
 `Documentation/filesystems/proc.rst:268-269` confirms that `VmSwap` counts anonymous private data,
 not shared-memory swap.
 The process's cgroup had no configured memory or swap maximum and recorded no cgroup OOM event.
@@ -313,8 +310,7 @@ model.set_scrollback_limit(settings.scrollback_limit());
 
 The active `/home/user/.config/odytty/odytty.conf` has no scrollback override,
 so that default applies.
-`/proc/7319/smaps` instead showed three writable anonymous mappings with sizes of approximately
-6.0 GiB,
+`/proc/7319/smaps` instead showed three writable anonymous mappings with sizes of approximately 6.0 GiB,
 9.1 GiB,
 and 1.8 GiB.
 Two were almost entirely swapped and one was almost entirely resident.
@@ -432,8 +428,7 @@ and existing test and plugin consumers already require the semantic runtime.
 `mise.no-env.toml:580-595` no longer assigns `OXLINT_THREADS` to package lint or format templates.
 Native parsing and type-aware rules can therefore use Oxlint's available parallelism.
 
-The repository-wide `lint` fanout retains `OXLINT_THREADS=1` at
-`mise.no-env.toml:829-831`.
+The repository-wide `lint` fanout retains `OXLINT_THREADS=1` at `mise.no-env.toml:829-831`.
 Its tradeoff is deliberate serialization inside each simultaneously running package process,
 which avoids multiplying package concurrency by host-core concurrency.
 
@@ -471,35 +466,27 @@ so it does not warrant a Linux issue.
 The OdyTTY mapping owner remains unidentified and has no minimal reproduction,
 so it does not yet warrant an OdyTTY issue draft.
 
-The duplicate search found upstream
-[issue 20331](https://github.com/oxc-project/oxc/issues/20331)
-and the broader allocator design
-[issue 20513](https://github.com/oxc-project/oxc/issues/20513).
+The duplicate search found upstream [issue 20331](https://github.com/oxc-project/oxc/issues/20331)
+and the broader allocator design [issue 20513](https://github.com/oxc-project/oxc/issues/20513).
 A new issue would be a duplicate.
 
-1.  **Upstream fault**
-    No for the reported 276.1-second package run.
+1.  **Upstream fault** No for the reported 276.1-second package run.
     The repository explicitly forced one worker,
     and its plugin waited until the first file visitor to start a child.
     Oxc's allocator made the ordering failure visible,
     but the local configuration and initialization fully remediate this incident.
-2.  **Upstream ability to fix**
-    Yes.
+2.  **Upstream ability to fix** Yes.
     Issue 20513 describes platform virtual-memory reservation instead of committed fixed blocks.
-3.  **Supported use case**
-    Yes.
+3.  **Supported use case** Yes.
     Oxlint documents custom JavaScript plugins and issue 20331 tracks their Linux allocator failures.
-4.  **Contribution policy**
-    Yes with review and disclosure.
+4.  **Contribution policy** Yes with review and disclosure.
     Oxc's `CONTRIBUTING.md:12-21` permits AI assistance,
     requires disclosure,
     and requires contributors to understand and test submissions.
-5.  **Upstream intent to fix**
-    Yes.
+5.  **Upstream intent to fix** Yes.
     Issue 20331 is open and assigned,
     and the maintainer stated that the Linux allocator work is active.
-6.  **Compatible minimal prototype**
-    No.
+6.  **Compatible minimal prototype** No.
     The incident has a complete consumer-side fix,
     constraint one fails,
     and duplicating the allocator work already active in issues 20331 and 20513 would not be justified.

@@ -6,10 +6,9 @@
 //! so a person asking for the version or the help
 //! learns there that a wrapper is in the way and where the real pnpm is.
 //! Every other run stays unbranded:
-//! the manifest
-//! warnings name the manifests and the rule,
+//! the manifest warnings name the manifests and the rule,
 //! not the wrapper.
-//! This is how `hub` and `mpm-shadow` do it.
+//! This is how `hub` and `chromapm` do it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,11 +63,9 @@ pub const HELP_WORDS: [&str; 3] = ["--help", "-h", "help"];
 /// `pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest` classifies a command line.
 /// Why:
 /// Only a command line that is exactly one of those words is a top-level request.
-/// `pnpm install --help` and
-/// `pnpm help install` ask about a command,
+/// `pnpm install --help` and `pnpm help install` ask about a command,
 /// and `pnpm --dir x --version` has an option in front;
-/// each prints exactly what
-/// pnpm printed,
+/// each prints exactly what pnpm printed,
 /// with no notice.
 ///
 /// In TS you'd write (pseudocode):
@@ -102,7 +99,7 @@ pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest {
 /// Why:
 /// It names the wrapper,
 /// its version and the real pnpm it ran,
-/// in the shape `hub` and `mpm-shadow` use.
+/// in the shape `hub` and `chromapm` use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,7 +107,11 @@ pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest {
 /// ```
 pub fn version_line(real_pnpm: &Path) -> String {
     // `env!("CARGO_PKG_VERSION")` is the crate's version from `Cargo.toml`, read at compile time.
-    return format!("pnpm-shadow {}, shadowing pnpm at {}\n", env!("CARGO_PKG_VERSION"), real_pnpm.display());
+    return format!(
+        "pnpm-shadow {}, shadowing pnpm at {}\n",
+        env!("CARGO_PKG_VERSION"),
+        real_pnpm.display()
+    );
 }
 
 /// What:
@@ -144,7 +145,10 @@ the same arguments. Every other command goes straight to pnpm. It never blocks p
 /// ```ts
 /// export function noticeText(request: TopLevelRequest, realPnpm: string): string | undefined
 /// ```
-pub fn notice_text(request: TopLevelRequest, real_pnpm: &Path) -> Option<String> {
+pub fn notice_text(
+    request: TopLevelRequest,
+    real_pnpm: &Path,
+) -> Option<String> {
     match request {
         TopLevelRequest::Version => return Some(version_line(real_pnpm)),
         TopLevelRequest::Help => return Some(help_section(real_pnpm)),

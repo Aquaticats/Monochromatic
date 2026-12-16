@@ -68,20 +68,22 @@ not enough evidence to locate an internal provider cause.
 
 ### The consumer preserves provider fragments in arrival order
 
-At `package/translation-repair/provider/src/anthropic-completion.ts:271-278`,
+At `package/translation-repair/provider/src/anthropic-completion.ts:326-334`,
 the consumer appends each tool fragment without rewriting it:
 
 ```ts
-if (kind === 'input_json_delta')
+if (kind === 'input_json_delta') {
   fold
     .toolParts
-    .push(stringField({
-    fields: delta,
-    name: 'partial_json',
-  },),);
+    .push(answerFragmentOf({
+      delta,
+      kind,
+      field: 'partial_json',
+    },),);
+}
 ```
 
-At `package/translation-repair/provider/src/anthropic-completion.ts:554-580`,
+At `package/translation-repair/provider/src/anthropic-completion.ts:637-680`,
 the consumer joins those fragments and returns joined tool input as answer:
 
 ```ts
@@ -89,18 +91,26 @@ const toolAnswer = fold
   .toolParts
   .join('',);
 
+// ...
+
 return {
-  text: (toolAnswer === '') ? prose : toolAnswer,
+  text: toolAnswered ? toolAnswer : prose,
   ...((stopReason === '') ? {} : { finishReason: stopReason, }),
-  ...usageOf({ counts: fold, },),
+  ...usageOf({
+    counts: fold,
+    l: rl,
+  },),
 };
 ```
 
 The parser does not repair malformed generated JSON.
-`package/translation-repair/provider/src/chat-json-outcome.ts:197-227` parses once and fails closed:
+`package/translation-repair/provider/src/chat-json-outcome.ts:335-366` calls `parseAnswerJson`
+(which delegates whole-text parsing to `parseModelJson` at
+`package/translation-repair/provider-stream/src/model-content.ts:127`),
+and fails closed:
 
 ```ts
-const attempt = parseModelJson({
+const attempt = parseAnswerJson({
   text: (marker === '') ? content : stripCodeFence({ text: content, },),
 },);
 
@@ -131,8 +141,7 @@ and JSON validity are separate predicates.
 The affected calibration used:
 
 - prototype commit `399d0d686524818cd78e91bdb9417496901f9880`;
-- built Candidate K artifact SHA-256
-  `bc64696ca4d7e1066e099718f5c83624eafc1be388d635191214f1c6f4678a83`;
+- built Candidate K artifact SHA-256 `bc64696ca4d7e1066e099718f5c83624eafc1be388d635191214f1c6f4678a83`;
 - harness SHA-256 `41094dded81174b49bec30b5b7c14966362470524180c6fe44daadb77897886a`;
 - manifest digest `5d7b817948a1927128dd828dfcccaa5b0a6cc684e6c621db54b0b4f6ca92c09d`;
 - live model-catalog digest `d68a71501ffa7c67825467ef935c177ad0abb01560f81f17c3fe65fe88742ab7`.
@@ -202,8 +211,7 @@ These successful patterns show that neither the tool schema nor `end_turn` alone
   and unparseable accumulated tool input.
 - Candidate K GLM and MiniMax authors:
   terminal HTTP 200 with `max_tokens` and no admissible candidate.
-  Those truncations are covered by
-  [Charm Hyper Anthropic Messages `max_tokens`](charm-hyper-max-tokens-tool-json.md).
+  Those truncations are covered by [Charm Hyper Anthropic Messages `max_tokens`](charm-hyper-max-tokens-tool-json.md).
 
 ## Verified workarounds
 
@@ -252,8 +260,7 @@ A future public synthetic reproduction would be needed for provider-level attrib
 - Treating HTTP 200 and `message_stop` as candidate completeness:
   both transport predicates passed.
 - Reusing the same output schema as proof of repeatability:
-  Candidate I succeeded with response-format digest
-  `62c24c97df4f769830b8a62703db52aaf861ec068b8eda455c349c83badecd7c`,
+  Candidate I succeeded with response-format digest `62c24c97df4f769830b8a62703db52aaf861ec068b8eda455c349c83badecd7c`,
   while Candidate K failed with the same digest.
 - Extending only the deadline:
   the Qwen exchange completed before 900,000 milliseconds and still failed JSON admission.

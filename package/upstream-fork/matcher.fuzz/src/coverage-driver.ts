@@ -73,7 +73,10 @@ const DRIVER_INPUTS: readonly string[] = [
  @example
  ```ts
  swallow(function bad() {
-   matcher(1, 'a',);
+   matcher({
+     inputs: 1,
+     patterns: 'a',
+   });
  });
  ```
  */

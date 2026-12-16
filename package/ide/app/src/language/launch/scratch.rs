@@ -27,10 +27,24 @@
 /// import { open } from 'node:fs/promises'; // a flock held until the handle closes
 /// ```
 use std::{
-    fs::{File, OpenOptions, TryLockError},
-    path::{Path, PathBuf},
-    sync::{Mutex, OnceLock, PoisonError},
-    time::{SystemTime, UNIX_EPOCH},
+    fs::{
+        File,
+        OpenOptions,
+        TryLockError,
+    },
+    path::{
+        Path,
+        PathBuf,
+    },
+    sync::{
+        Mutex,
+        OnceLock,
+        PoisonError,
+    },
+    time::{
+        SystemTime,
+        UNIX_EPOCH,
+    },
 };
 
 /// The start of every scratch directory name.
@@ -50,8 +64,7 @@ static HELD: Mutex<Vec<(PathBuf, File)>> = Mutex::new(Vec::new());
 ///  The name of this process's scratch directory below a server's private state:
 ///  `tmp-<process id>-<hex nanoseconds since the epoch at first use>`.
 /// Why:
-///  A name that differs for every live process is what keeps two windows on one project from sharing a
-///  directory;
+///  A name that differs for every live process is what keeps two windows on one project from sharing a directory;
 ///  the clock reading separates two live processes with one id in different process-id namespaces.
 ///
 /// In TS you'd write (pseudocode):

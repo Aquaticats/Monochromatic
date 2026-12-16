@@ -3,6 +3,14 @@
 Part of [Reading a picture at the user boundary](reading-a-picture-at-the-user-boundary.md),
 which lists every file of this record.
 
+Note 2026-12-15T18:18:12-05:00:
+`MIN_OCR_CHARS` named in this record is now `MIN_READING_CHARS` at
+`package/translation-repair/slice-reading/src/image-reading-sense.ts:57`.
+Both are 16.
+The OCR gate's literal `MIN_OCR_CHARS` was replaced by that import on 2026-08-26 in commit `8ac0fff653`.
+The gate is 16.
+So `photo3.webp`'s 19 characters are three above it and not one.
+
 ## The settle path, exercised at the tip
 
 Everything in [the first probes](reading-a-picture-at-the-user-boundary-first-probes-and-attachment.md),
@@ -98,8 +106,7 @@ Optional is not unchecked.
 `readImagePair` checked the abort at the fan-in,
 below the gate.
 The gate returns early for `no-text`,
-so that check was unreachable for exactly the two thirds
-of pictures the gate decides.
+so that check was unreachable for exactly the two thirds of pictures the gate decides.
 A run told to stop therefore kept spawning a decoder and tesseract per picture,
 and returned verdicts that were then persisted.
 
@@ -165,8 +172,7 @@ and it only ever fires on the pictures the deterministic gate already passed,
 SCOPED TO THE REFUSAL CLAUSE ALONE.
 A model that does not read images,
 a picture too large to send,
-and an empty reply
-are properties of the input or the roster:
+and an empty reply are properties of the input or the roster:
 asking again spends a call to be told the same thing.
 Only `reads-as-refusal` has been measured to vary between identical asks,
 so only it is re-asked.
@@ -190,8 +196,7 @@ The `no-text` verdict is the kind the store used to reject,
 and the resume proof that existed predated the kind entirely,
 so the case that mattered had never been exercised on a real store.
 
-Stopping the run above once its pictures were settled and starting it again
-into the SAME runs directory:
+Stopping the run above once its pictures were settled and starting it again into the SAME runs directory:
 
 ```text
 gatherEntryPictures   gathered 6 of 6 pictures for wangzihao980
@@ -257,8 +262,7 @@ That is not the re-ask misbehaving:
 two readers refusing eight asks between them is strong evidence the picture carries nothing worth reading,
 and the deterministic reader's 19 characters were noise.
 It is the GATE letting a marginal picture through,
-and the re-ask multiplying what that costs
-from two calls to eight.
+and the re-ask multiplying what that costs from two calls to eight.
 
 HOW MANY PICTURES SIT IN THAT BAND,
 over the whole corpus:
@@ -334,10 +338,14 @@ overlap                  0.069
 ```
 
 0.069 sits inside the 0.000 to 0.129 band measured for readings of DIFFERENT pictures.
-The two readers agreed with each other about as much as they would have
-had they been shown unrelated images,
-so the refusal is the threshold doing exactly its job
-rather than a boundary case it decided arbitrarily.
+
+Note 2026-12-15T18:18:12-05:00:
+this band and the overlap figures in this record measure trigram overlap using `trigramOverlap` in
+`package/translation-repair/markup/src/reading-corroboration.ts`,
+the share of the smaller reading's distinct character trigrams the larger carries;
+the threshold is `CORROBORATION_TRIGRAM_SHARE` 0.30.
+The two readers agreed with each other about as much as they would have had they been shown unrelated images,
+so the refusal is the threshold doing exactly its job rather than a boundary case it decided arbitrarily.
 
 The shape also says why.
 The deterministic reader found 122 characters,
@@ -375,8 +383,7 @@ The eight wasted calls on `gqt/photo3.webp` are the price of the five that work.
 ## The re-ask, measured at corpus scale, refutes what one picture suggested
 
 `REFUSAL_ASK_LIMIT` was set from six asks on `Word1.webp`,
-where one reader declined four times
-in six.
+where one reader declined four times in six.
 Over the corpus that rate does not hold:
 
 ```text
@@ -393,13 +400,11 @@ the 9, by the clause each pair exited on:
 
 SO A DECLINE IS USUALLY ABOUT THE PICTURE,
 not the roll,
-which is the reverse of the conclusion
-drawn from one asset.
+which is the reverse of the conclusion drawn from one asset.
 Seven pairs ever returned `reads-as-refusal` and six of them refused through all four asks.
 The single recovery,
 `gqt/photo3.webp` on its third ask,
-moved that asset from
-`no-reader-available` to `one-reader-only`,
+moved that asset from `no-reader-available` to `one-reader-only`,
 which is not a usable reading either.
 
 ONLY TWO OF THE FOUR `no-reader-available` VERDICTS ARE STUBBORN REFUSALS.
@@ -410,17 +415,14 @@ One reader of `Uekawakuyuurei/img197.webp` returned an empty reply while the oth
 and both readers of `Uekawakuyuurei/img370.webp` exited on `too-short` after a single ask.
 Neither clause is a refusal,
 so `readPastRefusal` was right not to ask again.
-The distinction matters because the log line reads
-"read X but the reading was refused: <clause>" for every screen,
-so a tally that keys on the sentence rather than the clause
-counts length screens and empty replies as refusals,
+The distinction matters because the log line reads "read X but the reading was refused: <clause>" for every screen,
+so a tally that keys on the sentence rather than the clause counts length screens and empty replies as refusals,
 and reports the roster as more stubborn than it is.
 
 `Word1.webp` is genuinely a roll:
 it declined into `one-reader-only` on one run,
 corroborated at 0.653 after a re-ask on the next,
-and corroborated at 0.597 on first asks
-during this census.
+and corroborated at 0.597 on first asks during this census.
 It is the exception rather than the sample.
 
 WHAT THAT COSTS AND WHY THE LIMIT STAYS.

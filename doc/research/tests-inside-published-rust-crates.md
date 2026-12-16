@@ -56,8 +56,7 @@ verbatim:
   `native_binary` at `src/native/binary/binary_tests.rs`
   and `native_candidates` at `src/native/candidate/candidate_consumer_tests.rs`.
 - The sidecars are declared from production files with `#[cfg(test)]`,
-  for example `package/git-policy/cli/src/native/lock/mod.rs` declares `mod git_stop_lock_tests;`
-  under `#[cfg(test)]`,
+  for example `package/git-policy/cli/src/native/lock/mod.rs` declares `mod git_stop_lock_tests;` under `#[cfg(test)]`,
   and `src/native/worktree/worktree_remove.rs` uses `#[path = "worktree_remove_guard_tests.rs"]`.
   Many hundreds of production files carry a `cfg(test)` declaration (`rg --count` over `src/native`).
 - `forbidden-strings` (`package/forbidden-strings/cli`) and `forbidden-regex` (`package/forbidden-strings/core`)
@@ -96,8 +95,7 @@ The book's own limit:
 What happens when tests are missing.
 The book says:
 "If this published version of the crate is lacking test input data,
-or the test suite relies on
-test helper crates which are not published,
+or the test suite relies on test helper crates which are not published,
 some or all of the tests cannot be run as part of the packaging effort.
 The resulting package will have a higher chance of being buggy as a result."
 It then asks:
@@ -142,8 +140,7 @@ They also say:
 "Packages for Rust crates MUST set this bcond ... by either explicitly enabling or disabling tests"
 ([the check bcond][fedora-bcond]),
 so disabling is allowed,
-and skipped tests "SHOULD include comments that explain
-why this is the case" ([running tests][fedora-tests]).
+and skipped tests "SHOULD include comments that explain why this is the case" ([running tests][fedora-tests]).
 A Fedora Rust packager wrote in the Cargo pre-RFC thread that "published crates don't contain input files for tests",
 that they "run cargo test during packaging (where possible)",
 and that tests whose data is pulled in by `include_bytes!` fail "to compile" instead of failing at run time,
@@ -178,8 +175,7 @@ because the spec template is shared.
 What it does with the tests.
 `cargo.eclass` downloads `https://static.crates.io/crates/<name>/<name>-<version>.crate` for every entry in `CRATES`,
 unpacks them into a vendor directory,
-and "if this is our target package we need it in ${WORKDIR} too to make ${S}"
-([`eclass/cargo.eclass`][gentoo-eclass]),
+and "if this is our target package we need it in ${WORKDIR} too to make ${S}" ([`eclass/cargo.eclass`][gentoo-eclass]),
 so a top-level package can be built from its own `.crate`.
 `cargo_src_test` runs `cargo test`;
 `CARGO_SKIP_TESTS` skips named tests.
@@ -187,8 +183,7 @@ The Development Guide says:
 "If the packaged software is equipped with a test suite,
 it is sensible to run it",
 and "Sometimes it is necessary to skip tests entirely.
-This can be done by setting RESTRICT=\"test\" in the ebuild"
-([Gentoo Development Guide, `src_test`][gentoo-srctest]).
+This can be done by setting RESTRICT=\"test\" in the ebuild" ([Gentoo Development Guide, `src_test`][gentoo-srctest]).
 
 What happens when tests are missing.
 Nothing in the eclass or guide requires tests.
@@ -209,8 +204,7 @@ license files,
 or other assets normally in the other sources" ([Rust package guidelines][arch-rust]).
 So Arch prefers release tarballs or git sources and treats the `.crate` as the fallback.
 The `check()` function is optional:
-`checkdepends` are "only considered when the `check()` function is present"
-([PKGBUILD][arch-pkgbuild]).
+`checkdepends` are "only considered when the `check()` function is present" ([PKGBUILD][arch-pkgbuild]).
 
 Cost of leaving the tests out.
 None found for packages built from other sources;
@@ -298,13 +292,11 @@ and a `BuildFail` on both toolchains compares as `SameBuildFail`,
 not a regression
 ([`src/report/mod.rs`][crater-compare]).
 Because the first two steps share one result,
-a dangling test declaration hides the crate's ordinary build
-regressions as well:
+a dangling test declaration hides the crate's ordinary build regressions as well:
 both toolchains report the same `BuildFail`.
 The Cargo team member `epage` wrote on the Cargo issue about not downloading `tests/`:
 "For `tests/` and `benches/`,
-that is important for crater and people wanting to do similar for crater"
-([cargo#13491 comment][cargo-13491-epage]).
+that is important for crater and people wanting to do similar for crater" ([cargo#13491 comment][cargo-13491-epage]).
 In the pre-RFC thread he added:
 "Crater also runs on the repositories so skipping on the tests isn't a complete loss
 but I can't really say to what is still lost" ([post 17][irlo-17]),
@@ -350,8 +342,7 @@ The Cargo book tells authors the opposite of "include everything":
 that are not required to build your package,
 such as test data,
 website documentation,
-or code generation"
-([publishing][cargo-publishing]).
+or code generation" ([publishing][cargo-publishing]).
 
 The Cargo team's position on tests in `.crate` files,
 from the issue tracker:
@@ -415,8 +406,7 @@ Positions relevant here:
 ### cargo-vet
 
 It fetches and unpacks the `.crate` and diffs versions;
-the only paths it skips when counting changes are
-`Cargo.lock`,
+the only paths it skips when counting changes are `Cargo.lock`,
 `.cargo_vcs_info.json` and `.cargo-ok` ([`src/storage.rs`][vet-storage]).
 Its `safe-to-deploy` criterion asks reviewers to "fully reason about the behavior of all unsafe blocks and usage of
 powerful imports" and says they "are not required to perform a full logic review of the entire crate"
@@ -461,19 +451,16 @@ The Fedora packager `decathorpe` also reviews crate contents and "file[s] pull r
 - Archive and resume-development use:
   the author of cargo#14685 argued a `.crate` should let someone resume development
   if the repository is lost;
-  `epage` answered that "I don't think a `.crate` file should be setup for that intent"
-  ([comment][cargo-14685-epage]).
+  `epage` answered that "I don't think a `.crate` file should be setup for that intent" ([comment][cargo-14685-epage]).
 - Downstream maintainers who patch around missing data:
   the same issue cites a Debian patch,
   `disable-tests-missing-testdata.patch`,
   for `cargo-mutants` ([cargo#14685][cargo-14685];
-  that patch URL returned
-  a 404 for the version named in the issue,
+  that patch URL returned a 404 for the version named in the issue,
   so the patch itself was not read).
 - The crate author,
   as a user of their own published tests:
-  `kornel` wrote that he never checks whether the tests
-  still work after packaging,
+  `kornel` wrote that he never checks whether the tests still work after packaging,
   and that some users "expect my tests to work and may be wasting time investigating
   the failures" ([post 12][irlo-12]).
 - People who unpack a crate to see whether a published version ever worked:
@@ -516,8 +503,7 @@ and packaging continues.
 Cargo's own test `discovery_inferred_other_excluded` asserts the warning text for tests
 ([`tests/testsuite/package.rs`][cargo-package-test]).
 A dropped `[[bin]]` is handled by the same function,
-so a wrong pattern can silently remove the executable
-from the published manifest (it prints "ignoring binary").
+so a wrong pattern can silently remove the executable from the published manifest (it prints "ignoring binary").
 `cargo-binstall` refuses an archive that lacks a declared `[[bin]]`,
 as the wrapper's `Cargo.toml` comment says.
 
@@ -534,8 +520,7 @@ as measured in the section "Measured on a scratch crate".
 - "The options are mutually exclusive;
   setting `include` will override an `exclude`.
   If you need to have exclusions to a set of `include` files,
-  use the `!` operator"
-  ([Cargo book, manifest][cargo-manifest-include]).
+  use the `!` operator" ([Cargo book, manifest][cargo-manifest-include]).
 - The code agrees:
   `exclude` rules feed one matcher and `include` rules another,
   and when an `include` exists the `exclude` matcher is never consulted
@@ -551,8 +536,7 @@ as measured in the section "Measured on a scratch crate".
 
 A scratch crate (not one of ours;
 `${HOME}/temp/agent/tests-research-2026-11-05/scratch-crate`,
-deleted after the run as the brief required) with
-`include = ["src/**/*.rs", "!src/**/*_tests.rs", "/Cargo.toml"]`,
+deleted after the run as the brief required) with `include = ["src/**/*.rs", "!src/**/*_tests.rs", "/Cargo.toml"]`,
 one `[[test]]` at `src/it_tests.rs`,
 and `#[cfg(test)] mod x_tests;` in `src/lib.rs`,
 run with the repository toolchain `cargo 1.101.0-nightly (31d3246e0 2026-10-27)`:
@@ -693,16 +677,14 @@ These carry the "EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE" README line and h
   How to make the sources consistent was not tested here beyond the `[lib] test = false` result,
   which only partly helps.
 - The `exclude` approach in the planning document would not work for the wrapper,
-  because its `include` list makes
-  `exclude` inert;
+  because its `include` list makes `exclude` inert;
   the patterns must be `!` entries in `include`.
 - The README line addresses packagers directly;
   nothing found makes a distribution refuse a crate that says so,
   and nothing found makes it require tests.
 - Reading of the evidence (the owner decides):
   for crates with no known user,
-  the evidence found does not show a
-  reader who depends on the published tests;
+  the evidence found does not show a reader who depends on the published tests;
   the owner's objection that the original con was thin was right,
   and the full list is in the distribution sections.
 
@@ -725,8 +707,7 @@ These carry the "EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE" README line and h
   Fedora,
   Gentoo,
   NixOS,
-  crater)
-  is larger than for the unstable crates and the saving is small,
+  crater) is larger than for the unstable crates and the saving is small,
   so the planning document's ranking "leave out > keep" fits the unstable crates better than these two.
   Whether the published tests of these two actually pass from the `.crate` was not measured,
   because the brief barred packaging the repository's crates.
@@ -749,8 +730,7 @@ These carry the "EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE" README line and h
   `exclude` is not consulted;
   `!` inside `include` works.
 - On the scratch crate,
-  `cargo test` and `cargo check --all-targets` fail with `E0583` when a `#[cfg(test)] mod`
-  file is missing;
+  `cargo test` and `cargo check --all-targets` fail with `E0583` when a `#[cfg(test)] mod` file is missing;
   `[lib] test = false` fixes only `cargo test`.
 - docs.rs,
   cargo-audit,
@@ -760,8 +740,7 @@ These carry the "EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE" README line and h
 ### Assumptions
 
 - That Repology's project names for our crates would equal the crate names;
-  an empty list could also mean a
-  different normalization.
+  an empty list could also mean a different normalization.
 - That Debian's installed crate directory contains `tests/` when the crate ships them
   (inferred from `cargo-auto-test` changing into that directory and running `cargo test`;
   not checked on an installed package).
@@ -826,8 +805,7 @@ Link confirmation (2026-11-05):
 
 - Every commit-pinned source link (GitHub,
   Salsa,
-  Codeberg) and every Internals post and issue comment link
-  returned HTTP 200 when fetched.
+  Codeberg) and every Internals post and issue comment link returned HTTP 200 when fetched.
   The line ranges were checked against the local clones at the pinned commits,
   not in the rendered page.
 - Text-fragment links were opened in `agent-browser` and the quoted text was found on the rendered page for the

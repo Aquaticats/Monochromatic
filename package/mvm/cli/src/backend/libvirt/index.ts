@@ -2,8 +2,9 @@
  Local QEMU/KVM backend.
  
  Wraps the existing standalone libvirt functions into a {@link Backend} object
- without changing their behaviour. This is the default backend and the only
- host-local one today.
+ without changing their behaviour. This is the only host-local backend today, and no command takes
+ it for want of a word: `mvm` refuses a command that names no backend
+ (`../registry.ts`, `resolveBackendKind`).
  
  @module
  */
@@ -13,6 +14,7 @@ import { create, } from '../../create.ts';
 import {
   destroy,
   destroyAll,
+  leftovers,
 } from '../../destroy.ts';
 import { exec, } from '../../exec.ts';
 import {
@@ -22,6 +24,7 @@ import {
 import { list, } from '../../list.ts';
 import { run, } from '../../run.ts';
 import { shell, } from '../../shell.ts';
+import { sizes, } from '../../sizes.ts';
 import type { Backend, } from '../types.ts';
 import { update, } from '../../update.ts';
 
@@ -41,10 +44,12 @@ export const libvirtBackend: Backend = {
   destroy,
   destroyAll,
   exec,
+  leftovers,
   list,
   pullFile,
   pushFile,
   run,
   shell,
+  sizes,
   update,
 };

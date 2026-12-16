@@ -1,0 +1,6 @@
+# The fixture's state after the red arm (no plugin) and before the green one.
+# Written by this round at 2026-11-30T16:11:01-05:00.
+checkout HEAD: 3f2c96b8b98fee8ded14dbda2e093f267d860e60 2026-11-30T15:59:56-05:00
+record: 2026-11-30T21:09:49.025Z 3f2c96b8b98fee8ded14dbda2e093f267d860e60 6e2138c1892a74b9fc63da6df1bd7be3a4f32ae2f3790269100585e70b4ca6b9
+committed source word: 7:const WORD = 'FIFTH';
+built file word: 2:const WORD = 'OLDER';

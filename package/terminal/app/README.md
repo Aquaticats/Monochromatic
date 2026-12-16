@@ -7,12 +7,10 @@
 A Slint desktop terminal prototype backed by Ghostty's `libghostty-vt` terminal core.
 
 The prototype runs the user's shell inside a PTY,
- feeds shell output through `libghostty-vt`,
- and keeps smooth
-Slint-owned pixel scrolling over scrollback.
+feeds shell output through `libghostty-vt`,
+and keeps smooth Slint-owned pixel scrolling over scrollback.
 A background PTY reader thread forwards bytes to the Slint UI thread,
- where `TerminalEngine` remains because
-`libghostty-vt` handles are `!Send + !Sync`.
+where `TerminalEngine` remains because `libghostty-vt` handles are `!Send + !Sync`.
 
 ## Scope
 
@@ -30,9 +28,8 @@ A background PTY reader thread forwards bytes to the Slint UI thread,
    and style flags from `RenderState`.
 - Resize:
    Slint reports viewport pixels to Rust.
-   Rust computes terminal columns and rows from fixed cell metrics,
-   calls
-  `Terminal::resize`,
+   Rust computes terminal columns and rows from the measured cell width and fixed cell height,
+   calls `Terminal::resize`,
    and resizes the PTY.
 - Input:
    `FocusScope` forwards text,
@@ -44,8 +41,7 @@ A background PTY reader thread forwards bytes to the Slint UI thread,
    `portable-pty` spawns `$SHELL` or `/bin/sh`,
    reads output on a worker thread,
    writes keyboard bytes,
-   and resizes
-  the kernel PTY.
+   and resizes the kernel PTY.
 
 ## Offline build inputs
 
@@ -83,8 +79,8 @@ fractional_px = pixel_scroll - whole_row_offset * cell_height
 
 `TerminalEngine::set_pixel_scroll` clamps the pixel offset to Ghostty's current scrollback length,
 uses `Terminal::scroll_viewport` with `Top`,
- `Bottom`,
- or `Delta` to move the whole-row viewport,
+`Bottom`,
+or `Delta` to move the whole-row viewport,
 and then `TerminalEngine::snapshot` extracts visible cells from `RenderState`.
 
 The Slint content places each visible cell at:
@@ -95,14 +91,14 @@ y = (whole_row_offset + viewport_row) * cell_height
 
 The `Flickable` then translates the content by the original pixel offset.
 When the pixel offset changes inside the same row,
- Slint moves the content smoothly without asking Ghostty for new rows.
+Slint moves the content smoothly without asking Ghostty for new rows.
 When it crosses a row boundary,
- Rust asks Ghostty for the next whole-row viewport.
+Rust asks Ghostty for the next whole-row viewport.
 
 ## libghostty-vt research notes
 
 The current Rust binding was verified from `Uzaaft/libghostty-rs`,
- cloned under `/tmp/agent/libghostty-rs-20260601`.
+cloned under `/tmp/agent/libghostty-rs-20260601`.
 The crate README and `crates/libghostty-vt/src/terminal.rs` document:
 
 - `Terminal::new(TerminalOptions { cols, rows, max_scrollback })` creates the VT state.
@@ -124,28 +120,26 @@ The crate README and `crates/libghostty-vt/src/terminal.rs` document:
 
 `crates/libghostty-vt-sys/src/bindings.rs` confirms the C ABI row-scroll tags:
 `TOP`,
- `BOTTOM`,
- and `DELTA`,
- where delta up is negative.
+`BOTTOM`,
+and `DELTA`,
+where delta up is negative.
 It also confirms `TerminalScrollbar { total, offset, len }`,
- `TOTAL_ROWS`,
- and `SCROLLBACK_ROWS` type definitions.
+`TOTAL_ROWS`,
+and `SCROLLBACK_ROWS` type definitions.
 
 `lib.rs` notes all handles are `!Send + !Sync`.
 This prototype keeps `TerminalEngine` on the Slint UI thread inside `Rc<RefCell<_>>`.
 The PTY reader thread sends byte chunks through `std::sync::mpsc`;
- a Slint `Timer` drains that channel on the UI thread and
-feeds `TerminalEngine`.
+a Slint `Timer` drains that channel on the UI thread and feeds `TerminalEngine`.
 
 ## PTY dependency
 
 `portable-pty` is used for PTY process management.
 It supplies safe shell spawn,
- reader,
- writer,
- and resize operations without hand-written `forkpty` setup.
-The dependency is pinned to WezTerm revision
-`f78f72f2f18bf459561e3681f016365273d3e281`,
+reader,
+writer,
+and resize operations without hand-written `forkpty` setup.
+The dependency is pinned to WezTerm revision `f78f72f2f18bf459561e3681f016365273d3e281`,
 the first revision after the `portable-pty` 0.9.0 release that upgrades `nix` from 0.28 to 0.29.
 This removes `cfg_aliases` 0.1.1 and its future-incompatible macro expansion from the build.
 Use a crates.io release again when one contains that dependency upgrade.
@@ -168,32 +162,39 @@ so every later stderr write in the process fails with `EPIPE`.
 ## Font rendering
 
 The Slint UI uses `JetBrains Mono` because the target's generic system `monospace` resolves to Noto Sans Mono,
- whose
-narrow glyphs leave visibly loose prompt spacing when Slint renders terminal output one cell at a time.
+whose narrow glyphs leave visibly loose prompt spacing when Slint renders terminal output one cell at a time.
+The host that runs the UI must have `JetBrains Mono` installed:
+the `run`,
+`mcp`,
+and `screenshot` tasks render through the host's font stack,
+and neither `Containerfile` nor `Containerfile.release` installs the font.
 A hidden Slint `Text` probe measures a 32-character monospace sample through the same renderer used for terminal cells;
 Slint exposes that measured width to Rust so Ghostty resize math and Slint cell placement share one metric.
 Slint's `font-weight` and `font-italic` properties render VT bold and italic styles.
 The terminal content starts after a 2px horizontal gutter,
- and resize math subtracts that gutter before computing PTY
-columns.
+and resize math subtracts that gutter before computing PTY columns.
 The Slint scene paints cell backgrounds first,
- then glyphs with one-cell horizontal bleed,
- then underlines.
+then glyphs with one-cell horizontal bleed,
+then underlines.
 This keeps fallback Nerd Font icons used by tools such as `lsd` from being clipped at the window edge or erased by the
 next cell's background while preserving PTY column alignment.
 Do not fake bold by drawing the same glyph a second time with an x-offset;
- shell prompts commonly use bold SGR,
- and the
-duplicate glyph pass makes those prompt characters look distorted.
+shell prompts commonly use bold SGR,
+and the duplicate glyph pass makes those prompt characters look distorted.
 
 ## Runtime library staging
 
 `libghostty-vt-sys` links the vendored Ghostty core as `libghostty-vt.so.0`.
 The package build script adds an rpath of `$ORIGIN/../lib/monochromatic-terminal` to `monochromatic-terminal`.
-The `build`,
- `build:debug`,
- and `run` mise tasks copy `libghostty-vt.so*` from Cargo's build output into
+The `stage:runtime-libs:release` and `stage:runtime-libs:debug` mise tasks copy the shared libraries
+`libghostty-vt.so`,
+`libghostty-vt.so.0`,
+and `libghostty-vt.so.0.1.0` from Cargo's build output into
 `target/lib/monochromatic-terminal` so `target/release/monochromatic-terminal` can run from the package directory.
+The `build`,
+`build:debug`,
+and `run` tasks invoke the matching staging task,
+and `mcp` stages the debug libraries inline.
 The `run` task also copies those shared libraries to `~/.local/lib/monochromatic-terminal`
 before installing the binary in `~/.local/bin`.
 
@@ -213,6 +214,8 @@ before installing the binary in `~/.local/bin`.
    resize,
    viewport mapping,
    and render extraction.
+- `src/error.rs`:
+   shared `TerminalError` type and its conversion from the libghostty-vt error.
 - `src/input.rs`:
    Slint key text to terminal byte encoding and unit tests.
 - `src/pty.rs`:
@@ -223,8 +226,6 @@ before installing the binary in `~/.local/bin`.
    and tests.
 - `src/stderr_filter.rs`:
    process stderr line filter for Ghostty's unimplemented OSC callback debug noise.
-- `src/demo.rs`:
-   deterministic demo VT stream kept for fixture content and future comparisons.
 - `src/launcher.rs`:
    Wayland app-id hook,
    matching `monochromatic.terminal.desktop`.
@@ -242,7 +243,7 @@ before installing the binary in `~/.local/bin`.
 - `Containerfile`:
    CachyOS build environment with Rust,
    Slint runtime libraries,
-   and the Zig archive `toolchain.lock.json` records (the image tasks pass it as build arguments).
+   and the Zig archive `chromapm.lock.json` records (the image tasks pass it as build arguments).
 - `Containerfile.release`:
    the Ubuntu 24.04 release build environment,
    kept so binaries that ship (the IDE release builds on it) run on the oldest glibc they promise.
@@ -258,34 +259,29 @@ before installing the binary in `~/.local/bin`.
 - Encode mouse input back to the PTY with libghostty-vt mouse helpers.
 - Add cursor rendering and selection rendering.
 - Preserve scroll position when output arrives while the user is reading old scrollback.
-- Replace fixed cell metrics with measured monospace font metrics.
+- Replace the fixed cell height with a measured monospace font metric.
 - Move terminal ownership to a dedicated thread once PTY throughput matters.
 
 ## Commands
 
 Cargo work runs on the host when Zig and the native dev libraries are present,
- and falls back to the CachyOS
-container otherwise.
- Each task evaluates a `host_ok` predicate (cargo and zig on PATH plus
-`pkg-config --exists fontconfig freetype2`);
- when all resolve it builds natively,
- and when any is missing it runs
-the identical cargo command in podman.
+and falls back to the CachyOS container otherwise.
+Each task evaluates a `host_ok` predicate (cargo and zig on PATH plus `pkg-config --exists fontconfig freetype2`);
+when all resolve it builds natively,
+and when any is missing it runs the identical cargo command in podman.
 The container lint also mounts the repository-root `clippy.toml` read-only and names it with `CLIPPY_CONF_DIR`,
- so the fleet-wide `disallowed-methods` ban applies there exactly as it does on the host,
+so the fleet-wide `disallowed-methods` ban applies there exactly as it does on the host,
 where Clippy finds the file in an ancestor directory.
- Zig comes from the repo-wide mise `zig` tool,
-which follows `toolchain.lock.json`.
- On an immutable-style
-Fedora the host libraries are layered with:
+Zig comes from the repo-wide mise `zig` tool,
+which follows `chromapm.lock.json`.
+On an immutable-style Fedora the host libraries are layered with:
 
 ```bash
 rpm-ostree install fontconfig-devel freetype-devel
 ```
 
 Building the container image is only needed for the container path;
- the host fallback also builds it
-automatically when missing.
+the host fallback also builds it automatically when missing.
 
 ```bash
 # package/terminal/app

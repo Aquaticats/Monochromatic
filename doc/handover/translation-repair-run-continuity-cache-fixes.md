@@ -15,25 +15,20 @@ with tests in `0f781c687`.
 
 ### Why the per-stage cache and not the other option
 
-The fork recorded earlier was whether the cached unit becomes the slice AFTER
- refinement,
+The fork recorded earlier was whether the cached unit becomes the slice AFTER refinement,
 or whether refinement gets a cache of its own keyed on the accuracy result.
 
 The first option is not merely worse,
 it does not work.
-Folding refinement into the existing record means a resumed slice must skip the
- lane,
+Folding refinement into the existing record means a resumed slice must skip the lane,
 and the only marker available to skip on is `refined`.
 `refine-phase.ts` set that flag on exactly one path,
 where a rewrite both changed the text and kept every confirmed issue,
-so it reads false both for a slice refinement declined and for a slice
- refinement never saw.
-Skipping on it would still rebuy the lane at precisely the slices that flipped
- between the two runs,
+so it reads false both for a slice refinement declined and for a slice refinement never saw.
+Skipping on it would still rebuy the lane at precisely the slices that flipped between the two runs,
 which is where the divergence came from.
 
-The second option also keeps a refinement re-askable without rebuying the
- accuracy pass,
+The second option also keeps a refinement re-askable without rebuying the accuracy pass,
 which matters because the rewriter roster has churned before.
 
 ### What the key covers
@@ -49,26 +44,22 @@ judge and checker rosters.
 
 It also keys on the DEFINITIONS of the whole assembled document.
 Those are collected across every slice so a paragraph's references resolve
- while it is gated,
-which means a neighbour settling differently changes what this rewriter is
- shown.
+while it is gated,
+which means a neighbour settling differently changes what this rewriter is shown.
 A key blind to that resumes a stale rewrite,
 which is the failure `#126` already recorded once at the accuracy window.
 
 The checkers are in the key even though they never rewrite anything,
-because they decide whether a rewrite is rolled back for breaking a confirmed
- repair,
+because they decide whether a rewrite is rolled back for breaking a confirmed repair,
 so a different checker roster ships wording this one refused.
 
 ### What a resumed slice does not carry
 
 `askedRewriters` is re-derived rather than stored.
 It says whether THIS run reached a rewriter,
-and the driver reads it to decide whether a run overtaken by an abort may still
- call itself finished.
+and the driver reads it to decide whether a run overtaken by an abort may still call itself finished.
 A slice resumed from disk asked nobody anything,
-so carrying the stored answer would report a previous run's purchase as this
- one's.
+so carrying the stored answer would report a previous run's purchase as this one's.
 
 ### How it was verified
 
@@ -82,8 +73,7 @@ so identical text proves nothing about whether anything was bought.
 
 Shown to fail per GFP.
 With the resume removed and the package rebuilt,
-the second run makes 8 calls instead of 0 and `askedRewriters` reads true
- instead of false.
+the second run makes 8 calls instead of 0 and `askedRewriters` reads true instead of false.
 The first run asserting it bought something is the positive control:
 without it,
 a second run buying nothing would prove only that the lane never ran.
@@ -96,8 +86,7 @@ and it is the next thing to do:
 two passes over the same six entries,
 comparing published text slice by slice,
 with the criterion this file now states exactly,
-that a resumed slice must ship its cached text once blockquote markers are
- normalised.
+that a resumed slice must ship its cached text once blockquote markers are normalised.
 
 ## The capture poller reads directories only
 
@@ -120,8 +109,7 @@ Run one of the pair was launched with the source pointed one level too deep.
 The cache held eight files,
 the capture held zero,
 and the poller was alive the whole time.
-Nothing in the poller reports the difference between
-a directory that is empty
+Nothing in the poller reports the difference between a directory that is empty
 and a directory whose every entry it refuses.
 
 Corrected mid-run,
@@ -170,8 +158,7 @@ Before the refinement cache existed the same instrument found
 The second run made 19 model calls against the first run's 301,
 settled in 207 seconds against 4838,
 and discarded no namespace.
-Both runs recorded the same pipeline digest
-even though `tip` moved,
+Both runs recorded the same pipeline digest even though `tip` moved,
 because a documentation commit landed between them:
 the digest reads the built directory rather than the commit,
 which is the case `pipeline-digest.ts` was written for
@@ -201,8 +188,7 @@ written at 06:10:01,
 so its newest predates the final gate by more than three minutes.
 The artifact was written at 06:18:50,
 and `discardSliceCache` runs immediately after it,
-so the record for the last gated slice was created and deleted
-inside one 200 millisecond poll.
+so the record for the last gated slice was created and deleted inside one 200 millisecond poll.
 The second run resumed the three it had
 and bought the one it did not,
 which is one purchase,
@@ -211,8 +197,7 @@ matching its single gate line.
 This was scoped before the comparison was read,
 not after it,
 which is the only reason it can be called an artifact rather than a result.
-A difference confined to a consolidation slice the capture demonstrably lost
-is the measurement failing to record,
+A difference confined to a consolidation slice the capture demonstrably lost is the measurement failing to record,
 not the pipeline failing to resume.
 Any other difference would have been a defect.
 
@@ -230,10 +215,8 @@ and does not persist it with the record it caches.
 
 So a resumed artifact's findings list is not a faithful account of what the pipeline determined.
 It is an account of what this particular run happened to pay for.
-Anything reading findings to characterise an entry
-reads a different answer depending on cache state,
-which is the same class of defect as `#171`
-with telemetry in place of published text.
+Anything reading findings to characterise an entry reads a different answer depending on cache state,
+which is the same class of defect as `#171` with telemetry in place of published text.
 
 ## The refinement key now covers the incumbent
 
@@ -283,8 +266,7 @@ is to establish that no path yields a moved incumbent under an unchanged repaire
 which would make the omission harmless.
 That check was not run,
 deliberately.
-Even a true answer would be a coincidence of what other stages happen to do
-rather than an invariant anything asserts,
+Even a true answer would be a coincidence of what other stages happen to do rather than an invariant anything asserts,
 and a later change to slicing or pairing would break it with no test failing.
 `consolidate-key.ts` already covers the standing text for the same reason,
 which makes this the in-repo precedent rather than a new idea.
@@ -299,8 +281,7 @@ falling back to the outcome's repaired text,
 and the fallback fires wherever no prepared slice sits at an index.
 A key that re-read the prepared slice itself would cover an absent incumbent
 while the settlement below compared against the repaired text,
-so the two would answer different questions
-on exactly the path that has no archive wording to check.
+so the two would answer different questions on exactly the path that has no archive wording to check.
 
 ### Shown to fail without it
 
@@ -324,8 +305,7 @@ That is expected and costs nothing.
 
 The pairing namespace held a bare list of correspondences.
 A resumed entry makes no calls for a cached section,
-so everything that section reported the first time was reported by nothing the
- second time:
+so everything that section reported the first time was reported by nothing the second time:
 the per-section pairing counts,
 the `block-pairing section N fell back to scoring` notice,
 and every voice-level finding the round produced.
@@ -335,8 +315,7 @@ matching `RefinedSliceSettlement`,
 which is the shape that already got this right.
 `isCachedPairing` refuses a bare array,
 though nothing depends on that refusal:
-the namespace is discarded whenever the stored generation differs from the
- running pipeline digest,
+the namespace is discarded whenever the stored generation differs from the running pipeline digest,
 and editing these files moves that digest.
 
 ### The two gates were never the same gate
@@ -349,8 +328,7 @@ which is also what decides whether the round may be stored at all.
 The fallback notice is filed where the roster agreed on nothing,
 which is independent of both.
 
-Collecting them into one list and storing it invites a regression that the
- resume test cannot see:
+Collecting them into one list and storing it invites a regression that the resume test cannot see:
 if the document's own list is fed only where the record is persisted,
 a round nobody answered loses its findings on the COLD run,
 and no cached section exists to notice.
@@ -360,11 +338,9 @@ and only the persist stays gated.
 ### The fallback notice had to move
 
 It was filed after the store wrote,
-so storing the collected list would have stored everything except the one
- finding the comparison originally caught.
+so storing the collected list would have stored everything except the one finding the comparison originally caught.
 It is now filed before the write.
-The warning beside it is emitted again on a resumed run rather than only the
- first time,
+The warning beside it is emitted again on a resumed run rather than only the first time,
 because keeping the deterministic aligner is what that run is doing,
 not something that merely happened once.
 
@@ -375,19 +351,16 @@ Replayed off disk it describes a call the resumed run never made,
 which is a fair objection and it is stored anyway.
 The findings say what buying this pairing cost,
 and a resume that dropped them would report a healthier roster than the one
- that produced the stored pairs.
-`RefinedSliceSettlement` keeps its `refine-candidates (N/M heard)` line for the
- same reason.
+that produced the stored pairs.
+`RefinedSliceSettlement` keeps its `refine-candidates (N/M heard)` line for the same reason.
 
 ### Shown to fail
 
 The driver had no cache coverage at all before this,
 so nothing would have noticed the findings going missing.
-The new test runs the same document twice over one map and compares the two
- findings lists whole,
+The new test runs the same document twice over one map and compares the two findings lists whole,
 rather than sampling a string,
-because a replay that keeps some findings and drops others is the shape this
- defect actually had.
+because a replay that keeps some findings and drops others is the shape this defect actually had.
 It asserts the cold run said something first,
 since two empty lists compare equal.
 Removing the replay line and rebuilding fails that test and no other.

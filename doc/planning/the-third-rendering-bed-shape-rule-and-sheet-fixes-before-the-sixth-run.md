@@ -15,36 +15,28 @@ which lists every file of this record.
 ## What the bed can and cannot show
 
 Three confounds were checked against the artifacts before the bed was scored,
-because each would have made the readout mean something other than what it
-claims.
+because each would have made the readout mean something other than what it claims.
 
 NO SLICE IN THE BED CARRIES A PICTURE.
-The translate lane is shown `pictureContext` in production and the calibration
-arm passes none,
+The translate lane is shown `pictureContext` in production and the calibration arm passes none,
 so a bed slice whose passage transcribes an image would put
 blind consolidation producers against a candidate that could see.
 Measured:
 no bed slice source carries image syntax,
-and no settled artifact for
-the six entries records a picture reading at all.
+and no settled artifact for the six entries records a picture reading at all.
 The readout is clean on that axis,
-and the wiring is still owed the day a bed
-includes one.
+and the wiring is still owed the day a bed includes one.
 
 AT 5 OF 13 SLICES ONE CANDIDATE IS THE ARCHIVE,
 CHARACTER FOR CHARACTER.
-The translate lane returned the archive verbatim at `lintong` slices 1 and 2 and
-at `Zha_Ke` slice 1;
+The translate lane returned the archive verbatim at `lintong` slices 1 and 2 and at `Zha_Ke` slice 1;
 the repair lane returned it verbatim at `Acheron` slices 0
 and 1.
 The sheet renders that text twice,
-once as ARCHIVE RENDERING and once as a
-CANDIDATE,
-and a producer weighing the apparent agreement of two sources is
-counting one source twice.
+once as ARCHIVE RENDERING and once as a CANDIDATE,
+and a producer weighing the apparent agreement of two sources is counting one source twice.
 This is production's behaviour and not the bed's,
-since a lane declining to
-change the incumbent means the archive was already right there.
+since a lane declining to change the incumbent means the archive was already right there.
 Recorded as `#142`,
 to be fixed after the bed rather than during it.
 
@@ -58,62 +50,47 @@ Recorded as `#140`.
 ## The scorecard, and what it refuses to decide
 
 `consolidate-score.mjs` reads the run's log and buys nothing,
-so it can be run
-against a partial bed while the run is still in flight.
+so it can be run against a partial bed while the run is still in flight.
 
 It COUNTS measurements 1 and 2:
 how often the gate ships a consolidation over the standing text,
-with the ballot
-split at each slice,
-and how many consolidations were structurally valid before
-any return round.
+with the ballot split at each slice,
+and how many consolidations were structurally valid before any return round.
 
 It REFUSES to count measurements 3 and 4,
 which ask whether a text is BETTER.
 It prints those slices with the original,
 both candidates and what shipped,
-side
-by side,
+side by side,
 and names what to read for at each:
 at the tied slices,
-whether the
-shipped text is one the reading would prefer to both lanes;
-at the ten decided
-slices,
+whether the shipped text is one the reading would prefer to both lanes;
+at the ten decided slices,
 whether anything the winning lane carried is gone.
 The reading is the measurement,
 and the sheet is its worksheet.
 
 It also names a case the counters would otherwise bury:
-slices where a return
-round ran AND the contest ballots said a candidate DROPPED something.
+slices where a return round ran AND the contest ballots said a candidate DROPPED something.
 A consolidation restoring what the standing text is missing is,
-to a guard
-anchored on the standing text,
+to a guard anchored on the standing text,
 a surplus to be deleted.
 Nothing in the bed has hit that yet,
-and the scorecard prints the ballots
-whenever it does.
+and the scorecard prints the ballots whenever it does.
 
 ## First slice, and the tripwire it had to clear
 
 `lintong` slice 1 was the slice that exposed the source anchor,
-so it is the one
-the restarted run had to clear before the other twelve were worth buying.
+so it is the one the restarted run had to clear before the other twelve were worth buying.
 
-Under the page anchor all six consolidations were structurally valid with no
-return round,
+Under the page anchor all six consolidations were structurally valid with no return round,
 against none under the source anchor,
-and every one of them kept
-the block quote and its attribution line rather than flattening them.
+and every one of them kept the block quote and its attribution line rather than flattening them.
 The gate settled on the consolidation,
-three of six ballots naming it and three
-calling the pair equivalent.
+three of six ballots naming it and three calling the pair equivalent.
 What shipped is the winning lane's text with one unsupported word removed,
-which
-is measurement 4's criterion met rather than merely not violated:
-nothing the
-winner carried is gone.
+which is measurement 4's criterion met rather than merely not violated:
+nothing the winner carried is gone.
 
 ## One anchor for three stages, and the question it leaves open
 
@@ -124,52 +101,41 @@ WHICH TEXT DECIDES THE SHAPE OF A RENDERED SLICE.
 Today three stages answer it three ways.
 The translate lane validates against the SOURCE.
 The consolidation arm validates against the STANDING text,
-which is whichever
-lane won.
+which is whichever lane won.
 The consolidation sheet asks for the shape of the ARCHIVE.
-Any two of those disagree wherever the archive is shaped differently from the
-Chinese,
+Any two of those disagree wherever the archive is shaped differently from the Chinese,
 which is 4 of 19 measured comparison rows,
-and the first bed slice is
-one of them.
+and the first bed slice is one of them.
 
 THE FIRST ANSWER WAS "ANCHOR EVERYTHING TO THE ARCHIVE",
 AND IT IS WRONG.
 It is kept here as a rejected option rather than deleted,
-because the reason it
-fails is the reason the guard ends up shaped the way it does.
-The argument for it was that the archive is the only reference every stage can
-share,
+because the reason it fails is the reason the guard ends up shaped the way it does.
+The argument for it was that the archive is the only reference every stage can share,
 the source being another language's shape.
 "Measured:
 neither text is a correct structural authority" refutes it,
-and
-"What the guard should check instead" is what replaces it.
+and "What the guard should check instead" is what replaces it.
 
 WHAT SURVIVES IS THE FRAMING,
 NOT THE ANSWER.
 The three stages must stop answering the shape question three ways,
-and `#140`
-still dissolves rather than needing a design of its own,
-because the rule that
-settles `#139` settles it too.
+and `#140` still dissolves rather than needing a design of its own,
+because the rule that settles `#139` settles it too.
 
 WHAT NOTHING HERE SETTLES,
 and what no measurement in this bed can settle:
 an archive whose own shape is wrong.
 The rule under `The shape rule, settled: the page is a floor, not a ceiling` ACCEPTS the archive shape
 wherever a candidate matches it,
-which
-preserves a bad one as faithfully as a good one,
+which preserves a bad one as faithfully as a good one,
 and the owner's standard is
 that what we produce must be good even where the original is not.
 The first bed slice is the easy direction,
-where the archive's block quote and
-attribution line are better than the Chinese paragraph they render.
+where the archive's block quote and attribution line are better than the Chinese paragraph they render.
 The hard direction,
 an archive that merged what the Chinese separates,
-has not
-been looked for and is not in the bed.
+has not been looked for and is not in the bed.
 It is recorded here rather than guessed at.
 
 ## Measured: neither text is a correct structural authority
@@ -177,19 +143,15 @@ It is recorded here rather than guessed at.
 Anchoring every stage to the archive was the obvious answer,
 and it is wrong.
 Measured over every settled artifact on this machine,
-68 distinct
-entry-and-slice records (the same passage appears more than once where two runs
-sliced it differently),
+68 distinct entry-and-slice records (the same passage appears more than once where two runs sliced it differently),
 using the package's own `readSliceSkeleton`:
 
 -   48 records:
     the archive and the Chinese carry the SAME block sequence,
-    so
-    the shape is not in doubt at all.
+    so the shape is not in doubt at all.
 -   11 records:
     the archive carries MORE blocks,
-    almost always an English
-    rendering splitting one dense Chinese paragraph.
+    almost always an English rendering splitting one dense Chinese paragraph.
 -   7 records:
     the archive carries FEWER blocks.
 -   1 record:
@@ -203,25 +165,20 @@ and that is the finding.
 At `lintong` the archive merges several Chinese paragraphs into a block quote
 and an attribution line,
 which is a better shape than the Chinese has.
-At `Aniloviraw` slice 0 the archive is missing a whole block quote the Chinese
-carries,
+At `Aniloviraw` slice 0 the archive is missing a whole block quote the Chinese carries,
 and at slice 2 it is missing two trailing elements.
 The first is a reshape to preserve.
 The second is content the archive DROPPED,
-which is the whole reason this
-pipeline exists.
+which is the whole reason this pipeline exists.
 
 SO AN ARCHIVE ANCHOR WOULD FORBID THE RESTORATION.
-A rendering that puts back what `Aniloviraw`'s archive lost has one block too
-many,
+A rendering that puts back what `Aniloviraw`'s archive lost has one block too many,
 gets called invalid,
 goes back to its author,
-and comes back with the
-restoration deleted.
+and comes back with the restoration deleted.
 That is the mirror of the defect the source anchor caused at `lintong` slice 1,
 and it is worse,
-because a lost block is lost silently while a flattened quote
-is at least visible.
+because a lost block is lost silently while a flattened quote is at least visible.
 
 ## What the guard should check instead
 
@@ -229,214 +186,162 @@ SUPERSEDED by "The shape rule,
 settled:
 the page is a floor,
 not a ceiling".
-What follows is the match-either rule as it was proposed and its two recorded
-limits,
+What follows is the match-either rule as it was proposed and its two recorded limits,
 kept because the measurement that produced it still stands and because
 the reason it was dropped is only legible beside it.
-The rule that shipped treats the page as a floor rather than as one of two
-acceptable sequences.
+The rule that shipped treats the page as a floor rather than as one of two acceptable sequences.
 
 WHERE THE TWO REFERENCES AGREE,
 which is 48 of 67 parseable records,
-the guard
-stays exactly as strict as it is now.
-Both texts say the same thing about the shape and a candidate departing from it
-has no defence.
+the guard stays exactly as strict as it is now.
+Both texts say the same thing about the shape and a candidate departing from it has no defence.
 
 WHERE THEY DISAGREE,
-a candidate is valid if it matches EITHER the archive's
-block sequence or the Chinese's.
+a candidate is valid if it matches EITHER the archive's block sequence or the Chinese's.
 The shape is a judgement call there,
-the pipeline has no authority that settles
-it,
+the pipeline has no authority that settles it,
 and a guard that picks one anyway manufactures findings on 19 of 67 measured
 records and sends models back to undo defensible work.
 THAT SHARE IS NOT A CORPUS RATE:
-the pool is the settled artifacts on this
-machine,
-five of the seven fewer-block records are one entry sliced by different
-runs,
+the pool is the settled artifacts on this machine,
+five of the seven fewer-block records are one entry sliced by different runs,
 and one entry dominates the more-block records.
 Matching either still catches the failure the guard was built for,
-a model
-returning one undifferentiated blob,
-except where a reference is itself one
-block.
+a model returning one undifferentiated blob,
+except where a reference is itself one block.
 
 THE PROTECTED ATOMS ARE UNAFFECTED and stay strict against both.
 A footnote marker or a link that appears in neither reference is invented,
-and
-one that appears in both and not in the candidate is lost,
-whatever the block
-shape does.
+and one that appears in both and not in the candidate is lost,
+whatever the block shape does.
 
 TWO LIMITS,
 RECORDED RATHER THAN BUILT AROUND.
 A candidate matches one reference SEQUENCE ENTIRE,
-so an archive that both
-reshapes what it keeps AND drops a trailing block leaves the ideal rendering,
+so an archive that both reshapes what it keeps AND drops a trailing block leaves the ideal rendering,
 reshaped prefix plus restored tail,
 matching neither.
 No measured record does both,
 and the `Aniloviraw` prefixes are kind-identical
 so a restoration there matches the Chinese,
-but it is unmeasured rather than
-impossible.
+but it is unmeasured rather than impossible.
 And a one-sided slice has no archive text at all,
-so the second reference has to
-be OPTIONAL,
-degrading to today's single-reference check rather than refusing
-every candidate.
+so the second reference has to be OPTIONAL,
+degrading to today's single-reference check rather than refusing every candidate.
 
 THE CONSOLIDATION BED STAYS VALID UNDER THIS RULE.
 Its first slice is a disagreement record,
-and what the six producers returned
-matched the archive's sequence,
+and what the six producers returned matched the archive's sequence,
 which the proposed rule accepts.
 Nothing measured so far would have to be bought again.
 
 ## The bed stopped at five slices, and why
 
-`lintong` slice 2 shipped a consolidation that signs a friend's note with the
-DEAD PERSON'S name,
+`lintong` slice 2 shipped a consolidation that signs a friend's note with the DEAD PERSON'S name,
 alias and city.
 The Chinese signs it as left by a friend;
 the standing text had that right;
-the
-consolidation put the archive's declared identity into the attribution line.
+the consolidation put the archive's declared identity into the attribution line.
 
 THE CAUSE IS A SHEET RULE,
 and it is production's,
 not the bed's.
 `src/translate-selection-sheet.ts` gives every slate judge a criterion saying a
 candidate dropping a declared name "has left something out",
-and the
-consolidation sheet says carrying one is correct "even where the passage never
-spells it out".
+and the consolidation sheet says carrying one is correct "even where the passage never spells it out".
 Read literally,
-both instruct a model to put the archive's identity block into
-any passage,
+both instruct a model to put the archive's identity block into any passage,
 and one judge had already abstained at the previous slice for the
 stated reason that no candidate carried the declared location.
 Recorded as `#143`,
 with the measurement that put the rule there,
-which the fix
-has to keep satisfying.
+which the fix has to keep satisfying.
 
 THE RUN WAS STOPPED RATHER THAN FINISHED.
 Five of thirteen slices were bought,
-every one of them under the defective
-wording,
+every one of them under the defective wording,
 so scoring them would measure the defect.
-The owner's standing instruction is to fix and restart rather than to score
-around a defect,
+The owner's standing instruction is to fix and restart rather than to score around a defect,
 and this is the second time this bed has earned it.
 
 ## The shape rule, settled: the page is a floor, not a ceiling
 
 Two candidate rules survived the measurement,
-and the bed's own rejections
-separate them.
+and the bed's own rejections separate them.
 
 MATCH EITHER REFERENCE is too weak.
-At `lintong` slice 2 the Chinese is five paragraphs and the page is a block
-quote plus an attribution line,
-so a candidate matching the Chinese exactly
-would be accepted with the quotation marks gone,
-and the passage is a note
-somebody left,
+At `lintong` slice 2 the Chinese is five paragraphs and the page is a block quote plus an attribution line,
+so a candidate matching the Chinese exactly would be accepted with the quotation marks gone,
+and the passage is a note somebody left,
 which is what the block quote says about it.
 
 THE PAGE IS A FLOOR.
-A candidate is structurally valid when the ARCHIVE'S BLOCK SEQUENCE APPEARS IN
-IT IN ORDER,
-and it carries no more blocks than the longer of the archive and
-the Chinese.
+A candidate is structurally valid when the ARCHIVE'S BLOCK SEQUENCE APPEARS IN IT IN ORDER,
+and it carries no more blocks than the longer of the archive and the Chinese.
 Where the archive has no text for the slice,
-the check falls back to today's
-exact match against the Chinese.
+the check falls back to today's exact match against the Chinese.
 
 WHAT THAT DECIDES,
 on every case measured so far:
 
 -   `lintong` slice 1,
-    where the source anchor called six good renderings
-    invalid:
+    where the source anchor called six good renderings invalid:
     the archive's two blocks appear in each,
     so all six pass.
 -   `Aniloviraw` slice 0,
     where the archive is missing a whole block quote:
-    a
-    rendering that restores it still contains the archive's one block in order
+    a rendering that restores it still contains the archive's one block in order
     and has no more blocks than the Chinese,
-    so the restoration is no longer
-    deleted.
+    so the restoration is no longer deleted.
 -   The three rejections the bed actually produced,
-    one rendering of six
-    paragraphs and two that swallowed the attribution line into the quote:
-    all
-    three still fail,
+    one rendering of six paragraphs and two that swallowed the attribution line into the quote:
+    all three still fail,
     because the archive's sequence is not inside them.
 
 ## What landed before the bed was bought again
 
 Five changes,
 each with its guard shown failing when removed,
-and the bed
-restarted from zero afterwards because every earlier row was produced under the
-wording being fixed.
+and the bed restarted from zero afterwards because every earlier row was produced under the wording being fixed.
 
 THE PAGE IS A FLOOR (`3ca134e57`).
 `validateTranslatedSlice` takes the original AND the text a candidate replaces,
 requires the page's block sequence to appear in the candidate in order,
-and
-allows no more blocks than the longer of the two references.
+and allows no more blocks than the longer of the two references.
 Protected atoms take the larger demand of the two,
-so a footnote the archive
-added is kept and one the archive dropped is restored.
+so a footnote the archive added is kept and one the archive dropped is restored.
 
 THE PAGE IS NOT ALWAYS THE INCUMBENT (`3accdf27d`).
 `repairInvalidCandidates` takes `pageText` separately,
-because a consolidator's
-incumbent is the lane that won the contest while the page it replaces is the
-archive.
+because a consolidator's incumbent is the lane that won the contest while the page it replaces is the archive.
 It defaults to the incumbent,
 so the translate lane is unchanged.
 
 A DECLARED NAME IS A SPELLING AUTHORITY (`e0e822733`).
 Both sheets said a candidate dropping one had left something out,
-which is what
-signed a friend's note with the dead person's name.
+which is what signed a friend's note with the dead person's name.
 
 A CANDIDATE THAT IS THE ARCHIVE SAYS SO (`60f8d97ae`).
 
 THE GATE STOPPED CHECKING ONE QUORUM TWICE (`9261c8efd`),
-which the GFP pass
-found:
+which the GFP pass found:
 removing the repeated conjunct failed no test,
-because
-`settleGateBallots` cannot answer `consolidated` on fewer voices than the
-quorum.
+because `settleGateBallots` cannot answer `consolidated` on fewer voices than the quorum.
 A condition no case can reach reads as a second guard and is not one.
 
 ## What the floor rule dissolves, and what #144 cost
 
 THE LIMIT THAT DISAPPEARED.
 Match-either recorded a case it could not serve:
-an
-archive that both reshapes what it keeps AND drops a trailing block leaves the
-ideal rendering,
+an archive that both reshapes what it keeps AND drops a trailing block leaves the ideal rendering,
 reshaped prefix plus restored tail,
-matching neither reference
-entire.
+matching neither reference entire.
 The floor rule serves it outright.
 A source of three paragraphs against an archive that merged two of them into one
-block quote and dropped the third gives a floor of one block quote and a ceiling
-of three,
+block quote and dropped the third gives a floor of one block quote and a ceiling of three,
 so the ideal rendering,
 block quote plus restored paragraph,
-sits
-inside both bounds and is valid.
+sits inside both bounds and is valid.
 The rule that shipped is therefore not merely simpler than the one it replaced;
 it accepts a rendering the earlier proposal would have sent back.
 
@@ -446,56 +351,42 @@ Three sheets still told their models the ORIGINAL was the shape standard while
 the guard floored candidates on the page.
 The judge criteria were the dangerous one:
 judges apply these criteria literally,
-which run 1 proved when one abstained from a whole slate over the declared-names
-wording,
+which run 1 proved when one abstained from a whole slate over the declared-names wording,
 so at every reshaped slice an archive-shaped consolidation could be
 marked down by the very stage that is supposed to choose it.
 The translator sheet and the repair follow-up were the expensive ones:
-each buys
-a return round at every reshaped slice by construction,
-one by asking for the
-source's shape and the other by announcing the check compared against the source
-alone.
+each buys a return round at every reshaped slice by construction,
+one by asking for the source's shape and the other by announcing the check compared against the source alone.
 
 WHY THE JUDGE CRITERION NAMES NEITHER TEXT.
 The existing translation reaches these judges anonymously,
-as one candidate among
-the others,
+as one candidate among the others,
 and never travels as labelled evidence.
 A criterion naming the page would name a text the judge cannot see,
-so the
-criterion now asks only what is checkable from a candidate alone,
-and says
-outright that a shape the ORIGINAL does not have is not a fault.
+so the criterion now asks only what is checkable from a candidate alone,
+and says outright that a shape the ORIGINAL does not have is not a fault.
 
 THE BED WAS BOUGHT AGAIN,
 for the second time in a day.
-One row had landed under the old criteria and it was discarded rather than
-scored,
-on the standing instruction to fix and restart rather than to score
-around a defect.
+One row had landed under the old criteria and it was discarded rather than scored,
+on the standing instruction to fix and restart rather than to score around a defect.
 
 ### Measured, not inferred: judges were already deciding slates on the source shape
 
 The two archived bed runs carry 26 judge ballots between them.
 SIX OF THE 26 NAME THE ORIGINAL'S SHAPE as a reason for their choice,
-one of
-them citing "Criterion 4" by number and rejecting two candidates in the same
+one of them citing "Criterion 4" by number and rejecting two candidates in the same
 sentence for what it called violating structure while praising the winner for
 conveying the passage as one coherent paragraph rather than a disjointed list.
 That is the criterion deciding a slate,
-on a slice where the archive and the
-Chinese disagree about how many blocks the passage has.
+on a slice where the archive and the Chinese disagree about how many blocks the passage has.
 
 So the fix is not a precaution against a failure mode that might appear.
 It removes a criterion that six ballots were visibly applying,
-against the same
-shape the guard was simultaneously demanding candidates depart from.
+against the same shape the guard was simultaneously demanding candidates depart from.
 Neither archived run is scored,
-because both were produced under wording that
-has since changed,
-but they are evidence about the instrument rather than about
-the pipeline,
+because both were produced under wording that has since changed,
+but they are evidence about the instrument rather than about the pipeline,
 and that evidence survives the run being discarded.
 
 ### The ballot that failed a whole slate on both criteria at once
@@ -505,121 +396,92 @@ At `lintong` slice 1,
 the run I stopped,
 a judge abstained from the entire slate
 and gave two reasons:
-that no candidate spelled the declared handle the way the
-identity block does,
-and that "the original is a single unbroken paragraph with
-no block-quote markers,
-yet every candidate wraps the text in block quotes and
-most fragment it into separate quoted lines,
+that no candidate spelled the declared handle the way the identity block does,
+and that "the original is a single unbroken paragraph with no block-quote markers,
+yet every candidate wraps the text in block quotes and most fragment it into separate quoted lines,
 altering the markdown structure
 (criterion 4)".
 
-Every candidate wrapped the passage in block quotes because THE ARCHIVE PAGE
-DOES,
+Every candidate wrapped the passage in block quotes because THE ARCHIVE PAGE DOES,
 and the guard requires it:
 the page's blocks are the floor.
 So the slate was refused for obeying the guard,
-by a criterion that had not been
-told the guard had changed,
-and the refusal cost that slice its whole judged
-decision.
+by a criterion that had not been told the guard had changed,
+and the refusal cost that slice its whole judged decision.
 Criterion 4 is closed by `#144`.
 The criterion 3 half was NOT closed by `#143`,
-which settled whether a declared
-name is content a passage owes and said nothing about how to spell one;
-the
-spelling half is `#145`,
-and the check that decided it is recorded in "Two
-spelling authorities,
+which settled whether a declared name is content a passage owes and said nothing about how to spell one;
+the spelling half is `#145`,
+and the check that decided it is recorded in "Two spelling authorities,
 no precedence".
 
 A tripwire in the scorecard prints any ballot whose stated reason reaches for the
 source's shape or for a declared name,
-and it was shown firing on this archived
-row before being trusted on a live one.
+and it was shown firing on this archived row before being trusted on a live one.
 
 ### Two spelling authorities, no precedence
 
 READ RATHER THAN ASSUMED,
-through the package's own `collectIdentityLines`
-against the corpus page and against the archived rows.
+through the package's own `collectIdentityLines` against the corpus page and against the archived rows.
 At `lintong`,
-the identity block declares one romanised form of the handle and a
-second as an alias.
+the identity block declares one romanised form of the handle and a second as an alias.
 The English page uses THREE forms across its length,
-one of which the block
-declares nowhere,
-and that undeclared form is the one standing in the slice both
-lanes worked from.
+one of which the block declares nowhere,
+and that undeclared form is the one standing in the slice both lanes worked from.
 Every consolidation copied it.
 So did both lanes.
 So did the shipped text.
 
 THE TWO SHEETS DISAGREED,
 and neither said which wins.
-The translator sheet said names already used by the existing translation are
-authoritative and are kept exactly.
+The translator sheet said names already used by the existing translation are authoritative and are kept exactly.
 The judge sheet said declared names are used exactly as given.
 Where an archive contradicts its own front matter,
-producers were instructed to
-write the form the judge was instructed to penalise,
-and every candidate on the
-slate inherits it at once,
+producers were instructed to write the form the judge was instructed to penalise,
+and every candidate on the slate inherits it at once,
 so the fault cannot order them:
-the judge's only
-literal move is to refuse the whole slate,
+the judge's only literal move is to refuse the whole slate,
 which it did,
 twice at the same slice.
 The incumbent that survives that refusal is where the spelling came from.
 
 SETTLED.
 The declared spelling outranks the archive's usage,
-in both producing
-sheets,
-because the front matter is what the archive DECLARES and its prose is
-demonstrably inconsistent with itself.
+in both producing sheets,
+because the front matter is what the archive DECLARES and its prose is demonstrably inconsistent with itself.
 Where the block offers more than one form,
 any declared form is right;
-where the
-block is silent,
+where the block is silent,
 the archive's usage stands as before;
-and inventing a third
-spelling is forbidden as it always was.
-The judge is separately told that a spelling every candidate shares cannot
-separate them,
+and inventing a third spelling is forbidden as it always was.
+The judge is separately told that a spelling every candidate shares cannot separate them,
 so it decides on the other criteria rather than declining.
 
 WHY THIS WAS WORTH A THIRD RESTART.
 One row had landed.
-The alternative was
-thirteen slices measured through an instrument that had already been observed
+The alternative was thirteen slices measured through an instrument that had already been observed
 failing a slate for obeying its own guard.
 
 ### What the four refused slates were actually refusing
 
 The archived bed rows carry 114 ballots.
 FOUR OF THEM REFUSED AN ENTIRE SLATE,
-and reading all four is what turned two
-hand-found defects into a class:
+and reading all four is what turned two hand-found defects into a class:
 
 -   `lintong` slice 1,
     twice,
-    on the declared spelling and on the source's block
-    shape,
+    on the declared spelling and on the source's block shape,
     which are `#145` and `#144`.
 -   `gaoyanger` slice 1,
     on tense:
-    every candidate was said to have altered the
-    time reference by rendering a tenseless Chinese copula in the past.
+    every candidate was said to have altered the time reference by rendering a tenseless Chinese copula in the past.
 -   `keyword233` slice 0,
-    on tense together with a declared location the passage
-    does not mention,
+    on tense together with a declared location the passage does not mention,
     which is the `#143` direction.
 
 TENSE IS IN THREE OF THE FOUR,
 and the rule that settles it already existed.
-`critic-prompt.ts` tells its critics that supplying what English requires and the
-original can omit,
+`critic-prompt.ts` tells its critics that supplying what English requires and the original can omit,
 a pronoun,
 a number,
 an article,
@@ -630,17 +492,13 @@ No judge had ever been shown that sentence.
 Judges were split in both directions on the same question:
 one refused a slate
 for rendering the present in the past,
-another marked a candidate down for
-keeping the present as awkward for a memorial page.
+another marked a candidate down for keeping the present as awkward for a memorial page.
 
 THE GAP WAS WIDER THAN TENSE.
 Every producing sheet in the package splices `HOUSE_POLICY_BLOCK`;
-no judging
-sheet did.
-The stages that decide what SHIPS were the only stages never told that reader
-protection outranks completeness,
-while criterion one asks them for every
-proposition of the original with nothing left out.
+no judging sheet did.
+The stages that decide what SHIPS were the only stages never told that reader protection outranks completeness,
+while criterion one asks them for every proposition of the original with nothing left out.
 A rendering that keeps a suicide method vague,
 which is the corpus's own rule,
 reads as an omission to a judge holding only the numbered list.
@@ -656,30 +514,26 @@ FOUR DEFECTS,
 ONE SHAPE.
 `#143`,
 `#144`,
-`#145` and `#146` are all the same
-failure:
+`#145` and `#146` are all the same failure:
 a rule given to the models that WRITE and withheld from,
 or contradicted
 for,
 the models that CHOOSE.
 The bed has been started six times,
-and every
-restart was paid for by a defect that would otherwise have decided the corpus.
+and every restart was paid for by a defect that would otherwise have decided the corpus.
 
 ### The sweep that should have come first
 
 Two of these were found by hand,
 in ballots.
 The rest were found in one pass that asked a different question:
-which system
-prompts in this package carry the corpus's rules,
+which system prompts in this package carry the corpus's rules,
 and which do not.
 
 -   Producing sheets carrying them:
     the translator,
     the consolidator,
-    the
-    critic,
+    the critic,
     the coverage reader,
     the refiner,
     the adjudicator.
@@ -688,31 +542,24 @@ and which do not.
 -   The editor,
     which REWRITES text rather than judging it:
     none,
-    though
-    `house-policy.ts` names it as a consumer in its own comment.
+    though `house-policy.ts` names it as a consumer in its own comment.
 
 THE EDITOR IS THE SERIOUS ONE.
 The block's header states the failure it exists to stop:
-a page keeps a suicide
-method vague because the corpus's rule says to,
-a critic ignorant of the rule
-files it as an omission,
+a page keeps a suicide method vague because the corpus's rule says to,
+a critic ignorant of the rule files it as an omission,
 and the editor restores the detail.
 The critic was given the rule and the editor was not,
-so exactly half of that
-sentence was guarded.
+so exactly half of that sentence was guarded.
 Its own sheet told it five separate times that every detail of the original must
-survive and that an omission must be filled in full sentences with nothing
-dropped.
+survive and that an omission must be filled in full sentences with nothing dropped.
 
 WHAT THE SWEEP COST,
 and what finding these one at a time cost.
 The sweep is one `rg` over `role: 'system'` and one grep for the block name.
 Finding `#144` and `#145` by reading ballots cost two bed restarts.
-A sweep of the same kind belongs at the front of any measurement that depends on
-what models were told,
-and this one is now recorded so the next measurement can
-start with it.
+A sweep of the same kind belongs at the front of any measurement that depends on what models were told,
+and this one is now recorded so the next measurement can start with it.
 
 ## Two checks run before run 6 could pay for them
 
@@ -796,16 +643,14 @@ and an instrument that penalises a page for obeying the rules it was written und
 reports damage where the pipeline was right.
 
 `JUDGE_POLICY_BLOCK` could not simply be spliced into them.
-Its closing paragraph reads
-`WHERE A CRITERION AND A HOUSE RULE DISAGREE`
+Its closing paragraph reads `WHERE A CRITERION AND A HOUSE RULE DISAGREE`
 and speaks of a candidate,
 and a checker has neither:
 it has issues,
 regions,
 verdicts and a text under review.
 So the two shared paragraphs were lifted out
-(`HOUSE_POLICY_BLOCK` and `FORCED_DIFFERENCES`)
-and each consumer supplies its own close.
+(`HOUSE_POLICY_BLOCK` and `FORCED_DIFFERENCES`) and each consumer supplies its own close.
 `JUDGE_POLICY_BLOCK` recomposes from the pieces and is byte-identical to what the running bed's judges see,
 3037 bytes,
 checked against a snapshot taken before the edit.

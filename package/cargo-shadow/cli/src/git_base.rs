@@ -6,30 +6,21 @@
 //! amended by the owner on 2026-10-29).
 //! CI names it in the environment variable below;
 //! without it the base is `HEAD`,
-//! so a
-//! developer's uncommitted lockfile changes are the ones checked.
-//! The old TypeScript `rust:verify` took the same revision as
-//! `--base`.
+//! so a developer's uncommitted lockfile changes are the ones checked.
+//! The old TypeScript `rust:verify` took the same revision as `--base`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // git-base.ts
 //! export async function createGitBaseLockReader({ root, base }): Promise<(crateDir: string) => string>
 //! ```
+//! The choice of the base,
+//! and the `git` calls it needs,
+//! live in `git_base_resolution.rs`;
+//! this file keeps what the choice answers with and the reads of one commit.
 
 /// What:
-/// `use std::path::Path;` imports `Path` from the standard library so this file can name it unqualified.
-/// Why:
-/// `Path` is used by `git_base_lock_reader`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Path } from 'std/path';
-/// ```
-use std::cell::Cell;
-/// What:
-/// `use std::path::Path;` imports
-/// `Path`
+/// `use std::path::Path;` imports `Path`
 /// so this file can name them unqualified.
 /// Why:
 /// `Path` is the borrowed view of a file path (sibling:
@@ -41,43 +32,49 @@ use std::cell::Cell;
 /// ```ts
 /// import { Path } from 'std/path';
 /// ```
-use std::path::{Path};
-/// Imports the length of time a Git call may take.
-use std::time::Duration;
+use std::path::Path;
 /// What:
-/// `use std::process::{Command, Output};` imports the process builder and the finished process's output.
+/// `use std::process::Command;` imports the process builder.
 /// Why:
-/// `Command` describes the Git call;
-/// `Output` is what a bounded run returns.
+/// `Command` describes the Git call that reads one lockfile and the one that answers whether a path is ignored.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { spawn } from 'node:child_process';
 /// ```
-use std::process::{Command, Output};
+use std::process::{
+    Command,
+    ExitStatus,
+    Output,
+};
+/// Imports the length of time a Git call may take.
+use std::time::Duration;
 
+/// Imports the bound and the failure kinds of the bounded child run that the Git reads here go through.
+use crate::bounded_run::{
+    Bound,
+    RunError,
+    output_within,
+};
 /// What:
-/// `use crate::constants::LOCKFILE_NAME;` imports `LOCKFILE_NAME` from another module of this crate so this file can name it unqualified.
+/// `use crate::constants::{CATALOG_ROOT_CRATE_DIR, LOCKFILE_NAME, WARNING_LEAD};` imports the crate dir of the catalog
+/// root,
+/// the lockfile name every crate root carries,
+/// and the text every warning this crate prints begins with.
 /// Why:
-/// `LOCKFILE_NAME` is needed by the derive or macro expansions of this file.
+/// The reader looks for that file in each root,
+/// the line it prints when Git does not answer begins with that lead,
+/// and the catalog root's crate dir names that folder in both of its path answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LOCKFILE_NAME } from 'crate/constants';
+/// import { CATALOG_ROOT_CRATE_DIR, LOCKFILE_NAME, WARNING_LEAD } from 'crate/constants';
 /// ```
-use crate::constants::LOCKFILE_NAME;
-/// Imports the bounded child run that every Git call goes through.
-use crate::bounded_run::{Bound, RunError, output_within, output_within_clean_environment};
-/// What:
-/// `use crate::git_native::native_base;` imports the choice of the trust base made from the repository files.
-/// Why:
-/// `resolve_trust_base_with` tries it before it asks Git.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { nativeBase } from 'crate/git_native';
-/// ```
-use crate::git_native::native_base_counting;
+use crate::constants::{
+    CATALOG_ROOT_CRATE_DIR,
+    LOCKFILE_NAME,
+    WARNING_LEAD,
+};
 /// What:
 /// `use crate::git_refs::NativeEnvironment;` imports the description of where the user configuration lives and whether the environment forbids reading the files.
 /// Why:
@@ -91,34 +88,32 @@ use crate::git_native::native_base_counting;
 use crate::git_refs::NativeEnvironment;
 
 /// Which system configuration file the selected Git reads (split out of the git base module).
-pub(crate) use crate::git_system_config_lookup::{system_config_of_git};
+pub(crate) use crate::git_system_config_lookup::system_config_of_git;
+
+/// How the base is chosen,
+/// by the repository's files and then by `git` (split out of the git base module).
+pub use crate::git_base_resolution::resolve_trust_base_with;
+
+/// The bounded `git` call that the configuration lookup goes through (split out of the git base module).
+pub(crate) use crate::git_base_resolution::run_git;
 
 /// The environment variable that names the base revision.
 pub const BASE_VARIABLE: &str = "CARGO_SHADOW_TRUST_BASE";
 
+/// The group of base lockfiles a comparison needs,
+/// after filtering remembered passes.
+#[path = "git_base_lockfiles.rs"]
+mod git_base_lockfiles;
+/// Expose the reader contract to callers that provide their own verification base.
+pub use git_base_lockfiles::ReadBaseLockfiles;
+/// Share the Git reader and the check for a complete set of answers within Cargo shadow.
+pub(crate) use git_base_lockfiles::{
+    base_lockfile_texts,
+    git_lockfiles_at,
+};
+
 /// The base used when the variable is absent or empty.
 pub const DEFAULT_BASE: &str = "HEAD";
-
-/// The upstream branch of the current branch,
-/// the first base a local run tries.
-const UPSTREAM_BASE: &str = "@{upstream}";
-
-/// The remote default branches a local run tries when the current branch has no upstream.
-const DEFAULT_REMOTE_BASES: [&str; 2] = ["origin/main", "origin/master"];
-
-/// What:
-/// `fn git_start_failure(error: std::io::Error) -> String` words the failure to start `git`.
-/// Why:
-/// The base lock reader runs `git`,
-/// and the user needs to know when it cannot even start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const gitStartFailure = (error: Error) => `could not start git: ${error.message}`;
-/// ```
-fn git_start_failure(error: std::io::Error) -> String {
-    return format!("could not start git: {error}");
-}
 
 /// How a trust base was chosen and what it resolved to.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -163,467 +158,204 @@ pub fn not_a_commit_message(base: &str) -> String {
 /// ```ts
 /// export function resolveTrustBase(root: string, inCi: boolean, explicit?: string): TrustBase
 /// ```
-pub fn resolve_trust_base(root: &Path, in_ci: bool, explicit: Option<&str>) -> TrustBase {
+pub fn resolve_trust_base(
+    root: &Path,
+    in_ci: bool,
+    explicit: Option<&str>,
+) -> TrustBase {
     // Borrow `&NativeEnvironment`: lends the value without copying or giving it away.
     return resolve_trust_base_with(root, in_ci, explicit, &NativeEnvironment::from_process());
 }
 
 /// What:
-/// `fn batch_inputs() -> [String; 4]` lists the revisions the fallback asks Git about,
-/// in the order they are written to it:
-/// the default remote branches and `HEAD` first,
-/// `@{upstream}` last.
+/// `fn lockfile_path_for_git(crate_dir: &str) -> String` is how one crate root's lockfile is spelled for `git`:
+/// the lockfile's own name when the crate root is the catalog root,
+/// and `{crate_dir}/{LOCKFILE_NAME}` when it is a folder below it.
 /// Why:
-/// `git cat-file --batch-check` stops with a fatal error on `@{upstream}` when the branch has none;
-/// everything before that line is already printed,
-/// so putting it last loses nothing.
+/// Both Git calls run in the catalog root,
+/// and each reads the path it is given from that folder (`gitrevisions(7)`,
+/// `git-ls-tree(1)`),
+/// so a path with a separator in front of the catalog root's own lockfile names a file outside the repository,
+/// which `git ls-tree` refuses.
+/// Gotcha:
+/// Discovery and the shim both pass `.` for the catalog root.
+/// An empty relative path also names that folder.
+/// Each spelling yields `Cargo.lock` for `git ls-tree`,
+/// and the caller adds the working directory prefix once for `git show`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const batchInputs = (): string[] => ['origin/main^{commit}', 'origin/master^{commit}', 'HEAD^{commit}', '@{upstream}^{commit}'];
+/// const lockfilePathForGit = (crateDir: string): string => crateDir === '' || crateDir === '.' ? LOCKFILE_NAME : `${crateDir}/${LOCKFILE_NAME}`;
 /// ```
-fn batch_inputs() -> [String; 4] {
-    return [
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        format!("{}^{{commit}}", DEFAULT_REMOTE_BASES[0]),
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        format!("{}^{{commit}}", DEFAULT_REMOTE_BASES[1]),
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        format!("{DEFAULT_BASE}^{{commit}}"),
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        format!("{UPSTREAM_BASE}^{{commit}}"),
-    ];
-}
-
-/// What:
-/// `fn commit_of_line(line: &str) -> Option<String>` reads one `git cat-file --batch-check` line:
-/// the object name when the line is `<oid> commit <size>`,
-/// `None` for `<input> missing` or `ambiguous`.
-/// Why:
-/// Only a line that says `commit` names a commit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const commitOfLine = (line: string): string | undefined => { const [oid, kind] = line.split(/\s+/); return kind === 'commit' ? oid : undefined; };
-/// ```
-fn commit_of_line(line: &str) -> Option<String> {
-    let mut words = line.split_whitespace();
-    return match (words.next(), words.next()) {
-        (Some(object), Some("commit")) => Some(object.to_string()),
-        _ => None,
-    };
-}
-
-/// What:
-/// `fn run_git(environment, root, arguments, input) -> Result<Output, String>` runs Git within its bound.
-/// Why:
-/// Review finding (3a 9) and the owner's rule of 2026-11-03:
-/// every Git call has a bound,
-/// a timeout names what blocked and the
-/// command to run again,
-/// and the child is always reaped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runGit(environment: NativeEnvironment, root: string, args: string[], input?: Buffer): Output  // throws a message
-/// ```
-pub(crate) fn run_git(environment: &NativeEnvironment, root: &Path, arguments: &[&str], input: Option<&[u8]>) -> Result<Output, String> {
-    // Borrow `&environment.git.program`: lends the value without copying or giving it away.
-    // What:     `let mut x` declares a variable that can be reassigned or changed; plain `let x` is a constant binding (TS `const`).
-    // Why:      The value is built up or replaced step by step below.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let x = ...;   // plain Rust `let` is TS `const`
-    // ```
-    // Typed binding: `command: Command`.
-    let mut command: Command = Command::new(&environment.git.program);
-    if environment.git.clean_environment {
-        command.env_clear();
+fn lockfile_path_for_git(crate_dir: &str) -> String {
+    // `.is_empty()`: says whether the text holds no characters at all.
+    if crate_dir.is_empty() || crate_dir == CATALOG_ROOT_CRATE_DIR {
+        // `.to_string()`: copies the borrowed name into an owned `String`, because the caller gets one.
+        return LOCKFILE_NAME.to_string();
     }
-    // What:     `|a, b| body` is a closure, an anonymous function (a TS arrow function); `|_|` ignores its argument. Closures can use variables from the enclosing function.
-    // Why:      Short callbacks for iterator steps, error conversion and lazy defaults stay next to where they are used.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // (a, b) => body
-    // ```
-    // What:     `.iter()` walks a collection by reference without consuming it; `.into_iter()` consumes it and yields owned items; `.cloned()`/`.copied()` turn the borrowed items into owned copies.
-    // Why:      The collection stays usable after the walk and no item is copied until it must be.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const item of list) { ... }  // or list.map(...)
-    // ```
-    // What:     Iterator and `Option` adapters such as `.map(f)`, `.filter(f)` and `.and_then(f)` transform or select items lazily with a closure.
-    // Why:      They express one step of a pipeline without an index loop.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // list.map(f).filter(g)
-    // ```
-    for (name, value) in environment.git.environment.iter() {
-        command.env(name.as_str(), value.as_str());
-    }
-    command.args(arguments).current_dir(root);
-    // Typed binding: `bound: Bound`.
-    let bound: Bound = Bound {
-        limit: environment.git.bound,
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        what: format!("`git {}` (cargo-shadow asks it which commit to compare with)", arguments.join(" ")),
-        // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        rerun: crate::bounded_run::rerun_text(),
-    };
-    // Closure `|error|`: an anonymous function, like a TS arrow function.
-    // Borrow `&mut command`: lends the value without copying or giving it away.
-    // What:     `.map_err(f)` converts the error type of a `Result` with the function `f` and leaves a success untouched.
-    // Why:      The function's own error type differs from the callee's, and `?` needs them to agree.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { ... } catch (error) { throw new MyError(String(error)); }
-    // ```
-    // A cleared environment is rebuilt from the variables set on the command, which the scope launcher must be told.
-    let ran = if environment.git.clean_environment { output_within_clean_environment(&mut command, input, &bound) } else { output_within(&mut command, input, &bound) };
-    return ran.map_err(run_error_text);
+    // Macro `format!`: builds a `String` from a template.
+    return format!("{crate_dir}/{LOCKFILE_NAME}");
+}
+
+/// Preserve the single reader's final newline and treatment of non-UTF-8 bytes.
+fn lockfile_text(bytes: &[u8]) -> LockBaseRead {
+    return LockBaseRead::Text(format!("{}\n", String::from_utf8_lossy(bytes)));
 }
 
 /// What:
-/// `fn run_error_text(error: RunError) -> String` words a failed Git run:
-/// the start failure of Git for an I/O error,
-/// the error's own text for a timeout or another bound.
+/// `pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str` is how one crate root is named in a line a person reads:
+/// `.` when the crate root is the catalog root,
+/// and the crate dir itself when it is a folder below it.
 /// Why:
-/// `Result::map_err` takes it by path instead of a closure.
-fn run_error_text(error: RunError) -> String {
-    return match error {
-        RunError::Io(inner) => git_start_failure(inner),
-        timed_out => timed_out.to_string(),
-    };
+/// An empty relative path also names the catalog root.
+/// Printing it as given would name no folder at all
+/// (`AGENTS.md` rule `DGT`).
+/// The two lines that print a crate root beside an unreadable base take this one spelling,
+/// so they keep one text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRootSpelledForAPerson = (crateDir: string): string => crateDir === '' || crateDir === '.' ? '.' : crateDir;
+/// ```
+pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str {
+    // `.is_empty()`: says whether the text holds no characters at all.
+    if crate_dir.is_empty() || crate_dir == CATALOG_ROOT_CRATE_DIR {
+        // What: `.` is the folder that holds `.git` and `rust-catalog.toml`, which is the crate root of this layout.
+        // Why: a person can open that folder, where an empty place names nothing.
+        return CATALOG_ROOT_CRATE_DIR;
+    }
+    return crate_dir;
 }
 
-/// How asking Git about one revision failed.
-enum Candidate {
-    /// Git answered that the revision names no commit (an ordinary negative answer).
-    NotACommit,
-    /// Git could not be asked or did not finish (a timeout,
-    /// a start failure,
-    /// a transport failure):
-    /// nothing is known.
-    Operational(
-        /// What happened.
+/// What:
+/// `enum LockBaseRead` is what a read of one crate root's lockfile at the verification base answered:
+/// the lockfile's own text,
+/// no lockfile there,
+/// or a read that did not answer.
+/// Why:
+/// `git show <commit>:<path>` ends with the same status for a path the commit does not hold and for a commit it cannot read,
+/// so a bare text cannot tell a lockfile the base does not hold from one the base could not be read for.
+/// Checked as an absent lockfile,
+/// a read that failed makes every version in the lockfile count as new since the base,
+/// which refuses a build whose own package never changed (issue 6555,
+/// `doc/troubleshooting/cargo-shadow-base-lockfile-read-times-out.md`).
+/// The siblings a reader might expect are `Option<String>`,
+/// which has a present case and an absent one and no third,
+/// and `Result<String, String>`,
+/// which has a text or a failure and no absence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LockBaseRead = { kind: 'text'; text: string } | { kind: 'absent' } | { kind: 'unreadable' }
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum LockBaseRead {
+    /// The base holds this lockfile,
+    /// and this is its text as `git` printed it,
+    /// with the final newline the read appends.
+    Text(
+        /// The lockfile's text.
         String,
     ),
+    /// The base holds no lockfile for that crate root,
+    /// which is what a crate added since the base is.
+    /// Two reads establish it,
+    /// and nothing else may:
+    /// a `git ls-tree` that succeeds and prints no such path,
+    /// whether it is asked about one path or,
+    /// for a whole group at once,
+    /// about every path a `git cat-file --batch` answered `missing` for;
+    /// and the group reader asks that one question in one call.
+    /// Every version in the lockfile then counts as new since the base and the check widens to all of them.
+    Absent,
+    /// The read did not answer:
+    /// a `git show` that ended any other way,
+    /// a `git show` that stopped at its bound,
+    /// or the `git ls-tree` asked behind either of those,
+    /// which showed the base holds the path and ended any other way itself,
+    /// or stopped at its bound.
+    /// A `git show` that ended any other way for a path the base does not hold is `Absent`:
+    /// the `git ls-tree` behind it succeeds and prints nothing.
+    /// So whether the base holds a lockfile there is unknown,
+    /// and the line beside the read says what happened to it.
+    /// The versions new since the base are then not judged:
+    /// a cargo command runs under the shim with `--locked` added,
+    /// and `cargo-shadow install` and `cargo-shadow update` end `1`.
+    /// The owner chose that answer for a stop in either call on 2026-12-11
+    /// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+    /// "Read the base lockfile only when Git can answer").
+    Unreadable,
 }
 
 /// What:
-/// `fn resolve_candidate(environment, root, base, starts) -> Result<String, Candidate>` asks Git which commit a revision names
-/// and keeps an ordinary "no" apart from a failure to ask.
-/// Why:
-/// Review finding (4a 6):
-/// a query that did not finish has not shown that the revision names no commit,
-/// so the fallback must not
-/// go on to a lower candidate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function resolveCandidate(environment: NativeEnvironment, root: string, base: string, starts: { count: number }): string  // throws Candidate
-/// ```
-fn resolve_candidate(environment: &NativeEnvironment, root: &Path, base: &str, starts: &Cell<u32>) -> Result<String, Candidate> {
-    starts.set(starts.get() + 1);
-    // `None`: the present or the absent value of an `Option`.
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    // Borrow `&[`: lends the value without copying or giving it away.
-    // `.map_err(...)`: converts the callee's error into this function's error type.
-    // Macro `format!`: builds or prints text (or a list) from a template.
-    let resolved = run_git(environment, root, &["rev-parse", "--verify", "--quiet", "--end-of-options", &format!("{base}^{{commit}}")], None).map_err(Candidate::Operational)?;
-    // `git rev-parse --verify --quiet` answers "not a commit" with exit 1 and no output (checked with Git 2.56.0 for a missing name and
-    // for a missing upstream); any other end is a failed Git, not a negative answer (round 6, 5a F4).
-    match resolved.status.code() {
-        Some(0) => {}
-        Some(1) => return Err(Candidate::NotACommit),
-        Some(code) => {
-            return Err(Candidate::Operational(format!(
-                "`git rev-parse` for {base} ended with exit status {code}: {}; no other candidate was tried",
-                String::from_utf8_lossy(&resolved.stderr).trim()
-            )));
-        }
-        None => {
-            return Err(Candidate::Operational(format!(
-                "`git rev-parse` for {base} was ended by a signal ({}); no other candidate was tried",
-                String::from_utf8_lossy(&resolved.stderr).trim()
-            )));
-        }
-    }
-    return Ok(String::from_utf8_lossy(&resolved.stdout).trim().to_string());
-}
-
-/// What:
-/// `fn resolve_commit(environment, root, base, starts) -> Result<String, String>` asks Git which commit a revision names,
-/// with
-/// the message to show when it names none.
-/// Why:
-/// It is the one start for an explicit base and for the base of CI.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function resolveCommit(environment: NativeEnvironment, root: string, base: string, starts: { count: number }): string  // throws a message
-/// ```
-fn resolve_commit(environment: &NativeEnvironment, root: &Path, base: &str, starts: &Cell<u32>) -> Result<String, String> {
-    // `match`: picks the arm whose pattern fits the value.
-    return match resolve_candidate(environment, root, base, starts) {
-        // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        Ok(commit) => Ok(commit),
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        Err(Candidate::NotACommit) => Err(not_a_commit_message(base)),
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        Err(Candidate::Operational(message)) => Err(message),
-    };
-}
-/// What the one batched Git start answered.
-enum Batch {
-    /// Every candidate was answered:
-    /// the commits of `origin/main`,
-    /// `origin/master` and `HEAD`,
-    /// and of `@{upstream}`
-    /// (`None` when Git stopped at it because the branch has none,
-    /// or it names no commit).
-    Complete(
-        /// The answers in the order of the batch inputs.
-        Vec<Option<String>>,
-    ),
-    /// Git stopped before it answered every non-upstream candidate (a corrupt object,
-    /// for example).
-    /// Nothing can be concluded about the unanswered ones.
-    Incomplete,
-}
-
-/// What:
-/// `fn batch_answers(environment, root) -> Result<Batch, String>` starts Git once and returns,
-/// for each input of `batch_inputs`
-/// in order,
-/// the commit it names or `None`.
-/// Why:
-/// A line is `<oid> commit <size>` for a commit and `<input> missing` (or `ambiguous`) otherwise.
-/// `@{upstream}` is last because Git stops with a fatal error on a branch without one,
-/// after the earlier lines are printed:
-/// a missing last line is that expected end,
-/// but a missing earlier line means Git stopped early (review finding 3a 5),
-/// and an unanswered higher-priority query is never read as a missing revision.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function batchAnswers(environment: NativeEnvironment, root: string): Batch  // throws when git cannot start
-/// ```
-fn batch_answers(environment: &NativeEnvironment, root: &Path) -> Result<Batch, String> {
-    // Typed binding: `inputs: [String; 4]`.
-    let inputs: [String; 4] = batch_inputs();
-    // `Some`: the present or the absent value of an `Option`.
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    // Borrow `&[`: lends the value without copying or giving it away.
-    // Macro `format!`: builds or prints text (or a list) from a template.
-    let finished = run_git(environment, root, &["cat-file", "--batch-check"], Some(format!("{}\n", inputs.join("\n")).as_bytes()))?;
-    let text: String = String::from_utf8_lossy(&finished.stdout).to_string();
-    // What:     `.collect()` gathers the items an iterator yields into a collection; the collection type (`Vec`, `String`, `BTreeSet`, ...) comes from the type the result is bound to or named in `::<...>`.
-    // Why:      Iterator steps are lazy; `collect` is what actually runs them and builds the result.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // Array.from(iterable)  // or [...iterable]
-    // ```
-    // Typed binding: `lines: Vec<&str>`.
-    let lines: Vec<&str> = text.lines().collect();
-    if lines.len() < inputs.len() - 1 {
-        // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        return Ok(Batch::Incomplete);
-    }
-    // Closure `|position|`: an anonymous function, like a TS arrow function.
-    // `.collect()`: runs the iterator and gathers the items into the bound collection type.
-    // Iterator step (`.iter()`/`.into_iter()`/`.cloned()`): walks the collection by reference or copies the items.
-    // Adapter `.map(`: transforms or selects items with a closure.
-    // Typed binding: `answers: Vec<Option<String>>`.
-    let mut answers: Vec<Option<String>> = Vec::new();
-    for position in 0..inputs.len() {
-        answers.push(lines.get(position).copied().and_then(commit_of_line));
-    }
-    // `Ok(...)`: builds the success or the failure variant of a `Result`.
-    return Ok(Batch::Complete(answers));
-}
-
-/// What:
-/// `fn resolve_sequentially(environment, root, starts) -> TrustBase` resolves the candidates one Git start each,
-/// in priority
-/// order.
-/// Why:
-/// When the batch stopped early,
-/// each candidate is asked on its own so a corrupt lower-priority one cannot hide a higher one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function resolveSequentially(environment: NativeEnvironment, root: string, starts: { count: number }): TrustBase
-/// ```
-fn resolve_sequentially(environment: &NativeEnvironment, root: &Path, starts: &Cell<u32>) -> TrustBase {
-    for candidate in [UPSTREAM_BASE, DEFAULT_REMOTE_BASES[0], DEFAULT_REMOTE_BASES[1]] {
-        // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
-        match resolve_candidate(environment, root, candidate, starts) {
-            // `Ok(...)`: builds the success or the failure variant of a `Result`.
-            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-            Ok(commit) => return TrustBase { spelling: candidate.to_string(), commit: Ok(commit), git_starts: starts.get() },
-            // `Err(...)`: builds the success or the failure variant of a `Result`.
-            Err(Candidate::NotACommit) => {}
-            // Review finding (4a 6): a query that did not finish says nothing about this candidate, so no lower one is chosen.
-            Err(Candidate::Operational(message)) => return TrustBase { spelling: candidate.to_string(), commit: Err(message), git_starts: starts.get() },
-        }
-    }
-    // Typed binding: `commit: Result<String, String>`.
-    let commit: Result<String, String> = resolve_commit(environment, root, DEFAULT_BASE, starts);
-    // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-    return TrustBase { spelling: DEFAULT_BASE.to_string(), commit, git_starts: starts.get() };
-}
-
-/// What:
-/// `fn resolve_batch(environment, root, starts) -> TrustBase` chooses the base with one Git start:
-/// `@{upstream}`,
-/// else `origin/main`,
-/// else `origin/master`,
-/// else `HEAD`.
-/// Why:
-/// The reader of the files declined,
-/// so Git answers,
-/// and it answers all candidates at once;
-/// only when Git stopped early does the choice fall back to one start per candidate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function resolveBatch(environment: NativeEnvironment, root: string, starts: { count: number }): TrustBase
-/// ```
-fn resolve_batch(environment: &NativeEnvironment, root: &Path, starts: &Cell<u32>) -> TrustBase {
-    starts.set(starts.get() + 1);
-    // `match`: picks the arm whose pattern fits the value.
-    // Typed binding: `answers: Vec<Option<String>>`.
-    let answers: Vec<Option<String>> = match batch_answers(environment, root) {
-        // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        Ok(Batch::Complete(found)) => found,
-        // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        Ok(Batch::Incomplete) => return resolve_sequentially(environment, root, starts),
-        Err(message) => return TrustBase { spelling: DEFAULT_BASE.to_string(), commit: Err(message), git_starts: starts.get() },
-    };
-    let order: [(usize, &str); 4] = [(3, UPSTREAM_BASE), (0, DEFAULT_REMOTE_BASES[0]), (1, DEFAULT_REMOTE_BASES[1]), (2, DEFAULT_BASE)];
-    for (position, spelling) in order {
-        if let Some(Some(commit)) = answers.get(position) {
-            return TrustBase { spelling: spelling.to_string(), commit: Ok(commit.clone()), git_starts: starts.get() };
-        }
-    }
-    return TrustBase { spelling: DEFAULT_BASE.to_string(), commit: Err(not_a_commit_message(DEFAULT_BASE)), git_starts: starts.get() };
-}
-
-/// What:
-/// `pub fn resolve_trust_base_with(root, in_ci, explicit, environment) -> TrustBase` chooses the revision whose lockfiles count
-/// as trusted:
-/// an explicit `CARGO_SHADOW_TRUST_BASE` wins;
-/// otherwise CI compares with `HEAD` and a local run with `@{upstream}`,
-/// else `origin/main`,
-/// else `origin/master`,
-/// else `HEAD`.
-/// Why:
-/// The choice is read from the repository's files (`git_refs.rs`) without starting Git,
-/// by the owner's rule "Invoke real git as
-/// rarely as possible.";
-/// a layout or setting the reader does not answer exactly (`git_refs::native_base` returns `Err`),
-/// and an
-/// explicit base,
-/// which Git must verify,
-/// are asked of Git.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function resolveTrustBaseWith(root, inCi, explicit, environment): TrustBase
-/// ```
-pub fn resolve_trust_base_with(root: &Path, in_ci: bool, explicit: Option<&str>, environment: &NativeEnvironment) -> TrustBase {
-    // What:     `let name: Type = value;` declares a variable with an explicit type, written after a colon, as in TS.
-    // Why:      The type is stated so the reader sees what the value is without tracing the right-hand side.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const name: Type = value;
-    // ```
-    // What:     `Vec::new()`, `String::new()` and `BTreeSet::new()` build an empty owned collection; `Box::new(x)` puts a value on the heap behind an owning pointer (siblings: `Rc`/`Arc`, shared ownership; here one owner is enough).
-    // Why:      An empty collection is filled below, or a value of a trait type is stored behind one pointer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const list: string[] = [];   // or new Set() / new Map()
-    // ```
-    // What:     Integer types are fixed width: `i32`/`i64` signed, `u32`/`u64` unsigned, `usize` as wide as a memory address (siblings of each other); there is no automatic widening.
-    // Why:      The width matches the API the value comes from or goes to: `usize` for indexes and lengths, `i64` for milliseconds, `i32` for process exit codes, `u32` for process ids and counts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: number
-    // ```
-    // What:     `Cell<T>` holds a value that can be replaced through a shared reference (interior mutability; sibling: `RefCell<T>`, for non-copy values).
-    // Why:      A method that takes `&self` still has to remember when it last made a request.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: T[] / Set / Map / number
-    // ```
-    let starts: Cell<u32> = Cell::new(0);
-    // An explicit base wins everywhere, and Git verifies that it names a commit.
-    if let Some(found) = explicit
-        && !found.trim().is_empty()
-    {
-        // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        // Typed binding: `spelling: String`.
-        let spelling: String = found.trim().to_string();
-        // Borrow `&spelling`: lends the value without copying or giving it away.
-        // Typed binding: `commit: Result<String, String>`.
-        let commit: Result<String, String> = resolve_commit(environment, root, &spelling, &starts);
-        return TrustBase { spelling, commit, git_starts: starts.get() };
-    }
-    // The files answer for the plain layouts.
-    if let Ok(native) = native_base_counting(root, in_ci, environment, &starts) {
-        return TrustBase { spelling: native.spelling, commit: native.commit, git_starts: starts.get() };
-    }
-    // CI keeps its base.
-    if in_ci {
-        // Borrow `&starts`: lends the value without copying or giving it away.
-        // Typed binding: `commit: Result<String, String>`.
-        let commit: Result<String, String> = resolve_commit(environment, root, DEFAULT_BASE, &starts);
-        // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        return TrustBase { spelling: DEFAULT_BASE.to_string(), commit, git_starts: starts.get() };
-    }
-    // Delegated pick (2026-11-03): a local run compares with what is already on the upstream branch, so a lockfile that arrived
-    // with a commit not pushed yet is new since the base; the first candidate that names a commit wins.
-    // One Git start answers every candidate (review finding 2a 13).
-    return resolve_batch(environment, root, &starts);
-}
-
-/// What:
-/// `pub fn git_lock_reader_at(root, commit) -> LockReader` reads one crate root's lockfile text at a commit
-/// (empty when the lockfile did not exist there).
+/// `pub fn git_lock_reader_at(root, commit) -> LockReader` reads one crate root's lockfile at a commit,
+/// and answers which of the three states it found (see `LockBaseRead`).
+/// Both Git calls it makes read the lockfile's path from the folder they run in:
+/// the catalog root.
+/// So a catalog root below the top of the worktree still reads a lockfile the base holds,
+/// and both `.` and an empty crate dir name the root's own lockfile without a directory prefix
+/// (see `lockfile_path_for_git`).
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
+/// Both Git calls it makes are bounded by the one shipped number,
+/// and `git_lock_reader_within` is the same reader with that bound named by its caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function gitLockReaderAt(root: string, commit: string): (crateDir: string) => string
+/// export function gitLockReaderAt(root: string, commit: string): (crateDir: string) => LockBaseRead
+/// ```
+pub fn git_lock_reader_at(
+    root: &Path,
+    commit: &str,
+) -> Box<dyn Fn(&str) -> LockBaseRead> {
+    // What: `Duration::from_secs(GIT_CALL_SECONDS)` is the bound of one Git call, as a length of time.
+    // Why: production keeps the one number every Git call of this tool may take.
+    let limit: Duration = Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS);
+    return git_lock_reader_within(root, commit, limit);
+}
+
+/// What:
+/// `pub(crate) fn git_lock_reader_within(root, commit, limit) -> LockReader` is the reader of `git_lock_reader_at` with the bound of both of
+/// its Git calls named by its caller.
+/// Why:
+/// A stop in either of the two calls makes the whole read `Unreadable`,
+/// and this reader can establish an absence only through the `git ls-tree` behind a `git show` that did not answer:
+/// it does so by succeeding and printing nothing.
+/// A control of either answer has to reach that bound,
+/// and the shipped bound is a minute no test may wait,
+/// so the bound travels as an argument while production passes the shipped number and keeps its behaviour.
+/// This is the shape `is_git_ignored` and `is_git_ignored_with` already have for the bound of a `git check-ignore`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitLockReaderWithin(root: string, commit: string, limit: number): (crateDir: string) => LockBaseRead
 /// ```
 #[cfg_attr(
     dylint_lib = "monochromatic_lint_closure",
-    expect(avoidable_closure, reason = "the returned reader keeps the repository root and the commit after this function returns")
+    expect(
+        avoidable_closure,
+        reason = "the returned reader keeps the repository root and the commit after this function returns"
+    )
 )]
-pub fn git_lock_reader_at(root: &Path, commit: &str) -> Box<dyn Fn(&str) -> String> {
+pub(crate) fn git_lock_reader_within(
+    root: &Path,
+    commit: &str,
+    limit: Duration,
+) -> Box<dyn Fn(&str) -> LockBaseRead> {
     let root_path = root.to_path_buf();
     // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
     // Typed binding: `commit_text: String`.
     let commit_text: String = commit.to_string();
     // Constructor `Box::new(`: an empty owned collection or a boxed value.
-    return Box::new(move |crate_dir: &str| -> String {
+    return Box::new(move |crate_dir: &str| -> LockBaseRead {
+        // Typed binding: `path: String`.
+        let path: String = lockfile_path_for_git(crate_dir);
         // Typed binding: `object: String`.
         // Macro `format!`: builds or prints text (or a list) from a template.
-        let object: String = format!("{commit_text}:{crate_dir}/{LOCKFILE_NAME}");
+        // What:     `./` before the path makes `git show` read that path from the folder the call runs in, which is the catalog root, instead of from the top of the tree.
+        // Why:      The `git ls-tree` behind a read that did not answer is given this same path and reads it from that folder, so both calls must name one lockfile.
+        let object: String = format!("{commit_text}:./{path}");
         // `let mut`: a binding that may change.
         // Typed binding: `command: Command`.
         let mut command: Command = Command::new("git");
@@ -638,9 +370,13 @@ pub fn git_lock_reader_at(root: &Path, commit: &str) -> Box<dyn Fn(&str) -> Stri
             // ```ts
             // // TS has one type for this: T[] / Set / Map / number
             // ```
-            limit: Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS),
+            // What:     `limit,` takes the bound this reader was built with, under the field's own name.
+            // Why:      The caller's number is the one both calls of this reader are bounded by.
+            limit,
             // Macro `format!`: builds or prints text (or a list) from a template.
-            what: format!("`git show {object}` (cargo-shadow reads the lockfile of the verification base)"),
+            what: format!(
+                "`git show {object}` (cargo-shadow reads the lockfile of the verification base)"
+            ),
             // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
             rerun: crate::bounded_run::rerun_text(),
         };
@@ -648,17 +384,224 @@ pub fn git_lock_reader_at(root: &Path, commit: &str) -> Box<dyn Fn(&str) -> Stri
         // `match`: picks the arm whose pattern fits the value.
         // Borrow `&mut command`: lends the value without copying or giving it away.
         return match output_within(&mut command, None, &bound) {
-            Ok(shown) if shown.status.success() => format!("{}\n", String::from_utf8_lossy(&shown.stdout)),
-            // A lockfile that cannot be read from the base is read as absent there, which checks more, never less.
-            Err(error @ RunError::TimedOut { .. }) => {
-                // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!("cargo-shadow: warning: {error}; the lockfile is treated as absent at the base, so every version in it is checked");
-                // Constructor `String::new()`: an empty owned collection or a boxed value.
-                String::new()
+            Ok(shown) if shown.status.success() => {
+                // `LockBaseRead::Text(...)`: the variant that carries the lockfile's own text.
+                lockfile_text(&shown.stdout)
             }
-            _ => String::new(),
+            Ok(shown) => {
+                // Typed binding: `what_the_read_did: String`.
+                // Macro `format!`: builds or prints text (or a list) from a template.
+                let what_the_read_did: String = format!(
+                    "`git show {object}` (cargo-shadow reads the lockfile of the verification base) ended with {} and said `{}`",
+                    how_it_ended(&shown.status),
+                    last_line_of(&shown.stderr)
+                );
+                // Borrow `&root_path`: lends the value without copying or giving it away.
+                base_lock_without_an_answer(
+                    &root_path,
+                    &commit_text,
+                    &path,
+                    &object,
+                    &what_the_read_did,
+                    limit,
+                )
+            }
+            // Every other failure of the read, a stop at its bound included,
+            // asks the question below before it answers:
+            // a stop is not an absence unless the base is shown to hold no such lockfile.
+            Err(error) => {
+                // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
+                // Typed binding: `what_the_read_did: String`.
+                let what_the_read_did: String = error.to_string();
+                // Borrow `&root_path`: lends the value without copying or giving it away.
+                base_lock_without_an_answer(
+                    &root_path,
+                    &commit_text,
+                    &path,
+                    &object,
+                    &what_the_read_did,
+                    limit,
+                )
+            }
         };
     });
+}
+
+/// What:
+/// `fn base_lock_without_an_answer(root, commit, path, object, what_the_read_did, limit) -> LockBaseRead` decides what a `git show` that did
+/// not answer means for one lockfile,
+/// by asking `git ls-tree` whether the base holds that path at all.
+/// Why:
+/// A `git show` that stopped at its bound arrives here as surely as one that ended nonzero:
+/// neither can say whether the base holds the path,
+/// and the owner chose this same answer for both stops on 2026-12-11
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+/// "Read the base lockfile only when Git can answer").
+/// The bound of that question is the caller's,
+/// so a control can stop it without waiting out the minute the shipped bound is.
+/// A stopped question is answered here as `Unreadable`,
+/// and never as an absence.
+/// The `git show` this question stands behind names the lockfile as `<commit>:./<path>`,
+/// which Git reads from the folder the call runs in:
+/// the catalog root.
+/// `git ls-tree <commit> -- <path>` reads the path from that same folder,
+/// so both calls name one lockfile.
+/// `git show <commit>:<path>` ends with status 128 both for a path the commit does not hold and for a commit it cannot read,
+/// so its own ending cannot say which of the two happened (measured on this host with git 2.56.1,
+/// 2026-12-07).
+/// `git ls-tree <commit> -- <path>` can:
+/// it ends with status 0 and prints nothing when the commit is readable and holds no such path,
+/// prints one line when it holds one,
+/// and ends with status 128 when the commit cannot be read.
+/// A path the commit does not hold is an absent lockfile and leaves no line,
+/// because a crate root added since the base is not a failure;
+/// anything else is a read that did not answer,
+/// and saying so is the whole point:
+/// it must never pass for an absence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function baseLockWithoutAnAnswer(root: string, commit: string, path: string, object: string, whatTheReadDid: string, limit: Duration): LockBaseRead
+/// ```
+fn base_lock_without_an_answer(
+    root: &Path,
+    commit: &str,
+    path: &str,
+    object: &str,
+    what_the_read_did: &str,
+    limit: Duration,
+) -> LockBaseRead {
+    // `let mut`: a binding that may change.
+    // Typed binding: `command: Command`.
+    let mut command: Command = Command::new("git");
+    // Borrow `&path`: lends the value without copying or giving it away.
+    command
+        .args(["ls-tree", commit, "--", path])
+        .current_dir(root);
+    // Typed binding: `bound: Bound`.
+    let bound: Bound = Bound {
+        // What: `limit,` takes the bound this call was given, under the field's own name.
+        // Why: the reader's caller names one bound, and both calls it makes are bounded by it.
+        limit,
+        // Macro `format!`: builds or prints text (or a list) from a template.
+        what: format!(
+            "`git ls-tree {commit} -- {path}` (cargo-shadow asks whether the verification base holds that lockfile)"
+        ),
+        rerun: crate::bounded_run::rerun_text(),
+    };
+    // Typed binding: `asked: Result<Output, RunError>`.
+    let asked: Result<Output, RunError> = output_within(&mut command, None, &bound);
+    // Typed binding: `holds_it: String`.
+    let holds_it: String = match asked {
+        // `Ok(...)`: builds the success or the failure variant of a `Result`.
+        Ok(listed) if listed.status.success() && listed.stdout.is_empty() => {
+            // `LockBaseRead::Absent`: the commit is readable and holds no lockfile for that crate root.
+            return LockBaseRead::Absent;
+        }
+        // Borrow `&listed`: lends the value without copying or giving it away.
+        Ok(listed) if listed.status.success() => "the base holds that lockfile".to_string(),
+        Ok(listed) => {
+            // Macro `format!`: builds or prints text (or a list) from a template.
+            format!(
+                "`git ls-tree {commit} -- {path}` ended with {} and said `{}`, so whether the base holds that lockfile is unknown",
+                how_it_ended(&listed.status),
+                last_line_of(&listed.stderr)
+            )
+        }
+        Err(error) => {
+            // Macro `format!`: builds or prints text (or a list) from a template.
+            format!("{error}, so whether the base holds that lockfile is unknown")
+        }
+    };
+    // Macro `eprintln!`: builds or prints text (or a list) from a template.
+    eprintln!(
+        "{WARNING_LEAD}the lockfile of the verification base could not be read for `{object}`: {what_the_read_did}; {holds_it}; the lockfile is not treated as absent at the base, so the versions new since the base cannot be told"
+    );
+    // `LockBaseRead::Unreadable`: the variant that says the base's answer is unknown and that a line beside the read said why.
+    return LockBaseRead::Unreadable;
+}
+
+/// What:
+/// `fn how_it_ended(status) -> String` spells a child's ending as `status 128`,
+/// or as the signal that ended it when it has no status.
+/// Why:
+/// The line a person reads names the number Git ended with,
+/// and the standard library's own spelling of that is two sentences with a colon.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const howItEnded = (status: ExitStatus): string => status.code === undefined ? 'no status, because a signal ended it' : `status ${status.code}`
+/// ```
+fn how_it_ended(status: &ExitStatus) -> String {
+    // `match`: picks the arm whose pattern fits the value.
+    return match status.code() {
+        // `Some(...)`: the present variant of an `Option`, here the number a program exited with.
+        Some(number) => format!("status {number}"),
+        // `None`: the present or the absent value of an `Option`.
+        None => "no status, because a signal ended it".to_string(),
+    };
+}
+
+/// What:
+/// `fn last_line_of(bytes) -> String` is the last line of a child's standard error that is not blank,
+/// trimmed,
+/// or `nothing` when it wrote none.
+/// Why:
+/// Git prints its own reason last,
+/// and the lines before it are its own progress or advice,
+/// so the last one is what the warning must carry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lastLineOf = (bytes: Uint8Array): string => { const lines = new TextDecoder().decode(bytes).split('\n').map((line) => line.trim()).filter((line) => line !== ''); return lines.length === 0 ? 'nothing' : lines[lines.length - 1]; }
+/// ```
+fn last_line_of(bytes: &[u8]) -> String {
+    // `.into_owned()`: turns the borrowed-or-owned text of a lossy conversion into an owned `String`.
+    let text: String = String::from_utf8_lossy(bytes).into_owned();
+    // `let mut`: a binding that may change.
+    // Typed binding: `last: Option<&str>`.
+    let mut last: Option<&str> = None;
+    for line in text.lines() {
+        // `.trim()`: drops the spaces and newlines at both ends of the line.
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            last = Some(trimmed);
+        }
+    }
+    // `match`: picks the arm whose pattern fits the value.
+    return match last {
+        Some(found) => found.to_string(),
+        None => "nothing".to_string(),
+    };
+}
+
+/// What:
+/// `pub fn check_ignore_stop(relative: &str, limit: Duration) -> String` words the line a `git check-ignore` that ran past its
+/// bound leaves:
+/// the call and the path it was asked about,
+/// the bound it was given,
+/// and what the caller did instead.
+/// Why:
+/// This stop used to be silent,
+/// so a run of the tool could not say that a crate's answer came from a question Git never answered.
+/// The words are this call's own rather than `RunError::TimedOut`'s,
+/// because that text asks for the command to be run again,
+/// and this read leaves nothing half-done and gains nothing by being repeated.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const checkIgnoreStop = (relative: string, limit: number): string =>
+///   `\`git check-ignore --quiet -- ${JSON.stringify(relative)}\` (cargo-shadow asks it whether a crate directory is git-ignored) did not finish within ${limit} ms; ` +
+///   'it and every process it started were stopped. This read changes no file. The crate is treated as not ignored, so every version locked in it is checked against the catalog policy';
+/// ```
+pub(crate) fn check_ignore_stop(
+    relative: &str,
+    limit: Duration,
+) -> String {
+    // Macro `format!`: builds a `String` from a template.
+    return format!(
+        "`git check-ignore --quiet -- {relative:?}` (cargo-shadow asks it whether a crate directory is git-ignored) did not finish within {limit:?}; it and every process it started were stopped. This read changes no file. The crate is treated as not ignored, so every version locked in it is checked against the catalog policy"
+    );
 }
 
 /// What:
@@ -667,15 +610,12 @@ pub fn git_lock_reader_at(root: &Path, commit: &str) -> Box<dyn Fn(&str) -> Stri
 /// exit status 0).
 /// Why:
 /// A crate in a directory that git ignores (a gate's disposable build context under `node_modules`,
-/// a scratch copy) is not a lockfile
-/// of the repository:
+/// a scratch copy) is not a lockfile of the repository:
 /// there is no committed lockfile to compare with,
-/// so every locked version would count as newly locked and be held
-/// to the trust policy of versions that nobody added.
+/// so every locked version would count as newly locked and be held to the trust policy of versions that nobody added.
 /// Only a clear "ignored" answer counts;
 /// any other answer (not ignored,
-/// no
-/// repository,
+/// no repository,
 /// a failure,
 /// a timeout) leaves the crate under the catalog's policy,
 /// so a crate that is merely new is still checked.
@@ -684,10 +624,39 @@ pub fn git_lock_reader_at(root: &Path, commit: &str) -> Box<dyn Fn(&str) -> Stri
 /// ```ts
 /// export function isGitIgnored(root: string, relative: string): boolean
 /// ```
-pub fn is_git_ignored(root: &Path, relative: &str) -> bool {
+pub fn is_git_ignored(
+    root: &Path,
+    relative: &str,
+) -> bool {
+    // What: `Path::new("git")` is the program Git is started as, taken from `PATH` as every other call here takes it.
+    // Why: production starts the `git` the user's shell would, which on this host is the repository's wrapper.
+    let program: &Path = Path::new("git");
+    // What: `Duration::from_secs(GIT_CALL_SECONDS)` is the bound of one Git call, as a length of time.
+    // Why: this read is one of the calls that bound covers, and one number serves every one of them.
+    let limit: Duration = Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS);
+    return is_git_ignored_with(root, relative, program, limit);
+}
+
+/// What:
+/// `pub(crate) fn is_git_ignored_with(root, relative, program, limit) -> bool` is the same question asked of a named program under a
+/// given bound.
+/// Why:
+/// The program and the bound are arguments so a test can drive a stop without waiting a minute,
+/// while production keeps the one spelling `git` and the shipped bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isGitIgnoredWith(root: string, relative: string, program: string, limit: Duration): boolean
+/// ```
+pub(crate) fn is_git_ignored_with(
+    root: &Path,
+    relative: &str,
+    program: &Path,
+    limit: Duration,
+) -> bool {
     // A plain child with a deadline, not a contained run: the question only reads, it writes nothing that needs a scope to stop, and
     // it must not start a scope (or take a fault meant for the first contained run) on every invocation of the shadow.
-    let mut child = match Command::new("git")
+    let mut child = match Command::new(program)
         .args(["check-ignore", "--quiet", "--", relative])
         .current_dir(root)
         .stdin(std::process::Stdio::null())
@@ -698,7 +667,9 @@ pub fn is_git_ignored(root: &Path, relative: &str) -> bool {
         Ok(started) => started,
         Err(_) => return false,
     };
-    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS);
+    // What: `std::time::Instant::now() + limit` is the moment this call must be finished by, on the monotonic clock.
+    // Why: the loop below compares against it instead of counting sleeps, so a slow host still ends the call on time.
+    let deadline: std::time::Instant = std::time::Instant::now() + limit;
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return status.code() == Some(0),
@@ -708,6 +679,9 @@ pub fn is_git_ignored(root: &Path, relative: &str) -> bool {
         if std::time::Instant::now() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
+            // Macro `eprintln!`: writes one line to standard error, which is the log this crate already writes.
+            // Why: this stop used to leave no trace at all, so nobody reading a run could tell that Git never answered.
+            eprintln!("{WARNING_LEAD}{}", check_ignore_stop(relative, limit));
             return false;
         }
         std::thread::sleep(Duration::from_millis(2));
@@ -743,3 +717,22 @@ pub fn explicit_base_from_environment() -> Option<String> {
         _ => None,
     };
 }
+
+/// What:
+/// `#[cfg(test)] mod git_base_tests;` declares the tests in `src/git_base_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the choice of the trust base,
+/// against real throwaway git repositories."
+/// so the behavior of `git_base` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // git_base_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "git_base_tests.rs"]
+mod git_base_tests;

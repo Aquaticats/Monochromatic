@@ -25,7 +25,8 @@ const PHRASE_NOT_FOUND: unique symbol = Symbol('text-scan/phrase-not-found',);
  
  The boundary applies only when the phrase's leading or trailing character is
  itself a word char. A phrase that starts or ends with punctuation passes the
- boundary check on that side automatically, mirroring JavaScript regex `\b` behavior.
+ boundary check on that side automatically, unlike JavaScript regex `\b`,
+ which requires a word-character transition on that side.
  
  @param haystack - text being scanned
  
@@ -96,8 +97,8 @@ function boundariesSatisfied(
 /**
  Whether `haystack` contains `phrase` flanked by word boundaries on both sides.
  
- The scan is case-insensitive and mirrors `\b<phrase>\b` semantics without
- invoking the regular expression engine.
+ The scan is case-insensitive and requires word boundaries only at
+ word-character edges, without invoking the regular expression engine.
  
  @param haystack - text to scan
  

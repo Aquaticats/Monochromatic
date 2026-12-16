@@ -231,6 +231,7 @@ function createDocumentableVisitor(params: ForeignBorrowed<CreateDocumentableVis
     Property(node: ForeignBorrowed<
       | ESTree.AssignmentTargetProperty
         | ESTree.BindingProperty
+        | ESTree.ObjectMethodProperty
         | ESTree.ObjectProperty
       >,): void {
       if ((node.kind

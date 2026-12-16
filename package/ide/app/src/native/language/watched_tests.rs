@@ -1,12 +1,17 @@
 //! The application's language tick hands the worker's file-change queue to the change watcher,
-//!  so a file
-//! changed outside the IDE reaches the scripted server that registered a watcher for it.
+//!  so a file changed outside the IDE reaches the scripted server that registered a watcher for it.
 
 /// Fixtures,
 ///  the scripted server's definitions,
 ///  bounded waiting,
 ///  and the readiness wait.
-use super::test_support::{address, definitions, project, reader, ready};
+use super::test_support::{
+    address,
+    definitions,
+    project,
+    reader,
+    ready,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
 use crate::native::waiting_tests::Waiting;
 /// External writes and the server's report.

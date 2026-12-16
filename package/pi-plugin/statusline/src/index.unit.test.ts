@@ -1,20 +1,33 @@
 import {
+  createFakeExtensionHost,
+  type FakeExtensionHostOptions,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import statusline, { STATUS_KEY, } from './index.ts';
+import statusline, { STATUS_KEY, } from '../dist/final/node/index.mjs';
 import {
   createAfterProviderResponseEvent,
   createExtensionContext,
   createSessionStartEvent,
-  fakePiApi,
-  getAfterProviderResponseHandler,
-  getSessionStartHandler,
-} from './pi-test-harness.ts';
+  type AfterProviderResponseHandler,
+  type SessionStartHandler,
+} from './test-fixtures.ts';
 
 const NOW_MS = Date.parse('2026-06-01T12:00:00Z',);
 const SECOND_MS = 1_000;
+
+/**
+ What the shared fake host is told about points no shared behaviour decides.
+
+ The shared default is `'off'`, and pi-statusline reads no thinking level while
+ it registers.
+ */
+const HOST_OPTIONS = {
+  thinkingLevel: 'off',
+} as const satisfies FakeExtensionHostOptions;
 
 function tokenHeaders({
   limit,
@@ -50,8 +63,7 @@ function freezeDateNow(nowMs: number,): DateNowRestore {
 }
 
 async function withFrozenNow(fn: () => Promise<void>,): Promise<void> {
-  using frozenDateNow = freezeDateNow(NOW_MS,);
-  void frozenDateNow;
+  using _frozenDateNow = freezeDateNow(NOW_MS,);
   await fn();
 }
 
@@ -61,23 +73,25 @@ await describe({
     it({
       name: 'registers provider and session handlers',
       fn: async function testRegistersHandlers() {
-        const harness = fakePiApi();
-        statusline(harness.api,);
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        statusline(host.api,);
 
-        expect(harness.registrations,).toContain('event:session_start',);
-        expect(harness.registrations,).toContain('event:session_shutdown',);
-        expect(harness.registrations,).toContain('event:after_provider_response',);
+        expect(host.registrations(),).toContain('event:session_start',);
+        expect(host.registrations(),).toContain('event:session_shutdown',);
+        expect(host.registrations(),).toContain('event:after_provider_response',);
       },
     },),
     it({
       name: 'sets themed status for projected overflow usage',
       fn: async function testSetsWarningStatus() {
         await withFrozenNow(async function runWithFrozenNow() {
-          const harness = fakePiApi();
+          const host = createFakeExtensionHost(HOST_OPTIONS,);
           const { ctx, statuses, } = createExtensionContext();
-          statusline(harness.api,);
+          statusline(host.api,);
 
-          const handler = getAfterProviderResponseHandler(harness.afterProviderResponseHandlers,);
+          const handler = host.handlerFor<AfterProviderResponseHandler>({
+            event: 'after_provider_response',
+          },);
           await handler(
             createAfterProviderResponseEvent(
               tokenHeaders({ limit: 100, remaining: 60, resetOffsetMs: 40 * SECOND_MS, },),
@@ -93,11 +107,13 @@ await describe({
       name: 'clears status when later usage is comfortable',
       fn: async function testClearsComfortableStatus() {
         await withFrozenNow(async function runWithFrozenNow() {
-          const harness = fakePiApi();
+          const host = createFakeExtensionHost(HOST_OPTIONS,);
           const { ctx, statuses, } = createExtensionContext();
-          statusline(harness.api,);
+          statusline(host.api,);
 
-          const handler = getAfterProviderResponseHandler(harness.afterProviderResponseHandlers,);
+          const handler = host.handlerFor<AfterProviderResponseHandler>({
+            event: 'after_provider_response',
+          },);
           await handler(
             createAfterProviderResponseEvent(
               tokenHeaders({ limit: 100, remaining: 60, resetOffsetMs: 40 * SECOND_MS, },),
@@ -119,11 +135,13 @@ await describe({
       name: 'does not write footer status when UI is unavailable',
       fn: async function testNoUiNoStatusWrite() {
         await withFrozenNow(async function runWithFrozenNow() {
-          const harness = fakePiApi();
+          const host = createFakeExtensionHost(HOST_OPTIONS,);
           const { ctx, statuses, } = createExtensionContext(false,);
-          statusline(harness.api,);
+          statusline(host.api,);
 
-          const handler = getAfterProviderResponseHandler(harness.afterProviderResponseHandlers,);
+          const handler = host.handlerFor<AfterProviderResponseHandler>({
+            event: 'after_provider_response',
+          },);
           await handler(
             createAfterProviderResponseEvent(
               tokenHeaders({ limit: 100, remaining: 60, resetOffsetMs: 40 * SECOND_MS, },),
@@ -139,11 +157,13 @@ await describe({
       name: 'clears status on session start',
       fn: async function testSessionStartClearsStatus() {
         await withFrozenNow(async function runWithFrozenNow() {
-          const harness = fakePiApi();
+          const host = createFakeExtensionHost(HOST_OPTIONS,);
           const { ctx, statuses, } = createExtensionContext();
-          statusline(harness.api,);
+          statusline(host.api,);
 
-          const responseHandler = getAfterProviderResponseHandler(harness.afterProviderResponseHandlers,);
+          const responseHandler = host.handlerFor<AfterProviderResponseHandler>({
+            event: 'after_provider_response',
+          },);
           await responseHandler(
             createAfterProviderResponseEvent(
               tokenHeaders({ limit: 100, remaining: 60, resetOffsetMs: 40 * SECOND_MS, },),
@@ -151,7 +171,9 @@ await describe({
             ctx,
           );
 
-          const sessionStartHandler = getSessionStartHandler(harness.sessionStartHandlers,);
+          const sessionStartHandler = host.handlerFor<SessionStartHandler>({
+            event: 'session_start',
+          },);
           await sessionStartHandler(
             createSessionStartEvent(),
             ctx,

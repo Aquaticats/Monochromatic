@@ -24,7 +24,7 @@ not to the signal.
 Seen on 2026-10-22 in the translation-repair Synthetic effort probe 4
 (`~/temp/agent/tr-fan/w287-xingz18/synthetic-effort-probe-4.out`):
 all 39 non-streamed calls to `https://api.synthetic.new/openai/v1/chat/completions` on a hard reasoning question
-ended at 300.0 s with `TypeError: fetch failed`.
+ended at 300 s to 300.8 s with `TypeError: fetch failed`.
 An earlier probe's single GLM call ended the same way,
 reported as an uncaught `HeadersTimeoutError`.
 
@@ -147,14 +147,14 @@ reading the body with `await response.text()`.
   digit-sum question with a 1,000,000 range,
   900 s abort signal,
   four models:
-  39 of 39 calls `TypeError: fetch failed` at 300.0 s.
+  39 of 39 calls `TypeError: fetch failed` at 300 s to 300.8 s.
 
 ### Cases that work
 
 - Synthetic,
   non-streamed,
   an easier question answered within a few hundred reasoning tokens:
-  36 of 36 calls returned in 3.3 s to 82.9 s (`synthetic-effort-probe-3.out`).
+  39 of 39 calls returned in 3.3 s to 82.9 s (`synthetic-effort-probe-3.out`).
 - Streamed requests whose server sends a chunk at least every 300 s:
   the body timer restarts on every chunk.
 - Synthetic,
@@ -206,11 +206,9 @@ so production calls are not affected.
 - Assuming the 300 s failure is the provider's:
   the local never-answering server reproduces it with no provider involved.
 - Not tried:
-  passing `dispatcher: new Agent({ headersTimeout, bodyTimeout })` from the npm `undici` package in the
-  `fetch` init.
+  passing `dispatcher: new Agent({ headersTimeout, bodyTimeout })` from the npm `undici` package in the `fetch` init.
   It needs the npm package (not installed in this repository),
-  and its pairing with Node's bundled
-  copy was not tested here.
+  and its pairing with Node's bundled copy was not tested here.
 
 ## Upstream filing decision
 

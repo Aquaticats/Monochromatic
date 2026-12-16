@@ -1,0 +1,156 @@
+=== 01-prepare, 2026-12-01T16:59:17+00:00
+kernel 7.0.0-28-generic
+processor x86_64
+processors online 2
+memory 7932640 kB
+disk    48485M
+apt-get update status=0
+apt-get install bpftool build-essential ca-certificates clang curl gcc git golang-go jq libelf-dev libnetfilter-queue-dev linux-headers-7.0.0-28-generic llvm make nftables pkg-config protobuf-compiler python3 rsync wget bison flex libssl-dev bc kmod cpio xz-utils tar dpkg-dev status=0 after 1 attempt(s)
+apt-get install crossbuild-essential-i386 status=0 after 1 attempt(s)
+apt-get install crossbuild-essential-arm64 status=0 after 1 attempt(s)
+apt-get install crossbuild-essential-armhf status=0 after 1 attempt(s)
+apt-get install gcc-riscv64-linux-gnu status=0 after 1 attempt(s)
+apt-get install gcc-s390x-linux-gnu status=0 after 1 attempt(s)
+apt-get install gcc-loongarch64-linux-gnu status=0 after 1 attempt(s)
+Ubuntu clang version 21.1.8 (6ubuntu1)
+Ubuntu LLVM version 21.1.8
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+GNU Make 4.4.1
+go version go1.26.8 linux/amd64
+bpftool v7.7.0
+Python 3.14.4
+i686-linux-gnu i686-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+aarch64-linux-gnu aarch64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+arm-linux-gnueabihf arm-linux-gnueabihf-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+riscv64-linux-gnu riscv64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+s390x-linux-gnu s390x-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+loongarch64-linux-gnu loongarch64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+fetch a1353848ba1b660320e90cefea782c3fba272c00 status=0 on attempt 1
+checkout status=0
+From https://github.com/evilsocket/opensnitch
+ * branch            a1353848ba1b660320e90cefea782c3fba272c00 -> FETCH_HEAD
+Note: switching to 'FETCH_HEAD'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at a135384 ui: fixed crash calling undefined variable
+a1353848ba1b660320e90cefea782c3fba272c00
+fetch v1.8.0 status=0 on attempt 1
+checkout status=0
+From https://github.com/evilsocket/opensnitch
+ * tag               v1.8.0     -> FETCH_HEAD
+Note: switching to 'FETCH_HEAD'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at b404c4c ui,i18n: updated nl, it and tr translations
+b404c4c6316760fa7bc415509d3f8d747f7dc9cc
+fetch v1.7.2 status=0 on attempt 1
+checkout status=0
+From https://github.com/evilsocket/opensnitch
+ * tag               v1.7.2     -> FETCH_HEAD
+Note: switching to 'FETCH_HEAD'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 8c3fa40 distribute default rules with the pkgs
+8c3fa40cf476d1a68df04d49bb98509437a47b4f
+cf21d9e68df84dbbcf7058e5ce863c8ea98f4d81e1f763ec91a9455c7613916f  /root/threadtable/refs/master/ebpf_prog/opensnitch-procs.c
+566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  /root/threadtable/refs/v1.7.2/ebpf_prog/opensnitch-procs.c
+566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  /root/threadtable/refs/v1.8.0/ebpf_prog/opensnitch-procs.c
+{
+  "GCPercent": 100,
+  "FlushConnsOnStart": false
+}
+"allow"
+"ebpf"
+protocol messages status=2
+daemon build status=1
+install: No such file or directory
+/root/threadtable/current/scripts/run-on-the-rented-machine/01-prepare.sh: line 144: /usr/local/bin/opensnitchd: No such file or directory
+sha256sum: /usr/local/bin/opensnitchd: No such file or directory
+check-requirements status=127
+[object master stock] exit=0 warnings=7 errors=0 sha256=1938179fce52db117ee2b0947acac93ad4815b2e0eafe4f75335381725ec2bb3
+apply /root/threadtable/current/patches/the-patch-as-it-stands/on-master-a1353848.patch to master status=0
+[object master old-patch] exit=0 warnings=7 errors=0 sha256=7297f06def1a03f4dcee944f6871298d0dfc922a93749cf6fddcf0ab7d46b486
+apply /root/threadtable/current/patches/on-master-a1353848.patch to master status=0
+[object master mended] exit=0 warnings=7 errors=0 sha256=195a9327bda375c81bb2d55b5428b284ea92699d76fa3934dd1387fb0c1b7c2b
+[object v1.8.0 stock] exit=0 warnings=7 errors=0 sha256=cbc0cd75566c606e2e66ed0efbf0ccd303925477b37aa2e1b485da59167b65f3
+apply /root/threadtable/current/patches/the-patch-as-it-stands/on-v1.8.0.patch to v1.8.0 status=0
+[object v1.8.0 old-patch] exit=0 warnings=7 errors=0 sha256=b1584d4d7f2e5109e91da717ce654e52f4ad31cec26dff90aa426e7343d3c6e2
+apply /root/threadtable/current/patches/on-v1.8.0.patch to v1.8.0 status=0
+[object v1.8.0 mended] exit=0 warnings=7 errors=0 sha256=335eb445ac8334f9e8caaf2791f251cfacf83df0240b1d557a883075d5676dab
+ref	variant	exit	warnings	errors	procs_sha256
+master	stock	0	7	0	1938179fce52db117ee2b0947acac93ad4815b2e0eafe4f75335381725ec2bb3
+master	old-patch	0	7	0	7297f06def1a03f4dcee944f6871298d0dfc922a93749cf6fddcf0ab7d46b486
+master	mended	0	7	0	195a9327bda375c81bb2d55b5428b284ea92699d76fa3934dd1387fb0c1b7c2b
+v1.8.0	stock	0	7	0	cbc0cd75566c606e2e66ed0efbf0ccd303925477b37aa2e1b485da59167b65f3
+v1.8.0	old-patch	0	7	0	b1584d4d7f2e5109e91da717ce654e52f4ad31cec26dff90aa426e7343d3c6e2
+v1.8.0	mended	0	7	0	335eb445ac8334f9e8caaf2791f251cfacf83df0240b1d557a883075d5676dab
+gcc a-thread-exits status=0
+gcc leader-exits status=0
+gcc execs-from-a-thread status=0
+gcc connects-once status=0
+=== every object this machine built
+-rw-r--r-- 1 root root 379360 Dec  1 16:59 /root/threadtable/objects/master-mended/opensnitch-procs.o
+-rw-r--r-- 1 root root 378704 Dec  1 16:59 /root/threadtable/objects/master-old-patch/opensnitch-procs.o
+-rw-r--r-- 1 root root 378176 Dec  1 16:59 /root/threadtable/objects/master-stock/opensnitch-procs.o
+-rw-r--r-- 1 root root 379376 Dec  1 16:59 /root/threadtable/objects/v1.8.0-mended/opensnitch-procs.o
+-rw-r--r-- 1 root root 378704 Dec  1 16:59 /root/threadtable/objects/v1.8.0-old-patch/opensnitch-procs.o
+-rw-r--r-- 1 root root 378176 Dec  1 16:59 /root/threadtable/objects/v1.8.0-stock/opensnitch-procs.o
+195a9327bda375c81bb2d55b5428b284ea92699d76fa3934dd1387fb0c1b7c2b  /root/threadtable/objects/master-mended/opensnitch-procs.o
+7297f06def1a03f4dcee944f6871298d0dfc922a93749cf6fddcf0ab7d46b486  /root/threadtable/objects/master-old-patch/opensnitch-procs.o
+1938179fce52db117ee2b0947acac93ad4815b2e0eafe4f75335381725ec2bb3  /root/threadtable/objects/master-stock/opensnitch-procs.o
+335eb445ac8334f9e8caaf2791f251cfacf83df0240b1d557a883075d5676dab  /root/threadtable/objects/v1.8.0-mended/opensnitch-procs.o
+b1584d4d7f2e5109e91da717ce654e52f4ad31cec26dff90aa426e7343d3c6e2  /root/threadtable/objects/v1.8.0-old-patch/opensnitch-procs.o
+cbc0cd75566c606e2e66ed0efbf0ccd303925477b37aa2e1b485da59167b65f3  /root/threadtable/objects/v1.8.0-stock/opensnitch-procs.o
+=== the patches each arm applied
+2945588f49ca8830fafa161d7a030adce7cf90616f62fbf7146894dd7cb98f7b  /root/threadtable/current/patches/on-master-a1353848.patch
+21c79b65a1a58af383f5b21871eab8d2aae36ec88a7c9da97f8df43d5c65106e  /root/threadtable/current/patches/on-v1.8.0.patch
+ccc229a0e0dffaa0d992ce8ef4ed209bb3ab0ce4db9901cbac2adf8c14905efb  /root/threadtable/current/patches/the-patch-as-it-stands/on-master-a1353848.patch
+983a5cd37ac25a2775f2940907cc199423a2a6eedef5172f6a0d676fd568b4d9  /root/threadtable/current/patches/the-patch-as-it-stands/on-v1.8.0.patch
+=== the sources each probe was built from
+166c8861f304af479179afec5bc60fc06992e0d1404fbf2f8247730c8e4e4c42  /root/threadtable/current/sources/a-thread-exits.c
+3ba5830f262e3bdbd65f93639fc248170097fde9c81eadbbf514e1cda64431e6  /root/threadtable/current/sources/connects-once.c
+fad48ebe2ca8fbee10df61e7a1fc44717c83092414d47057ebc2440db94969ac  /root/threadtable/current/sources/execs-from-a-thread.c
+f1cd387bbe489b9d2c0a59681129c513abbd0a72bcfc7a0990a0d952296900b2  /root/threadtable/current/sources/leader-exits.c
+=== prepared

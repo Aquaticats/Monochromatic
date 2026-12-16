@@ -5,37 +5,37 @@ Records technology decisions for the 2D vector design engine
 Future sessions consult this before re-proposing rejected paths.
 
 This document is appended to,
- not rewritten.
+not rewritten.
 When a downstream choice forces re-evaluation of an earlier one,
 mark the earlier decision superseded;
- do not delete it.
+do not delete it.
 
 ## Context
 
 OSS license required for the project itself.
 Performance target:
- 1M-node documents without stuttering.
+1M-node documents without stuttering.
 "Node" means smallest unit (a `<span>a</span>`-sized atom).
 Native desktop only,
- no browser,
- no webview.
+no browser,
+no webview.
 
 The 1M target is a hard requirement,
- confirmed by the user.
+confirmed by the user.
 Real design files have nested components rather than 1M independent visible nodes,
 but the rated case is 1M visible at the user's stated p99 frame-time budget.
 
 ### Frame-time budget
 
 Stuttering means 99th-percentile frame time,
- not 60 fps average.
+not 60 fps average.
 Concrete budget:
- **p99 frame time ≤ 16.67 ms (60 fps)** on the hardware floor.
+**p99 frame time ≤ 16.67 ms (60 fps)** on the hardware floor.
 
 ### Hardware floor
 
 The development machine,
- taken as the slowest acceptable target
+taken as the slowest acceptable target
 (designers working in 1M-node files are assumed to have similar or better hardware):
 
 - AMD Ryzen 7 8700F (8 cores / 16 threads,
@@ -49,7 +49,7 @@ The development machine,
 ### Memory budget (back-of-envelope)
 
 Numbers from rough calculation,
- to be verified in phase 0:
+to be verified in phase 0:
 
 - Bevy ECS:
    1M entities × ~250 bytes/entity (Transform 64 B + GlobalTransform 64 B
@@ -77,23 +77,23 @@ Numbers from rough calculation,
    ~500 MB VRAM.
 
 Totals:
- ~1.8 GB RAM,
- ~4 GB VRAM working set under 8 GB cap.
+~1.8 GB RAM,
+~4 GB VRAM working set under 8 GB cap.
 Headroom for the OS,
- the browser the user has open,
- and the document's actual asset weight.
+the browser the user has open,
+and the document's actual asset weight.
 
 ### Engine scope
 
 Render plus pan/zoom plus select-to-inspect.
 No editing,
- no persistence,
- no collaboration in this phase.
+no persistence,
+no collaboration in this phase.
 
 ## D1. Distribution model: true native binary
 
 Picked:
- standalone Rust binary using winit for the window.
+standalone Rust binary using winit for the window.
 
 Rejected:
 
@@ -103,11 +103,9 @@ Rejected:
   Browsers have per-tab memory ceilings
   (V8 heap caps,
    WASM 4 GB linear memory cap,
-   GPU process memory limits)
-  that force compromises (eviction,
+   GPU process memory limits) that force compromises (eviction,
    paging,
-   document chunking)
-  at 1M-node working sets.
+   document chunking) at 1M-node working sets.
   WebGPU support across Chromium,
    Firefox,
    and Safari is uneven on Linux.
@@ -152,18 +150,17 @@ Rejected:
 - **Headless engine library (no UI)**.
   Distribute the engine as a library;
    consumer apps build their own UI.
-  Reasonable as a future packaging option but does not deliver
-  an OSS Figma alternative on its own.
+  Reasonable as a future packaging option but does not deliver an OSS Figma alternative on its own.
   Re-evaluate if the engine matures and external consumers ask for it.
 
 ## D2. Implementation language: Rust
 
 Picked:
- Rust for both the engine and the application binary.
+Rust for both the engine and the application binary.
 
 C and C++ are excluded categorically as project source languages.
 The user's stated reason:
- too hard to read and write.
+too hard to read and write.
 Even with the dum-dum-non-ts skill convention
 (labeled comment blocks plus TypeScript pseudocode above each concept),
 the cognitive load is unworkable.
@@ -173,15 +170,15 @@ Using Rust libraries that wrap C or C++ as a transitive dependency is fine;
 the project source remains Rust.
 
 Acknowledged residual cost:
- debugging GPU driver issues (wgpu's Vulkan backend,
+debugging GPU driver issues (wgpu's Vulkan backend,
 Mesa RADV) or font-rendering issues (skrifa's font crates) may require reading
 C or C++ source even without modifying it.
 Mitigation:
- file upstream bugs rather than patch locally;
- use wgpu's debug layers
+file upstream bugs rather than patch locally;
+use wgpu's debug layers
 and validation to isolate issues before descending into the underlying driver.
 This cost does not overturn D2;
- flagging it so future sessions notice.
+flagging it so future sessions notice.
 
 Rejected:
 
@@ -242,11 +239,11 @@ Rejected:
 ## D3. GPU abstraction: wgpu
 
 Picked:
- wgpu,
- with backend selection delegated to wgpu's runtime
+wgpu,
+with backend selection delegated to wgpu's runtime
 (Vulkan on Linux via Mesa RADV;
- Metal on macOS;
- DX12 on Windows).
+Metal on macOS;
+DX12 on Windows).
 
 This is the GPU-abstraction layer.
 The renderer library that sits on top of wgpu is decided in D10.
@@ -255,15 +252,14 @@ The renderer library that sits on top of wgpu is decided in D10.
 
 wgpu's Vulkan backend has had historical edge cases on Mesa RADV,
 and the RX 7600 (Navi 33,
- RDNA 3) is a mid-range GPU where compute-shader
-support could surface driver issues that high-end Navi cards do not.
+RDNA 3) is a mid-range GPU where compute-shader support could surface driver issues that high-end Navi cards do not.
 Phase 0a (see Phase 0 plan below) includes a wgpu smoke test
 (triangle,
- indirect draw,
- simple compute shader) on the target GPU
+indirect draw,
+simple compute shader) on the target GPU
 before any architectural commitment.
 Cheap;
- catches driver-level blockers early.
+catches driver-level blockers early.
 
 Rejected:
 
@@ -278,8 +274,7 @@ Rejected:
   wgpu already has a GL backend for compatibility,
   so picking GL outright forfeits modern features (compute shaders,
    indirect draw,
-   bindless)
-  that the LOD architecture (D6) relies on,
+   bindless) that the LOD architecture (D6) relies on,
   in exchange for nothing.
 - **Skia / CanvasKit**.
   Mature 2D library used in Chrome,
@@ -289,8 +284,7 @@ Rejected:
   any Skia bug or extension would require writing C++.
   Rust bindings exist (skia-safe) but do not let us patch Skia itself.
   Independent of D2:
-   Skia owns its own rendering loop and integrates poorly
-  with custom render-graph designs at our scale;
+   Skia owns its own rendering loop and integrates poorly with custom render-graph designs at our scale;
   pulling Skia into a Bevy app means fighting both stacks at the same time.
 - **bgfx,
    The Forge,
@@ -301,8 +295,7 @@ Rejected:
   using them from Rust either requires writing FFI shims for every extension point,
   or requires editing C / C++ source directly when a fix is needed.
   Independent of D2:
-   The Forge and Filament are 3D-game-pipeline renderers
-  with no native 2D vector path support.
+   The Forge and Filament are 3D-game-pipeline renderers with no native 2D vector path support.
   sokol is below wgpu's abstraction level
   and lacks compute-shader maturity for the LOD design.
 - **SDL3 GPU API**.
@@ -313,17 +306,15 @@ Rejected:
 ## D4. Game engine: Bevy
 
 Picked:
- Bevy (Rust ECS plus wgpu game engine).
+Bevy (Rust ECS plus wgpu game engine).
 The user's framing was "develop as if developing a game,
-"
-which makes a real engine the right starting point rather than first-principles.
+" which makes a real engine the right starting point rather than first-principles.
 
 Rejected:
 
 - **Unity**.
   Closed-source engine.
-   Shipping a closed-source dependency in an OSS project
-  creates licensing exposure (per-seat fees,
+   Shipping a closed-source dependency in an OSS project creates licensing exposure (per-seat fees,
    royalty thresholds).
   The 2023 install-fee policy reversal demonstrated the contract is not stable.
   Workflow assumptions (project files,
@@ -349,8 +340,7 @@ Rejected:
   (b) Godot's 2D scene tree at 1M instances requires bypassing the standard Node2D system
   in favor of MultiMeshInstance2D,
   which removes the scene-tree integration that is the centerpiece of Godot's framework;
-  (c) ECS aligns with the per-frame access pattern of D5
-  better than Godot's scene-tree node model.
+  (c) ECS aligns with the per-frame access pattern of D5 better than Godot's scene-tree node model.
   Re-evaluate if Bevy proves unworkable in phase 0.
 - **Defold** (King's 2D-focused OSS engine,
    Apache 2.0).
@@ -442,51 +432,48 @@ Rejected:
 ## D5. Data layout: Bevy ECS for all 1M nodes (deferred pending phase 0)
 
 **Status:
- deferred until phase 0 measurement.
-**
-This decision rests on a bound asserted by D6 that has not yet been validated;
+deferred until phase 0 measurement.
+** This decision rests on a bound asserted by D6 that has not yet been validated;
 see "Why deferred" below.
 The provisional pick stands as the working assumption,
 not a final commitment.
 
 Provisional pick:
- All 1M nodes as Bevy ECS entities,
+All 1M nodes as Bevy ECS entities,
 with a small set of archetypes
 (rect / path / text / image,
- each carrying Transform + GlobalTransform + Aabb +
-NodeKind + StyleHandle plus its kind-specific component).
+each carrying Transform + GlobalTransform + Aabb + NodeKind + StyleHandle plus its kind-specific component).
 At small N (~4 archetypes),
- Bevy's archetype tables give
-struct-of-arrays layout per archetype with O(1) per-system table lookup.
+Bevy's archetype tables give struct-of-arrays layout per archetype with O(1) per-system table lookup.
 
 ### Why deferred
 
 The earlier rationale for rejecting hand-rolled SoA storage cited
 "the tile-cheat architecture bounds the per-frame inner-loop entity count to 3,600
 (48 px LOD threshold against a 4K viewport:
- 3840 × 2160 / 48 / 48).
+3840 × 2160 / 48 / 48).
 "
 
 That arithmetic is wrong:
- 3,600 is the number of non-overlapping 48 px tiles
+3,600 is the number of non-overlapping 48 px tiles
 that fit in a 4K viewport,
- not the number of entities.
+not the number of entities.
 Real design files contain overlap (groups,
- nested frames,
- dense regions,
- layers),
+nested frames,
+dense regions,
+layers),
 so the live-entity count above the 48 px threshold is open-ended above 3,600.
 At a comfortable zoom in a dense document,
- live-entity count could be tens of thousands.
+live-entity count could be tens of thousands.
 
 The SoA-vs-ECS perf trade-off depends on the actual live-entity count,
 which is not yet measured.
 Phase 0b (Bevy port;
- see Phase 0 plan) measures it.
+see Phase 0 plan) measures it.
 If live-entity count stays in the low thousands,
- ECS is fine.
+ECS is fine.
 If it climbs into tens of thousands or higher,
- SoA may win on inner-loop iteration speed.
+SoA may win on inner-loop iteration speed.
 
 This decision also depends on D6 being valid;
 if phase 0a invalidates the tile pyramid thesis,
@@ -509,8 +496,7 @@ Rejected provisionally (pending phase 0 measurement):
   and the selection / inspector UI loses the natural "selected entity" binding
   that ECS gives for free.
   This rejection is independent of the bound discussion;
-  bypassing Bevy for storage while still using Bevy for rendering
-  fragments the model unprofitably.
+  bypassing Bevy for storage while still using Bevy for rendering fragments the model unprofitably.
 - **Other Rust ECS frameworks:
    hecs,
    specs,
@@ -526,40 +512,34 @@ Rejected provisionally (pending phase 0 measurement):
 ## D6. Zoom-out cheat: tile pyramid plus LOD threshold (deferred pending phase 0)
 
 **Status:
- deferred until phase 0a measurement.
-**
-The architecture is the rendering thesis;
+deferred until phase 0a measurement.
+** The architecture is the rendering thesis;
 phase 0a (bare wgpu,
- no Bevy) measures whether 1M visible at 60 fps p99
-is reachable without this complexity.
+no Bevy) measures whether 1M visible at 60 fps p99 is reachable without this complexity.
 If it is,
- this decision collapses entirely.
+this decision collapses entirely.
 If it is not,
- the tile-pyramid + LOD-threshold approach is the working design.
+the tile-pyramid + LOD-threshold approach is the working design.
 
 Provisional pick:
 At any zoom,
- render only nodes whose screen-space bounding box is at least
-48 px on either axis as live geometry.
+render only nodes whose screen-space bounding box is at least 48 px on either axis as live geometry.
 Nodes smaller than that get rendered into pre-built tile-pyramid raster textures
 (256x256,
- multiple zoom levels in mipmap-like hierarchy)
-that compose under the live foreground.
+multiple zoom levels in mipmap-like hierarchy) that compose under the live foreground.
 
 ### 48 px threshold: justification and tunability
 
-The 48 px figure matches the project's minimum touch-target standard
-in the CSS rules (`AGENTS.md`).
+The 48 px figure matches the project's minimum touch-target standard in the CSS rules (`AGENTS.md`).
 The interactability anchor is real:
 a node smaller than 48 px on screen is not directly clickable in our UX,
 so live-rendering it spends compute on something the user cannot single-target anyway.
 
 The threshold is a design parameter,
- not a settled rule.
-Phase 0 measurement may show that
-per-node rendering cost stays cheap up to a much smaller threshold
+not a settled rule.
+Phase 0 measurement may show that per-node rendering cost stays cheap up to a much smaller threshold
 (say 16 px),
- in which case the threshold can drop and live-rendered fidelity rises;
+in which case the threshold can drop and live-rendered fidelity rises;
 or that it crosses zero at a higher threshold (say 96 px),
 in which case the tile pyramid covers more.
 Defer the final value until phase 0 produces real numbers.
@@ -567,8 +547,8 @@ Defer the final value until phase 0 produces real numbers.
 ### Tile pyramid lifecycle (gap-fill from review)
 
 The earlier draft did not address tile build,
- invalidation,
- or zoom transitions.
+invalidation,
+or zoom transitions.
 The intended design:
 
 - **Build at load**:
@@ -576,8 +556,7 @@ The intended design:
    The viewport's current-zoom tiles render first
   (one to ~30 tiles for a 4K viewport at the current zoom level).
   Adjacent zoom levels (one in,
-   one out) build in the background after the
-  initial paint to absorb pinch-zoom transitions.
+   one out) build in the background after the initial paint to absorb pinch-zoom transitions.
   Deeper levels build on demand as the user zooms.
 - **Build worker**:
    dedicated Rayon-pooled worker,
@@ -585,15 +564,13 @@ The intended design:
   Per-tile budget:
    aim for 100 ms target,
    hard cap 500 ms;
-  tiles that exceed the cap split or downgrade to a coarser-LOD substitute
-  rather than block the worker.
+  tiles that exceed the cap split or downgrade to a coarser-LOD substitute rather than block the worker.
 - **Cache**:
    in-memory LRU keyed by (document hash,
    zoom level,
    tile x,
    y).
-  Disk overflow on top of the in-memory cache for working sets that exceed
-  the VRAM cap from the memory budget.
+  Disk overflow on top of the in-memory cache for working sets that exceed the VRAM cap from the memory budget.
 - **Invalidate on edit** (out of v1 scope per D8,
    but architectural shape matters):
   edited node's bounding box,
@@ -601,52 +578,46 @@ The intended design:
   marks tiles dirty.
   Worker repaints in priority order (in-viewport first,
    then nearest,
-   then
-  prefetch ring around the viewport).
+   then prefetch ring around the viewport).
 - **Zoom transitions**:
    when the user zooms across an LOD boundary,
   the tile being shown is whatever is in cache;
   if a higher-resolution tile is not yet ready,
   the previous level's tile upscales (blurry-but-instant) until the new tile arrives.
   This is the same approach map renderers use (Google Maps,
-   OpenStreetMap)
-  and it stays inside the p99 frame budget because the tile-render work is async.
+   OpenStreetMap) and it stays inside the p99 frame budget because the tile-render work is async.
 
 ### Why deferred
 
 Two reasons.
 
 First,
- the architecture's complexity is justified only by 1M visible at 60 fps p99.
+the architecture's complexity is justified only by 1M visible at 60 fps p99.
 If phase 0a shows that a simpler architecture
 (viewport cull plus instanced rendering,
- no tile pyramid)
-clears the bar on the target hardware,
- the entire D6 disappears.
-The user picked "1M as hard requirement" but did not commit to the tile pyramid
-specifically;
- the architecture is shaped by the target,
- not picked.
+no tile pyramid) clears the bar on the target hardware,
+the entire D6 disappears.
+The user picked "1M as hard requirement" but did not commit to the tile pyramid specifically;
+the architecture is shaped by the target,
+not picked.
 
 Second,
- every other architectural decision (D5,
- D10) depends on D6 being correct.
+every other architectural decision (D5,
+D10) depends on D6 being correct.
 Validating D6 first lets the others stand on measurement,
- not theory.
+not theory.
 
 Rejected (these stand even if D6 itself stands or falls):
 
 - **Full real-time 1M render every frame,
    no LOD**.
   At 60 fps this gives 16 ns per node,
-   below GPU dispatch granularity for
-  per-instance work.
+   below GPU dispatch granularity for per-instance work.
   No shipped 2D vector editor handles this case;
   no public benchmarks place Figma,
    tldraw,
    Penpot,
-   or Excalidraw
-  at 1M visible at 60 fps.
+   or Excalidraw at 1M visible at 60 fps.
 - **Simpler virtualization:
    render only viewport-intersecting nodes,
    no LOD**.
@@ -662,7 +633,7 @@ Rejected (these stand even if D6 itself stands or falls):
 ## D7. Document foundation: greenfield
 
 Picked:
- Build the engine and document model from scratch within the monorepo,
+Build the engine and document model from scratch within the monorepo,
 under a new package category named in D9.
 
 Rejected:
@@ -695,20 +666,17 @@ Rejected:
   Investigated as a serious candidate per user direction.
   Rejected for our use case because Graphite's design philosophy diverges:
   (a) Graphite is built around a node-graph procedural model
-  ("nondestructive editing workflow that combines layer-based compositing
-  with node-based generative design"),
+  ("nondestructive editing workflow that combines layer-based compositing with node-based generative design"),
   not a Figma-style scene-tree component design;
   (b) Their roadmap targets vector + raster + photo editing + motion graphics
   - desktop publishing + VFX compositing as a generalized creative tool,
     not a focused design tool for component-based design systems;
     (c) Their frontend is Svelte (web tech) with a desktop wrapper crate;
     our D1 picked true native,
-     and adopting Graphite means inheriting
-    the webview-style stack we rejected;
+     and adopting Graphite means inheriting the webview-style stack we rejected;
     (d) The "1M visible nodes at 60 fps p99" target is not Graphite's target;
     they have not solved the problem we are trying to solve,
-    and contributing 1M-node Figma-style perf upstream means reshaping
-    their architecture,
+    and contributing 1M-node Figma-style perf upstream means reshaping their architecture,
      not adding to it.
     Net:
      Graphite is a different product solving an adjacent problem.
@@ -727,10 +695,8 @@ Rejected:
   Different focus:
    AI agents driving design,
    "Design-as-Code,
-  "
-  "concurrent Agent Teams.
-  "
-  Their value proposition is the AI orchestration layer,
+  " "concurrent Agent Teams.
+  " Their value proposition is the AI orchestration layer,
   not the underlying renderer.
   Not the same niche;
    brief mention here so future sessions do not miss it.
@@ -749,25 +715,20 @@ Rejected:
   which makes it superficially attractive.
   Rejected because:
   (a) Inkscape's renderer is Cairo (CPU),
-   the exact component failing our
-  perf target and the one we are rewriting;
-   keeping Inkscape's renderer
-  defeats the project's purpose;
+   the exact component failing our perf target and the one we are rewriting;
+   keeping Inkscape's renderer defeats the project's purpose;
   (b) The data model and UI are both C++,
    which D2 rules out categorically;
   forking Inkscape and modifying it means writing C++,
-   which is the
-  cognitive-load reason D2 exists;
+   which is the cognitive-load reason D2 exists;
   (c) The UI is GTK,
-   which conflicts with our winit-based native-window
-  approach (D1);
+   which conflicts with our winit-based native-window approach (D1);
   (d) GPL v3 license forces all code linked against Inkscape to be GPL,
   limiting future relicensing and integration with non-GPL libraries;
   (e) After replacing the renderer,
    the data model,
    and the UI,
-   the only
-  remaining inheritance is the file format (.
+   the only remaining inheritance is the file format (.
   svg with Inkscape extensions),
   which is straightforward to read without forking.
   Net:
@@ -779,8 +740,7 @@ Rejected:
   C++ rules it out per D2 alone.
   Independent of D2:
    Krita is raster-primary;
-   vector layers are secondary
-  in their data model,
+   vector layers are secondary in their data model,
    so even if we could touch the C++ source,
   Krita's data model is the wrong starting point for a vector-first design tool.
 - **Fork tldraw or Excalidraw** (web-based,
@@ -789,24 +749,22 @@ Rejected:
   Web stack conflicts with D1;
    language conflicts with D2.
   Replacing the renderer with native Rust means rewriting the entire app.
-- **CRDT-from-day-one** (build the data model on Yjs / Automerge / loro
-  even though collab is out of v1 scope per D8).
+- **CRDT-from-day-one** (build the data model on Yjs / Automerge / loro even though collab is out of v1 scope per D8).
   Pre-builds for a feature not in scope.
   CRDT data structures cost memory and CPU per operation;
-  paying that cost while not using collab violates the
-  "apply YAGNI to architecture" rule in `AGENTS.md`.
+  paying that cost while not using collab violates the "apply YAGNI to architecture" rule in `AGENTS.md`.
   Re-evaluate when collab enters scope.
 
 ## D8. Engine scope: render plus pan/zoom plus select-to-inspect
 
 Picked:
- Engine done means the user can see a 1M-node document,
+Engine done means the user can see a 1M-node document,
 navigate it fluidly,
 and click a node to view its component data in a side panel.
 No editing,
- no marquee,
- no save/load,
- no collaboration.
+no marquee,
+no save/load,
+no collaboration.
 
 Rejected for v1:
 
@@ -842,7 +800,7 @@ Rejected for v1:
 ## D9. Package category name: `vector-design`
 
 Picked:
- `package/vector-design/` as the category,
+`package/vector-design/` as the category,
 with `engine/` and `app/` as subpackages
 (parallels `package/figma/{kiwi,penpot}` in pattern).
 
@@ -850,8 +808,7 @@ Rejected:
 
 - **`package/editor/`**.
   Too generic;
-   a monorepo of this size will accumulate other "editors"
-  (rich-text,
+   a monorepo of this size will accumulate other "editors" (rich-text,
    code,
    configuration) that have nothing to do with vector design.
 - **`package/desktop-app/`**.
@@ -862,8 +819,7 @@ Rejected:
   ties the category name to a competitor whose design we may diverge from.
 - **`package/design-tool/`**.
   Reasonable alternative.
-  Picked `vector-design` because it names the technology family (vector graphics)
-  not the use case;
+  Picked `vector-design` because it names the technology family (vector graphics) not the use case;
   the engine could host other vector-graphics work
   (illustration,
    diagram,
@@ -872,9 +828,8 @@ Rejected:
 ## D10. Path and text rendering library inside Bevy: deferred to phase 0
 
 Picked:
- deferred.
- Phase 0 includes a benchmark of Vello against
-hand-rolled SDF / tessellation pipelines on top of Bevy's render graph.
+deferred.
+Phase 0 includes a benchmark of Vello against hand-rolled SDF / tessellation pipelines on top of Bevy's render graph.
 
 The candidates:
 
@@ -882,18 +837,15 @@ The candidates:
 
 GPU compute-centric 2D vector renderer using wgpu directly.
 Designed for paths,
- gradients,
- text,
- clipping;
- uses prefix-sum algorithms on
-compute shaders to parallelize work that tessellation-based renderers
-hand to the CPU.
+gradients,
+text,
+clipping;
+uses prefix-sum algorithms on compute shaders to parallelize work that tessellation-based renderers hand to the CPU.
 Used in production as the rendering backend for Linebender's Xilem GUI toolkit.
 A `bevy_vello` integration crate embeds Vello as a Bevy render plugin,
 so adopting Vello does not break D4.
 
-Strengths (verified by reading
-[Vello's README](https://github.com/linebender/vello/blob/main/README.md),
+Strengths (verified by reading [Vello's README](https://github.com/linebender/vello/blob/main/README.md),
 clone in `/tmp/vello-repo`):
 
 - Designed for our exact workload (paths,
@@ -923,20 +875,19 @@ Weaknesses (also from the README):
      matters for our 8 GB VRAM cap
   - Conflations artifacts (issue #49):
      rendering correctness
-- Published performance figure (177 fps for paris-30k on M1 Max at 1600x1600)
-  does not extrapolate to 1M nodes;
+- Published performance figure (177 fps for paris-30k on M1 Max at 1600x1600) does not extrapolate to 1M nodes;
    needs measurement on our workload
 - Pre-1.0 with API churn
 
 ### Hand-rolled on Bevy plus wgpu
 
 Custom render plugins for paths,
- MSDF text,
- and tile pyramid.
+MSDF text,
+and tile pyramid.
 Path rendering via lyon (CPU tessellation) plus custom SDF fragment shaders.
 Text via swash for shaping,
- MSDF atlas,
- custom fragment shaders.
+MSDF atlas,
+custom fragment shaders.
 
 Strengths:
 
@@ -946,8 +897,7 @@ Strengths:
 
 Weaknesses:
 
-- Phases 2 and 3 of the implementation plan (3 to 4 weeks each)
-  go to writing the path and text pipelines from scratch
+- Phases 2 and 3 of the implementation plan (3 to 4 weeks each) go to writing the path and text pipelines from scratch
 - We own the bug surface
 - Less battle-tested than Vello's compute-shader approach for vector
 
@@ -968,36 +918,31 @@ Split into criteria that test what each layer is responsible for:
    which is what adopting Vello buys us.
 3. **Vello text rendering at our scale**:
    render the visible-glyph count expected after the 48 px LOD threshold
-   (or whatever threshold phase 0 settles on)
-   at 60 fps p99 with Vello's current glyph caching.
+   (or whatever threshold phase 0 settles on) at 60 fps p99 with Vello's current glyph caching.
 4. **Feature gap acceptable**:
    Vello's "alpha" caveats
    (blur and filter effects unimplemented,
     glyph-caching optimization in progress,
    GPU memory allocation strategy in progress,
-    conflations artifacts)
-   do not block v1 use cases.
+    conflations artifacts) do not block v1 use cases.
    D8 scope (render plus pan/zoom plus select-to-inspect) does not require blur
    or filter effects,
     so this criterion is met by inspection,
     not benchmark.
 
 If 1 plus 2 plus 3 pass,
- adopt Vello and shrink phases 2 and 3 of the
-implementation plan.
+adopt Vello and shrink phases 2 and 3 of the implementation plan.
 If any fail,
- fall back to hand-rolled pipelines.
+fall back to hand-rolled pipelines.
 
 ### Compounding pre-1.0 risk
 
 Bevy is pre-1.0 (D4) and Vello is alpha (this decision).
 Their version compatibility is mediated by bevy_vello,
- a third upstream project.
-A breaking change in Bevy's render-graph API can break bevy_vello until upstream
-catches up;
- a breaking change in Vello can do the same.
-The probability of at least one blocking version-skew event during a multi-month
-development cycle is meaningful.
+a third upstream project.
+A breaking change in Bevy's render-graph API can break bevy_vello until upstream catches up;
+a breaking change in Vello can do the same.
+The probability of at least one blocking version-skew event during a multi-month development cycle is meaningful.
 
 Mitigation strategy:
 
@@ -1007,8 +952,7 @@ Mitigation strategy:
 - Upgrade on the project's schedule,
    not upstream's.
 - If bevy_vello lags an upgrade we want,
-   maintain a private fork of bevy_vello
-  with the compatibility patches;
+   maintain a private fork of bevy_vello with the compatibility patches;
    contribute back upstream when ready.
 - Consider Vello vs hand-rolled as a switchable abstraction in the codebase
   (a render-strategy trait with both implementations) so a forced fallback
@@ -1030,10 +974,10 @@ Mitigation strategy:
 ## D11. Hit-testing strategy
 
 Picked:
- A CPU-side BVH (bounding volume hierarchy) over the document's nodes,
+A CPU-side BVH (bounding volume hierarchy) over the document's nodes,
 maintained independently of the render path.
 Click resolution flows:
- screen coordinate → camera inverse → document coordinate
+screen coordinate → camera inverse → document coordinate
 → BVH query → candidate set → AABB filter → per-pixel test for vector accuracy
 (via a color-picker framebuffer when needed).
 
@@ -1053,8 +997,7 @@ Implications:
    not on every frame.
 - For nodes below the LOD threshold (D6),
   hit-testing still works (the BVH knows them);
-  the UX consequence is that the user cannot directly target individually
-  without zooming in,
+  the UX consequence is that the user cannot directly target individually without zooming in,
   matching Figma's behavior.
 
 Rejected:
@@ -1071,20 +1014,19 @@ Rejected:
 - **Linear scan over visible entities**.
   O(N) per click;
    fine for thousands,
-   fails for hundreds of thousands
-  in dense regions.
+   fails for hundreds of thousands in dense regions.
 
 ## Phase 0 plan (hybrid: bare wgpu first, then port to Bevy)
 
 The user's directive:
- build the cheapest possible proof first,
+build the cheapest possible proof first,
 then layer on architectural commitments only after measurement.
 
 ### Phase 0a: bare wgpu rendering thesis (3 to 5 days)
 
 No Bevy.
- No ECS.
- No Vello.
+No ECS.
+No Vello.
 Just `wgpu` plus `winit` plus a hand-written render loop.
 
 Build:
@@ -1092,16 +1034,14 @@ Build:
 1. A wgpu smoke test:
    render a triangle,
     dispatch a compute shader,
-    validate RADV-on-Navi-33
-   does not have edge cases that block compute-heavy pipelines.
+    validate RADV-on-Navi-33 does not have edge cases that block compute-heavy pipelines.
 2. 1M instanced placeholder rectangles in a single draw call.
    Pan and zoom via a camera transform.
    Frustum-cull on CPU (a single AABB test per node,
     no spatial index yet).
    Measure p99 frame time across the zoom range:
    tightest (one node fills viewport) to loosest (all 1M visible).
-3. Add a tile-pyramid prototype only if step 2 cannot hit p99 ≤ 16.67 ms
-   in the all-1M-visible case.
+3. Add a tile-pyramid prototype only if step 2 cannot hit p99 ≤ 16.67 ms in the all-1M-visible case.
    The tile pyramid is a complexity earned by failure on step 2;
    it is not a default.
 
@@ -1112,8 +1052,7 @@ Decision gates:
   The architecture shrinks to viewport cull plus instanced rendering.
   Phase 0b ports this minimal architecture to Bevy.
 - If step 2 fails the budget,
-   step 3 measures whether the tile pyramid
-  rescues it.
+   step 3 measures whether the tile pyramid rescues it.
   If yes,
    D6 is justified;
   proceed to phase 0b with the tile pyramid as a real component.
@@ -1136,8 +1075,7 @@ Take whatever architecture phase 0a settled on and port to Bevy:
     investigate before committing.
 5. Test ECS at 1M with mixed archetypes
    (rect / path / text placeholders,
-    ~250k each)
-   to validate D5's small-N archetype assumption.
+    ~250k each) to validate D5's small-N archetype assumption.
 6. If Vello adoption is on the table (D10),
     wire bevy_vello in
    and run the D10 split criteria.
@@ -1145,7 +1083,7 @@ Take whatever architecture phase 0a settled on and port to Bevy:
 ### Decision gates after phase 0
 
 After phase 0 measures,
- the deferred decisions become real:
+the deferred decisions become real:
 
 - D5 stands or moves to hand-rolled SoA based on inner-loop count measurement.
 - D6 stands or collapses based on phase 0a step 2 result.
@@ -1159,8 +1097,7 @@ after phase 0 wraps.
 
 When proposing a major technology change to this project:
 
-1. Add a new D<N> section with the picked option and the rejected
-   alternatives.
+1. Add a new D<N> section with the picked option and the rejected alternatives.
 2. State the reason for rejection per alternative concretely
    (not "doesn't fit";
     cite the specific incompatibility,
@@ -1170,5 +1107,4 @@ When proposing a major technology change to this project:
 3. Update earlier decisions if a downstream choice forces re-evaluation
    (mark superseded with a pointer to the new decision;
     do not delete).
-4. Reference related decisions inline (e.g. "see D4 for engine pick")
-   rather than re-explaining context.
+4. Reference related decisions inline (e.g. "see D4 for engine pick") rather than re-explaining context.

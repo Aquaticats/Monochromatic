@@ -5,8 +5,7 @@
 //! `Change` is either the union of the paths the watcher named (`Paths`) or the admission that the watcher cannot
 //! say what changed (`Everything`);
 //! `DirtyPaths` is the set,
-//! with a flag per path that tells an entry appearing or
-//! disappearing from an entry that was only written.
+//! with a flag per path that tells an entry appearing or disappearing from an entry that was only written.
 //! Why:
 //! D113 refreshes only what changed.
 //! The debounced watcher events name the changed paths,
@@ -28,8 +27,7 @@
 /// Why:
 /// the set of named paths needs a lookup by path with a value per path,
 /// in constant time;
-/// sorted order is not needed
-/// here because `sorted` sorts a copy when the planner asks.
+/// sorted order is not needed here because `sorted` sorts a copy when the planner asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,8 +61,7 @@ use std::path::PathBuf;
 /// create,
 /// modify,
 /// remove) and `ModifyKind` (the kinds of modification).
-/// The braces
-/// import several names from one path in a single line,
+/// The braces import several names from one path in a single line,
 /// and `event::ModifyKind` reaches into a submodule.
 /// Why:
 /// the change set is built from raw events,
@@ -74,29 +71,28 @@ use std::path::PathBuf;
 /// ```ts
 /// import { type Event, type EventKind, ModifyKind } from "notify-debouncer-mini";
 /// ```
-use notify_debouncer_mini::notify::{Event, EventKind, event::ModifyKind};
+use notify_debouncer_mini::notify::{
+    Event,
+    EventKind,
+    event::ModifyKind,
+};
 
 /// What:
 /// `pub(crate) const MAX_DIRTY_PATHS: usize = 100_000;` is a compile-time constant.
-/// `pub(crate)` makes it visible
-/// inside this crate only (siblings:
+/// `pub(crate)` makes it visible inside this crate only (siblings:
 /// plain `pub` reaches other crates,
 /// and no keyword is private to the file).
-/// `usize` is
-/// the unsigned integer wide enough to index memory (siblings:
+/// `usize` is the unsigned integer wide enough to index memory (siblings:
 /// `u32`,
 /// `u64`,
 /// `i32`).
-/// `100_000` is the number with a
-/// readability underscore,
+/// `100_000` is the number with a readability underscore,
 /// which Rust ignores.
 /// Why:
 /// past a tenth of the largest supported library (a copy of a hundred thousand files),
-/// looking at each named path
-/// costs as much as walking the library once,
+/// looking at each named path costs as much as walking the library once,
 /// and the memory of the set must stay bounded in a storm of events.
-/// It is a
-/// `usize`,
+/// It is a `usize`,
 /// not a `u32`,
 /// because it is compared with `len()`,
 /// which answers a `usize`.
@@ -109,8 +105,7 @@ pub(crate) const MAX_DIRTY_PATHS: usize = 100_000;
 
 /// What:
 /// `pub struct DirtyPaths { entries }` is a record type with one field.
-/// `#[derive(Clone, Debug, Default, PartialEq, Eq)]`
-/// asks the compiler to write five standard abilities:
+/// `#[derive(Clone, Debug, Default, PartialEq, Eq)]` asks the compiler to write five standard abilities:
 /// `Clone` (an explicit `.clone()` that copies the whole set),
 /// `Debug`
 /// (printing with `{:?}`),
@@ -120,8 +115,7 @@ pub(crate) const MAX_DIRTY_PATHS: usize = 100_000;
 /// Why:
 /// a path that only had its data written needs its file looked at;
 /// a path where an entry was created,
-/// removed or
-/// renamed also needs,
+/// removed or renamed also needs,
 /// when it is a folder,
 /// a look at what is inside it.
 /// Gotcha:
@@ -142,8 +136,7 @@ pub struct DirtyPaths {
     /// sibling `&Path` would only borrow it) to a `bool` that says whether an entry appeared or disappeared there.
     /// Why:
     /// the path is the key because the same path may be named many times and must be stored once;
-    /// the owned type
-    /// is needed because the set outlives the event that named the path.
+    /// the owned type is needed because the set outlives the event that named the path.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -155,8 +148,7 @@ pub struct DirtyPaths {
 /// What:
 /// `impl DirtyPaths { ... }` opens the block that holds the methods of `DirtyPaths`.
 /// A struct holds data;
-/// its methods
-/// are written in an `impl` block.
+/// its methods are written in an `impl` block.
 /// Why:
 /// all the set's operations (add,
 /// count,
@@ -170,8 +162,7 @@ pub struct DirtyPaths {
 impl DirtyPaths {
     /// What:
     /// `pub(crate) fn single(path: PathBuf, structural: bool) -> DirtyPaths` builds a set of one path.
-    /// The attribute
-    /// `#[cfg(test)]` makes the compiler include the function only when building tests.
+    /// The attribute `#[cfg(test)]` makes the compiler include the function only when building tests.
     /// The parameters are taken by value:
     /// `path` is moved in,
     /// so the caller cannot use it afterwards.
@@ -186,7 +177,10 @@ impl DirtyPaths {
     /// static single(path: string, structural: boolean): DirtyPaths { const set = new DirtyPaths(); set.insert(path, structural); return set; }
     /// ```
     #[cfg(test)]
-    pub(crate) fn single(path: PathBuf, structural: bool) -> DirtyPaths {
+    pub(crate) fn single(
+        path: PathBuf,
+        structural: bool,
+    ) -> DirtyPaths {
         // What:     `let mut set: DirtyPaths = DirtyPaths::default();` makes a new empty set. `DirtyPaths::default()` calls
         //           the `Default` ability that the `derive` wrote (an empty map). `mut` allows the variable to change;
         //           Rust variables are constants unless marked, and the `: DirtyPaths` annotation names the type.
@@ -217,12 +211,10 @@ impl DirtyPaths {
 
     /// What:
     /// `pub(crate) fn insert(&mut self, path: PathBuf, structural: bool)` adds a path;
-    /// a path named twice stays
-    /// structural if either naming was.
+    /// a path named twice stays structural if either naming was.
     /// `&mut self` is an exclusive borrow of the set:
     /// the method may change it,
-    /// and no one
-    /// else may touch it while it runs.
+    /// and no one else may touch it while it runs.
     /// Why:
     /// a file replaced by a rename shows up as a write and as a rename;
     /// the stronger meaning must survive.
@@ -231,7 +223,11 @@ impl DirtyPaths {
     /// ```ts
     /// insert(path: string, structural: boolean): void { this.entries.set(path, (this.entries.get(path) ?? false) || structural); }
     /// ```
-    pub(crate) fn insert(&mut self, path: PathBuf, structural: bool) {
+    pub(crate) fn insert(
+        &mut self,
+        path: PathBuf,
+        structural: bool,
+    ) {
         // What:     `let entry: &mut bool = self.entries.entry(path).or_insert(false);` finds the map slot for the path and
         //           creates it holding `false` when it is missing. `.entry(path)` is a lookup that gives access to the slot;
         //           `.or_insert(false)` fills an empty slot and answers `&mut bool`, a mutable borrow of the stored flag.
@@ -299,13 +295,11 @@ impl DirtyPaths {
 
     /// What:
     /// `pub(crate) fn sorted(&self) -> Vec<(PathBuf, bool)>` lists the paths in path order,
-    /// so a folder comes before
-    /// everything inside it.
+    /// so a folder comes before everything inside it.
     /// `Vec<T>` is an owned,
     /// growable list (siblings:
     /// `&[T]` is a borrowed view,
-    /// `[T; N]` a fixed
-    /// array);
+    /// `[T; N]` a fixed array);
     /// `(PathBuf, bool)` is a tuple,
     /// a fixed pair like TypeScript's `[string, boolean]`.
     /// Why:
@@ -355,8 +349,7 @@ impl DirtyPaths {
     /// What:
     /// `fn absorb(&mut self, other: DirtyPaths)` adds every path of another set.
     /// There is no `pub`,
-    /// so the method is
-    /// private to this file.
+    /// so the method is private to this file.
     /// `other` is taken by value,
     /// which moves the other set in:
     /// the caller can no longer use it.
@@ -370,7 +363,10 @@ impl DirtyPaths {
     /// ```ts
     /// private absorb(other: DirtyPaths): void { for (const [path, structural] of other.entries) this.insert(path, structural); }
     /// ```
-    fn absorb(&mut self, other: DirtyPaths) {
+    fn absorb(
+        &mut self,
+        other: DirtyPaths,
+    ) {
         // What:     `for (path, structural) in other.entries { ... }` visits every pair of the other set's map. Iterating the
         //           map by value (no `&`) hands out each owned `PathBuf` and flag, consuming the map; the parenthesised
         //           pattern splits each pair into two names.
@@ -396,8 +392,7 @@ impl DirtyPaths {
 /// What:
 /// `pub enum Change { Paths(DirtyPaths), Everything }` is a tagged union of two cases:
 /// `Paths` carries a set,
-/// and
-/// `Everything` carries nothing.
+/// and `Everything` carries nothing.
 /// `#[derive(Clone, Debug, PartialEq, Eq)]` writes the copy,
 /// print and `==` abilities.
 /// Why:
@@ -448,16 +443,12 @@ pub enum Change {
 /// Why:
 /// A plain write needs no look inside the entry;
 /// a structural event reads the whole subtree of a folder.
-/// Linux and macOS
-///      report writes as `Modify(Data)` or `Modify(Metadata)`.
+/// Linux and macOS report writes as `Modify(Data)` or `Modify(Metadata)`.
 /// The notify Windows backend (`notify` 8.2.0,
-/// `windows.rs`)
-///      maps every `FILE_ACTION_MODIFIED` to `Modify(Any)` and never to those two,
-/// and Windows also reports that action for a
-///      folder whose entries were just written.
+/// `windows.rs`) maps every `FILE_ACTION_MODIFIED` to `Modify(Any)` and never to those two,
+/// and Windows also reports that action for a folder whose entries were just written.
 /// Treating it as structural made each such event read a whole folder,
-/// so on
-///      Windows `Modify(Any)` is a plain write.
+/// so on Windows `Modify(Any)` is a plain write.
 /// Renames arrive as `Modify(Name)`,
 /// creations as `Create`,
 /// removals as `Remove`.
@@ -473,20 +464,20 @@ pub(crate) fn event_is_a_plain_write(kind: &EventKind) -> bool {
 /// `folder_was_only_read_or_touched` is true on Windows for an unspecific "modified" event about a folder that exists.
 /// Why:
 /// Windows reports a folder as modified when its entries are merely read (the last-access time moves;
-/// measured on a
-///      GitHub Windows runner on 2026-10-15:
-/// `read_dir` of a watched folder produced `Modify(Any)` for that folder and
-///      nothing else).
+/// measured on a GitHub Windows runner on 2026-10-15:
+/// `read_dir` of a watched folder produced `Modify(Any)` for that folder and nothing else).
 /// Real changes inside the folder come as their own events (`Create`,
 /// `Remove`,
 /// rename,
-/// or a modified
-///      file),
+/// or a modified file),
 /// so the folder event adds nothing and,
 /// left in,
 /// makes every refresh request another one.
 /// Elsewhere it is false.
-pub(crate) fn folder_was_only_read_or_touched(kind: &EventKind, path: &std::path::Path) -> bool {
+pub(crate) fn folder_was_only_read_or_touched(
+    kind: &EventKind,
+    path: &std::path::Path,
+) -> bool {
     return cfg!(windows) && matches!(kind, EventKind::Modify(ModifyKind::Any)) && path.is_dir();
 }
 
@@ -506,23 +497,22 @@ impl Change {
     /// nothing for a read,
     /// everything for lost events and errors,
     /// else its paths.
-    /// The argument is
-    /// a borrow (`&`) of the watcher's `Result`,
+    /// The argument is a borrow (`&`) of the watcher's `Result`,
     /// which is `Ok(event)` or `Err(error)`.
-    /// `Option<Change>` is Rust's
-    /// `Change | null`:
+    /// `Option<Change>` is Rust's `Change | null`:
     /// `Some(change)` or `None`.
     /// Why:
     /// the rescan's own walk reads every directory,
-    /// and reads must never count as changes or each refresh would
-    /// request another;
+    /// and reads must never count as changes or each refresh would request another;
     /// an overflow or an error means events were lost.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static ofEvent(result: Result<Event>): Change | null { ... }
     /// ```
-    pub(crate) fn of_event(result: &notify_debouncer_mini::notify::Result<Event>) -> Option<Change> {
+    pub(crate) fn of_event(
+        result: &notify_debouncer_mini::notify::Result<Event>
+    ) -> Option<Change> {
         // What:     `let event: &Event = match result { Ok(event) => event, Err(_) => return Some(Change::Everything) };`
         //           takes the answer apart. `Ok(event)` binds the event and the arm's value is that same event; `Err(_)`
         //           matches any failure (the `_` means "I do not need the error value") and leaves the function early.
@@ -641,8 +631,7 @@ impl Change {
     /// "everything" absorbs paths,
     /// and a set past the cap becomes "everything".
     /// `self` (with no `&`) takes the first change by value,
-    /// so the call uses
-    /// it up;
+    /// so the call uses it up;
     /// `other` is taken by value too.
     /// Why:
     /// a storm of events must end in a bounded set,
@@ -656,7 +645,10 @@ impl Change {
     /// ```ts
     /// merge(other: Change): Change { if (either is everything) return everything; absorb; if (size > MAX) return everything; return paths; }
     /// ```
-    pub(crate) fn merge(self, other: Change) -> Change {
+    pub(crate) fn merge(
+        self,
+        other: Change,
+    ) -> Change {
         // What:     `return match (self, other) { ... };` matches the pair of both changes at once, as a tuple. The first
         //           arm, `(Change::Everything, _) | (_, Change::Everything)`, matches when either side is `Everything` (`|`
         //           means "or" between patterns, and `_` ignores that side). The second arm,
@@ -698,7 +690,10 @@ impl Change {
                     // ```ts
                     // logger.info({ paths: left.len() }, "too many changed paths; the whole library is looked at instead");
                     // ```
-                    tracing::info!(paths = left.len(), "too many changed paths; the whole library is looked at instead");
+                    tracing::info!(
+                        paths = left.len(),
+                        "too many changed paths; the whole library is looked at instead"
+                    );
                     // What:     `return Change::Everything;` leaves the whole function (not just the block) with the case
                     //           that carries no data.
                     // Why:      The over-cap set is dropped and replaced by "everything".

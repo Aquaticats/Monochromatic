@@ -73,8 +73,7 @@ Discovery was not performed.
 The dependency was chosen by the earlier work from the lockfile and the registry cache only.
 That work named three alternatives (the `gix` sub-crates,
 a hand-written inflate,
-loose objects only) and ranked
-them without vetting (`doc/planning/cli-git-in-process-reads.md`,
+loose objects only) and ranked them without vetting (`doc/planning/cli-git-in-process-reads.md`,
 "Technology choice").
 This report neither repeats nor extends that ranking,
 so it recommends nothing about the alternatives.
@@ -87,8 +86,7 @@ not "is it the best candidate".
 All accessed 2026-11-01.
 Sources:
 crates.io API (`https://crates.io/api/v1/crates/miniz_oxide` and `/adler2`),
-the upstream repositories at
-the commits the published crates record,
+the upstream repositories at the commits the published crates record,
 and a local run.
 
 ### License and terms
@@ -112,15 +110,12 @@ and a local run.
   adler2 `89a031a0f42eeff31c70dc598b398cbf31f1680f`.
 - Command:
   `diff -r <registry copy>/src <upstream archive at that commit>/src` for each crate,
-  working directory
-  the scratch tree,
+  working directory the scratch tree,
   Linux x86_64.
   Exit status 0 and no output for both:
-  the published source equals the repository
-  source at the recorded commit.
+  the published source equals the repository source at the recorded commit.
 - Lockfile checksums (`package/git-policy/cli/Cargo.lock`):
-  miniz_oxide
-  `b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c`;
+  miniz_oxide `b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c`;
   cargo verifies them on download.
 - Status:
   pass.
@@ -133,8 +128,7 @@ and a local run.
   no `links`.
 - `#![forbid(unsafe_code)]`:
   `miniz_oxide/src/lib.rs` line 25 and `adler2/src/lib.rs` line 16.
-  The three other
-  occurrences of the word `unsafe` in `miniz_oxide/src/deflate/core.rs` (lines 599,
+  The three other occurrences of the word `unsafe` in `miniz_oxide/src/deflate/core.rs` (lines 599,
   601, 1354) are comments.
 - No native,
   Wasm or prebuilt artifact is shipped or fetched.
@@ -148,12 +142,10 @@ and a local run.
   The lock adds exactly two packages:
   miniz_oxide and adler2 (`Cargo.lock` lines 6 and 1094).
 - adler2 has no dependencies (`serde`,
-  `simd-adler32` and the `rustc-std-workspace-*` crates of miniz_oxide are
-  optional and not enabled).
+  `simd-adler32` and the `rustc-std-workspace-*` crates of miniz_oxide are optional and not enabled).
 - Same-author packages:
   both crates are published by the same maintainer account (`oyvindln`),
-  so the two packages
-  share one maintainer;
+  so the two packages share one maintainer;
   this is a concentration,
   recorded under maintenance.
 - Status:
@@ -174,8 +166,7 @@ and the call sites in this repository.
   limit and returns an error at the limit,
   so memory is bounded by the limit we pass.
 - The zlib wrapper is parsed with `TINFL_FLAG_PARSE_ZLIB_HEADER`;
-  the Adler-32 check is on unless
-  `TINFL_FLAG_IGNORE_ADLER32` is given,
+  the Adler-32 check is on unless `TINFL_FLAG_IGNORE_ADLER32` is given,
   which this crate never passes.
 - The non-wrapping-buffer flag we set makes the decoder reject a match distance before the start of the output
   (the check upstream pull request 211 extended to the wrapping mode,
@@ -187,11 +178,9 @@ and the call sites in this repository.
   1136,
   1137,
   1142,
-  1143 and `unreachable!` at
-  lines 1148 and 1509 guard decoder invariants;
+  1143 and `unreachable!` at lines 1148 and 1509 guard decoder invariants;
   they cannot be proven unreachable by reading alone,
-  so they
-  were exercised (below) and the readers now survive a panic.
+  so they were exercised (below) and the readers now survive a panic.
 - Excerpts and line numbers refer to the registry copy of 0.9.1,
   identical to the upstream commit (see provenance).
 
@@ -216,16 +205,14 @@ and the call sites in this repository.
 - Run here (Linux x86_64,
   Rust nightly of the repository toolchain,
   `cargo test --offline`,
-  in a process with a
-  private network namespace,
+  in a process with a private network namespace,
   `unshare --user --map-root-user --net`,
   limits `CPUQuota=200%`,
   `MemoryMax=2G`,
   `TasksMax=128`,
   `IOWeight=30`,
   scratch target directory),
-  on the upstream sources at the recorded commit with
-  a manifest reduced to the crate,
+  on the upstream sources at the recorded commit with a manifest reduced to the crate,
   `adler2` and the three features without optional dependencies:
   default features,
   29 + 2 + 20 + 2 passed;
@@ -234,15 +221,13 @@ and the call sites in this repository.
   `--no-default-features`,
   7 unit tests passed (the integration tests need `with-alloc`).
   The first run of `tests/test.rs` failed 3 of 20 because it reads `../miniz/miniz.c` from the repository root,
-  which I
-  had not copied;
+  which I had not copied;
   with the file in place all pass.
   The failure was my fixture,
   not the crate.
 - Not run:
   `--features simd` and the serde crate (the optional dependencies are not in the offline registry cache;
-  our
-  build enables neither);
+  our build enables neither);
   wasm and wasip1 (no such target here);
   the macOS and Windows jobs (no such host here).
   None can affect the used path:
@@ -255,8 +240,7 @@ and the call sites in this repository.
   `via_flate2`).
   They are not run in CI:
   `run_fuzz.sh` begins with `# TODO: This is broken at the moment.`,
-  and
-  upstream issue 196 ("Fuzz targets fail to build") was opened 2026-07-18 and last updated,
+  and upstream issue 196 ("Fuzz targets fail to build") was opened 2026-07-18 and last updated,
   closed,
   2026-08-12.
   Not executed here.
@@ -272,8 +256,7 @@ and the call sites in this repository.
   0.9.0 on 2026-01-12,
   0.8.9 on 2025-06-09;
   0.8.6 yanked.
-  Latest release
-  is 0.9.1;
+  Latest release is 0.9.1;
   no release in the seven and a half months since.
 - Downloads:
   1,057,353,234 total,
@@ -290,13 +273,11 @@ and the call sites in this repository.
 - Issue and pull request sample (GitHub API,
   items updated since 2025-11-01):
   18 issues and 27 pull requests,
-  which
-  is more than 20 items,
+  which is more than 20 items,
   so the 10 most recently updated of each were read:
   - pull requests:
     `oyvindln` merged 221 and 214,
-    and merged two outside fixes (204, 211) on 2026-10-13 and
-    2026-10-29;
+    and merged two outside fixes (204, 211) on 2026-10-13 and 2026-10-29;
     five outside pull requests are open (209,
     217,
     218,
@@ -306,15 +287,13 @@ and the call sites in this repository.
   - issues:
     200 (a decoder bound comparison,
     no memory-safety effect) was closed by 204;
-    212 and 215 (deflate) were
-    closed by 214 and 221;
+    212 and 215 (deflate) were closed by 214 and 221;
     open are 198,
     201,
     210,
     202 and 192.
     Maintainer comments on issues are sparse;
-    the
-    maintainer acts through pull requests.
+    the maintainer acts through pull requests.
 - Fixes that are on master but in no release:
   204 (inflate bound check,
   performance only per its report) and 211
@@ -323,26 +302,22 @@ and the call sites in this repository.
   Both are outside what we consume.
 - Open issue 198 applies to us:
   every block header rebuilds the Huffman tables,
-  so chained empty blocks cost time
-  proportional to the stream's length,
-  not its output (reported as about 1.8 seconds per million blocks in a release
-  build,
+  so chained empty blocks cost time proportional to the stream's length,
+  not its output (reported as about 1.8 seconds per million blocks in a release build,
   1.25 bytes per block).
   The decoder's output limit does not bound it.
 - Open issue 201 (a deserialized decompressor can panic) needs the `serde` feature,
   which we do not enable.
 - Security disclosures:
   the GitHub security advisories list of the repository is empty;
-  the RustSec package page does
-  not exist (a missing page is weak evidence:
+  the RustSec package page does not exist (a missing page is weak evidence:
   no advisory was found,
   which is not proof that none is unpublished).
 - Classification:
   active releases up to March,
   responsive maintainer in October,
   one maintainer,
-  a backlog of
-  untriaged reports,
+  a backlog of untriaged reports,
   fix backlog unreleased.
 
 ### Human-auditability
@@ -360,8 +335,7 @@ and the call sites in this repository.
   plugin handshakes,
   generated code,
   credentials,
-  network and process
-  execution:
+  network and process execution:
   none;
   the crate does no I/O.
 - Trade-off:
@@ -377,8 +351,7 @@ all in `package/git-policy/cli`:
   every loose object of a fixture repository (commit,
   tree,
   blobs) with one byte changed at every position by four patterns and every truncation,
-  through `parse_loose` and
-  `inflate_exact` under `catch_unwind`.
+  through `parse_loose` and `inflate_exact` under `catch_unwind`.
   No panic.
   This is a sample,
   not a proof.
@@ -392,8 +365,7 @@ all in `package/git-policy/cli`:
     Git says `garbage at end of loose object`;
     the reader now uses the decoder's low-level function to learn the consumed length;
   - the cost of issue 198 is now bounded by `INFLATE_INPUT_LIMIT` (512 KiB of compressed bytes per stream;
-    a longer
-    stream,
+    a longer stream,
     and so a larger object,
     goes to Git);
   - a panic in any reader is caught at the one hook and Git answers instead (the release profile keeps
@@ -415,8 +387,7 @@ all in `package/git-policy/cli`:
   pass with mitigations.
   The crate has no memory-unsafe path in safe Rust,
   one open resource-cost issue (198) that the input bound now limits,
-  and decoder asserts that were exercised with
-  damaged input and are caught if they ever fire.
+  and decoder asserts that were exercised with damaged input and are caught if they ever fire.
 - Required platform (Linux x86_64):
   pass.
 - Reproducible validation:

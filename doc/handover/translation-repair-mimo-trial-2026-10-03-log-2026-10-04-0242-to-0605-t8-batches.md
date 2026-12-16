@@ -32,26 +32,21 @@ which lists every file of this record.
   `45f0eae68` and `2e827df9c`:
   7 stretches over four files.
   Five carry cases
-  (the eligibility boundary's non-body zone through its document
-  parameter,
+  (the eligibility boundary's non-body zone through its document parameter,
   a rewrite entry that is no record,
   a rewrite naming no envelope and one writing the base back,
-  the neighbour and context spreads read off the asked sheets of a fully
-  scripted flow,
+  the neighbour and context spreads read off the asked sheets of a fully scripted flow,
   and the checker tally with its worse-verdict control).
   Two came out behind their callers' own contracts
   (the resolver binds operations only to envelopes it found;
   the checker stage builds a tally per issue it asked),
   both now `nonNullishOrThrow`.
   The reach census reads `ran 2, still cold 0, cold since then 0, not loaded 0`
-  and the two edited sources "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-refine4.log`).
+  and the two edited sources "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-refine4.log`).
   Counts at the close:
-  the full suite 1,552 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-refine-suite2.log`),
+  the full suite 1,552 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-refine-suite2.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-refine-scans2.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-refine-scans2.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `2e827df9c`.
   Next:
@@ -83,20 +78,15 @@ which lists every file of this record.
   the link destination unclosed at the newline,
   the unterminated comment,
   the unclosed attribute expression),
-  two `?? ''` fallbacks and one `?.unexcused ?? []` came out dead behind
-  their own callers' guarantees,
+  two `?? ''` fallbacks and one `?.unexcused ?? []` came out dead behind their own callers' guarantees,
   and the preservation module's new test file
-  (it sat on the own-unit-tests allowlist)
-  grew to eight cases across the reach runs.
+  (it sat on the own-unit-tests allowlist) grew to eight cases across the reach runs.
   The reach census reads `ran 0, still cold 0, cold since then 0, not loaded 0`
-  and the two edited sources "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-markup3.log`).
+  and the two edited sources "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-markup3.log`).
   Counts at the close:
-  the full suite 1,552 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-markup-suite.log`),
+  the full suite 1,552 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-markup-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-markup-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-markup-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `27a8745bb`.
   Next:
@@ -129,20 +119,15 @@ which lists every file of this record.
   (the follow-up evidence's JSON on the asked sheet,
   the identity context where handed,
   the misattributed quote named in the verdict),
-  and `targetSize`'s insertion guard came out dead behind `isPaired`'s
-  own filter.
-  The reach census's `cold since then` reading named the identity and
-  foreign-region spreads along the way,
+  and `targetSize`'s insertion guard came out dead behind `isPaired`'s own filter.
+  The reach census's `cold since then` reading named the identity and foreign-region spreads along the way,
   cased with `0f65e1f55`.
   The reach census reads `ran 5, still cold 0, cold since then 0, not loaded 0`
-  and the two edited sources "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-coverage3.log`).
+  and the two edited sources "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-coverage3.log`).
   Counts at the close:
-  the full suite 1,549 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-coverage-suite.log`),
+  the full suite 1,549 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-coverage-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-coverage-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-coverage-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `0f65e1f55`.
   Next:
@@ -178,21 +163,16 @@ which lists every file of this record.
   dead behind nano-spawn's error wrapping:
   the catch now wraps every throwable
   as the sibling `readCorpusBytes` catch already did,
-  and the tradeoff is recorded under "Decisions for the owner to review"
-  for the owner to veto.
-  The reach census's whole-file reading named the byte reader's body and
-  its failure wrap along the way,
+  and the tradeoff is recorded under "Decisions for the owner to review" for the owner to veto.
+  The reach census's whole-file reading named the byte reader's body and its failure wrap along the way,
   both cased (`6046af7be`,
   `0c0b80bd9`).
   The reach census reads `ran 3, still cold 0, cold since then 0, not loaded 0`
-  and the edited source "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-corpus3.log`).
+  and the edited source "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-corpus3.log`).
   Counts at the close:
-  the full suite 1,549 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-corpus-suite.log`),
+  the full suite 1,549 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-corpus-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-corpus-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-corpus-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `0c0b80bd9`.
   Next:
@@ -236,11 +216,9 @@ which lists every file of this record.
   The reach census reads `ran 8, still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-tag2.log`).
   Counts at the close:
-  the full suite 1,549 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-tag-suite.log`),
+  the full suite 1,549 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-tag-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-tag-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-tag-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `71c58938b`.
   Next:
@@ -270,27 +248,20 @@ which lists every file of this record.
   (an image with a resolved reference,
   formatting spans passing the walk through to their numbers),
   three refusals are cased
-  (the strict-grammar catch and its `unparseable` rejection beside an
-  unclosed JSX tag,
+  (the strict-grammar catch and its `unparseable` rejection beside an unclosed JSX tag,
   the definitions-parse rejection beside broken definitions),
-  and `gateParagraphRewrite`'s base rejection is cased beside its
-  candidate twin.
-  The second `not-one-paragraph` check sat dead behind the first one's
-  kind half:
-  a probe over five one-paragraph texts and twenty-one definition shapes
-  never fired it,
+  and `gateParagraphRewrite`'s base rejection is cased beside its candidate twin.
+  The second `not-one-paragraph` check sat dead behind the first one's kind half:
+  a probe over five one-paragraph texts and twenty-one definition shapes never fired it,
   so the first check proves only the one-block shape
   and the leading-block check keeps the kind live,
   pinned with a single heading.
   The reach census reads `still cold 0, cold since then 0, not loaded 0`
-  and the edited source "loaded it and left 0 cold stretches"
-  (`~/temp/agent/mimo-trial/reach-inspect.log`).
+  and the edited source "loaded it and left 0 cold stretches" (`~/temp/agent/mimo-trial/reach-inspect.log`).
   Counts at the close:
-  the full suite 1,548 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-inspect-suite.log`),
+  the full suite 1,548 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-inspect-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-inspect-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-inspect-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `f8cf67026`.
   Next:
@@ -330,11 +301,9 @@ which lists every file of this record.
   The reach census reads `ran 9, still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-synthetic.log`).
   Counts at the close:
-  the full suite 1,548 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-synthetic-suite.log`),
+  the full suite 1,548 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-synthetic-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-synthetic-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-synthetic-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `eca4d6e9f`.
   Next:

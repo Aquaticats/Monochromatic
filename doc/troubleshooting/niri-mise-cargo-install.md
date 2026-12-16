@@ -1,13 +1,13 @@
 # niri 26.04 nested testing: mise cargo installs a stub or source build, rpm-ostree installs runnable niri
 
 Tool under test:
- niri 26.04,
- mise 2026.6.13,
- and Bazzite 44's rpm-ostree host package layer.
+niri 26.04,
+mise 2026.6.13,
+and Bazzite 44's rpm-ostree host package layer.
 Surface trigger:
- installing niri for nested Slint GPU testing from a repo task session.
+installing niri for nested Slint GPU testing from a repo task session.
 Failure mode:
- `mise install cargo:niri@latest` installs a binary that only prints an error,
+`mise install cargo:niri@latest` installs a binary that only prints an error,
 while a mise cargo git install builds source and fails on missing native development packages.
 
 ## Symptom
@@ -42,7 +42,7 @@ Please specify a package, e.g. `cargo install --git https://github.com/niri-wm/n
 ```
 
 The git source path with `crate=niri` gets into the real build,
- then fails when the host lacks development packages:
+then fails when the host lacks development packages:
 
 ```sh
 mise install 'cargo:https://github.com/niri-wm/niri[crate=niri]@tag:v26.04'
@@ -58,7 +58,7 @@ The file `libudev.pc` needs to be installed and the PKG_CONFIG_PATH environment 
 ```
 
 On this Bazzite host,
- direct `dnf install niri` is also the wrong installer:
+direct `dnf install niri` is also the wrong installer:
 
 ```text
 ERROR: Fedora Atomic images utilize rpm-ostree instead (and is discouraged to use).
@@ -71,7 +71,7 @@ but only the system-package surface matches upstream's packaging model.
 
 The crates.
 io `niri` package is intentionally a sentinel.
- Its manifest publishes version `0.0.0`,
+Its manifest publishes version `0.0.0`,
 and its binary only prints the distribution-package instruction before exiting nonzero.
 
 ```toml
@@ -99,7 +99,7 @@ fn main() {
 ```
 
 The real source repository has more than one workspace binary package.
- Cargo refuses an unqualified git install,
+Cargo refuses an unqualified git install,
 because the workspace contains both `niri` and `niri-visual-tests`.
 
 ```toml
@@ -120,17 +120,16 @@ version.workspace = true
 ```
 
 After selecting the `niri` crate,
- the build still needs the same native packages upstream expects distro packagers
-to provide.
- Fedora packaging records these as RPM build requirements,
- including `pkgconfig(udev)`,
+the build still needs the same native packages upstream expects distro packagers to provide.
+Fedora packaging records these as RPM build requirements,
+including `pkgconfig(udev)`,
 `pkgconfig(libinput)`,
- `pkgconfig(libseat)`,
- `pkgconfig(libdisplay-info)`,
- PipeWire,
- Pango,
- Cairo,
- and Clang.
+`pkgconfig(libseat)`,
+`pkgconfig(libdisplay-info)`,
+PipeWire,
+Pango,
+Cairo,
+and Clang.
 
 ```spec
 # niri.spec.rpkg:65
@@ -173,8 +172,7 @@ The recommended way to package niri is so that it runs as a standalone desktop s
 ```
 
 The niri 26.04 source carries RPM packaging metadata,
- another signal that the distro package path is the intended
-runtime installation path.
+another signal that the distro package path is the intended runtime installation path.
 
 ```toml
 # Cargo.toml:167
@@ -191,9 +189,9 @@ assets = [
 ```
 
 On Bazzite and other Fedora Atomic variants,
- the package manager at that boundary is rpm-ostree,
+the package manager at that boundary is rpm-ostree,
 not direct `dnf`.
- Therefore the correct local workaround is a live rpm-ostree overlay of the Fedora `niri` package,
+Therefore the correct local workaround is a live rpm-ostree overlay of the Fedora `niri` package,
 not a cargo install and not a source build inside the repo session.
 
 ## Verification
@@ -233,15 +231,18 @@ Use this when a session is allowed to mutate the host package layer:
 
 ```sh
 rpm-ostree install --apply-live --assumeyes --idempotent niri
-niri --version
+/usr/bin/niri --version
 ```
 
+Ask the packaged program by its full path:
+a bare `niri` can still be the mise shim an earlier `mise install cargo:niri@latest` left first on `PATH`,
+and that shim prints an error whether or not the package was installed.
+
 Tradeoff:
- this is a system-wide overlay,
- not a project-local tool.
- It changes the current live deployment and the next
-booted deployment.
- That is appropriate when the goal is to exercise a real Wayland compositor path for GUI testing,
+this is a system-wide overlay,
+not a project-local tool.
+It changes the current live deployment and the next booted deployment.
+That is appropriate when the goal is to exercise a real Wayland compositor path for GUI testing,
 but it is not an isolated per-repo tool install.
 
 ### Build from source only after installing development packages
@@ -256,25 +257,24 @@ mise install 'cargo:https://github.com/niri-wm/niri[crate=niri]@tag:v26.04'
 ```
 
 Tradeoff:
- this overlays many development packages onto the host and compiles niri.
- It is slower and broader than
-installing the distro `niri` package,
- so it is the wrong path for merely running nested niri during Slint app tests.
+this overlays many development packages onto the host and compiles niri.
+It is slower and broader than installing the distro `niri` package,
+so it is the wrong path for merely running nested niri during Slint app tests.
 
 ### Use mise only as the system-package declarator on non-Atomic Fedora
 
 On a mutable Fedora host,
- this is the mise-shaped path:
+this is the mise-shaped path:
 
 ```sh
 mise bootstrap packages use dnf:niri
 ```
 
 Tradeoff:
- mise's dnf bootstrap package manager invokes `dnf`,
- so it is not the right executor on Bazzite.
+mise's dnf bootstrap package manager invokes `dnf`,
+so it is not the right executor on Bazzite.
 On Fedora Atomic,
- use rpm-ostree directly for this package.
+use rpm-ostree directly for this package.
 
 ## What does not work
 
@@ -290,11 +290,11 @@ On Fedora Atomic,
 ## Upstream filing decision
 
 `.out-of-scope/` was checked for `niri`,
- `mise`,
- `rpm-ostree`,
- `cargo install`,
- and Slint.
- No exemption matched.
+`mise`,
+`rpm-ostree`,
+`cargo install`,
+and Slint.
+No exemption matched.
 Duplicate search was run with:
 
 ```sh
@@ -310,8 +310,7 @@ No matching issues or pull requests were returned.
 
 1.  Is it really upstream's fault?
      No. Upstream intentionally publishes the crates.
-    io sentinel and explicitly directs
-    users to distro packages.
+    io sentinel and explicitly directs users to distro packages.
 2.  Can upstream fix it?
      Not applicable after constraint 1 fails.
      They could publish a real cargo-installable binary,
@@ -321,8 +320,7 @@ No matching issues or pull requests were returned.
     source builds are documented for builders with development packages.
 4.  Would the repo welcome our contribution?
      The repo accepts issues and contributions,
-     and `CONTRIBUTING.md` says LLM
-    assistance must be checked and cleaned up.
+     and `CONTRIBUTING.md` says LLM assistance must be checked and cleaned up.
      This does not overcome constraint 1.
 5.  Will they likely fix it?
      No signal points that way.

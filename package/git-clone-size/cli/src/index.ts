@@ -108,7 +108,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`git-clone-size - estimate a repo's shallow/full clone size ratio without a full clone`,
     footer:
-      message`Output is JSONL (one EstimateSnapshot per line). Examples: git-clone-size . | git-clone-size https://github.com/owner/repo.git | git-clone-size --default-branch-only --color=never <url>`,
+      message`Output is JSONL (one EstimateSnapshot per line). Examples: git-clone-size .; git-clone-size https://github.com/owner/repo.git; git-clone-size --default-branch-only --color=never <url>`,
   },
 );
 

@@ -46,8 +46,7 @@ int flags = MAP_SHARED;
 mmap(nullptr, map_size, prot, flags, file_.GetPlatformFile(), map_start)
 ```
 
-Histogram counts are `DelayedPersistentAllocation` storage
-in `persistent_histogram_allocator.cc:624-649`.
+Histogram counts are `DelayedPersistentAllocation` storage in `persistent_histogram_allocator.cc:624-649`.
 `PersistentSampleVector` mounts that allocation at `base/metrics/sample_vector.cc:697-706`.
 The normal recording path at
 [`base/metrics/sample_vector.cc:136-162`](https://github.com/chromium/chromium/blob/2f9a11097447f226133bc1a31c787291a5eeab98/base/metrics/sample_vector.cc#L136-L162)
@@ -84,8 +83,7 @@ return GetStringViewFromOffset(target->file_offset, next_entry->file_offset,
                                data_source_->GetData());
 ```
 
-The synchronous UI chain is `SimpleMenuModel::AddItemWithStringId`
-at `ui/menus/simple_menu_model.cc:86-97`,
+The synchronous UI chain is `SimpleMenuModel::AddItemWithStringId` at `ui/menus/simple_menu_model.cc:86-97`,
 `l10n_util::GetStringUTF16` at `ui/base/l10n/l10n_util.cc:358-360`,
 and `ResourceBundle::GetLocalizedStringImpl` at
 [`ui/base/resource/resource_bundle.cc:1266-1325`](https://github.com/chromium/chromium/blob/2f9a11097447f226133bc1a31c787291a5eeab98/ui/base/resource/resource_bundle.cc#L1266-L1325):
@@ -134,12 +132,10 @@ MatchFamilyName(string family_name, TypefaceStyle style) =>
 `FontDataManager::onMatchFamilyStyle` uses that synchronous call on a cache miss at
 `content/child/font_data/font_data_manager.cc:187-227`.
 The service has a `MayBlock`,
-`USER_BLOCKING` sequenced worker at
-`components/services/font_data/font_data_service_impl.cc:70-74`,
+`USER_BLOCKING` sequenced worker at `components/services/font_data/font_data_service_impl.cc:70-74`,
 but the renderer awaits its result.
 Before responding,
-`CreateMatchFamilyNameResult` opens the font stream and obtains a file handle
-at `font_data_service_impl.cc:475-486`.
+`CreateMatchFamilyNameResult` opens the font stream and obtains a file handle at `font_data_service_impl.cc:475-486`.
 The actual file open is at
 [`components/services/font_data/font_data_service_impl.cc:125-150`](https://github.com/chromium/chromium/blob/2f9a11097447f226133bc1a31c787291a5eeab98/components/services/font_data/font_data_service_impl.cc#L125-L150):
 
@@ -196,8 +192,7 @@ if (bdict_file_->Initialize(std::move(file_))) {
 Initialization is delayed until needed at `hunspell_engine.cc:120-135`.
 `SpellCheckProvider::FocusedElementChanged` invokes initialization for the on-demand feature
 at `spellcheck_provider.cc:271-276`.
-`SpellCheckProvider::CheckSpelling` synchronously calls `SpellCheckWord`
-at `spellcheck_provider.cc:310-344`;
+`SpellCheckProvider::CheckSpelling` synchronously calls `SpellCheckWord` at `spellcheck_provider.cc:310-344`;
 `SpellCheck::SpellCheckWord` calls `InitializeIfNeeded` at `spellcheck.cc:285-295`.
 Actual spelling and suggestions call Hunspell at `hunspell_engine.cc:89,110-111`.
 
@@ -241,8 +236,7 @@ The pointer is passed to `v8::V8::SetSnapshotDataBlob` at `gin/v8_initializer.cc
 Context creation uses `v8::Context::FromSnapshot` at
 `third_party/blink/renderer/bindings/modules/v8/v8_context_snapshot_impl.cc:346-350`.
 The V8 dependency itself is a separate checkout,
-pinned in `DEPS:344` to
-`235050a0df6db2c9d92a419af2b72fbf3b2dd73b`;
+pinned in `DEPS:344` to `235050a0df6db2c9d92a419af2b72fbf3b2dd73b`;
 its mapped-data consumption is traced in the
 [dependency evidence](dependencies.md#v8-and-icu-preserve-the-mapped-data-dependencies).
 Do not claim a measured ongoing V8 stall from this integration trace.
@@ -277,14 +271,12 @@ background_thread_->PostTask(
     from_here, base::BindOnce(&BackendIO::ExecuteOperation, operation));
 ```
 
-GPU-facing cache reads in `gpu/command_buffer/service/dawn_caching_interface.cc:57-82`
-read a memory cache.
+GPU-facing cache reads in `gpu/command_buffer/service/dawn_caching_interface.cc:57-82` read a memory cache.
 `GrShaderCache::WriteToDisk` at `gpu/command_buffer/service/gr_shader_cache.cc:253-266`
 forwards to `client_->StoreShader`;
 its name alone is not a disk syscall.
 Therefore,
-the existence of `GPUCache`/`Dawn*Cache` mappings in a browser process
-does not identify a UI-thread fault.
+the existence of `GPUCache`/`Dawn*Cache` mappings in a browser process does not identify a UI-thread fault.
 
 There is a real synchronous teardown edge:
 [`net/disk_cache/blockfile/backend_impl.cc:198-223`](https://github.com/chromium/chromium/blob/2f9a11097447f226133bc1a31c787291a5eeab98/net/disk_cache/blockfile/backend_impl.cc#L198-L223)

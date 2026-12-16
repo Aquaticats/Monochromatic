@@ -85,8 +85,7 @@ guard and status lives in `package/module/translation-repair/doc/audit-ledger.md
     among them the house rules outranking any other rule on the same sheet.
     One reading was adopted without an owner answer:
     a term with no English equivalent is "kept in English letters (translated literally,
-  or romanized where it is a
-    name),
+  or romanized where it is a name),
   never left in Han",
   which the owner confirmed on 2026-09-27 ("English letters").
 - `ce824d933`:
@@ -103,8 +102,7 @@ Slice 9 carries the refrain 你看头壳里，她在最狭小的空间中撑起�
 
 ### What the log shows
 
-- The repair lane's adjudicators accepted four disputing claims against the archive's
-    "intolerant world" rendering,
+- The repair lane's adjudicators accepted four disputing claims against the archive's "intolerant world" rendering,
     so the repair text stood in for it (classes one hundred seven and one hundred seventy-six).
 - The lane contest chose the repair text 5 of 7 usable,
     every ballot calling the archive flawed,
@@ -137,8 +135,7 @@ each fixed with its guard shown failing first:
     A clause-opening 你看 or 你瞧 with no complement is no longer counted
     (guard `5cdeebb58`,
   fix `e5b69c658`).
-- A gate that preferred an ineligible standing stopped the entry although the slate had chosen a valid
-    proposal.
+- A gate that preferred an ineligible standing stopped the entry although the slate had chosen a valid proposal.
     The class fifty-four note had kept that stop,
     reading the owner's 2026-09-04 "else fail the slice at once" as covering a gate's preference;
     the rule fails the slice only where no valid proposal exists.
@@ -225,8 +222,7 @@ Each now refuses nothing and names the condition in its why:
 交往 ("dated" where the passage speaks of romance),
 喘不过气 ("out of breath" after a run),
 密密麻麻 ("densely packed"),
-营救 ("rescue")
-and 三剑客 ("the Three Musketeers").
+营救 ("rescue") and 三剑客 ("the Three Musketeers").
 抢救 is seeded with "emergency treatment" first.
 The guard asserts the rules on the translate and select sheets,
 the removed keys absent,
@@ -260,8 +256,7 @@ and the second quote once all hold.
 
 Two fandom words shipped in their everyday sense:
 
-- 这次的变娃娃，真的要融为一体了 shipped as
-  "in this game of becoming a doll,
+- 这次的变娃娃，真的要融为一体了 shipped as "in this game of becoming a doll,
   you really will become one with it".
   Kigurumi players call putting on the costume 变娃;
   a Chinese report on the hobby says 偶装玩家会将穿上偶装称作"变娃".
@@ -350,8 +345,7 @@ The seats glm-5.3 and Qwen3.8-27B threw on every call (no provider on Synthetic 
 as on the runs before it.
 
 Class one hundred eighty-two:
-the source's 暗藏心底的梦想因为柜门炸开屡屡受阻 shipped as
-"The dreams she kept locked in her heart were blocked again and again,
+the source's 暗藏心底的梦想因为柜门炸开屡屡受阻 shipped as "The dreams she kept locked in her heart were blocked again and again,
 each time the closet door blew open."
 The figure stayed literal,
 and "each time" turned the source's cause (因为) into a repeated event.
@@ -359,8 +353,7 @@ and "each time" turned the source's cause (因为) into a repeated event.
 and the community glossary's 炸柜 entry (class seventy-two) never matched it.
 The census found it on this page alone in the pin.
 Built as a community-glossary entry beside 炸柜 with the same renderings ("outed",
-"blown out of the closet")
-and a why naming the cause;
+"blown out of the closet") and a why naming the cause;
 guard `cb8450ebb` (`community-glossary-closet.unit.test.ts`),
 red first,
 fix `2a0f947b5`,
@@ -480,8 +473,7 @@ then the stray closing quote (class one hundred seventy-five).
 TianqiChen66611 ran on `.frozen-dist-c3c96f289` and SETTLED in 1,103 s (18.4 min),
 25 slices,
 22 changed on the page.
-Slice 13's robot paragraph shipped as
-"her friends and family never forgot her “high-performance robot” image",
+Slice 13's robot paragraph shipped as "her friends and family never forgot her “high-performance robot” image",
 the fandom glossary line not yet built on that build.
 
 Class one hundred seventy-nine:

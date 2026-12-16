@@ -76,8 +76,7 @@ No class.
 
 `hulicaijia14` (frozen `7295b33ab`,
 pid 2695022,
-overlap 8)
-launched 15:13 UTC on Bedrock and OpenRouter
+overlap 8) launched 15:13 UTC on Bedrock and OpenRouter
 (meters 73.73 USD Bedrock,
 117.77 OpenRouter at launch),
 the first footnote carrier on the class ninety-two floor.
@@ -195,8 +194,7 @@ full suite green (`suite-class94.log`,
 
 `XingZ628` (frozen `7295b33ab`,
 pid 2675240,
-overlap 8)
-launched 14:19 UTC on Bedrock and OpenRouter (Synthetic spent,
+overlap 8) launched 14:19 UTC on Bedrock and OpenRouter (Synthetic spent,
 Hyper dry),
 waiter set.
 Read for class ninety-four live (no double blank line;
@@ -355,8 +353,7 @@ full suite green (`suite-class92-93b.log`).
 
 `XingZ627` (frozen `9c83fb5f7`,
 pid 2629556,
-overlap 8)
-launched 13:13 UTC on Bedrock,
+overlap 8) launched 13:13 UTC on Bedrock,
 OpenRouter and Synthetic
 (meters 83.69 USD Bedrock,
 126.15 OpenRouter at launch,
@@ -404,8 +401,7 @@ consolidation 07:10 to 09:12 UTC (2h02m against 1h25m).
 Class eighty-eight live.
 Two `handle-gloss-placed` lines at page assembly:
 slice 103 "Jinxin" to "Jinxin (Brocade Heart)" (the literal meaning at the handle's first appearance,
-the Part Ten heading)
-and slice 107 "Jinxin (Brocade Heart)" to "Jinxin" (the romanisation alone after it,
+the Part Ten heading) and slice 107 "Jinxin (Brocade Heart)" to "Jinxin" (the romanisation alone after it,
 the signature).
 The bench never glossed Yuli this run ("—— Yuli【妄想症Paranoia】"Nonuple Reality"",
 "— Yuli 【Paranoia】 "Ling Chong Qi Yuan""),
@@ -538,8 +534,7 @@ OpenRouter) stands on the owner's bleed instruction.
 
 `XingZ626` (frozen `5fd39cdcc`,
 pid 2574294,
-overlap 8)
-launched 09:23 UTC on Synthetic (wet again,
+overlap 8) launched 09:23 UTC on Synthetic (wet again,
 weekly 2 percent),
 Bedrock and OpenRouter
 (meters 88.71 USD Bedrock,
@@ -684,8 +679,7 @@ the next `XingZ60` read carries the live check.
 
 `XingZ625` (frozen `d8f847e3c`,
 pid 2506867,
-overlap 8)
-launched 02:21 UTC on Bedrock and OpenRouter
+overlap 8) launched 02:21 UTC on Bedrock and OpenRouter
 (meters 93.28 USD Bedrock,
 138.96 OpenRouter at launch),
 waiter bq59587sx.

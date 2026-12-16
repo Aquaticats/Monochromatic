@@ -32,8 +32,7 @@ Method:
   Visible text (scripts,
   styles,
   and tags removed) was read for each page,
-  and the docs text was present on every 200
-  response.
+  and the docs text was present on every 200 response.
 - One github.com page returned 429;
   per the rate-limiting exception,
   the same Markdown was read with
@@ -70,8 +69,7 @@ Method:
   both links point to
 - `##gear-optional-configuration` (double `#`).
   The heading anchor is `#gear-optional-configuration` (`id="user-content-gear-optional-configuration"`),
-  so neither
-  link reaches the configuration section.
+  so neither link reaches the configuration section.
 - Rule 3,
   also failing:
   - (a) "⚙️ Optional Configuration" is a single annotated `package.json` example
@@ -278,8 +276,7 @@ Method:
   without naming the keys.
   The keys `command:` and `background: true` appear only in the test fixture
   `testprojects/nominalcase/project3/drkns.yml`,
-  and the README sends readers to "a dummy project on which our tests
-  are based".
+  and the README sends readers to "a dummy project on which our tests are based".
 - Corroboration:
   - "Troubleshooting" runs `drkns sync forget dir1_project2/fedd32a-adbcc445555`,
     while "drkns CLI > Commands"
@@ -411,8 +408,7 @@ Method:
   and its per-script YAML
 - example declares `test:` twice.
   The raw file's header comment records `package-version: 1.0.11`,
-  one release behind npm (not visible in rendered
-  view).
+  one release behind npm (not visible in rendered view).
 - Final:
   exit,
   G3 rule 1 (README says GitHub Releases is a publish target;
@@ -446,11 +442,9 @@ Method:
 - covers a repo that contains another repo with its own `lattice.json`".
   The linked page,
   <https://latticeandcompany.github.io/lattice/docs/nested-repos>,
-  is titled "Wrap a repo that has its
-  own task runner" and wraps a turbo subtree;
+  is titled "Wrap a repo that has its own task runner" and wraps a turbo subtree;
   its only `lattice.json` is the root one (one occurrence on the page),
-  and
-  the repository example `examples/nested-repo` has a single root `lattice.json` with `frontend/turbo.json`.
+  and the repository example `examples/nested-repo` has a single root `lattice.json` with `frontend/turbo.json`.
   The configuration page says commands walk up "to the nearest lattice.json",
   so an inner `lattice.json` has behavior,
   but the page the introduction promises for it does not cover it.

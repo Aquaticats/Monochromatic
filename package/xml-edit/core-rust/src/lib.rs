@@ -3,8 +3,7 @@
 //!  into the recorded byte ranges,
 //! so everything outside an edit keeps its exact bytes.
 //!  A Rust crate is closest to a TypeScript package:
-//! private implementation files plus one public API
-//!  surface re-exported here,
+//! private implementation files plus one public API surface re-exported here,
 //! so callers write `monochromatic_xml_edit::parse_xml`.
 //! Why:
 //!  The file-enforcer rule that writes the JetBrains Harper LSP4IJ policy must change a few attributes in
@@ -49,7 +48,7 @@ pub mod coding;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * from './errors';
+/// export * from './error';
 /// ```
 pub mod error;
 
@@ -170,7 +169,10 @@ mod edit_content;
 /// ```ts
 /// export { XmlElementSpec, XmlNodeSpec } from './render';
 /// ```
-pub use render::{XmlElementSpec, XmlNodeSpec};
+pub use render::{
+    XmlElementSpec,
+    XmlNodeSpec,
+};
 
 /// What:
 /// Re-export the parser entry point at the crate root.
@@ -192,7 +194,10 @@ pub use parse::parse_xml;
 /// ```ts
 /// export { XmlParseError, XmlEditError } from './errors';
 /// ```
-pub use error::{XmlEditError, XmlParseError};
+pub use error::{
+    XmlEditError,
+    XmlParseError,
+};
 
 /// What:
 /// Re-export the document types at the crate root.
@@ -203,7 +208,11 @@ pub use error::{XmlEditError, XmlParseError};
 /// ```ts
 /// export { XmlDocument, XmlElementId, XmlSpan } from './document';
 /// ```
-pub use document::{XmlDocument, XmlElementId, XmlSpan};
+pub use document::{
+    XmlDocument,
+    XmlElementId,
+    XmlSpan,
+};
 
 /// What:
 /// Synthetic JetBrains-shaped fixtures.

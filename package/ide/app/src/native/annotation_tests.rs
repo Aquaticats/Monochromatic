@@ -1,33 +1,64 @@
 //! Injected hint and diagnostic snapshots through real key and pointer events:
 //!  reading results,
 //!  copying,
-//!  and
-//! find rectangles are those of the text without annotations,
+//!  and find rectangles are those of the text without annotations,
 //!  virtual rows are never source text,
-//!  the problems
-//! at the caret are described in full,
+//!  the problems at the caret are described in full,
 //!  and stale snapshots paint nothing while their space is held.
 
 /// The production setter and the stamp of the displayed text.
-use super::annotate::{displayed, set_annotations};
+use super::annotate::{
+    displayed,
+    set_annotations,
+};
 /// Anchor and head of the reading selection.
 use super::caret_tests::position;
 /// The complete reader fixture and its key helpers.
-use super::find_tests::{Reader, chord, key, reader, status_for, type_text};
+use super::find_tests::{
+    Reader,
+    chord,
+    key,
+    reader,
+    status_for,
+    type_text,
+};
 /// Bounded waits and tree-row lookup shared with the navigation tests.
 use super::navigation_tests::row;
 /// The production window.
-use super::{AppWindow, render};
+use super::{
+    AppWindow,
+    render,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
-use crate::native::waiting_tests::{NAVIGATION_UNREACHED, Waiting};
+use crate::native::waiting_tests::{
+    NAVIGATION_UNREACHED,
+    Waiting,
+};
 /// Snapshot records exactly as the Language module builds them.
 use ide_app::language::{
-    diagnostics::{Diagnostic, DiagnosticsSnapshot, Freshness, Severity, SourceGroup},
-    hints::{HintKind, HintsSnapshot, InlayHint},
-    identity::{DocumentStamp, ServerIdentity},
+    diagnostics::{
+        Diagnostic,
+        DiagnosticsSnapshot,
+        Freshness,
+        Severity,
+        SourceGroup,
+    },
+    hints::{
+        HintKind,
+        HintsSnapshot,
+        InlayHint,
+    },
+    identity::{
+        DocumentStamp,
+        ServerIdentity,
+    },
 };
 /// One line's block of virtual rows and the heights it is built from.
-use ide_app::virtual_row::{BLOCK_GAP, Block, ROW_HEIGHT};
+use ide_app::virtual_row::{
+    BLOCK_GAP,
+    Block,
+    ROW_HEIGHT,
+};
 /// What:
 ///  Window events as a seat delivers them,
 ///  and a point in logical window pixels.
@@ -41,8 +72,14 @@ use ide_app::virtual_row::{BLOCK_GAP, Block, ROW_HEIGHT};
 /// import { LogicalPosition, Model, PointerEventButton, WindowEvent, Key } from 'slint';
 /// ```
 use slint::{
-    ComponentHandle, LogicalPosition, Model,
-    platform::{Key, PointerEventButton, WindowEvent},
+    ComponentHandle,
+    LogicalPosition,
+    Model,
+    platform::{
+        Key,
+        PointerEventButton,
+        WindowEvent,
+    },
 };
 /// What:
 ///  Disposable fixtures,
@@ -55,7 +92,11 @@ use slint::{
 /// ```ts
 /// import { mkdtempSync } from 'node:fs';
 /// ```
-use std::{fs, sync::Arc, time::Duration};
+use std::{
+    fs,
+    sync::Arc,
+    time::Duration,
+};
 
 /// Where source text starts in the window,
 ///  derived in `sidebar_tests` from the tree,
@@ -104,7 +145,10 @@ pub(super) fn problem(
 }
 
 /// One hint at `position`.
-pub(super) fn hint(position: usize, label: &str) -> InlayHint {
+pub(super) fn hint(
+    position: usize,
+    label: &str,
+) -> InlayHint {
     return InlayHint {
         position,
         label: label.to_string(),
@@ -120,13 +164,11 @@ pub(super) fn hint(position: usize, label: &str) -> InlayHint {
 ///  hints after `total`,
 ///  before `2`,
 ///  and after `猫`;
-///  an error over the
-///       call,
+///  an error over the call,
 ///  a warning on `猫`,
 ///  a hint over `!=`,
 ///  a warning from `x` onto the next line,
-///  and a point at the
-///       end of the last line.
+///  and a point at the end of the last line.
 ///  The pair is (hints,
 ///  diagnostics).
 /// Why:
@@ -140,7 +182,7 @@ pub(super) fn hint(position: usize, label: &str) -> InlayHint {
 /// function snapshots(stamp: DocumentStamp): [HintsSnapshot, DiagnosticsSnapshot];
 /// ```
 pub(super) fn snapshots(
-    stamp: DocumentStamp,
+    stamp: DocumentStamp
 ) -> (Option<Arc<HintsSnapshot>>, Option<Arc<DiagnosticsSnapshot>>) {
     // Line starts: 0, 24, 42, 55. Line 1: tab(24) l e t space 猫(29) space =(31) space e(33) U+0301 space !(36) =(37) space x(39) ;(40).
     let hints = HintsSnapshot {
@@ -191,8 +233,7 @@ pub(super) fn annotate(reader: &Reader) {
 /// What:
 ///  Window point over the code row of source line `line`,
 ///  `x` logical pixels into the text,
-///  in the middle
-///       of the row.
+///  in the middle of the row.
 ///  The row's place comes from the reader's vertical mapping.
 /// Why:
 ///  With virtual rows above lines,
@@ -202,7 +243,11 @@ pub(super) fn annotate(reader: &Reader) {
 /// ```ts
 /// function point(reader: Reader, line: number, x: number): LogicalPosition;
 /// ```
-pub(super) fn point(reader: &Reader, line: usize, x: f32) -> LogicalPosition {
+pub(super) fn point(
+    reader: &Reader,
+    line: usize,
+    x: f32,
+) -> LogicalPosition {
     let top = reader.source.borrow().row_map.code_top(line);
     return LogicalPosition::new(
         TEXT_LEFT + x,
@@ -220,7 +265,12 @@ pub(super) fn point(reader: &Reader, line: usize, x: f32) -> LogicalPosition {
 /// ```ts
 /// function above(reader: Reader, line: number, x: number, rise: number): LogicalPosition;
 /// ```
-pub(super) fn above(reader: &Reader, line: usize, x: f32, rise: f32) -> LogicalPosition {
+pub(super) fn above(
+    reader: &Reader,
+    line: usize,
+    x: f32,
+    rise: f32,
+) -> LogicalPosition {
     let top = reader.source.borrow().row_map.code_top(line);
     return LogicalPosition::new(
         TEXT_LEFT + x,
@@ -231,7 +281,10 @@ pub(super) fn above(reader: &Reader, line: usize, x: f32, rise: f32) -> LogicalP
 /// The block of virtual rows above `line`,
 ///  or nothing;
 ///  `Option<Arc<Block>>` is a shared block or nothing.
-pub(super) fn block(reader: &Reader, line: usize) -> Option<Arc<Block>> {
+pub(super) fn block(
+    reader: &Reader,
+    line: usize,
+) -> Option<Arc<Block>> {
     let source = reader.source.borrow();
     for candidate in &source.blocks {
         if candidate.line == line {
@@ -289,16 +342,20 @@ fn code_tops(reader: &Reader) -> Vec<f32> {
 ///  move to `target`,
 ///  release,
 ///  and return the caret and selection end.
-fn drag_to(reader: &Reader, start: LogicalPosition, target: LogicalPosition) -> (usize, usize) {
+fn drag_to(
+    reader: &Reader,
+    start: LogicalPosition,
+    target: LogicalPosition,
+) -> (usize, usize) {
     let window = &reader.window;
     click(window, point(reader, 1, 300.0));
     window.window().dispatch_event(WindowEvent::PointerPressed {
         position: start,
         button: PointerEventButton::Left,
     });
-    window
-        .window()
-        .dispatch_event(WindowEvent::PointerMoved { position: target });
+    window.window().dispatch_event(WindowEvent::PointerMoved {
+        position: target,
+    });
     window
         .window()
         .dispatch_event(WindowEvent::PointerReleased {
@@ -310,7 +367,11 @@ fn drag_to(reader: &Reader, start: LogicalPosition, target: LogicalPosition) -> 
 
 /// Hand a hints snapshot to the store the way the poll does,
 ///  returning whether it was accepted.
-fn accept_hints(reader: &Reader, stamp: DocumentStamp, snapshot: Arc<HintsSnapshot>) -> bool {
+fn accept_hints(
+    reader: &Reader,
+    stamp: DocumentStamp,
+    snapshot: Arc<HintsSnapshot>,
+) -> bool {
     let mut source = reader.source.borrow_mut();
     let text = source.document.text().clone();
     return source.annotations.accept_hints(stamp, &text, snapshot);
@@ -331,7 +392,10 @@ fn accept_diagnostics(
 }
 
 /// One complete left click at a window point.
-pub(super) fn click(window: &AppWindow, position: LogicalPosition) {
+pub(super) fn click(
+    window: &AppWindow,
+    position: LogicalPosition,
+) {
     window.window().dispatch_event(WindowEvent::PointerPressed {
         position,
         button: PointerEventButton::Left,
@@ -350,8 +414,7 @@ pub(super) fn click(window: &AppWindow, position: LogicalPosition) {
 ///  keys,
 ///  copying,
 ///  and find,
-///  recording every resulting
-///       selection,
+///  recording every resulting selection,
 ///  copied text,
 ///  and find rectangle as text;
 ///  `Vec<String>` is the ordered record.
@@ -433,8 +496,7 @@ fn script(reader: &Reader) -> Vec<String> {
 ///  word selection,
 ///  keys,
 ///  copying,
-///  and find rectangles give the same
-/// results with annotations as without them;
+///  and find rectangles give the same results with annotations as without them;
 ///  only where the code rows are differs.
 #[test]
 fn annotations_leave_reading_geometry_copy_and_find_unchanged() {
@@ -492,8 +554,7 @@ fn annotations_leave_reading_geometry_copy_and_find_unchanged() {
 
 /// Virtual rows are not source text.
 ///  A press or a drag on them acts on the code row they belong to,
-///  the one
-/// beneath them;
+///  the one beneath them;
 ///  the caret and selection rectangles are only ever on code rows;
 ///  find does not match their text.
 #[test]
@@ -650,12 +711,10 @@ fn caret_problems_follow_the_caret_and_are_spelled_out_in_full() {
 }
 
 /// After an external change and after a file switch,
-///  the old snapshots paint nothing and name no problem until
-/// snapshots for the new text arrive.
+///  the old snapshots paint nothing and name no problem until snapshots for the new text arrive.
 ///  After a change the rows' space stays open,
 ///  so lines keep their place;
-///  it
-/// is given up when its time has passed without new annotations.
+///  it is given up when its time has passed without new annotations.
 #[test]
 fn stale_snapshots_disappear_after_reload_and_file_switch() {
     let fixture = super::find_tests::memory_project("ide-stale-annotations-");

@@ -1,13 +1,12 @@
 # Plan: `@monochromatic-dev/i18n-compose-core`
 
 Status:
- package implementation landed;
- `ssg-test` migration (Phase 6) landed.
- See "Implementation status" for what shipped and "Footguns encountered" for traps the next contributor should
- sidestep.
+package implementation landed;
+`ssg-test` migration (Phase 6) landed.
+See "Implementation status" for what shipped and "Footguns encountered" for traps the next contributor should sidestep.
 
 This plan supersedes the earlier brainstorm for `PLANNING.module-i18n-compose.md`.
- The major changes are:
+The major changes are:
 
 - `ca`,
    `en`,
@@ -36,21 +35,20 @@ This plan supersedes the earlier brainstorm for `PLANNING.module-i18n-compose.md
 ## Implementation status
 
 Phases 1 through 5 plus Phase 7 (cleanup and docs) landed under `package/i18n-compose/core/`.
- The package type-checks,
- lints with zero errors and zero warnings,
- and all tests pass.
- Phase 6 (`ssg-test` migration) has since landed:
- `package/ssg/aquati.cat` renders every static UI label through this package via an app-local
- `src/i18n/index.ts`,
- the generated `typesafe-i18n` files plus the `build:i18n` generator task and devDependency are removed,
- the cache pipeline glob covers `src/i18n`,
- and the package's build,
- unit tests,
- type-check,
- and lint all pass.
+The package type-checks,
+lints with zero errors and zero warnings,
+and all tests pass.
+Phase 6 (`ssg-test` migration) has since landed:
+`package/ssg/aquati.cat` renders every static UI label through this package via an app-local `src/i18n/index.ts`,
+the generated `typesafe-i18n` files plus the `build:i18n` generator task and devDependency are removed,
+the cache pipeline glob covers `src/i18n`,
+and the package's build,
+unit tests,
+type-check,
+and lint all pass.
 
 What shipped (file layout,
- not the plan's flat `locales/{ca,en,zh}.ts`):
+not the plan's flat `locales/{ca,en,zh}.ts`):
 
 ```txt
 package/i18n-compose/core/
@@ -93,6 +91,40 @@ package/i18n-compose/core/
         ├── index.ts, types.ts, en.ts, zh.ts, ca.ts
 ```
 
+Note 2026-12-15T18:20:44-05:00:
+the shipped package has `package/i18n-compose/core/src/locale/` (singular),
+with `custom.ts` in that folder and these file sets:
+`en/` holds `index.ts`,
+`types.ts`,
+`morphology.ts`,
+`morphology.unit.test.ts`,
+`render-sentence-core.ts`,
+`render-sentence-helpers.ts`,
+`render-sentence-wh.ts`,
+`render-np.ts`,
+`render-adverbial.ts`,
+`render-vp.ts`,
+`render-sentence.ts`,
+and `render-fragment.ts`;
+`ca/` holds `index.ts`,
+`types.ts`,
+`render-np.ts`,
+`render-adverbial.ts`,
+`render-vp.ts`,
+`render-sentence.ts`,
+`render-fragment.ts`,
+`render-sentence-core.ts`,
+`render-sentence-helpers.ts`,
+and `render-sentence-wh.ts`;
+`zh/` holds `index.ts`,
+`types.ts`,
+`render-np.ts`,
+`render-adverbial.ts`,
+`render-vp.ts`,
+`render-sentence.ts`,
+and `render-fragment.ts`.
+The `locales/` spelling in this tree and in Footgun 3 is not the shipped path.
+
 Renderer responsibilities per locale:
 
 - English:
@@ -131,33 +163,32 @@ Every built-in noun-phrase renderer validates `countability: 'mass'` before rend
 and throws instead of inventing a measure phrase.
 
 Tests:
- `*.unit.test.ts` only (no `*.type.test.ts` files;
- the workspace convention puts type assertions inline
+`*.unit.test.ts` only (no `*.type.test.ts` files;
+the workspace convention puts type assertions inline
 via `expectTypeOf` from `@monochromatic-dev/test-harness-core`).
- Coverage spans every variant of every AST kind:
+Coverage spans every variant of every AST kind:
 noun phrases (bare,
- counted,
- definite,
- indefinite,
- possessed,
- external),
- mass-noun rejection,
- declaratives,
+counted,
+definite,
+indefinite,
+possessed,
+external),
+mass-noun rejection,
+declaratives,
 yes/no questions with do-support across all three tenses,
- English copula and modal auxiliary strategies,
+English copula and modal auxiliary strategies,
 all three wh-slots,
- imperatives,
- complements (`want to delete`),
- Catalan full nested-complement preservation
-in sentences,
- verb phrases,
- and fragments,
- fragments (noun-phrase,
- verb-phrase non-finite forms,
- sequence),
+imperatives,
+complements (`want to delete`),
+Catalan full nested-complement preservation in sentences,
+verb phrases,
+and fragments,
+fragments (noun-phrase,
+verb-phrase non-finite forms,
+sequence),
 capitalization invariants,
- Catalan throw-on-missing-form,
- Chinese absence-of-吗 in wh-questions,
+Catalan throw-on-missing-form,
+Chinese absence-of-吗 in wh-questions,
 and package-name public import consumption.
 
 ## Footguns encountered
@@ -166,23 +197,18 @@ These trapped the first implementation and will trap the next contributor unless
 
 1.  **`createI18n` type-parameter inference is fragile.
     ** The naive
-    `createI18n<Locales, Label, Subject, Verb, Noun>(config)` with `LocaleSpec` arrow-typed methods refuses
-    to compile:
+    `createI18n<Locales, Label, Subject, Verb, Noun>(config)` with `LocaleSpec` arrow-typed methods refuses to compile:
      renderer parameters (`key: Label`) are in contravariant position,
      so `LocaleSpec<TestLabel, ...>`
     is not assignable to `LocaleSpec<string, ...>` (the inferred default when `Label` has no inference source).
     Method shorthand syntax makes positions bivariant and the assignment works,
      but then TypeScript can widen
     or union vocabulary across locale specs in ways that are unsafe at runtime.
-     The working pattern is method
-    shorthand for `LocaleSpec` plus a `Spec` generic in `createI18n` constrained against
+     The working pattern is method shorthand for `LocaleSpec` plus a `Spec` generic in `createI18n` constrained against
     `AnyLocaleSpec = LocaleSpec<string, string, string, string>`,
-     conditional `LabelOf` / `SubjectOf` /
-    `VerbOf` / `NounOf` extractors,
-     and `EnforceSharedVocabulary` to reject spec records where one locale has
-    keys another locale lacks.
-     The returned `I18n` surface uses `SharedLabelOf` / `SharedSubjectOf` /
-    `SharedVerbOf` / `SharedNounOf`,
+     conditional `LabelOf` / `SubjectOf` / `VerbOf` / `NounOf` extractors,
+     and `EnforceSharedVocabulary` to reject spec records where one locale has keys another locale lacks.
+     The returned `I18n` surface uses `SharedLabelOf` / `SharedSubjectOf` / `SharedVerbOf` / `SharedNounOf`,
      not the raw union across `Specs[Locales[number]]`.
      Touch this at your peril.
 
@@ -209,6 +235,11 @@ These trapped the first implementation and will trap the next contributor unless
      `test-vocab.ts` hit the same limit and split into `test-vocab/{index,types,en,zh,ca}.ts`.
      Plan §12's flat layout is normative for the public API surface but not for source-file organization.
 
+     Note 2026-12-15T18:20:44-05:00:
+     the shipped folder is `src/locale/` (singular),
+     with the file sets named in "Implementation status";
+     the `locales/<lang>/...` path here is not the shipped path.
+
 4.  **TSDoc rules are stricter than `or-throw` makes them look.
     ** Every local `const` requires a TSDoc comment (`tsdoc/require-tsdoc`).
      Every function parameter must be documented by name (`tsdoc/require-param`).
@@ -223,24 +254,19 @@ These trapped the first implementation and will trap the next contributor unless
      and use named extracted helpers when an inner function body would otherwise need 8+ documented locals.
 
 5.  **`eslint/no-magic-numbers` rejects `3` even inside a named-const definition.
-    ** `AGENTS.md` exempts
-    `-2..2`,
+    ** `AGENTS.md` exempts `-2..2`,
      but English needs the third-person literal for agreement checks.
-     Use the composed constant
-    `const THIRD_PERSON = 1 + 2`;
+     Use the composed constant `const THIRD_PERSON = 1 + 2`;
      do not cast it to `Person`,
-     because type-aware oxlint flags the narrowing
-    assertion as unsafe.
+     because type-aware oxlint flags the narrowing assertion as unsafe.
 
 6.  **dprint and oxlint disagree on inline object/array literals.
     ** dprint leaves `{ entry, count, }` on one line
     when it fits in 90 columns;
-     oxlint's `stylistic/object-property-per-line` and
-    `stylistic/array-element-per-line` (warnings,
+     oxlint's `stylistic/object-property-per-line` and `stylistic/array-element-per-line` (warnings,
      not errors) want one property/element per line regardless.
     `mise run //:format:oxlint` (or `oxlint --fix` directly) auto-fixes both rules,
-     but the full-tree
-    `//:format` task fails on unrelated `figma/kiwi` lint errors before reaching the fixer.
+     but the full-tree `//:format` task fails on unrelated `figma/kiwi` lint errors before reaching the fixer.
     Run the package-local fixer directly when working on this package;
      the fix is autofixable.
     `unicorn/no-nested-ternary` is disabled in `package/config/oxlint/src/rule/style.ts` to match the existing
@@ -265,6 +291,15 @@ These trapped the first implementation and will trap the next contributor unless
      `src/ast-types.unit.test.ts` is the type-assertion file.
 
 ## What the Phase 6 contributor should know
+
+Note 2026-12-15T18:20:44-05:00:
+Phase 6 has landed;
+the bullets under this heading describe the state before it did.
+`package/ssg/aquati.cat/src/lib/pipeline-glob.ts` now sets:
+`PIPELINE_GLOB = 'src/{lib,component,client,i18n}/**/*.ts'`,
+`package/ssg/aquati.cat/package.json` depends on `@monochromatic-dev/i18n-compose-core`,
+`package/ssg/aquati.cat/src/i18n/index.ts` is the app-local module,
+and `typesafe-i18n` and its generated files are gone.
 
 These are the bits that did not get written down inside the package itself:
 
@@ -313,22 +348,22 @@ package/i18n-compose/core/
 ```
 
 The package provides a small,
- type-safe,
- no-codegen API for rendering localized UI text from explicit semantic grammar nodes.
+type-safe,
+no-codegen API for rendering localized UI text from explicit semantic grammar nodes.
 
 The package is meant to replace `typesafe-i18n` in `ssg-test`
 and avoid the parser/template-regex failure mode that motivated the original investigation.
 
 The package must not become an app-message registry.
- It should know how to render generic grammar;
- it must not know what a page,
- post,
- route,
- confirmation dialog,
- selected item,
- timestamp,
- user,
- or product-specific workflow is.
+It should know how to render generic grammar;
+it must not know what a page,
+post,
+route,
+confirmation dialog,
+selected item,
+timestamp,
+user,
+or product-specific workflow is.
 
 ## 2. Non-negotiable ownership boundary
 
@@ -374,8 +409,8 @@ i18n.noResults(locale,);
 ```
 
 Those are product-message semantics.
- They belong in a consuming app,
- if they exist at all.
+They belong in a consuming app,
+if they exist at all.
 
 The shared package may expose generic calls like:
 
@@ -386,9 +421,9 @@ i18n.sentence(locale, sentenceAst,);
 ```
 
 Here,
- `siteName`,
- `item`,
- and all other vocabulary keys are consumer-owned.
+`siteName`,
+`item`,
+and all other vocabulary keys are consumer-owned.
 
 ## 3. Canonical API shape
 
@@ -413,13 +448,13 @@ t.sentence(sentenceAst,);
 ```
 
 Do not export `forLocale`,
- `bindLocale`,
- or `t(locale)` from the shared package in the first implementation.
- A consuming package may create an app-local wrapper later if repeated locale passing becomes painful.
+`bindLocale`,
+or `t(locale)` from the shared package in the first implementation.
+A consuming package may create an app-local wrapper later if repeated locale passing becomes painful.
 
 Rationale:
- the library should not remember the current locale.
- Every render is a pure operation over explicit inputs:
+the library should not remember the current locale.
+Every render is a pure operation over explicit inputs:
 
 ```txt
 locale + locale specs + vocabulary key / grammar node -> string
@@ -489,12 +524,12 @@ export const assertLocale = i18n.assertLocale;
 ```
 
 If existing app code currently imports `Locales`,
- `locales`,
- `isLocale`,
- or `loadAllLocales` from generated `typesafe-i18n` files,
- replace those imports before deleting the generated files.
- If `loadAllLocales` is only present because of `typesafe-i18n`'s generated loading model,
- remove the call sites or replace it with an app-local no-op only where unavoidable.
+`locales`,
+`isLocale`,
+or `loadAllLocales` from generated `typesafe-i18n` files,
+replace those imports before deleting the generated files.
+If `loadAllLocales` is only present because of `typesafe-i18n`'s generated loading model,
+remove the call sites or replace it with an app-local no-op only where unavoidable.
 
 ## 5. Locale scope
 
@@ -505,7 +540,7 @@ ca, en, zh
 ```
 
 Catalan is not a migration afterthought.
- It is a first-class v1 locale because `ssg-test` already has three locales.
+It is a first-class v1 locale because `ssg-test` already has three locales.
 
 The library should expose locale builders for all three:
 
@@ -516,13 +551,13 @@ defineChineseLocale(...);
 ```
 
 Consumers provide vocabulary.
- Builders provide grammar strategy.
+Builders provide grammar strategy.
 
 Do not require every consumer to hand-write `noun`,
- `np`,
- `vp`,
- and `sentence` renderers from scratch for ordinary use.
- The normal path should be:
+`np`,
+`vp`,
+and `sentence` renderers from scratch for ordinary use.
+The normal path should be:
 
 ```ts
 const en = defineEnglishLocale({ labels, subjects, nouns, verbs, },);
@@ -535,7 +570,7 @@ Expose a lower-level `defineCustomLocale` only as an advanced escape hatch.
 ## 6. Vocabulary categories
 
 Static UI text belongs in `label`,
- not `noun`.
+not `noun`.
 
 Good:
 
@@ -557,7 +592,7 @@ i18n.np(locale, { kind: 'counted', count: 3, noun: 'chooseALang', },);
 ```
 
 The second form makes non-grammatical UI labels available in grammatical slots,
- which defeats the purpose of a typed composition API.
+which defeats the purpose of a typed composition API.
 
 ## 7. No exported core app vocabulary
 
@@ -581,12 +616,12 @@ export type GrammaticalGender = 'masculine' | 'feminine' | 'neuter';
 ```
 
 Package tests may define test vocabulary internally,
- but that vocabulary must not become part of the public API.
+but that vocabulary must not become part of the public API.
 
 ## 8. Grammar AST
 
 `Sentence` must be a discriminated union.
- Invalid grammatical states should be unrepresentable where TypeScript can enforce them.
+Invalid grammatical states should be unrepresentable where TypeScript can enforce them.
 
 ### Subject references
 
@@ -597,7 +632,7 @@ export type SubjectRef<S extends string,> =
 ```
 
 External names are opaque text.
- The library may position them grammatically but does not translate them or own their meaning.
+The library may position them grammatically but does not translate them or own their meaning.
 
 ### External text leaves
 
@@ -609,9 +644,9 @@ export type ExternalText = {
 ```
 
 External text is for values such as item titles,
- names,
- or preformatted times.
- The renderer may place the text but must not parse it or treat it as a translation template.
+names,
+or preformatted times.
+The renderer may place the text but must not parse it or treat it as a translation template.
 
 Escaping/sanitization remains the caller's responsibility if the rendered output is inserted into HTML.
 
@@ -634,17 +669,17 @@ export type Possessor<S extends string,> =
 ```
 
 Use `count`,
- not `adj`.
- Word adjectives are a separate future field,
- not a numeric quantity field.
+not `adj`.
+Word adjectives are a separate future field,
+not a numeric quantity field.
 
 Articles are explicit.
- The renderer must not infer `a`,
- `an`,
- `the`,
- `el`,
- `la`,
- etc. from a bare noun.
+The renderer must not infer `a`,
+`an`,
+`the`,
+`el`,
+`la`,
+etc. from a bare noun.
 
 ### Verb phrases
 
@@ -670,7 +705,7 @@ This supports generic grammar like “want to delete X” without adding a domai
 ### Adverbials
 
 Avoid a single `adverbialPrep` field on nouns.
- A noun does not have one universal preposition.
+A noun does not have one universal preposition.
 
 Use adverbial relation nodes:
 
@@ -755,7 +790,7 @@ This lets English front wh-words and lets Chinese place wh-words in the occupied
 ### Fragments
 
 Some UI text is not a complete sentence.
- Do not fake subjectless declaratives.
+Do not fake subjectless declaratives.
 
 ```ts
 export type Fragment<S extends string, V extends string, N extends string,> =
@@ -774,15 +809,15 @@ export type FragmentPart<S extends string, V extends string,
 ```
 
 The exact `fragment.sequence` typing should ensure labels are from the consumer's `Label` union,
- not arbitrary string.
- Keep the sketch above conceptually but type it precisely in implementation.
+not arbitrary string.
+Keep the sketch above conceptually but type it precisely in implementation.
 
 ## 9. Vocabulary entry shapes
 
 ### Subject entries
 
 Subject entries need possessive surfaces.
- They cannot be derived safely from the nominative surface.
+They cannot be derived safely from the nominative surface.
 
 ```ts
 export type SubjectEntry = {
@@ -804,8 +839,8 @@ they: { surface: 'they', possessive: 'their', person: 3, number: 'plural' }
 ### Noun entries
 
 Nouns need enough features for English,
- Chinese,
- and Catalan.
+Chinese,
+and Catalan.
 
 ```ts
 export type NounEntry = {
@@ -853,21 +888,21 @@ cat: {
 ```
 
 Do not rely on articles for bare nouns.
- Article intent is carried by the noun-phrase variant.
+Article intent is carried by the noun-phrase variant.
 
 ### Verb entries
 
 Do not model verbs as a single renderer function receiving `{ person, number, tense }`.
 
 English needs finite,
- base,
- infinitive,
- imperative,
- and participle-like forms so interrogatives and complements do not produce bad output such as `Did I had`
- or `Does he has`.
+base,
+infinitive,
+imperative,
+and participle-like forms so interrogatives and complements do not produce bad output such as `Did I had`
+or `Does he has`.
 
 Use structured entries,
- with locale-specific builders normalizing them into renderer-internal forms.
+with locale-specific builders normalizing them into renderer-internal forms.
 
 English sketch:
 
@@ -905,7 +940,7 @@ export type CatalanVerbEntry = {
 ```
 
 The exact Catalan shape can be tuned during implementation,
- but the design must support person/number agreement and should not force Catalan through the English verb model.
+but the design must support person/number agreement and should not force Catalan through the English verb model.
 
 ## 10. Locale-specific rendering rules
 
@@ -954,7 +989,7 @@ The exact Catalan shape can be tuned during implementation,
 ## 11. Examples
 
 These examples use consumer vocabulary keys.
- They are not built-in library vocabulary.
+They are not built-in library vocabulary.
 
 ### Counted noun phrase
 
@@ -1055,7 +1090,7 @@ i18n.sentence('zh', {
 ### Generic confirmation-like grammar without domain API
 
 The shared package does not expose `confirmDelete`.
- A consuming app can compose generic grammar directly:
+A consuming app can compose generic grammar directly:
 
 ```ts
 i18n.sentence(locale, {
@@ -1077,7 +1112,7 @@ i18n.sentence(locale, {
 ```
 
 The library sees grammar plus opaque external text.
- It does not know this is a confirmation dialog.
+It does not know this is a confirmation dialog.
 
 ### Static labels
 
@@ -1088,7 +1123,7 @@ i18n.label(locale, 'noResults',);
 ```
 
 Labels are generic consumer vocabulary.
- They are not nouns.
+They are not nouns.
 
 ### Interpolation without template holes
 
@@ -1107,8 +1142,8 @@ const rendered = `${i18n.label(locale, 'postedAt',)} ${formatTime(time,)}`;
 ```
 
 If locale-specific order is needed,
- the consuming app owns that composition.
- The shared library should not gain a `postedAt` method.
+the consuming app owns that composition.
+The shared library should not gain a `postedAt` method.
 
 ## 12. Package layout
 
@@ -1247,7 +1282,7 @@ Acceptance:
 ### Phase 6: migrate `ssg-test`
 
 Because all call sites are under our control,
- do not preserve the current accessor shape for its own sake.
+do not preserve the current accessor shape for its own sake.
 
 Migration tasks:
 
@@ -1290,7 +1325,7 @@ Verify the exact generated-file list in the repo before deletion.
 ## 14. Testing plan
 
 Use the workspace's normal test tooling and style.
- Do not invent unsupported task names in the plan.
+Do not invent unsupported task names in the plan.
 
 Required tests:
 
@@ -1362,7 +1397,7 @@ Package acceptance:
 ## 17. Design checks before merge
 
 Before merging the package or the `ssg-test` migration,
- verify:
+verify:
 
 ```txt
 - package source contains no `confirmDelete`, `selectedCount`, `postedAt`, `siteName`, `chooseALang`, `noResults`, route, rss, post, or page-specific APIs outside tests/examples

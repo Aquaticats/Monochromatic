@@ -1,0 +1,1 @@
+[//package/git-policy/cli:e2e:zfs-step-21-arms] $ node e2e/zfs-step-21-guest.ts run --name yq-ins-r1 --log-dir <round folder>/keep/logs/inside-standing-run1

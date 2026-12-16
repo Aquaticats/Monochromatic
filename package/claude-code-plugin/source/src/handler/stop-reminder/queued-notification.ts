@@ -22,6 +22,7 @@
 import type { TranscriptRecord, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 
 import {
+  isToolResultRecord,
   parseRecord,
   UNPARSABLE,
 } from './continuation-depth.ts';
@@ -60,36 +61,6 @@ type QueueEntry = {
    */
   readonly pendingNotification: boolean;
 };
-
-/**
- Reports whether a record is a tool result returned to the model.
-
- @param record - parsed transcript record
-
- @returns whether the record carries a `tool_result` block
-
- @example
- ```ts
- isToolResultRecord({ type: 'user', message: { content: [{ type: 'tool_result' }] } }); // true
- ```
- */
-function isToolResultRecord(record: TranscriptRecord,): boolean {
-  /**
-   Message content, an array of blocks for tool results.
-   */
-  const content = record
-    .message
-    ?.content;
-
-  if ((record.type !== 'user')
-    || (content === undefined)
-    || ((typeof content) === 'string')) {
-    return false;
-  }
-  return content.some(function isToolResult(block,) {
-    return block.type === 'tool_result';
-  },);
-}
 
 /**
  Removes the first entry carrying the given text.

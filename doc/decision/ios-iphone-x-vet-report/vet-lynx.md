@@ -5,16 +5,13 @@
 > Use `~/temp/agent` for current work.
 
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
-source audits against the three iOS platform walls plus the kopia/music-player functional
-requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
-run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
-`../ios-iphone-x-music-player-kopia-stack.md`.
+source audits against the three iOS platform walls plus the kopia/music-player functional requirements),
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where run,
+live in `device-gate-results.md`;
+the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
 
@@ -75,141 +72,141 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- no-jit-needed
+no-jit-needed
 
 PrimJS is a QuickJS-derived bytecode VM;
- its high-performance 'template interpreter' is generated at BUILD time into assembly (doc/`template_interpreter.md`:
- handler generator 'writes it into the embedded.
+its high-performance 'template interpreter' is generated at BUILD time into assembly (doc/`template_interpreter.md`:
+handler generator 'writes it into the embedded.
 S assembly file,
- which is then mixed with other parts of QuickJs').
- The iOS file src/interpreter/primjs/ios/embedded.
+which is then mixed with other parts of QuickJs').
+The iOS file src/interpreter/primjs/ios/embedded.
 S is precompiled AArch64 (.
 text/.
 align/.
 global + literal .
 word opcodes),
- guarded by #if defined(__aarch64__) && defined(ENABLE_PRIMJS_SNAPSHOT),
- and listed in PrimJS.
+guarded by #if defined(__aarch64__) && defined(ENABLE_PRIMJS_SNAPSHOT),
+and listed in PrimJS.
 podspec source_files so Xcode assembles it into the static lib .
 text.
- Execution is jumps among AOT handlers via a dispatch_table;
- no runtime codegen.
- No mprotect(PROT_EXEC)/MAP_JIT/pthread_jit_write anywhere in src (only GC mprotect with PROT_READ).
- The alternate iOS BTS engine,
- JavaScriptCore,
- runs interpreter-only in a non-WebView app process.
- No JIT entitlement needed:
- passes wall 2.
+Execution is jumps among AOT handlers via a dispatch_table;
+no runtime codegen.
+No mprotect(PROT_EXEC)/MAP_JIT/pthread_jit_write anywhere in src (only GC mprotect with PROT_READ).
+The alternate iOS BTS engine,
+JavaScriptCore,
+runs interpreter-only in a non-WebView app process.
+No JIT entitlement needed:
+passes wall 2.
 
 Source:
- /tmp/agent/primjs-audit-20260612/docs/`template_interpreter.md`;
- /tmp/agent/primjs-audit-20260612/src/interpreter/primjs/ios/embedded.
+/tmp/agent/primjs-audit-20260612/docs/`template_interpreter.md`;
+/tmp/agent/primjs-audit-20260612/src/interpreter/primjs/ios/embedded.
 S:
 1-4;
- /tmp/agent/primjs-audit-20260612/PrimJS.
+/tmp/agent/primjs-audit-20260612/PrimJS.
 podspec;
- /tmp/agent/primjs-audit-20260612/src/gc/mem_map.
+/tmp/agent/primjs-audit-20260612/src/gc/mem_map.
 cc:
 91;
- /tmp/agent/lynx-audit-20260612/core/Lynx.
+/tmp/agent/lynx-audit-20260612/core/Lynx.
 gni:
 62-64
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- iOS native modules are Obj-C/Obj-C++ classes conforming to @protocol LynxModule with a 'name'
- and a 'methodLookup' dict mapping JS method names to ObjC selectors.
- A .
+iOS native modules are Obj-C/Obj-C++ classes conforming to @protocol LynxModule with a 'name'
+and a 'methodLookup' dict mapping JS method names to ObjC selectors.
+A .
 mm (Obj-C++) module can directly call any linked C/C++ symbol,
- hence a Rust staticlib (via cbindgen C header) or a Go gomobile c-archive,
- and return results as NSData/NSDictionary.
- First-party modules already use this pattern.
+hence a Rust staticlib (via cbindgen C header) or a Go gomobile c-archive,
+and return results as NSData/NSDictionary.
+First-party modules already use this pattern.
 
 Source:
- /tmp/agent/lynx-audit-20260612/platform/darwin/common/lynx/public/module/LynxModule.
+/tmp/agent/lynx-audit-20260612/platform/darwin/common/lynx/public/module/LynxModule.
 h:
 25-51;
- /tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx/module/LynxFetchModule.
+/tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx/module/LynxFetchModule.
 m:
 30-40
 
 ## Wall 3: background execution
 
 Lynx provides no long-running background capability;
- networking is host-provided via LynxServiceHttpProtocol,
- and the bundled LynxHttpService builds an NSURLSession from defaultSessionConfiguration (foreground)
- with NSURLSessionDataTask.
- No background session or BGProcessingTask exists in the framework.
- A multi-hour kopia snapshot must be restructured per the standard iOS wall:
- a native module owning URLSessionConfiguration.
+networking is host-provided via LynxServiceHttpProtocol,
+and the bundled LynxHttpService builds an NSURLSession from defaultSessionConfiguration (foreground)
+with NSURLSessionDataTask.
+No background session or BGProcessingTask exists in the framework.
+A multi-hour kopia snapshot must be restructured per the standard iOS wall:
+a native module owning URLSessionConfiguration.
 background + BGProcessingTask scheduling,
- driven by the app,
- not by Lynx JS.
+driven by the app,
+not by Lynx JS.
 
 Source:
- /tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx_service/http/LynxHttpService.
+/tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx_service/http/LynxHttpService.
 m:
 46-47;
- /tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx_service/http/LynxNSUrlSessionDelegate.
+/tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx_service/http/LynxNSUrlSessionDelegate.
 h:
 8
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Not a Lynx feature,
- but trivially reachable through the same native-module bridge as wall 1.
- An in-app HTTP/S3 endpoint that kopia targets would be a Rust (hyper/tiny_http) or C listener compiled into the app
- and exposed via a LynxModule .
+Not a Lynx feature,
+but trivially reachable through the same native-module bridge as wall 1.
+An in-app HTTP/S3 endpoint that kopia targets would be a Rust (hyper/tiny_http) or C listener compiled into the app
+and exposed via a LynxModule .
 mm wrapper,
- or simply run as part of the linked kopia/Rust core;
- it listens on 127.0.0.1 in-process.
- Lynx provides no server primitive itself (its only HTTP is the outbound LynxHttpService client),
- so the server lives entirely in the linked native lib,
- which iOS allows for loopback in-process listeners.
+or simply run as part of the linked kopia/Rust core;
+it listens on 127.0.0.1 in-process.
+Lynx provides no server primitive itself (its only HTTP is the outbound LynxHttpService client),
+so the server lives entirely in the linked native lib,
+which iOS allows for loopback in-process listeners.
 
 Source:
- /tmp/agent/lynx-audit-20260612/platform/darwin/common/lynx/public/module/LynxModule.
+/tmp/agent/lynx-audit-20260612/platform/darwin/common/lynx/public/module/LynxModule.
 h:
 25 (native module bridge to link C/C++/Rust);
- /tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx_service/http/LynxHttpService.
+/tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx_service/http/LynxHttpService.
 m (only an outbound client exists,
- no server)
+no server)
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Two viable routes.
- (1) Lynx's own fetch:
- LynxFetchModule supports streaming responses (enableFetchAPIStandardStreaming),
- delivering chunks to JS via LynxHttpStreamingDelegate.
+Two viable routes.
+(1) Lynx's own fetch:
+LynxFetchModule supports streaming responses (enableFetchAPIStandardStreaming),
+delivering chunks to JS via LynxHttpStreamingDelegate.
 onData(NSData),
- backed by NSURLSession over the host LynxServiceHttpProtocol/LynxHttpService.
- (2) For a true streaming upload to pCloud you would instead drive NSURLSession
- (or a Rust reqwest/hyper client in the linked core) from a native module,
- since Lynx fetch is request/response oriented.
- Either way HTTPS streaming is expressible;
- the production path for backup is the native-module/Rust client,
- not Lynx JS fetch.
+backed by NSURLSession over the host LynxServiceHttpProtocol/LynxHttpService.
+(2) For a true streaming upload to pCloud you would instead drive NSURLSession
+(or a Rust reqwest/hyper client in the linked core) from a native module,
+since Lynx fetch is request/response oriented.
+Either way HTTPS streaming is expressible;
+the production path for backup is the native-module/Rust client,
+not Lynx JS fetch.
 
 Source:
- /tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx/module/LynxHttpStreamingDelegate.
+/tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx/module/LynxHttpStreamingDelegate.
 m:
 28-45 (onData/onEnd/onError streaming callbacks);
- /tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx/module/LynxFetchModule.
+/tmp/agent/lynx-audit-20260612/platform/darwin/ios/lynx/module/LynxFetchModule.
 m:
 18-40 (standardStreamingFlag,
- fetch over LynxServiceHttpProtocol)
+fetch over LynxServiceHttpProtocol)
 
 ## Audio (music-player port)
 
@@ -223,67 +220,67 @@ Decode:
  Lynx is UI/script only.
 
 Output:
- Not provided by Lynx as a high-level API,
- but the iOS service layer exposes raw CoreAudio AudioUnit control:
- LynxServiceSystemInvokeProtocol declares startAudioOutputUnit:
+Not provided by Lynx as a high-level API,
+but the iOS service layer exposes raw CoreAudio AudioUnit control:
+LynxServiceSystemInvokeProtocol declares startAudioOutputUnit:
 (void*)audioUnitPtr / stopAudioOutputUnit:
 (void*) taking a raw AudioUnit pointer.
- Low-latency output therefore happens in native code (CoreAudio AudioUnit / cpal's CoreAudio backend),
- wired by the app,
- not by Lynx.
+Low-latency output therefore happens in native code (CoreAudio AudioUnit / cpal's CoreAudio backend),
+wired by the app,
+not by Lynx.
 
 Rust core reuse:
- Reused via FFI,
- NOT rewritten on AVAudioEngine.
- Because audio is entirely outside Lynx's responsibility and native modules are Obj-C++ that link arbitrary C/C++/Rust,
- the existing Rust core (symphonia decode + cpal 0.18,
- whose CoreAudio backend targets Apple) can be compiled as a Rust staticlib and called from a LynxModule .
+Reused via FFI,
+NOT rewritten on AVAudioEngine.
+Because audio is entirely outside Lynx's responsibility and native modules are Obj-C++ that link arbitrary C/C++/Rust,
+the existing Rust core (symphonia decode + cpal 0.18,
+whose CoreAudio backend targets Apple) can be compiled as a Rust staticlib and called from a LynxModule .
 mm.
- cpal already drives CoreAudio AudioUnits on Apple,
- matching the void* AudioUnit surface Lynx exposes.
- No AVAudioEngine rewrite is forced by Lynx.
- The only Lynx-driven work is the UI (transport,
- queue,
- pagination) as a Lynx view layered over the FFI'd Rust audio engine;
- Slint itself is not used (Lynx replaces the UI layer).
+cpal already drives CoreAudio AudioUnits on Apple,
+matching the void* AudioUnit surface Lynx exposes.
+No AVAudioEngine rewrite is forced by Lynx.
+The only Lynx-driven work is the UI (transport,
+queue,
+pagination) as a Lynx view layered over the FFI'd Rust audio engine;
+Slint itself is not used (Lynx replaces the UI layer).
 
 Source:
- /tmp/agent/lynx-audit-20260612/platform/darwin/common/lynx/public/service/LynxServiceSystemInvokeProtocol.
+/tmp/agent/lynx-audit-20260612/platform/darwin/common/lynx/public/service/LynxServiceSystemInvokeProtocol.
 h:
 71-81 (startAudioOutputUnit/stopAudioOutputUnit on raw AudioUnit void*);
- /tmp/agent/lynx-audit-20260612/platform/darwin/common/lynx/public/module/LynxModule.
+/tmp/agent/lynx-audit-20260612/platform/darwin/common/lynx/public/module/LynxModule.
 h:
 25 (native module links Rust staticlib);
- grep:
- no AVAudio/decode element in platform/darwin
+grep:
+no AVAudio/decode element in platform/darwin
 
 ## Gate probe and toolchain
 
 Minimal app:
- an iOS app embedding LynxView that renders a trivial Lynx page (text + a button) and registers one custom LynxModule (.
+an iOS app embedding LynxView that renders a trivial Lynx page (text + a button) and registers one custom LynxModule (.
 mm) that links a tiny Rust staticlib exporting a C function.
- On-device signals:
- (1) the UI renders as native UIView/LynxTextView (verify in Xcode Debug View Hierarchy that there is NO WKWebView)
- and the button tap fires JS handlers without crashing,
- proving Lynx executes app JS jitless on device (PrimJS template interpreter / interpreter-only JSC);
- (2) invoking the native module from JS returns the Rust function's value,
- proving the Rust-staticlib FFI bridge (wall 1).
- Watch device console for absence of EXC_BAD_ACCESS / dynamic-codesign faults on first JS run.
- Secondary:
- link the real symphonia+cpal core and play ~2s audio through the AudioUnit to confirm CoreAudio output behind the
- module.
+On-device signals:
+(1) the UI renders as native UIView/LynxTextView (verify in Xcode Debug View Hierarchy that there is NO WKWebView)
+and the button tap fires JS handlers without crashing,
+proving Lynx executes app JS jitless on device (PrimJS template interpreter / interpreter-only JSC);
+(2) invoking the native module from JS returns the Rust function's value,
+proving the Rust-staticlib FFI bridge (wall 1).
+Watch device console for absence of EXC_BAD_ACCESS / dynamic-codesign faults on first JS run.
+Secondary:
+link the real symphonia+cpal core and play ~2s audio through the AudioUnit to confirm CoreAudio output behind the
+module.
 
 Toolchain:
- macOS with Xcode + command line tools;
- CocoaPods (Lynx and PrimJS ship .
+macOS with Xcode + command line tools;
+CocoaPods (Lynx and PrimJS ship .
 podspec;
- pod install pulls PrimJS);
- Ruby/Bundler (Gemfile present).
- Node + pnpm for building the Lynx JS bundle (rspeedy/ReactLynx toolchain).
- Rust with the aarch64-apple-ios target (and aarch64-apple-ios-sim) plus cbindgen to produce the staticlib + C header
- for the native module.
- A valid Apple developer signing identity + provisioning for on-device install.
- Optionally gn/ninja only if building Lynx engine from source rather than consuming the pod.
+pod install pulls PrimJS);
+Ruby/Bundler (Gemfile present).
+Node + pnpm for building the Lynx JS bundle (rspeedy/ReactLynx toolchain).
+Rust with the aarch64-apple-ios target (and aarch64-apple-ios-sim) plus cbindgen to produce the staticlib + C header
+for the native module.
+A valid Apple developer signing identity + provisioning for on-device install.
+Optionally gn/ninja only if building Lynx engine from source rather than consuming the pod.
 
 ## Supporting-stack vets this framework drags in
 
@@ -418,8 +415,8 @@ podspec;
    not just prose.
 
 Minor citation imprecisions found (cosmetic;
- none flip a verdict,
- recorded for honesty under the adversarial framing):
+none flip a verdict,
+recorded for honesty under the adversarial framing):
 1) mem_map.
    cc citation:
     audit cites line 91,
@@ -476,33 +473,33 @@ Minor citation imprecisions found (cosmetic;
     so routing is immaterial to 'no-jit-needed'.
 
 Confirmed exactly as cited:
- `template_interpreter.md`:
+`template_interpreter.md`:
 61 ('writes it into the embedded.
 S assembly file,
- which is then mixed with other parts of QuickJs') and dispatch_table (lines 49,73,82);
- PrimJS.
+which is then mixed with other parts of QuickJs') and dispatch_table (lines 49,73,82);
+PrimJS.
 podspec:
 63 lists src/interpreter/primjs/ios/embedded.
 S in sp.
 source_files;
- core/Lynx.
+core/Lynx.
 gni:
 62-64 (`if (is_ios) { if (jsengine_type == \"none\") { jsengine_type = \"jsc\" } }`);
- LynxModule.
+LynxModule.
 h @protocol LynxModule with name + methodLookup (JS method names -> ObjC selectors);
- LynxFetchModule.
+LynxFetchModule.
 m:
 30-40 name/methodLookup;
- LynxView.
+LynxView.
 h:
 41 (@interface LynxView :
- UIView) and LynxTextView.
+UIView) and LynxTextView.
 h:
 13 (@interface LynxTextView :
- UIView).
- The JSC interpreter-only/LLInt-no-JIT statement is an accurate external iOS-platform fact
- (third-party non-WebView app process lacks dynamic-codesigning entitlement),
- correctly not cited to a repo source.
+UIView).
+The JSC interpreter-only/LLInt-no-JIT statement is an accurate external iOS-platform fact
+(third-party non-WebView app process lacks dynamic-codesigning entitlement),
+correctly not cited to a repo source.
 - Sources checked:
    /tmp/agent/primjs-audit-20260612/docs/`template_interpreter.md`
    (lines 49,61,73,82 -- handler generator writes embedded.

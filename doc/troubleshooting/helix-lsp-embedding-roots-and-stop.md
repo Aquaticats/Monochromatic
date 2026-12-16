@@ -71,7 +71,7 @@ if let Some(clients) = self.inner_by_name.get(name) {
 Only `Registry::restart_server` removes the tombstone (`helix-lsp/src/lib.rs:661`).
 `Registry::remove_by_id` (`helix-lsp/src/lib.rs:604`) removes one client
 and deletes the name's list when it becomes empty,
- leaving no tombstone.
+leaving no tombstone.
 
 ### The `PWD` spelling of the workspace
 
@@ -126,11 +126,9 @@ Version under test:
 and `helix-stdx` at `ba40e547426b0f9896c8bdc699a4ab11f2b37dbc`,
 locked in `package/ide/app/Cargo.lock`.
 Harness:
-the package task `inspect:language-guards`
-copies the package to a disposable directory,
+the package task `inspect:language-guards` copies the package to a disposable directory,
 applies one mutation,
-and runs one named test in the bounded build container
-against the scripted language server `ide-scripted-lsp`.
+and runs one named test in the bounded build container against the scripted language server `ide-scripted-lsp`.
 
 ```sh
 # package/ide/app; CACHE is a disposable copy of target/ below ~/temp/agent
@@ -158,8 +156,7 @@ Patterns that fail:
   the test fails with `an exited server could not be started again`.
 - `root-spelling`:
   passing the resolved document path unchanged.
-  The test fails with
-  `the server was not rooted at the project reached through the linked working directory`
+  The test fails with `the server was not rooted at the project reached through the linked working directory`
   (`rootUri` is `null`).
 
 Results are listed under "Evidence".
@@ -259,7 +256,7 @@ Each control passed its unmodified baseline,
 failed with the mutation,
 and passed again after restoring
 (`~/temp/agent/ide-language-guard-uWmw4T/results.json`,
- scratch that can vanish):
+scratch that can vanish):
 
 - `root-spelling` removed:
   `rootUri` was `Null` where `"file:///tmp/.tmp9SuHqi/link/project"` was expected.

@@ -6,7 +6,7 @@ Comparing the current implementation against the Figma wireframes:
 - **Draft 2 phone** (node 205-2193)
 
 Figma file:
- `wSe7z97geCFtkFS0LZ4biq` (Hifi wireframes | todo app)
+`wSe7z97geCFtkFS0LZ4biq` (Hifi wireframes | todo app)
 
 ## Layout and navigation
 

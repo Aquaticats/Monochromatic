@@ -14,10 +14,14 @@ The archive is therefore the denominator of every verdict it gives.
 Two settled runs predate `#128`,
 so their artifacts carry no `archiveText`.
 To read them,
-a scratch instrument rebuilt the archive by joining `incumbentText`
-across the per-slice delivery ledger.
+a scratch instrument rebuilt the archive by joining `incumbentText` across the per-slice delivery ledger.
 That reconstruction is not the archive.
 It covers only the SLICED regions.
+
+Note 2026-12-15T18:12:59-05:00:
+`#128` is a task-tracker id of the writing session,
+not a GitHub issue in this repository;
+`doc/handover/translation-repair-document-map.md` ("Task numbers in these documents") says how to read it.
 
 For `lintong` the gap is exact and measurable:
 
@@ -120,11 +124,9 @@ two genuine duplications are gone rather than the document merely being left alo
 
 ATTRIBUTION,
 STATED CAREFULLY.
-The run these numbers come from carried the relocation window AND the `NEARBY_RULE` hole
-fixed in `afc7854b4`,
+The run these numbers come from carried the relocation window AND the `NEARBY_RULE` hole fixed in `afc7854b4`,
 and that hole changed WHICH SLICES were edited at all by collapsing quote anchoring.
-So "the window removed two duplications and added one" is more than one confounded
-A/B over two entries can support.
+So "the window removed two duplications and added one" is more than one confounded A/B over two entries can support.
 What is established is that the documents differ in this way.
 Isolating the window needs the re-run on the fixed build.
 
@@ -154,6 +156,11 @@ which the archive said once.
 Deriving that signature directly,
 rather than by the baseline heuristic gate A used,
 finds it immediately:
+
+Note 2026-12-15T18:12:59-05:00:
+`#107` is a task-tracker id of the writing session,
+not a GitHub issue in this repository;
+`doc/handover/translation-repair-document-map.md` ("Task numbers in these documents") says how to read it.
 
 ```text
 baseline lintong    repair     slices 2+3   6w/23ch:0a157876   archive 1   both newly shipped
@@ -203,8 +210,7 @@ Older pools cannot be measured this way at all:
 So the shape to build is a SECOND check scoped to adjacent slices,
 with no content gate,
 beside the document-scale one that keeps its gate unchanged.
-That leaves the measured noise trade alone
-rather than reopening a threshold that is doing its job.
+That leaves the measured noise trade alone rather than reopening a threshold that is doing its job.
 
 ## Gate A, rewritten
 
@@ -263,8 +269,7 @@ GLaDOSister both lanes       `that` and `and` followed by `I`    false positives
 ```
 
 Corrected,
-with the known-severed case held as a positive control so the fix is not just
-a quieter instrument:
+with the known-severed case held as a positive control so the fix is not just a quieter instrument:
 
 ```text
                      repair        translate
@@ -283,8 +288,7 @@ There is no such join.
 The only real one is in the BASELINE,
 at `saurikissa` slice 7,
 and the windowed run does not edit that slice at all,
-so its zero there remains the lane declining to touch the passage
-rather than evidence that editing it became safe.
+so its zero there remains the lane declining to touch the passage rather than evidence that editing it became safe.
 
 ## The rule this leaves behind, restated
 
@@ -304,8 +308,7 @@ a translation repeating it is faithful,
 and a check comparing only against the archive would call that damage.
 
 Tested on all three findings,
-by character n-grams because Chinese does not split on
-whitespace:
+by character n-grams because Chinese does not split on whitespace:
 
 ```text
 baseline  lintong     repair     slices 2+3   source 8-gram overlap 0   stands
@@ -314,8 +317,7 @@ window    saurikissa  translate  slices 7+8   source 8-gram overlap 0   stands
 ```
 
 POSITIVE CONTROL FIRST,
-because a zero from a probe that cannot report non-zero says
-nothing:
+because a zero from a probe that cannot report non-zero says nothing:
 
 ```text
 adjacent source pairs examined            95
@@ -376,8 +378,7 @@ saurikissa  removing a 22-character repetition costs a 638-character translation
 
 Withdrawing means shipping the incumbent instead,
 and at `saurikissa` slice 8 the incumbent is 638 characters shorter than what the lane wrote.
-Discarding a whole slice's translation to delete a five-word duplication
-produces a worse document,
+Discarding a whole slice's translation to delete a five-word duplication produces a worse document,
 not a better one.
 
 SO THE CHECKS STAY TELEMETRY.
@@ -385,8 +386,7 @@ The right place to remove an introduced repetition is the editor,
 in place,
 not the assembler by reverting a slice wholesale.
 Recorded here so the guard is not proposed again without new evidence:
-what would change the answer is a finding whose repetition is a large fraction
-of the slice that introduced it,
+what would change the answer is a finding whose repetition is a large fraction of the slice that introduced it,
 which none of the three are.
 
 ## Could a neighbour have explained any rejection? By exact wording, no
@@ -429,12 +429,9 @@ The probe can report a match and the quotes are long enough to match with.
 
 DOES:
 in the windowed runs,
-no rejected claim's wording is present in either neighbouring
-archive passage.
-So any rejection that rested on relocation rested on a passage that is
-not there.
-That is the same conclusion the four-critic inserted-clause case reached by
-hand,
+no rejected claim's wording is present in either neighbouring archive passage.
+So any rejection that rested on relocation rested on a passage that is not there.
+That is the same conclusion the four-critic inserted-clause case reached by hand,
 now over every rejection rather than one.
 
 DOES NOT:
@@ -450,8 +447,7 @@ Rejections on other grounds are counted here and should not be.
 SECOND,
 and more importantly,
 this tests EXACT WORDING.
-A neighbouring passage holding the same content in different words is exactly what a
-translation produces,
+A neighbouring passage holding the same content in different words is exactly what a translation produces,
 and a three-word-run test cannot see it.
 So the zero is a lower bound on what relocation could explain,
 not a proof of none.

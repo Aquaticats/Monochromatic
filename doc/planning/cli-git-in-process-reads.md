@@ -68,8 +68,7 @@ every wrapped command (`status`,
 `show`,
 `fetch`,
 `push`,
-`ls-files`) started the location
-`rev-parse` (bare flag,
+`ls-files`) started the location `rev-parse` (bare flag,
 Git directory,
 common directory,
 top level,
@@ -104,8 +103,7 @@ By starts removed times frequency:
 Left as Git:
 `version` (already cached after the first run),
 the shadow-repository reads,
-the long-lived candidate
-object reader (`cat-file --batch` started by `candidate_reader.rs`,
+the long-lived candidate object reader (`cat-file --batch` started by `candidate_reader.rs`,
 owned by the commit-path agent),
 and one `rev-parse --git-path index` that runs with a private index.
 
@@ -155,8 +153,7 @@ each with a differential test file beside it.
 
 The rule for all of them is the same:
 answer only after proving the answer equals Git's,
-otherwise return nothing and
-start Git.
+otherwise return nothing and start Git.
 Declined cases include `GIT_*` variables that can move a path,
 global options other than `-C`,
 bare repositories,
@@ -215,17 +212,14 @@ which is a limit of this work.
   with the zlib backend among them.
   The binary and the build were not measured for this option.
 - Hand-written readers with `miniz_oxide` for inflate (chosen):
-  2 more packages (`miniz_oxide` 0.9.1 and `adler2`
-  2.0.1),
+  2 more packages (`miniz_oxide` 0.9.1 and `adler2` 2.0.1),
   pure Rust,
   one `decompress_to_vec_zlib_with_limit` call site in this crate.
   Its source was not audited for this choice;
-  the later audit is
-  `doc/audit/tech-miniz-oxide-0-9-1-and-adler2-2-0-1-vet-2026-11-01.md` (no gate failed).
+  the later audit is `doc/audit/tech-miniz-oxide-0-9-1-and-adler2-2-0-1-vet-2026-11-01.md` (no gate failed).
 - Hand-written readers with a hand-written inflate:
   no packages,
-  but a decoder that is ours to keep correct for
-  all three block types and for corrupt input;
+  but a decoder that is ours to keep correct for all three block types and for corrupt input;
   not chosen because a maintained decoder exists and costs 2 packages.
 - Loose objects only,
   ask Git for packed ones:
@@ -257,14 +251,12 @@ so no before and after comparison of build time is claimed.
 Latency,
 from `mise run //package/git-policy/cli:native:perf` (`bin/native-perf.ts`,
 30 samples per scenario,
-paired with
-direct Git in each run),
+paired with direct Git in each run),
 run as alternating arms on a loaded host:
 baseline binary A and new binary B,
 five runs of A and three completed runs of B (one B run stopped in the script's
 own cleanup with `ENOTEMPTY` on the pack directory of its scratch repository,
-a race with the repository's
-background maintenance that is not caused by the readers;
+a race with the repository's background maintenance that is not caused by the readers;
 fixed,
 see "Follow-up findings").
 
@@ -308,8 +300,7 @@ exact counts,
 strace of the process tree).
 Before is the table at the start of this work,
 after is the table now;
-the configured-hook scenario's after value also
-reflects the hooks removal that landed on main in the meantime.
+the configured-hook scenario's after value also reflects the hooks removal that landed on main in the meantime.
 
 - Plain commit:
   38 Git starts before,
@@ -346,13 +337,11 @@ Covered:
 loose and packed objects with deltas,
 SHA-1 and SHA-256,
 annotated and lightweight tags,
-packed refs with
-loose overrides,
+packed refs with loose overrides,
 symbolic refs,
 linked worktrees (location read,
 Git paths and refs declined),
-a separate Git
-directory,
+a separate Git directory,
 alternates,
 replace refs,
 shallow and graft files,
@@ -372,8 +361,7 @@ include files and injected command entries.
 Not exercised,
 and so not claimed:
 partial clones with promised objects (a missing object declines to Git,
-but no
-fixture has a promisor remote),
+but no fixture has a promisor remote),
 trees with millions of entries,
 an owner mismatch on the Git directory
 (the check is in the reader and has no control because the controls cannot change a file's owner),
@@ -387,35 +375,30 @@ and Windows (the readers are Unix-only and every query starts Git there).
 A static review by a second model (`openai/gpt-6.1-sol`,
 no tools,
 a 240 KB diff of the readers;
-it could not run Git)
-reported 23 answer-equivalence findings and several coverage holes.
+it could not run Git) reported 23 answer-equivalence findings and several coverage holes.
 Fixed in follow-up commits,
 each with a control:
 last assignment wins for `GIT_INDEX_FILE` and `GIT_OBJECT_DIRECTORY`;
 bounded reads of `info/alternates` and `packed-refs`;
 the pack size checked before a window is allocated;
 every pathspec checked after `:/`;
-environment-supplied configuration entries checked for missing values and for the
-content keys;
+environment-supplied configuration entries checked for missing values and for the content keys;
 `GIT_CONFIG_NOSYSTEM` read as a boolean;
 relative scope file paths declined;
 `diff.relative` declined;
 symbolic chains (`HEAD` through an alias branch) declined;
 a second `branch.<name>.merge` declined;
-a dangling
-symbolic tracking ref declined;
+a dangling symbolic tracking ref declined;
 the bare-name lookup rule of `@{upstream}` abbreviation;
 sequential `-C` validation;
 repeated `--diff-filter` declined;
 `objects` and `refs` required to be directories;
 the pack header checked;
 reserved index flags and non-canonical tree and index modes declined;
-misplaced peeled lines in `packed-refs`
-declined;
+misplaced peeled lines in `packed-refs` declined;
 NUL bytes in values and messages declined;
 `GIT_TRACE*` no longer accepted;
-SHA-256 `REF_DELTA` headers
-readable;
+SHA-256 `REF_DELTA` headers readable;
 synthesized failures only under an English locale.
 
 Left open by that review and fixed afterwards:
@@ -431,15 +414,12 @@ one guard at a time on a restored tree:
 disabling the discovery-key check,
 the file-to-directory check,
 the rename guard of the porcelain `diff`,
-the
-unmerged and intent-to-add check,
+the unmerged and intent-to-add check,
 the ambiguous upstream check,
 the replace-ref and shallow check,
-and the switch each
-made its matching control fail.
+and the switch each made its matching control fail.
 Disabling the reftable directory check alone did not fail a control,
-because reftable repositories are also declined by
-their `extensions.refstorage` key;
+because reftable repositories are also declined by their `extensions.refstorage` key;
 that check is a second guard on the same case.
 
 ## Typed configuration values
@@ -462,17 +442,14 @@ an empty value,
 `3`,
 an overflowing number),
 and thirteen command lines run for each (the eleven reader shapes,
-the location
-query and `cat-file --batch`),
+the location query and `cat-file --batch`),
 comparing exit code,
-standard error and the size of standard output with an unchanged
-repository.
+standard error and the size of standard output with an unchanged repository.
 Git's source was read for the keys that fail (`environment.c` `git_default_core_config` and its helpers,
 `repo-settings.c`,
 `config.c`);
 the tarball of tag v2.56.0 stood in for a clone,
-because the sandbox refuses
-`gh repo clone`.
+because the sandbox refuses `gh repo clone`.
 
 Result:
 about 240 keys change some command (about 45 of them `advice.*`).
@@ -485,8 +462,7 @@ most of `core.*`,
 `remote.<name>.*`),
 integers (with ranges:
 `core.abbrev` from 4,
-compression levels from
-`-1` to 9,
+compression levels from `-1` to 9,
 a leading zero is octal in Git),
 enumerations (`push.default`,
 `core.checkStat`,
@@ -503,8 +479,7 @@ and keys that only warn (`core.fsync`,
 `diff.dirstat`).
 Two surprises:
 a bare `remote.<name>.tagOpt` kills `git remote get-url` with a signal,
-and a bare
-`core.repositoryFormatVersion` was treated by the layout reader as absent.
+and a bare `core.repositoryFormatVersion` was treated by the layout reader as absent.
 
 Design:
 `src/native/repo_read_config_typed.rs` holds the key table and a validator per kind that accepts only
@@ -513,32 +488,26 @@ no octal,
 words in Git's lists).
 Every other spelling of a typed key makes the layout reader decline,
 and with it every query,
-because all of them start
-from the layout.
+because all of them start from the layout.
 The proof walks the repository file,
 the system and global files,
-their includes (conditional ones
-too,
+their includes (conditional ones too,
 without evaluating the condition) and `GIT_CONFIG_COUNT` entries.
 Declining costs one Git start in a repository that is misconfigured or uses a spelling outside the subset
 (for example `core.packedGitLimit = 256m` is accepted,
 an octal or hexadecimal number is not).
 
 Controls (`repo_read_config_typed_tests.rs`):
-representative rejected values must be declined and must change Git's
-output;
+representative rejected values must be declined and must change Git's output;
 every spelling the table accepts must leave Git silent on all shapes and keep the readers answering;
-and a
-sweep over every key `git help --config` lists with the seven spellings must decline or equal Git,
-in batches that are
-split down to the key when they differ,
+and a sweep over every key `git help --config` lists with the seven spellings must decline or equal Git,
+in batches that are split down to the key when they differ,
 so a Git upgrade that adds a typed key is noticed.
 The sweep takes under 20 seconds in a debug build.
 Without the proof,
 the sweep reports every typed key and the rejected-values control fails on `core.fileMode`.
 Also fixed from the sweep:
-`remote.<name>.fetch` and `remote.<name>.push` are checked as plain refspecs (Git fails with
-`invalid refspec`).
+`remote.<name>.fetch` and `remote.<name>.push` are checked as plain refspecs (Git fails with `invalid refspec`).
 
 ### `core.fsmonitor`
 
@@ -590,8 +559,7 @@ An index with the `FSMN` and `UNTR` extensions is read like any other (`parse_in
 ## System configuration path
 
 The readers assumed `/etc/gitconfig`.
-Git compiles `ETC_GITCONFIG` in (`Makefile` sets `sysconfdir` to `/etc` only when
-the prefix is `/usr`;
+Git compiles `ETC_GITCONFIG` in (`Makefile` sets `sysconfdir` to `/etc` only when the prefix is `/usr`;
 otherwise it is relative to the prefix,
 resolved against the executable in a runtime-prefix build).
 `git var GIT_CONFIG_SYSTEM` prints the path the executable reads (`builtin/var.c`,
@@ -605,27 +573,22 @@ the same identity as the `git version` cache) with an empty environment and stor
 (`git-system-config-<hash>`).
 The real Git is the one the forward-target variable names.
 When it is unknown,
-the file is
-unknowable and the readers decline,
+the file is unknowable and the readers decline,
 unless `GIT_CONFIG_NOSYSTEM` or `GIT_CONFIG_SYSTEM` settle it.
 
 Verified with a Git built from the v2.56.0 tarball with prefix `<scratch>/opt-git`:
-`git var GIT_CONFIG_SYSTEM` prints
-`<scratch>/opt-git/etc/gitconfig` while `/usr/bin/git` prints `/etc/gitconfig`.
+`git var GIT_CONFIG_SYSTEM` prints `<scratch>/opt-git/etc/gitconfig` while `/usr/bin/git` prints `/etc/gitconfig`.
 The committed controls use the host Git
 (equal to what it prints for itself,
 asked once,
-a replaced executable asked again) and a stand-in answer for another
-prefix;
+a replaced executable asked again) and a stand-in answer for another prefix;
 the built Git itself is not part of the controls because it cannot be shipped with the repository.
 
 ## Follow-up findings
 
 - A real cone-mode sparse index (`sparse-checkout init --cone --sparse-index`) is declined,
-  with and without the
-  configuration keys that announce it;
-  the decisive guards are the required `sdir` extension and the non-canonical
-  directory mode,
+  with and without the configuration keys that announce it;
+  the decisive guards are the required `sdir` extension and the non-canonical directory mode,
   and removing both makes the control fail with a listing of a sparse directory.
 - A loose object with bytes after its zlib stream was answered;
   Git says `garbage at end of loose object`.
@@ -635,10 +598,8 @@ the built Git itself is not part of the controls because it cannot be shipped wi
   a stream longer than 512 KiB of compressed bytes now goes to Git.
 - A panic inside a reader is caught at the hook and Git answers instead.
 - `native:perf` removed its scratch tree without waiting for processes Git detaches:
-  `strace --follow-forks` shows every
-  `git commit` starting `git maintenance run --auto --quiet --detach`,
-  which daemonizes out of the harness's process
-  tree and pipes,
+  `strace --follow-forks` shows every `git commit` starting `git maintenance run --auto --quiet --detach`,
+  which daemonizes out of the harness's process tree and pipes,
   so the harness's close event does not cover it.
   The writer of the one failed run was not captured,
   so the exact process is an inference;

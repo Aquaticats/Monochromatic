@@ -48,7 +48,7 @@ import {
 const loggerForSpawn = tagged({ tag: 'claude-spawn', },);
 
 /**
- Captured at module load. After tsdown bundles the source package into the
+ Captured at module load. After rolldown bundles the source package into the
  per-plugin entry, this resolves to `${pluginRoot}/bundle/node/`, which
  {@link handleSessionStart} walks up two levels to recover the plugin root.
  */

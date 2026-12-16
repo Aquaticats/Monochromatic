@@ -7,42 +7,86 @@
 //! every wait advances timers and lets the workers answer.
 
 /// The production setter and the stamp of the displayed text.
-use super::annotate::{displayed, set_annotations};
+use super::annotate::{
+    displayed,
+    set_annotations,
+};
 /// Fixture records,
 /// the injected pair of snapshots,
 /// and the pointer helpers of the annotation tests.
-use super::annotation_tests::{TEXT_TOP, above, block, click, hint, painted, problem};
+use super::annotation_tests::{
+    TEXT_TOP,
+    above,
+    block,
+    click,
+    hint,
+    painted,
+    problem,
+};
 /// The caret position the presses leave behind.
 use super::caret_tests::position;
 /// The reader fixture.
 use super::find_tests::Reader;
 /// The counters of the window thread's work.
-use super::overscan_tile_tests::{counts, reset};
+use super::overscan_tile_tests::{
+    counts,
+    reset,
+};
 /// The most lines the window thread brings in for one new width.
 use super::rewrap::REWRAP_LINES;
 /// Window sizing for exact text widths.
-use super::sidebar_tests::{TEXT_LEFT, minimap_beside, resize};
+use super::sidebar_tests::{
+    TEXT_LEFT,
+    minimap_beside,
+    resize,
+};
 /// The worker's build gate.
-use super::tile_build::{BUILD_GATE, PASS_GATE};
+use super::tile_build::{
+    BUILD_GATE,
+    PASS_GATE,
+};
 /// Wrapped fixtures,
 /// the open reader,
 /// and bounded waits.
-use super::wrap_tests::{long_text, open, settled, tabbed_text};
+use super::wrap_tests::{
+    long_text,
+    open,
+    settled,
+    tabbed_text,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
 use crate::native::waiting_tests::Waiting;
 /// Snapshot records exactly as the Language module builds them.
 use ide_app::{
-    document::{ReadingAffinity, ReadingPosition},
+    document::{
+        ReadingAffinity,
+        ReadingPosition,
+    },
     language::{
-        diagnostics::{DiagnosticsSnapshot, Severity, SourceGroup},
+        diagnostics::{
+            DiagnosticsSnapshot,
+            Severity,
+            SourceGroup,
+        },
         hints::HintsSnapshot,
     },
-    row_map::{CODE_ROW, Place},
+    row_map::{
+        CODE_ROW,
+        Place,
+    },
     shaped_text::TextShaper,
-    virtual_row::{BLOCK_GAP, CONTINUATION_INDENT, ROW_HEIGHT},
+    virtual_row::{
+        BLOCK_GAP,
+        CONTINUATION_INDENT,
+        ROW_HEIGHT,
+    },
 };
 /// Toolkit access.
-use slint::{ComponentHandle, LogicalPosition, platform::update_timers_and_animations};
+use slint::{
+    ComponentHandle,
+    LogicalPosition,
+    platform::update_timers_and_animations,
+};
 /// Snapshots are shared values.
 use std::sync::Arc;
 
@@ -93,7 +137,12 @@ fn annotate_line(opened: &Reader) {
 
 /// The window point on visual row `visual` of `line`,
 /// `x` logical pixels into the text.
-fn on_row(opened: &Reader, line: usize, visual: usize, x: f32) -> LogicalPosition {
+fn on_row(
+    opened: &Reader,
+    line: usize,
+    visual: usize,
+    x: f32,
+) -> LogicalPosition {
     let top = opened.source.borrow().row_map.code_top(line);
     return LogicalPosition::new(
         TEXT_LEFT + x,
@@ -103,8 +152,7 @@ fn on_row(opened: &Reader, line: usize, visual: usize, x: f32) -> LogicalPositio
 
 /// The block stands above the first visual row,
 /// the next line starts under the last one,
-/// the block is as tall as its
-///  rows,
+/// the block is as tall as its rows,
 /// and every row of text the frame paints is inside the text area.
 #[test]
 fn a_block_stands_above_the_first_row_and_wraps_to_the_text_area() {
@@ -172,10 +220,6 @@ fn a_block_stands_above_the_first_row_and_wraps_to_the_text_area() {
     opened.window.hide().expect("close wrap window");
 }
 
-/// A press on the block of a wrapped line acts on that line's first row;
-/// a press on a continuation row of the same
-///  line lands in that row;
-/// hover treats the block as over no character,
 /// The shaped row of source line `line` among the materialized rows;
 ///  `what` names it in the failure.
 fn row_of_line<'a>(
@@ -199,6 +243,9 @@ fn rows_at(reader: &Reader) -> (usize, usize, f32) {
     return (found.messages.len(), found.hint_rows, found.height());
 }
 
+/// A press on the block of a wrapped line acts on that line's first row;
+/// a press on a continuation row of the same line lands in that row;
+/// hover treats the block as over no character,
 /// and the line below keeps its rows.
 #[test]
 fn presses_on_a_wrapped_block_and_its_rows_resolve_the_right_line_and_row() {
@@ -339,8 +386,7 @@ fn a_new_window_width_breaks_the_block_again() {
 }
 
 /// A width the window thread's allowance does not cover is left to the worker although the blocks changed with it:
-/// the
-///  window thread paints no tile for it,
+/// the window thread paints no tile for it,
 /// and the tile that arrives holds the blocks broken for the new width.
 #[test]
 fn a_new_width_left_to_the_worker_keeps_the_displayed_tile_until_the_workers_tile_arrives() {
@@ -402,8 +448,7 @@ fn until_build_started(message: &str) {
 
 /// Short lines with a tab,
 /// so many that a tile of them is more work than the window thread's allowance covers,
-/// and
-///  short enough that no line changes its rows when the width changes a little.
+/// and short enough that no line changes its rows when the width changes a little.
 fn short_tabbed_text(count: usize) -> String {
     let mut text = String::new();
     for number in 0..count {
@@ -415,13 +460,10 @@ fn short_tabbed_text(count: usize) -> String {
 }
 
 /// A tile the worker builds for a new width goes stale when the text on screen changes during its build,
-/// and the window
-///  asks for another tile at once,
-/// because the displayed tile stays on screen meanwhile and no later event is certain
-///  to ask.
+/// and the window asks for another tile at once,
+/// because the displayed tile stays on screen meanwhile and no later event is certain to ask.
 /// No line changes its rows at the new width,
-/// so the discard moves nothing and only the wanted tile calls for
-///  a render;
+/// so the discard moves nothing and only the wanted tile calls for a render;
 /// the change is made in the state directly so that nothing else renders.
 #[test]
 fn a_tile_discarded_while_the_window_waits_for_one_is_asked_for_again() {
@@ -486,8 +528,7 @@ fn a_tile_discarded_while_the_window_waits_for_one_is_asked_for_again() {
 }
 
 /// Hints far from the view keep the packing of the width they were made for after a resize,
-/// so the window thread packs
-///  only the lines near the view,
+/// so the window thread packs only the lines near the view,
 /// and they are packed again for the new width once the view comes near them.
 #[test]
 fn hints_far_from_the_view_are_packed_again_when_the_view_comes_near() {

@@ -18,8 +18,7 @@ use super::Command;
 ///           `crate` names this package's own root.
 /// Why:
 ///       The verb accepts exactly what the `--scale` startup option accepts,
-///  through the
-///           same parser,
+///  through the same parser,
 ///  so the two spellings cannot drift apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -31,15 +30,12 @@ use crate::screen_geometry::OutputScale;
 /// Parse the tokens after `scale` into the typed runtime output-scale command.
 ///
 /// What:
-///      `pub(super) fn parse(tokens: &mut std::str::SplitWhitespace) -> Result<Command,
-///           String>`.
+///      `pub(super) fn parse(tokens: &mut std::str::SplitWhitespace) -> Result<Command, String>`.
 ///  `pub(super)` exposes the function to the parent module only.
-///  `&mut`
-///           lends the token iterator so this function consumes the remaining tokens.
+///  `&mut` lends the token iterator so this function consumes the remaining tokens.
 ///           `Result<Command, String>` is success with a command or failure with a message.
 /// Why:
-///       Exactly one value keeps the verb unambiguous and rejects a second command
-///           smuggled behind it.
+///       Exactly one value keeps the verb unambiguous and rejects a second command smuggled behind it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

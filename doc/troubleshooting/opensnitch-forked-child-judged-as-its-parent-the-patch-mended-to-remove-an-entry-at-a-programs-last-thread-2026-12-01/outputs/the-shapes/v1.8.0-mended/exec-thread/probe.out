@@ -1,0 +1,5 @@
+probe pid 74218 mode exec-from-a-thread
+thread execs /root/threadtable/probe/bin/connects-once
+target pid 74218 argv0 /root/threadtable/probe/bin/connects-once
+connect-1 ok
+target ending

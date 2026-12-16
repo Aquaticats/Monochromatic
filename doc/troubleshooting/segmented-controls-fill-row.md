@@ -4,7 +4,7 @@
 
 A page label such as `Music` or `Text` should produce a segment sized to its label plus padding.
 Instead,
- each Android segment fills the phone width.
+each Android segment fills the phone width.
 The desktop sections retain content widths,
 but a rounded frame extends through the unused row width and makes that space look like another segment.
 
@@ -61,7 +61,7 @@ The same mechanism affected the LED renderer introduced in commit `5b54692cc`.
 Its `SubcomposeLayout` tried to discover each target width by measuring the complete `ledCapTarget`.
 A visual cap descendant used `Modifier.fillMaxSize()`.
 The probe supplied a bounded row maximum,
- so that visual descendant consumed the maximum and made every cap its own full-width row.
+so that visual descendant consumed the maximum and made every cap its own full-width row.
 
 The corrected probe measures only the one-line `Text` legend.
 It derives target width as measured legend plus both 24-unit insets,
@@ -90,8 +90,7 @@ The installed `i-slint-compiler` version and crates.io checksum are recorded at
 `package/music-player/desktop-app/Cargo.lock:2562-2565`.
 
 Slint issue [#11936][] identifies the relevant 1.17 layout-info defect.
-The merged fix is visible in Slint commit
-`c181dc45135c91e77a2694aed20c29e1aa9c62f7`.
+The merged fix is visible in Slint commit `c181dc45135c91e77a2694aed20c29e1aa9c62f7`.
 `internal/compiler/llr/lower_layout_expression.rs:1300-1333` now detects a nested wrapping flex layout and clamps its
 reported preferred size:
 
@@ -112,18 +111,17 @@ The consumer-side workaround cannot rely on a wrapping flex layout reporting a c
 Versions under test:
 
 - Slint `1.17.0`,
-   with `i-slint-compiler` checksum
-  `290c2247e87d3653b9b7c3bc1cbe19647b2f93a4b99a40aae6a7140717700d37`.
+   with `i-slint-compiler` checksum `290c2247e87d3653b9b7c3bc1cbe19647b2f93a4b99a40aae6a7140717700d37`.
 - Compose BOM `2026.05.01`,
    resolving Foundation Layout Android `1.11.2`.
 - Pixel 6 device `1C171FDF600KWW`.
 
 The desktop harness copies `ui/app.slint` to `target/segmented-repro.slint`,
 changes the default labels to `A`,
- `Abcdef`,
- and `Abcdefghijklmnopq`,
+`Abcdef`,
+and `Abcdefghijklmnopq`,
 selects style `3`,
- and renders it:
+and renders it:
 
 ```sh
 cd package/music-player/desktop-app
@@ -158,8 +156,8 @@ The fixed image ends the visible controls immediately after `Abcdefghijklmnopq`.
 A second render with enough labels to wrap confirms the final row ends immediately after `Final`.
 
 The Android boundary was rebuilt,
- installed,
- and launched with:
+installed,
+and launched with:
 
 ```sh
 mise run //package/music-player/android-app:run:release
@@ -189,7 +187,7 @@ Commit `47ba628d7` replaces the two fill-sized divider children with a `0.5.dp` 
 The outer group also uses `wrapContentWidth(Alignment.Start)`.
 
 Tradeoff:
- adjacent half-pixel outlines compose into the visible internal divider,
+adjacent half-pixel outlines compose into the visible internal divider,
 so custom asymmetric divider colors would require a dedicated layout or drawing modifier.
 
 ### Keep Slint's unused flex width invisible
@@ -199,7 +197,7 @@ The flex container can still use all available width for wrapping,
 but no paint makes unused width resemble a control.
 
 Tradeoff:
- Slint 1.17.0 cannot show one rounded frame around the exact used width while retaining dynamic wrapping.
+Slint 1.17.0 cannot show one rounded frame around the exact used width while retaining dynamic wrapping.
 The workaround uses square section outlines until the package adopts a Slint release containing [PR #12129][].
 
 ## What does not work
@@ -221,12 +219,12 @@ The workaround uses square section outlines until the package adopts a Slint rel
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers Slint,
- Compose,
- or layout behavior.
+Compose,
+or layout behavior.
 Tracker searches found Slint issue [#11936][] and merged [PR #12129][].
 The issue comments already contain the corrected root cause,
- before and after evidence,
- and the merged fix.
+before and after evidence,
+and the merged fix.
 There is nothing additive to post.
 
 The filing constraints resolve as follows:

@@ -6,10 +6,10 @@ description: Review code according to project standards
 # Code review
 
 Structured code review that checks changes for correctness,
- type safety,
- security,
- style,
- and maintainability.
+type safety,
+security,
+style,
+and maintainability.
 Produces actionable findings categorized by severity.
 
 All underlying rules referenced below are defined in `AGENTS.md`.
@@ -17,7 +17,7 @@ All underlying rules referenced below are defined in `AGENTS.md`.
 ## Process
 
 Read the diff or files under review,
- then evaluate each category below.
+then evaluate each category below.
 Skip categories that do not apply to the language or change.
 
 ### Correctness
@@ -463,14 +463,14 @@ const result = Object.fromEntries(
 #### No `switch` statements
 
 Flag all `switch` statements.
- Use if/else chains for branching or `Record` lookups for mapping a discriminant to a value.
+Use if/else chains for branching or `Record` lookups for mapping a discriminant to a value.
 
 `switch` adds `break` boilerplate,
- risks accidental fallthrough,
- and encourages large blocks.
+risks accidental fallthrough,
+and encourages large blocks.
 If/else works naturally with early returns and needs no special syntax.
 When the logic is a pure mapping from key to value,
- a `Record` is more declarative and type-safe.
+a `Record` is more declarative and type-safe.
 
 ```ts
 // Bad -- flag as WARNING: switch statement
@@ -567,8 +567,7 @@ a factory,
 a lint rule,
 or a written convention.
 "It is only two places" and "it is too small to extract" are not answers,
-because a pattern instantiated twice is a template for the third copy and the count then grows
-without anyone deciding.
+because a pattern instantiated twice is a template for the third copy and the count then grows without anyone deciding.
 If nothing should own it,
 say why the pattern is closed instead:
 it cannot recur
@@ -725,8 +724,8 @@ console.log('Authenticating with token:',
 
 Embed comments inside template literals using the `${''}` trick.
 Do not use target-language comments (XML,
- HTML,
- etc.) or move the comment outside the template.
+HTML,
+etc.) or move the comment outside the template.
 
 Reasons:
 
@@ -1072,26 +1071,26 @@ if (!(event instanceof CustomEvent))
 ### Commit messages
 
 When reviewing PRs or multi-commit bundles,
- also review commit messages.
+also review commit messages.
 
 #### Format
 
 Conventional Commits:
- `<type>(<scope>): <subject>` with optional body and footer.
+`<type>(<scope>): <subject>` with optional body and footer.
 Types:
- `feat`,
- `fix`,
- `docs`,
- `style`,
- `refactor`,
- `perf`,
- `test`,
- `build`,
- `ci`,
- `chore`,
- `revert`.
+`feat`,
+`fix`,
+`docs`,
+`style`,
+`refactor`,
+`perf`,
+`test`,
+`build`,
+`ci`,
+`chore`,
+`revert`.
 Scope:
- package name or `*` for multi-package changes.
+package name or `*` for multi-package changes.
 
 #### Single type and scope
 
@@ -1136,7 +1135,7 @@ test(module-es): achieve 100% coverage for error utilities
 ### CSS quality
 
 When changes include CSS,
- check:
+check:
 
 - Native platform features over JS reimplementations (`<dialog>`,
    Popover API,
@@ -1361,6 +1360,9 @@ function processItem(
 
 #### No `main()` wrapper
 
+The lint rule `no-restricted-syntax/no-main-wrapper` reports this shape,
+so a reviewer meets it as a failing lint run rather than a warning here.
+
 ```ts
 // Bad -- flag as WARNING
 async function main(): Promise<void> {
@@ -1415,11 +1417,11 @@ NON-ACTIONABLE:
 
 Omit empty severity sections.
 If no issues found,
- write "No issues found" under Findings.
+write "No issues found" under Findings.
 
 Every item in BLOCKER,
- WARNING,
- and NIT must include a concrete suggested action.
+WARNING,
+and NIT must include a concrete suggested action.
 If you spot a real problem but cannot determine a specific fix,
- place it under NON-ACTIONABLE with best-effort ideas -- still report it,
- just be honest about uncertainty.
+place it under NON-ACTIONABLE with best-effort ideas -- still report it,
+just be honest about uncertainty.

@@ -1,0 +1,18 @@
+# /etc/pacman.d/hooks/iwd-alone-copies.hook
+[Trigger]
+# Every transaction, on every package: a copy goes stale when any library the copies need moves, and a list of
+# names written here would be a second copy of the set that goes stale by itself.  alpm-hooks(5) allows it and
+# its own example uses `Target = *`; the whole cost is one file written after each transaction, and the
+# refresh behind it reads the repositories' database and stops when nothing of the set moved.
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Mark the way back's package copies, so iwd-alone-copies.path refreshes them
+When = PostTransaction
+Exec = /usr/local/lib/iwd-alone/mark-copies
+# Hands the hook every package the transaction touched, on standard input, which is what it records.
+NeedsTargets

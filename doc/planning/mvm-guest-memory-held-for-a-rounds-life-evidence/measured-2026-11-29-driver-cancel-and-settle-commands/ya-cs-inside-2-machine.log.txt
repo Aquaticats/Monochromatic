@@ -1,0 +1,41 @@
+# ya-cs-inside-2-machine.log.txt: what the machine answered about itself, mvm's own lines for its create and its destroy, and this host's load and free memory before and after the arm
+## the facts the machine answered about itself
+== the release this machine booted
+release Ubuntu 24.04.4 LTS
+kernel 6.8.0-136-generic
+hostname mvm-ya-cs-inside-2
+vcpus 2
+memtotal-kib 7937936
+memtotal-mib 7751
+processor AMD EPYC-Milan Processor
+== the OpenZFS the preparation installed
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+== the disk
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        48G  4.2G   44G   9% /
+/dev/sda1        48G  4.2G   44G   9% /
+DONE=0
+
+## mvm's own lines for the create
+[info] [2026-11-30T03:09:55.297Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T03:09:56.763Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <region>
+[info] [2026-11-30T03:09:56.763Z] [mvm] [ovhCreate] creating mvm-ya-cs-inside-2 (flavor b3-8-flex, image Ubuntu 24.04) in <region>
+[info] [2026-11-30T03:10:06.784Z] [mvm] [waitUntilRunning] instance ya-cs-inside-2 is BUILD
+[info] [2026-11-30T03:10:58.759Z] [mvm] [ovhCreate] instance ya-cs-inside-2 is running at <ipv4-address>; waiting for SSH as ubuntu
+[info] [2026-11-30T03:11:28.139Z] [mvm] [ovhCreate] VM ya-cs-inside-2 is ready at <ipv4-address> as ubuntu. Connect with: mvm --backend ovh shell ya-cs-inside-2
+
+## mvm's own lines for the destroy, run by the recipe's own step
+zfs step 2 fixture: step 'destroy' finished; logs in /home/user/temp/agent/guest-build-measurement-the-cancel-and-settle-commands-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/inside-standing-2
+
+## this host's load and free memory before the arm
+clock 2026-11-29T22:09:47-05:00
+processors 32
+load 44.11 43.67 52.80 16/7068 3808818
+MemTotal=64667832 MemAvailable=11630972 SwapTotal=198885368 SwapFree=177969076 
+
+## this host's load and free memory after the arm
+clock 2026-11-29T23:03:01-05:00
+processors 32
+load 62.01 121.42 134.67 21/7782 128287
+MemTotal=64667832 MemAvailable=8019156 SwapTotal=198885368 SwapFree=167946324 

@@ -2,11 +2,9 @@
 //!
 //! What:
 //!  [`build_nfa`] turns a concatenation/alternation of classes,
-//!  class
-//! repetitions,
+//!  class repetitions,
 //!  and anchors into positions plus follow sets;
-//!  it returns `None` for
-//! intersection,
+//!  it returns `None` for intersection,
 //!  complement,
 //!  or `Top`,
 //!  which the product or eager DFA handle.
@@ -24,8 +22,7 @@
 ///     Imports the node algebra the builder reads.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,10 +61,8 @@ use crate::counting::nfa::CountingNfa;
 /// What:
 ///  a ceiling on `max` when a repeated body is not a single class.
 ///  Why:
-///  a small
-/// repeated group (an optional `(?:labs)?`) is cheaply copied,
-///  but a large bound
-/// would multiply positions,
+///  a small repeated group (an optional `(?:labs)?`) is cheaply copied,
+///  but a large bound would multiply positions,
 ///  so it falls back to the general engine instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -81,11 +76,9 @@ const REPEAT_UNROLL_LIMIT: usize = 64;
 /// What:
 ///  `first` are positions that may start it,
 ///  `last` those that may end it,
-///  and
-/// `nullable` whether it can be skipped entirely.
+///  and `nullable` whether it can be skipped entirely.
 ///  Why:
-///  these are exactly what the
-/// Glushkov concat and alternation rules combine to wire follow edges.
+///  these are exactly what the Glushkov concat and alternation rules combine to wire follow edges.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,10 +90,8 @@ struct Frag {
     /// What:
     ///     Whether the subexpression can match without consuming a position.
     /// Why:
-    ///      `nullable` stores whether the subexpression can match without consuming a
-    ///          position,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///      `nullable` stores whether the subexpression can match without consuming a position,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -111,8 +102,7 @@ struct Frag {
     ///     Positions that may be entered first.
     /// Why:
     ///      `first` stores positions that may be entered first,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -139,8 +129,7 @@ struct Frag {
 ///  `elements` collects position kinds and `follow` their successor lists,
 /// grown in lockstep.
 ///  Why:
-///  a single mutable sink keeps position ids stable as the
-/// recursion emits leaves.
+///  a single mutable sink keeps position ids stable as the recursion emits leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,8 +142,7 @@ struct Builder {
     ///     Position kinds in emission order.
     /// Why:
     ///      `elements` stores position kinds in emission order,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -167,9 +155,7 @@ struct Builder {
     /// Why:
     ///      `follow` stores successor ids per position,
     ///  grown alongside `elements`,
-    ///  so
-    ///          matcher code reads that precomputed state by name instead of recomputing or
-    ///          passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -181,8 +167,7 @@ struct Builder {
 /// What:
 ///     Construction over the node tree into positions and follow edges.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,8 +179,7 @@ impl Builder {
     /// What:
     ///  pushes the element with an empty follow list.
     ///  Why:
-    ///  leaves are the
-    /// positions;
+    ///  leaves are the positions;
     ///  their edges are added later by the combinators.
     ///
     /// In TS you'd write (pseudocode):
@@ -204,7 +188,11 @@ impl Builder {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn leaf(&mut self, element: Element, nullable: bool) -> Frag {
+    fn leaf(
+        &mut self,
+        element: Element,
+        nullable: bool,
+    ) -> Frag {
         let id = self.elements.len() as u32;
         self.elements.push(element);
         self.follow.push(Vec::new());
@@ -212,7 +200,7 @@ impl Builder {
             nullable,
             first: vec![id],
             last: vec![id],
-        }
+        };
     }
 
     /// Adds a follow edge from every `from` position to every `to` position.
@@ -220,8 +208,7 @@ impl Builder {
     /// What:
     ///  a deduped cross product into the follow lists.
     ///  Why:
-    ///  concatenation wires
-    /// each left-end to each right-start.
+    ///  concatenation wires each left-end to each right-start.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -229,7 +216,11 @@ impl Builder {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn link(&mut self, from: &[u32], to: &[u32]) {
+    fn link(
+        &mut self,
+        from: &[u32],
+        to: &[u32],
+    ) {
         for &f in from {
             for &t in to {
                 if !self.follow[f as usize].contains(&t) {
@@ -244,8 +235,7 @@ impl Builder {
     ///
     /// What:
     ///  structural recursion over the tree,
-    ///  emitting leaves and combining
-    /// children.
+    ///  emitting leaves and combining children.
     ///  Why:
     ///  a bounded AST walk,
     ///  the only recursion this engine permits.
@@ -256,13 +246,20 @@ impl Builder {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn build(&mut self, node: &Node) -> Option<Frag> {
+    fn build(
+        &mut self,
+        node: &Node,
+    ) -> Option<Frag> {
         match node {
             Node::Class(set) => return Some(self.leaf(Element::Class(*set), false)),
             Node::LineStart => return Some(self.leaf(Element::LineStart, false)),
             Node::LineEnd => return Some(self.leaf(Element::LineEnd, false)),
             Node::WordBoundary => return Some(self.leaf(Element::WordBoundary, false)),
-            Node::Repeat { node: body, min, max } => return self.build_repeat(body, *min, *max),
+            Node::Repeat {
+                node: body,
+                min,
+                max,
+            } => return self.build_repeat(body, *min, *max),
             Node::Concat(parts) => return self.build_concat(parts),
             Node::Alt(parts) => return self.build_alt(parts),
             Node::Empty => return Some(empty_frag()),
@@ -275,14 +272,11 @@ impl Builder {
     ///
     /// What:
     ///  a class body becomes one `Counted` position (nullable when `min` is 0);
-    /// any other body is unrolled into `min` mandatory copies and `max - min`
-    /// optional copies when the bound is small,
+    /// any other body is unrolled into `min` mandatory copies and `max - min` optional copies when the bound is small,
     ///  else fails.
     ///  Why:
-    ///  only class
-    /// repetitions get the counter treatment,
-    ///  but a small repeated group (an optional
-    /// `(?:labs)?`) is cheaply expressible by copying its sub-NFA.
+    ///  only class repetitions get the counter treatment,
+    ///  but a small repeated group (an optional `(?:labs)?`) is cheaply expressible by copying its sub-NFA.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -290,9 +284,21 @@ impl Builder {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn build_repeat(&mut self, body: &Node, min: usize, max: usize) -> Option<Frag> {
+    fn build_repeat(
+        &mut self,
+        body: &Node,
+        min: usize,
+        max: usize,
+    ) -> Option<Frag> {
         if let Node::Class(set) = body {
-            return Some(self.leaf(Element::Counted { set: *set, min, max }, min == 0));
+            return Some(self.leaf(
+                Element::Counted {
+                    set: *set,
+                    min,
+                    max,
+                },
+                min == 0,
+            ));
         }
         if max == 0 {
             return Some(empty_frag());
@@ -315,7 +321,7 @@ impl Builder {
             }
             acc = self.link_frags(acc, copy);
         }
-        return Some(acc)
+        return Some(acc);
     }
 
     /// Builds a concatenation,
@@ -324,8 +330,7 @@ impl Builder {
     /// What:
     ///  folds the parts with [`Builder::link_frags`].
     ///  Why:
-    ///  concatenation is the
-    /// linear backbone the follow edges thread.
+    ///  concatenation is the linear backbone the follow edges thread.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -333,20 +338,22 @@ impl Builder {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn build_concat(&mut self, parts: &[Node]) -> Option<Frag> {
+    fn build_concat(
+        &mut self,
+        parts: &[Node],
+    ) -> Option<Frag> {
         let mut acc = empty_frag();
         for part in parts {
             let next = self.build(part)?;
             acc = self.link_frags(acc, next);
         }
-        return Some(acc)
+        return Some(acc);
     }
 
     /// Links two fragments in sequence by the Glushkov concatenation rule.
     ///
     /// What:
-    ///  wires `acc`'s ends to `next`'s starts and combines first/last/nullable
-    /// across the nullable gap.
+    ///  wires `acc`'s ends to `next`'s starts and combines first/last/nullable across the nullable gap.
     ///  Why:
     ///  shared by concatenation and repeat-unrolling.
     ///
@@ -356,7 +363,11 @@ impl Builder {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn link_frags(&mut self, acc: Frag, next: Frag) -> Frag {
+    fn link_frags(
+        &mut self,
+        acc: Frag,
+        next: Frag,
+    ) -> Frag {
         self.link(&acc.last, &next.first);
         let first = extend_if(acc.nullable, &acc.first, &next.first);
         let last = extend_if(next.nullable, &next.last, &acc.last);
@@ -364,7 +375,7 @@ impl Builder {
             nullable: acc.nullable && next.nullable,
             first,
             last,
-        }
+        };
     }
 
     /// Builds an alternation by unioning the branches' fragments.
@@ -372,8 +383,7 @@ impl Builder {
     /// What:
     ///  collects first,
     ///  last,
-    ///  and nullability across branches with no new
-    /// edges.
+    ///  and nullability across branches with no new edges.
     ///  Why:
     ///  branches are independent,
     ///  so the union is the whole structure.
@@ -384,7 +394,10 @@ impl Builder {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    fn build_alt(&mut self, parts: &[Node]) -> Option<Frag> {
+    fn build_alt(
+        &mut self,
+        parts: &[Node],
+    ) -> Option<Frag> {
         let mut frag = Frag {
             nullable: false,
             first: Vec::new(),
@@ -396,7 +409,7 @@ impl Builder {
             push_unique(&mut frag.first, &branch.first);
             push_unique(&mut frag.last, &branch.last);
         }
-        return Some(frag)
+        return Some(frag);
     }
 }
 
@@ -404,12 +417,10 @@ impl Builder {
 ///
 /// What:
 ///  walks the tree into positions and follow sets,
-///  then wires the accept sink
-/// from the root's last positions (and into `start` when the root is nullable);
+///  then wires the accept sink from the root's last positions (and into `start` when the root is nullable);
 /// returns `None` for an empty or non-NFA shape.
 ///  Why:
-///  this is the entry the engine
-/// selector tries before the eager DFA.
+///  this is the entry the engine selector tries before the eager DFA.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -436,7 +447,7 @@ pub fn build_nfa(node: &Node) -> Option<CountingNfa> {
         elements: builder.elements,
         follow: builder.follow,
         start,
-    })
+    });
 }
 
 /// Builds the fragment for an empty (epsilon) subexpression.
@@ -457,7 +468,7 @@ fn empty_frag() -> Frag {
         nullable: true,
         first: Vec::new(),
         last: Vec::new(),
-    }
+    };
 }
 
 /// Returns `base` extended by `extra` when `cond` holds,
@@ -466,8 +477,7 @@ fn empty_frag() -> Frag {
 /// What:
 ///  a deduped conditional union.
 ///  Why:
-///  the Glushkov first/last rules add the
-/// other side only across a nullable gap.
+///  the Glushkov first/last rules add the other side only across a nullable gap.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -475,12 +485,16 @@ fn empty_frag() -> Frag {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn extend_if(cond: bool, base: &[u32], extra: &[u32]) -> Vec<u32> {
+fn extend_if(
+    cond: bool,
+    base: &[u32],
+    extra: &[u32],
+) -> Vec<u32> {
     let mut out = base.to_vec();
     if cond {
         push_unique(&mut out, extra);
     }
-    return out
+    return out;
 }
 
 /// Appends each id of `extra` to `out` if not already present.
@@ -488,8 +502,7 @@ fn extend_if(cond: bool, base: &[u32], extra: &[u32]) -> Vec<u32> {
 /// What:
 ///  an order-preserving set union.
 ///  Why:
-///  first/last sets must stay deduped so
-/// follow edges and the start set carry no repeats.
+///  first/last sets must stay deduped so follow edges and the start set carry no repeats.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -497,7 +510,10 @@ fn extend_if(cond: bool, base: &[u32], extra: &[u32]) -> Vec<u32> {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn push_unique(out: &mut Vec<u32>, extra: &[u32]) {
+fn push_unique(
+    out: &mut Vec<u32>,
+    extra: &[u32],
+) {
     for &id in extra {
         if !out.contains(&id) {
             out.push(id);
@@ -509,8 +525,7 @@ fn push_unique(out: &mut Vec<u32>, extra: &[u32]) {
 ///     Unit tests for the counting-NFA builder,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

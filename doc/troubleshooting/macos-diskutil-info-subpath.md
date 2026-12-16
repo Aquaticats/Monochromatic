@@ -15,8 +15,7 @@ exited `1` and returned an error plist:
 <string>Could not find disk: /Users/runner/work/Monochromatic/Monochromatic</string>
 ```
 
-The failure is recorded in filesystem-identity workflow run
-[29064478741][failed-run].
+The failure is recorded in filesystem-identity workflow run [29064478741][failed-run].
 Linux and Windows passed the same package probe;
 only the macOS path-to-volume lookup failed.
 
@@ -43,8 +42,7 @@ so there is no source call chain to clone and quote.
 The primary inspectable contract is the `diskutil(8)` manual's `info` grammar and `DEVICES` section
 ([archived manual][diskutil-man]).
 
-The package now performs an explicit path-to-device step in
-`package/fs-id/core/src/platform-resolvers.ts:274-301`:
+The package now performs an explicit path-to-device step in `package/fs-id/core/src/platform-resolvers.ts:274-301`:
 
 ```ts
 const mountOutput = await adapters.run({

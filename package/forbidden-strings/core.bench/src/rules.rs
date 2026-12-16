@@ -3,27 +3,21 @@
 //! What:
 //!  reads the scanner's embedded baseline constant and the shared appendix,
 //! extracts the `/PATTERN/FLAGS` regex rules,
-//!  and ports each into an `(ours, bare)`
-//! pair.
+//!  and ports each into an `(ours, bare)` pair.
 //!  Why:
-//!  a realistic benchmark must run the credential shapes the scanner
-//! actually ships,
+//!  a realistic benchmark must run the credential shapes the scanner actually ships,
 //!  not toy patterns.
 
 /// Imports the per-rule porter.
 use crate::port::port;
 
 /// What:
-///      `use forbidden_strings::BUILTIN_RULES;` imports the scanner crate's
-///           exported baseline constant:
-///  the betterleaks port plus set-algebra
-///           demonstrations,
+///      `use forbidden_strings::BUILTIN_RULES;` imports the scanner crate's exported baseline constant:
+///  the betterleaks port plus set-algebra demonstrations,
 ///  embedded in that crate at compile time.
 /// Why:
 ///       The bench replays the exact ruleset the scanner ships;
-///  importing the
-///           constant replaces an `include_str!` with a fragile `../../../../`
-///           path into the repository root.
+///  importing the constant replaces an `include_str!` with a fragile `../../../../` path into the repository root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,18 +47,16 @@ pub fn load_rules() -> Vec<(String, String)> {
             }
         }
     }
-    return pairs
+    return pairs;
 }
 
 /// Extracts the pattern body of a `/PATTERN/FLAGS` rule line.
 ///
 /// What:
-///  returns the text between the opening `/` and the first unescaped `/` that
-/// is not inside a class;
+///  returns the text between the opening `/` and the first unescaped `/` that is not inside a class;
 ///  `None` for non-regex lines.
 ///  Why:
-///  rule bodies contain `/`
-/// inside classes and as `\/`,
+///  rule bodies contain `/` inside classes and as `\/`,
 ///  so the closing delimiter must be found carefully.
 fn extract_pattern(line: &str) -> Option<&str> {
     let b = line.as_bytes();
@@ -93,5 +85,5 @@ fn extract_pattern(line: &str) -> Option<&str> {
         }
         i += 1;
     }
-    return None
+    return None;
 }

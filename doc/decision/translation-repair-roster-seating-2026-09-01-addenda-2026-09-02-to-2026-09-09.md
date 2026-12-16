@@ -6,16 +6,14 @@ each recording a seat a model took or left and the evidence for it.
 Part of [Roster seating of 2026-09-01, on the two calibrations under the owner blocklist](translation-repair-roster-seating-2026-09-01.md),
 which lists every file of this record.
 
-Superseded in part on 2026-10-25 by
-`package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
+Superseded in part on 2026-10-25 by `package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
 the `minBallotWeight` of 3 of 6 named in the addendum of 2026-09-03 no longer exists,
 and two answering judges decide whatever their weight.
 
 ## Addendum 2026-09-02: GLM-5.3-Flash leaves every judge seat
 
 Decided by the owner ("Unseat GLM-5.3-Flash as a judge,
-keep it as editor") on the Toka_ls relaunch's
-measurement,
+keep it as editor") on the Toka_ls relaunch's measurement,
 landed as commit `9a7d48354` in `corpus-run/run-config.ts`.
 
 -   Evidence:
@@ -25,42 +23,34 @@ landed as commit `9a7d48354` in `corpus-run/run-config.ts`.
     11 of 29 repair-select rounds,
     11 of 15 critic rounds and 5 of 15 contest rounds,
     51 of the run's 78 cuts.
-    No round lost its decision
-    without it;
+    No round lost its decision without it;
     two translate-select rounds declined and were decided in a challenge round.
     Record:
     `doc/planning/translation-repair-roster-calibration-2026-09-01.md`,
-    "The Toka_ls relaunch was killed at
-    77 minutes,
+    "The Toka_ls relaunch was killed at 77 minutes,
     in consolidation".
 -   Seats it leaves:
     critic,
     adjudication panel and both lanes' select judges (`WIDE_SEAT_DROPPED`,
-    now
-    seven seats,
+    now seven seats,
     quorum 4),
     and the lane contest,
-    the consolidation slate's judges and the consolidation
-    gate (`LATE_JUDGE_DROPPED` behind `RUN_LATE_JUDGES`,
+    the consolidation slate's judges and the consolidation gate (`LATE_JUDGE_DROPPED` behind `RUN_LATE_JUDGES`,
     eight seats;
-    those rounds seat the whole roster
-    including `glm-5.3`,
+    those rounds seat the whole roster including `glm-5.3`,
     which this addendum does not touch).
 -   Seats it keeps:
     first editor (top three in every one of 4000 resamples),
     refiner,
     translator,
-    and
-    consolidation writer;
+    and consolidation writer;
     pairing and insertion-admission rounds,
-    which are not judgments of text and lost
-    no voice to the window (27 of 27 and 9 of 9 heard),
+    which are not judgments of text and lost no voice to the window (27 of 27 and 9 of 9 heard),
     keep the roster.
 -   The 60 s round window stays;
     the choice was between the window,
     the seat and the wall clock,
-    and the
-    owner chose the seat.
+    and the owner chose the seat.
 
 ## Addendum 2026-09-03: Qwen3.8-27B leaves every judge seat
 
@@ -68,14 +58,11 @@ SUPERSEDED THE SAME DAY:
 the owner chose to seat the judge per provider rather than drop it
 (`doc/decision/translation-repair-provider-aware-judge-seat.md`,
 `corpus-run/run-seats.ts`).
-The seat is
-withheld while Synthetic is dry and sits while Synthetic serves it;
-the evidence bullets of this addendum stand as the
-record of why.
+The seat is withheld while Synthetic is dry and sits while Synthetic serves it;
+the evidence bullets of this addendum stand as the record of why.
 
 Dropped under the owner's standing authorisation ("I authorize you to drop any model from any role,
-as long as
-you have evidence"),
+as long as you have evidence"),
 landed in `corpus-run/run-config.ts` (`WIDE_SEAT_DROPPED` and `LATE_JUDGE_DROPPED`)
 on 2026-09-03 while XIEPT2's fifth run was in flight;
 it reaches the next launch.
@@ -85,31 +72,25 @@ it reaches the next launch.
     whole run):
     cut in 30 of 34 translate-lane select
     rounds and 21 of 24 consolidation-slate select rounds (both rounds log as `judgeTranslateSlate`;
-    the
-    lane tag tells them apart);
-    in the first 25 minutes it was the only late seat in 7 of 16 select
-    rounds,
+    the lane tag tells them apart);
+    in the first 25 minutes it was the only late seat in 7 of 16 select rounds,
     so those rounds waited the whole 60 s window for a ballot that never came;
-    the cut streams
-    carried 700,000 to 1,200,000 raw characters of reasoning and no answer.
+    the cut streams carried 700,000 to 1,200,000 raw characters of reasoning and no answer.
 -   Evidence,
     mostly Hyper (Carena0442's landed pass,
     1,648 of 1,938 calls on Hyper):
-    14 of 19
-    translate-lane select,
+    14 of 19 translate-lane select,
     11 of 19 consolidation-slate select,
     21 of 59 repair-select,
     13 of 25 critic,
     15 of 19 panel,
     17 of 19 lane-contest and 7 of 14 consolidation-gate rounds;
-    113 abandoned rounds
-    against 106 successful calls.
+    113 abandoned rounds against 106 successful calls.
 -   Counter-evidence,
     served by Synthetic (Toka_ls,
     2026-09-02):
     answered 25 of 28 select rounds.
-    The seat is
-    lost to Hyper's serving speed for this model,
+    The seat is lost to Hyper's serving speed for this model,
     not to the model;
     a provider-aware seat that keeps Qwen
     as a judge while Synthetic serves it is the open design question,
@@ -118,35 +99,28 @@ it reaches the next launch.
     critic,
     adjudication panel,
     both lanes' select judges (`WIDE_SEAT_DROPPED`,
-    now six
-    seats,
+    now six seats,
     quorum 3,
     `minBallotWeight` 3 of 6),
     the lane contest,
-    the consolidation slate's judges and
-    the consolidation gate (`LATE_JUDGE_DROPPED`,
+    the consolidation slate's judges and the consolidation gate (`LATE_JUDGE_DROPPED`,
     seven seats).
 -   Seats it keeps:
     translator (2 cuts in 22 rounds),
     checker,
     introduced-defect probe,
-    pairing and
-    insertion admission (1 cut each in 8 to 26 rounds).
+    pairing and insertion admission (1 cut each in 8 to 26 rounds).
 -   Kimi-K3 is recorded as the next candidate,
     not dropped:
-    on rerun5 17 of 34 translate-lane select and
-    18 of 24 consolidation-slate select rounds;
+    on rerun5 17 of 34 translate-lane select and 18 of 24 consolidation-slate select rounds;
     on Carena0442 11 of 19 and 10 of 19 select,
-    10 of 19
-    contest,
+    10 of 19 contest,
     9 of 25 critic,
     5 of 19 panel.
     Above the precedent in the select and contest seats,
-    under
-    half in critic and panel;
+    under half in critic and panel;
     the seat sets are coarser than that profile,
-    which is part of the
-    provider-aware seat question.
+    which is part of the provider-aware seat question.
 -   The 60 s round window stays,
     as on 2026-09-02.
 
@@ -156,8 +130,7 @@ Taken on the same delegation as this record's 2026-09-01 seating,
 under a rule pre-registered in `doc/planning/translation-repair-openrouter-2026-09-03.md`
 ("Measuring the two Bedrock-only sizes",
 "The rule,
-written before the next questions arrive")
-before the seated roster was measured on the same questions.
+written before the next questions arrive") before the seated roster was measured on the same questions.
 Instrument:
 `judge-fidelity-probe` over the three settled slices the four artifacts on disk yield,
 twelve distinct questions per judge,

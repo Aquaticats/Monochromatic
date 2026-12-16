@@ -1,0 +1,284 @@
+/**
+ Destroying and listing, on the Hetzner Cloud backend: what a destroy ends at the
+ provider and on this host, and what the labelling says.
+
+ A destroy returns only once the action the provider answered the delete with has
+ reported the server gone, and it then removes the folder this host kept under the
+ machine's name, because a machine that is gone at the provider is what such a
+ folder names. The folder goes after the wait, never before: a wait that gives up
+ or fails must leave what this host kept for the machine where a person can find
+ it. A sweep sends every delete before it waits on any of the actions they
+ answered, sweeps the labelled snapshot images an interrupted clone could have
+ left, and removes the folders under names no server carries any more.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { VM_PREFIX, } from '../../config.ts';
+import type { VmInfo, } from '../../list.ts';
+import {
+  cloudLeftoverNames,
+  removeCloudMachineFolder,
+  sweepCloudMachineFolders,
+} from '../cloud-machine-folder.ts';
+import type { DestroyTarget, } from '../types.ts';
+import {
+  deleteImage,
+  deleteServer,
+  listImages,
+  listMvmServers,
+  mvmServersNamed,
+} from './api-resources.ts';
+import {
+  MVM_LABEL_SELECTOR,
+  validateHetznerName,
+} from './config.ts';
+import {
+  type DeletedServer,
+  waitForDeleteActions,
+} from './delete-wait.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+
+ @example
+ ```ts
+ const rl = tagged({ tag: someFunction.name, l, },);
+ ```
+ */
+const l = tagged({ tag: 'mvm', },);
+
+//region Destroy and list
+
+/**
+ Destroys a single mvm-managed server by name, and returns only once the action
+ Hetzner answered the delete with has reported the server gone.
+
+ The word is a name and nothing else here: this backend keeps its own numeric
+ identifier for a server, but no command of this build reads one, so the identifier
+ reading is refused with a sentence saying so. A name a server shares with another
+ is still refused on Hetzner, by the lookup below, because no Hetzner machine has
+ been tried for the reading that ends every machine of a name.
+
+ @param by - which reading of the word the caller asked for, absent when it named
+ none
+
+ @param word - the server's name without the mvm- prefix
+
+ @throws Error when the identifier reading was asked for, which this backend does
+ not read
+
+ @throws Error when no single mvm-managed server matches
+
+ @throws Error when the delete's action reports `error`, does not finish within
+ {@link waitForDeleteActions}'s own bound (`DELETE_TIMEOUT_MS` in
+ `./delete-wait.ts`), or cannot be read
+
+ @example
+ ```ts
+ await hetznerDestroy({ word: 'dev-01' });
+ ```
+ */
+export async function hetznerDestroy({
+  by,
+  word,
+}: DestroyTarget,): Promise<void> {
+  if (by === 'id') {
+    throw new Error(
+      `the Hetzner backend looks no server up by its identifier: mvm ends a Hetzner server by the name this tool gave it, and only the OVHcloud backend reads an identifier, so --by id ends nothing here. Name the server instead, as mvm --backend hetzner destroy <name>, and list the names with mvm --backend hetzner list.`,
+    );
+  }
+  validateHetznerName(word,);
+  /**
+   Logger scoped to this destroy so steps are namespaced.
+   */
+  const rl = tagged({
+    tag: hetznerDestroy.name,
+    l,
+  },);
+  /**
+   Target server, resolved label-scoped and exact so unrelated servers are safe, or
+   none when the project no longer holds one of that name.
+   */
+  const [server,] = await mvmServersNamed({ name: word, },);
+  if (server === undefined) {
+    rl.info(`no Hetzner server is named ${word} any more`,);
+  }
+  else {
+    rl.info(`destroying ${word} (id ${String(server.id,)})`,);
+    /**
+     Action Hetzner answered this delete with, which is what reports the server
+     gone.
+     */
+    const action = await deleteServer({ id: server.id, },);
+    rl.info(
+      `Hetzner accepted the delete of ${word}; waiting for its action ${String(action.id,)} to report the server gone`,
+    );
+    await waitForDeleteActions({
+      deletes: [
+        {
+          actionId: action.id,
+          name: word,
+        },
+      ],
+      rl,
+    },);
+    rl.info(`VM ${word} destroyed: Hetzner's action ${String(action.id,)} reported success`,);
+  }
+  /**
+   Whether a folder stood under the machine's name on this host and went.
+   */
+  const hadFolder = await removeCloudMachineFolder({
+    kind: 'hetzner',
+    name: word,
+    rl,
+  },);
+  if ((server === undefined) && (!hadFolder)) {
+    throw new Error(
+      `no mvm-managed Hetzner server named ${word}, and this host keeps no folder for it either`,
+    );
+  }
+  if (hadFolder)
+    rl.info(`nothing this host kept for ${word} is left`,);
+}
+
+/**
+ Destroys every mvm-managed server, then sweeps mvm-managed snapshot images as
+ a backstop against leaked clone snapshots. Both are scoped by the ownership
+ label selector, never by name prefix.
+
+ Every delete is sent before any of the actions it answered is read, so the
+ servers delete in parallel and the wait spends one bound on all of them rather
+ than one bound on each.
+ 
+ @throws Error when a delete fails, when an action reports `error`, or when an
+ action is not finished after {@link waitForDeleteActions}'s own bound
+ (`DELETE_TIMEOUT_MS` in `./delete-wait.ts`)
+ 
+ @example
+ ```ts
+ await hetznerDestroyAll();
+ ```
+ */
+export async function hetznerDestroyAll(): Promise<void> {
+  /**
+   Logger scoped to this bulk destroy so steps are namespaced.
+   */
+  const rl = tagged({
+    tag: hetznerDestroyAll.name,
+    l,
+  },);
+  /**
+   Every mvm-labelled server, the only deletion scope.
+   */
+  const servers = await listMvmServers();
+  /**
+   One entry per server whose delete Hetzner accepted, in the order the deletes
+   were sent, which is what the wait that follows reads.
+   */
+  const deleted: DeletedServer[] = [];
+  if (servers.length === 0) {
+    rl.info('no VMs to destroy',);
+  }
+  else {
+    rl.info(`destroying all ${String(servers.length,)} VMs`,);
+    for (const server of servers) {
+      /**
+       Action this delete answered with, which reports the server gone.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
+      const action = await deleteServer({ id: server.id, },);
+      /**
+       VM name without the mvm- prefix, which is what the log lines name.
+       */
+      const serverName = server.name
+        .startsWith(VM_PREFIX,)
+        ? server.name
+          .slice(VM_PREFIX.length,)
+        : server.name;
+      deleted.push({
+        actionId: action.id,
+        name: serverName,
+      },);
+    }
+    rl.info('Hetzner accepted every delete; waiting for every action to report its server gone',);
+    await waitForDeleteActions({
+      deletes: deleted,
+      rl,
+    },);
+  }
+
+  /**
+   mvm-labelled snapshot images; swept so an interrupted clone cannot leak one.
+   */
+  const images = await listImages({
+    labelSelector: MVM_LABEL_SELECTOR,
+    type: 'snapshot',
+  },);
+  for (const image of images) {
+    // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
+    await deleteImage({ id: image.id, },);
+  }
+
+  /**
+   The listing this sweep read, which decides which folders it may remove: the
+   servers it deleted, and the names no server carried before the deletes.
+   */
+  const machines = deleted.map(function named(entry,) {
+    return entry.name;
+  },);
+  /**
+   Folders this host kept under names no server carries.
+   */
+  const leftovers = await cloudLeftoverNames({ machines, },);
+  await sweepCloudMachineFolders({
+    names: [
+      ...machines,
+      ...leftovers,
+    ],
+    rl,
+  },);
+  if (leftovers.length === 0) {
+    rl.info('this host keeps no folder for a machine the project no longer holds',);
+  }
+}
+
+/**
+ Lists mvm-managed servers (by ownership label) with their state.
+ 
+ @returns VM entries with the unprefixed name and Hetzner status
+ 
+ @example
+ ```ts
+ const vms = await hetznerList();
+ ```
+ */
+export async function hetznerList(): Promise<readonly VmInfo[]> {
+  return (await listMvmServers()).map(function toVmInfo(server,) {
+    return {
+      name: server.name
+        .startsWith(VM_PREFIX,)
+        ? server.name
+          .slice(VM_PREFIX.length,)
+        : server.name,
+      state: server.status,
+      /**
+       Size the server was made with, when the response embeds it; a response
+       that does not is one mvm cannot tell the size from, so it says nothing.
+       */
+      ...((server.server_type
+        .memory
+        === undefined) ? {} : { memoryGiB: server.server_type
+          .memory, }),
+      ...((server.server_type
+        .cores
+        === undefined) ? {} : { vcpus: server.server_type
+          .cores, }),
+    };
+  },);
+}
+
+//endregion Destroy and list

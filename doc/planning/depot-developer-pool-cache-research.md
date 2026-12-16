@@ -165,8 +165,7 @@ Both consumers passed their 117 injectable interaction checks and cleanup assert
 They still had to start the private user manager,
 audio,
 and compositor services.
-The [snapshot investigation](../troubleshooting/depot-snapshot-mise-cache.md)
-records PATH activation,
+The [snapshot investigation](../troubleshooting/depot-snapshot-mise-cache.md) records PATH activation,
 an unnecessary additional mise cache wait,
 and a checkout/local-patch collision.
 
@@ -309,8 +308,7 @@ inside the production Alpine toolchain;
 the executable is checked inside the production runtime.
 The archived task is `mise run //package/music-player/desktop-app:trial:github:sizing`.
 
-Its [corrected matrix](../audit/depot-runner-sizing-2026-10-15.md)
-passed all 100 runtime assertions,
+Its [corrected matrix](../audit/depot-runner-sizing-2026-10-15.md) passed all 100 runtime assertions,
 including repeated changed-source snapshots.
 These were repetitions on allocated runners,
 not the missing distribution across independently allocated warm jobs.
@@ -320,8 +318,7 @@ Do not drop the content check to improve apparent cache performance.
 
 ### Archive comparison
 
-Use independent GitHub-hosted and Depot-hosted Linux allocations
-with the same frozen source,
+Use independent GitHub-hosted and Depot-hosted Linux allocations with the same frozen source,
 toolchain,
 container digest where used,
 commands,
@@ -525,8 +522,7 @@ no shared disk or retention setting was changed.
 
 ## Automatic remote Cache authorization ledger
 
-Standalone CI
-[run `tgf0n48bmp`](https://depot.dev/orgs/l4zncjjbj5/workflows/tgf0n48bmp)
+Standalone CI [run `tgf0n48bmp`](https://depot.dev/orgs/l4zncjjbj5/workflows/tgf0n48bmp)
 ran committed and pushed harness `401f074072978217786371baf95d2925a9f752a0`.
 The [validated identity receipt](../audit/depot-cache-job-identity-2026-10-18.evidence.json)
 binds the independent sandbox,
@@ -614,8 +610,7 @@ The upstream `sccache` release `v0.18.0` was inspected before dispatch.
 The 9,730,540-byte x86_64-musl archive matched both GitHub release metadata
 and its published SHA256 file:
 `45f1447fbe231e3037bde351ef70677dd212216c8d62ae7ca409fecc4d6acc89`.
-The extracted executable hash is
-`973cb15f6a986d84ca334bbed3bbe2eb8f1ee8fd81bf9e115b8539a293bf8d59`.
+The extracted executable hash is `973cb15f6a986d84ca334bbed3bbe2eb8f1ee8fd81bf9e115b8539a293bf8d59`.
 Its actual `--help` reports WebDAV support and JSON statistics.
 The checked-out release source is `01c35e69b97f516c2ebfbdb418b5cd6277bde280`.
 
@@ -698,8 +693,7 @@ not a failed CI job or a malformed stdout JSON response.
 
 ## Independent review of the pnpm archive comparison
 
-The separate [pnpm experiment](depot-pnpm-store-fresh-job-research.md)
-now has a completed fresh-job comparison.
+The separate [pnpm experiment](depot-pnpm-store-fresh-job-research.md) now has a completed fresh-job comparison.
 Independent review checked its [retained evidence](../audit/depot-pnpm-fresh-jobs-2026-10-18.evidence.json)
 against frozen Git source,
 original job API receipts,

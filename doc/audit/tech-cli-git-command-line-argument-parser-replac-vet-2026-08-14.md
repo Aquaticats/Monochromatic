@@ -10,8 +10,7 @@
 - Decision scope:
    evaluate `jackspeak`,
    `type-flag`,
-   and `argue-cli` as replacements for cli-git's handwritten
-  Git argv region parser and management parser;
+   and `argue-cli` as replacements for cli-git's handwritten Git argv region parser and management parser;
    evaluate no unnamed alternative
 - Start date:
    2026-08-14
@@ -92,12 +91,11 @@ The following overlays apply to each:
    and Windows.
 
 The SaaS,
- sensitive-data,
- native,
- Wasm,
- browser,
- and managed-service gates are not applicable unless source inspection
-finds such a boundary.
+sensitive-data,
+native,
+Wasm,
+browser,
+and managed-service gates are not applicable unless source inspection finds such a boundary.
 
 ## Hard constraints
 
@@ -144,7 +142,7 @@ vary every medium-confidence and low-confidence exact rating by one point,
 and test every evidence range endpoint.
 
 Unresolved preferences:
- none at context freeze.
+none at context freeze.
 If sensitivity exposes a controlling non-measurable preference,
 the report will ask only for that preference and will not force a winner.
 
@@ -165,11 +163,11 @@ The evidence-discovery schedule then froze as follows.
 - exact npm registry metadata and tarball integrity for `argue-cli@3.1.0`
 
 Filters:
- exact package and stable version only.
+exact package and stable version only.
 Sort:
- not applicable.
+not applicable.
 Pagination:
- exact records have no cursor.
+exact records have no cursor.
 
 ### Repository host
 
@@ -185,11 +183,11 @@ Pagination:
 - maintenance publication path from tag to npm artifact.
 
 Filters:
- exact repository and access-date window.
+exact repository and access-date window.
 Sort:
- updated descending for issues and pull requests.
+updated descending for issues and pull requests.
 Pagination:
- continue to exhaustion for samples of at most twenty issues and ten pull requests.
+continue to exhaustion for samples of at most twenty issues and ten pull requests.
 
 ### Broader web evidence
 
@@ -207,14 +205,14 @@ One expansion round from vocabulary in the supplied documentation:
 - `argue-cli setArgs readOptions internal state option terminator`
 
 Filters:
- no package exclusion filters.
+no package exclusion filters.
 Sort:
- provider relevance.
+provider relevance.
 Pagination:
- provider result set,
- with result count recorded after execution.
+provider result set,
+with result count recorded after execution.
 The expansion round is frozen;
- later vocabulary will not add searches.
+later vocabulary will not add searches.
 
 ### This repository
 
@@ -228,9 +226,9 @@ The expansion round is frozen;
    and troubleshooting references.
 
 Filters:
- `package/git-policy/cli` plus repository documentation.
+`package/git-policy/cli` plus repository documentation.
 Sort and pagination:
- not applicable to repository text and history searches.
+not applicable to repository text and history searches.
 
 ## Query ledger and saturation
 
@@ -244,10 +242,8 @@ runtime metadata,
 published tarball integrity,
 and package signatures.
 
-- `jackspeak@4.2.3` identifies source commit
-  `a58b42f39e2fb04b28b8169005a5ddbc3302730e` and a seventeen-file tarball.
-- `type-flag@4.5.0` identifies source commit
-  `6e0c46911ea64c829459a27bfaf1b45e8e335869`,
+- `jackspeak@4.2.3` identifies source commit `a58b42f39e2fb04b28b8169005a5ddbc3302730e` and a seventeen-file tarball.
+- `type-flag@4.5.0` identifies source commit `6e0c46911ea64c829459a27bfaf1b45e8e335869`,
    a seven-file tarball,
   trusted GitHub publisher,
   and SLSA provenance.
@@ -393,8 +389,7 @@ or ranked.
 ### Repository context record R1
 
 - Candidate:
-   incumbent parity baseline at repository revision
-  `b92e07dfde48ee7793d464d9ab4866e09e97bde1`
+   incumbent parity baseline at repository revision `b92e07dfde48ee7793d464d9ab4866e09e97bde1`
 - Claim:
    replacement must preserve partial Git grammar behavior rather than only parse a conventional closed CLI schema
 - Relevance:
@@ -409,8 +404,7 @@ or ranked.
 - Tests:
    `package/git-policy/cli/src/parser/argv.unit.test.ts:60-330`
 - Consumer source:
-   `package/git-policy/cli/src/parser/commit.ts:188-280` and
-  `package/git-policy/cli/src/management-parser.ts:175-265`
+   `package/git-policy/cli/src/parser/commit.ts:188-280` and `package/git-policy/cli/src/management-parser.ts:175-265`
 - Outcome:
    requirements frozen before candidate ratings
 
@@ -655,8 +649,7 @@ or ranked.
    registry and measured integrity
   `sha512-DhBpBfXL4SS2uC0N922MMajKR3CdrTG0u2or1PNYgXMsrSzViJrbtvT0nCLlLGUI0plam/ZZCs7aAauHtW9thw==`
 - Source mapping:
-   published source map embeds byte-identical copies of all five runtime implementation files from the
-  release tag
+   published source map embeds byte-identical copies of all five runtime implementation files from the release tag
 - Provenance limit:
    registry metadata has no `gitHead` and no SLSA attestation;
   release workflow uses a mutable `@latest` action
@@ -862,7 +855,7 @@ No undeclared effect or command boundary appeared.
 ### jackspeak
 
 Outcome:
- fail.
+fail.
 
 The published parser throws on both `-q path` and `--unknown=value path`.
 Those are ordinary partial-schema cases for cli-git because real Git accepts many options
@@ -883,7 +876,7 @@ Its failure is specifically the required partial-Git unknown-option contract.
 ### type-flag
 
 Outcome:
- fail.
+fail.
 
 The published parser reads `-m -a` as message `''` plus flag `-a`,
 rather than message value `-a`.
@@ -914,7 +907,7 @@ and unknown-joined recognition cases.
 ### argue-cli
 
 Outcome:
- fail.
+fail.
 
 The published parser continues parsing after `--`:
 `['--', '-a']` produces count one and leaves only the separator.
@@ -1011,8 +1004,7 @@ No candidate timing is claimed.
 The durable behavior diagnosis,
 minimal reproduction,
 workaround record,
-and upstream-filing checks are in
-`doc/troubleshooting/npm-cli-parsers-partial-git-argv.md`.
+and upstream-filing checks are in `doc/troubleshooting/npm-cli-parsers-partial-git-argv.md`.
 
 ## Management-only applicability
 

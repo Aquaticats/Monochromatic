@@ -38,7 +38,7 @@ exclude_re = [
   # ONLY to partition bytes into classes by signature EQUALITY. Replacing `==` with
   # `!=` inverts that one column uniformly for every byte, which leaves the induced
   # partition (and therefore every class, transition, and match) identical. The
-  # semantic newline flag the matcher reads is built separately at classes.rs:62.
+  # semantic newline flag the matcher reads is built separately in compute_classes (classes.rs).
   "replace == with != in byte_signature",
 
   # `validate` guards the dead-state block with `if dead != ns`, then checks
@@ -52,15 +52,15 @@ exclude_re = [
   # function already returns `false` unconditionally and `-> false` changes nothing.
   "replace RegexSet::candidates_only_is_match -> bool with false",
 
-  # `parse_atom`'s `b'|' | b'&'` arm is unreachable: `parse_concat_units` (grammar.rs:110)
+  # `parse_atom`'s `b'|' | b'&'` arm is unreachable: `parse_concat_units` (grammar.rs)
   # breaks on `|`/`&` BEFORE ever calling `parse_postfix -> parse_atom`, so those bytes
   # never reach `parse_atom`. The arm is defensive (it would matter if that guard were
   # removed); deleting it cannot change observable behavior under the current grammar.
-  # NB: the *other* `|`/`&` arm (parse_set_algebra, grammar.rs:66, the mix-of-operators
+  # NB: the *other* `|`/`&` arm (parse_set_algebra, grammar.rs, the mix-of-operators
   # rejection) IS reachable and is killed by a test, so this exclusion is `parse_atom`-only.
   "delete match arm b'\\|' \\| b'&' in parse_atom",
 
-  # `Cursor::eof` is called only at parse.rs:48, the trailing-input check. At the top
+  # `Cursor::eof` is called only in parse.rs, the trailing-input check. At the top
   # level (`parse_setexpr(.., None)`) `parse_concat_units` consumes every byte until it
   # breaks on end-of-input or `|`/`&` (which route to `parse_set_algebra`, itself ending
   # only on end-of-input at this level), so `parse_setexpr` always returns with the cursor

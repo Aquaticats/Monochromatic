@@ -15,10 +15,10 @@ Private pending publication clearance.
 This package is intentionally configured with `"private": true`.
 Do not remove that field or publish the package until the repository owner explicitly clears publication.
 The version,
- export map,
- license files,
- repository metadata,
- and `publishConfig` are prepared for a future public release.
+export map,
+license files,
+repository metadata,
+and `publishConfig` are prepared for a future public release.
 
 ## Usage
 
@@ -79,9 +79,9 @@ Negative indices count backward from array end:
 
 A literal such as `2` proves its own safe-integer status to TypeScript.
 A value typed as plain `number` might be fractional,
- infinite,
- `NaN`,
- or outside exact IEEE-754 integer representation.
+infinite,
+`NaN`,
+or outside exact IEEE-754 integer representation.
 Plain numbers must pass through one of these helpers:
 
 - `isSafeInteger(value)` narrows within a branch.
@@ -91,6 +91,11 @@ Plain numbers must pass through one of these helpers:
 The proof covers `Number.isSafeInteger` only.
 It does not promise that the number is in range for a particular array.
 `arrayAt` performs that dependent check.
+
+The root export serves the built declaration and `./ts` serves the source declaration.
+Each declares its own `safeIntegerTag` unique symbol,
+so a proof from one surface does not satisfy the other.
+Import `arrayAt` and its proof helpers from the same surface.
 
 ### `ArrayAtError`
 
@@ -105,9 +110,9 @@ It does not promise that the number is in range for a particular array.
 
 Diagnostic order is not part of the interface.
 `Error.message` joins every diagnostic message with newlines,
- but line order is likewise unspecified.
+but line order is likewise unspecified.
 Callers should branch on diagnostic `code`,
- not array position or message text.
+not array position or message text.
 
 ### Diagnostic types
 
@@ -142,7 +147,7 @@ An unassigned-slot diagnostic also includes `resolvedIndex`.
 Validation reports every independently actionable diagnostic whose prerequisites hold.
 Safe-integer status and array emptiness are independent.
 For example,
- an empty array combined with index `1.5` reports both `non-safe-integer` and `empty-array`.
+an empty array combined with index `1.5` reports both `non-safe-integer` and `empty-array`.
 
 Dependent checks do not create cascaded noise:
 
@@ -178,12 +183,12 @@ This supports large literal indices without constructing a tuple whose length eq
 Recursion is bounded by safe-integer decimal width.
 Single-digit subtraction uses tuples no longer than decimal base size.
 Runtime subtraction occurs only after `Number.isSafeInteger` succeeds,
- keeping directional distances exact.
+keeping directional distances exact.
 
-Diagnostic factory return annotations are the wording seam:
+Range and slot diagnostic factory return annotations are the wording seam:
 runtime validation calls those factories,
- while type-level validation reads their return types.
-The compiler therefore prevents static and runtime message templates from drifting independently.
+while type-level validation reads their return types.
+The compiler therefore prevents their static and runtime message templates from drifting independently.
 
 ## Development
 
@@ -197,7 +202,7 @@ mise run //package/array-at/core:buildAndTest
 
 Unit tests import the built artifact from `dist/final/neutral/index.mjs`.
 Type tests cover successful inference,
- invalid-call rejection,
- union correlation,
- aggregate diagnostics,
- and large-index arithmetic.
+invalid-call rejection,
+union correlation,
+aggregate diagnostics,
+and large-index arithmetic.

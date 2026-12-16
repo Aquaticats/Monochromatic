@@ -21,11 +21,9 @@ Commits without code files are skipped with a one-line log entry,
 so coverage stays visible.
 
 From 2026-10-30 the default review is the Luna decision model
-(`openai/gpt-6-luna-decisions`
-through the Decisions API),
+(`openai/gpt-6-luna-decisions` through the Decisions API),
 one cheap call per landing,
-after the owner's cost correction of 2026-10-29
-closed the full-model census
+after the owner's cost correction of 2026-10-29 closed the full-model census
 (65 priced runs cost 9167.9 s of reviewer wall clock,
 median 133.4 s per landing).
 The full review through `pi` (pinned `openai/gpt-6.1-sol`) is no longer run by anything:
@@ -37,7 +35,7 @@ with the route named in it.
 ## Definitions
 
 Every term below is operational;
- nothing here is a label only.
+nothing here is a label only.
 
 - Landing:
   the step of a `cli-git` commit transaction
@@ -130,8 +128,7 @@ with the stop-hook key as fallback,
 carries the credential.
 Without a credential the entry records `Luna failed: no ... API_KEY`.
 
-The review classifies the candidate diff and excerpt
-with one choice question,
+The review classifies the candidate diff and excerpt with one choice question,
 the verdict a standards review would give on superlinear cost
 (`yes`,
 `partial`,
@@ -150,8 +147,7 @@ The steps:
    A failure of the call is an entry (`Luna failed: ...`),
    not a failed item.
 3.
-   Append the entry to the live log
-   with one append-only write on an `O_APPEND` descriptor,
+   Append the entry to the live log with one append-only write on an `O_APPEND` descriptor,
    once per commit,
    so entries of several worktrees' services never interleave and no lock is taken
    (`package/git-policy/cli/src/native/standards_review/standards_review_append.rs`).
@@ -185,8 +181,7 @@ and it is written as the entry's last line,
 line feed included.
 The check compares it as one whole line,
 never as a name found somewhere in the log,
-so text a remote answer or a subject happens to spell cannot suppress another
-commit's review,
+so text a remote answer or a subject happens to spell cannot suppress another commit's review,
 and a receipt the system cut short before its line feed,
 or an entry cut short before its receipt,
 is not taken as finished:
@@ -214,8 +209,7 @@ Those fields are the graduation evidence:
 per-diff cost and run-to-run determinism on real diffs.
 
 The runner judges nothing.
-A Luna entry carries the model's predicted verdict
-with its probability distribution in `Findings kept`;
+A Luna entry carries the model's predicted verdict with its probability distribution in `Findings kept`;
 a full-review entry writes `Named superlinear cost` as `unjudged`
 and a scorer reads the findings to settle `yes` or `no`.
 The full route is pinned to `openai/gpt-6.1-sol` through `pi`
