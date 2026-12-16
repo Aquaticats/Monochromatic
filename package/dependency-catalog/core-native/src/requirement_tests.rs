@@ -103,6 +103,38 @@ fn compare_versions_order() {
     assert_eq!(compare_versions(&short, &full), Ordering::Equal);
 }
 
+/// Distinct oversized numbers keep their order and overflowing parts are refused.
+#[test]
+fn oversized_parts_and_prerelease_identifiers_do_not_collapse() {
+    let lower_text: String = (i64::MAX - 1).to_string();
+    let higher_text: String = i64::MAX.to_string();
+    let lower: ParsedVersion = parse_version(&lower_text).expect("valid Cargo version");
+    let higher: ParsedVersion = parse_version(&higher_text).expect("valid Cargo version");
+    assert_eq!(compare_versions(&lower, &higher), Ordering::Less);
+    assert_eq!(
+        satisfies(&higher_text, &format!("={lower_text}")),
+        Ok(false)
+    );
+    let overflow: String = (i128::from(i64::MAX) + 1).to_string();
+    assert!(parse_version(&overflow).is_err());
+    let prerelease_lower: ParsedVersion =
+        parse_version(&format!("1.0.0-{lower_text}")).expect("valid prerelease");
+    let prerelease_higher: ParsedVersion =
+        parse_version(&format!("1.0.0-{higher_text}")).expect("valid prerelease");
+    assert_eq!(
+        compare_versions(&prerelease_lower, &prerelease_higher),
+        Ordering::Less
+    );
+    let prerelease_overflow_lower: ParsedVersion =
+        parse_version(&format!("1.0.0-{overflow}")).expect("valid prerelease");
+    let prerelease_overflow_higher: ParsedVersion =
+        parse_version(&format!("1.0.0-{}", i128::from(i64::MAX) + 2)).expect("valid prerelease");
+    assert_eq!(
+        compare_versions(&prerelease_overflow_lower, &prerelease_overflow_higher),
+        Ordering::Less
+    );
+}
+
 /// Splitting finds the operator,
 /// and a bare version means caret.
 #[test]

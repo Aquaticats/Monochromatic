@@ -118,7 +118,9 @@ fn is_label(label: &str) -> bool {
 /// What:
 /// `fn is_numeric_component(part: &str) -> bool` declares a private function checking one dot-separated number.
 /// Why:
-/// Semver numeric identifiers are digit runs without a leading zero (except `0` itself).
+/// Semver numeric identifiers are digit runs without a leading zero (except `0` itself),
+/// and a component too large for the `i64` fields is refused rather than saturating,
+/// the fail-closed shape Cargo's own semver uses for overflowing numeric parts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,7 +138,7 @@ fn is_numeric_component(part: &str) -> bool {
             return false;
         }
     }
-    return true;
+    return part.parse::<i64>().is_ok();
 }
 
 /// What:

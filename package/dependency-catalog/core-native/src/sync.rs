@@ -168,6 +168,21 @@ fn dotted(path: &[String]) -> String {
     return path.join(".");
 }
 
+/// Whether the manifest has an inline `workspace` table with no `dependencies` key,
+/// the shape the generated table cannot be written into.
+fn has_inline_workspace_without_dependencies(info: &CrateInfo) -> bool {
+    let Some(item) = info.document.as_table().get("workspace") else {
+        return false;
+    };
+    if !item.is_inline_table() {
+        return false;
+    }
+    let Some(workspace) = item.as_table_like() else {
+        return false;
+    };
+    return workspace.get("dependencies").is_none();
+}
+
 /// Entry paths no crate uses:
 /// default-catalog names first,
 /// then each named catalog's names.
@@ -274,14 +289,23 @@ pub fn sync(input: &SyncInput) -> Result<SyncOutput, Error> {
             internal.insert(info.crate_dir.clone(), info);
         }
         for info in &crates {
-            resolutions.push(resolve_crate(
+            let resolved: Resolved = resolve_crate(
                 info,
                 &plan.default_catalog,
                 &document,
                 &internal,
                 &mut usage,
                 &mut issues,
-            ));
+            );
+            if !resolved.entries.is_empty() && has_inline_workspace_without_dependencies(info) {
+                issues.push(SyncIssue {
+                    file: info.manifest.path.clone(),
+                    location: "workspace".to_string(),
+                    problem: "is an inline table, so the generated [workspace.dependencies] table cannot be written".to_string(),
+                    remedy: "write an empty `[workspace]` table instead of an inline `workspace = {}`; file-enforcer generates a `[workspace.dependencies]` table from rust-catalog.toml".to_string(),
+                });
+            }
+            resolutions.push(resolved);
         }
     }
     let unused: Vec<Vec<String>> = unused_paths(&document, &plan.default_catalog, &usage);

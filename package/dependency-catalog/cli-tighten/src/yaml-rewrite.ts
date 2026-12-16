@@ -151,6 +151,15 @@ export function rewriteCatalogRanges(
   },
 ): string {
   /**
+   Names of tightened entries whose value the line walk replaced.
+   */
+  const applied = new Set<string>();
+  /**
+   Whether a top-level `catalog` header was seen, so absent-catalog content
+   passes through untouched while a present catalog must apply every result.
+   */
+  let sawDefaultCatalog = false;
+  /**
    Rewritten content produced by the stateful line walk.
    */
   const rewritten = (function rewriteLines(): string {
@@ -172,8 +181,11 @@ export function rewriteCatalogRanges(
        Top-level key used to enter or leave the default catalog block.
        */
       const topLevelKey = topLevelLineKey(line,);
-      if (topLevelKey !== NO_KEY)
+      if (topLevelKey !== NO_KEY) {
         inDefaultCatalog = topLevelKey === 'catalog';
+        if (inDefaultCatalog)
+          sawDefaultCatalog = true;
+      }
 
       if (!inDefaultCatalog) {
         rewrittenLines.push(line,);
@@ -194,16 +206,41 @@ export function rewriteCatalogRanges(
       const result = results.find(function matchesKey(candidate,): boolean {
         return candidate.name === key;
       },);
-      rewrittenLines.push(result === undefined
-        ? line
-        : line.replace(
-          result.oldRange,
-          result.newRange,
-        ),);
+      if (result === undefined) {
+        rewrittenLines.push(line,);
+        continue;
+      }
+      /**
+       Line with the entry's old value text replaced by the new one.
+       */
+      const replaced = line.replace(
+        result.oldRange,
+        result.newRange,
+      );
+      if (replaced !== line)
+        applied.add(result.name,);
+      rewrittenLines.push(replaced,);
     }
 
     return rewrittenLines.join('\n',);
   })();
+  /**
+   Names of tightened entries the line walk did not write, so the run fails
+   instead of reporting TIGHT while the file stays unchanged.
+   */
+  const unwritten = results
+    .filter(function wasNotApplied(result,): boolean {
+      return (result.oldRange !== result.newRange)
+        && (!applied.has(result.name,));
+    },)
+    .map(function toName(result,): string {
+      return result.name;
+    },);
+  if (sawDefaultCatalog && (unwritten.length > 0)) {
+    throw new Error(
+      `catalog-tighten could not rewrite ${unwritten.join(', ',)} in pnpm-workspace.yaml: the value is not on its entry's line (flow-style or line-continued scalar); refusing to report a write that changed nothing`,
+    );
+  }
   return rewritten;
 }
 
