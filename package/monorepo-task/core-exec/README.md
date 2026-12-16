@@ -808,7 +808,7 @@ captures stdout and stderr,
 and removes the cyclic workspace dependencies warning only when every package
 it names belongs to the allowlist in `src/pnpm-output-filter.ts`.
 The allowlist holds the intentional cycle packages
-(`package/config/tsdown`,
+(`package/config/rolldown`,
 `package/async-time/core`,
 `package/numeric-format/core`,
 `package/or-throw/core`,

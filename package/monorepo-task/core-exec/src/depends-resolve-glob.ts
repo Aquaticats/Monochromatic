@@ -7,6 +7,7 @@
  @module
  */
 
+import { stat, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 
 import readdirGlob from 'tiny-readdir-glob';
@@ -108,7 +109,27 @@ function splitGlob(pattern: string,): readonly [
 }
 
 /**
+ Tests whether an error reports that a path does not exist.
+ 
+ @param error - caught value
+ 
+ @returns true when the error carries `ENOENT`
+ */
+function isMissingPathError(error: unknown,): boolean {
+  if ((typeof error) !== 'object')
+    return false;
+  if (error === null)
+    return false;
+  if (!('code' in error))
+    return false;
+  return error.code === 'ENOENT';
+}
+
+/**
  Resolves a glob pattern into file paths using `tiny-readdir-glob`.
+ 
+ A metacharacter-free path is returned when it exists and contributes no files
+ when it is missing, matching an empty glob.
  
  @param pattern - Glob pattern to expand
  
@@ -125,8 +146,17 @@ export async function resolveGlobFiles(pattern: string,): Promise<string[]> {
    */
   const [cwd, relativeGlob,] = splitGlob(pattern,);
 
-  if (relativeGlob === '')
+  if (relativeGlob === '') {
+    try {
+      await stat(cwd,);
+    }
+    catch (error) {
+      if (isMissingPathError(error,))
+        return [];
+      throw error;
+    }
     return [cwd,];
+  }
 
   /**
    Files matched by `tiny-readdir-glob`; rebound here so destructuring carries TSDoc above the const block.

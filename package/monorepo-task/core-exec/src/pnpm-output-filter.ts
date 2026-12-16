@@ -3,7 +3,7 @@
  
  The monorepo has intentional cyclic workspace dependencies among the shared
  build config, test harness, and small utility modules used by that harness.
- Utility packages depend on `module-test` or `config-tsdown` for development,
+ Utility packages depend on `module-test` or `config-rolldown` for development,
  while `module-test` depends on some of those utilities in production code.
  pnpm lacks a per-package allowlist for cycle warnings:
  the only built-in options are `ignoreWorkspaceCycles` (all or nothing)
@@ -25,12 +25,12 @@
  
  @example
  ```ts
- ALLOWED_CYCLE_PACKAGES.has('package/config/tsdown');
+ ALLOWED_CYCLE_PACKAGES.has('package/config/rolldown');
  // true
  ```
  */
 const ALLOWED_CYCLE_PACKAGES: ReadonlySet<string> = new Set([
-  'package/config/tsdown',
+  'package/config/rolldown',
   'package/async-time/core',
   'package/numeric-format/core',
   'package/or-throw/core',
@@ -64,7 +64,7 @@ const CYCLE_WARNING_PREFIX = '\u2009WARN\u2009 There are cyclic workspace depend
  
  @example
  ```ts
- isAllowedCycleWarning(' WARN  There are cyclic workspace dependencies: /home/user/Monochromatic/package/config/tsdown, /home/user/Monochromatic/package/test-harness/core');
+ isAllowedCycleWarning(' WARN  There are cyclic workspace dependencies: /home/user/Monochromatic/package/config/rolldown, /home/user/Monochromatic/package/test-harness/core');
  // true
  isAllowedCycleWarning(' WARN  There are cyclic workspace dependencies: /home/user/Monochromatic/package/foo, /home/user/Monochromatic/package/bar');
  // false
@@ -124,7 +124,7 @@ export function isAllowedCycleWarning(line: string,): boolean {
  
  @example
  ```ts
- filterPnpmOutput(' WARN  There are cyclic workspace dependencies: /abs/packages/config/tsdown, /abs/packages/module/test\nother warning\n');
+ filterPnpmOutput(' WARN  There are cyclic workspace dependencies: /abs/packages/config/rolldown, /abs/packages/module/test\nother warning\n');
  // 'other warning\n'
  ```
  
