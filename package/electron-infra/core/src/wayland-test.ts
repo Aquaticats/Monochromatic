@@ -29,6 +29,7 @@ import {
 import {
   createWaylandFixture,
   spawnNestedWaylandElectron,
+  terminateChild,
   waitForSuccessfulExit,
 } from './wayland-process.js';
 import {
@@ -288,7 +289,7 @@ export async function runWaylandElectronBoundaryTest(
     },);
   }
   catch (error: unknown) {
-    child.kill('SIGTERM',);
+    await terminateChild({ child, },);
     throw error;
   }
 
