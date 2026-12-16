@@ -505,7 +505,8 @@ and the resolution follows the ranking.
 
 The async store derived a key from the value hash when the key was empty (the `set` body of
 `src/create-store.ts` at the time);
-the sync store wrote the literal empty key (`src/create-sync-store.ts`, same method),
+the sync store wrote the literal empty key (`src/create-sync-store.ts`,
+same method),
 so every empty-key sync `set` collided on one file.
 The async path was no better against a persistent backend:
 verified that `set('', { v: 1 })` wrote one content-addressed file but `get('')` returned ABSENT,
