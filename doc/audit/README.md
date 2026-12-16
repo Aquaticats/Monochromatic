@@ -17,32 +17,31 @@ Total packages:
 
 ### Critical findings
 
-- **Malware:
-  ** None detected
-- **Known CVEs:
-  ** None detected (CVE/CVSS/EPSS columns empty for all 41 alerts)
-- **Typosquatting:
-  ** None detected
-- **Abandoned:
-  ** None detected
-- **Manifest confusion:
-  ** None detected
-- **Install scripts:
-  ** None detected
-- **Unlicensed:
-  ** None detected
-- **Obfuscated:
-  ** None detected
-- **High-entropy strings:
-  ** None detected
-- **Unstable ownership:
-  ** None detected
+- **Malware:**
+  None detected
+- **Known CVEs:**
+  None detected (CVE/CVSS/EPSS columns empty for all 41 alerts)
+- **Typosquatting:**
+  None detected
+- **Abandoned:**
+  None detected
+- **Manifest confusion:**
+  None detected
+- **Install scripts:**
+  None detected
+- **Unlicensed:**
+  None detected
+- **Obfuscated:**
+  None detected
+- **High-entropy strings:**
+  None detected
+- **Unstable ownership:**
+  None detected
 
 ### Dependency chains for flagged packages
 
 **`picomatch@2.3.2`:
-transitive via stylelint (dev-only):
-**
+transitive via stylelint (dev-only):**
 
 ```text
 stylelint -> micromatch -> picomatch@2.3.2
@@ -69,8 +68,8 @@ fdir) is a separate major version
 and was never affected by these CVEs.
 
 **`openai@6.33.0`:
-direct dep of `package/dev-script/inference-canary`:
-** Socket flags this as `potentialVulnerability` (medium behavioral risk).
+direct dep of `package/dev-script/inference-canary`:**
+Socket flags this as `potentialVulnerability` (medium behavioral risk).
 The `bin/cli` file defines a `migrate` subcommand that calls `spawnSync` to download and execute
 an unsigned tarball from GitHub (`stainless-api/migrate-ts`) via `npx -y`.
 No checksum,
@@ -152,8 +151,8 @@ Count reduced from 54 in the previous scan after removing remark-cli,
 gray-matter,
 and @npmcli/* transitive trees.
 
-**Note on behavioral categories:
-** The previous vlt-based scan reported behavioral indicators (dynamic code execution,
+**Note on behavioral categories:**
+The previous vlt-based scan reported behavioral indicators (dynamic code execution,
 shell access,
 network access,
 new collaborator publishing,
@@ -221,15 +220,15 @@ and this record gives no Date or Verdict field for any of those five entries.
 
 ### feedsmith
 
-- **Version:
-  ** >=3.0.0-next.
+- **Version:**
+  >=3.0.0-next.
   2
-- **Date:
-  ** 2026-03-01
-- **Verdict:
-  ** Acceptable
-- **Notes:
-  ** Single-author (macieklamberski),
+- **Date:**
+  2026-03-01
+- **Verdict:**
+  Acceptable
+- **Notes:**
+  Single-author (macieklamberski),
    MIT,
    3 runtime deps (fast-xml-parser,
    entities,
@@ -254,14 +253,14 @@ and this record gives no Date or Verdict field for any of those five entries.
 
 ### stylelint
 
-- **Version:
-  ** 17.4.0
-- **Date:
-  ** 2026-03-03
-- **Verdict:
-  ** Acceptable
-- **Notes:
-  ** The codebase is a straightforward CSS linter with:
+- **Version:**
+  17.4.0
+- **Date:**
+  2026-03-03
+- **Verdict:**
+  Acceptable
+- **Notes:**
+  The codebase is a straightforward CSS linter with:
   - No network activity
   - No shell execution
   - No dynamic code evaluation
@@ -271,14 +270,14 @@ and this record gives no Date or Verdict field for any of those five entries.
 
 ### elysia
 
-- **Version:
-  ** 1.4.7
-- **Date:
-  ** 2026-03-03
-- **Verdict:
-  ** Acceptable
-- **Notes:
-  ** Elysia's source code is straightforward framework code with no "funny business.
+- **Version:**
+  1.4.7
+- **Date:**
+  2026-03-03
+- **Verdict:**
+  Acceptable
+- **Notes:**
+  Elysia's source code is straightforward framework code with no "funny business.
   " It has solid security hygiene (prototype pollution guards,
    timing-safe crypto,
    strict mode),
@@ -287,19 +286,19 @@ and this record gives no Date or Verdict field for any of those five entries.
 
 ### tsdown
 
-- **Version:
-  ** 0.18.1
-- **Date:
-  ** 2026-03-01
-- **Verdict:
-  ** Acceptable
-- **Notes:
-  ** Rolldown wrapper that does what it says on the tin.
+- **Version:**
+  0.18.1
+- **Date:**
+  2026-03-01
+- **Verdict:**
+  Acceptable
+- **Notes:**
+  Rolldown wrapper that does what it says on the tin.
 
 ### lfi
 
-- **Notes:
-  ** The lfi package (v4.1.2) should be approved for use.
+- **Notes:**
+  The lfi package (v4.1.2) should be approved for use.
    A thorough audit of both the GitHub source and the published npm tarball reveals no malicious code,
    no install hooks,
    no network calls,
@@ -320,8 +319,8 @@ and this record gives no Date or Verdict field for any of those five entries.
 
 ### happy-rusty AND happy-opfs
 
-- **Notes:
-  ** Both happy-rusty and happy-opfs are clean,
+- **Notes:**
+  Both happy-rusty and happy-opfs are clean,
    well-engineered TypeScript libraries with no security red flags.
    happy-rusty has zero runtime dependencies and provides Rust-style error handling primitives with strict typing and
   immutable objects.
@@ -344,8 +343,8 @@ and this record gives no Date or Verdict field for any of those five entries.
 
 ### smol-toml
 
-- **Notes:
-  ** well-engineered,
+- **Notes:**
+  well-engineered,
    zero-runtime-dependency TOML parser/serializer with ~1,300 lines of TypeScript source.
    The audit found no suspicious code:
    no network calls,
@@ -372,8 +371,8 @@ and this record gives no Date or Verdict field for any of those five entries.
 
 ### superjson
 
-- **Notes:
-  ** well-engineered,
+- **Notes:**
+  well-engineered,
    minimal TypeScript library for serializing rich JavaScript types (Date,
   Map,
    Set,
@@ -398,8 +397,8 @@ and this record gives no Date or Verdict field for any of those five entries.
 
 ### happy-dom
 
-- **Notes:
-  ** Uses of eval() and child_process are inherent to
+- **Notes:**
+  Uses of eval() and child_process are inherent to
   its purpose as a browser DOM simulator and mirror patterns found in the industry-standard jsdom.
    The project is 100% TypeScript with ~300 test files,
    ESLint/Prettier enforcement,

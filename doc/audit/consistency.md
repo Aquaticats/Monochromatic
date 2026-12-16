@@ -80,26 +80,26 @@ No other multi-word category has this singular/plural mismatch.
 
 README `# heading` lines use at least four different conventions for the same kind of thing:
 
-**Full scoped package name:
-** `# @monochromatic-dev/module-es`,
+**Full scoped package name:**
+`# @monochromatic-dev/module-es`,
 `# @monochromatic-dev/config-oxlint`,
 etc.
 
-**Bare package slug (no scope):
-** `# config-dprint`,
+**Bare package slug (no scope):**
+`# config-dprint`,
 `# module-dom`,
 `# file-enforcer`,
 etc.
 
-**Human-readable title:
-** `# Done`,
+**Human-readable title:**
+`# Done`,
 `# RSS Reader`,
 `# Hall Monitor`,
 `# Exa Search Interface`,
 `# Islands Black`
 
-**Mixed / unique:
-** `# Tsconfig-monochromatic` (title-case with slug),
+**Mixed / unique:**
+`# Tsconfig-monochromatic` (title-case with slug),
 `# @monochromatic-dev/build-css` (scope + different slug than directory `build-tool/css`),
 `# cli-vm (mvm)` (parenthetical alias),
 `# clauce-code-plugins-terminal-title` (typo:
@@ -325,8 +325,8 @@ test-fixture/css-importing-filepath.
 
 Two different naming conventions exist:
 
-**Fixed:
-** renamed `BUGREPORT.*` files to `BUG-REPORT.*` for consistency.
+**Fixed:**
+renamed `BUGREPORT.*` files to `BUG-REPORT.*` for consistency.
 
 ### TROUBLESHOOTING subtopic separator
 

@@ -595,8 +595,7 @@ they have not been calibrated against actually doing a sample slice.
 
 ## Recommendation
 
-**Option B (function-body-root) plus a focused Option C cleanup pass.
-**
+**Option B (function-body-root) plus a focused Option C cleanup pass.**
 
 Reasoning:
 

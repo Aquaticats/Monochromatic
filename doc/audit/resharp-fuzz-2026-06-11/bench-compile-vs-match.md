@@ -181,8 +181,8 @@ path dep, <code>diag</code> feature</td></tr>
 - **Fresh process per compile measurement** (5 invocations each).
    Process reuse distorts resharp numbers via interned algebra state;
    an in-process ascending sweep smooths over the cliff that fresh processes expose.
-- **Engines.
-  ** `regex` = `regex::bytes::Regex::new` (defaults:
+- **Engines.**
+  `regex` = `regex::bytes::Regex::new` (defaults:
    `size_limit` 10 MiB,
   `dfa_size_limit` 2 MiB).
    `regex-big` = `size_limit(1<<30)`.
@@ -256,8 +256,8 @@ x86-64.
   </tbody>
 </table>
 
-- **The resharp Full cliff sits at the bounded-path gate.
-  ** `\w` under Full has max byte length 4,
+- **The resharp Full cliff sits at the bounded-path gate.**
+  `\w` under Full has max byte length 4,
   and `use_bounded` requires `max_len <= 100`,
    so n = 25 (4 x 25 = 100) is the last bounded repeat:
   1.56 s,
@@ -396,8 +396,8 @@ not throughput).
 It is fully paid by ~1 MiB of multilingual input.
 
 **The cliff reproduces on real multilingual text,
-not just the synthetic haystack.
-** `uni_mixed` samples CJK codepoints uniformly over the whole 0x4E00..0x9FFF block (20 992 distinct characters),
+not just the synthetic haystack.**
+`uni_mixed` samples CJK codepoints uniformly over the whole 0x4E00..0x9FFF block (20 992 distinct characters),
 a plausible worst case for state exploration,
 so the claim was tested against real prose:
 2.2 MiB of genuine Chinese (the Linux kernel's `Documentation/translations/zh_CN`,
@@ -538,8 +538,8 @@ this converts "27-50 s in production on the first CJK document" into "31 s per w
 ship the blob".
 Three catches:
 
-- **The feature does not compile at c1b3b87.
-  ** `load()`'s `Regex` initializer is missing five
+- **The feature does not compile at c1b3b87.**
+  `load()`'s `Regex` initializer is missing five
   fields added since the feature was last touched (`bounded_safe_find_all`,
    `has_la`,
    `has_lb`,
@@ -690,8 +690,8 @@ The table's cold starts are still parallel numbers,
 and a serial consumer still pays the 1-thread row.
 
 **The headline gap is mostly Unicode mode,
-not engine.
-** Decomposing the corrected cold start on the identical 259-rule ruleset:
+not engine.**
+Decomposing the corrected cold start on the identical 259-rule ruleset:
 
 <table>
   <thead><tr><th>Config</th><th>cold start</th><th>factor</th><th>what it isolates</th></tr></thead>
@@ -707,8 +707,8 @@ not engine.
    the engine's true sole-use cost is ~5-6x at load and ~3x at scan (C-Ascii vs A/B),
    which is real but not prohibitive.
 - **C-Default's 2.1 s startup (16.5 s on one thread) and 4.8 GiB kernel peak are the Unicode mode,
-  not the engine.
-  ** Switching to Ascii mode (correct for ASCII secret tokens) brings startup to 53 ms and kernel RSS to 371 MiB,
+  not the engine.**
+  Switching to Ascii mode (correct for ASCII secret tokens) brings startup to 53 ms and kernel RSS to 371 MiB,
    in line with regex.
    The betterleaks rules trip Default mode
   because they carry `\w` repeats (`[\w=\.-]{32,64}`,
@@ -794,8 +794,8 @@ Picking the number is the maintainer's call;
 no threshold is derivable from benchmarks alone.
 What the measurements do pin down:
 
-1.  **The reference the ecosystem sets.
-    ** At default config the regex crate compiles typical rules in 0.1-6 ms,
+1.  **The reference the ecosystem sets.**
+    At default config the regex crate compiles typical rules in 0.1-6 ms,
      the worst accepted pattern in this campaign in ~67 ms,
      and **refuses** rather than stalls.
      resharp is already inside "not too much slower than regex" everywhere except wide-Unicode bounded repeats:
@@ -803,8 +803,8 @@ What the measurements do pin down:
      ordinary rules at ~8x (tens of ms),
     the Full-mode wide-class floor at ~120-200 ms.
 
-2.  **Per-pattern cost multiplies by ruleset size at the realistic consumer.
-    ** Whatever per-pattern number is chosen,
+2.  **Per-pattern cost multiplies by ruleset size at the realistic consumer.**
+    Whatever per-pattern number is chosen,
      a ruleset consumer (this campaign's 259-rule scanner,
      any linter or secret scanner) pays it hundreds of times per cold start:
      a 200 ms/rule worst case is 52 s serial for this ruleset,
@@ -814,8 +814,8 @@ What the measurements do pin down:
     pattern) or P5 caching land in the regex crate's 0.1-6 ms reference band today.
 
 3.  **Everything above the ~200 ms floor pays for the proof,
-     and every cheaper bail-out measured here gives something up.
-    ** The floor is achievable by construction (it is what n >= 26 already costs);
+     and every cheaper bail-out measured here gives something up.**
+    The floor is achievable by construction (it is what n >= 26 already costs);
      the 1.5 s / 503 MiB above it buys the bounded accelerator,
      which P1 shows is **not optional**:
      skip it and `\w{24}`'s cold multilingual match goes from 24 ms to 25.8 s.
@@ -832,8 +832,8 @@ What the measurements do pin down:
      Whether refusal beats a 27 s stall behind a mutex is a product decision;
      the data only says those are the two ends of the trade.
 
-4.  **A compile budget constrains nothing unless it covers first-match too.
-    ** Moving work out of `Regex::new` does not discharge it:
+4.  **A compile budget constrains nothing unless it covers first-match too.**
+    Moving work out of `Regex::new` does not discharge it:
      the n >= 26 patterns compile in 176 ms and then spend
     27-50 s inside the first `find_all` on multilingual input (18.5 s on real Chinese prose),
      20x the bill they avoided,
@@ -844,8 +844,8 @@ What the measurements do pin down:
     )
 
 5.  **On "adjust the upper limit of the left-to-right path":
-     the measurements cut against shrinking it.
-    ** P1 shows the path's accelerator is what protects n <= 25 from the 27 s first-match cliff (24 ms vs 25.8 s);
+     the measurements cut against shrinking it.**
+    P1 shows the path's accelerator is what protects n <= 25 from the 27 s first-match cliff (24 ms vs 25.8 s);
      P2 shows raising the gate extends that protection at proportional cost (3.3 s at n = 50);
      P3 shows capping the DFA converts the stall into a hard error.
      The leverage the data locates instead:
