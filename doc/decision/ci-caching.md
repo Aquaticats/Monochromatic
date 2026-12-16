@@ -9,6 +9,27 @@ Every mention of that workflow in this document is a record of what was decided 
 today the `cli-git-native` cache belongs to the version job of `npm-release.yml` alone,
 and the push to `main` that runs it is the only run that saves.
 
+## Amended 2026-12-16T17:34:03-05:00: `npm-release.yml` compiles no wrapper, so its cache is gone
+
+The owner,
+on 2026-12-16:
+"Why would it need to rebuild and rebuild wrapper all the time?"
+
+It did not need to.
+The version job uses the wrapper for one step,
+the bump of packages that depend on a changed one,
+and it compiled the wrapper for that on every run.
+The cache did not prevent it:
+in the run of 2026-12-16T22:22:29Z (`gh run view 49919903676`) the cache was restored,
+and the build still took 2 min 55 s,
+because the wrapper's own crate had changed since.
+The job fetches the released archive `chromapm.lock.json` names now,
+through `.github/actions/repo-tools-setup`,
+as `push-checks.yml` does.
+So the family `cargo-v2-cli-git-release-` has no writer and no reader any more,
+and it is out of `cache-prune.yml`.
+What this page says of the `cli-git-native` cache is a record of the time before.
+
 ## Amended on 2026-12-06: the wrapper fuzz sidecar's build folder is cached
 
 The plan of 2026-12-06 keeps one new large family only if it pays for its restore and its share of the cap

@@ -69,44 +69,14 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
 
-      # The wrapper this job builds compiles with the same toolchain the container gate and the release workflows use
-      # (owner decision of 2026-11-15: "Everything nightly."), so the cache key below names that compiler.
-      - name: Install the Rust toolchain chromapm.lock.json names
-        uses: ./.github/actions/rust-toolchain-setup
-
-      # The push to main that runs this job seeds the cache. Key shape and size budget: doc/decision/ci-caching.md
-      - name: Identify the Rust toolchain for the cache key
-        id: toolchain
-        run: echo "id=${ImageOS}-$(rustc --verbose --version | awk '/^commit-hash:/ { print $2 }')" >> "$GITHUB_OUTPUT"
-
-      # Restore everywhere; save only from main, so a dispatch from another branch adds no entry nothing else reads.
-      - name: Restore cargo build artifacts
-        id: cargo-cache
-        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      # changeset:version bumps the packages that depend on a changed one with the wrapper's own executable. It is the
+      # released one `chromapm.lock.json` names, checked against its SHA-256: nothing is compiled here. It stands on PATH
+      # under its own name, never as git: the changesets action runs git commands of its own in the same environment, and
+      # the wrapper refuses bulk staging.
+      - name: Fetch the released git-policy-cli
+        uses: ./.github/actions/repo-tools-setup
         with:
-          path: package/git-policy/cli/target
-          key: cargo-v2-cli-git-release-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('package/git-policy/cli/Cargo.lock') }}
-          restore-keys: |
-            cargo-v2-cli-git-release-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-
-
-      # changeset:version runs the dependent-version ripple through the native cli-git executable, built from this
-      # checkout with the Rust toolchain chromapm.lock.json names. --locked builds the versions Cargo.lock records; the
-      # release profile keeps panic = "unwind", which the linked scanner requires.
-      - name: Build the native cli-git executable from the checkout
-        working-directory: package/git-policy/cli
-        run: cargo build --release --locked --bin monochromatic-git-policy-cli
-
-      - name: Save cargo build artifacts
-        if: github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with:
-          path: package/git-policy/cli/target
-          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
-
-      # The executable is exposed under its own name, never as git: the changesets action runs git commands of its own
-      # in the same environment, and the wrapper refuses bulk staging.
-      - name: Expose the native cli-git executable to later steps
-        run: printf '%s\n' "$GITHUB_WORKSPACE/package/git-policy/cli/target/release" >> "$GITHUB_PATH"
+          tools: git-policy-cli
 
       - name: Open or update the version pull request
         uses: changesets/action/version@8488615a623b1b9c987934bb89eae8af6a946ac1
