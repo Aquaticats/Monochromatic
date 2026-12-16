@@ -24,7 +24,8 @@ I'm also changing the Beam rule to fallback to on demand if spot is unavailable.
   and called that the rule.
   The owner wrote,
   recorded 2026-12-15T19:02:22-05:00:
-  "What? The meaning of that rule is to both save money and ensure we are never blocked."
+  "What?
+  The meaning of that rule is to both save money and ensure we are never blocked."
   So a full machine is a reason to start work on `beam`,
   never a reason to wait.
 - The next section's sentences on spot only,
