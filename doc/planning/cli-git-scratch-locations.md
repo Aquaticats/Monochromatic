@@ -318,3 +318,10 @@ String arguments such as `-C /fixture/repo` in the rule tests name no directory 
   or to the TypeScript end-to-end fixtures.
 - The root `clippy.toml` ban belongs to another change;
   the crate was checked against a local copy of it that was not committed.
+
+Note added 2026-12-15T19:19:26-05:00:
+the root `clippy.toml` ban was committed on 2026-10-29 in `df9d65a071`,
+and `clippy.toml` now bans `std::env::temp_dir`,
+`tempfile::tempdir`,
+`tempfile::tempfile`,
+`tempfile::TempDir::new` and `tempfile::NamedTempFile::new`.

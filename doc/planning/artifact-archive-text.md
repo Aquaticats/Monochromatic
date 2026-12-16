@@ -1,5 +1,20 @@
 # Should the settled artifact store the archive text
 
+Note added 2026-12-15T19:19:26-05:00:
+the question this plan asks was settled on 2026-08-19 by
+[the decision record](../decision/artifact-stores-the-archive-text.md),
+which records the agent deciding under the owner's standing instruction of 2026-08-18,
+open to veto;
+`package-paused/translation-repair/artifact/src/corpus-run/artifact-two-lane-rebuild.ts`
+uses `storedArchive.text` when `storedArchive.kind === 'stored'` and falls back to `corpusTarget` otherwise.
+`#96` and `#115` here are local translation-repair task-tracker items,
+not GitHub issues in this repository;
+the numbering collision is recorded in
+[the night record](translation-repair-open-decisions-changes-by-night-2026-08-15-to-2026-08-19.md),
+and `#115` is [the rendering audit](../audit/rendering-audit-settled-population.md).
+The task `#96` body is not kept in this repository;
+the quoted sentence appears only in this document.
+
 Task `#96`,
 item 7,
 the last thing left in it.
@@ -27,6 +42,14 @@ over all four archived version 2 artifacts:
 Aniloviraw      271,360 B                 1,668 B                  0.6%
 zheermao101     659,456 B                 5,779 B                  0.9%
 ```
+
+Note added 2026-12-15T19:19:26-05:00:
+the sentence names four archived version 2 artifacts,
+but the measurement table records figures for two of them,
+`Aniloviraw` and `zheermao101`.
+The commit message of `097d0e9a32` repeats the four-artifact claim and gives the same two figures;
+the other two artifacts and their figures are not recorded here or in the decision record,
+and the reference to `the four measured entries` under `What would argue against it` has only these two costs to check.
 
 Under one percent,
 not one hundred.

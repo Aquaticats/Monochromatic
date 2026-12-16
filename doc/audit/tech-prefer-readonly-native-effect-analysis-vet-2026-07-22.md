@@ -24,6 +24,13 @@ Last updated:
 Governing skill commit:
 `25d237fe220d813f5d10367ad3d487707d48bb42`.
 
+Note added 2026-12-15T19:19:26-05:00:
+`25d237fe220d813f5d10367ad3d487707d48bb42` is the blob hash of `.agents/skills/choosing-technology/SKILL.md`,
+not a commit;
+the SHA-256 of its content is the governing skill SHA-256 recorded here,
+and the commit holding that blob is `a05818ad70a40e5769a36de669697ba109891b31`,
+which is the governing skill revision.
+
 Governing skill SHA-256:
 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
@@ -491,6 +498,14 @@ Native artifact provenance remains pending for any adopted distribution.
   and Windows packages for x64 and arm64.
 
 Consumer-boundary execution has not yet validated the required matrix.
+
+Note added 2026-12-15T19:19:26-05:00:
+the `Prototype gate` section records GitHub Actions workflow `readonly-semantic-bridge.yml` run `29982799056`
+passing the built bridge and external consumer on Linux,
+macOS 15 arm64,
+and Windows x64 at commit `50240278b`,
+so consumer-boundary execution validated the required matrix;
+native artifact provenance remains pending.
 
 ## Architecture tradeoffs
 
