@@ -10,6 +10,8 @@
  entry stops declaring fails here instead of in a consumer's first import.
  The declaration case compiles a disposable consumer through both module systems,
  so the declared surface matches the runtime constructor and every copied static.
+ The deep-import case requires each exported `lib/_stream_*.js` path through a disposable consumer's `node_modules`
+ link, so no case depends on the package resolving its own name through `createRequire`.
 
  @module
  */
@@ -308,9 +310,12 @@ await describe({
         it({
           name: 'serves every lib/_stream_*.js subpath the manifest exports, with the class node:stream has',
           fn: async () => {
+            await using consumer = await makeConsumerFixture();
+            const requireFromConsumer = createRequire(join(consumer.path, 'package.json',),);
+
             expect(Object.keys(DEEP_PATH_CLASSES,).toSorted(),).toEqual(DEEP_PATH_KEYS,);
             for (const [subpath, expected, ] of Object.entries(DEEP_PATH_CLASSES,)) {
-              const resolved: unknown = requireFromHere(`${MANIFEST.name}/${subpath.slice(2,)}`,);
+              const resolved: unknown = requireFromConsumer(`${MANIFEST.name}/${subpath.slice(2,)}`,);
 
               expect(resolved,).toBe(expected,);
             }
