@@ -119,7 +119,7 @@ async function exercise(): Promise<void> {
   /**
    Error class constructed directly for its own coverage.
    */
-  void new InvalidInputError(undefined,);
+  void Array.of(new InvalidInputError(undefined,),);
 
   // Option resolution: defaults and explicit-undefined override paths.
   await swallow(pify({
@@ -334,10 +334,10 @@ async function exercise(): Promise<void> {
   /**
    Frozen member read through the proxy-invariant branch.
    */
-  void pify({
+  void Array.of(pify({
     input: frozenModule,
   },)
-    .prop;
+    .prop,);
   /**
    Non-function members preserved and enumeration unchanged.
    */

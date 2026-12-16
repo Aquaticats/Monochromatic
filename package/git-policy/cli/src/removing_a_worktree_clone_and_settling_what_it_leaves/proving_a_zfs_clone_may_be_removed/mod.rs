@@ -226,6 +226,11 @@
 //!   the plan fields the first write carries,
 //!   and the answer to a plan that names another clone.
 //!
+//! - `staged_unmount.rs`:
+//!   the staging folder and its claim before an unmount request,
+//!   and the cleanup after it,
+//!   shared by a removal and an add's settle.
+//!
 //! - `removal_entry_unmount_and_plan.rs`:
 //!   the steps after a removal's proof that change something outside this process:
 //!   the staging folder the handler binds,
@@ -384,6 +389,7 @@ pub mod removal_entry_facts;
 mod removal_entry_types;
 
 mod removal_entry_unmount_and_plan;
+pub(crate) mod staged_unmount;
 
 pub mod removal_force;
 

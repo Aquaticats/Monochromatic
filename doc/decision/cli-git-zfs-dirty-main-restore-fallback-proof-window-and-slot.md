@@ -385,3 +385,19 @@ snapshot,
 clone and proof,
 and falls back as this record decided when that attempt refuses too.
 The words above are unchanged.
+
+## Note of 2026-12-15T21:47:19-05:00
+
+Issue 6974's settle now goes through the staging protocol a removal uses:
+the staging folder and its claim are made before the unmount intent,
+and the repository's staging evidence is cleaned after the attempt.
+A refused unmount writes the clone's mount request back,
+so the handler does not unmount behind the add.
+The settle marker carries a digest of the mounted clone's tree before the first destructive step,
+and a later resume keeps the tree,
+the clone and the snapshot when a person wrote into the half-filled worktree,
+naming them.
+A refused settle leaves a slot either the next add or `git worktree remove` gets out of,
+and the refusal names both;
+a mounted binding at `settling` is served by `git worktree remove` as a mounted managed clone.
+The words above are unchanged.

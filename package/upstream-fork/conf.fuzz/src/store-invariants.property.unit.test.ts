@@ -212,7 +212,6 @@ await describe({
             using dir = createTempStoreDir();
             const config = createForkStore(dir.path,);
             config.store = value;
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the config file holds the JSON-object store written above
             const fileJson = JSON.parse(readFileSync(
               config.path,
               'utf8',
@@ -511,15 +510,13 @@ await describe({
             expect(captureThrown(function functionValue(): void {
               config.set({
                 key,
-                value: function badValue(): void {
-                  return;
-                },
+                value: function badValue(): void {},
               },);
             },),).toBeInstanceOf(TypeError,);
             expect(captureThrown(function symbolValue(): void {
               config.set({
                 key,
-                value: Symbol('bad',),
+                value: Symbol('invalid store value for write guard',),
               },);
             },),).toBeInstanceOf(TypeError,);
             expect(captureThrown(function undefinedAppendValue(): void {

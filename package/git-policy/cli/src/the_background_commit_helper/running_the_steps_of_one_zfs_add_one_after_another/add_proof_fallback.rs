@@ -22,11 +22,14 @@ use super::add_proof_retry::{
     SettleNext,
     fallback_failed_line,
     fallback_route_line,
+    read_settle_marker,
     remove_settle_marker,
     write_settle_marker,
 };
 use super::add_proof_objects::{
     destroy_the_added_objects,
+    keep_a_tree_the_add_did_not_write,
+    the_tree_the_settle_leaves,
     unmount_the_added_clone,
 };
 use super::add_route_report::end_step_with;
@@ -183,12 +186,13 @@ fn release_and_checkout_with_git(
     };
     let status = checkout_like_git_with((steps.plan, &bound, &mut runner), None, steps.quiet);
     if !status.succeeded() {
+        let ended: String = match status.code {
+            Some(code) => code.to_string(),
+            None => String::from("signal"),
+        };
         return Err(StepRefusal::refused(format!(
-            "Git's own checkout in {} did not succeed (status {})",
-            steps.route.destination.display(),
-            status
-                .code
-                .map_or_else(|| String::from("signal"), |code| code.to_string())
+            "Git's own checkout in {} did not succeed (status {ended})",
+            steps.route.destination.display()
         )));
     }
     return Ok(lines);
@@ -222,6 +226,35 @@ fn remove_the_adds_records(steps: &Steps<'_>) -> Result<(), StepRefusal> {
     return Ok(());
 }
 
+/// Keep the settle marker a resume must not rewrite,
+/// or publish a fresh one with the mounted tree's digest.
+pub(crate) fn settle_marker_tree(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+    next: SettleNext,
+    attempt: u32,
+    reason: &str,
+) -> Result<Option<String>, StepRefusal> {
+    if let Some(marker) =
+        read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
+            .map_err(StepRefusal::refused)?
+    {
+        return Ok(marker.tree);
+    }
+    let tree: Option<String> = the_tree_the_settle_leaves(steps, record)?;
+    write_settle_marker(
+        steps.home_path,
+        steps.route.slot.as_str(),
+        &record.nonce,
+        next,
+        attempt,
+        reason,
+        tree.as_deref(),
+    )
+    .map_err(StepRefusal::refused)?;
+    return Ok(tree);
+}
+
 /// What:
 ///  Destroy what this add made and finish the worktree with Git's own checkout at the same slot,
 ///  naming the route that made it and why the clone was abandoned.
@@ -248,18 +281,17 @@ pub(crate) fn finish_with_gits_own_checkout(
         record.settle_reason = Some(SettleReason::Proof);
         write_the_record(steps, record)?;
     }
-    write_settle_marker(
-        steps.home_path,
-        steps.route.slot.as_str(),
-        &record.nonce,
+    let tree: Option<String> = settle_marker_tree(
+        steps,
+        record,
         SettleNext::Fallback,
         PROOF_ATTEMPT_BOUND,
         reason,
-    )
-    .map_err(StepRefusal::refused)?;
+    )?;
     let result: Result<Vec<String>, StepRefusal> = end_step_with(
         begin_step("zfsProofFallback"),
         (|| -> Result<Vec<String>, StepRefusal> {
+            keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
             unmount_the_added_clone(steps, record)?;
             destroy_the_added_objects(steps, record)?;
             let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;

@@ -743,6 +743,8 @@ never from the task's name
   ("Ignore Win and mac until I say so.").
   A failing test is a different report from a package that no longer compiles,
   and the test tasks take hours on this host.
+  One exception was built for issue 6984 (section "Fuzz package unit tests whose original moved"):
+  the unit test suites of fuzz packages whose original moved in the update.
 
 The checks are found by `mise tasks ls --all --json` on every run,
 so a package that gains one of the two tasks is checked from the next run.
@@ -874,6 +876,108 @@ Ways not taken:
   a toolchain is installed rather than kept per commit,
   so there is nothing to run those checks against.
 
+### Fuzz package unit tests whose original moved (recorded 2026-12-15T21:54:24-05:00)
+
+UNAPPROVED AND NON-FINAL;
+the owner declares completion,
+and this record cites no owner acceptance.
+It records issue 6984's smallest form,
+built by the round of 2026-12-15T21:54:24-05:00;
+the wider form was not built.
+
+A lock can move a dependency that still compiles its consumer but answers differently.
+`matcher` 7.0.0 and `quick-lru` 8.0.0 did that to their fuzz sidecars,
+which compare a workspace fork with the original upstream package,
+and no check saw it (issue 6984).
+
+- Which packages run:
+  after the groups commit and `pnpm-lock.yaml` is among the committed paths,
+  every package whose task listing has `test:unit` has its `package.json` read
+  (`src/daily-update-fork-test-packages.ts`, `forkOriginalsOf`).
+  A package compares a fork with its original when its declaration names both
+  `@monochromatic-dev/upstream-fork-<name>` as a workspace dependency and `<name>` as a dependency or devDependency.
+  That read needs no list of names:
+  the seven current upstream-fork fuzz packages match,
+  while `package/upstream-fork/conf.fuzz` (a vendored upstream snapshot with no `conf` dependency) and
+  `package/upstream-fork/deepmerge-ts.fuzz` (no workspace fork) do not.
+- When it runs:
+  the pnpm lock's importer block for that package is compared before and after the update,
+  and its `test:unit` suite runs only when one of the originals its declaration names is among the moved versions
+  (`movedForkTests`).
+  A lock move that touches none of them runs no suite and opens nothing.
+- What it reports:
+  the suites run after the second check pass, inside the same check comparison and issue publishing
+  (`src/daily-update-fork-test-issues.ts`).
+  A failed suite, or one stopped at its time bound after printing an error, is newly red and becomes the same
+  fix-forward issue a red type check becomes:
+  label `needs-triage`,
+  the same marker and search phrase,
+  what moved in the package's pnpm importer and the toolchain locks,
+  the first error and `mise run //<package>:test:unit` to reproduce it.
+  The body says the original moved in the update and places the baseline before the update rather than at an earlier
+  passing run.
+  A suite stopped at its bound without printing an error, or one that never started, is unknown:
+  named in the notification,
+  never an issue.
+- First error:
+  `errorStartOf` in `src/daily-update-first-error.ts` now also recognizes a line starting `[error] `,
+  the repository logger's error-level record.
+  The format is built from `formatRecord` at `package/logger/core/src/sink/console.ts:213` and
+  `failLogger.error` at `package/test-harness/core/src/describe.ts:438`,
+  not captured from a run;
+  a suite printing no recognized line gets the existing fallback text.
+- Never stops the update:
+  a throw anywhere in this step is logged,
+  pushed to the one notification,
+  and leaves the update's commits, exit status and the type-check report as they were
+  (`forkTestComparisons`).
+- Bounds and measurement (2026-12-15,
+  this worktree,
+  scopes capped at `CPUQuota=200%`, `MemoryMax=8G`, `TasksMax=2048` and `IOWeight=10`,
+  host load average 19 to 26):
+  each suite has 3 minutes,
+  two run at once,
+  and the step is bounded to 15 minutes.
+  The seven suites one at a time took 25.0 s (`make-asynchronous.fuzz`),
+  12.8 s (`matcher.fuzz`),
+  12.0 s (`pify.fuzz`),
+  7.5 s (`p-limit.fuzz`),
+  7.2 s (`p-map.fuzz`),
+  4.3 s (`p-memoize.fuzz`) and 3.4 s (`quick-lru.fuzz`);
+  six times the longest isolated run, rounded to three minutes,
+  as the TypeScript check bound is six times its longest.
+  All seven moved at two at once took 50.1 s wall,
+  their own reports 4.5 to 33.2 s,
+  so two fills the service's two cores without competing.
+  The 15-minute step ceiling covers seven suites at the 3-minute bound two at a time (10.5 minutes)
+  and keeps the update's measured 21 minutes,
+  two 90-minute check passes and this step inside the service's four-hour start bound.
+  On the real daily update `06e1a74edd`, whose lock moved none of the seven originals,
+  reading 177 declarations and both lock texts took 22.3 ms and ran no suite.
+  On the real daily update `7406a1aa3a`, which moved `quick-lru` 7.3.0 to 8.0.0,
+  the one suite ran in 3.8 s and passed.
+  The all-seven figure used stand-in lock texts that moved all seven originals;
+  the suites were the real ones.
+- Guards shown red:
+  each of the following was removed and its control failed,
+  then restored and the suite was green:
+  the original-declaration check (a fork-only package was read as comparing `conf`),
+  the moved-original check (a lock move of `typescript` alone ran `matcher.fuzz`),
+  the call from the second pass (the moved suite did not run),
+  the red verdict (a failed suite opened no issue),
+  the unknown verdict (a stop without error opened an issue),
+  the step's own catch (the failure message was lost into the outer check step),
+  and the `[error] ` first-error line (the issue body lost the failing line).
+- Not built:
+  the wider form issue 6984 names, running the unit tests of every package that names a moved dependency.
+  The issue asks for what each adds to the daily run to be measured before choosing;
+  only the smallest form is measured and built here,
+  because between readings that differ only in how far they go the narrower is done and the broader is proposed.
+  Also not done:
+  no baseline run of these suites before the update,
+  so a red suite whose original moved is reported without comparison and a suite already red is reported the first
+  night its original moves.
+
 ### Bounds and measurements
 
 Every value is a ceiling that stops a hung check,
@@ -918,6 +1022,16 @@ in a transient unit with `CPUQuota=400%`,
   The first attempt (185 checks,
   179 of them TypeScript) took 5.1 minutes at 3.3 cores.
   Both fit the service's two cores and 8 GiB.
+- Fuzz package unit suite whose original moved:
+  3 minutes each,
+  2 at once,
+  and a 15-minute step deadline.
+  Measured on 2026-12-15 in a 200% CPU scope on this worktree:
+  the seven current suites one at a time took 3.4 to 25.0 s,
+  all seven at two at once took 50.1 s wall with each suite 4.5 to 33.2 s,
+  a real night that moved none of the originals spent 22.3 ms and ran no suite,
+  and a real night that moved `quick-lru` ran its one suite in 3.8 s
+  (section "Fuzz package unit tests whose original moved").
 - One pass:
   90 minutes,
   after which checks that have not started are skipped and counted as unknown.
@@ -927,7 +1041,8 @@ in a transient unit with `CPUQuota=400%`,
 - Start timeout of the service:
   4 hours,
   up from 2 hours:
-  the update (21 minutes in the rehearsal) plus two passes of at most 90 minutes.
+  the update (21 minutes in the rehearsal) plus two passes of at most 90 minutes plus the 15-minute moved-original
+  suite step (216 minutes, inside the bound).
   The installed unit still says 2 hours until `mise run toolchain:timer:install` runs from the main checkout.
 - `gh`:
   60 seconds per call;
@@ -1107,6 +1222,14 @@ moved verbatim on 2026-11-23:
   the whole sequencing with scripted effects,
   one notification for a run in which thirty packages break,
   and a `gh` failure kept for the next run.
+- `src/daily-update-fork-test-packages.unit.test.ts`:
+  the declaration rule and its exclusions,
+  a fuzz suite whose original moved running with the measured bound,
+  a lock move that moved no original running nothing,
+  a red suite opening the fix-forward issue,
+  a suite that does not end opening no issue and named in the notification,
+  a failure to read declarations keeping the update and being told to the owner,
+  and the comparison's four verdicts.
 - `src/daily-update-whole-path.expensive.unit.test.ts` (run with `--all`,
   because it needs the recorder's build):
   the real entry point over a disposable repository with a recording stand-in for `gh`,
@@ -1143,8 +1266,10 @@ moved verbatim on 2026-11-23:
 
 ### Limits of the check
 
-- A package is checked by one task;
-  a break that only the tests show is not seen.
+- A package is checked for its build by one task;
+  a break that only the tests show is not seen,
+  except a fuzz package whose original moved,
+  whose `test:unit` suite runs after that lock move and is reported like a red check.
 - The baseline is taken immediately before the update in the same checkout,
   so a commit by someone else during the run can still appear in the second pass.
 - The whole-path test needs a build of the recorder and so is not part of the default unit run.

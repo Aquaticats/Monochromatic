@@ -1,5 +1,5 @@
 /**
- The two blocked families of findings the lint check stops counting, and the status the check decides from the linter's own
+ The blocked family of findings the lint check stops counting, and the status the check decides from the linter's own
  JSONL.
 
  What each case drives is what the step reads: the finding reader, the exemption list, and the judgement that turns a
@@ -197,12 +197,11 @@ await describe({
       name: 'LINT_EXEMPTIONS',
       children: [
         it({
-          name: 'names the two blocked families, each with the records that decide it and what removes it',
+          name: 'names the blocked family, with the records that decide it and what removes it',
           fn: async () => {
             expect(LINT_EXEMPTIONS.map(function codesOf(exemption,) {
               return exemption.codes;
             },),).toStrictEqual([
-              ['core/processing-failure'],
               ['rust/folder-uses-links', 'rust/max-lines'],
             ],);
             for (const exemption of LINT_EXEMPTIONS) {
@@ -210,8 +209,7 @@ await describe({
               expect(exemption.records.length,).toBeGreaterThan(0,);
               expect(exemption.removeWhen,).not.toBe('',);
             }
-            expect(LINT_EXEMPTIONS[0]?.records,).toContain('package/linter/monochromatic-lint-closure/README.md',);
-            expect(LINT_EXEMPTIONS[1]?.records,).toContain(
+            expect(LINT_EXEMPTIONS[0]?.records,).toContain(
               'package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md',
             );
           },
@@ -224,14 +222,14 @@ await describe({
       name: judgementOf.name,
       children: [
         it({
-          name: 'passes a run whose every error finding is one of the two families, and counts what each absorbed',
+          name: 'passes a run whose every error finding is the exempted wrapper family, and counts what it absorbed',
           fn: async () => {
             /**
-             The judgement of a run that printed the closure failures and the wrapper's debt.
+             The judgement of a run that printed the wrapper's debt only.
              */
             const judgement = judgementOf({
-              linterStatus: PROCESSING_FAILURE_STATUS,
-              findings: findingsOf({ text: printedOf({ lines: [...CLOSURE_FAILURES, ...WRAPPER_DEBT], },), },),
+              linterStatus: FINDING_STATUS,
+              findings: findingsOf({ text: printedOf({ lines: WRAPPER_DEBT, },), },),
             },);
             expect(judgement.status,).toBe(OK_STATUS,);
             expect(judgement.errorLines,).toStrictEqual([],);
@@ -241,6 +239,26 @@ await describe({
             const said = joinedOf({ lines: judgement.lines, },);
             for (const exemption of LINT_EXEMPTIONS) expect(said,).toContain(`${exemption.name}: absorbed 2 finding(s)`,);
             expect(said,).toContain('passes',);
+          },
+        },),
+        it({
+          name: 'fails a run whose closure rule could not check packages, because a rule that could not run is no pass',
+          fn: async () => {
+            /**
+             The judgement of a run whose only error findings are the closure rule's processing failures.
+             */
+            const judgement = judgementOf({
+              linterStatus: PROCESSING_FAILURE_STATUS,
+              findings: findingsOf({ text: printedOf({ lines: CLOSURE_FAILURES, },), },),
+            },);
+            expect(judgement.status,).toBe(FINDINGS_OUTSIDE_STATUS,);
+            /**
+             The failure line, which names the processing failure and the package it was reported at.
+             */
+            const failed = joinedOf({ lines: judgement.errorLines, },);
+            expect(failed,).toContain('core/processing-failure',);
+            expect(failed,).toContain('package/browser-selector/desktop-app/Cargo.toml',);
+            expect(joinedOf({ lines: judgement.lines, },),).toContain('may be due for removal',);
           },
         },),
         it({
@@ -348,7 +366,7 @@ await describe({
             },);
             expect(judgement.status,).toBe(FINDINGS_OUTSIDE_STATUS,);
             expect(joinedOf({ lines: judgement.lines, },),).toContain('absorbed 2 finding(s)',);
-            expect(joinedOf({ lines: judgement.errorLines, },),).toContain('1 error finding(s) are outside the two exemptions',);
+            expect(joinedOf({ lines: judgement.errorLines, },),).toContain('1 error finding(s) are outside the exemptions',);
             expect(joinedOf({ lines: judgement.errorLines, },),).toContain('rust/require-rustdoc',);
           },
         },),

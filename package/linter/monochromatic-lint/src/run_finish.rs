@@ -1,10 +1,12 @@
 //! What:
 //!  The shared end of every lint mode:
 //!  output controls,
+//!  closing lines for rules that could not run,
 //!  debug notes and the semantic engine.
 //! Why:
 //!  File mode and standard-input mode differ in where source comes from,
 //!  not in how findings are routed,
+//!  how omitted rules are named at the end,
 //!  how debug notes are printed,
 //!  or how the Cargo-backed engine is created.
 //!
@@ -135,7 +137,88 @@ fn output_options(options: &CliOptions) -> OutputOptions {
 }
 
 /// What:
-///  Route findings and add debug notes to standard error when requested.
+///  Render one closing line per distinct rule omission,
+///  naming the rule,
+///  plain cause and remedy.
+/// Why:
+///  A person seeing the end of a run must find a rule that could not run without parsing JSONL,
+///  and duplicate skips of several packages for one cause stay one line;
+///  the line goes to standard error,
+///  which is not the JSONL channel,
+///  and survives `--quiet` and `--silent` because it is not a finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleGapLines(findings: Diagnostic[]): string;
+/// ```
+fn rule_gap_lines(findings: &[Diagnostic]) -> String {
+    // What: the rule and detail pairs already rendered, so one cause prints once.
+    // Why: a machine-wide skip emits the same reason for every selected package.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen: Array<[string, string]> = [];
+    // ```
+    let mut seen: Vec<(&str, &str)> = Vec::<(&str, &str)>::new();
+    // What: the standard-error text the closing lines build.
+    // Why: every line is prefixed and newline-terminated for the established stderr contract.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let output = '';
+    // ```
+    let mut output: String = String::new();
+    for finding in findings {
+        // What: the gap of this finding, or nothing when it is an ordinary finding.
+        // Why: only a finding from a rule that could not run owes a closing line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gap = finding.ruleGap;
+        // if (gap === undefined) continue;
+        // ```
+        let Some(gap) = &finding.rule_gap else {
+            continue;
+        };
+        // What: whether this exact rule and detail pair was already rendered.
+        // Why: repeated skips for one cause should not repeat the same closing line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (seen.some(([rule, detail]) => rule === gap.rule && detail === gap.detail)) continue;
+        // ```
+        let mut repeated: bool = false;
+        for entry in &seen {
+            if entry.0 == gap.rule.as_str() && entry.1 == gap.detail.as_str() {
+                repeated = true;
+                break;
+            }
+        }
+        if repeated {
+            continue;
+        }
+        seen.push((gap.rule.as_str(), gap.detail.as_str()));
+        // What: the detail folded onto one physical line.
+        // Why: the contract asks for one line a person sees at the run's end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const detail = gap.detail.trim().split(/\s+/).join(' ');
+        // ```
+        let detail: String = gap
+            .detail
+            .split_whitespace()
+            .collect::<Vec<&str>>()
+            .join(" ");
+        output.push_str(
+            format!("{PROGRAM}: {} could not run: {detail}\n", gap.rule.as_str()).as_str(),
+        );
+    }
+    return output;
+}
+
+/// What:
+///  Route findings and add closing lines and debug notes to standard error.
 /// Why:
 ///  Every lint mode ends the same way;
 ///  only the presence of fixed standard-input source differs.
@@ -157,6 +240,7 @@ pub(crate) fn finish(
     if options.debug {
         output.stderr.push_str(debug_lines(notes).as_str());
     }
+    output.stderr.push_str(rule_gap_lines(findings).as_str());
     return Ok(output);
 }
 

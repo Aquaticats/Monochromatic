@@ -43,17 +43,21 @@ const IGNORE_DIR_ABSENT = Symbol('ignore directory missing on disk',);
  Reads the ignore directory entries, returning {@link IGNORE_DIR_ABSENT} when it is missing.
  Module-scoped because it captures nothing from any caller.
  
+ @param directory - ignore directory whose entries are listed
+ 
  @returns Directory entries, or {@link IGNORE_DIR_ABSENT} when the directory does not exist
  
  @example
  ```ts
- const entries = await readIgnoreDir();
+ const entries = await readIgnoreDir(IGNORE_PATH);
  ```
  */
-async function readIgnoreDir(): Promise<Dirent[] | typeof IGNORE_DIR_ABSENT> {
+async function readIgnoreDir(
+  directory: string,
+): Promise<Dirent[] | typeof IGNORE_DIR_ABSENT> {
   try {
     return await readdir(
-      IGNORE_PATH,
+      directory,
       { withFileTypes: true, },
     );
   }
@@ -100,6 +104,8 @@ function readIgnoreFile(dirent: DeepReadonly<Dirent>,): Promise<string> {
  Used both for content-derived memoize salt and for link filtering.
  Lists entries via {@link readIgnoreDir} and reads each one with {@link readIgnoreFile}.
  
+ @param options - optional ignore directory override for tests
+ 
  @returns Concatenated raw text from all ignore files, or empty string if directory is missing
  
  @example
@@ -107,7 +113,13 @@ function readIgnoreFile(dirent: DeepReadonly<Dirent>,): Promise<string> {
  const content = await getIgnoreContent();
  ```
  */
-export async function getIgnoreContent(): Promise<string> {
+export async function getIgnoreContent(
+  options: { readonly directory?: string; } = {},
+): Promise<string> {
+  /**
+   Destructured override so the default ignore directory stays one named value.
+   */
+  const { directory = IGNORE_PATH, } = options;
   /**
    Inner logger tagged with this function name for traceable log lines.
    */
@@ -118,7 +130,7 @@ export async function getIgnoreContent(): Promise<string> {
   /**
    Directory entries, or the absent sentinel when the ignore directory is missing.
    */
-  const filesInDir = await readIgnoreDir();
+  const filesInDir = await readIgnoreDir(directory,);
   if (filesInDir === IGNORE_DIR_ABSENT) {
     innerL.debug('ignore directory not found',);
     return '';
@@ -134,29 +146,41 @@ export async function getIgnoreContent(): Promise<string> {
 }
 
 /**
- Parses ignored links from raw ignore file content.
+ Dismissed items parsed from raw ignore file content.
+ */
+export type IgnoredItems = {
+  readonly links: Set<string>;
+  readonly identities: Set<string>;
+};
+
+/**
+ Parses ignored links and item identities from raw ignore file content.
  
  @param content - Raw JSONL text from ignore files
  
- @returns Set of link URLs that should be excluded from rendering
+ @returns Normalized ignored link URLs and stable item identities
  
  @example
  ```ts
- const links = parseIgnoredLinks('{"link":"https://example.com"}\n');
+ const ignored = parseIgnoredItems('{"link":"https://example.com"}\n');
  ```
  */
-export function parseIgnoredLinks(content: string,): Set<string> {
+export function parseIgnoredItems(content: string,): IgnoredItems {
   /**
    Inner logger tagged with this function name for traceable log lines.
    */
   const innerL = tagged({
-    tag: parseIgnoredLinks.name,
+    tag: parseIgnoredItems.name,
     l,
   },);
   /**
    Accumulator for unique link URLs so duplicate ignore entries collapse.
    */
   const links = new Set<string>();
+  /**
+   Accumulator for unique linkless item identities so duplicate dismissals collapse.
+   */
+  const identities = new Set<string>();
   /**
    Trimmed, non-empty lines so the JSON parser does not choke on whitespace.
    */
@@ -175,19 +199,28 @@ export function parseIgnoredLinks(content: string,): Set<string> {
        Parsed entry kept as unknown so the shape check below narrows it explicitly.
        */
       const parsed: unknown = JSON.parse(line,);
-      if ((parsed !== null) && ((typeof parsed) === 'object')
-        && ('link' in parsed)) {
-        /**
-         Destructured link field so the type guard runs on a named binding.
-         */
-        const { link, } = parsed;
-        if ((typeof link) === 'string') {
+      if ((parsed !== null) && ((typeof parsed) === 'object')) {
+        if ('link' in parsed) {
           /**
-           Normalized stored link so it compares with the normalized item link.
+           Destructured link field so the type guard runs on a named binding.
            */
-          const normalized = normalizeFeedLink(link,);
-          if (normalized !== FALLBACK_FEED_LINK)
-            links.add(normalized,);
+          const { link, } = parsed;
+          if ((typeof link) === 'string') {
+            /**
+             Normalized stored link so it compares with the normalized item link.
+             */
+            const normalized = normalizeFeedLink(link,);
+            if (normalized !== FALLBACK_FEED_LINK)
+              links.add(normalized,);
+          }
+        }
+        if ('itemIdentity' in parsed) {
+          /**
+           Destructured identity field so the type guard runs on a named binding.
+           */
+          const { itemIdentity, } = parsed;
+          if (((typeof itemIdentity) === 'string') && (itemIdentity !== ''))
+            identities.add(itemIdentity,);
         }
       }
     }
@@ -195,8 +228,28 @@ export function parseIgnoredLinks(content: string,): Set<string> {
       innerL.warn(`invalid JSON in ignore file: ${line} ${caughtValueText(error,)}`,);
     }
   }
-  innerL.debug(`${String(links.size,)} ignored links`,);
-  return links;
+  innerL.debug(`${String(links.size,)} ignored links, ${String(identities.size,)} ignored identities`,);
+  return {
+    links,
+    identities,
+  };
+}
+
+/**
+ Parses ignored links from raw ignore file content.
+ 
+ @param content - Raw JSONL text from ignore files
+ 
+ @returns Set of link URLs that should be excluded from rendering
+ 
+ @example
+ ```ts
+ const links = parseIgnoredLinks('{"link":"https://example.com"}\n');
+ ```
+ */
+export function parseIgnoredLinks(content: string,): Set<string> {
+  return parseIgnoredItems(content,)
+    .links;
 }
 
 //endregion Ignore content loading

@@ -26,6 +26,10 @@
 //! - `merge_isolation_journal.rs`:
 //!   the durable intent record of an isolated merge,
 //!   and whether the process that owns one still runs.
+//! - `merge_install_guard.rs`:
+//!   the one mark of a merge installing in a worktree,
+//!   the wait a second merge makes for it,
+//!   and the clearing of a mark a killed merge left.
 //! - `merge_isolation_recovery_refusals.rs`:
 //!   the words a recovery refuses a merge with:
 //!   each names the paths,
@@ -45,6 +49,11 @@ pub mod merge_isolation_recovery_record;
 
 /// The durable intent record of an isolated merge.
 pub mod merge_isolation_journal;
+
+/// The one mark of a merge installing in a worktree,
+/// the wait a second merge makes for it,
+/// and the clearing of a mark a killed merge left.
+pub mod merge_install_guard;
 
 /// The words a recovery refuses a merge with:
 /// each names the paths,

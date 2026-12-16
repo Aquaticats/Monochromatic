@@ -119,6 +119,33 @@ export async function readPackageSources({
 /**
  The text of a package's declaration, empty when the package holds none.
 
+ @param repository - absolute repository path
+
+ @param directory - repository-relative package directory
+
+ @returns the declaration's text
+
+ @example
+ ```ts
+ const declaration = await readPackageDeclaration({ repository: '/r', directory: 'package/a/b', },);
+ ```
+ */
+export function readPackageDeclaration({
+  repository,
+  directory,
+}: {
+  readonly repository: string;
+  readonly directory: string;
+},): Promise<string> {
+  return readDeclaration(join(
+    repository,
+    directory,
+  ),);
+}
+
+/**
+ The text of a package's declaration, empty when the package holds none.
+
  @param packageRoot - absolute path of the package
 
  @returns the declaration's text

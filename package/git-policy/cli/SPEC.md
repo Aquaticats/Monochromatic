@@ -5728,11 +5728,23 @@ and every step reads the state a kill at the step before it leaves:
   so one retry costs a clone-sized wait and up to one extra clone to avoid a 268 s copy;
   the bound is a count so a slow host cannot refuse the retry before it is made.
   Every other step refusal keeps its records and its answer.
+  Each settle attempt writes the binding at `settling` with reason `proof` and publishes the settle marker
+  `<slot>.settle` under the records folder with the add's nonce,
+  `next` (`retry` or `fallback`),
+  the refused attempt,
+  the refusal's words on one line,
+  and `tree=<64 hex>`,
+  a SHA-256 digest of the mounted clone's tree when its mount stands:
+  every path's kind,
+  file size,
+  times,
+  execute bit and link target,
+  with directory times left out so a file added and then removed restores the digest.
+  The attempt then makes the staging folder and takes its claim before it writes the unmount intent,
+  through the same staged unmount protocol a removal uses,
+  and cleans the repository's staging evidence after the attempt.
   On a proof refusal with an attempt left,
-  the add first publishes the settle marker `<slot>.settle` under the records folder with the add's nonce,
-  `next=retry`,
-  the refused attempt and the refusal's words on one line,
-  then unmounts the clone through the handler and verifies its receipt and this command's mount view,
+  it unmounts the clone through the handler and verifies its receipt and this command's mount view,
   destroys the clone only after proving its live GUID and creation transaction group match the record
   and its origin is the recorded snapshot,
   clears the clone fields in the record and removes the clone inventory,
@@ -5750,7 +5762,7 @@ and every step reads the state a kill at the step before it leaves:
   its reason and the next attempt of the bound.
   After the last attempt's proof refusal,
   the add writes the binding at `settling` with reason `proof` and the settle marker with `next=fallback`,
-  unmounts the clone,
+  unmounts the clone through the staged protocol,
   destroys the clone and the origin snapshot by the identities the record names,
   writes the managed lock again when it is gone,
   proves the recorded clone gone,
@@ -5767,11 +5779,31 @@ and every step reads the state a kill at the step before it leaves:
   with advice a person can follow at that same name:
   nothing more is needed for this worktree,
   and a later ZFS clone needs another worktree name such as `<slot>-2`.
+  A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
+  so a later handler sweep does not unmount it behind the add;
+  when the mount table already shows it gone the settle goes on.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;
   another add's marker is ignored.
-  A settle that cannot finish leaves its marker and records for the same name and tells the person to run the add again at that slot.
+  A later resume digests the mounted clone's tree again:
+  when the digest differs,
+  cannot be read,
+  or the marker holds none while the clone is mounted,
+  the tree,
+  the clone and its snapshot are kept and the refusal names the slot,
+  its path,
+  the clone dataset and the snapshot;
+  with the same digest the settle goes on.
+  A settle that cannot finish leaves its marker and binding at `settling` and names both ways forward:
+  run the add again at the same slot,
+  which continues the settle,
+  or remove the worktree with `git worktree remove -- <slot>`,
+  adding `--force` if Git refuses it.
+  A mounted binding at `settling` is a mounted managed clone to `git worktree remove`,
+  so the removal serves it and takes the clone,
+  its snapshots and its records;
+  a kept tree asks the person to save or move what they wrote there first.
 - The leave-outs remove the copies of other worktrees' stubs and the copies of other adds' trash,
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
@@ -13380,6 +13412,60 @@ so the pushes an earlier service promised are tried without waiting for a start 
 That pause doubles with each attempt whose job outlasted its ceiling,
 because such a job still holds a place of the blocking bound until the journal answers,
 while an attempt the pool gave no thread for promised that nothing ran and is made again at the same pause.
+
+#### One install in a worktree at a time
+
+Two `git merge` commands that arrive together in one checkout can both exit 0 and leave the index holding one
+merge's tree while `HEAD` names the other's (issue 6983).
+The step that does it is `git merge --ff-only <merge commit>` in `merge_isolation_apply.rs`:
+the merge reads `HEAD` before its update,
+writes the index and worktree for its own merge commit,
+and moves the branch last;
+when two such updates overlap,
+the second writes its stale tree after the first moved the branch,
+its ref update fails,
+and its next round treats the index difference as the person's staged deletion.
+The issue measured this in 4 of 10 rounds on 0.6.1-alpha.107 with two branches that each add eight files:
+`git write-tree` differed from `HEAD^{tree}` and `git status` showed the eight files as staged deletions.
+
+So one merge installs in a worktree at a time.
+The worktree's install has one mark,
+`<git-dir>/monochromatic-git-policy-cli-merges/.installing`,
+published whole and never replacing an existing mark,
+and named by the same owner record an intent record carries
+(`src/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/merge_install_guard.rs`).
+A mark whose owner runs is never touched;
+a mark whose owner is gone holds nothing,
+and the next command clears it on the proof recovery acts on for a dead record,
+so a killed merge leaves nothing for a person to remove.
+The mark covers one worktree's install and nothing else:
+a worktree's records live in its own Git directory,
+so a merge in another worktree of the same repository installs beside this one.
+
+A merge that finds the mark waits for it,
+bounded by `MERGE_LOCK_CEILING`,
+the ceiling a merge already waits for a live `index.lock`,
+and the wait names the process that holds it and where the mark is.
+A merge that finds the mark gone computes its round again on the branch as it is then,
+so it merges into what the other merge left instead of into a branch that moved under it.
+At the bound the wait says so,
+and the merge saves itself the way a merge that met a live `index.lock` does:
+its commit on `refs/cli-git/kept/<number>`,
+a record that names that ref,
+exit 0,
+and the next command in the worktree finishes it;
+the record names no capture of the person's work,
+because nothing of that merge was in the checkout and their bytes are where they were,
+and it keeps the ref the person typed so the next command merges that branch again on the head
+the other merge made where it can.
+
+The mark orders merges and does not stop a commit.
+A commit of named paths that arrives while a merge installs moves the branch as a commit always does,
+and a merge whose branch moved is computed again on the branch as it is then.
+The commit lands,
+the merge lands on the head it made,
+and the index holds every path the branch holds
+(`binary_merge_commit_during_install_tests.rs`).
 
 From lines 49427 to 49435 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

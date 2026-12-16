@@ -1,23 +1,14 @@
 /**
  DOM building helpers for the Inbox page.
  */
-import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
-import type {
-  BlockedTaskLink,
-  Task,
-} from '../lib/types.ts';
+import type { Task, } from '../lib/types.ts';
+import {
+  buildTaskListItems,
+  type BlockedTasksByBlocker,
+} from './lib/task-list.ts';
 import { createTaskCard, } from './lib/task-card.ts';
 
-/**
- Map of blocker task ID to the tasks it blocks.
- 
- Deeply readonly; under `noUncheckedIndexedAccess` an index lookup already
- yields `... | undefined` for blocker IDs with no blocked tasks, so no
- explicit `| undefined` value union (banned by `no-nullish-union`) is needed.
- */
-export type BlockedTasksByBlocker = Readonly<
-  Record<string, readonly BlockedTaskLink[]>
-  >;
+export type { BlockedTasksByBlocker, } from './lib/task-list.ts';
 
 /**
  Shape of the JSON blob embedded in the inbox page by the server.
@@ -62,54 +53,11 @@ export function buildTaskList(
     readonly onToggleComplete: (taskId: string,) => Promise<void>;
   },
 ): HTMLUListElement {
-  /**
-   Top-level list mutated in-place as the loop appends cards and child branches.
-   */
-  const list = h({
-    tag: 'ul',
-    class: 'task-list',
+  return buildTaskListItems({
+    tasks,
+    blockedTasksByBlocker,
+    onOpen,
+    onToggleComplete,
+    createCard: createTaskCard,
   },);
-
-  for (const task of tasks) {
-    list.append(createTaskCard({
-      task,
-      options: {
-        onOpen,
-        onToggleComplete,
-      },
-    },),);
-
-    /**
-     Tasks blocked by `task`; empty when nothing depends on it.
-     */
-    const childLinks = blockedTasksByBlocker[task.id]
-      ?? [];
-    if (childLinks.length
-      > 0) {
-      list.append(
-        h({
-          tag: 'div',
-          class: 'task-children',
-          children: [
-            h({
-              tag: 'ul',
-              class: 'task-list',
-              children: childLinks.map(function buildBlockedCard(childLink,) {
-                return createTaskCard({
-                  task: childLink.task,
-                  options: {
-                    showBlockedBadge: true,
-                    onOpen,
-                    onToggleComplete,
-                  },
-                },);
-              },),
-            },),
-          ],
-        },),
-      );
-    }
-  }
-
-  return list;
 }

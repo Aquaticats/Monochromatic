@@ -15,7 +15,7 @@
  the fixture root and the kernel-release assert the recipe makes, because no arm of this crate reads either.
 
 The packages that are here are the ones the crate's build and its controls use: `base-devel`'s equivalent for the C
- code `ring` compiles and for the linker, Git and its manual page that the hook-event guard reads
+ code `aws-lc-sys` compiles and for the linker, Git and its manual page that the hook-event guard reads
  (`/usr/share/man/man5/githooks.5.gz`, which Ubuntu ships in `git-man` rather than in `git`), Git LFS so the upload
  controls run instead of reporting a build without it, `strace` for the controls that trace a command, `lsof` for the
  control that lists the holders of a file, `man-db` for the `man --where` the same guard runs, the four shells and

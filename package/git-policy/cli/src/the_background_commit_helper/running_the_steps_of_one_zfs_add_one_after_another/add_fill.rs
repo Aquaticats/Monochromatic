@@ -148,9 +148,11 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         } else {
             end_step_with(
                 begin_step("zfsProof"),
-                prove_the_clone(input.capture, input.clone_root).map_err(|message| FillRefusal {
-                    message,
-                    proof: true,
+                prove_the_clone(input.capture, input.clone_root).map_err(|message| {
+                    return FillRefusal {
+                        message,
+                        proof: true,
+                    };
                 }),
             )?;
             input.stops.after("proof");

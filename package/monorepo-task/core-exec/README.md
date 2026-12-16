@@ -61,6 +61,11 @@ through real mise subprocesses with disposable build and test fixtures.
 It checks that tests still run after build failure,
 that either phase failing makes the aggregate fail,
 and that explicitly tolerant tasks remain tolerant.
+It also checks that every named package is built once in either argument order,
+that repository-relative,
+dot-prefixed,
+absolute and Windows-separator paths resolve alike,
+and that a file outside active `package/*/*` roots is refused before either phase runs.
 
 `src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
 It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
@@ -556,6 +561,43 @@ the update tells the owner what the update broke:
   and the command that reproduces it.
   An open issue with the same package,
   check and cause gets a comment instead.
+- After the groups commit,
+  when `pnpm-lock.yaml` was committed and the update moved an original a fuzz package compares its workspace fork with,
+  that package's `test:unit` task runs.
+  Which packages those are is read from what each package declares,
+  never from a list of names:
+  a package whose `package.json` declares both `@monochromatic-dev/upstream-fork-<name>` as a workspace dependency and
+  `<name>` as a dependency or devDependency compares the fork with the locked original
+  (`src/daily-update-fork-test-packages.ts`).
+  The suite runs after the second check pass and only for a package whose original moved in that package's importer
+  block of `pnpm-lock.yaml`;
+  a lock move that touches none of them runs no suite.
+  A red suite becomes the same fix-forward issue a red type check becomes,
+  with the same label,
+  marker,
+  search phrase,
+  "What moved" section and reproduce command `mise run //<package>:test:unit`;
+  its body says the original moved in the update,
+  and a suite stopped at its bound without printing an error is unknown,
+  named in the notification and opens no issue.
+  A failure of this step is logged,
+  told to the owner,
+  and never stops the update or undoes its commits.
+  Its bounds are a three-minute suite timeout,
+  two suites at a time,
+  and a fifteen-minute step deadline;
+  measured on 2026-12-15 in a scope capped at 200% CPU on this worktree,
+  a real daily update that moved none of the originals spent 22.3 ms reading the declarations and both locks,
+  the real daily update that moved `quick-lru` (`7406a1aa3a`) ran its suite in 3.8 s,
+  and all seven current fuzz suites ran in 50.1 s at two at once,
+  each between 4.5 and 33.2 s.
+  Status:
+  unapproved and non-final,
+  recorded 2026-12-15T21:54:24-05:00 by the round that built it,
+  citing no owner acceptance;
+  the detail and the wider form left out are in
+  `doc/planning/toolchain-always-latest.md`,
+  section "Fuzz package unit tests whose original moved".
 - A `gh` failure is logged with its reason and the issue is kept in
   `.cache/toolchain-daily-update-pending-issues.json` for the next run;
   it never changes the exit status.
@@ -566,6 +608,11 @@ the update tells the owner what the update broke:
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
 `src/daily-update-check-build.unit.test.ts` stands in for the commands a check runs,
+`src/daily-update-fork-test-packages.unit.test.ts` covers a fuzz suite whose original moved,
+no original moved,
+a red suite,
+a suite that does not end,
+and a declaration-reading failure that keeps the update,
 so a build and the check behind it are shown in order with no build run and no wait,
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with a
 recording stand-in for `gh` and the real `notify-send` on a private session bus,
@@ -1198,13 +1245,16 @@ The two ways to close it:
 give the `quick` job that setup step,
 which the plan's "setup only where heavy jobs need it" line then has to be amended for,
 or run this check where the toolchain already is.
-The first of those two families is exempted below.
-What the paragraph above measured holds on a machine that has `cargo-dylint`,
+A closure processing failure is not exempted:
+a rule that could not run is no pass,
+so it fails this check.
+That holds on a machine that has `cargo-dylint`,
 such as the workstation it was measured on.
 A runner has none,
 because no job installs it,
 and there the linter skips the rule with a warning,
 "rust/avoidable-closure skipped … because cargo-dylint is not installed",
+names the omission in its closing line on standard error,
 and ends with status 0 when nothing else is wrong
 (measured 2026-12-06 on `package/chromapm/cli/src/toolchain/error.rs` with `cargo-dylint` absent:
 `EXIT=0`).
@@ -1213,34 +1263,31 @@ a rule left out because its Dylint driver is missing where `cargo-dylint` exists
 (`package/linter/monochromatic-lint/src/run_output.rs`),
 and the step treats it as a run it cannot judge.
 
-### The two families this check stops counting
+### The family this check stops counting
 
 Status:
 unapproved and non-final,
 written by the round that built it on 2026-12-06,
+amended by the round of issue 6643,
 no review by another vendor has read it.
 
 The owner's decision of 2026-12-06T18:54Z,
 "Exempt the two (Recommended)",
-after the lint round measured that the check cannot pass as it stands:
-the step stops counting exactly two families of findings,
-each with the record that decides it and the event that removes it,
-and every error finding outside them must be zero.
-`ci-push-checks-lint-exemptions.ts` holds the two as data,
-one record each,
+named two families.
+The closure family was removed when Dylint 6.6.0 and the library's local fix compiled on the nightly `chromapm.lock.json`
+pins,
+and because a rule that could not run is no pass:
+a `core/processing-failure` from `rust/avoidable-closure` now fails this check,
+so the days the rule ran nowhere cannot pass unnoticed again.
+Only the git wrapper's layout debt is exempted,
+with the record that decides it and the event that removes it,
+and every error finding outside it must be zero.
+`ci-push-checks-lint-exemptions.ts` holds it as data,
+one record,
 and `ci-push-checks-lint-files.ts` prints every finding the linter wrote and then answers with the status that judgement
 decides.
 The linter's own status no longer decides the step.
 
-- `core/processing-failure` whose message starts `rust/avoidable-closure could not check this package:`,
-  while `dylint_linting` 6.4.0 does not compile on the nightly `chromapm.lock.json` pins.
-  Record:
-  `package/linter/monochromatic-lint-closure/README.md`
-  and `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`.
-  Removed when an upstream `cargo-dylint` release compiles on that nightly.
-  A processing failure that names any other rule is never exempted,
-  and neither is the linter's status 3,
-  which means the rule never ran.
 - `rust/folder-uses-links` and `rust/max-lines` findings whose file is under `package/git-policy/cli/`,
   until the crate split.
   Record:
@@ -1263,17 +1310,17 @@ and a run that reported a processing failure without printing one.
 So a crash is never read as a pass with nothing to report,
 and neither is a refused start.
 
-Every run prints each family's absorbed count,
+Every run prints the absorbed count of each exemption,
 the condition it matches,
 its records and what removes it,
-and a family that absorbed no finding says that it may be due for removal,
+and an exemption that absorbed no finding says that it may be due for removal,
 which is not a failure:
-a small range need only carry neither family.
+a small range need not carry an exempted finding.
 Measured 2026-12-06 on this checkout,
 whole tree,
 in `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md` under its own heading:
 the linter printed 946 error findings and 134,433 warnings,
-the two families absorbed 80 of those errors
+the two families then exempted absorbed 80 of those errors
 (28 processing failures from the closure rule,
 38 `rust/folder-uses-links`,
 14 `rust/max-lines`),
@@ -1523,21 +1570,16 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v2`:
+- `ci-push-checks-static-changed-v3`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
   or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
   `v2` is the bump that route and that whole-tree coverage took:
   a `v1` record was written by a step that handed a task runner the paths.
-  The two exempted families below change what a pass means,
-  so the marker that records that pass is due a bump to `v3`;
-  it is not bumped here,
-  because the workflow's own record step names `v2` in its `name:`
-  and this round may not edit the workflow file.
-  Nothing depends on the old marker today:
-  the check has never passed,
-  so no `v2` record exists.
+  `v3` is the bump the exemptions took,
+  first by coming in and then by losing the family of the closure rule:
+  they change what a pass means.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:

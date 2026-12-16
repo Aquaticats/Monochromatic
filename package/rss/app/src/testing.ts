@@ -38,11 +38,21 @@ export {
 } from './link.ts';
 
 /**
- Ignore-list link parsing.
+ Ignore-list record parsing and the rendered feed body.
 
  @internal
  */
-export { parseIgnoredLinks, } from './ignore.ts';
+export {
+  parseIgnoredItems,
+  parseIgnoredLinks,
+} from './ignore.ts';
+
+/**
+ The rendered feed body with its ignore-list filter.
+
+ @internal
+ */
+export { getIndexHtmlBody, } from './html.ts';
 
 /**
  The ignore endpoint, whose request-body contract rejects a bad body before it

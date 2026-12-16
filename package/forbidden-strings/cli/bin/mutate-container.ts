@@ -81,8 +81,7 @@ async function listMutants(fixture: Snapshot): Promise<void> {
   /**
    Disposable build context, deleted when the listing ends.
    */
-  await using cleanup = removalOf(fixture.context);
-  void cleanup;
+  await using _cleanup = removalOf(fixture.context);
   /**
    What the listing container left behind.
    */
@@ -205,7 +204,7 @@ else {
   /**
    Removal of the container (when its report was kept) and the build context.
    */
-  await using cleanup = {
+  await using _cleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
       if ((state.container !== '') && state.reportPreserved)
         await run({
@@ -228,7 +227,6 @@ else {
       );
     },
   };
-  void cleanup;
   state.container = (await run({
     command: 'podman',
     args: [

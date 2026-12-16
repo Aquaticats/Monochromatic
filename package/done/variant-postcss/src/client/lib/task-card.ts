@@ -11,6 +11,7 @@ import {
   renderTaskCardContent,
   type TaskCardOptions,
 } from './task-card-render.ts';
+import { TASK_CARD_STYLES, } from './task-card-styles.ts';
 
 export { formatRunningTrackedTime, } from './format-tracked-time.ts';
 
@@ -96,6 +97,7 @@ class TaskCard extends HTMLElement {
       return;
     renderTaskCardContent({
       shadow: this.#shadow,
+      styles: TASK_CARD_STYLES,
       task,
       options,
     },);

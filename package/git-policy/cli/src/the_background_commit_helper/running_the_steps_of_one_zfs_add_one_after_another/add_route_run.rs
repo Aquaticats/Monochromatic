@@ -318,8 +318,8 @@ fn run_the_route(
             "the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on",
             route.slot
         )))?;
-        let lines: Vec<String> = steps.out.borrow().clone();
-        return Ok(Answered::Served(lines));
+        let said: Vec<String> = steps.out.borrow().clone();
+        return Ok(Answered::Served(said));
     }
     if record.phase == Phase::Filled {
         // The slot is a whole worktree, and a person reads its state, its dataset and the one next safe action rather
@@ -387,8 +387,8 @@ fn run_the_route(
                 "the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on",
                 route.slot
             )))?;
-            let lines: Vec<String> = steps.out.borrow().clone();
-            return Ok(Answered::Served(lines));
+            let said: Vec<String> = steps.out.borrow().clone();
+            return Ok(Answered::Served(said));
         }
     };
     end_step_with(

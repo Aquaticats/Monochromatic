@@ -854,12 +854,23 @@ run the real Git unchanged.
   a refused mount or a source the route declines keeps its answer.
   The person sees each attempt,
   its reason and which route finishes the worktree.
+  Each settle makes the staging folder and takes its claim before its unmount request,
+  through the same protocol a removal uses,
+  and cleans the staging evidence after it;
+  its marker records a digest of the mounted clone's tree,
+  so a later resume keeps the tree,
+  the clone and its snapshot when a person wrote into the half-filled worktree,
+  and names them.
   If both attempts are refused,
   the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
   A kill during either settle leaves a marker the next add at the same name finishes.
+  A refused settle leaves the slot for the next add or `git worktree remove`,
+  which serves a mounted settling binding and takes the clone,
+  its snapshots and its records,
+  and the refusal names both.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
@@ -6356,6 +6367,53 @@ never waits:
 a held lock fails the merge in a few milliseconds.
 A merge that native Git runs (a conflict,
 an editor) waits for the lock first in the same way.
+
+#### One install in a worktree at a time
+
+Two merges that complete themselves in one worktree cannot install beside each other.
+Each moves the index with `git merge --ff-only <merge commit>`,
+and when two such updates overlap the second writes its stale tree after the first moved the branch,
+its ref update fails,
+and its next round leaves the index missing the files one merge brought
+(issue 6983,
+measured in 4 of 10 rounds on 0.6.1-alpha.107).
+The branch and the files on disk were right;
+the index listed the files as staged deletions,
+so the next commit would have deleted them.
+
+So one merge installs in a worktree at a time.
+The worktree's install has a mark,
+`<git-dir>/monochromatic-git-policy-cli-merges/.installing`,
+published whole and never replacing an existing mark,
+and named by the same owner record an intent record carries.
+A mark whose merge still runs is never touched.
+A mark a killed merge left holds nothing:
+the next command clears it by the same rule that tells a live record from a dead one,
+so nothing is left for you to remove.
+The mark covers one worktree,
+so a merge in another worktree of the same repository installs beside this one.
+
+A merge that finds the mark waits for it.
+The line names the process that holds it and where the mark is,
+and repeats every `CLI_GIT_WAIT_NOTICE_SECONDS`.
+The wait ends at `MERGE_LOCK_CEILING` (1 minute),
+the ceiling a merge already waits for a live `index.lock`,
+because a merge can stop for good.
+At the bound the merge is saved on `refs/cli-git/kept/<n>`,
+exits 0 and changes nothing,
+as "A merge saved for a later command" says,
+and the next command in the worktree finishes it.
+A merge that waited and found the mark gone computes its round again on the branch as it is then,
+so it merges into what the other merge left.
+
+The mark orders merges;
+it does not stop a commit.
+A commit of named paths that arrives while a merge installs moves the branch as a commit always does,
+and a merge whose branch moved is computed again on the branch as it is then.
+Both commands exit 0,
+both sets of content are on the branch,
+and the index holds every path the branch holds,
+whichever of the two landed first.
 
 #### The lock files a killed command left
 

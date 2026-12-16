@@ -10,6 +10,9 @@
 //!  and a package that cannot be checked for any other reason fails the run with status 2.
 //!  A check that exited `0` without printing one record of a compile is one of those:
 //!  the package was never seen by the compiler.
+//!  Every skip and failure carries the rule's closing line,
+//!  so the end of the run names the rule,
+//!  the plain cause and what to do even when a finding is hidden.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,6 +28,7 @@ use crate::closure_step_package::{
     SkipCause,
     absorb,
     check_package,
+    closure_processing_failure,
     skip_packages,
 };
 /// Import the processes,
@@ -56,10 +60,6 @@ use crate::{
         group_packages,
     },
     diagnostic::Diagnostic,
-    run_failure::{
-        file_start,
-        processing_failure,
-    },
     run_plan::FilePlan,
 };
 /// Import the borrowed operating-system string and native paths.
@@ -113,16 +113,48 @@ fn missing_libraries(packages: &[ClosurePackage]) -> Vec<Diagnostic> {
             continue;
         }
         reported.push(package.library.clone());
-        findings.push(processing_failure(
+        // What: the missing-library configuration error, with the rule's closing line naming the bad option.
+        // Why: a configured rule whose library directory has no manifest did not run at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // findings.push(closureProcessingFailure(
+        //   configuration,
+        //   `${RULE} option library names ${library}, which holds no Cargo.toml of a Dylint library; ...`,
+        //   `the configured library directory ${library} has no Cargo.toml of a Dylint library; fix the \`library\` option`,
+        // ));
+        // ```
+        findings.push(closure_processing_failure(
             package.configuration.as_str(),
-            file_start(),
             format!(
                 "{RULE} option library names {}, which holds no Cargo.toml of a Dylint library; no package was checked with it. Fix the path, which is resolved against this configuration's base folder: the working directory for `--config`, and the file's own folder for a discovered configuration.",
                 package.library.display()
             ),
+            format!("the configured library directory {} has no Cargo.toml of a Dylint library; fix the `library` option", package.library.display()),
         ));
     }
     return findings;
+}
+
+/// What:
+///  Turn one unknown driver reason into the sentence a silent package reports.
+/// Why:
+///  A package that prints no record must name the cause already known,
+///  and a named function keeps the optional mapping free of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uncheckedSentence(reason: string): string { return `The Dylint driver check could not be made: ${reason}. `; }
+/// ```
+fn unchecked_sentence(reason: &str) -> String {
+    // What: the sentence itself, built from the reason string.
+    // Why: the unchecked message quotes it when the compiler never saw the package.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `The Dylint driver check could not be made: ${reason}. `;
+    // ```
+    return format!("The Dylint driver check could not be made: {reason}. ");
 }
 
 /// What:
@@ -221,12 +253,23 @@ pub fn run_closure_step_at_with(
     }
     let probe: Result<String, ProbeFailure> = dylint_probe(cargo);
     if let Err(ProbeFailure::Broken(reason)) = &probe {
-        outcome.findings.push(processing_failure(
+        // What: the broken-probe failure, with a plain closing line telling the reader to reinstall the tools.
+        // Why: a cargo that cannot answer `cargo dylint --version` means the rule did not run for any package.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outcome.findings.push(closureProcessingFailure(
+        //   configuration,
+        //   `${RULE} could not check any package, and fails instead of skipping because nothing was checked: ${reason}`,
+        //   '`cargo dylint --version` could not run because cargo or cargo-dylint is broken or older than the lock; run `mise run chromapm:install` to reinstall the locked tools',
+        // ));
+        // ```
+        outcome.findings.push(closure_processing_failure(
             grouping.packages[0].configuration.as_str(),
-            file_start(),
             format!(
                 "{RULE} could not check any package, and fails instead of skipping because nothing was checked: {reason}"
             ),
+            String::from("`cargo dylint --version` could not run because cargo or cargo-dylint is broken or older than the lock; run `mise run chromapm:install` to reinstall the locked tools"),
         ));
         return outcome;
     }
@@ -269,13 +312,14 @@ pub fn run_closure_step_at_with(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // outcome.skips.push(...skipPackages(everything, reason, cwd, 'package-prerequisite'));
+        // outcome.skips.push(...skipPackages(everything, reason, cwd, 'package-prerequisite', reason));
         // ```
         outcome.skips.extend(skip_packages(
             everything.as_slice(),
             reason.as_str(),
             cwd,
             SkipCause::PackagePrerequisite,
+            reason.as_str(),
         ));
         return outcome;
     }
@@ -297,13 +341,14 @@ pub fn run_closure_step_at_with(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // outcome.skips.push(...skipPackages(affected, gap.reason, cwd, 'missing-driver'));
+        // outcome.skips.push(...skipPackages(affected, gap.reason, cwd, 'missing-driver', gap.reason));
         // ```
         outcome.skips.extend(skip_packages(
             affected.as_slice(),
             gap.reason.as_str(),
             cwd,
             SkipCause::MissingDriver,
+            gap.reason.as_str(),
         ));
     }
     let targets: Targets = targets_of(plans);
@@ -312,8 +357,15 @@ pub fn run_closure_step_at_with(
         if gaps_hold_library(gaps.gaps.as_slice(), &package.library) {
             continue;
         }
-        let unchecked: Option<String> = unknown_reason(gaps.unknown.as_slice(), &package.library)
-            .map(|reason| format!("The Dylint driver check could not be made: {reason}. "));
+        // What: the driver check's unknown reason turned into an optional sentence for a silent run.
+        // Why: a package that prints no record must name the cause already known, and the named function keeps the mapping closure-free.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unchecked = unknownReason(...)?.map(uncheckedSentence);
+        // ```
+        let unchecked: Option<String> =
+            unknown_reason(gaps.unknown.as_slice(), &package.library).map(unchecked_sentence);
         absorb(
             &mut outcome,
             check_package(

@@ -60,6 +60,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_loc
     BindingRecord,
     FolderIdentity,
     Phase,
+    SettleReason,
     parse_binding,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
@@ -355,6 +356,188 @@ impl Fixture {
             CloneFolderIdentity::capture(&folder).expect("the worktrees parent identity");
         publish_parent_identity_under_root_control(store, &identity, &identity)
             .expect("the parent identity publishes");
+    }
+
+    /// What:
+    ///  Put in place what the built root handler reads for this fixture:
+    ///  its configuration,
+    ///  this boot's probe record,
+    ///  and the account cache dataset with the pin that records it.
+    /// Why:
+    ///  The proof-retry controls run the built handler's real attach and unmount protocol,
+    ///  so the handler must find the design's configuration,
+    ///  a passed probe for this boot,
+    ///  and the pinned cache dataset its unmount turn opens its staging folder under.
+    fn prepare_the_real_handler(&self) {
+        super::zfs_sweep_guest::write_configuration(
+            self.root.as_path(),
+            Some(self.container().as_str()),
+            Some(self.checkout().as_str()),
+        );
+        super::zfs_sweep_guest::write_passing_probe_record();
+        self.make_the_cache_and_pin();
+    }
+
+    /// The dataset mounted as the account's cache for the handler's unmount turn.
+    fn cache_dataset(&self) -> String {
+        return format!("{}/add-user-cache", self.pool);
+    }
+
+    /// The root-owned pin file the handler checks the account cache against.
+    fn cache_pin_path() -> PathBuf {
+        return PathBuf::from("/var/lib/monochromatic-git-policy-cli/user-cache-pin");
+    }
+
+    /// Make the cache dataset mounted at `/root/.cache` and write its pin.
+    fn make_the_cache_and_pin(&self) {
+        let cache: String = self.cache_dataset();
+        if !self.dataset_stands(cache.as_str()) {
+            self.zfs_ok(&[
+                "create",
+                "-p",
+                "-o",
+                "mountpoint=/root/.cache",
+                cache.as_str(),
+            ]);
+        }
+        self.write_the_cache_pin();
+    }
+
+    /// Record the mounted cache dataset and its root inode in the pin file.
+    fn write_the_cache_pin(&self) {
+        let facts: std::fs::Metadata =
+            std::fs::metadata("/root/.cache").expect("the account cache's metadata");
+        let pin: String = format!(
+            "{{\"version\":\"v1\",\"kind\":\"user-cache-pin\",\"source\":\"{}\",\"root-inode\":\"{}\",\"device\":\"{}\"}}\n",
+            self.cache_dataset(),
+            facts.ino(),
+            facts.dev()
+        );
+        let path: PathBuf = Self::cache_pin_path();
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).expect("the pin folder");
+        }
+        std::fs::write(path.as_path(), pin).expect("the cache pin is written");
+        std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o644))
+            .expect("the pin's mode");
+    }
+
+    /// Remove the pin so a settle's staging folder refuses until it is restored.
+    fn remove_the_cache_pin(&self) {
+        let _removed: std::io::Result<()> = std::fs::remove_file(Self::cache_pin_path());
+    }
+
+    /// Run one pass of the built root handler's default sweep.
+    fn run_the_real_handler(&self) {
+        let binary: PathBuf = super::support_installed_name::installed_name("add-handler");
+        let mut command: Command = Command::new(binary);
+        command
+            .env(
+                "PATH",
+                format!(
+                    "{}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                    self.sbin
+                ),
+            )
+            .env(
+                "LD_LIBRARY_PATH",
+                format!("{}/lib", self.sbin.trim_end_matches("/sbin")),
+            );
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the root handler's sweep runs within the arm's ceiling");
+        if !output.status.success() {
+            panic!(
+                "the root handler sweep failed ({:?}): stdout `{}`, stderr `{}`",
+                output.status.code(),
+                String::from_utf8_lossy(output.stdout.as_slice()),
+                String::from_utf8_lossy(output.stderr.as_slice())
+            );
+        }
+    }
+
+    /// Serve the real handler until this test's add child ends.
+    fn serve_the_real_handler_until_end(
+        &self,
+        child: &Child,
+    ) {
+        let started: Instant = Instant::now();
+        while started.elapsed() < WAIT {
+            if the_child_has_ended_without_reaping(child) {
+                return;
+            }
+            self.run_the_real_handler();
+            std::thread::sleep(POLL);
+        }
+        panic!("the add did not end before the bound while the real handler served it");
+    }
+
+    /// Serve the real handler until the add writes a new waiting marker or ends.
+    fn serve_the_real_handler_until_the_next_hold_or_end(
+        &self,
+        child: &Child,
+        until: &Path,
+        previous: &str,
+    ) -> Option<String> {
+        let started: Instant = Instant::now();
+        loop {
+            if the_child_has_ended_without_reaping(child) {
+                return None;
+            }
+            self.run_the_real_handler();
+            let now: String = waiting_text(until);
+            if !now.is_empty() && now != previous {
+                return Some(now);
+            }
+            assert!(
+                started.elapsed() < WAIT,
+                "the add did not reach its next hold or end before the bound while the real handler served it"
+            );
+            std::thread::sleep(POLL);
+        }
+    }
+
+    /// Run one add to its end while the built root handler serves its attach and unmount requests.
+    fn run_add_with_the_real_handler(
+        &self,
+        name: &str,
+    ) -> Output {
+        let mut command: Command = self.add_command(name, None);
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        self.serve_the_real_handler_until_end(&child);
+        return output_of_the_started_child(child);
+    }
+
+    /// The command that removes one slot through the built wrapper.
+    fn remove_command(
+        &self,
+        name: &str,
+    ) -> Command {
+        let mut command: Command = Command::new(self.bin_folder().join("git"));
+        command
+            .args([
+                "worktree",
+                "remove",
+                "--force",
+                "--",
+                self.slot(name).to_str().expect("a text path"),
+            ])
+            .current_dir(self.root.as_path())
+            .env_clear()
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", self.bin_folder().display()),
+            )
+            .env("HOME", self.home_folder())
+            .env("XDG_RUNTIME_DIR", self.runtime_folder())
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .env("GIT_AUTHOR_NAME", "Fixture")
+            .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+            .env("GIT_COMMITTER_NAME", "Fixture")
+            .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        return command;
     }
 
     /// The fixture's three names and nothing else,
@@ -923,6 +1106,23 @@ impl Fixture {
             .join("monochromatic-git-policy-cli")
             .join("worktree-clones");
         let _cleared: std::io::Result<()> = std::fs::remove_dir_all(records.as_path());
+        let claims: PathBuf = self
+            .common()
+            .join("monochromatic-git-policy-cli-worktree-copy");
+        let _claims: std::io::Result<()> = std::fs::remove_dir_all(claims.as_path());
+        let store_slot: PathBuf = Path::new(SLOT_IDENTITY_STORE_PATH).join(name);
+        let _slot: std::io::Result<()> = std::fs::remove_file(store_slot.as_path());
+        if let Ok(entries) = std::fs::read_dir("/root/.cache") {
+            for entry in entries.flatten() {
+                if entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("monochromatic-git-policy-cli-staging-")
+                {
+                    let _gone: std::io::Result<()> = std::fs::remove_dir_all(entry.path());
+                }
+            }
+        }
     }
 
     /// What:
@@ -1902,36 +2102,6 @@ impl Fixture {
     fn restore_the_proof_retry_file(&self) {
         self.save_and_commit_the_proof_retry_file(PROOF_RETRY_BASE, "restore plain");
     }
-
-    /// What:
-    ///  Serve mounts and unmounts until the add writes a new waiting marker or ends.
-    /// Why:
-    ///  The first attempt's retry settle asks for an unmount receipt before the second attempt's hold,
-    ///  so this loop answers the same request the helper answers while waiting for the next attempt.
-    fn serve_until_the_next_hold_or_end(
-        &self,
-        name: &str,
-        child: &Child,
-        until: &Path,
-        previous: &str,
-    ) -> Option<String> {
-        let started: Instant = Instant::now();
-        loop {
-            self.serve_one_clone_step(name);
-            let now: String = waiting_text(until);
-            if !now.is_empty() && now != previous {
-                return Some(now);
-            }
-            if the_child_has_ended_without_reaping(child) {
-                return None;
-            }
-            assert!(
-                started.elapsed() < WAIT,
-                "the add did not reach its next hold or end before the bound"
-            );
-            std::thread::sleep(POLL);
-        }
-    }
 }
 
 /// What:
@@ -1951,6 +2121,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
     let release: PathBuf = PathBuf::from(PROOF_RETRY_ONCE_RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
@@ -1967,7 +2138,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
         "write between capture and snapshot",
     );
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
-    fixture.mount_when_the_clone_appears("proof-retry-once", &child);
+    fixture.serve_the_real_handler_until_end(&child);
     let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
@@ -1993,7 +2164,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
     let last: String = said
         .lines()
         .filter(|line| return !line.trim().is_empty())
-        .last()
+        .next_back()
         .unwrap_or("")
         .to_string();
     assert!(
@@ -2055,6 +2226,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
     let release: PathBuf = PathBuf::from(PROOF_RETRY_EVERY_RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
@@ -2074,8 +2246,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     std::fs::write(release.as_path(), b"release\n")
         .expect("the control releases the first attempt");
     let _second: String = fixture
-        .serve_until_the_next_hold_or_end(
-            "proof-retry-every",
+        .serve_the_real_handler_until_the_next_hold_or_end(
             &child,
             release.as_path(),
             first.as_str(),
@@ -2087,7 +2258,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     );
     std::fs::write(release.as_path(), b"release\n")
         .expect("the control releases the second attempt");
-    fixture.mount_when_the_clone_appears("proof-retry-every", &child);
+    fixture.serve_the_real_handler_until_end(&child);
     let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
@@ -2121,7 +2292,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     let last: String = said
         .lines()
         .filter(|line| return !line.trim().is_empty())
-        .last()
+        .next_back()
         .unwrap_or("")
         .to_string();
     assert!(
@@ -2158,6 +2329,261 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
     fixture.clear_the_slot("proof-retry-every");
     fixture.restore_the_proof_retry_file();
+}
+
+/// The slot the refused-settle next-add control fills.
+const PROOF_RETRY_NEXT_SLOT: &str = "proof-retry-next";
+
+/// The slot the refused-settle removal control fills.
+const PROOF_RETRY_REMOVE_SLOT: &str = "proof-retry-remove";
+
+/// The slot the person-write control fills.
+const PROOF_RETRY_PERSON_SLOT: &str = "proof-retry-person";
+
+/// The release file the refused-settle controls hold the add at before the snapshot.
+const PROOF_RETRY_FAILED_RELEASE: &str = "/root/zfs-proof-retry-failed-release";
+
+/// The file a person writes into the half-filled worktree.
+const PROOF_RETRY_PERSON_FILE: &str = "written-by-a-person.txt";
+
+impl Fixture {
+    /// What:
+    ///  Leave one slot with a mounted half-filled clone and a refused settle.
+    /// Why:
+    ///  The cache pin is removed so the settle's staging folder refuses before the unmount request,
+    ///  which leaves the binding at `settling` with its marker,
+    ///  the tree digest and the mounted clone.
+    fn leave_a_half_filled_worktree(
+        &self,
+        slot: &str,
+    ) -> String {
+        let release: PathBuf = PathBuf::from(PROOF_RETRY_FAILED_RELEASE);
+        let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+        let _stale_waiting: std::io::Result<()> =
+            std::fs::remove_file(release.with_extension("waiting"));
+        self.clear_the_slot(slot);
+        self.remove_the_cache_pin();
+        let mut command: Command = self.add_command(slot, None);
+        command
+            .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+            .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+        self.save_and_commit_the_proof_retry_file(
+            format!("written before the refused settle at {slot}\n").as_bytes(),
+            format!("write before a refused settle at {slot}").as_str(),
+        );
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+        self.serve_the_real_handler_until_end(&child);
+        let output: Output = output_of_the_started_child(child);
+        let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+        assert!(
+            !output.status.success(),
+            "the add whose settle cannot make its staging folder must fail: {said}"
+        );
+        assert!(
+            said.contains("the frozen proof refused attempt 1 of 2"),
+            "the first attempt's proof refused: {said}"
+        );
+        assert!(
+            said.contains(&format!("the settle of `{slot}` stopped")),
+            "the refused settle says what stopped: {said}"
+        );
+        assert!(
+            said.contains(&format!("run the add again at `{slot}`")),
+            "the refusal names the next add: {said}"
+        );
+        assert!(
+            said.contains(&format!("git worktree remove -- {slot}")),
+            "the refusal names the removal: {said}"
+        );
+        let record: BindingRecord = self.binding(slot).expect("the add's binding");
+        assert_eq!(
+            record.phase,
+            Phase::Settling,
+            "the refused settle stayed settling"
+        );
+        assert_eq!(record.settle_reason, Some(SettleReason::Proof));
+        assert!(record.clone_guid.is_some());
+        let marker: String = std::fs::read_to_string(self.home().join(format!("{slot}.settle")))
+            .expect("the settle marker");
+        assert!(
+            marker.contains("tree="),
+            "the marker carries the tree digest: {marker}"
+        );
+        assert!(
+            self.dataset_stands(self.clone(slot).as_str()),
+            "the clone the settle kept still stands"
+        );
+        assert!(
+            self.mounted_at(self.slot(slot).as_path()),
+            "the clone the settle kept stays mounted"
+        );
+        let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+        return said;
+    }
+}
+
+/// What:
+///  T31,
+///  a settle refused for a missing cache pin leaves the slot in a state the next add continues:
+///  the pin is restored and the next add settles the clone and finishes the clone route.
+/// Why:
+///  A refused settle may not leave a slot only a hand repair clears;
+///  the marker and binding name the slot the next add resumes.
+#[test]
+fn a_refused_settle_leaves_a_state_the_next_add_continues() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let _said: String = fixture.leave_a_half_filled_worktree(PROOF_RETRY_NEXT_SLOT);
+    fixture.write_the_cache_pin();
+    let output: Output = fixture.run_add_with_the_real_handler(PROOF_RETRY_NEXT_SLOT);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the next add did not finish the refused settle: {said}"
+    );
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the next add finished the clone route: {said}"
+    );
+    let record: BindingRecord = fixture.binding(PROOF_RETRY_NEXT_SLOT).expect("the binding");
+    assert_eq!(record.phase, Phase::Filled);
+    assert!(fixture.mounted_at(fixture.slot(PROOF_RETRY_NEXT_SLOT).as_path()));
+    fixture.clear_the_slot(PROOF_RETRY_NEXT_SLOT);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
+}
+
+/// What:
+///  T32,
+///  a settle refused for a missing cache pin leaves the slot in a state `git worktree remove` clears:
+///  the pin is restored and the person's removal takes the clone,
+///  its snapshots and its records.
+/// Why:
+///  The removal's own command is the second way out of a half-filled worktree,
+///  and the refused settle's state must not block it.
+#[test]
+fn a_refused_settle_leaves_a_state_git_worktree_remove_clears() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let _said: String = fixture.leave_a_half_filled_worktree(PROOF_RETRY_REMOVE_SLOT);
+    fixture.write_the_cache_pin();
+    let mut command: Command = fixture.remove_command(PROOF_RETRY_REMOVE_SLOT);
+    let child: Child = spawn_owned(&mut command).expect("the removal starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert!(
+        output.status.success(),
+        "git worktree remove did not clear the refused settle: {said}"
+    );
+    assert!(
+        !fixture.dataset_stands(fixture.clone(PROOF_RETRY_REMOVE_SLOT).as_str()),
+        "the removal destroyed the clone: {said}"
+    );
+    assert!(
+        !fixture.mounted_at(fixture.slot(PROOF_RETRY_REMOVE_SLOT).as_path()),
+        "the removal left no clone mount"
+    );
+    assert!(
+        fixture.binding(PROOF_RETRY_REMOVE_SLOT).is_none(),
+        "the removal closed the binding: {said}"
+    );
+    fixture.clear_the_slot(PROOF_RETRY_REMOVE_SLOT);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
+}
+
+/// What:
+///  T33,
+///  a person's write into a half-filled worktree is kept and named by the next add,
+///  and after they remove it the next add continues the settle.
+/// Why:
+///  A later resume must never destroy what a person wrote after the failed add,
+///  and a tree that holds only what the add put there must still be settleable.
+#[test]
+fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let _said: String = fixture.leave_a_half_filled_worktree(PROOF_RETRY_PERSON_SLOT);
+    fixture.write_the_cache_pin();
+    let slot: PathBuf = fixture.slot(PROOF_RETRY_PERSON_SLOT);
+    let written: PathBuf = slot.join(PROOF_RETRY_PERSON_FILE);
+    std::fs::write(written.as_path(), b"kept what a person wrote\n")
+        .expect("the person's file is written into the half-filled worktree");
+    let refused: Output = fixture.run_add_with_the_real_handler(PROOF_RETRY_PERSON_SLOT);
+    let refused_said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert!(
+        !refused.status.success(),
+        "a next add meeting a person's tree must keep it and refuse: {refused_said}"
+    );
+    assert!(
+        refused_said.contains("holds a tree the refused add did not put there"),
+        "the refusal names the kept tree: {refused_said}"
+    );
+    assert!(
+        refused_said.contains(&format!("`{PROOF_RETRY_PERSON_SLOT}`")),
+        "the refusal names the worktree: {refused_said}"
+    );
+    assert!(
+        refused_said.contains(&fixture.clone(PROOF_RETRY_PERSON_SLOT)),
+        "the refusal names the clone: {refused_said}"
+    );
+    assert!(
+        refused_said.contains("are kept"),
+        "the refusal says the tree and its objects are kept: {refused_said}"
+    );
+    assert!(
+        fixture.dataset_stands(fixture.clone(PROOF_RETRY_PERSON_SLOT).as_str()),
+        "the person's tree keeps the clone standing"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the person's tree stays mounted"
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the person's file still stands"),
+        b"kept what a person wrote\n"
+    );
+    let record: BindingRecord = fixture
+        .binding(PROOF_RETRY_PERSON_SLOT)
+        .expect("the binding");
+    assert_eq!(record.phase, Phase::Settling);
+    assert!(
+        fixture
+            .home()
+            .join(format!("{PROOF_RETRY_PERSON_SLOT}.settle"))
+            .is_file(),
+        "the settle marker stays for the next command"
+    );
+    std::fs::remove_file(written.as_path()).expect("the person's file goes");
+    let finished: Output = fixture.run_add_with_the_real_handler(PROOF_RETRY_PERSON_SLOT);
+    let finished_said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert!(
+        finished.status.success(),
+        "after the person's file goes the next add finishes the settle: {finished_said}"
+    );
+    assert!(
+        finished_said.contains("made the worktree as a ZFS clone"),
+        "the next add finished the clone route: {finished_said}"
+    );
+    fixture.clear_the_slot(PROOF_RETRY_PERSON_SLOT);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
 }
 
 //endregion A write between the capture and the snapshot, on one attempt and on every attempt

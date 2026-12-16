@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-git-policy-cli"
-version = "0.6.1-alpha.107"
+version = "0.6.1-alpha.108"
 edition = "2024"
 description = "Repository-owned Git policy wrapper: forwards Git commands and checks commits against configured policies."
 license = "LGPL-3.0-or-later"
@@ -183,17 +183,19 @@ serde_json = { workspace = true }
 getrandom = { workspace = true }
 # The standards-review shadow run's one HTTPS call, in-process instead of `node` and `fetch`
 # (doc/planning/cli-git-standards-review-port.md, "HTTP client choice"), on the process's tokio runtime (owner, 2026-11-07: "Adopt tokio,
-# do not adopt ureq, use the `hyper` set of https libs."): `hyper` with `hyper-util`'s legacy client and `hyper-rustls`, `ring` for TLS and the embedded Mozilla roots, so nothing is
-# read from the system. The client builds its own `rustls` configuration with `webpki-roots` directly.
+# do not adopt ureq, use the `hyper` set of https libs."): `hyper` with `hyper-util`'s legacy client and `hyper-rustls`, `aws-lc-rs` for TLS and the embedded Mozilla roots, so nothing is
+# read from the system. The client builds its own `rustls` configuration with `webpki-roots` directly. The owner chose aws-lc-rs over ring on 2026-12-15
+# (doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md, "The wrapper moves from ring to aws-lc");
+# both the client and the loopback TLS server of its controls build their configuration with `rustls::crypto::aws_lc_rs::default_provider()`.
 # The connector takes that configuration through `with_tls_config`.
 hyper = { workspace = true, default-features = false, features = ["client", "http1"] }
 hyper-util = { workspace = true, default-features = false, features = ["client", "client-legacy", "http1", "tokio"] }
-hyper-rustls = { workspace = true, default-features = false, features = ["http1", "ring", "tls12"] }
+hyper-rustls = { workspace = true, default-features = false, features = ["http1", "aws-lc-rs", "tls12"] }
 http-body-util = { workspace = true }
 bytes = { workspace = true }
 tower-service = { workspace = true }
 webpki-roots = { workspace = true }
-rustls = { workspace = true, default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 # The user manager's D-Bus client (`the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/systemd_dbus.rs`), on the process's tokio runtime, as the owner chose (2026-11-07: "zbus 6,
 # and I suppose the lack of a blocking api can be worked around."). Its own `tokio` feature picks the runtime that is current.
 zbus = { workspace = true, default-features = false, features = ["tokio"] }

@@ -813,6 +813,24 @@ impl RepositoryFacts for FixedFacts {
     }
 
     /// What:
+    ///  Answer that a branch or a tag reaches the commit,
+    ///  whatever commit is asked about.
+    /// Why:
+    ///  It is what the subject takes when Git cannot say,
+    ///  so a new branch at a named commit is refused as it was before the question existed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// noBranchOrTagReachesCommit(revision: string) { return false; }
+    /// ```
+    fn no_branch_or_tag_reaches_commit(
+        &mut self,
+        _revision: &OsStr,
+    ) -> Result<bool, String> {
+        return Ok(false);
+    }
+
+    /// What:
     ///  Refuse to prepare candidates,
     ///  as Git that cannot start would.
     /// Why:

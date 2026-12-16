@@ -9,8 +9,8 @@
  
  The subsetter also recognises `icon('NAME')` call sites in source
  files as the canonical list of icons to preserve. Keep call-site
- arguments as string literals (no `icon(variableName)`) so the regex
- scan sees them.
+ arguments as string literals (no `icon(variableName)`) so the scanner
+ sees them.
  
  @example
  ```ts

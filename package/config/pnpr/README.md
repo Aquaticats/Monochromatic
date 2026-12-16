@@ -123,7 +123,12 @@ because pnpm 12.3.4 ignores the `--config.` form
 `.github/workflows/npm-release.yml` and `.github/workflows/npm-publish.yml` run
 `//package/config/pnpr:inspect:tarballs`
 after packing and before upload,
-so a public release refuses the same missing entry target.
+so a public release refuses the same missing entry target,
+and then run `//package/config/pnpr:smoke:tarballs`,
+which installs every packed tarball into a disposable consumer outside the workspace,
+imports each runtime export subpath,
+and runs each bin with `--help`,
+so a tarball that cannot be consumed from outside the workspace fails before upload.
 
 Run a named subset from **Actions**,
 **pnpr-publish**,

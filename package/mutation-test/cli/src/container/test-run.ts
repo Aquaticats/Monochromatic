@@ -23,7 +23,7 @@ const l = tagged({ tag: 'mutation-test-container', },);
  Outcome of one full selected-test run.
  */
 export type TestRunOutcome = {
-  readonly kind: 'passed' | 'failed' | 'timeout';
+  readonly kind: 'passed' | 'failed' | 'timeout' | 'spawnError';
   readonly durationMs: number;
   readonly detail: string;
 };
@@ -155,7 +155,7 @@ async function runOneTest(options: {
   catch (error) {
     rl.error(`spawn failed for ${options.test}: ${String(error,)}`,);
     return {
-      kind: 'failed',
+      kind: 'spawnError',
       durationMs: performance.now() - startedAt,
       detail: `spawn error: ${String(error,)}`,
     };

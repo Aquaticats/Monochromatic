@@ -150,7 +150,7 @@ async function extractMain({
   /**
    Removal of the container when the copy ends.
    */
-  await using cleanup = {
+  await using _cleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
       await run({
         command: 'podman',
@@ -162,7 +162,6 @@ async function extractMain({
       });
     },
   };
-  void cleanup;
   /**
    Where the copy lands.
    */

@@ -8,6 +8,7 @@ import type { SearchTask, } from '../lib/types.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
 import { readPageData, } from './lib/page-data.ts';
+import { createTaskListItem, } from './lib/task-list.ts';
 import { createTaskCard, } from './lib/task-card.ts';
 import { searchStyles, } from './search-styles.ts';
 import { globalStyles, } from './styles.ts';
@@ -152,14 +153,14 @@ else {
 
   for (const result of pageData.results) {
     resultList.append(
-      createTaskCard({
+      createTaskListItem(createTaskCard({
         task: result,
         options: {
           showBlockedBadge: result.isBlocked,
           onOpen: handleOpen,
           onToggleComplete: handleComplete,
         },
-      },),
+      },),),
     );
   }
 

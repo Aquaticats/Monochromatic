@@ -28,6 +28,14 @@ export const utilities: string = [
     },
   },),
   css({
+    rule: '.task-list > li',
+    decls: {
+      display: 'flex',
+      'flex-direction': 'column',
+      gap: cssVar('gap',),
+    },
+  },),
+  css({
     rule: '.divider',
     decls: {
       'block-size': cssCalc(`${cssRem(1,)} / 16`,),

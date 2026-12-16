@@ -43,6 +43,10 @@ The full derivation and the behavioral differences against the original are reco
 - Backspace (or the × control) closes the focused pane;
    children of a closed pane become roots,
    matching the original.
+- Strip shortcuts apply only inside the strip listing context:
+   native interactive or editable controls own their keys,
+   so Enter and Space activate a focused close button once,
+   unless the control opts in with `data-strip-shortcuts`.
 
 ## Tasks
 

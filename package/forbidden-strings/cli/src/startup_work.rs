@@ -40,6 +40,10 @@ pub(crate) struct StartupRequest<'entries> {
     pub(crate) quiet_absence: bool,
     /// Whether the files of the working tree are listed as well (`--all`).
     pub(crate) list_working_tree: bool,
+    /// The root the `--all` walk starts from:
+    ///  the repository root when inside one,
+    ///  else the working directory.
+    pub(crate) walk_root: Option<std::path::PathBuf>,
 }
 
 /// One piece of startup work.
@@ -49,8 +53,8 @@ enum StartupWork<'request, 'entries> {
         /// What the rules compilation needs.
         &'request StartupRequest<'entries>,
     ),
-    /// List the files of the working tree.
-    ListFiles,
+    /// List the files of the working tree from this root.
+    ListFiles(Option<std::path::PathBuf>),
 }
 
 /// What one piece of startup work produced.
@@ -83,7 +87,12 @@ fn run_work(work: StartupWork<'_, '_>) -> StartupOutcome {
             crate::BUILTIN_PRECOMPILED,
             crate::BUILTIN_NAMES,
         )),
-        StartupWork::ListFiles => StartupOutcome::Files(list_files(".")),
+        StartupWork::ListFiles(root) => {
+            let walk_root: std::path::PathBuf = root.unwrap_or_else(|| {
+                return std::path::PathBuf::from(".");
+            });
+            StartupOutcome::Files(list_files(&walk_root))
+        }
     };
 }
 
@@ -99,7 +108,7 @@ pub(crate) fn run_startup_work(
 ) -> (Result<LoadedRules>, Option<Result<WorkingTreeListing>>) {
     let mut work: Vec<StartupWork<'_, '_>> = vec![StartupWork::LoadRules(request)];
     if request.list_working_tree {
-        work.push(StartupWork::ListFiles);
+        work.push(StartupWork::ListFiles(request.walk_root.clone()));
     }
     let outcomes: Vec<StartupOutcome> = work.into_par_iter().map(run_work).collect();
     let mut rules_result: Option<Result<LoadedRules>> = None;

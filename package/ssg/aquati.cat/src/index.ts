@@ -76,6 +76,17 @@ export {
 } from './build/refuse-git-lfs-pointer-files.ts';
 
 /**
+ Linear scanners that read icon call sites out of project source text.
+
+ @internal
+ */
+export {
+  collectIconCallNames,
+  stripBlockComments,
+  stripLineComments,
+} from './build/project-source-scanning.ts';
+
+/**
  Component styles and markup the suites assert on.
 
  @internal
