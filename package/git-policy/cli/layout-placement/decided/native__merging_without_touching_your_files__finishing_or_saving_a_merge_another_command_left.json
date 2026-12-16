@@ -1,0 +1,8 @@
+{
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_save_behind_an_installing_merge.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_save_behind_an_installing_merge",
+    "why": "It saves a merge that met another merge installing in the same worktree, split out of the merge save file by role."
+  }
+}

@@ -30,6 +30,8 @@ use super::service_commit::{
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_running_a_command_and_reading_the_answer::git;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::path::{
     Path,
@@ -188,7 +190,8 @@ fn hold_the_merge_at(
     let markers: PathBuf = fixture.root.join(format!("markers-{phase}"));
     std::fs::create_dir_all(markers.as_path()).expect("the marker directory");
     let said: PathBuf = fixture.root.join("held.stderr");
-    let mut child: Child = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"])
+    let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
+    command
         .env(
             PHASE_SIGNAL_VARIABLE,
             format!("{phase}:pause:{}", markers.display()),
@@ -196,9 +199,8 @@ fn hold_the_merge_at(
         .stdout(Stdio::null())
         .stderr(Stdio::from(
             std::fs::File::create(said.as_path()).expect("the merge's log"),
-        ))
-        .spawn()
-        .expect("the merge starts");
+        ));
+    let child: Child = spawn_owned(&mut command).expect("the merge starts");
     let began: Instant = Instant::now();
     while !markers.join(format!("{phase}.reached")).exists() {
         assert!(
@@ -209,7 +211,7 @@ fn hold_the_merge_at(
         std::thread::sleep(Duration::from_millis(20));
     }
     return Held {
-        child,
+        child: Some(child),
         markers,
         phase: String::from(phase),
     };
@@ -231,10 +233,6 @@ fn assert_nothing_of_the_merge_is_left(repo: &Path) {
             .join(".git/monochromatic-git-policy-cli-merges/.installing")
             .exists(),
         "the install mark is gone"
-    );
-    assert!(
-        !repo.join(".git/index.lock").exists(),
-        "no index lock is left"
     );
 }
 

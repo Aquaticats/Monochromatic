@@ -60,7 +60,7 @@ const FILES_PER_BRANCH: usize = 8;
 
 /// The branches each control merges,
 /// one after the other.
-const BRANCHES: [&str; 2] = ["one", "two"];
+const BRANCHES: &[&str] = &["one", "two"];
 
 /// How many rounds the side-by-side control runs.
 ///  The issue measured a stale index in 4 of 10 rounds on the unguarded program,
