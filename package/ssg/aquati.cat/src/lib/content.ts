@@ -568,8 +568,9 @@ export function attachDates(
 
   /* Two posts often share an `updated` timestamp because a single commit
    * (e.g., a monorepo-wide formatting sweep) touched multiple files with
-   * the same author date. Fall back to `published` desc, then to `name`,
-   * so the order stays stable and meaningful across builds. */
+   * the same author date. Fall back to `published` desc, then to `name`
+   * in code-unit order, so the order stays stable and meaningful across
+   * builds and hosts. */
   return posts.toSorted(function byUpdatedThenPublishedThenName(
     a,
     b,
@@ -598,8 +599,11 @@ export function attachDates(
         .getTime();
     if (publishedDelta !== 0)
       return publishedDelta;
-    return a.name
-      .localeCompare(b.name,);
+    return a.name < b.name
+      ? -1
+      : a.name > b.name
+        ? 1
+        : 0;
   },);
 }
 
