@@ -7,6 +7,7 @@ import {
   ABSENT,
   MICRO_PER_UNIT,
   MILLI_PER_UNIT,
+  NOT_MEASURED,
 } from './constants.ts';
 
 /**
@@ -170,6 +171,25 @@ export async function pathExists(path: string,): Promise<boolean> {
 }
 
 /**
+ Parses a hwmon input's text as a finite number, treating blank or non-numeric content as unmeasured.
+
+ @param text - contents of the sensor file
+
+ @returns the number, or {@link NOT_MEASURED} for blank, non-numeric or non-finite content
+
+ @example
+ ```ts
+ finiteSensorNumber('61500\n',); // 61500
+ finiteSensorNumber('garbage\n',); // NaN
+ ```
+ */
+function finiteSensorNumber(text: string,): number {
+  if (text.trim() === ABSENT) return NOT_MEASURED;
+  const value = Number(text,);
+  return Number.isFinite(value,) ? value : NOT_MEASURED;
+}
+
+/**
  Reads a hwmon temperature input and formats it in degrees Celsius with one decimal.
 
  
@@ -199,7 +219,8 @@ export async function readMilliCelsius({
     dir,
     name,
   ),);
-  return text === ABSENT ? ABSENT : (Number(text,) / MILLI_PER_UNIT).toFixed(1,);
+  const value = finiteSensorNumber(text,);
+  return Number.isNaN(value,) ? ABSENT : (value / MILLI_PER_UNIT).toFixed(1,);
 }
 
 /**
@@ -231,7 +252,8 @@ export async function readRpm({
     dir,
     name,
   ),);
-  return text === ABSENT ? ABSENT : String(Number(text,),);
+  const value = finiteSensorNumber(text,);
+  return Number.isNaN(value,) ? ABSENT : String(value,);
 }
 
 /**
@@ -264,5 +286,6 @@ export async function readMicroWatts({
     dir,
     name,
   ),);
-  return text === ABSENT ? ABSENT : (Number(text,) / MICRO_PER_UNIT).toFixed(1,);
+  const value = finiteSensorNumber(text,);
+  return Number.isNaN(value,) ? ABSENT : (value / MICRO_PER_UNIT).toFixed(1,);
 }
