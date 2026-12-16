@@ -14,7 +14,10 @@ import {
   dirname,
   join,
 } from 'node:path';
-import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { run, } from './daily-update-whole-path-programs-fixture.ts';
 import {
@@ -134,7 +137,7 @@ export async function runGitStep({
    How the `git` step ended.
    */
   const result = await run({
-    program: 'git',
+    program: standingGitProgram,
     args,
     directory: root,
     environment: {

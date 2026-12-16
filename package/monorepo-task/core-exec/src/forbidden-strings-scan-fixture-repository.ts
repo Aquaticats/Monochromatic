@@ -22,7 +22,10 @@ import {
   join,
 } from 'node:path';
 
-import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { WORKFLOW_FILE_PATH } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { collect, } from './github-actions-step-fixture-process.ts';
@@ -33,7 +36,7 @@ import { collect, } from './github-actions-step-fixture-process.ts';
  The scan under test reaches a recording stand-in first on its own `PATH`, so the fixture cannot use the name: it would
  record itself.
  */
-export const REAL_GIT = '/usr/bin/git';
+export const REAL_GIT: string = standingGitProgram;
 
 /**
  The mode Git records for a submodule entry, which `git update-index --cacheinfo` takes as a mode string.

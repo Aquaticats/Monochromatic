@@ -13,7 +13,10 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { join, } from 'node:path';
 import { text as readText, } from 'node:stream/consumers';
-import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 //region The stand-in `gh`
 
@@ -188,7 +191,7 @@ export async function gitIn({
    The child, which is given no shell so no argument can become syntax.
    */
   const child = spawn(
-    'git',
+    standingGitProgram,
     [...args,],
     {
       cwd: checkout,

@@ -39,7 +39,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { STATIC_PATHSPECS, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
@@ -137,7 +140,7 @@ async function gitOf({
      What the command printed, which is the answer this reads.
      */
     const done = await execFileAsync(
-      'git',
+      standingGitProgram,
       [...args,],
       {
         cwd: repository,
