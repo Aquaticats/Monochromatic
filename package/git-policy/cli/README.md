@@ -5651,7 +5651,7 @@ Commands without a table of their own (`rm`,
 
 #### States the guards do not cover
 
-Each was seen or read in the code on 2026-12-15,
+Each was seen in a throwaway repository on 2026-12-15,
 is rare,
 and costs less than a guard for it would.
 They are known limits and not faults to mend:
@@ -5667,9 +5667,6 @@ They are known limits and not faults to mend:
   Uncommitted files still stop it;
   that program's folder and the ignored files go (issue 6982).
   Remove worktrees from an ordinary shell of the machine.
-- A btrfs subvolume you made inside a worktree and named `cli-git-deleting-` and sixteen hexadecimal digits:
-  that is the wrapper's own name for a subvolume it deletes,
-  and a removal takes yours for one.
 
 ### The remote settings every worktree shares
 
