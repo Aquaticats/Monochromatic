@@ -141,7 +141,11 @@ fn processors_select_only_exact_rust_and_rs_fence_languages() {
     for input in rust {
         assert!(!input.source().contains("jsx_value"), "{}", input.source());
         assert!(!input.source().contains("sync_value"), "{}", input.source());
-        assert!(!input.source().contains("rusty_value"), "{}", input.source());
+        assert!(
+            !input.source().contains("rusty_value"),
+            "{}",
+            input.source()
+        );
     }
 }
 
