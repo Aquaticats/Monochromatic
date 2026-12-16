@@ -40,7 +40,6 @@ import {
 import { fixtureGitEnvironment, } from './fixture-git-environment-for-tests.ts';
 import {
   anonymousRemoteUrlOf,
-  isFullCommitHashOf,
 } from './native-rented-commit-address.ts';
 import {
   anonymousGitEnvironmentLinesOf,

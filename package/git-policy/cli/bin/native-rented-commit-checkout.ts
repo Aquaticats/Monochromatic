@@ -228,34 +228,6 @@ export function commitCheckoutLinesOf({
 }
 
 /**
- The one line a machine checks the checked-out commit by before it builds.
-
- @param repositoryDir - the tree folder inside the machine
-
- @param commit - the full commit hash
-
- @param gitPrefix - words a root-run script puts before Git, empty for the account's own script
-
- @returns the test line, which ends nonzero unless `HEAD` is exactly the full commit hash
-
- @example
- ```ts
- commitCheckLineOf({ repositoryDir: '/m/repository', commit });
- ```
- */
-export function commitCheckLineOf({
-  repositoryDir,
-  commit,
-  gitPrefix = '',
-}: {
-  readonly repositoryDir: string;
-  readonly commit: string;
-  readonly gitPrefix?: string;
-},): string {
-  return `test "$(${gitPrefix}${gitProgram} -C ${repositoryDir} rev-parse HEAD)" = ${shellQuote(commit,)}`;
-}
-
-/**
  The guest script that checks out one exact commit in the machine, with the anonymous Git environment around it.
 
  @param repositoryDir - the tree folder inside the machine
