@@ -125,7 +125,7 @@ export type MemoizedFunction<
    */
     readonly clear: () => void;
   /**
-   Remove a specific entry by its full cache key (keyFn result plus salt).
+   Remove a specific entry by the full cache key built from its keyFn result and salt.
    */
     readonly delete: (key: string,) => void;
   /**
@@ -170,7 +170,7 @@ export type MemoizedAsyncFunction<
    */
     readonly clear: () => Promise<void>;
   /**
-   Remove a specific entry by its full cache key (keyFn result plus salt).
+   Remove a specific entry by the full cache key built from its keyFn result and salt.
    
    A computation still running for that key resolves for its own caller, but its result is
    not cached, and a write already in progress for the key is awaited before removal.

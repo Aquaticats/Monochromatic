@@ -14,9 +14,10 @@ string key from the arguments.
 `keyFn` is required because hashing variadic arguments automatically is error-prone;
 the caller owns key derivation.
 Each call also supplies a `salt`,
-appended to the key as `${argKey}:${salt}`,
-so the cache can be invalidated by changing the salt without recreating the function
+combined with the `keyFn` output in an injective length-prefixed key whose parts escape `%` and `:`,
+so distinct argument-key and salt pairs can never share a cache slot and the cache can be invalidated by changing the salt without recreating the function
 (for example `String(Math.floor(time / 3600000))` for hourly expiry).
+An entry stored under the former colon-joined key reads as a miss rather than as another pair's value.
 
 By default a fresh in-memory store is created with LRU eviction at `DEFAULT_MAX_CACHE_SIZE`
 (1024 entries).
@@ -44,7 +45,7 @@ memoizedAdd({ args: [1, 2], salt: 'v1' }); // cached: 3
 
 memoizedAdd.size;            // number of cached entries
 memoizedAdd.store;           // underlying SyncStore
-memoizedAdd.delete('1:2:v1');  // drop one entry by full cache key
+memoizedAdd.delete('3x1%3A2v1');  // drop one entry by full cache key
 memoizedAdd.clear();         // drop all entries
 ```
 
@@ -61,7 +62,7 @@ const memoized = await memoizeAsync({ fn: fetchUser, keyFn: (id) => id });
 await memoized({ args: ['user-1'], salt: 'v1' }); // fetched
 await memoized({ args: ['user-1'], salt: 'v1' }); // cached
 
-await memoized.delete('user-1:v1');
+await memoized.delete('6xuser-1v1');
 await memoized.clear();
 ```
 
