@@ -31,6 +31,7 @@ import {
 
 import {
   BACKENDS,
+  BEAM_RATES_READ_ON,
   PULL_CHUNK_BYTES,
   resolveBackendKind,
   selectBackend,
@@ -57,6 +58,19 @@ const BEAM_WORDS: readonly string[] = [
   '--backend',
   'beam',
 ];
+
+/**
+ The shared-tier size refusal Beam gave a real `beam --no-input --json vm new
+ --cpu 16 --memory 32768 --cpu-tier shared ...` run on 2026-12-16, recorded in
+ `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+ */
+const REAL_SHARED_SIZE_REFUSAL = 'Error: the shared tier supports at most 8 vCPU and 16 GiB RAM\n';
+
+/**
+ A shared-tier size refusal with a lower ceiling the case makes up, built from
+ the shape of the real refusal above; it rests on no provider answer.
+ */
+const STAND_IN_LOWER_SHARED_REFUSAL = 'Error: the shared tier supports at most 4 vCPU and 8 GiB RAM\n';
 
 /**
  Runs one command of the built `mvm` against the stand-in.
@@ -419,7 +433,7 @@ await describe({
       },
     },),
     it({
-      name: 'takes shared when spot is unavailable and the size fits shared, and says so',
+      name: 'takes shared when spot is unavailable and Beam accepts the size there, and says so',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -451,6 +465,7 @@ await describe({
         expect(result.stdout,).toContain('on Beam\'s shared tier',);
         expect(result.stdout,).toContain('spot was unavailable, so shared, which cannot be interrupted, was taken',);
         expect(result.stdout,).toContain('0.0880 USD per hour',);
+        expect(result.stdout,).toContain(`read on ${BEAM_RATES_READ_ON}`,);
         /**
          Tiers this create tried, in order.
          */
@@ -470,15 +485,124 @@ await describe({
       },
     },),
     it({
-      name: 'takes performance when spot is unavailable and the size is beyond shared\'s ceiling',
+      name: 'learns a raised shared ceiling from Beam instead of skipping shared at a written size',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         State directory where spot is unavailable.
+         State directory where spot is unavailable and shared accepts the large size.
          */
         const state = await prepareBeamWorld({
           machines: {},
           scenario: {
+            unavailableTiers: ['spot',],
+          },
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '16',
+            '--memory',
+            '32',
+            'dev-raised',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('on Beam\'s shared tier',);
+        expect(result.stdout,).not.toContain('on Beam\'s performance tier',);
+        /**
+         Tiers this create tried, in order.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual([
+          'spot',
+          'shared',
+        ],);
+        /**
+         World after the create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-raised']?.spec.cpu_tier,).toBe('shared',);
+      },
+    },),
+    it({
+      name: 'learns a lowered shared ceiling from Beam and takes performance when shared refuses the size',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory where spot is unavailable and shared refuses the size
+         with the stand-in's lower ceiling.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: {
+            tierFailures: {
+              shared: STAND_IN_LOWER_SHARED_REFUSAL,
+            },
+            unavailableTiers: ['spot',],
+          },
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '8',
+            '--memory',
+            '16',
+            'dev-lowered',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('on Beam\'s performance tier',);
+        expect(result.stdout,).toContain('spot was unavailable, so performance, which cannot be interrupted, was taken',);
+        /**
+         Tiers this create tried, in order.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual([
+          'spot',
+          'shared',
+          'performance',
+        ],);
+        /**
+         World after the create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-lowered']?.spec.cpu_tier,).toBe('performance',);
+      },
+    },),
+    it({
+      name: 'takes performance when spot is unavailable and Beam refuses the size on shared',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory where spot is unavailable and shared refuses the size
+         with the real captured answer.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: {
+            tierFailures: {
+              shared: REAL_SHARED_SIZE_REFUSAL,
+            },
             unavailableTiers: ['spot',],
           },
           sandbox,
@@ -500,8 +624,8 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('on Beam\'s performance tier',);
-        expect(result.stdout,).toContain('not limited to shared\'s 8 vCPUs and 16 GiB',);
         expect(result.stdout,).toContain('1.1200 USD per hour',);
+        expect(result.stdout,).not.toContain('shared\'s 8 vCPUs and 16 GiB',);
         /**
          Tiers this create tried, in order.
          */
@@ -511,9 +635,83 @@ await describe({
           },);
         expect(tiers,).toEqual([
           'spot',
+          'shared',
           'performance',
         ],);
-        expect(tiers,).not.toContain('shared',);
+      },
+    },),
+    it({
+      name: 'names an account, network or wrong-image refusal on shared and asks for no dearer tier',
+      fn: async () => {
+        /**
+         Stand-in refusal lines for the three failures, written for this fixture
+         and resting on no real provider answer.
+         */
+        const refusals = [
+          {
+            message: 'Error: unauthorized: the account token was refused\n',
+            words: 'unauthorized',
+          },
+          {
+            message: 'Error: network unreachable while contacting the gateway\n',
+            words: 'network unreachable',
+          },
+          {
+            message: 'Error: image not found: nope\n',
+            words: 'image not found',
+          },
+        ];
+        await Promise.all(refusals.map(async function oneRefusal(refusal,) {
+          await using sandbox = await createSandbox({},);
+          /**
+           State directory where spot is unavailable and shared refuses for a
+           reason other than size or capacity.
+           */
+          const state = await prepareBeamWorld({
+            machines: {},
+            scenario: {
+              tierFailures: {
+                shared: refusal.message,
+              },
+              unavailableTiers: ['spot',],
+            },
+            sandbox,
+          },);
+          /**
+           What this create printed.
+           */
+          const result = await runBeamCli({
+            args: [
+              'create',
+              '--vcpus',
+              '4',
+              '--memory',
+              '8',
+              'dev-refused',
+            ],
+            env: beamEnv({ state, }),
+            sandbox,
+          },);
+          expect(result.exitCode,).not.toBe(0,);
+          expect(result.stderr,).toContain(refusal.words,);
+          /**
+           Tiers this create tried, in order.
+           */
+          const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+            .map(function tierOf(call,) {
+              return tierOfNewCall({ call, },);
+            },);
+          expect(tiers,).toEqual([
+            'spot',
+            'shared',
+          ],);
+          expect(tiers,).not.toContain('performance',);
+          /**
+           World after the refused create.
+           */
+          const world = await readBeamWorld({ state, },);
+          expect(Object.values(world.machines,),).toHaveLength(0,);
+        },),);
       },
     },),
     it({
@@ -1507,6 +1705,7 @@ await describe({
         expect(result.stdout,).toContain('<- the one a create would take',);
         expect(result.stdout,).toContain('on Beam\'s shared tier',);
         expect(result.stdout,).toContain('on Beam\'s performance tier',);
+        expect(result.stdout,).toContain(`read on ${BEAM_RATES_READ_ON}`,);
         /**
          What sizes printed with no numbers.
          */

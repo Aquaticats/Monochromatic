@@ -19,6 +19,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   BEAM_COMMAND_ENV,
+  BEAM_RATES_READ_ON,
   BEAM_TIER_RATES_USD,
   beamCommand,
   beamHourUsd,
@@ -28,6 +29,7 @@ import {
   discardBeamMachine,
   formatBeamHour,
   isCapacityRefusal,
+  isSharedSizeRefusal,
   locationRefusal,
   isRecord,
   machineFromCreateAnswer,
@@ -37,8 +39,6 @@ import {
   namedSizeRefusal,
   parseBeamJson,
   PREFERRED_TIER,
-  SHARED_MAX_MEMORY_GIB,
-  SHARED_MAX_VCPUS,
   TTL_ENV,
   validateBeamName,
   waitUntilBeamGone,
@@ -47,7 +47,6 @@ import {
   beamSizesLines,
   beamTiersToTry,
   describeBeamMachine,
-  fitsShared,
   type BeamAnswer,
   type BeamMachine,
 } from '../../../dist/final/node/index.mjs';
@@ -185,6 +184,7 @@ await describe({
           vcpus: 16,
         },),).toBeCloseTo(1.12,);
         expect(formatBeamHour(0.018,),).toBe('0.0180',);
+        expect(BEAM_RATES_READ_ON,).toBe('2026-12-15',);
       },
     },),
     it({
@@ -255,40 +255,15 @@ await describe({
       },
     },),
     it({
-      name: 'holds shared to its 8 vCPU and 16 GiB ceiling and skips it above that',
+      name: 'tries spot, shared and performance in order for every size',
       fn: async () => {
-        expect(fitsShared({
-          memoryGiB: SHARED_MAX_MEMORY_GIB,
-          vcpus: SHARED_MAX_VCPUS,
-        },),).toBe(true,);
-        expect(fitsShared({
-          memoryGiB: SHARED_MAX_MEMORY_GIB,
-          vcpus: SHARED_MAX_VCPUS + 1,
-        },),).toBe(false,);
-        expect(fitsShared({
-          memoryGiB: SHARED_MAX_MEMORY_GIB + 1,
-          vcpus: SHARED_MAX_VCPUS,
-        },),).toBe(false,);
-        expect(beamTiersToTry({
-          memoryGiB: 4,
-          vcpus: 2,
-        },),).toEqual([
+        expect(beamTiersToTry(),).toEqual([
           'spot',
           'shared',
           'performance',
         ],);
         expect(PREFERRED_TIER,).toBe('spot',);
-        expect(beamTiersToTry({
-          memoryGiB: 16,
-          vcpus: 8,
-        },),).toContain('shared',);
-        expect(beamTiersToTry({
-          memoryGiB: 32,
-          vcpus: 16,
-        },),).toEqual([
-          'spot',
-          'performance',
-        ],);
+        expect(beamTiersToTry(),).toContain('shared',);
       },
     },),
     it({
@@ -347,13 +322,54 @@ await describe({
           floors,
           requestedTier: 'spot',
           tier: 'performance',
-        },),).toContain('not limited to shared\'s 8 vCPUs and 16 GiB',);
+        },),).toContain('spot was unavailable, so performance, which cannot be interrupted, was taken',);
+        expect(describeBeamMachine({
+          allocation: {
+            memoryGiB: 32,
+            vcpus: 16,
+          },
+          floors,
+          requestedTier: 'spot',
+          tier: 'performance',
+        },),).not.toContain('shared\'s 8 vCPUs and 16 GiB',);
         expect(describeBeamMachine({
           allocation: defaultFloors.request,
           floors: defaultFloors,
           requestedTier: 'spot',
           tier: 'spot',
         },),).toContain('the default\'s floors',);
+      },
+    },),
+    it({
+      name: 'prints the day the published rates were read in every hourly figure it prints',
+      fn: async () => {
+        /**
+         The floors and allocation of one small machine.
+         */
+        const floors = {
+          fromDefault: false,
+          request: {
+            memoryGiB: 4,
+            vcpus: 2,
+          },
+        };
+        /**
+         The machine's size.
+         */
+        const allocation = {
+          memoryGiB: 4,
+          vcpus: 2,
+        };
+        expect(describeBeamMachine({
+          allocation,
+          floors,
+          requestedTier: 'spot',
+          tier: 'spot',
+        },),).toContain(`read on ${BEAM_RATES_READ_ON}`,);
+        expect(beamSizesLines({
+          allocation,
+          floors,
+        },).join('\n',),).toContain(`read on ${BEAM_RATES_READ_ON}`,);
       },
     },),
     it({
@@ -381,7 +397,7 @@ await describe({
         expect(small.join('\n',),).toContain('on Beam\'s performance tier',);
         expect(small.join('\n',),).toContain('0.0360 USD per hour',);
         /**
-         The listing for a machine beyond shared's ceiling.
+         The listing for a machine larger than shared once took.
          */
         const large = beamSizesLines({
           allocation: {
@@ -396,8 +412,9 @@ await describe({
             },
           },
         },);
-        expect(large.join('\n',),).not.toContain('on Beam\'s shared tier',);
+        expect(large.join('\n',),).toContain('on Beam\'s shared tier',);
         expect(large.join('\n',),).toContain('on Beam\'s performance tier',);
+        expect(large.join('\n',),).not.toContain('8 vCPUs and 16 GiB',);
       },
     },),
   ],
@@ -631,6 +648,46 @@ await describe({
           'Error: concurrency_limit_reached: cpu quota exceeded',
         ]) {
           expect(isCapacityRefusal({
+            status: 1,
+            stderr: line,
+            stdout: '',
+            timedOut: false,
+          },),).toBe(false,);
+        }
+      },
+    },),
+    it({
+      name: 'recognises the shared tier\'s size refusal and not capacity, credential, network or image failures',
+      fn: async () => {
+        /**
+         The shared-tier size refusal, copied from the real answer of
+         `beam --no-input --json vm new --cpu 16 --memory 32768 --cpu-tier shared
+         --no-desktop --no-ssh --ttl 600 <a throwaway name>` on 2026-12-16; the
+         command and its exact stderr are recorded in
+         `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+         */
+        const sharedSizeRefusal = 'Error: the shared tier supports at most 8 vCPU and 16 GiB RAM';
+        expect(isSharedSizeRefusal({
+          status: 1,
+          stderr: sharedSizeRefusal,
+          stdout: '',
+          timedOut: false,
+        },),).toBe(true,);
+        expect(isCapacityRefusal({
+          status: 1,
+          stderr: sharedSizeRefusal,
+          stdout: '',
+          timedOut: false,
+        },),).toBe(false,);
+        for (const line of [
+          'Error: no spare capacity for the shared tier',
+          'Error: code="CAPACITY"',
+          'Error: unauthorized',
+          'Error: connect 203.0.113.7 failed: Connection refused',
+          'Error: image not found: nope',
+          'Error: the performance tier supports at most 16 vCPU and 32 GiB RAM',
+        ]) {
+          expect(isSharedSizeRefusal({
             status: 1,
             stderr: line,
             stdout: '',

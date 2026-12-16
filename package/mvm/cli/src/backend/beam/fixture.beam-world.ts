@@ -49,6 +49,7 @@ export type WorldMachine = {
 export type BeamWorld = {
   readonly machines: Readonly<Record<string, WorldMachine>>;
   readonly unavailableTiers?: readonly string[];
+  readonly tierFailures?: Readonly<Record<string, string>>;
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;
