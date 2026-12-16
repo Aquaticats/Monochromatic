@@ -45,7 +45,8 @@ It answers `None`, `OptionalIndexOnly` or `Required`.
 `OptionalIndexOnly` is ordinary `status` with optional locks enabled:
 it writes the process's own record and judges only its worktree's `index.lock` when it stands,
 through the same proof and bounded record window as the full pass,
-without walking references, worktrees or the record folder.
+without walking references, worktrees or the record folder and without sweeping records,
+because it has not seen every standing lock of the Git directories.
 `Required` keeps the full pass exactly as it was,
 so an abandoned lock is still found by the command it would stop.
 
@@ -64,6 +65,8 @@ writes its own record in the holder folder
 checks `<git-dir>/index.lock`,
 and runs only the one-lock proof when that lock stands.
 With no index lock standing it reads no record window and lists no directory.
+It sweeps no record, because it has not seen every standing lock of the Git directories,
+and a record that can explain another standing lock stays until a full pass.
 A lock of another name waits for the command that must take it,
 whose full pass still finds and clears it.
 
