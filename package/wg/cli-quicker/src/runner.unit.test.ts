@@ -19,6 +19,7 @@ import type {
   CommandTimeoutError,
 } from '../dist/final/node/errors.mjs';
 import {
+  COMMAND_DEADLINE_MILLISECONDS,
   run,
   runAllowingFailure,
 } from '../dist/final/node/runner.mjs';
