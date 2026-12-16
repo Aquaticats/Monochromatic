@@ -7,7 +7,10 @@
  */
 
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
-import { isMissingPathFailure, plainCauseOf, } from './secret-values-in-the-files-of-this-machine.ts';
+import {
+  isMissingPathFailure,
+  plainCauseOf,
+} from './secret-values-in-the-files-of-this-machine.ts';
 
 /**
  The store's own file name, which the reader's discovery looks for.
@@ -20,6 +23,11 @@ export const STORE_FILE_NAME = '.env.local.json';
  @param storePath - the store
 
  @returns its text, or why it could not be read
+
+ @example
+ ```ts
+ const read = await textOfTheStore({ storePath: '/repo/.env.local.json' },);
+ ```
  */
 export async function textOfTheStore({ storePath, }: { readonly storePath: string },): Promise<
   | { readonly text: string }
@@ -43,6 +51,11 @@ export async function textOfTheStore({ storePath, }: { readonly storePath: strin
  @param ciphertext - the store's text
 
  @returns what it parsed to, or why it is not the JSON a store is
+
+ @example
+ ```ts
+ const parsed = parseStore({ ciphertext: '{"SOPS_KEY":"value"}', },);
+ ```
  */
 export function parseStore({ ciphertext, }: { readonly ciphertext: string },):
   | { readonly parsed: unknown }
