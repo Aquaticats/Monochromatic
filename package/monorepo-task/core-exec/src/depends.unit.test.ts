@@ -419,6 +419,26 @@ await describe({
             teardown(fixtures,);
           },
         },),
+        it({
+          name: 'treats a missing literal source path as contributing no timestamps',
+          fn: async () => {
+            const fixtures = setup();
+            const { cliPath, testDir, outDir, markerPath, } = fixtures;
+            const missingPath = join(testDir, 'missing.ts',);
+
+            touch({ path: join(outDir, 'a.js',), },);
+
+            await execAsync(
+              `node ${cliPath} -s "${missingPath}" -o "${outDir}/**" -- ${
+                writeMarkerCmd(markerPath,)
+              }`,
+            );
+
+            expect(existsSync(markerPath,),).toBe(false,);
+
+            teardown(fixtures,);
+          },
+        },),
       ],
     },),
     describe({
