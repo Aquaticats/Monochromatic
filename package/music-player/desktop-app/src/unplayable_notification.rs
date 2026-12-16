@@ -280,7 +280,7 @@ impl Worker {
 
     /// What:
     /// `deliver` posts `notice` on the session bus,
-    /// making the connection on first use.
+    /// making the connection on first use and dropping it when the post fails.
     /// Why:
     /// a failed connection is dropped from the state so the next report tries again.
     fn deliver(
@@ -296,7 +296,12 @@ impl Worker {
                 made
             }
         };
-        crate::unplayable_notification_wire::post(&connection, &self.identity, notice)?;
+        if let Err(error) =
+            crate::unplayable_notification_wire::post(&connection, &self.identity, notice)
+        {
+            self.connection = None;
+            return Err(error);
+        }
         return Ok(());
     }
 
