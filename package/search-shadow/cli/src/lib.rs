@@ -187,6 +187,14 @@ pub mod refused_start;
 /// and the arrival marker.
 pub mod shadow_identity;
 
+/// What:
+/// Answers a summarized `du` total for a folder that is a file system's root or holds one below it
+/// from the file system's used bytes instead of a walk.
+/// Why:
+/// The shared build folder is a file system of its own,
+/// and walking it held two runs for twenty minutes or more.
+pub mod du_total;
+
 /// The shadow mode:
 /// policy check,
 /// then lookup,

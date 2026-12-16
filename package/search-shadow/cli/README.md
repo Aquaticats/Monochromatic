@@ -65,6 +65,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   This is one of the crate's `unsafe` calls;
   the others ask the system whether this user may execute a candidate program,
   in `src/real_binary.rs`,
+  ask the file system for its used bytes with `statvfs`,
+  in `src/du_total/filesystem_usage.rs`,
   replace this process with the program,
   in `src/exec_directly.rs`,
   which also puts the pipe signal back to its default action as the standard library's own start does,
@@ -223,6 +225,11 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   while still searching a file that only a link reaches
   (see "A search that follows links").
   A search that follows no link pays nothing for this.
+- Answers a summarized `du` total for a folder that is the root of its own file system,
+  or that holds such a root below it,
+  from the file system's used bytes instead of walking it
+  (see "A `du` total read from the file system").
+  Every other `du` walks as it always did.
 - Only slows down the other tools
   (`ugrep` / `ug` / `ag` / `ack` / `fd` / `fdfind` / `tree` / `du` / `ncdu` / `tokei` / `cloc`).
   `fd` is never refused.
@@ -1074,9 +1081,93 @@ and nothing measurable once the search itself takes milliseconds.
 The same search run directly by ripgrep took 1.81 ms and 6.56 ms,
 so the shadow's own start (the PATH lookup and the disk priority) is the larger part of what a search pays here.
 
+## A `du` total read from the file system
+
+Twice in three days an agent asked for the size of the shared build folder and stood still:
+`du -sh ~/.cargo/build` ran for twenty minutes on 2026-12-16 until it was ended,
+and `du -sh ~/.cargo ~/.rustup ...` took twenty-four minutes.
+That folder is a file system of its own,
+so its size is known without a walk,
+and the shortcut makes such a question end at once with a useful answer.
+
+A summarized `du` total (`-s` or `--summarize`) is answered from the file system when
+
+- every option is one the shortcut reproduces:
+  `-h` / `--human-readable`, `--si`, `-k`, `-m`, `-B` / `--block-size`,
+  `-x` / `--one-file-system`, and `-P` / `--no-dereference`;
+- every operand is an existing directory, not a file or a symbolic link, and no operand is repeated;
+- an operand is the root of a file system of its own (its device differs from its parent's),
+  or holds such a root below it and `-x` was not asked for.
+
+Standard output gets the same line `du --summarize` prints:
+the size of the operand,
+a tab,
+and the operand's path.
+Standard error gets one sentence saying what the shadow did instead:
+it names each file system and its size,
+says they came from the file system (`statvfs`) and not from a walk of the files,
+and gives the remaining walked part when the operand also had entries on its own file system.
+
+A folder that is the root of its own file system is answered from that file system's used bytes,
+plus the used bytes of any file system mounted below it.
+A folder that holds such a root below it is walked only on its own file system,
+skipping each nested file-system root,
+and each nested root contributes its file system's used bytes instead.
+No path of this workstation and no file-system type name is written into the code:
+it asks the system for device numbers,
+the process's mount list,
+and `statvfs` figures (`src/du_total.rs`, `src/du_total/mount_points.rs`, `src/du_total/mount_list.rs`,
+`src/du_total/filesystem_usage.rs`, `src/du_total/filesystem_walk.rs`,
+`src/du_total/filesystem_walk/directory_walk.rs`, `src/du_total/du_arguments.rs`,
+`src/du_total/block_size.rs`, `src/du_total/size_text.rs`).
+A folder that is no file system of its own, such as the build folder of a machine without ZFS, stays as it is and is walked.
+A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own;
+its entries stay in the walk.
+
+Every other `du` command runs as it does today with the same output:
+one that is not summarized,
+names a file or a link,
+repeats an operand,
+asks for an option the shortcut does not reproduce such as `--max-depth`, `--exclude`,
+`--apparent-size`, `--files0-from`, `-L` or `--total`,
+or names no folder that is a file-system root or holds one,
+is left to the real tool's own walk.
+The shortcut is in `src/du_total.rs`;
+its arguments are read in `src/du_total/du_arguments.rs`,
+sizes are formatted in `src/du_total/size_text.rs`,
+and the tests are in `src/du_total/du_arguments_tests.rs`,
+`src/du_total/size_text_tests.rs`,
+`src/du_total/mount_points_tests.rs`,
+`src/du_total/filesystem_walk_tests.rs` and `tests/du_total.rs`.
+
+### Which size a reader gets
+
+The answer is the file system's used bytes from `statvfs`:
+`(f_blocks - f_bfree) * f_frsize`,
+the same figure `df` shows in its Used column.
+That can differ from the sum a walk produces.
+Measured on 2026-12-16 in a container on a small `tmpfs`:
+
+- with a one-megabyte file,
+  `du -s -B1` walked 1,048,576 bytes and `df -B1 --output=used` reported 1,048,576 bytes;
+- after a second one-megabyte file was written and unlinked while a descriptor still held it open,
+  the walk still reported 1,048,576 bytes while the file system's used count reported 2,097,152 bytes;
+- after that descriptor closed,
+  both reported 1,048,576 bytes again.
+
+Compression and blocks shared between copies are other reasons the two counts can differ on a file system that has
+them.
+The full measurement, the container check and the GNU `du` size-text capture behind the formatter are in
+[`doc/du-total-from-the-filesystem.md`](doc/du-total-from-the-filesystem.md).
+The container check mounts a small file system of its own,
+checks the root answer against `df`,
+checks a folder holding that root below it against the walked remainder plus the file system's used bytes,
+checks a plain folder's output against the real `du` byte for byte,
+and checks the unlinked-open-file difference above.
+
 ## A walk that is only slow
 
-A slow walk that prints nothing until it ends (`du -sh` over a large folder) is not cut by this crate.
+A slow walk that prints nothing until it ends (a `du -sh` of a folder that is neither a file system of its own nor holds one, or another tool's large walk) is not cut by this crate.
 The owner decided on 2026-12-16 that a protection prefers to allow when it would keep something useful out.
 A bound on silence was weighed against the feeds of runs that did end and was not built:
 
@@ -1490,8 +1581,9 @@ mise run //package/search-shadow/cli:test
 # Installs the tools this host lacks inside a podman container (no network at run time, 2 GiB, 2 CPUs, the lowest
 # disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks what the links and the shim do there:
 # every shadowed name but fdfind is linked, a lone --version prints the real tool's output plus exactly one last line
-# and leaves its stderr and exit code alone, a shadowed grep and a shadowed find run at best-effort level 7, and at a
-# repository root each refusal exits 2 while the tools that are only throttled are not refused.
+# and leaves its stderr and exit code alone, a shadowed grep and a shadowed find run at best-effort level 7, at a
+# repository root each refusal exits 2 while the tools that are only throttled are not refused, and a small mounted file
+# system answers a summarized du total from statvfs while a folder holding it adds the walked remainder.
 mise run //package/search-shadow/cli:test:container
 ```
 
