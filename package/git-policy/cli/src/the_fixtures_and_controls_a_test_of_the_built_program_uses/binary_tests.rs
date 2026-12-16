@@ -75,6 +75,11 @@ mod the_destruction_plan_a_control_plants;
 #[path = "binary_support_process_group_members.rs"]
 mod support_process_group_members;
 
+/// The real Git processes still at work in one fixture repository,
+/// and the wait until none is left before a verdict on the repository is taken.
+#[path = "binary_support_git_processes_of_a_repository.rs"]
+mod support_git_processes_of_a_repository;
+
 /// A standard error nobody drains,
 /// the bounded wait for a command given one,
 /// and the bytes still waiting in it.

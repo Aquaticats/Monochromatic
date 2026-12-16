@@ -191,6 +191,12 @@
     "file": "binary_support_fixture_services_of_the_worktrees",
     "why": "The services a fixture holds, one for each worktree under it, and the acts that start and stop them, so it is test-only and joins the folder of what a test of the built program uses."
   },
+  "native/binary/binary_support_git_processes_of_a_repository.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_git_processes_of_a_repository",
+    "why": "The real Git processes still at work in one fixture repository and the wait until none is left before a verdict on it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
   "native/binary/binary_support_installed_name.rs": {
     "crate": "cli",
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",

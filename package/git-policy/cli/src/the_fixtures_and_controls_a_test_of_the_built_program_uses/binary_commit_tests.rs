@@ -6,8 +6,13 @@
 //!  and replays or fails a commit that lost a landing race.
 //! Every control runs the built executable on a disposable repository with the host's Git.
 
+use super::strace::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
 use super::support::{
     bounded_for,
+    hermetic,
     wrapper_first_path,
 };
 use crate::support_fixture_directories::fixture;
@@ -22,7 +27,16 @@ use crate::support_observation::{
     Observed,
     observe,
 };
-use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_git_processes_of_a_repository::{
+    GitProcessAtWork,
+    git_processes_at_work_in,
+    run_before_each_look_at_git_processes,
+    settle_git_processes_of_repository,
+};
+use crate::support_program_names_and_time_bound::{
+    NATIVE_GIT_BOUND_SECONDS,
+    REAL_GIT,
+};
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     git_within,
@@ -661,26 +675,22 @@ fn is_a_leftover(
 }
 
 /// What:
-///  How long a read waits for the writers a restart started to end,
-///  before it judges the count it took.
+///  How long a read may take to find no Git process of the repository at work
+///  and a pack directory that stands still through one count.
 /// Why:
-///  The sweeps' recovery runs commands,
-///  and the service those start can still be packing when the read comes:
-///  a repack renames a pack before its index and takes the multi-pack-index lock while it works,
-///  so a count taken then names files a moment later's listing no longer holds.
-///  The bound is the wait's own,
-///  not the code's promise:
-///  twenty seconds is far past one maintenance of a fixture this size,
-///  and a directory that still moves at it is a writer the red must name rather than wait for.
+///  No Git process may be at work when the verdict is taken,
+///  so the wait ends when the process table shows none,
+///  and this bound only ends a hang by naming the changed directory or the Git still at work;
+///  sixty seconds is far past one maintenance of a fixture this size under this host's load.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const aWriterIsWaitedFor = 20_000; // ms
+/// const aVerdictIsWaitedFor = 60_000; // ms
 /// ```
-const A_WRITER_IS_WAITED_FOR: Duration = Duration::from_secs(20);
+const A_VERDICT_IS_WAITED_FOR: Duration = Duration::from_secs(60);
 
 /// What:
-///  How often a waiting read looks at the pack directory again.
+///  How often a waiting read looks at the pack directory again after a writer changed it.
 /// Why:
 ///  A Git renaming one file is over in microseconds,
 ///  so a look this often sees the directory stand still as soon as the writer ends,
@@ -699,14 +709,12 @@ const A_WRITER_IS_LOOKED_FOR_EVERY: Duration = Duration::from_millis(10);
 /// Why:
 ///  `git count-objects -v` names on standard error each file it counted,
 ///  and a listing taken a moment later is another instant's:
-///  with a writer still working,
+///  with a Git still at work,
 ///  the two disagreed in every red of this round's first runs.
-///  `changed` says whether the directory moved during the count,
-///  which is how a read that waited out its bound tells a writer it could not wait out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PackRead = { counts: string; named: string[]; garbage: number; standing: string[]; changed: boolean };
+/// type PackRead = { counts: string; named: string[]; garbage: number; standing: string[] };
 /// ```
 struct PackRead {
     /// The whole text `git count-objects -v` wrote on standard output.
@@ -718,40 +726,33 @@ struct PackRead {
     garbage: usize,
     /// The names of the pack directory after the count.
     standing: Vec<String>,
-    /// Whether the pack directory held a different set of names before the count than after it.
-    changed: bool,
 }
 
 /// What:
 ///  The pack directory and the count,
-///  read together while nothing writes:
-///  a writer is waited for,
-///  bounded,
-///  and a directory that still moves,
-///  or a count still above zero,
-///  at the bound is judged once more and said to have changed.
+///  taken only once no Git process of the repository is at work
+///  and while the directory stands still through the count,
+///  and waiting again whenever a Git process appears or the directory or a counted name moves.
 /// Why:
-///  A count and a listing of two instants cannot judge a writer's state,
-///  and a red that names a file its own next look does not hold sends its reader to the wrong writer.
-///  `until_the_count_is_zero` is the strict read's wait:
-///  a maintenance a landing started can be between writing its temporary pack and renaming it,
-///  so two looks agree while its work is unfinished,
-///  and only a look that finds the count at zero knows that writer ended.
-///  The sweeps' read judges names,
-///  so it waits only for the directory to stand still.
+///  A verdict taken while Git itself is writing reports Git's own temporary pack and lock files as garbage;
+///  a fixed wait cannot show that the writer ended,
+///  so the process table is read until no real Git process of the repository is there,
+///  and any Git that starts during the count makes the read look again after it ends.
+///  A count that named a file the listing no longer holds raced a writer as well,
+///  and looking again until the two agree keeps one message's count and listing from disagreeing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readThePackDirectory(fixture, repo, packDirectory, untilTheCountIsZero): PackRead  // bounded
+/// function readThePackDirectory(fixture, repo, packDirectory): PackRead  // waits until no Git is at work
 /// ```
 fn read_the_pack_directory(
     fixture: &Fixture,
     repo: &Path,
     pack_directory: &Path,
-    until_the_count_is_zero: bool,
 ) -> PackRead {
     let began: Instant = Instant::now();
     loop {
+        settle_git_processes_of_repository(fixture.root.as_path());
         let before: Vec<String> = pack_entries(pack_directory);
         // Both streams: the count stands on standard output, and a warning on standard error names each file it counted.
         let counted: Output = git_within(
@@ -761,23 +762,32 @@ fn read_the_pack_directory(
             NATIVE_GIT_BOUND_SECONDS,
         );
         let after: Vec<String> = pack_entries(pack_directory);
+        let at_work_after: Vec<GitProcessAtWork> = git_processes_at_work_in(fixture.root.as_path());
         let counts: String = String::from_utf8_lossy(counted.stdout.as_slice()).into_owned();
         let said: String = String::from_utf8_lossy(counted.stderr.as_slice()).into_owned();
         let garbage: usize = garbage_count(counts.as_str())
             .expect("git count-objects -v prints the number of files it counts as garbage");
-        // The count's own instant and the listing's differ unless the two looks agree: that is the fact the wait is for.
-        let changed: bool = before != after;
-        let settled: bool = !changed && (!until_the_count_is_zero || garbage == 0);
+        let named: Vec<String> = counted_files(said.as_str());
+        let a_counted_name_is_gone: bool = named.iter().any(|path| {
+            return !after.contains(&String::from(name_of(path)));
+        });
+        let changed: bool = before != after || a_counted_name_is_gone || !at_work_after.is_empty();
         let read: PackRead = PackRead {
-            named: counted_files(said.as_str()),
+            named,
             counts,
             garbage,
             standing: after,
-            changed,
         };
-        if settled || began.elapsed() >= A_WRITER_IS_WAITED_FOR {
+        if !changed {
             return read;
         }
+        assert!(
+            began.elapsed() < A_VERDICT_IS_WAITED_FOR,
+            "the pack directory still moved or a Git process was still at work after {A_VERDICT_IS_WAITED_FOR:?}: at work {at_work_after:?}, directory changed {}, counted name gone {}",
+            before != read.standing,
+            a_counted_name_is_gone
+        );
+        // A writer that appeared during the count is waited for at the top; a directory that moved without one gets a pause.
         std::thread::sleep(A_WRITER_IS_LOOKED_FOR_EVERY);
     }
 }
@@ -792,8 +802,7 @@ fn read_the_pack_directory(
 ///  that it judges the number itself.
 /// Why:
 ///  A red of this shape must say which state it met,
-///  and a count that named fewer files than it counted is a fact about the read itself;
-///  a directory that moved through the whole wait says a writer was alive at the read.
+///  and a count that named fewer files than it counted is a fact about the read itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -822,14 +831,9 @@ fn what_the_pack_read_found(
             read.named.len()
         ));
     }
-    if read.changed {
-        lines.push(format!(
-            "the pack directory changed while the count ran and still changed after {A_WRITER_IS_WAITED_FOR:?}, so a writer was alive at this read"
-        ));
-    }
     if !excuses {
         lines.push(String::from(
-            "this read excuses no name: every file Git counted here is a failure, so a writer must have ended before it",
+            "this read excuses no name: every file Git counted here is a failure, so no Git of this repository was at work when it was taken",
         ));
     }
     lines.push(read.counts.trim_end().to_string());
@@ -921,9 +925,8 @@ fn assert_no_transaction_lock_shadow_or_keep(repo: &Path) -> PathBuf {
 ///  A control that lands a commit and reads the repository is not a fault sweep:
 ///  it has no fault that could have ended a writer mid-work,
 ///  so every file Git counts there is a leftover or a writer that had not ended.
-///  The read waits,
-///  bounded,
-///  for a writer that is still moving the directory
+///  The read waits until no Git process of the repository is at work
+///  and the directory stands still through the count
 ///  (`read_the_pack_directory`),
 ///  and then excuses no name at all:
 ///  a `tmp_pack_*` a wrapper-started Git left behind fails it as any other file does,
@@ -938,7 +941,7 @@ pub(super) fn assert_nothing_left(
     repo: &Path,
 ) {
     let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(repo);
-    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path(), true);
+    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path());
     assert!(
         read.garbage == 0,
         "{}",
@@ -970,7 +973,7 @@ pub(super) fn assert_nothing_left_with_the_packs_before(
     packs_before: &[String],
 ) {
     let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(repo);
-    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path(), false);
+    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path());
     let leftovers: Vec<&String> = read
         .named
         .iter()
@@ -1324,6 +1327,130 @@ fn a_leftover_the_wrapper_owns_is_still_reported() {
             .as_path(),
         "a new pack with no index beside it",
         packs_before.as_slice(),
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A real Git maintenance run of the repository, held at its first system call while the verdict would be taken,
+///  and the verdict must return only after that process has ended.
+/// Why:
+///  `git count-objects -v` counts files Git itself is writing as garbage;
+///  a verdict taken while the repository's own maintenance is at work reports Git's unfinished work as a leftover.
+///  The planted maintenance is started under `strace` with its first `openat` delayed for a minute,
+///  so it is still running when the verdict begins and never reaches any file of the repository;
+///  the control's hook reports the first look at the process table that sees it,
+///  then the control kills the group it started,
+///  and a verdict that returned before that look is red by its own name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const maintenance = spawnOwned(strace(['--inject=openat:delay_exit=60s:when=1', REAL_GIT, 'maintenance', 'run', '--no-detach', '--task=gc']));
+/// await until(() => gitProcessesAtWorkIn(repo).length > 0);
+/// const verdict = runInThread(() => assertNothingLeft(fixture, repo));
+/// expect(await nextEvent()).toBe('seen'); killpg(maintenance.pgid, 'SIGKILL'); await reap(maintenance);
+/// expect(await nextEvent()).toBe('done');
+/// ```
+#[test]
+fn a_verdict_waits_until_a_running_git_maintenance_of_the_repository_has_ended() {
+    let label: &str = "pack-read-running-maintenance";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    let fixture: Fixture = fixture("pack-read-running-maintenance");
+    let repo: PathBuf = edited_repository(&fixture, "repo");
+    // A loose object for the maintenance run's gc task to pack.
+    std::fs::write(repo.join("loose.txt"), b"loose\n").expect("loose file");
+    git(&fixture, repo.as_path(), &["add", "--", "loose.txt"]);
+    let trace: PathBuf = fixture.root.join("maintenance-trace.txt");
+    // What: the command that starts real Git maintenance under a strace delay on its first open.
+    // Why:  the Git process stays alive in its first open before touching the repository, so the control chooses when it ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(straceProgram()).args(['--quiet', '--quiet', '--inject=openat:delay_exit=60000000us:when=1', '--trace=openat', `--output=${trace}`, REAL_GIT, 'maintenance', 'run', '--no-detach', '--task=gc']);
+    // ```
+    let mut command: Command = Command::new(strace_program().expect("strace is installed"));
+    command
+        .arg("--quiet")
+        .arg("--quiet")
+        .arg("--inject=openat:delay_exit=60000000us:when=1")
+        .arg("--trace=openat")
+        .arg(format!("--output={}", trace.display()))
+        .arg(REAL_GIT)
+        .args(["maintenance", "run", "--no-detach", "--task=gc"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    hermetic(&mut command, &fixture, OsStr::new("/usr/bin:/bin"));
+    command.current_dir(repo.as_path());
+    let child: Child = spawn_owned(&mut command).expect("the held maintenance starts");
+    let group: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a process ID fits");
+    let began: Instant = Instant::now();
+    let mut planted: Vec<GitProcessAtWork> = Vec::new();
+    while began.elapsed() < TEMPORARY_PACK_PATIENCE {
+        planted = git_processes_at_work_in(repo.as_path());
+        if !planted.is_empty() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(
+        !planted.is_empty(),
+        "the planted Git maintenance never appeared at work within {TEMPORARY_PACK_PATIENCE:?}"
+    );
+    let (events_sender, events_receiver) = std::sync::mpsc::channel::<&'static str>();
+    let fixture_ref: &Fixture = &fixture;
+    let repo_ref: &Path = repo.as_path();
+    std::thread::scope(|scope| {
+        let worker_sender = events_sender.clone();
+        let worker = scope.spawn(move || {
+            let seen_sender = worker_sender.clone();
+            run_before_each_look_at_git_processes(Some(Box::new(move |found| {
+                if !found.is_empty() {
+                    let _sent = seen_sender.send("seen");
+                }
+            })));
+            assert_nothing_left(fixture_ref, repo_ref);
+            let _sent = worker_sender.send("done");
+        });
+        let first: &'static str = events_receiver
+            .recv_timeout(TEMPORARY_PACK_PATIENCE)
+            .expect("the verdict answers within its own bound");
+        assert_eq!(
+            first, "seen",
+            "the verdict returned while the planted Git maintenance was still at work"
+        );
+        // SAFETY: `killpg` takes a group number and a signal and touches no memory; the group is the one this control's own spawn answered.
+        unsafe {
+            libc::killpg(group, libc::SIGKILL);
+        }
+        let ended: Option<std::process::ExitStatus> =
+            monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
+                child,
+                KILLED_GROUP_PATIENCE,
+            )
+            .ok();
+        assert!(
+            ended.is_some(),
+            "the group this control killed is still running {KILLED_GROUP_PATIENCE:?} later"
+        );
+        loop {
+            let event: &'static str = events_receiver
+                .recv_timeout(TEMPORARY_PACK_PATIENCE)
+                .expect("the verdict answers after the planted maintenance ended");
+            if event == "done" {
+                break;
+            }
+        }
+        worker
+            .join()
+            .expect("the verdict thread ends without a panic");
+    });
+    assert!(
+        git_processes_at_work_in(repo.as_path()).is_empty(),
+        "no Git process of the repository is at work after the verdict: {:?}",
+        git_processes_at_work_in(repo.as_path())
     );
     remove_settled(&fixture);
 }
