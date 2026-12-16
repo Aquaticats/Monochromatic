@@ -147,6 +147,81 @@ impl<'a> JsonNode<'a> {
     pub fn is_object(&self) -> bool {
         return matches!(self.value.kind, JsoncKind::Record { .. });
     }
+
+    /// What:
+    ///  This value converted to plain JSON,
+    /// or nothing when it holds text an unpaired surrogate cannot encode.
+    /// Why:
+    ///  A rule that derives one manifest member from another compares and renders plain JSON values,
+    ///  so the parsed tree needs one plain-JSON reading.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// jsonValue(): unknown | undefined
+    /// ```
+    pub fn json_value(&self) -> Option<serde_json::Value> {
+        return json_value_of(self.value);
+    }
+}
+
+/// What:
+///  One parsed JSONC value converted to plain JSON.
+/// Why:
+///  A string with a lone surrogate has no plain-JSON text,
+///  so conversion answers `None` instead of inventing a replacement character.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function jsonValueOf(value: JsoncValue): unknown | undefined
+/// ```
+fn json_value_of(value: &JsoncValue) -> Option<serde_json::Value> {
+    match &value.kind {
+        JsoncKind::Null => return Some(serde_json::Value::Null),
+        JsoncKind::Boolean {
+            value: flag,
+        } => return Some(serde_json::Value::Bool(*flag)),
+        JsoncKind::Text {
+            units,
+            ..
+        } => match units_to_string(units) {
+            Ok(text) => return Some(serde_json::Value::String(text)),
+            Err(_) => return None,
+        },
+        JsoncKind::Number {
+            raw,
+            ..
+        } => match raw.parse::<serde_json::Number>() {
+            Ok(number) => return Some(serde_json::Value::Number(number)),
+            Err(_) => return None,
+        },
+        JsoncKind::Array {
+            elements,
+        } => {
+            let mut items: Vec<serde_json::Value> = Vec::new();
+            for element in elements {
+                // `?` returns `None` when a nested value has no plain-JSON text.
+                let item = json_value_of(element)?;
+                items.push(item);
+            }
+            return Some(serde_json::Value::Array(items));
+        }
+        JsoncKind::Record {
+            entries,
+        } => {
+            let mut object = serde_json::Map::new();
+            for entry in entries {
+                // A key with a lone surrogate cannot be a plain JSON object key.
+                let Ok(name) = units_to_string(&entry.key.units) else {
+                    return None;
+                };
+                // `?` returns `None` when a nested value has no plain-JSON text.
+                let child = json_value_of(&entry.value)?;
+                // A repeated key resolves to its last occurrence, as every path lookup does.
+                object.insert(name, child);
+            }
+            return Some(serde_json::Value::Object(object));
+        }
+    }
 }
 
 /// What:

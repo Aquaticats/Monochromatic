@@ -26,6 +26,7 @@
 /// `SpanCursor`,
 /// `locate` from `crate::json_walk`.
 use crate::json_walk::{
+    JsonMember,
     JsonNode,
     SpanCursor,
     locate,
@@ -213,19 +214,7 @@ impl JsonText {
             return Some(out);
         };
         let last_end = last.value_span.end.offset;
-        let first = members.first().unwrap_or(last);
-        // `String` is owned, growable text (sibling: `&str`), because one branch builds a new indent.
-        let member_indent: String = if self.starts_line(first.key_span.start.offset) {
-            self.line_indent(first.key_span.start.offset).to_string()
-        } else {
-            // Members written on one line (a minified or inline object) get a line of their own at the
-            // object's indentation plus one unit, rather than at the file's left edge.
-            format!(
-                "{}{}",
-                self.line_indent(node.span.start.offset),
-                self.indentation_unit()
-            )
-        };
+        let member_indent = self.member_indent(node, members);
         // A member that already ends with a comma lends it to the added one instead of gaining a second.
         let (at, separator) = match self.next_significant(last_end, node.span.end.offset) {
             Some((offset, b',')) => (offset + 1, ""),
@@ -240,6 +229,112 @@ impl JsonText {
         out.push_str(token);
         out.push_str(&self.source[at..]);
         return Some(out);
+    }
+
+    /// What:
+    ///  Adds a member whose value is plain JSON,
+    ///  pretty printed at the indentation the new member lands on.
+    /// Why:
+    ///  A derived object value such as a publish exports map must match the manifest's own layout,
+    ///  not arrive as one long line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// withMemberJson(node: Node, key: string, value: unknown): string | undefined
+    /// ```
+    pub fn with_member_json(
+        &self,
+        node: &JsonNode<'_>,
+        key: &str,
+        value: &serde_json::Value,
+    ) -> Option<String> {
+        let members = node.members.as_ref()?;
+        let member_indent = self.member_indent(node, members);
+        let token = self.pretty_json(value, &member_indent);
+        return self.with_member(node, key, &token);
+    }
+
+    /// What:
+    ///  Replaces one value with plain JSON pretty printed at the line's indentation.
+    /// Why:
+    ///  A derived object that changed is rewritten with the manifest's own indentation and line ending.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// replacedWithJson(node: Node, value: unknown): string
+    /// ```
+    pub fn replaced_with_json(
+        &self,
+        node: &JsonNode<'_>,
+        value: &serde_json::Value,
+    ) -> String {
+        let base_indent = self.line_indent(node.span.start.offset).to_string();
+        let token = self.pretty_json(value, &base_indent);
+        return self.replaced(node, &token);
+    }
+
+    /// What:
+    ///  The indentation a member added to this object receives.
+    /// Why:
+    ///  The added member and a pretty-printed value beside it use one indentation decision.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// memberIndent(node: Node, members: JsonMember[]): string
+    /// ```
+    fn member_indent(
+        &self,
+        node: &JsonNode<'_>,
+        members: &[JsonMember],
+    ) -> String {
+        let Some(last) = members.last() else {
+            return format!(
+                "{}{}",
+                self.line_indent(node.span.start.offset),
+                self.indentation_unit()
+            );
+        };
+        let first = members.first().unwrap_or(last);
+        if self.starts_line(first.key_span.start.offset) {
+            return self.line_indent(first.key_span.start.offset).to_string();
+        }
+        // Members written on one line (a minified or inline object) get a line of their own at the
+        // object's indentation plus one unit, rather than at the file's left edge.
+        return format!(
+            "{}{}",
+            self.line_indent(node.span.start.offset),
+            self.indentation_unit()
+        );
+    }
+
+    /// What:
+    ///  Plain JSON rendered with this document's indentation unit and line ending.
+    /// Why:
+    ///  A derived object must read like the manifest around it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// prettyJson(value: unknown, baseIndent: string): string
+    /// ```
+    fn pretty_json(
+        &self,
+        value: &serde_json::Value,
+        base_indent: &str,
+    ) -> String {
+        let pretty = match serde_json::to_string_pretty(value) {
+            Ok(text) => text,
+            Err(_) => return "null".to_string(),
+        };
+        let ending = self.line_ending();
+        let mut out = String::with_capacity(pretty.len() + base_indent.len() * 8);
+        for (index, line) in pretty.split('\n').enumerate() {
+            if index > 0 {
+                out.push_str(ending);
+                out.push_str(base_indent);
+            }
+            out.push_str(line);
+        }
+        return out;
     }
 
     /// What:
