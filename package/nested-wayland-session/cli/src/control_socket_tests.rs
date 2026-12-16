@@ -4,6 +4,7 @@ use std::{
     os::unix::{
         fs::{
             FileTypeExt,
+            MetadataExt,
             PermissionsExt,
         },
         net::{
@@ -140,16 +141,59 @@ fn a_looser_umask_does_not_widen_the_socket() {
     );
 }
 
-/// A leftover file at the path is replaced,
+/// A leftover socket with no listener is replaced,
 ///  and the new socket accepts a connection from its owner.
 #[test]
-fn a_stale_file_is_replaced_and_the_socket_accepts_connections() {
+fn a_stale_socket_is_replaced_and_the_socket_accepts_connections() {
     let scratch = Scratch::new("stale");
     let path = scratch.directory.join("control.sock");
-    std::fs::write(&path, b"left over").expect("writing the stale file");
-    let listener = bind_listener(&path).expect("binding over a stale file");
+    // What: Bind and drop a listener to leave a socket file no process listens on.
+    // Why: That is the leftover a new session is allowed to replace.
+    let stale = UnixListener::bind(&path).expect("binding the stale socket");
+    drop(stale);
+    let listener = bind_listener(&path).expect("binding over a stale socket");
     let _client = UnixStream::connect(&path).expect("connecting to the renamed socket");
     let (_server, _address) = listener.accept().expect("accepting the connection");
+}
+
+/// An existing regular file is somebody else's data:
+///  the bind is refused with its path named,
+///  and the file is left exactly as it was.
+#[test]
+fn an_existing_regular_file_is_refused_and_left_untouched() {
+    let scratch = Scratch::new("regular-file");
+    let path = scratch.directory.join("untouched.txt");
+    // What: Write a file a caller did not mean to be a control socket.
+    // Why: This is the file the old removal deleted before binding.
+    std::fs::write(&path, b"keep me").expect("writing the existing file");
+    let error = bind_listener(&path).expect_err("binding over a regular file");
+    let message = format!("{error:#}");
+    assert!(message.contains(&path.display().to_string()), "{message}");
+    assert!(message.contains("not a socket"), "{message}");
+    assert_eq!(
+        std::fs::read(&path).expect("reading the existing file"),
+        b"keep me"
+    );
+}
+
+/// A socket another session is listening on is refused,
+///  and that session keeps the same socket file and still answers.
+#[test]
+fn a_live_socket_is_refused_and_its_listener_keeps_serving() {
+    let scratch = Scratch::new("live-socket");
+    let path = scratch.directory.join("control.sock");
+    let live = UnixListener::bind(&path).expect("binding the live socket");
+    // What: Record the socket file's inode before the refused bind.
+    // Why: A replacement renames a new socket over the path, which changes the inode.
+    let before = std::fs::symlink_metadata(&path).expect("reading the live socket metadata");
+    let error = bind_listener(&path).expect_err("binding over a live socket");
+    let message = format!("{error:#}");
+    assert!(message.contains(&path.display().to_string()), "{message}");
+    assert!(message.contains("listening"), "{message}");
+    let after = std::fs::symlink_metadata(&path).expect("reading the kept socket metadata");
+    assert_eq!(after.ino(), before.ino());
+    let _client = UnixStream::connect(&path).expect("the live socket still accepts connections");
+    let (_server, _address) = live.accept().expect("the live listener still accepts");
 }
 
 /// Nothing is left beside the socket:

@@ -1635,7 +1635,11 @@ sets its mode to `0600`,
 and then renames it to `PATH`.
 The socket is therefore never reachable with a looser mode,
 and a looser umask in the environment cannot widen it.
-A path that already exists is removed first.
+A stale socket at `PATH` (one no process is listening on) is replaced.
+An existing file of another kind,
+or a socket another session is still listening on,
+is refused with a message naming `PATH`,
+and nothing there is removed.
 The directory that holds `PATH` must exist and be writable by the user.
 The staging directory,
 named `.nws-control-<pid>-<n>`,
