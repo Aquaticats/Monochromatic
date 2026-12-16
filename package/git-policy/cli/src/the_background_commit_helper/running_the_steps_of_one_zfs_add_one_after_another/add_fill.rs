@@ -100,11 +100,11 @@ use std::ffi::OsStr;
 /// type FillRefusal = { message: string; proof: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct FillRefusal {
+pub(crate) struct FillRefusal {
     /// The sentence a person reads for the refusal.
-    pub message: String,
+    pub(crate) message: String,
     /// Whether the frozen proof refused the clone.
-    pub proof: bool,
+    pub(crate) proof: bool,
 }
 
 impl From<String> for FillRefusal {
@@ -129,7 +129,7 @@ impl From<String> for FillRefusal {
 /// the index could not be written or published,
 /// the exchange refused,
 /// or the result is not the worktree the record names.
-pub fn fill_the_clone_telling_a_proof_refusal(
+pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     input: &FillInput<'_>
 ) -> Result<Filled, FillRefusal> {
     let root: std::fs::File = open_root(input.clone_root).map_err(|error| {

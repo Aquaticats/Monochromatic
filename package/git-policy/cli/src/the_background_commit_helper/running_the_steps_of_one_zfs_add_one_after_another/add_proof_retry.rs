@@ -46,7 +46,7 @@ use std::path::{
 /// ```ts
 /// const PROOF_ATTEMPT_BOUND = 2;
 /// ```
-pub const PROOF_ATTEMPT_BOUND: u32 = 2;
+pub(crate) const PROOF_ATTEMPT_BOUND: u32 = 2;
 
 /// The most bytes of one settle marker this reader takes.
 const SETTLE_MARKER_LIMIT: u64 = 8 * 1024;
@@ -65,7 +65,7 @@ const SETTLE_REASON_LIMIT: usize = 1024;
 /// type SettleNext = 'retry' | 'fallback';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SettleNext {
+pub(crate) enum SettleNext {
     /// Settle this attempt and take a new record and snapshot.
     Retry,
     /// Destroy what the add made and finish with Git's own checkout.
@@ -74,7 +74,7 @@ pub enum SettleNext {
 
 impl SettleNext {
     /// The word the marker writes.
-    pub fn word(self) -> &'static str {
+    pub(crate) fn word(self) -> &'static str {
         return match self {
             SettleNext::Retry => "retry",
             SettleNext::Fallback => "fallback",
@@ -82,7 +82,7 @@ impl SettleNext {
     }
 
     /// The arm one marker word names.
-    pub fn parse(word: &str) -> Option<SettleNext> {
+    pub(crate) fn parse(word: &str) -> Option<SettleNext> {
         return match word {
             "retry" => Some(SettleNext::Retry),
             "fallback" => Some(SettleNext::Fallback),
@@ -102,14 +102,14 @@ impl SettleNext {
 /// type SettleMarker = { next: SettleNext; attempt: number; reason: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct SettleMarker {
+pub(crate) struct SettleMarker {
     /// Which settle the interrupted add was in.
-    pub next: SettleNext,
+    pub(crate) next: SettleNext,
     /// The attempt the refused proof belonged to.
-    pub attempt: u32,
+    pub(crate) attempt: u32,
     /// The proof refusal's own words,
     /// on one line.
-    pub reason: String,
+    pub(crate) reason: String,
 }
 
 /// What:
@@ -122,7 +122,7 @@ pub struct SettleMarker {
 /// ```ts
 /// const next = nextAfterProofRefusal(attempt, bound);
 /// ```
-pub fn next_after_proof_refusal(
+pub(crate) fn next_after_proof_refusal(
     attempt: u32,
     bound: u32,
 ) -> SettleNext {
@@ -161,7 +161,7 @@ fn reason_on_one_line(reason: &str) -> String {
 /// ```ts
 /// writeSettleMarker(home, slot, nonce, next, attempt, reason);
 /// ```
-pub fn write_settle_marker(
+pub(crate) fn write_settle_marker(
     home: &Path,
     slot: &str,
     nonce: &RequestNonce,
@@ -200,7 +200,7 @@ pub fn write_settle_marker(
 /// ```ts
 /// const marker = readSettleMarker(home, slot, nonce); // null when none or another's
 /// ```
-pub fn read_settle_marker(
+pub(crate) fn read_settle_marker(
     home: &Path,
     slot: &str,
     nonce: &RequestNonce,
@@ -267,7 +267,7 @@ pub fn read_settle_marker(
 
 /// Remove the settle marker at the slot,
 /// reading a name already gone as done.
-pub fn remove_settle_marker(
+pub(crate) fn remove_settle_marker(
     home: &Path,
     slot: &str,
 ) -> Result<(), String> {
@@ -294,7 +294,7 @@ pub fn remove_settle_marker(
 /// ```ts
 /// const line = retry_started_line(slot, attempt, bound, reason);
 /// ```
-pub fn retry_started_line(
+pub(crate) fn retry_started_line(
     slot: &str,
     refused_attempt: u32,
     next_attempt: u32,
@@ -316,7 +316,7 @@ pub fn retry_started_line(
 /// ```ts
 /// const line = fallback_started_line(slot, bound, reason);
 /// ```
-pub fn fallback_started_line(
+pub(crate) fn fallback_started_line(
     slot: &str,
     bound: u32,
     reason: &str,
@@ -339,7 +339,7 @@ pub fn fallback_started_line(
 /// ```ts
 /// const line = fallback_route_line(slot, bound, reason);
 /// ```
-pub fn fallback_route_line(
+pub(crate) fn fallback_route_line(
     slot: &str,
     bound: u32,
     reason: &str,
@@ -361,7 +361,7 @@ pub fn fallback_route_line(
 /// ```ts
 /// const line = fallback_failed_line(slot, reason);
 /// ```
-pub fn fallback_failed_line(
+pub(crate) fn fallback_failed_line(
     slot: &str,
     reason: &str,
 ) -> String {

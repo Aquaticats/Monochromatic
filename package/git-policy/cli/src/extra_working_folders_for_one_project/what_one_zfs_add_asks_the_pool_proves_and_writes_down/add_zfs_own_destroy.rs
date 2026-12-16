@@ -124,7 +124,7 @@ impl OpenedDevice {
     /// ```ts
     /// if (live && !matches) throw ...; await device.destroy(name, false); if (stillLive) throw ...;
     /// ```
-    pub fn destroy_the_added_clone(
+    pub(crate) fn destroy_the_added_clone(
         &self,
         name: &str,
         recorded_guid: DatasetGuid,
@@ -174,7 +174,7 @@ impl OpenedDevice {
     /// ```ts
     /// if (live && !matches) throw ...; await device.destroySnaps(pool, [name]); if (stillLive) throw ...;
     /// ```
-    pub fn destroy_the_added_snapshot(
+    pub(crate) fn destroy_the_added_snapshot(
         &self,
         pool: &str,
         snapshot: &str,

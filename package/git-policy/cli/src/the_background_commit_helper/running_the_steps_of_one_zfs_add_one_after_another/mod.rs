@@ -84,28 +84,28 @@ pub mod add_fill_restore;
 pub mod a_slot_that_already_has_a_root_record;
 
 /// Unmounting and destroying the clone and snapshot an add itself recorded.
-pub mod add_proof_objects;
+pub(crate) mod add_proof_objects;
 
 /// The proof attempt bound,
 /// the settle marker and the retry's lines.
-pub mod add_proof_retry;
+pub(crate) mod add_proof_retry;
 
 /// The fallback that releases the lock and finishes with Git's own checkout.
-pub mod add_proof_fallback;
+pub(crate) mod add_proof_fallback;
 
 /// Settling a refused clone and snapshot for a retry or Git's own checkout.
-pub mod add_proof_settle;
+pub(crate) mod add_proof_settle;
 
 /// The snapshot,
 /// clone,
 /// mount and fill loop with its bounded proof retry.
-pub mod add_proof_attempts;
+pub(crate) mod add_proof_attempts;
 
 /// The progress and result of a route that can hand the add back to Git.
 mod add_route_report;
 
 /// The slot's single-owner claim.
-pub mod add_route_claim;
+pub(crate) mod add_route_claim;
 
 /// The route's entry point and runner.
 pub mod add_route_run;

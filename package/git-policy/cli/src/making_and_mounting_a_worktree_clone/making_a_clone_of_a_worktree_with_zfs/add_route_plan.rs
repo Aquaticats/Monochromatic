@@ -51,7 +51,7 @@ pub const HOLD_UNTIL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL";
 
 /// The variable that makes a held control add remove its release file as it leaves each hold,
 /// so a control that writes on every attempt can release each attempt's hold in turn.
-pub const HOLD_CONSUME_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME";
+pub(crate) const HOLD_CONSUME_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME";
 
 /// The bound on one control's hold,
 /// so a test that dies before releasing it ends the add rather than the suite.

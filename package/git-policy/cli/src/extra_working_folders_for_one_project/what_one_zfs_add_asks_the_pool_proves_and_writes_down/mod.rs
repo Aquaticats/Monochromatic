@@ -82,7 +82,7 @@ pub mod add_route_steps_facts_and_refusal;
 pub mod add_zfs;
 
 /// Destroying the clone and snapshot an add itself made.
-pub mod add_zfs_own_destroy;
+pub(crate) mod add_zfs_own_destroy;
 
 /// The origin's and the clone's snapshots and bookmarks.
 pub mod add_zfs_inventories;
