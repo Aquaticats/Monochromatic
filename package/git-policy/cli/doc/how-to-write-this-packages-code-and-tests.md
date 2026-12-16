@@ -1675,8 +1675,9 @@ and before committing it,
 run `mise run //package/git-policy/cli:test:unit` naming
 `bin/the-two-readers-of-the-placement-data-place-every-file-alike.unit.test.ts`.
 The placement data is a record a merge cannot update for a file it brings,
-and no push or daily check runs this package's unit suite,
-so this test is the writer's step.
+so the writer runs this test before the commit;
+the push check runs this suite after a push changes what it reads,
+and a new file left unplaced would make that check red.
 When it lists a module with no placement or one naming another folder,
 its failure prints the decided row to add,
 word for word,
