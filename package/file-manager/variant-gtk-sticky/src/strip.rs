@@ -44,7 +44,10 @@ use gtk4::{
 /// Why:
 ///  this variant reuses the original model verbatim;
 ///  only the layout engine differs.
-use file_manager::model::PaneStripState;
+use file_manager::model::{
+    Pane,
+    PaneStripState,
+};
 /// What:
 ///  imports entry,
 ///  id,
@@ -447,16 +450,74 @@ fn spawn_from(
 }
 
 /// What:
-///  close pane `id` and reconcile so its widget leaves and the tree re-lays-out.
+///  the pane that should receive focus after `closed` leaves the strip.
+/// Why:
+///  closing the focused pane clears the model's active slot and removes its widget;
+///  focusing the surviving parent (or the nearest remaining pane) keeps the keyboard alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function survivorToFocus(state: PaneStripState, closed: Pane): PaneId | undefined {
+///   if (closed.parent !== undefined && state.pane(closed.parent) !== undefined) return closed.parent;
+///   return state.firstPaneInColumn(closed.column) ?? lowestRemainingPane(state);
+/// }
+/// ```
+fn survivor_to_focus(
+    state: &PaneStripState,
+    closed: &Pane,
+) -> Option<PaneId> {
+    if let Some(parent) = closed.parent
+        && state.pane(parent).is_some()
+    {
+        return Some(parent);
+    }
+    if let Some(first) = state.first_pane_in_column(closed.column) {
+        return Some(first);
+    }
+    let mut best: Option<&Pane> = None;
+    for pane in state.panes() {
+        let replace = match best {
+            Some(current) => {
+                (pane.column, pane.row, pane.id) < (current.column, current.row, current.id)
+            }
+            None => true,
+        };
+        if replace {
+            best = Some(pane);
+        }
+    }
+    return best.map(|pane| return pane.id);
+}
+
+/// What:
+///  close pane `id`, refocus a surviving pane when the model lost focus, and reconcile.
 /// Why:
 ///  explicit close is the only way a pane dies;
-///  reconciliation drops the widget and mirrors the new state.
+///  reconciliation drops the widget and mirrors the new state;
+///  refocusing keeps Up/Down/Enter working after Backspace or a header close.
 fn close_pane(
     inner: &Rc<StripInner>,
     id: PaneId,
 ) {
+    let closing = inner.state.borrow().pane(id).cloned();
     inner.state.borrow_mut().close(id);
+    let focus_target = if inner.state.borrow().active().is_none() {
+        closing
+            .as_ref()
+            .and_then(|pane| return survivor_to_focus(&inner.state.borrow(), pane))
+    } else {
+        None
+    };
+    if let Some(target) = focus_target {
+        inner.state.borrow_mut().focus(target);
+        if let Some(column) = column_of(&inner.state.borrow(), target) {
+            inner.layout.set_focused_column(column);
+        }
+    }
     reconcile(inner);
+    if let Some(target) = focus_target {
+        inner.layout.focus_widget(target);
+    }
     tracing::info!(
         closed = id.0,
         panes = inner.state.borrow().len(),
