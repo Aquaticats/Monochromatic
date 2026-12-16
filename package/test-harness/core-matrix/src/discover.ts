@@ -64,6 +64,9 @@ export async function discoverTestFiles(cwd: string,): Promise<readonly string[]
        inside a top-level `dist` is skipped as well as one below `dist/final`.
        */
       const { parentPath, } = entry;
+      /**
+       Parent directory names, matched whole so a top-level `dist` is skipped like `dist/final`.
+       */
       const parentSegments = parentPath.split(sep,);
       if (parentSegments.includes('node_modules',)
         || parentSegments.includes('dist',))

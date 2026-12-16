@@ -54,10 +54,22 @@ export async function runCellCommand({
   /**
    Spawn options; a fresh abort signal marks only this cell's own deadline.
    */
-  const options = deadline === undefined ? {} : { signal: deadline, killSignal: 'SIGKILL' as const, };
+  const options = deadline === undefined
+    ? {}
+    : {
+      signal: deadline,
+      killSignal: 'SIGKILL' as const,
+    };
 
   try {
-    const result = await spawn(file, [...args,], options,);
+    /**
+     Successful spawn result, carrying stdout and stderr.
+     */
+    const result = await spawn(
+      file,
+      [...args,],
+      options,
+    );
     if (result.stderr !== '') l.warn(result.stderr,);
     return result.stdout;
   }
@@ -66,7 +78,10 @@ export async function runCellCommand({
     /**
      Captured streams nano-spawn attaches to its failure, in stream order, skipping empty ones.
      */
-    const output = [error.stdout, error.stderr,]
+    const output = [
+      error.stdout,
+      error.stderr,
+    ]
       .filter(function isNotBlank(part: string,): boolean {
         return part !== '';
       },)

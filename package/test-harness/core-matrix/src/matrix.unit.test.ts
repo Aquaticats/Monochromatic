@@ -75,7 +75,7 @@ async function createScratchDir(id: string,): Promise<ScratchDir> {
           recursive: true,
           force: true,
         },
-        );
+      );
     },
   };
 }
@@ -127,7 +127,7 @@ function errorChainText(error: unknown,): string {
    Error narrowed with its cause, which is absent on the leaf error that carries the message a test looks for.
    */
   const caught = error as Error & { readonly cause?: unknown; };
-  const cause = caught.cause;
+  const { cause, } = caught;
   const causeText = cause === undefined ? '' : `\n${errorChainText(cause,)}`;
   return `${caught.name}: ${caught.message}${causeText}`;
 }

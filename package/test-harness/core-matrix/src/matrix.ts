@@ -33,6 +33,11 @@ import {
 import { resolveBaseImage, } from './cachyos-image.ts';
 import { discoverTestFiles, } from './discover.ts';
 import { runHost, } from './host.ts';
+import {
+  formatLabel,
+  shortFileName,
+} from './matrix-cell-labels.ts';
+import { validateMatrixOptions, } from './matrix-option-validation.ts';
 import type {
   Combination,
   ExcludeEntry,
@@ -197,39 +202,6 @@ function applyExcludes({
 
 //endregion Cartesian product
 
-//region Label formatting
-
-/**
- Formats a human-readable label for a combination.
- Used in test names and log output.
- 
- @param combination - Combination to format
- 
- @returns label like `'container:ubuntu / root / bun'`
- */
-function formatLabel(combination: Combination,): string {
-  return `${combination.os} / ${combination.user} / ${combination.runtime}`;
-}
-
-/**
- Extracts a short filename from an absolute path for display.
- 
- @param filePath - Absolute path
- 
- @returns filename without directory
- */
-function shortFileName(filePath: string,): string {
-  /**
-   Captured to reuse in both the absent-separator guard and the slice offset.
-   */
-  const lastSlash = filePath.lastIndexOf('/',);
-  if (lastSlash === (-1))
-    return filePath;
-  return filePath.slice(lastSlash + 1,);
-}
-
-//endregion Label formatting
-
 //region Execution dispatch
 
 /**
@@ -359,18 +331,14 @@ export async function matrix({
   },);
 
   //region Validate options
-  if (os.length === 0)
-    throw new Error('matrix: the "os" axis is empty; pass at least one OS specification such as "host:".',);
-  if (user.length === 0)
-    throw new Error('matrix: the "user" axis is empty; pass at least one user context such as "root".',);
-  if (runtime.length === 0)
-    throw new Error('matrix: the "runtime" axis is empty; pass at least one runtime such as "bun".',);
-  if (filesOption !== undefined && filesOption.length === 0)
-    throw new Error('matrix: the explicit "files" list is empty; pass at least one file or omit files to discover them.',);
-  if (!Number.isInteger(concurrency,) || (concurrency < 1))
-    throw new Error(`matrix: "concurrency" must be a positive integer, got ${String(concurrency,)}.`,);
-  if ((timeout !== undefined) && (!Number.isInteger(timeout,) || (timeout < 1)))
-    throw new Error(`matrix: "timeout" must be a positive integer of milliseconds, got ${String(timeout,)}.`,);
+  validateMatrixOptions({
+    os,
+    user,
+    runtime,
+    concurrency,
+    ...(filesOption === undefined ? {} : { filesOption, }),
+    ...(timeout === undefined ? {} : { timeout, }),
+  },);
   //endregion Validate options
 
   //region Validate OS specifications

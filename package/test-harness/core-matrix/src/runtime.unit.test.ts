@@ -40,10 +40,10 @@ const ADVERSARIAL_FILE_NAMES: readonly string[] = [
   'dollar$(printf injected).unit.ts',
   'backtick`printf injected`.unit.ts',
   'glob*.unit.ts',
-  'back\\slash.unit.ts',
+  String.raw`back\slash.unit.ts`,
   'line\nbreak.unit.ts',
   'tab\tname.unit.ts',
-  'source ${HOME}.unit.ts',
+  `source \${HOME}.unit.ts`,
   'runner && printf injected.unit.ts',
 ] as const;
 

@@ -11,11 +11,11 @@ import {
   tagged,
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
+import { runCellCommand, } from './running-one-cell-command.ts';
 import type {
   Combination,
   Runtime,
 } from './types.ts';
-import { runCellCommand, } from './running-one-cell-command.ts';
 
 //region Runtime binary resolution
 
