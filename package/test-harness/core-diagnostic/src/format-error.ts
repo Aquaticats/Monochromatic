@@ -306,22 +306,30 @@ function readStackFrames({
 }
 
 /**
- Recursively renders an error node and its descendants as one line
- per error, with stack frames joined inline after the header for
- grep-friendliness.
+ Instruction on the iterative error-tree stack.
+ */
+type FormatTask =
+  | {
+    readonly kind: 'node';
+    readonly headerPrefix: string;
+    readonly value: unknown;
+  }
+  | {
+    readonly kind: 'aggregate';
+    readonly value: object;
+  };
+
+/**
+ Renders an error tree as one line per error, with stack frames joined
+ inline after the header for grep-friendliness.
  
+ The walk is iterative: a deep cause chain or deeply nested aggregate is a
+ degenerate spine that must not overflow the call stack, and children keep
+ the recursive walk's order (cause subtree before aggregate members).
  Cycle-safe: visited error objects are tracked in a shared
- {@link WeakSet}; on revisit, emits `... (cycle)` and stops the
- recursion at that branch.
+ {@link WeakSet}; on revisit, emits `... (cycle)` and stops that branch.
  
- @param headerPrefix - text prepended to the node's line
-   (empty for the root, `Caused by: ` for a cause node, `[N/M] `
-   for an aggregate member)
- 
- @param value - error-like value at this node
- 
- @param visited - shared cycle-detection set, mutated as the walk
-   descends
+ @param value - root error-like value
  
  @param workspacePrefix - resolved prefix from
    {@link resolveWorkspacePrefix}
@@ -329,150 +337,133 @@ function readStackFrames({
  @param sites - shared assertion-site map from {@link formatErrorDeep},
    read for each node's source expression
  
- @returns one line for this node followed by lines for all of its
-   descendants in walk order (cause first, then aggregate members)
+ @returns one line for the root followed by lines for all of its descendants
+   in walk order
  
  @mutates value - `Reflect.get` and `String` may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf` on error-like values.
  */
-function formatNode({
-  headerPrefix,
+function formatErrorTree({
   value,
-  visited,
   workspacePrefix,
   sites,
 }: {
-  readonly headerPrefix: string;
   readonly value: unknown;
-  readonly visited: WeakSet<object>;
   readonly workspacePrefix: string;
   readonly sites: WeakMap<object, AssertionSite>;
 },): readonly string[] {
-  if (((typeof value) !== 'object') || (value === null))
-    return [`${headerPrefix}Threw non-Error value: ${safeString(value,)}`,];
-
-  if (visited.has(value,))
-    return [`${headerPrefix}... (cycle)`,];
-
-  visited.add(value,);
-
   /**
-   Extracted message kept in a local so it can be reused for header construction and stack-header trimming.
+   Error nodes already rendered, so a cycle emits its marker once.
    */
-  const message = readMessage(value,);
+  const visited = new WeakSet<object>();
   /**
-   Class label rendered ahead of the message; held in a local for the same reason as `message`.
+   Rendered lines in output order.
    */
-  const label = readErrorLabel(value,);
+  const lines: string[] = [];
   /**
-   Cleaned stack frames produced once per node so the cause and aggregate branches both see the same set.
+   Pending nodes and aggregate expansions; aggregate work reads `.errors`
+   only after its node's cause subtree finished, matching the recursive order.
    */
-  const frames = readStackFrames({
-    error: value,
-    message,
-    workspacePrefix,
-  },);
-  /**
-   Join frames with a single space so the whole error fits on one
-   line: `Error: boom at fn (file:9:19) at runFnOnce (...)`. Empty
-   stack contributes no trailing whitespace.
-   */
-  const framesInline = frames.length
-    > 0
-    ? ` ${frames.join(' ',)}`
-    : '';
-  /**
-   Assertion site for this node, when its first non-harness frame
-   resolved to a readable source line. `value` is a non-null object
-   here (guarded above), so the map lookup is well-typed.
-   */
-  const site = sites.get(value,);
-  /**
-   Rendered assertion expression spliced between message and frames,
-   turning `expected 3 to equal 2` into a line that also shows
-   `@console.unit.test.ts:308 expect(errorSpy.callCount,).toBe(2,)`.
-   Empty when no source line was resolved.
-   */
-  const siteInline = site !== undefined
-    ? `  @${site.location} ${site.expression}`
-    : '';
-  /**
-   Composed header-plus-site-plus-frames string for this node, prepended to the descendants in the return list.
-   */
-  const line = `${headerPrefix}${label}: ${message}${siteInline}${framesInline}`;
-
-  /**
-   Difference lines for an error whose assertion compared two values,
-   empty elsewhere, kept under the error's own line so the headline
-   still reads first.
-   */
-  const differenceLines = errorDifferenceLines({ error: value, },)
-    .map(function prefixDifference(differenceLine,) {
-      return `  ${differenceLine}`;
-    },);
-
-  /**
-   Cause value, defensively read, pulled out so the recursion only runs once when a cause exists.
-   */
-  const causeValue: unknown = readProperty({
-    source: value,
-    key: 'cause',
-  },);
-  /**
-   Recursively rendered cause subtree, kept separate from `errorLines` so cause precedes aggregate members.
-   */
-  const causeLines = causeValue !== undefined
-    ? formatNode({
-      headerPrefix: 'Caused by: ',
-      value: causeValue,
-      visited,
-      workspacePrefix,
-      sites,
-    },)
-    : [];
-
-  /**
-   `errors` field, defensively read, pulled out so the array check and subsequent iteration both refer to the same captured value.
-   */
-  const errorsField: unknown = readProperty({
-    source: value,
-    key: 'errors',
-  },);
-  /**
-   Recursively rendered aggregate members, appended after `causeLines` to keep walk order stable.
-   */
-  const errorLines: readonly string[] = Array.isArray(errorsField,)
-    ? errorsField.flatMap(
-      /**
-       Formats one retained aggregate error member.
-       
-       @param member - Aggregate member inspected through error formatting.
-       
-       @param index - Aggregate member position.
-       
-       @returns formatted lines for aggregate member.
-       
-       @mutates member - `Reflect.get` and `String` may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
-       */
-      function formatAggregateMember(
-        member,
-        index,
-      ) {
-        return formatNode({
-          headerPrefix: `[${String(index + 1,)}/${String(errorsField.length,)}] `,
-          value: member,
-          visited,
-          workspacePrefix,
-          sites,
-        },);
-      },)
-    : [];
-
-  return [
-    line,
-    ...differenceLines,
-    ...causeLines,
-    ...errorLines,
+  const stack: FormatTask[] = [
+    {
+      kind: 'node',
+      headerPrefix: '',
+      value,
+    },
   ];
+
+  while (stack.length > 0) {
+    const task = stack.pop();
+    if (task === undefined)
+      continue;
+    if (task.kind === 'aggregate') {
+      /**
+       `errors` field, defensively read, pulled out so the array check and member iteration refer to the same captured value.
+       */
+      const errorsField: unknown = readProperty({
+        source: task.value,
+        key: 'errors',
+      },);
+      if (Array.isArray(errorsField,)) {
+        for (let index = errorsField.length - 1; index >= 0; index -= 1) {
+          stack.push({
+            kind: 'node',
+            headerPrefix: `[${String(index + 1,)}/${String(errorsField.length,)}] `,
+            value: errorsField[index],
+          },);
+        }
+      }
+      continue;
+    }
+    if (((typeof task.value) !== 'object') || (task.value === null)) {
+      lines.push(`${task.headerPrefix}Threw non-Error value: ${safeString(task.value,)}`,);
+      continue;
+    }
+    const node = task.value;
+    if (visited.has(node,)) {
+      lines.push(`${task.headerPrefix}... (cycle)`,);
+      continue;
+    }
+    visited.add(node,);
+
+    /**
+     Extracted message kept in a local so it can be reused for header construction and stack-header trimming.
+     */
+    const message = readMessage(node,);
+    /**
+     Class label rendered ahead of the message; held in a local for the same reason as `message`.
+     */
+    const label = readErrorLabel(node,);
+    /**
+     Cleaned stack frames produced once per node so every line sees the same set.
+     */
+    const frames = readStackFrames({
+      error: node,
+      message,
+      workspacePrefix,
+    },);
+    /**
+     Join frames with a single space so the whole error fits on one line.
+     */
+    const framesInline = frames.length > 0
+      ? ` ${frames.join(' ',)}`
+      : '';
+    /**
+     Assertion site for this node, when its first non-harness frame resolved.
+     */
+    const site = sites.get(node,);
+    /**
+     Rendered assertion expression spliced between message and frames.
+     */
+    const siteInline = site !== undefined
+      ? `  @${site.location} ${site.expression}`
+      : '';
+    lines.push(`${task.headerPrefix}${label}: ${message}${siteInline}${framesInline}`,);
+
+    for (const differenceLine of errorDifferenceLines({ error: node, },)) {
+      lines.push(`  ${differenceLine}`,);
+    }
+
+    /**
+     Cause value, defensively read, handled before aggregate members.
+     */
+    const causeValue: unknown = readProperty({
+      source: node,
+      key: 'cause',
+    },);
+    stack.push({
+      kind: 'aggregate',
+      value: node,
+    },);
+    if (causeValue !== undefined) {
+      stack.push({
+        kind: 'node',
+        headerPrefix: 'Caused by: ',
+        value: causeValue,
+      },);
+    }
+  }
+
+  return lines;
 }
 
 /**
@@ -520,10 +511,6 @@ function formatNode({
  */
 export async function formatErrorDeep(value: unknown,): Promise<readonly string[]> {
   /**
-   Shared cycle-detection set so a self-referential `.cause` does not recurse forever.
-   */
-  const visited = new WeakSet<object>();
-  /**
    Workspace prefix (for frame stripping) and assertion sites (for the
    source line) resolved together: both are needed before the walk and
    neither depends on the other, so they run concurrently.
@@ -532,10 +519,8 @@ export async function formatErrorDeep(value: unknown,): Promise<readonly string[
     resolveWorkspacePrefix(),
     readAssertionSites(value,),
   ],);
-  return formatNode({
-    headerPrefix: '',
+  return formatErrorTree({
     value,
-    visited,
     workspacePrefix,
     sites,
   },);

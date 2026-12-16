@@ -9,7 +9,6 @@
  */
 
 import {
-  readProperty,
   readPropertyOutcome,
 } from './harness-frames.ts';
 import {
@@ -24,6 +23,50 @@ import {
 export const UNREPRESENTABLE = '[unrepresentable]';
 
 //region One-line value render
+
+/**
+ Instruction on the iterative render stack.
+ */
+type RenderFrame =
+  | {
+    readonly kind: 'value';
+    readonly value: unknown;
+  }
+  | {
+    readonly kind: 'boundedValue';
+    readonly value: unknown;
+  }
+  | {
+    readonly kind: 'text';
+    readonly text: string;
+  }
+  | {
+    readonly kind: 'propertyValue';
+    readonly source: object;
+    readonly key: string | symbol;
+  }
+  | {
+    readonly kind: 'popOpen';
+    readonly value: object;
+  }
+  | {
+    readonly kind: 'closeBoundary';
+  };
+
+/**
+ Mutable walk state shared by the iterative render loop.
+ */
+type RenderState = {
+  readonly parts: string[];
+  readonly stack: RenderFrame[];
+  readonly openStack: object[];
+  readonly openSet: Set<object>;
+  readonly boundaries: {
+    readonly stackLength: number;
+    readonly partsLength: number;
+    readonly openDepth: number;
+  }[];
+};
 
 /**
  Renders one value on a single line,
@@ -49,10 +92,7 @@ export const UNREPRESENTABLE = '[unrepresentable]';
  */
 export function renderValue(value: unknown,): string {
   try {
-    return renderValueInner({
-      value,
-      open: [],
-    },);
+    return renderValueInner(value,);
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
@@ -62,112 +102,504 @@ export function renderValue(value: unknown,): string {
 }
 
 /**
- Recursive worker behind {@link renderValue},
+ Iterative worker behind {@link renderValue},
  carrying the container stack so a self-referential value marks its cycle
- instead of recursing forever.
+ instead of recursing forever and a deep spine never overflows the call stack.
 
  @param value - value to render
-
- @param open - containers still being rendered above this value
 
  @returns Single-line rendering
 
  @mutates value - Rendering may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
  */
-function renderValueInner({
+function renderValueInner(value: unknown,): string {
+  const state: RenderState = {
+    parts: [],
+    stack: [
+      {
+        kind: 'value',
+        value,
+      },
+    ],
+    openStack: [],
+    openSet: new Set(),
+    boundaries: [],
+  };
+
+  while (state.stack.length > 0) {
+    const frame = state.stack.pop();
+    if (frame === undefined)
+      continue;
+    try {
+      processRenderFrame({
+        frame,
+        state,
+      },);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      const boundary = state.boundaries[state.boundaries.length - 1];
+      if (boundary === undefined)
+        throw error;
+      state.stack.length = boundary.stackLength;
+      state.parts.length = boundary.partsLength;
+      while (state.openStack.length > boundary.openDepth) {
+        const opened = state.openStack.pop();
+        if (opened !== undefined)
+          state.openSet.delete(opened,);
+      }
+      state.boundaries.pop();
+      state.parts.push(UNREPRESENTABLE,);
+    }
+  }
+
+  return state.parts.join('',);
+}
+
+/**
+ Processes one instruction on the iterative render stack.
+ 
+ @param frame - instruction to execute
+
+ @param state - shared walk state
+
+ @mutates state - Pushes instructions, output text, open entries, and boundaries.
+
+ @mutates frame.value - Value frames may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
+ */
+function processRenderFrame({
+  frame,
+  state,
+}: {
+  readonly frame: RenderFrame;
+  readonly state: RenderState;
+},): void {
+  if (frame.kind === 'text') {
+    state.parts.push(frame.text,);
+    return;
+  }
+  if (frame.kind === 'closeBoundary') {
+    state.boundaries.pop();
+    return;
+  }
+  if (frame.kind === 'popOpen') {
+    state.openStack.pop();
+    state.openSet.delete(frame.value,);
+    return;
+  }
+  if (frame.kind === 'propertyValue') {
+    const read = readPropertyOutcome({
+      source: frame.source,
+      key: frame.key,
+    },);
+    if (!read.readable) {
+      state.parts.push(UNREPRESENTABLE,);
+      return;
+    }
+    state.stack.push({
+      kind: 'boundedValue',
+      value: read.value,
+    },);
+    return;
+  }
+  if (frame.kind === 'boundedValue') {
+    state.boundaries.push({
+      stackLength: state.stack.length,
+      partsLength: state.parts.length,
+      openDepth: state.openStack.length,
+    },);
+    state.stack.push({ kind: 'closeBoundary', },);
+  }
+  renderValueInto({
+    value: frame.value,
+    state,
+  },);
+}
+
+/**
+ Renders one value into the shared state,
+ pushing its instructions and any cycle entry onto the work stack.
+
+ @param value - value to render
+
+ @param state - shared walk state
+
+ @mutates value - Rendering may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
+
+ @mutates state - Pushes instructions, output text, and open entries.
+ */
+function renderValueInto({
   value,
-  open,
+  state,
 }: {
   readonly value: unknown;
-  readonly open: readonly unknown[];
-},): string {
-  if (value === null)
-    return 'null';
-  if ((typeof value) === 'string')
-    return JSON.stringify(value,);
-  if ((typeof value) === 'number')
-    return numberText(value,);
-  if ((typeof value) === 'bigint')
-    return `${value.toString()}n`;
-  if ((typeof value) === 'symbol')
-    return String(value,);
-  if ((typeof value) === 'function')
-    return functionText({
+  readonly state: RenderState;
+},): void {
+  if (value === null) {
+    state.parts.push('null',);
+    return;
+  }
+  if ((typeof value) === 'string') {
+    state.parts.push(JSON.stringify(value,),);
+    return;
+  }
+  if ((typeof value) === 'number') {
+    state.parts.push(numberText(value,),);
+    return;
+  }
+  if ((typeof value) === 'bigint') {
+    state.parts.push(`${value.toString()}n`,);
+    return;
+  }
+  if ((typeof value) === 'symbol') {
+    state.parts.push(String(value,),);
+    return;
+  }
+  if ((typeof value) === 'function') {
+    state.parts.push(functionText({
       name: value.name,
-    },);
-  if (value === undefined)
-    return 'undefined';
-  if ((typeof value) === 'boolean')
-    return value ? 'true' : 'false';
-  if ((typeof value) !== 'object')
+    },),);
+    return;
+  }
+  if (value === undefined) {
+    state.parts.push('undefined',);
+    return;
+  }
+  if ((typeof value) === 'boolean') {
+    state.parts.push(value ? 'true' : 'false',);
+    return;
+  }
+  if ((typeof value) !== 'object') {
     throw new Error(`unreachable: typeof ${typeof value} was not handled`,);
-  if (open.includes(value,))
-    return '[Circular]';
+  }
+  if (state.openSet.has(value,)) {
+    state.parts.push('[Circular]',);
+    return;
+  }
   /**
    Kind of the value,
    read once so every dispatch below compares against one label.
    */
   const kind = valueKind(value,);
-  /**
-   Container stack for nested renders,
-   extended with this value so a child pointing back at it reads `[Circular]`.
-   */
-  const nested = [
-    ...open,
-    value,
-  ];
-  if (kind === 'Array')
-    return listText({
-      entries: arrayLikeEntries(value,),
-      open: nested,
+  if (kind === 'Array') {
+    openContainer({
+      state,
+      value,
     },);
-  if (kind === 'Arguments')
-    return `Arguments${listText({
+    pushListFrames({
+      state,
+      prefix: '[ ',
       entries: arrayLikeEntries(value,),
-      open: nested,
-    },)}`;
-  if (BYTE_KINDS.has(kind,))
-    return `${kind}${listText({
+    },);
+    return;
+  }
+  if (kind === 'Arguments') {
+    openContainer({
+      state,
+      value,
+    },);
+    pushListFrames({
+      state,
+      prefix: 'Arguments[ ',
+      entries: arrayLikeEntries(value,),
+    },);
+    return;
+  }
+  if (BYTE_KINDS.has(kind,)) {
+    openContainer({
+      state,
+      value,
+    },);
+    pushListFrames({
+      state,
+      prefix: `${kind}[ `,
       entries: byteEntries(value,),
-      open: nested,
-    },)}`;
-  if (kind.endsWith('Array',))
-    return `${kind}${listText({
+    },);
+    return;
+  }
+  if (kind.endsWith('Array',)) {
+    openContainer({
+      state,
+      value,
+    },);
+    pushListFrames({
+      state,
+      prefix: `${kind}[ `,
       entries: arrayLikeEntries(value,),
-      open: nested,
-    },)}`;
-  if (kind === 'Map')
-    return mapText({
+    },);
+    return;
+  }
+  if (kind === 'Map') {
+    openContainer({
+      state,
+      value,
+    },);
+    pushMapFrames({
+      state,
       entries: mapEntries(value,),
-      open: nested,
     },);
-  if (kind === 'Set')
-    return `Set${listText({
+    return;
+  }
+  if (kind === 'Set') {
+    openContainer({
+      state,
+      value,
+    },);
+    pushListFrames({
+      state,
+      prefix: 'Set[ ',
       entries: setEntries(value,),
-      open: nested,
-    },)}`;
-  if (kind === 'Date')
-    return dateText(dateValue(value,),);
-  if (kind === 'RegExp')
-    return regExpText(value,);
-  if (Error.isError(value,))
-    return errorText({
-      value,
-      open: nested,
     },);
+    return;
+  }
+  if (kind === 'Date') {
+    state.parts.push(dateText(dateValue(value,),),);
+    return;
+  }
+  if (kind === 'RegExp') {
+    state.parts.push(regExpText(value,),);
+    return;
+  }
+  if (Error.isError(value,)) {
+    renderErrorInto({
+      value,
+      state,
+    },);
+    return;
+  }
   if ((kind === 'String') || (kind === 'Number')
-    || (kind === 'Boolean'))
-    return boxedText({
-      kind,
+    || (kind === 'Boolean')) {
+    openContainer({
+      state,
       value,
     },);
+    state.stack.push({ kind: 'text', text: ']', },);
+    state.stack.push({
+      kind: 'value',
+      value: (value as { readonly valueOf: () => unknown; }).valueOf(),
+    },);
+    state.stack.push({ kind: 'text', text: `[${kind}: `, },);
+    return;
+  }
   if ((kind === 'Promise') || (kind === 'WeakMap')
-    || (kind === 'WeakSet'))
-    return `[${kind}]`;
-  return recordText({
+    || (kind === 'WeakSet')) {
+    state.parts.push(`[${kind}]`,);
+    return;
+  }
+  openContainer({
+    state,
     value,
-    open: nested,
   },);
+  pushRecordFrames({
+    state,
+    source: value,
+    keys: enumerableKeys(value,),
+  },);
+}
+
+/**
+ Opens one container so a child pointing back at it reads `[Circular]`,
+ and schedules its close after the container's children.
+
+ @param state - shared walk state
+
+ @param value - container being rendered
+
+ @mutates state - Adds the container to the open stack and pushes its close instruction.
+
+ @mutates value - Key and entry reads may invoke proxy traps.
+ */
+function openContainer({
+  state,
+  value,
+}: {
+  readonly state: RenderState;
+  readonly value: object;
+},): void {
+  state.openStack.push(value,);
+  state.openSet.add(value,);
+  state.stack.push({
+    kind: 'popOpen',
+    value,
+  },);
+}
+
+/**
+ Pushes instructions rendering a list body in execution order.
+
+ @param state - shared walk state
+
+ @param prefix - opening bracket text
+
+ @param entries - entries to render
+
+ @mutates state - Pushes the bracket, entries, and separators onto the stack.
+
+ @mutates entries - Entry rendering may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
+ */
+function pushListFrames({
+  state,
+  prefix,
+  entries,
+}: {
+  readonly state: RenderState;
+  readonly prefix: string;
+  readonly entries: readonly unknown[];
+},): void {
+  state.stack.push({ kind: 'text', text: ' ]', },);
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    state.stack.push({
+      kind: 'value',
+      value: entries[index],
+    },);
+    if (index > 0)
+      state.stack.push({ kind: 'text', text: ', ', },);
+  }
+  state.stack.push({ kind: 'text', text: prefix, },);
+}
+
+/**
+ Pushes instructions rendering a map body in execution order.
+
+ @param state - shared walk state
+
+ @param entries - map to render
+
+ @mutates state - Pushes the map bracket, keys, values, and separators onto the stack.
+
+ @mutates entries - Key and value rendering may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
+ */
+function pushMapFrames({
+  state,
+  entries,
+}: {
+  readonly state: RenderState;
+  readonly entries: ReadonlyMap<unknown, unknown>;
+},): void {
+  const pairs = [...entries,];
+  state.stack.push({ kind: 'text', text: ' }', },);
+  for (let index = pairs.length - 1; index >= 0; index -= 1) {
+    const pair = pairs[index];
+    if (pair !== undefined) {
+      state.stack.push({
+        kind: 'value',
+        value: pair[1],
+      },);
+      state.stack.push({ kind: 'text', text: ' => ', },);
+      state.stack.push({
+        kind: 'value',
+        value: pair[0],
+      },);
+    }
+    if (index > 0)
+      state.stack.push({ kind: 'text', text: ', ', },);
+  }
+  state.stack.push({ kind: 'text', text: 'Map{ ', },);
+}
+
+/**
+ Pushes instructions rendering a record body in execution order.
+
+ @param state - shared walk state
+
+ @param source - record holding the properties
+
+ @param keys - own enumerable keys to render
+
+ @mutates state - Pushes the braces, keys, property reads, and separators onto the stack.
+
+ @mutates source - Property and key reads may invoke getters or proxy traps.
+ */
+function pushRecordFrames({
+  state,
+  source,
+  keys,
+}: {
+  readonly state: RenderState;
+  readonly source: object;
+  readonly keys: readonly (string | symbol)[];
+},): void {
+  state.stack.push({ kind: 'text', text: ' }', },);
+  for (let index = keys.length - 1; index >= 0; index -= 1) {
+    const key = keys[index];
+    if (key !== undefined) {
+      state.stack.push({
+        kind: 'propertyValue',
+        source,
+        key,
+      },);
+      state.stack.push({ kind: 'text', text: ': ', },);
+      state.stack.push({
+        kind: 'value',
+        value: key,
+      },);
+    }
+    if (index > 0)
+      state.stack.push({ kind: 'text', text: ', ', },);
+  }
+  state.stack.push({ kind: 'text', text: '{ ', },);
+}
+
+/**
+ Renders an error as `Name: message` plus its own enumerable keys.
+
+ @param value - error-like value to render
+
+ @param state - shared walk state
+
+ @mutates value - `name` and `message` reads and key reads may invoke getters or proxy traps.
+
+ @mutates state - Pushes instructions or output text.
+ */
+function renderErrorInto({
+  value,
+  state,
+}: {
+  readonly value: object;
+  readonly state: RenderState;
+},): void {
+  /**
+   Error name read defensively,
+   falling back to the label every error-like value can claim.
+   */
+  const label = readPropertyOutcome({
+    source: value,
+    key: 'name',
+  },).value;
+  /**
+   Error message read defensively,
+   falling back to a marker when the field is absent or unprintable.
+   */
+  const message = readPropertyOutcome({
+    source: value,
+    key: 'message',
+  },).value;
+  /**
+   Head rendering naming the error class and its message.
+   */
+  const head = `${(typeof label) === 'string'
+    ? label
+    : 'Error'}: ${messageText(message,)}`;
+  /**
+   Own enumerable keys, which chai's deep equality compares on errors
+   alongside the name and message.
+   */
+  const carried = enumerableKeys(value,);
+  if (carried.length === 0) {
+    state.parts.push(head,);
+    return;
+  }
+  openContainer({
+    state,
+    value,
+  },);
+  pushRecordFrames({
+    state,
+    source: value,
+    keys: carried,
+  },);
+  state.stack.push({ kind: 'text', text: `${head} `, },);
 }
 
 /**
@@ -340,75 +772,6 @@ function regExpText(value: object,): string {
 }
 
 /**
- Renders a list body as `[ a, b ]`,
- quoting each entry through {@link renderValueInner}.
-
- @param entries - entries to render
-
- @param open - containers still being rendered above the entries
-
- @returns Bracketed entry list
-
- @mutates entries - Entry rendering may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
- */
-function listText({
-  entries,
-  open,
-}: {
-  readonly entries: readonly unknown[];
-  readonly open: readonly unknown[];
-},): string {
-  /**
-   One rendering per entry,
-   collected before joining so the bracket body stays one line.
-   */
-  const parts: string[] = [];
-  for (const entry of entries) {
-    parts.push(renderValueInner({
-      value: entry,
-      open,
-    },),);
-  }
-  return `[ ${parts.join(', ',)} ]`;
-}
-
-/**
- Renders a map as `Map{ k => v }`,
- entry by entry through {@link renderValueInner}.
-
- @param entries - map to render
-
- @param open - containers still being rendered above the entries
-
- @returns Map rendering
-
- @mutates entries - Entry rendering may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
- */
-function mapText({
-  entries,
-  open,
-}: {
-  readonly entries: ReadonlyMap<unknown, unknown>;
-  readonly open: readonly unknown[];
-},): string {
-  /**
-   One `key => value` rendering per map entry,
-   collected before joining so the map body stays one line.
-   */
-  const parts: string[] = [];
-  for (const [key, entryValue] of entries) {
-    parts.push(`${renderValueInner({
-      value: key,
-      open,
-    },)} => ${renderValueInner({
-      value: entryValue,
-      open,
-    },)}`);
-  }
-  return `Map{ ${parts.join(', ',)} }`;
-}
-
-/**
  Renders a date by its ISO text,
  naming `Invalid Date` where no time exists.
 
@@ -433,60 +796,6 @@ function dateText(value: Date,): string {
 }
 
 /**
- Renders an error as `Name: message` plus own enumerable keys so two
- errors differing in a carried field read apart on one line.
-
- @param value - error-like value to render
-
- @param open - containers still being rendered above the error
-
- @returns Error rendering
-
- @mutates value - `readProperty` reads and key reads may invoke getters or proxy traps.
- */
-function errorText({
-  value,
-  open,
-}: {
-  readonly value: object;
-  readonly open: readonly unknown[];
-},): string {
-  /**
-   Error name read defensively,
-   falling back to the label every error-like value can claim.
-   */
-  const label = readProperty({
-    source: value,
-    key: 'name',
-  },);
-  /**
-   Error message read defensively,
-   falling back to a marker when the field is absent or unprintable.
-   */
-  const message = readProperty({
-    source: value,
-    key: 'message',
-  },);
-  /**
-   Head rendering naming the error class and its message.
-   */
-  const head = `${(typeof label) === 'string'
-    ? label
-    : 'Error'}: ${messageText(message,)}`;
-  /**
-   Own enumerable keys, which chai's deep equality compares on errors
-   alongside the name and message.
-   */
-  const carried = enumerableKeys(value,);
-  return carried.length === 0
-    ? head
-    : `${head} ${recordText({
-      value,
-      open,
-    },)}`;
-}
-
-/**
  Prints an error message field,
  keeping an absent or non-string message visible as a marker.
 
@@ -505,115 +814,6 @@ function messageText(message: unknown,): string {
   return message === undefined
     ? '<no message>'
     : '<unprintable message>';
-}
-
-/**
- Renders a boxed primitive as `[String: "a"]` so a box reads apart from the
- primitive it holds.
-
- @param kind - box kind name
-
- @param value - boxed value
-
- @returns Boxed rendering
-
- @mutates value - `valueOf` may invoke a user hook.
- */
-function boxedText({
-  kind,
-  value,
-}: {
-  readonly kind: string;
-  readonly value: object;
-},): string {
-  return `[${kind}: ${renderValueInner({
-    value: (value as { readonly valueOf: () => unknown; }).valueOf(),
-    open: [],
-  },)}]`;
-}
-
-/**
- Renders a record as `{ k: v }` over its own enumerable string and symbol
- keys,
- matching which keys chai's deep equality reads.
-
- @param value - record to render
-
- @param open - containers still being rendered above the record
-
- @returns Record rendering
-
- @mutates value - Key reads may invoke getters or proxy traps.
- */
-function recordText({
-  value,
-  open,
-}: {
-  readonly value: object;
-  readonly open: readonly unknown[];
-},): string {
-  /**
-   One `key: value` rendering per enumerable key,
-   collected before joining so the record body stays one line.
-   */
-  const parts: string[] = [];
-  for (const key of enumerableKeys(value,)) {
-    parts.push(`${renderValueInner({
-      value: key,
-      open,
-    },)}: ${propertyValueText({
-      source: value,
-      key,
-      open,
-    },)}`);
-  }
-  return `{ ${parts.join(', ',)} }`;
-}
-
-/**
- Renders one own property value of a record,
- degrading a throwing getter to the unrepresentable marker
- so sibling fields still render.
-
- @param source - record holding the property
-
- @param key - own enumerable key to read
-
- @param open - containers still being rendered above the record
-
- @returns Rendering of the property value or the marker
-
- @mutates source - Reading the property may invoke getters or proxy traps.
- */
-function propertyValueText({
-  source,
-  key,
-  open,
-}: {
-  readonly source: object;
-  readonly key: string | symbol;
-  readonly open: readonly unknown[];
-},): string {
-  /**
-   Defensive read separating an unreadable getter from a readable value.
-   */
-  const read = readPropertyOutcome({
-    source,
-    key,
-  },);
-  if (!read.readable)
-    return UNREPRESENTABLE;
-  try {
-    return renderValueInner({
-      value: read.value,
-      open,
-    },);
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-    return UNREPRESENTABLE;
-  }
 }
 
 /**

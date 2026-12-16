@@ -27,9 +27,9 @@ import {
   describeSide,
 } from './value-side-summary.ts';
 import {
-  type Ancestors,
   type DifferenceSink,
   pushLine,
+  type WalkStep,
 } from './difference-sink.ts';
 import {
   type EntryKeyRegistry,
@@ -48,6 +48,21 @@ import {
 } from './string-difference.ts';
 
 //region Value walk
+
+/**
+ Instruction on the difference walk's work stack:
+ a pair to compare, or the close of an active container pair after its children.
+ */
+type WalkTask =
+  | {
+    readonly kind: 'pair';
+    readonly step: WalkStep;
+  }
+  | {
+    readonly kind: 'leave';
+    readonly actual: object;
+    readonly expected: object;
+  };
 
 /**
  The entries of an ordered kind in comparison order:
@@ -79,6 +94,10 @@ function orderedEntries(value: object,): readonly unknown[] {
  and a cycle revisited stops with no extra lines since the ancestor walk
  already names its difference.
 
+ The walk is iterative so a deep value never overflows the call stack,
+ and active ancestor pairs live in one map so each level costs no copy or
+ scan of the ancestor spine.
+
  @param actual - value the comparison found
 
  @param expected - value the comparison listed
@@ -88,8 +107,6 @@ function orderedEntries(value: object,): readonly unknown[] {
  @param sink - collector for this difference computation
 
  @param registry - shared identity table for reference kinds
-
- @param ancestors - container pairs being walked above this one
 
  @mutates actual - Walking may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
 
@@ -101,7 +118,7 @@ function orderedEntries(value: object,): readonly unknown[] {
 
  @example
  ```ts
- walkValue({ actual: [1,], expected: [2,], prefix: '', sink, registry, ancestors: [], },);
+ walkValue({ actual: [1,], expected: [2,], prefix: '', sink, registry, },);
  ```
  */
 export function walkValue({
@@ -110,23 +127,118 @@ export function walkValue({
   prefix,
   sink,
   registry,
-  ancestors,
 }: {
   readonly actual: unknown;
   readonly expected: unknown;
   readonly prefix: string;
   readonly sink: DifferenceSink;
   readonly registry: EntryKeyRegistry;
-  readonly ancestors: Ancestors;
 },): void {
-  if (entryKey({
-    value: actual,
-    registry,
-  },) === entryKey({
-    value: expected,
-    registry,
-  },))
-    return;
+  /**
+   Compared pairs and container closes waiting for their turn,
+   driven in depth-first order so output matches the recursive walk.
+   */
+  const pending: WalkTask[] = [
+    {
+      kind: 'pair',
+      step: {
+        actual,
+        expected,
+        prefix,
+      },
+    },
+  ];
+  /**
+   Container pairs on the current path, keyed by identity,
+   so a self-referential pair stops on revisit while a value shared by two
+   sibling keys still reports under both.
+   */
+  const activePairs = new Map<object, Set<object>>();
+
+  while (pending.length > 0) {
+    const task = pending.pop();
+    if (task === undefined)
+      continue;
+    if (task.kind === 'leave') {
+      leavePair({
+        activePairs,
+        actual: task.actual,
+        expected: task.expected,
+      },);
+      continue;
+    }
+    walkStep({
+      step: task.step,
+      pending,
+      activePairs,
+      sink,
+      registry,
+    },);
+  }
+}
+
+/**
+ Walks one queued pair,
+ queueing child pairs for containers so no call stack grows with depth.
+
+ @param step - pair to compare
+
+ @param pending - work stack receiving child pairs
+
+ @param activePairs - container pairs on the current path
+
+ @param sink - collector for this difference computation
+
+ @param registry - shared identity table for reference kinds
+
+ @throws Error when an unordered role is met without Map or Set
+
+ @mutates step.actual - Walking may invoke getters, proxy traps, `Symbol.toPrimitive`, `toString`, or `valueOf`.
+
+ @mutates step.expected - The same reads run over the listed value.
+
+ @mutates pending - Child pairs are queued in depth-first order.
+
+ @mutates activePairs - Entering and leaving a container pair updates the path.
+
+ @mutates sink - Appends lines or counts them past the cap.
+
+ @mutates registry - Reference kinds mint identity tokens.
+ */
+function walkStep({
+  step,
+  pending,
+  activePairs,
+  sink,
+  registry,
+}: {
+  readonly step: WalkStep;
+  readonly pending: WalkTask[];
+  readonly activePairs: Map<object, Set<object>>;
+  readonly sink: DifferenceSink;
+  readonly registry: EntryKeyRegistry;
+},): void {
+  const {
+    actual,
+    expected,
+    prefix,
+  } = step;
+  /**
+   Whether both sides are non-null objects whose structure is walked below,
+   rather than leaf objects compared by one canonical key.
+   */
+  const bothObjects = ((typeof actual) === 'object') && (actual !== null)
+    && ((typeof expected) === 'object') && (expected !== null);
+  if (!bothObjects) {
+    if (entryKey({
+      value: actual,
+      registry,
+    },) === entryKey({
+      value: expected,
+      registry,
+    },))
+      return;
+  }
   /**
    Kind of the value the comparison found.
    */
@@ -167,28 +279,24 @@ export function walkValue({
     return;
   }
   /**
-   Compared container pairs below this one,
-   extended so a self-referential pair stops on revisit.
-   */
-  const deeper: Ancestors = [
-    ...ancestors,
-    [
-      actual,
-      expected,
-    ],
-  ];
-  /**
-   Whether some ancestor pair holds these exact two containers.
-   */
-  const cyclic = ancestors.some(function isSamePair([seenActual, seenExpected],) {
-    return (seenActual === actual) && (seenExpected === expected);
-  },);
-  if (cyclic)
-    return;
-  /**
    How both sides' kind is walked.
    */
   const role = valueRole(actual,);
+  if ((role === 'leaf') && (entryKey({
+    value: actual,
+    registry,
+  },) === entryKey({
+    value: expected,
+    registry,
+  },)))
+    return;
+  if (isActivePair({
+    activePairs,
+    actual,
+    expected,
+  },)) {
+    return;
+  }
   if (role === 'ordered') {
     walkList({
       actual: orderedEntries(actual,),
@@ -202,14 +310,15 @@ export function walkValue({
   }
   if (role === 'unordered') {
     if ((actual instanceof Map) && (expected instanceof Map)) {
-      walkMap({
+      walkMapInto({
         actual,
         expected,
         prefix,
         sink,
         registry,
-        ancestors: deeper,
-        walkChild: walkValue,
+        pending,
+        activePairs,
+        walk: walkMap,
       },);
       return;
     }
@@ -228,14 +337,15 @@ export function walkValue({
     throw new Error('unreachable: unordered role without Map or Set',);
   }
   if (role === 'record') {
-    walkRecord({
+    walkMapInto({
       actual,
       expected,
       prefix,
       sink,
       registry,
-      ancestors: deeper,
-      walkChild: walkValue,
+      pending,
+      activePairs,
+      walk: walkRecord,
     },);
     return;
   }
@@ -245,6 +355,187 @@ export function walkValue({
     prefix,
     sink,
   },);
+}
+
+/**
+ Walks one container pair through its key walk,
+ collecting child pairs first so the container stays active on the path while
+ its children run, then queueing them in depth-first order.
+
+ @param actual - map or record the comparison found
+
+ @param expected - map or record the comparison listed
+
+ @param prefix - text opening every line
+
+ @param sink - collector for this difference computation
+
+ @param registry - shared identity table for reference kinds
+
+ @param pending - work stack receiving child pairs
+
+ @param activePairs - container pairs on the current path
+
+ @param walk - key walk for the container kind
+
+ @mutates actual - Key and value reads may invoke getters or proxy traps.
+
+ @mutates expected - The same reads run over the listed container.
+
+ @mutates pending - Child pairs are queued after this pair's lines.
+
+ @mutates activePairs - The pair is active while its children are queued.
+
+ @mutates sink - Appends lines or counts them past the cap.
+
+ @mutates registry - Reference kinds mint identity tokens.
+ */
+function walkMapInto<ActualType extends object, ExpectedType extends object>({
+  actual,
+  expected,
+  prefix,
+  sink,
+  registry,
+  pending,
+  activePairs,
+  walk,
+}: {
+  readonly actual: ActualType;
+  readonly expected: ExpectedType;
+  readonly prefix: string;
+  readonly sink: DifferenceSink;
+  readonly registry: EntryKeyRegistry;
+  readonly pending: WalkTask[];
+  readonly activePairs: Map<object, Set<object>>;
+  readonly walk: (parameters: {
+    readonly actual: ActualType;
+    readonly expected: ExpectedType;
+    readonly prefix: string;
+    readonly sink: DifferenceSink;
+    readonly registry: EntryKeyRegistry;
+    readonly scheduleChild: (step: WalkStep,) => void;
+  }) => void;
+},): void {
+  /**
+   Child pairs collected in visit order before queueing.
+   */
+  const children: WalkStep[] = [];
+  enterPair({
+    activePairs,
+    actual,
+    expected,
+  },);
+  walk({
+    actual,
+    expected,
+    prefix,
+    sink,
+    registry,
+    scheduleChild: function collectChild(child,) {
+      children.push(child,);
+    },
+  },);
+  pending.push({
+    kind: 'leave',
+    actual,
+    expected,
+  },);
+  for (let index = children.length - 1; index >= 0; index -= 1) {
+    const child = children[index];
+    if (child !== undefined) {
+      pending.push({
+        kind: 'pair',
+        step: child,
+      },);
+    }
+  }
+}
+
+/**
+ Records one container pair as active on the current path.
+
+ @param activePairs - container pairs on the current path
+
+ @param actual - first container of the pair
+
+ @param expected - second container of the pair
+
+ @mutates activePairs - Adds the pair to the active map.
+ */
+function enterPair({
+  activePairs,
+  actual,
+  expected,
+}: {
+  readonly activePairs: Map<object, Set<object>>;
+  readonly actual: object;
+  readonly expected: object;
+},): void {
+  const seen = activePairs.get(actual,);
+  if (seen === undefined)
+    activePairs.set(
+      actual,
+      new Set([expected,],),
+    );
+  else
+    seen.add(expected,);
+}
+
+/**
+ Drops one container pair from the active path.
+
+ @param activePairs - container pairs on the current path
+
+ @param actual - first container of the pair
+
+ @param expected - second container of the pair
+
+ @mutates activePairs - Removes the pair and any empty actual entry.
+ */
+function leavePair({
+  activePairs,
+  actual,
+  expected,
+}: {
+  readonly activePairs: Map<object, Set<object>>;
+  readonly actual: object;
+  readonly expected: object;
+},): void {
+  const seen = activePairs.get(actual,);
+  if (seen === undefined)
+    return;
+  seen.delete(expected,);
+  if (seen.size === 0)
+    activePairs.delete(actual,);
+}
+
+/**
+ Reports whether one container pair is already on the current path.
+
+ @param activePairs - container pairs on the current path
+
+ @param actual - first container of the pair
+
+ @param expected - second container of the pair
+
+ @returns Whether the pair is active
+
+ @example
+ ```ts
+ isActivePair({ activePairs, actual: {}, expected: {}, }); // false
+ ```
+ */
+function isActivePair({
+  activePairs,
+  actual,
+  expected,
+}: {
+  readonly activePairs: Map<object, Set<object>>;
+  readonly actual: object;
+  readonly expected: object;
+},): boolean {
+  return activePairs.get(actual,)
+    ?.has(expected,) === true;
 }
 
 /**

@@ -65,12 +65,20 @@ export function pushLine({
 //endregion Difference sink
 
 /**
- Compared container pairs currently above this walk,
- ancestor positions only,
- so a self-referential value stops on revisit while a value shared by two
- sibling keys still reports under both.
+ One compared pair waiting on the difference walk's work stack,
+ with the prefix naming where the difference sits.
  */
-export type Ancestors = readonly (readonly [
-  object,
-  unknown
-])[];
+export type WalkStep = {
+  /**
+   Value the comparison found.
+   */
+  readonly actual: unknown;
+  /**
+   Value the comparison listed.
+   */
+  readonly expected: unknown;
+  /**
+   Text opening every difference line below this pair.
+   */
+  readonly prefix: string;
+};
