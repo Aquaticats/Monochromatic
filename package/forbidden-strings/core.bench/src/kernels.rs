@@ -75,6 +75,76 @@ fn exact_buckets<'a>(refs: &[&'a [u8]]) -> Vec<Vec<&'a [u8]>> {
     return by_len.into_values().collect();
 }
 
+/// Asserts every timed interleaved-kernel width agrees with the scalar oracle on `lines`.
+///
+/// What:
+///  compares the width 8,
+///  16,
+///  32 and 64 kernels against `oracle`.
+///  Why:
+///  the benchmark prints one ratio per width,
+///  so every printed width must be verified.
+fn assert_inter_widths_match(
+    re: &forbidden_regex::Regex,
+    lines: &[&[u8]],
+    oracle: &[bool],
+    pattern: &str,
+) {
+    assert_eq!(
+        re.batch_inter_w::<8>(lines),
+        oracle,
+        "inter width 8 disagrees for {pattern}"
+    );
+    assert_eq!(
+        re.batch_inter_w::<16>(lines),
+        oracle,
+        "inter width 16 disagrees for {pattern}"
+    );
+    assert_eq!(
+        re.batch_inter_w::<32>(lines),
+        oracle,
+        "inter width 32 disagrees for {pattern}"
+    );
+    assert_eq!(
+        re.batch_inter_w::<64>(lines),
+        oracle,
+        "inter width 64 disagrees for {pattern}"
+    );
+}
+
+/// Asserts every timed tight-kernel width agrees with the scalar oracle on every exact bucket.
+///
+/// What:
+///  runs widths 16,
+///  32 and 64 over each bucket and compares with the scalar result.
+///  Why:
+///  the benchmark times three widths over all buckets,
+///  so every width and bucket must be verified.
+fn assert_tight_widths_match(
+    re: &forbidden_regex::Regex,
+    buckets: &[Vec<&[u8]>],
+    pattern: &str,
+) {
+    for bucket in buckets {
+        let oracle = re.is_match_batch_scalar(bucket);
+        assert_eq!(
+            re.batch_tight_w::<16>(bucket),
+            oracle,
+            "tight width 16 disagrees for {pattern}"
+        );
+        assert_eq!(
+            re.batch_tight_w::<32>(bucket),
+            oracle,
+            "tight width 32 disagrees for {pattern}"
+        );
+        assert_eq!(
+            re.batch_tight_w::<64>(bucket),
+            oracle,
+            "tight width 64 disagrees for {pattern}"
+        );
+    }
+}
+
 /// Runs the bucket-width and sorting-strategy sweep over the corpus.
 ///
 /// What:
@@ -108,11 +178,10 @@ pub fn bench_buckets(
     for pattern in PATTERNS {
         let re = forbidden_regex::compile(pattern).expect("pattern compiles");
         let oracle = re.is_match_batch_scalar(&refs);
-        assert_eq!(
-            re.batch_inter_w::<16>(&refs),
-            oracle,
-            "inter disagrees for {pattern}"
-        );
+        // What:    check every interleaved width the benchmark times, on the sorted input it times.
+        // Why:     only width 16 was oracle-checked, so a wrong verdict at 8, 32 or 64 printed a bogus ratio.
+        let sorted_oracle = re.is_match_batch_scalar(&sorted);
+        assert_inter_widths_match(&re, &sorted, &sorted_oracle, pattern);
         let scalar = rate(&refs, |lines| return re.is_match_batch_scalar(lines));
         let inter = [
             rate(&sorted, |l| return re.batch_inter_w::<8>(l)),
@@ -120,18 +189,10 @@ pub fn bench_buckets(
             rate(&sorted, |l| return re.batch_inter_w::<32>(l)),
             rate(&sorted, |l| return re.batch_inter_w::<64>(l)),
         ];
-        // Correctness: the branchless tight kernel must match scalar on an exact bucket.
-        if let Some(bucket) = buckets.iter().find(|bucket| return bucket.len() >= 64) {
-            let bucket_oracle: Vec<bool> = bucket
-                .iter()
-                .map(|line| return re.is_match_batch_scalar(&[line])[0])
-                .collect();
-            assert_eq!(
-                re.batch_tight_w::<32>(bucket),
-                bucket_oracle,
-                "tight disagrees for {pattern}"
-            );
-        }
+        // What:    check every tight width the benchmark times, on every exact-length bucket it times.
+        // Why:     only width 32 on one bucket was oracle-checked, so a wrong verdict at 16 or 64
+        //          or on another bucket printed a bogus ratio.
+        assert_tight_widths_match(&re, &buckets, pattern);
         let tight = [
             bucket_rate(&buckets, |l| return re.batch_tight_w::<16>(l)),
             bucket_rate(&buckets, |l| return re.batch_tight_w::<32>(l)),
@@ -339,3 +400,8 @@ pub fn bench_line_matches(
         line_batch / concat,
     );
 }
+
+/// Unit tests for the batch-kernel oracle checks.
+#[cfg(test)]
+#[path = "kernels_tests.rs"]
+mod tests;
