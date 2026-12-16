@@ -688,6 +688,29 @@ fn json_keys_names_a_manifest_that_is_not_json_and_writes_nothing() {
 }
 
 #[test]
+fn toml_keys_refuses_a_block_whose_text_is_not_valid_toml_and_writes_nothing() {
+    let dir = scratch_dir();
+    let manifest = "[package]\nname = \"a\"\n";
+    write_files(
+        dir.path(),
+        &[
+            ("package/x/y/Cargo.toml", manifest),
+            ("block.toml", "[workspace\n"),
+        ],
+    );
+    let config = r#"{"rules": [{"kind": "toml-keys", "id": "cargo", "manifests": ["package/*/*/Cargo.toml"],
+        "edits": [], "blocks": [{"absentPath": ["workspace"], "text": {"file": "block.toml"}}]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "manifest-invalid"), 1, "{events1:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/x/y/Cargo.toml"),
+        manifest,
+        "the manifest is never written with a block that does not parse"
+    );
+}
+
+#[test]
 fn json_keys_fails_check_on_a_repository_that_is_not_an_object() {
     let dir = scratch_dir();
     write_files(
