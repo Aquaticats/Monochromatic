@@ -634,6 +634,26 @@ export { spawn, } from './spawn.ts';
  @internal
  */
 export * from './template-definition.ts';
+/**
+ The image downloads and the template cache, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  ensureImage,
+  ensureMiseWindows,
+  ensureWinFsp,
+} from './image.ts';
+export { ensureTemplate, } from './template.ts';
+export { ensureLinuxTemplate, } from './template-linux.ts';
+/**
+ The VirtioFS installer a Windows bake runs in its guest, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export { installVirtioFs, } from './template-windows.ts';
 export * from './update.ts';
 /**
  Guest agent readiness and shutdown waits, exposed for built-artifact verification.

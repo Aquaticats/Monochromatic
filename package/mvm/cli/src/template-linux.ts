@@ -21,6 +21,7 @@ import {
 import { ensureImage, } from './image.ts';
 import type { LinuxImageSpec, } from './registry.ts';
 import { qemuImg, } from './qemu-img.ts';
+import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 import { linuxTemplateDefinition, } from './template-definition.ts';
 import {
   TEMPLATE_VM_NAME,
@@ -164,14 +165,19 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   await waitForShutdown({ name: TEMPLATE_VM_NAME, },);
 
   rl.info('converting overlay to standalone template image...',);
-  await qemuImg({
-    args: [
-      'convert',
-      '-O',
-      'qcow2',
-      diskPath,
-      templatePath,
-    ],
+  await writeCacheFileIntoPlace({
+    destPath: templatePath,
+    write: async function convertTemplate(temporaryPath,) {
+      await qemuImg({
+        args: [
+          'convert',
+          '-O',
+          'qcow2',
+          diskPath,
+          temporaryPath,
+        ],
+      },);
+    },
   },);
 
   rl.info(`template image saved to ${templatePath}`,);
