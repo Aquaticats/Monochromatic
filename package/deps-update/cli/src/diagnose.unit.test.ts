@@ -87,6 +87,8 @@ async function makeRoot(): Promise<TempRoot> {
 
  @param whyOutput - answer of `pnpm why` in place of the fixture's dependents array
 
+ @param failWhyFor - package name whose `pnpm why` exits nonzero
+
  @returns runner plus the argument lists it received
 
  @example
@@ -100,12 +102,14 @@ function fakePnpm({
   failLoose,
   listOutput,
   whyOutput,
+  failWhyFor,
 }: {
   readonly root: string;
   readonly appended: readonly string[];
   readonly failLoose: boolean;
   readonly listOutput?: string;
   readonly whyOutput?: string;
+  readonly failWhyFor?: string;
 },): {
   readonly runPnpm: RunPnpm;
   readonly calls: readonly (readonly string[])[];
@@ -126,6 +130,14 @@ function fakePnpm({
       if (args[0] === 'config')
         return args[2] === 'registry' ? 'https://registry.example/\n' : 'undefined\n';
       if (args[0] === 'why') {
+        if (args[1] === failWhyFor) {
+          throw new PnpmCommandError({
+            args,
+            cwd,
+            output: 'ERR_PNPM_NO_MATCHING_VERSION private registry refused the token',
+            cause: new Error('exit 1',),
+          },);
+        }
         if (whyOutput !== undefined)
           return whyOutput;
         return JSON.stringify([{
@@ -194,6 +206,46 @@ await describe({
             },],);
             expect('followUp' in diagnosis,).toBe(false,);
             expect(pnpm.calls,).toContainEqual(['config', 'get', '@earendil-works:registry',],);
+          },
+        },),
+        it({
+          name: 'keeps every pick when one publish-time lookup and one dependents lookup fail',
+          fn: async () => {
+            await using ws = await makeRoot();
+            /**
+             Fake pnpm whose dependents lookup fails for the second pick.
+             */
+            const pnpm = fakePnpm({
+              root: ws.root,
+              appended: ['@earendil-works/chord@0.87.1', 'left-pad@2.0.0',],
+              failLoose: false,
+              failWhyFor: 'left-pad',
+            },);
+            /**
+             Diagnosis that must keep both picks despite both lookups failing once.
+             */
+            const diagnosis = await diagnoseImmaturePicks({
+              root: ws.root,
+              runPnpm: pnpm.runPnpm,
+              fetchImpl: async function fetchImpl(url: string): Promise<Response> {
+                if (url.includes('chord'))
+                  return new Response('unauthorized', { status: 401, },);
+                return Response.json({ time: { '2.0.0': '2026-09-22T19:38:00.606Z', }, },);
+              },
+            },);
+            expect(diagnosis.picks,).toHaveLength(2,);
+            expect(diagnosis.picks[0],).toEqual({
+              name: '@earendil-works/chord',
+              version: '0.87.1',
+              publishTimeFailure: 'No publish time for @earendil-works/chord@0.87.1: HTTP 401 from https://registry.example/@earendil-works%2fchord',
+              dependents: ['@earendil-works/pi-coding-agent@0.87.1', 'workspace-app',],
+            },);
+            expect(diagnosis.picks[1],).toEqual({
+              name: 'left-pad',
+              version: '2.0.0',
+              publishedAt: new Date('2026-09-22T19:38:00.606Z',),
+              dependentsFailure: 'pnpm why left-pad --recursive --depth 1 --json failed with status 1: ERR_PNPM_NO_MATCHING_VERSION private registry refused the token',
+            },);
           },
         },),
         it({

@@ -105,6 +105,38 @@ await describe({
           },
         },),
         it({
+          name: 'shows why a publish time or dependents lookup is unknown and offers no false retry date',
+          fn: async () => {
+            /**
+             Rendered report with one unknown publish time and one unknown dependents lookup.
+             */
+            const report = formatImmatureReport({
+              picks: [
+                {
+                  name: CHORD.name,
+                  version: CHORD.version,
+                  publishTimeFailure: 'No publish time for @earendil-works/chord@0.87.1: HTTP 401',
+                  dependents: CHORD.dependents,
+                },
+                {
+                  name: DIRECT.name,
+                  version: DIRECT.version,
+                  publishedAt: DIRECT.publishedAt,
+                  dependentsFailure: 'pnpm why left-pad failed with a private registry',
+                },
+              ],
+              minutes: ONE_DAY_MINUTES,
+            },);
+            expect(report,).toContain(
+              'published: unknown (No publish time for @earendil-works/chord@0.87.1: HTTP 401)',
+            );
+            expect(report,).toContain('passes the age gate: unknown (publish time unknown)');
+            expect(report,).toContain('pulled in by: unknown (pnpm why left-pad failed with a private registry)');
+            expect(report,).not.toContain('rerun after');
+            expect(report,).toContain('Wait until every pick above passes the age gate');
+          },
+        },),
+        it({
           name: 'explains an empty diagnosis',
           fn: async () => {
             expect(formatImmatureReport({ picks: [], minutes: ONE_DAY_MINUTES, },),).toContain(
