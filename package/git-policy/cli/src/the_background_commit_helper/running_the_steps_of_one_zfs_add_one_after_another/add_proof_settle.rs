@@ -23,12 +23,19 @@
 //! ```
 
 use super::add_proof_fallback::{
+    FallbackEnd,
     finish_with_gits_own_checkout,
     settle_marker_tree,
 };
 use super::add_proof_objects::{
+    AddedCloneUnmount,
     keep_a_tree_the_add_did_not_write,
     unmount_the_added_clone,
+};
+use super::add_proof_kept_clone::{
+    KeptCloneFill,
+    keep_the_clone_and_finish_the_worktree,
+    resume_the_kept_clone,
 };
 use super::add_proof_retry::{
     SettleNext,
@@ -52,6 +59,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     Phase,
     SettleReason,
 };
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use std::path::{
     Path,
@@ -73,6 +81,44 @@ fn remove_a_record(
             path.display()
         ))),
     };
+}
+
+/// What:
+///  How one retry settle ended.
+/// Why:
+///  A settled clone lets the attempt loop run its next attempt,
+///  and a clone another mount namespace held is filled in place as the route's worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RetrySettleEnd = 'retry' | { filled: Option<PendingTrash> };
+/// ```
+pub(crate) enum RetrySettleEnd {
+    /// The clone and snapshot were settled for a new attempt.
+    Retry,
+    /// The clone could not be put away and now stands as the filled worktree.
+    Filled(Box<Option<PendingTrash>>),
+}
+
+/// What:
+///  What continuing a proof settle at the start of a command produced.
+/// Why:
+///  The route either has nothing to resume,
+///  or has a filled worktree to finish,
+///  or fell back to Git's own checkout and has lines to print.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ResumedSettle = { kind: 'nothing' } | { kind: 'filled'; trash?: PendingTrash } | { kind: 'fell-back'; lines: string[] };
+/// ```
+pub(crate) enum ResumedSettle {
+    /// No proof settle stood,
+    /// or the worktree was already whole.
+    Nothing,
+    /// The kept clone's fill finished and the route finishes the add.
+    Filled(Option<PendingTrash>),
+    /// The fallback finished with Git's own checkout and left its lines.
+    FellBack(Vec<String>),
 }
 
 /// What:
@@ -99,7 +145,7 @@ pub(crate) fn settle_this_attempt_for_a_retry(
     record: &mut BindingRecord,
     reason: &str,
     attempt: u32,
-) -> Result<(), StepRefusal> {
+) -> Result<RetrySettleEnd, StepRefusal> {
     if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
         record.phase = Phase::Settling;
         record.settle_reason = Some(SettleReason::Proof);
@@ -107,11 +153,22 @@ pub(crate) fn settle_this_attempt_for_a_retry(
     }
     let tree: Option<String> =
         settle_marker_tree(steps, record, SettleNext::Retry, attempt, reason)?;
-    let result: Result<(), StepRefusal> = end_step_with(
+    let result: Result<RetrySettleEnd, StepRefusal> = end_step_with(
         begin_step("zfsProofRetrySettle"),
-        (|| -> Result<(), StepRefusal> {
+        (|| -> Result<RetrySettleEnd, StepRefusal> {
             keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-            unmount_the_added_clone(steps, record)?;
+            if let AddedCloneUnmount::HeldByAnotherNamespace =
+                unmount_the_added_clone(steps, record)?
+            {
+                let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
+                    steps,
+                    record,
+                    reason,
+                    attempt,
+                    tree.as_deref(),
+                )?;
+                return Ok(RetrySettleEnd::Filled(Box::new(trash)));
+            }
             if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
                 steps
                     .device
@@ -167,7 +224,7 @@ pub(crate) fn settle_this_attempt_for_a_retry(
             remove_capture(steps.home_path, steps.route.slot.as_str());
             remove_settle_marker(steps.home_path, steps.route.slot.as_str())
                 .map_err(StepRefusal::refused)?;
-            return Ok(());
+            return Ok(RetrySettleEnd::Retry);
         })(),
     );
     return result.map_err(|failure| {
@@ -200,37 +257,41 @@ pub(crate) fn settle_this_attempt_for_a_retry(
 pub(crate) fn resume_a_proof_settle(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
-) -> Result<Option<Vec<String>>, StepRefusal> {
+) -> Result<ResumedSettle, StepRefusal> {
     if let Some(marker) =
         read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
             .map_err(StepRefusal::refused)?
     {
         return match marker.next {
-            SettleNext::Retry => {
-                settle_this_attempt_for_a_retry(
-                    steps,
-                    record,
-                    marker.reason.as_str(),
-                    marker.attempt,
-                )?;
-                Ok(None)
-            }
-            SettleNext::Fallback => Ok(Some(finish_with_gits_own_checkout(
+            SettleNext::Retry => match settle_this_attempt_for_a_retry(
                 steps,
                 record,
                 marker.reason.as_str(),
-            )?)),
+                marker.attempt,
+            )? {
+                RetrySettleEnd::Retry => Ok(ResumedSettle::Nothing),
+                RetrySettleEnd::Filled(trash) => Ok(ResumedSettle::Filled(*trash)),
+            },
+            SettleNext::Fallback => {
+                match finish_with_gits_own_checkout(steps, record, marker.reason.as_str())? {
+                    FallbackEnd::FellBack(lines) => Ok(ResumedSettle::FellBack(lines)),
+                    FallbackEnd::Filled(trash) => Ok(ResumedSettle::Filled(trash)),
+                }
+            }
+            SettleNext::Fill => match resume_the_kept_clone(steps, record)? {
+                KeptCloneFill::Filled(trash) => Ok(ResumedSettle::Filled(*trash)),
+                KeptCloneFill::AlreadyFilled => Ok(ResumedSettle::Nothing),
+            },
         };
     }
     if record.phase == Phase::Settling && record.settle_reason == Some(SettleReason::Proof) {
         let reason: String = String::from(
             "the frozen proof refused the clone and a killed command left its settle marker",
         );
-        return Ok(Some(finish_with_gits_own_checkout(
-            steps,
-            record,
-            reason.as_str(),
-        )?));
+        return match finish_with_gits_own_checkout(steps, record, reason.as_str())? {
+            FallbackEnd::FellBack(lines) => Ok(ResumedSettle::FellBack(lines)),
+            FallbackEnd::Filled(trash) => Ok(ResumedSettle::Filled(trash)),
+        };
     }
-    return Ok(None);
+    return Ok(ResumedSettle::Nothing);
 }

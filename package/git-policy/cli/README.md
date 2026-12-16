@@ -866,7 +866,16 @@ run the real Git unchanged.
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
-  A kill during either settle leaves a marker the next add at the same name finishes.
+  When the handler refuses the unmount because another mount namespace holds the clone's mount,
+  the clone stays mounted and the add finishes the worktree from it with Git's own checkout,
+  checking the same tree,
+  keeping the clone and its snapshot as the worktree's own,
+  and naming the route in one line;
+  the holder's mount is not unmounted and the next ordinary removal takes the clone later.
+  A kill during either settle leaves a marker the next add at the same name finishes,
+  including the marker at `next=fill` of a kept clone's fill.
+  A next add that names the branch a stopped add made continues that add's record,
+  where the record holds a new-branch request for that same branch name.
   A refused settle leaves the slot for the next add or `git worktree remove`,
   which serves a mounted settling binding and takes the clone,
   its snapshots and its records,

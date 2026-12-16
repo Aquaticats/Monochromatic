@@ -32,6 +32,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::LiveRemovalStagingFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::staged_unmount::{
     AStagedUnmount,
@@ -161,6 +162,37 @@ fn write_the_mount_request_back(record: &BindingRecord) -> Result<(), String> {
 }
 
 /// What:
+///  What became of one unmount request for the clone this add recorded.
+/// Why:
+///  A clone another mount namespace holds cannot be unmounted,
+///  and the handler's holder refusal is told apart from every other unmount failure
+///  so the add can finish its worktree from the clone it made instead of leaving the slot to a hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AddedCloneUnmount = 'unmounted' | 'held-by-another-namespace';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum AddedCloneUnmount {
+    /// The clone is absent from its slot and may be destroyed.
+    Unmounted,
+    /// Another mount namespace keeps a mount of the clone,
+    /// so the handler refused the unmount.
+    HeldByAnotherNamespace,
+}
+
+/// Whether a handler stop is its holder refusal before an ordinary removal's first mount call.
+fn the_handler_named_another_mount(stop: &RemovalStop) -> bool {
+    return matches!(
+        stop,
+        RemovalStop::UnmountFailed {
+            step,
+            ..
+        } if step == RefusalWord::HolderHeld.word()
+    );
+}
+
+/// What:
 ///  Ask the handler to unmount the clone this record names,
 ///  and verify its receipt and this command's own mount view.
 /// Why:
@@ -168,21 +200,23 @@ fn write_the_mount_request_back(record: &BindingRecord) -> Result<(), String> {
 ///  and only the receipt plus the mount table proving the mount gone authorizes the destroy.
 ///  A clone already unmounted continues the settle,
 ///  which a kill after the handler's unmount leaves.
+///  A handler refusal that names another mount of the clone is answered as its own state,
+///  with the clone's mount request written back so no sweep unmounts it behind the add.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await unmountTheAddedClone(steps, record);
+/// await unmountTheAddedClone(steps, record); // 'unmounted' | 'held-by-another-namespace'
 /// ```
 pub(crate) fn unmount_the_added_clone(
     steps: &Steps<'_>,
     record: &BindingRecord,
-) -> Result<(), StepRefusal> {
+) -> Result<AddedCloneUnmount, StepRefusal> {
     let Some(guid) = record.clone_guid else {
-        return Ok(());
+        return Ok(AddedCloneUnmount::Unmounted);
     };
     if !the_clone_is_mounted(steps, record)? {
         print_cleanup(steps, guid);
-        return Ok(());
+        return Ok(AddedCloneUnmount::Unmounted);
     }
     let live = steps
         .device
@@ -196,7 +230,7 @@ pub(crate) fn unmount_the_added_clone(
             guid.file_name()
         )));
     }
-    let outcome: Result<(), StepRefusal> = (|| {
+    let outcome: Result<AddedCloneUnmount, StepRefusal> = (|| {
         let unmount: LiveRemovalUnmount = LiveRemovalUnmount::open(
             steps.route.common_dir.as_path(),
             record.clone_dataset.as_str(),
@@ -213,13 +247,19 @@ pub(crate) fn unmount_the_added_clone(
         .request(
             |_nonce| return Ok(values.clone()),
             |answer, nonce| {
-                verify_the_answer(
+                match verify_the_answer(
                     answer,
                     &ExpectedUnmount {
                         clone_guid: live.guid,
                         nonce: nonce.clone(),
                     },
-                )?;
+                ) {
+                    Ok(_proof) => {}
+                    Err(stop) if the_handler_named_another_mount(&stop) => {
+                        return Ok(AddedCloneUnmount::HeldByAnotherNamespace);
+                    }
+                    Err(stop) => return Err(stop),
+                }
                 let mounted: bool = the_mount_at(
                     steps.route.destination.as_path(),
                     record.clone_dataset.as_str(),
@@ -241,7 +281,7 @@ pub(crate) fn unmount_the_added_clone(
                         ),
                     });
                 }
-                return Ok(());
+                return Ok(AddedCloneUnmount::Unmounted);
             },
         )
         .map_err(|stop| return StepRefusal::refused(stop.message()));
@@ -250,10 +290,19 @@ pub(crate) fn unmount_the_added_clone(
     })();
     print_cleanup(steps, live.guid);
     return match outcome {
-        Ok(()) => Ok(()),
+        Ok(AddedCloneUnmount::Unmounted) => Ok(AddedCloneUnmount::Unmounted),
+        Ok(AddedCloneUnmount::HeldByAnotherNamespace) => {
+            match write_the_mount_request_back(record) {
+                Ok(()) => Ok(AddedCloneUnmount::HeldByAnotherNamespace),
+                Err(why) => Err(StepRefusal::refused(format!(
+                    "the handler refused to unmount `{}` because another mount namespace holds it, and the clone's mount request could not be written back ({why}), so nothing is filled and the clone, its snapshot and its records stand",
+                    record.clone_dataset
+                ))),
+            }
+        }
         Err(failure) => {
             if !the_clone_is_mounted(steps, record)? {
-                return Ok(());
+                return Ok(AddedCloneUnmount::Unmounted);
             }
             let mut message: String = failure.message;
             match write_the_mount_request_back(record) {
