@@ -144,6 +144,10 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
+        "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review.rs",
+        "#[expect(deprecated)]",
+    ),
+    (
         "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/record_checkout_mode_record_file.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),
