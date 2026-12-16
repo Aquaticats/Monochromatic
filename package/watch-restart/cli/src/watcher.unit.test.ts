@@ -1,10 +1,16 @@
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import {
+  settleWithin,
+  wait,
+} from '@monochromatic-dev/async-time-core/ts';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  execFile,
+} from 'node:child_process';
 import {
   mkdir,
   mkdtempDisposable,
@@ -19,9 +25,12 @@ import {
   join,
   resolve,
 } from 'node:path';
-import { HashCache, } from './hash-cache.ts';
-import type { WatchEvent, } from './types.ts';
-import { Watcher, } from './watcher.ts';
+import { promisify, } from 'node:util';
+import {
+  HashCache,
+  type WatchEvent,
+  Watcher,
+} from '../dist/final/node/index.mjs';
 
 /**
  sha256 hex of the literal bytes "hello"; used to assert pre-populate
@@ -41,6 +50,105 @@ const POST_EVENT_WAIT_MS = 200;
  so the negative claim is well past chokidar's stability period.
  */
 const NO_EVENT_WAIT_MS = 400;
+
+/**
+ Upper bound on a change event's arrival; the test asserts the event arrived, not the elapsed time.
+ */
+const EVENT_DEADLINE_MS = 5_000;
+
+/**
+ Child process bound for the watch probe, covering Node startup and the event deadline.
+ */
+const CHANGE_PROBE_DEADLINE_MS = EVENT_DEADLINE_MS + 15_000;
+
+/**
+ Node flag that enables the permission model in audit mode.
+ */
+const PERMISSION_AUDIT_FLAG = '--permission-audit';
+
+/**
+ Built package entry the child probe imports, so the guard exercises the shipped artifact.
+ */
+const BUILT_PACKAGE_URL = new URL('../dist/final/node/index.mjs', import.meta.url,).href;
+
+/**
+ Child process script that watches one existing file through {@link Watcher} and exits 0 only after a `change` event.
+ */
+const CHANGE_PROBE_SCRIPT = `
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+const { Watcher, HashCache } = await import(${JSON.stringify(BUILT_PACKAGE_URL,)});
+const directory = process.argv[1];
+const file = join(directory, 'edit.txt');
+const changed = Promise.withResolvers();
+const timer = setTimeout(function onDeadline() {
+  changed.resolve(false);
+}, ${String(EVENT_DEADLINE_MS,)});
+const watcher = new Watcher({
+  paths: [directory],
+  hashCache: new HashCache(),
+  onEvent: async function onEvent(event) {
+    if (event.kind === 'change') {
+      clearTimeout(timer);
+      changed.resolve(true);
+    }
+  },
+});
+await watcher.untilReady();
+await writeFile(file, 'v2');
+const observed = await changed.promise;
+await watcher.stop();
+process.exitCode = observed ? 0 : 1;
+`;
+
+/**
+ `execFile` with a promise result, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Runs a program without a shell and waits for it to end.
+ */
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ Runs the child watch probe over one directory whose `edit.txt` starts at `v1`.
+
+ @param directory - directory the probe watches
+
+ @param nodeFlags - Node flags selecting the permission model arm
+
+ @throws Error when the child exits nonzero or exceeds {@link CHANGE_PROBE_DEADLINE_MS}
+ */
+async function runChangeProbe(
+  {
+    directory,
+    nodeFlags,
+  }: {
+    readonly directory: string;
+    readonly nodeFlags: readonly string[];
+  },
+): Promise<void> {
+  await execFileAsync(
+    process.execPath,
+    [
+      ...nodeFlags,
+      '--input-type=module',
+      '--eval',
+      CHANGE_PROBE_SCRIPT,
+      directory,
+    ],
+    {
+      env: {
+        ...process.env,
+        NODE_OPTIONS: '',
+      },
+      encoding: 'utf8',
+      timeout: CHANGE_PROBE_DEADLINE_MS,
+      killSignal: 'SIGKILL',
+    },
+  );
+}
 
 /**
  Fresh temp dir per test so chokidar's per-directory state never bleeds.
@@ -170,18 +278,33 @@ await describe({
             const dir = dirDirectory.path;
             const file = join(dir, 'edit.txt',);
             await writeFile(file, 'v1',);
-            const { watcher, events, } = await buildWatcher([dir,],);
+            const events: WatchEvent[] = [];
+            const changed = Promise.withResolvers<void>();
+            const hashCache = new HashCache();
+            const watcher = new Watcher({
+              paths: [dir,],
+              hashCache,
+              onEvent: async function onEvent(event,) {
+                events.push(event,);
+                if (event.kind === 'change')
+                  changed.resolve();
+              },
+            },);
+            await watcher.untilReady();
 
             await writeFile(file, 'v2',);
-            await wait(POST_EVENT_WAIT_MS,);
+            const outcome = await settleWithin({
+              promise: changed.promise,
+              ms: EVENT_DEADLINE_MS,
+            },);
+            await watcher.stop();
+            expect(outcome,).toBe('settled',);
 
             const changes = events.filter(function isChange(e,) {
               return e.kind === 'change';
             },);
             expect(changes.length,).toBeGreaterThanOrEqual(1,);
             expect(nonNullishOrThrow(changes[0],).path,).toBe(resolve(file,),);
-
-            await watcher.stop();
           },
         },),
         it({
@@ -270,6 +393,29 @@ await describe({
             expect(nonNullishOrThrow(adds[0],).relativePath,).toBe('leaf.txt',);
 
             await watcher.stop();
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'Node fs.watch filename availability',
+      children: [
+        it({
+          name: 'emits a change when the permission model strips fs.watch filenames',
+          fn: async () => {
+            await using dirDirectory = await makeTmpDir();
+            const dir = dirDirectory.path;
+            await writeFile(join(dir, 'edit.txt',), 'v1',);
+            await runChangeProbe({ directory: dir, nodeFlags: [PERMISSION_AUDIT_FLAG,], },);
+          },
+        },),
+        it({
+          name: 'emits a change with native fs.watch when no permission model is active',
+          fn: async () => {
+            await using dirDirectory = await makeTmpDir();
+            const dir = dirDirectory.path;
+            await writeFile(join(dir, 'edit.txt',), 'v1',);
+            await runChangeProbe({ directory: dir, nodeFlags: [], },);
           },
         },),
       ],
