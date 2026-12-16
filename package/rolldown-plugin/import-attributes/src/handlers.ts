@@ -45,8 +45,12 @@ export function textHandler(content: string,): string {
 /**
  Map of supported attribute type names to their handlers.
  To add a new type, add a handler function and register it here.
+ 
+ Built with no prototype so a lookup of an inherited name such as `constructor` or
+ `toString` answers nothing, exactly like a type no handler registers.
  */
 export const HANDLERS: Record<string, AttributeTypeHandler> = {
+  __proto__: null,
   text: textHandler,
 };
 
