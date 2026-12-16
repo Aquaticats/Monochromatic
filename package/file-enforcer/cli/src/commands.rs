@@ -250,19 +250,47 @@ fn run_params(
 /// Why:
 ///  The server's current directory is not the client's,
 /// so every path crosses the socket absolute.
+///  A current directory that cannot be read is a usage error,
+/// never a relative path sent to a server that would resolve it somewhere else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function absolutePath(path: string): string
+/// function absolutePath(path: string): string  // throws
 /// ```
-fn absolute_path(path: &Path) -> PathBuf {
+fn absolute_path(path: &Path) -> Result<PathBuf, Diagnostic> {
+    return absolute_path_against(path, std::env::current_dir());
+}
+
+/// What:
+///  Make a possibly relative path absolute against the given current directory,
+/// or fail with a diagnostic naming the path when the directory could not be read.
+/// Why:
+///  Taking the directory as a value lets a test supply the failure without changing this
+/// process's own working directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function absolutePathAgainst(path: string, current: string | Error): string  // throws
+/// ```
+fn absolute_path_against(
+    path: &Path,
+    current: std::io::Result<PathBuf>,
+) -> Result<PathBuf, Diagnostic> {
     if path.is_absolute() {
-        return path.to_path_buf();
+        return Ok(path.to_path_buf());
     }
-    let Ok(current) = std::env::current_dir() else {
-        return path.to_path_buf();
+    let current = match current {
+        Ok(current) => current,
+        Err(error) => {
+            let message = format!(
+                "cannot make the relative path '{}' absolute because the current directory could not be read: {error}",
+                path.display()
+            );
+            return Err(Diagnostic::new("usage-error", &message)
+                .with_hint("pass an absolute path or run from a directory that exists"));
+        }
     };
-    return current.join(path);
+    return Ok(current.join(path));
 }
 
 /// What:
@@ -316,9 +344,13 @@ pub fn dispatch(
             let mut extra: Vec<(&str, Value)> =
                 vec![("outputs", Value::from(outputs.scope().name()))];
             if let Some(dir) = expected_dir {
+                let resolved = match absolute_path(dir) {
+                    Ok(resolved) => resolved,
+                    Err(error) => return usage_failure(sink, &error),
+                };
                 extra.push((
                     "expectedDir",
-                    Value::from(absolute_path(dir).display().to_string()),
+                    Value::from(resolved.display().to_string()),
                 ));
             }
             return request(
@@ -369,7 +401,10 @@ fn dispatch_user(
     sink: &mut dyn EventSink,
 ) -> i32 {
     let config_path = match &cli.user_config {
-        Some(path) => absolute_path(path),
+        Some(configured) => match absolute_path(configured) {
+            Ok(resolved) => resolved,
+            Err(error) => return usage_failure(sink, &error),
+        },
         None => match default_user_config_path() {
             Ok(path) => path,
             Err(error) => return usage_failure(sink, &error),
@@ -425,5 +460,63 @@ fn run_server(
     match serve(&options, production_registry()) {
         Ok(()) => return 0,
         Err(error) => return usage_failure(sink, &error),
+    }
+}
+
+/// Tests for the path resolution the client sends to its server.
+#[cfg(test)]
+mod tests {
+    /// Imports the helper under test.
+    use super::absolute_path_against;
+    /// Imports `io` from `std`.
+    use std::io;
+    /// Imports `Path`,
+    /// `PathBuf` from `std::path`.
+    use std::path::{
+        Path,
+        PathBuf,
+    };
+
+    /// A relative path with an unreadable current directory is a usage error naming the path.
+    #[test]
+    fn a_relative_path_without_a_current_directory_is_a_usage_error() {
+        let error = absolute_path_against(
+            Path::new("user.config.jsonc"),
+            Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "the directory was removed",
+            )),
+        )
+        .expect_err("the current directory failed");
+        assert_eq!(error.code, "usage-error");
+        assert!(error.message.contains("user.config.jsonc"), "{error:?}");
+        assert!(
+            error.message.contains("current directory"),
+            "{error:?}"
+        );
+    }
+
+    /// A relative path joins a readable current directory,
+    /// and an absolute path is returned unchanged even when the directory cannot be read.
+    #[test]
+    fn a_relative_path_joins_the_current_directory_and_an_absolute_path_stays() {
+        let joined = absolute_path_against(
+            Path::new("user.config.jsonc"),
+            Ok(PathBuf::from("/client")),
+        )
+        .expect("the current directory was read");
+        assert_eq!(joined, PathBuf::from("/client/user.config.jsonc"));
+        let unchanged = absolute_path_against(
+            Path::new("/absolute/user.config.jsonc"),
+            Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "the directory was removed",
+            )),
+        )
+        .expect("an absolute path needs no current directory");
+        assert_eq!(
+            unchanged,
+            PathBuf::from("/absolute/user.config.jsonc")
+        );
     }
 }
