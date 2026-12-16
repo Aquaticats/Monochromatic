@@ -55,6 +55,7 @@ import {
   type Lookup,
   missingValue,
 } from '../src/lookup.ts';
+import { verifyPublishCommitIfRequested } from '../src/publish-commit-guard-step.ts';
 import { spawnProgram } from '../src/run-program.ts';
 
 /**
@@ -417,6 +418,11 @@ async function execute(): Promise<number> {
     beforeSha: environment(beforeShaVariable),
     selectedCrate: environment(inputCrateVariable),
   };
+  await verifyPublishCommitIfRequested({
+    root,
+    registry: registry.value,
+    crate: inputs.selectedCrate,
+  });
   /**
    The readers and the index query the decision uses.
    */

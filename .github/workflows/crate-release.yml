@@ -24,8 +24,12 @@ name: crate-release
 #   workflow, and the publish job below dispatches cargo-publish.yml explicitly.
 # - cargo-publish.yml publishes the crate named by a dispatch whatever changed,
 #   reading its version from the commit the dispatch runs on, so the dispatch
-#   names main after the bump is there. Its `dry-run` input defaults to true,
-#   so it is set to false here.
+#   names main after the bump is there. It also receives the release commit the
+#   push created as its `release-commit` input, and refuses to publish when a
+#   path the release depends on differs between that commit and the commit the
+#   publish run is built from; a commit that changed only other paths is
+#   harmless and the publish runs on from main. Its `dry-run` input defaults to
+#   true, so it is set to false here.
 
 on:
   workflow_dispatch:
@@ -89,6 +93,8 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: write
+    outputs:
+      release_commit: ${{ steps.push.outputs.release_commit }}
     steps:
     # The bump lands on main and cargo-publish.yml publishes what main holds, so a
     # run on any other ref fails loudly instead of ending as a skipped, green run.
@@ -132,11 +138,12 @@ jobs:
       run: node package/crate-release/cli/bin/release.ts --crate "$CRATE" --host runner -- "$FROM" "$TO" "$NOTE"
 
     - name: Push the bump to main as a signed commit
+      id: push
       if: ${{ !inputs.dry-run }}
       env:
         GH_TOKEN: ${{ github.token }}
         CRATE: ${{ inputs.crate }}
-      run: node package/crate-release/cli/bin/push-release.ts --crate "$CRATE" --repo "$GITHUB_REPOSITORY" --branch main --scratch-dir "$RUNNER_TEMP"
+      run: node package/crate-release/cli/bin/push-release.ts --crate "$CRATE" --repo "$GITHUB_REPOSITORY" --branch main --scratch-dir "$RUNNER_TEMP" --commit-output "$GITHUB_OUTPUT"
 
   publish:
     needs: release
@@ -151,4 +158,5 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         CRATE: ${{ inputs.crate }}
-      run: gh workflow run cargo-publish.yml --repo "$GITHUB_REPOSITORY" --ref main --raw-field "crate=$CRATE" --raw-field dry-run=false
+        RELEASE_COMMIT: ${{ needs.release.outputs.release_commit }}
+      run: gh workflow run cargo-publish.yml --repo "$GITHUB_REPOSITORY" --ref main --raw-field "crate=$CRATE" --raw-field dry-run=false --raw-field "release-commit=${RELEASE_COMMIT:?the release job named no commit}"

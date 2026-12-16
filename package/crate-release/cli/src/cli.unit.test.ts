@@ -13,6 +13,7 @@ import {
   commitType,
   failureExitCode,
   gitProgram,
+  releaseCommitOutput,
   releaseWorkflow,
   staleHeadMessage,
   systemdRunProgram,
@@ -893,6 +894,22 @@ await describe({
             const calls = await fixture.calls();
             expect(calls.at(-1)?.program).toBe('gh');
             expect(calls.at(-1)?.args).toEqual(['api', 'graphql', `--input=${fixture.directory}/scratch/${requestFileName}`]);
+          },
+        }),
+        it({
+          name: 'writes the created commit as the release_commit output when --commit-output names the workflow output file',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await writePushFixture(fixture);
+            await fixture.write({ path: 'github-output', text: '' });
+            await fixture.script({
+              key: 'gh.api-graphql',
+              stdout: '{"data":{"createCommitOnBranch":{"commit":{"oid":"cccc","url":"https://github.com/o/r/commit/cccc"}}}}',
+            });
+            const outputPath = `${fixture.directory}/github-output`;
+            const child = runPush({ fixture, extra: ['--commit-output', outputPath] });
+            expect(child.status).toBe(0);
+            expect(await fixture.read('github-output')).toBe(`${releaseCommitOutput}=cccc\n`);
           },
         }),
         it({

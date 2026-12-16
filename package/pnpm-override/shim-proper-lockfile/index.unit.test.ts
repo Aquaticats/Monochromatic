@@ -84,7 +84,11 @@ const SYSTEM_PATH = '/usr/local/bin:/usr/bin:/bin';
 const NO_WAIT_BOUND_MS = 5_000;
 /** The mode that makes a lock file unreadable to its own owner, standing in for a read that fails on a stalled drive. */
 const UNREADABLE_FILE_MODE = 0o000;
-/** The `unshare` options that give a holder a PID namespace of its own, with its own private mount table. */
+/**
+ The `unshare` options that give a holder a PID namespace of its own, with its own private mount table.
+ `--kill-child` ends the holder with `unshare`: without it the holder stays after every run and keeps a copy of each
+ mount of this machine, so no worktree that stood at that moment can be removed.
+ */
 const OWN_PID_NAMESPACE_OPTIONS = [
   '--user',
   '--map-root-user',
@@ -93,6 +97,7 @@ const OWN_PID_NAMESPACE_OPTIONS = [
   'private',
   '--pid',
   '--fork',
+  '--kill-child',
   '--mount-proc',
 ];
 /** How many rounds the two-taker race runs, so one unlucky interleaving cannot pass as a rule. */
@@ -722,6 +727,28 @@ await describe({
             expect(thrown,).toHaveProperty('code', HELD_CODE,);
             expect((thrown as Error).message,).toContain(fixture.lockPath,);
           },
+        },),
+        it({
+          name: 'names the process that holds the lock in the ELOCKED message of both entry points',
+          fn: async () => {
+            await using fixture = await makeTarget();
+
+            const held = lockfile.lockSync(fixture.target,);
+            const syncThrown = caughtFrom(() => {
+              lockfile.lockSync(fixture.target,);
+            },);
+            const asyncThrown = await rejectionFrom(async () => {
+              await lockfile.lock(fixture.target, { retries: 0, },);
+            },);
+            held();
+
+            for (const thrown of [syncThrown, asyncThrown,]) {
+              expect(thrown,).toHaveProperty('code', HELD_CODE,);
+              expect((thrown as Error).message,).toContain(fixture.lockPath,);
+              expect((thrown as Error).message,).toContain(String(process.pid,),);
+            }
+          },
+          timeout: ASYNC_CASE_TIMEOUT_MS,
         },),
       ],
     },),
