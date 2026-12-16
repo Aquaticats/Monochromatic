@@ -1880,7 +1880,11 @@ through the ZFS guest recipe's own `create`
 which refuses a name a listing holds,
 and removes a machine its own create could not finish).
 It then prepares the machine,
-pushes this worktree's snapshot and runs the action's cargo line.
+checks that this worktree's commit is pushed and fetches that full commit from its anonymous public remote on the
+machine
+(a commit that is not pushed is refused here with the command that pushes it, before a machine is made;
+when the remote does not answer the call pushes this worktree's snapshot as before and prints one line saying so),
+and runs the action's cargo line.
 The four cargo lines are the local tasks' own,
 word for word,
 and `bin/native-rented-machine-command.unit.test.ts` holds each of them to its `mise.toml` task:
@@ -2779,7 +2783,8 @@ and a whole log of that evening spanned 22 minutes 26 seconds.
 So the gate has the route the four everyday actions already had:
 one task makes a machine,
 prepares it,
-pushes the worktree to it,
+checks out the pushed commit from its anonymous public remote on the machine
+(or pushes the worktree snapshot with one line when the remote does not answer),
 and runs the gate's own steps there
 (`bin/native-rented-gate.ts`,
 `native:rented:gate`,

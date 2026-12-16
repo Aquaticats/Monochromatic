@@ -64,6 +64,9 @@ import {
   runAStandInDriver,
   standInCalls,
 } from './stand-in-mvm-for-tests.ts';
+import {
+  createGateScratchDirectory,
+} from './stand-in-gate-programs-for-tests.ts';
 
 /**
  Scratch parent of every fixture of this file, never the system temporary directory.
@@ -643,6 +646,121 @@ try {
               .filter(function mentionsTheFallback(line: string,): boolean {
                 return line.includes('the remote did not answer, so this call pushes the worktree snapshot as before',);
               },),).toHaveLength(1,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the fetch path uses no archive and its failure answers the archive path',
+      children: [
+        it({
+          name: 'runs the action after the commit fetch without pushing the worktree snapshot',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-fetch-path-', },);
+            await using standIn = await createMvmStandIn({ answers: { list: [{ status: 0, stdout: '', },], }, },);
+            /**
+             The program that runs one whole everyday call with a fetch decision already made.
+             */
+            const program = `
+const { main } = await import(process.env.RENTED_MODULE_URL)
+process.exitCode = await main({
+  argv: ['check', '--backend', 'beam', 'zh-r1'],
+  commitSource: {
+    kind: 'fetch',
+    commit: '1'.repeat(40),
+    remoteUrl: 'https://example.invalid/owner/repo.git',
+  },
+})
+`;
+            /**
+             What the child wrote.
+             */
+            const run = await runAStandInDriver({
+              program,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: `file://${join(import.meta.dirname, 'native-rented-machine.ts',)}`,
+                LOG_DIR: scratch.path,
+              },
+            });
+            expect(run.status,).toBe(0,);
+            expect(run.stderr,).toContain('checking out commit',);
+            expect(run.stderr,).not.toContain('pushing the worktree snapshot',);
+            /**
+             Every `mvm push` the call made.
+             */
+            const pushes = (await standInCalls({ path: standIn.callsPath, },))
+              .map(function parsed(line: string,) {
+                return JSON.parse(line,) as { readonly verb: string; readonly args: readonly string[]; };
+              },)
+              .filter(function isPush(call: { readonly verb: string; }): boolean {
+                return call.verb === 'push';
+              },);
+            expect(pushes.length,).toBeGreaterThan(0,);
+            for (const push of pushes)
+              expect(push.args.join(' ',),).not.toContain('subject.tar.gz',);
+          },
+        },),
+        it({
+          name: 'answers false when the machine fetch script finished nonzero',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-fetch-failed-', },);
+            /**
+             The token whose fetch log says the script ended one.
+             */
+            const token = 'fixedtokenforthetest';
+            /**
+             The machine's shared files folder, holding that log.
+             */
+            const machineFiles = join(
+              scratch.path,
+              'machine-files',
+            );
+            await mkdir(
+              machineFiles,
+              {
+                recursive: true,
+                mode: 0o700,
+              },
+            );
+            await writeFile(
+              join(
+                machineFiles,
+                `rented-fetch-${token}.log`,
+              ),
+              'DONE=1\n',
+            );
+            await using standIn = await createMvmStandIn({
+              answers: {},
+              machineFiles,
+            },);
+            /**
+             The program that asks one fetch step and prints its answer.
+             */
+            const program = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.RENTED_MODULE_URL))
+const { fetchTheCommitInTheMachine } = await import(process.env.RENTED_MODULE_URL)
+const fetched = await fetchTheCommitInTheMachine({
+  chosen: { name: 'zh-r1', logDir: process.env.LOG_DIR },
+  backend: guestBackend(),
+  fetched: { commit: '1'.repeat(40), remoteUrl: 'https://example.invalid/owner/repo.git' },
+  callToken: '${token}',
+})
+process.stdout.write('fetched ' + String(fetched) + String.fromCharCode(10))
+`;
+            /**
+             What the child wrote.
+             */
+            const run = await runAStandInDriver({
+              program,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: `file://${join(import.meta.dirname, 'native-rented-machine.ts',)}`,
+                LOG_DIR: scratch.path,
+              },
+            });
+            expect(run.status,).toBe(0,);
+            expect(run.stdout,).toContain('fetched false',);
           },
         },),
       ],

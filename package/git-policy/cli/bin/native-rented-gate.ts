@@ -2,15 +2,18 @@
  One whole gate of the wrapper on a rented machine, from one command.
 
  This is `native:rented:gate`, and it is the shared rented-machine route made wider (`bin/native-rented-machine.ts`): a
- machine is made when the listing holds no machine of the round's prefix, prepared, given this worktree, and the gate is
- run on it as the workstation runs it, with the package's three TypeScript checks beside it. The call streams the
+ machine is made when the listing holds no machine of the round's prefix, prepared, given this worktree's full pushed
+ commit from its anonymous public remote (or the pushed archive with one line when the remote does not answer), and the
+ gate is run on it as the workstation runs it, with the package's three TypeScript checks beside it. A commit that is
+ not pushed is refused before a machine is made. The call streams the
  machine's own output and ends with the gate's status. A second machine of the round's prefix is refused, as the shared
  route refuses one, and `destroy <machine>` is the round's own destroy: it ends every machine of that prefix, says which
  end failed and which still stand, and reads the listing again before it says nothing of the prefix is left.
 
  Every step is told the round's own prefix with `--prefix`, and the machine's name begins with it: no source file is
- edited to run a gate, and a call that gives no prefix is refused before any machine is made. `checks` lays the pushed
- tree down itself, so it is a round's first call on a fresh machine as well as a call on a machine a gate has run on.
+ edited to run a gate, and a call that gives no prefix is refused before any machine is made. `checks` lays the tree
+ down itself from the same full commit or pushed archive, so it is a round's first call on a fresh machine as well as a
+ call on a machine a gate has run on.
 
  The machine is made from the image `bin/native-rented-gate-machine-image.ts` names and gives the reason for, and the call
  prints both that image and the kernel release the machine it made answered, so a reader of one run knows what its

@@ -18,9 +18,11 @@
  mise run //package/git-policy/cli:native:rented:destroy -- sample-r1
  ```
 
- A call makes the machine when the listing holds no machine of the round's prefix, prepares it once, pushes this
- worktree's snapshot and runs the action's `cargo` line, sending the machine's own output to this call's output as it
- arrives and ending with the action's exit status. The machine's build folder outlives the call, so a second call
+ A call makes the machine when the listing contains no machine of the round's prefix, prepares it once, checks out this
+ worktree's full pushed commit from its anonymous public remote (or pushes the snapshot with one line when the remote
+ does not answer) and runs the action's `cargo` line, sending the machine's own output to this call's output as it
+ arrives and ending with the action's exit status. A commit that is not pushed is refused before a machine is made. The
+ machine's build folder outlives the call, so a second call
  compiles only what changed. A create refuses to stand beside another machine of the round's prefix, because one round
  keeps one machine at a time, and `destroy` ends every machine of that prefix: it lists the prefix, ends one name at a
  time, says which machine a failed step left and goes on to the names after it, and lists the prefix again before it says

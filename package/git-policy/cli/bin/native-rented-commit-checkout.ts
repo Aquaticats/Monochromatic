@@ -107,79 +107,120 @@ export function commitCheckoutLinesOf({
    The full hash quoted as one shell word.
    */
   const quotedCommit = shellQuote(commit,);
+  /**
+   The quoted remote URL as one shell word.
+   */
+  const quotedRemoteUrl = shellQuote(remoteUrl,);
+  /**
+   Every Git line the script runs, each built once so no argument object sits inside a template.
+   */
+  const initLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'init',
+      '--quiet',
+    ],
+  },);
+  const getUrlLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'remote',
+      'get-url',
+      'origin',
+    ],
+  },);
+  const addRemoteLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'remote',
+      'add',
+      'origin',
+      quotedRemoteUrl,
+    ],
+  },);
+  const setUrlLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'remote',
+      'set-url',
+      'origin',
+      quotedRemoteUrl,
+    ],
+  },);
+  const headLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'rev-parse',
+      'HEAD',
+    ],
+  },);
+  const fetchLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'fetch',
+      '--quiet',
+      '--depth=1',
+      'origin',
+      quotedCommit,
+    ],
+  },);
+  const checkoutLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'checkout',
+      '--quiet',
+      '--force',
+      '--detach',
+      quotedCommit,
+    ],
+  },);
+  const resetLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'reset',
+      '--hard',
+      '--quiet',
+      quotedCommit,
+    ],
+  },);
+  const cleanLine = gitLineOf({
+    prefix: gitPrefix,
+    repositoryDir,
+    args: [
+      'clean',
+      '--force',
+      '-x',
+      '--quiet',
+    ],
+  },);
   return [
     ...anonymousGitEnvironmentLinesOf(),
     `if ! test -d ${repositoryDir}/.git; then`,
     `  rm --recursive --force ${repositoryDir}`,
     `  mkdir --parents ${repositoryDir}`,
     ...prepared,
-    `  ${gitLineOf({ prefix: gitPrefix, repositoryDir, args: [
-      'init',
-      '--quiet',
-    ], })}`,
+    `  ${initLine}`,
     'fi',
-    `if ! ${gitLineOf({ prefix: gitPrefix, repositoryDir, args: [
-      'remote',
-      'get-url',
-      'origin',
-    ], })} > /dev/null 2>&1; then`,
-    `  ${gitLineOf({ prefix: gitPrefix, repositoryDir, args: [
-      'remote',
-      'add',
-      'origin',
-      shellQuote(remoteUrl,),
-    ], })}`,
+    `if ! ${getUrlLine} > /dev/null 2>&1; then`,
+    `  ${addRemoteLine}`,
     'else',
-    `  ${gitLineOf({ prefix: gitPrefix, repositoryDir, args: [
-      'remote',
-      'set-url',
-      'origin',
-      shellQuote(remoteUrl,),
-    ], })}`,
+    `  ${setUrlLine}`,
     'fi',
-    `if test "$(${gitLineOf({ prefix: gitPrefix, repositoryDir, args: [
-      'rev-parse',
-      'HEAD',
-    ], })} 2>/dev/null)" != ${quotedCommit}; then`,
-    `  ${gitLineOf({ prefix: gitPrefix, repositoryDir, args: [
-      'fetch',
-      '--quiet',
-      '--depth=1',
-      'origin',
-      quotedCommit,
-    ], })}`,
-    `  ${gitLineOf({ prefix: gitPrefix, repositoryDir, args: [
-      'checkout',
-      '--quiet',
-      '--force',
-      '--detach',
-      quotedCommit,
-    ], })}`,
+    `if test "$(${headLine} 2>/dev/null)" != ${quotedCommit}; then`,
+    `  ${fetchLine}`,
+    `  ${checkoutLine}`,
     'fi',
-    gitLineOf({
-      prefix: gitPrefix,
-      repositoryDir,
-      args: [
-        'reset',
-        '--hard',
-        '--quiet',
-        quotedCommit,
-      ],
-    },),
-    gitLineOf({
-      prefix: gitPrefix,
-      repositoryDir,
-      args: [
-        'clean',
-        '--force',
-        '-x',
-        '--quiet',
-      ],
-    },),
-    `if test "$(${gitLineOf({ prefix: gitPrefix, repositoryDir, args: [
-      'rev-parse',
-      'HEAD',
-    ], })})" != ${quotedCommit}; then`,
+    resetLine,
+    cleanLine,
+    `if test "$(${headLine})" != ${quotedCommit}; then`,
     `  rm --recursive --force ${repositoryDir}`,
     '  exit 1',
     'fi',

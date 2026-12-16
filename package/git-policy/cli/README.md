@@ -9453,7 +9453,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   A call makes the machine when the listing holds no machine of the round's prefix,
   which is the first three characters of the machine's name,
   prepares it once,
-  pushes this worktree's snapshot,
+  checks that this worktree's commit is pushed and fetches that full commit from its anonymous public remote on the
+  machine (refusing an unpushed commit here with the command that pushes it, and falling back to pushing this worktree's
+  snapshot with one line when the remote does not answer),
   runs the action's own cargo line
   and ends with its exit status;
   a `check` call also compiles the fuzz sidecar beside this package
@@ -10206,7 +10208,9 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   which is the first three characters of the machine's name,
   refuses a second machine of that prefix,
   prepares it,
-  pushes this worktree's tracked files,
+  fetches this worktree's full commit from its anonymous public remote on the machine (refusing an unpushed commit
+  here with the command that pushes it, and falling back to pushing this worktree's tracked files with one line when
+  the remote does not answer),
   runs the gate's own steps there,
   starts the package's three TypeScript checks beside them,
   streams the machine's output
@@ -10286,7 +10290,8 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   which exist because that machine is shared.
 - `checks <machine>` runs only the three TypeScript checks,
   which is what a round runs while it mends one.
-  It lays the pushed tree down itself,
+  It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
+  snapshot when the remote did not answer),
   with the same three lines the gate's own script uses,
   so it is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
   the tree is replaced whole,
