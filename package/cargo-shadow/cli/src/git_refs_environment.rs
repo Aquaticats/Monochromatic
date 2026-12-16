@@ -75,7 +75,8 @@ pub struct GitProgram {
     pub program: PathBuf,
     /// How long one Git call may show no sign of work before it is stopped (owner rule of 2026-11-03:
     /// "nothing should ever wait forever or indefinitely").
-    /// The call is ended by its quiet window, not by a wall clock sized on a fine host (issue 6555).
+    /// The call is ended by its quiet window,
+    /// not by a wall clock sized on a fine host (issue 6555).
     pub bound: std::time::Duration,
     /// Start Git with an empty environment plus `environment` instead of this process's own.
     pub clean_environment: bool,
@@ -91,7 +92,8 @@ pub struct GitProgram {
 /// The call is ended only for a hang,
 /// not for taking long (issue 6555,
 /// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
-/// Question 2, the meter with a ceiling).
+/// Question 2,
+/// the meter with a ceiling).
 /// Measured 2026-11-04 on this repository (load average 6.2 to 6.9 on 32 CPUs,
 /// capped scopes,
 /// 3 runs each,
@@ -110,9 +112,11 @@ pub struct GitProgram {
 /// those calls start `git` from `PATH`,
 /// which on this host is the repository's wrapper,
 /// so each reading carries the wrapper's own work.
-/// The 2026-11-27 readings under load average 103 to 232 and `io some avg10` 17.23% to 92.57%
-/// (the page's section "The two windows of 2026-11-27, which cannot be repeated") were
-/// 130.6 s for the base read and 1.2 s to 22.7 s for `git show`,
+/// Under load average 103 to 232 and `io some avg10` 17.23% to 92.57%,
+/// the 2026-11-27 readings were 130.6 s for the base read,
+/// and 1.2 s to 22.7 s for `git show`
+/// (the page's section "The two windows of 2026-11-27,
+/// which cannot be repeated"),
 /// so a wall clock sized on the fine-host readings stopped working calls
 /// (`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
 /// 25 round folders of 2026-11-26).
@@ -127,12 +131,15 @@ pub const GIT_CALL_SECONDS: u64 = 60;
 /// eleven minutes,
 /// how long the call may run in all even while it keeps showing work.
 /// Derived by the rule the repository's Git wrapper uses for its copy ceiling
-/// (`package/git-policy/cli/SPEC.md`, "The command that makes a copy it did not start holds a ceiling on it"):
+/// (`package/git-policy/cli/SPEC.md`,
+/// "The command that makes a copy it did not start holds a ceiling on it"):
 /// five times the longest measured reading rounded up to a whole minute,
 /// from the 130.6 s base read measured on 2026-11-27 under load average 103 to 232 and `io some avg10` 17.23% to 92.57%
 /// (`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
-/// "The two windows of 2026-11-27, which cannot be repeated");
-/// 5 * 130.6 s = 653 s, rounded up to 660 s.
+/// "The two windows of 2026-11-27,
+/// which cannot be repeated");
+/// 5 * 130.6 s = 653 s,
+/// rounded up to 660 s.
 /// The owner's later rule "nothing should ever wait forever or indefinitely"
 /// (`doc/planning/cli-git-no-unbounded-waits.md`) is why a call that keeps showing work still ends;
 /// it is also the manager's deadline for the call's scope.

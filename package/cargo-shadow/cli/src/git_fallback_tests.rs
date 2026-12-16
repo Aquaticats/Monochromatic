@@ -1819,7 +1819,8 @@ fn a_declined_base_choice_names_the_file_and_the_setting_in_the_log() {
 /// The quiet window this control gives the base picker's Git:
 /// two seconds.
 /// Why:
-/// The stand-in keeps working for three seconds, so a fixed bound of two seconds stops it and a quiet window waits,
+/// The stand-in keeps working for three seconds,
+/// so a fixed bound of two seconds stops it and a quiet window waits,
 /// and two seconds leaves the scope start of a loaded host room to settle.
 const THE_QUIET_WINDOW_BEFORE_A_LATE_BASE_ANSWER: Duration = Duration::from_secs(2);
 
@@ -1852,8 +1853,10 @@ fn a_base_read_that_keeps_working_is_waited_for_past_its_quiet_window() {
 
 /// Issue 6555:
 /// a stop of a Git call says what it waited for and for how long.
-/// The stand-in replaces itself with `sleep 5`, which shows no sign of work,
-/// and the message of the stop must name the quiet window, the time it ran and the state it was last seen in.
+/// The stand-in replaces itself with `sleep 5`,
+/// which shows no sign of work,
+/// and the message of the stop must name the quiet window,
+/// the time it ran and the state it was last seen in.
 #[test]
 fn a_git_call_that_shows_no_sign_of_work_says_what_it_waited_for_and_for_how_long() {
     let fixture = fixture("topic");

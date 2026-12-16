@@ -44,9 +44,18 @@ use super::{
 /// Run the batch within its deadline and retain the command for a diagnostic.
 use crate::bounded_run::{
     Bound,
-    output_within_until_no_sign_of_work,
     rerun_text,
 };
+/// What:
+/// `use crate::bounded_run_progress::output_within_until_no_sign_of_work;` imports the run that ends a working Git read only on no work or its ceiling.
+/// Why:
+/// The group lockfile reads use the shared quiet window and ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputWithinUntilNoSignOfWork } from './bounded-run-progress.ts';
+/// ```
+use crate::bounded_run_progress::output_within_until_no_sign_of_work;
 /// Give a failed group read the usual Cargo shadow warning prefix.
 use crate::constants::WARNING_LEAD;
 
@@ -105,7 +114,7 @@ struct GitLockfiles {
     root: PathBuf,
     /// Read every path at this resolved revision.
     commit: String,
-    /// Bound each Git invocation even when a group needs individual reads.
+    /// Quiet window of each Git invocation even when a group needs individual reads.
     limit: Duration,
 }
 

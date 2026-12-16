@@ -428,44 +428,6 @@ pub fn output_within(
 }
 
 /// What:
-/// `pub(crate) fn output_within_until_no_sign_of_work(command, input, bound, quiet)` runs the command with `bound.limit` as its ceiling
-/// and ends it early only when its process tree shows no sign of work for `quiet`.
-/// Why:
-/// The Git calls before a command are ended for a hang and not for taking long (issue 6555).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function outputWithinUntilNoSignOfWork(command: Command, input: Buffer | undefined, bound: Bound, quietMs: number): Output
-/// ```
-pub(crate) fn output_within_until_no_sign_of_work(
-    command: &mut Command,
-    input: Option<&[u8]>,
-    bound: &Bound,
-    quiet: Duration,
-) -> Result<Output, RunError> {
-    return run_bounded(command, input, bound, false, Some(quiet));
-}
-
-/// What:
-/// `pub(crate) fn output_within_until_no_sign_of_work_clean_environment(command, input, bound, quiet)` is the same for a command
-/// whose environment was cleared and rebuilt.
-/// Why:
-/// `git var` runs with a cleared environment and is one of the Git calls this rule covers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function outputWithinUntilNoSignOfWorkCleanEnvironment(command: Command, input: Buffer | undefined, bound: Bound, quietMs: number): Output
-/// ```
-pub(crate) fn output_within_until_no_sign_of_work_clean_environment(
-    command: &mut Command,
-    input: Option<&[u8]>,
-    bound: &Bound,
-    quiet: Duration,
-) -> Result<Output, RunError> {
-    return run_bounded(command, input, bound, true, Some(quiet));
-}
-
-/// What:
 /// `pub fn output_within_clean_environment(command, input, bound) -> Result<Output, RunError>` is `output_within` for a command
 /// whose environment was cleared (`env_clear`) and rebuilt from the variables set on it.
 /// Why:
@@ -594,8 +556,7 @@ pub(crate) fn run_once(
     // ```ts
     // const progress = quietMs === undefined ? undefined : new ProgressWait(child.pid, quietMs);
     // ```
-    let mut progress: Option<ProgressWait> =
-        quiet.map(|window| return ProgressWait::start(child.id(), window));
+    let mut progress: Option<ProgressWait> = ProgressWait::optional(child.id(), quiet);
     // A test decides here, after the program has started, whether the completion of the startup fails (certification group 2).
     #[cfg(test)]
     if let Some(hook) = STARTUP_HOOK.with(|slot| {
@@ -650,14 +611,8 @@ pub(crate) fn run_once(
         }
         let now: Instant = Instant::now();
         if let Some(watch) = progress.as_mut()
-            && let Some(detail) = watch.quiet_stop(now)
+            && let Some(timed_out) = watch.stop_error(now, deadline, bound)
         {
-            let timed_out: RunError = RunError::TimedOut {
-                what: bound.what.clone(),
-                limit: watch.quiet_window(),
-                rerun: bound.rerun.clone(),
-                waited_for: Some(detail),
-            };
             return Err(fail_started(
                 containment,
                 &mut child,
@@ -667,14 +622,11 @@ pub(crate) fn run_once(
             ));
         }
         if now >= deadline {
-            let waited_for: Option<String> = progress
-                .as_ref()
-                .map(|watch| return watch.ceiling_detail(now, bound.limit));
             let timed_out: RunError = RunError::TimedOut {
                 what: bound.what.clone(),
                 limit: bound.limit,
                 rerun: bound.rerun.clone(),
-                waited_for,
+                waited_for: None,
             };
             return Err(fail_started(
                 containment,
@@ -684,9 +636,10 @@ pub(crate) fn run_once(
                 timed_out,
             ));
         }
-        let wake: Instant = progress
-            .as_ref()
-            .map_or(deadline, |watch| return watch.next_wake(deadline));
+        let wake: Instant = match progress.as_ref() {
+            Some(watch) => watch.next_wake(deadline),
+            None => deadline,
+        };
         wait_for_exit(
             exit_watch.as_ref(),
             wake.saturating_duration_since(Instant::now()),

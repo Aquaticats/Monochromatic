@@ -67,8 +67,17 @@ use std::time::{
 use crate::bounded_run::{
     Bound,
     RunError,
-    output_within_until_no_sign_of_work,
 };
+/// What:
+/// `use crate::bounded_run_progress::output_within_until_no_sign_of_work;` imports the run that ends a working Git read only on no work or its ceiling.
+/// Why:
+/// The lockfile reads use the shared quiet window and ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputWithinUntilNoSignOfWork } from './bounded-run-progress.ts';
+/// ```
+use crate::bounded_run_progress::output_within_until_no_sign_of_work;
 /// What:
 /// `use crate::constants::{CATALOG_ROOT_CRATE_DIR, LOCKFILE_NAME, WARNING_LEAD};` imports the crate dir of the catalog
 /// root,
@@ -311,8 +320,8 @@ pub enum LockBaseRead {
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
-/// Both Git calls it makes are bounded by the one shipped number,
-/// and `git_lock_reader_within` is the same reader with that bound named by its caller.
+/// Both Git calls it makes wait for work under the shipped quiet window and ceiling,
+/// and `git_lock_reader_within` is the same reader with that quiet window named by its caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,8 +338,9 @@ pub fn git_lock_reader_at(
 }
 
 /// What:
-/// `pub(crate) fn git_lock_reader_within(root, commit, limit) -> LockReader` is the reader of `git_lock_reader_at` with the bound of both of
-/// its Git calls named by its caller.
+/// `pub(crate) fn git_lock_reader_within(root, commit, limit) -> LockReader` is the reader of `git_lock_reader_at` with the quiet window of both of
+/// its Git calls named by its caller,
+/// and the shipped ceiling above it.
 /// Why:
 /// A stop in either of the two calls makes the whole read `Unreadable`,
 /// and this reader can establish an absence only through the `git ls-tree` behind a `git show` that did not answer:
@@ -644,8 +654,8 @@ pub fn is_git_ignored(
     // What: `Path::new("git")` is the program Git is started as, taken from `PATH` as every other call here takes it.
     // Why: production starts the `git` the user's shell would, which on this host is the repository's wrapper.
     let program: &Path = Path::new("git");
-    // What: `Duration::from_secs(GIT_CALL_SECONDS)` is the bound of one Git call, as a length of time.
-    // Why: this read is one of the calls that bound covers, and one number serves every one of them.
+    // What: `Duration::from_secs(GIT_CALL_SECONDS)` is the quiet window of one Git call, as a length of time.
+    // Why: this read is one of the calls that window covers, and one number serves every one of them.
     let limit: Duration = Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS);
     return is_git_ignored_with(root, relative, program, limit);
 }

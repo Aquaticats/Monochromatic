@@ -67,6 +67,18 @@ use std::process::{
 use crate::bounded_run::{
     Bound,
     RunError,
+};
+/// What:
+/// `use crate::bounded_run_progress::{output_within_until_no_sign_of_work, output_within_until_no_sign_of_work_clean_environment};`
+/// imports the runs that end a working Git read only on no work or its ceiling.
+/// Why:
+/// The base picker's Git calls use the shared quiet window and ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputWithinUntilNoSignOfWork, outputWithinUntilNoSignOfWorkCleanEnvironment } from './bounded-run-progress.ts';
+/// ```
+use crate::bounded_run_progress::{
     output_within_until_no_sign_of_work,
     output_within_until_no_sign_of_work_clean_environment,
 };

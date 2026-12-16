@@ -36,8 +36,10 @@ use std::collections::{
     HashSet,
 };
 /// What:
-/// `use std::time::{Duration, Instant};` imports a span of time and a reading of the monotonic clock (sibling: `SystemTime`,
-/// the wall clock, which can jump).
+/// `use std::time::{Duration, Instant};` imports a span of time and a reading of the monotonic clock (sibling:
+/// `SystemTime`,
+/// the wall clock,
+/// which can jump).
 /// Why:
 /// The quiet window and the ceiling are spans,
 /// and the watcher compares them against one monotonic clock.
@@ -49,6 +51,34 @@ use std::collections::{
 use std::time::{
     Duration,
     Instant,
+};
+
+/// What:
+/// `use crate::bounded_run::run_bounded;` imports the one run of a command under its containment.
+/// Why:
+/// The two ways a Git call is bounded by a quiet window are thin entries to that run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runBounded } from './bounded-run.ts';
+/// ```
+use crate::bounded_run::{
+    Bound,
+    RunError,
+    run_bounded,
+};
+/// What:
+/// `use std::process::{Command, Output};` imports the program recipe and what a finished program wrote.
+/// Why:
+/// The two entries take a command and answer its output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    Output,
 };
 
 /// What:
@@ -86,19 +116,24 @@ pub(crate) const SAMPLE_INTERVAL: Duration = Duration::from_millis(500);
 /// }
 /// ```
 pub(crate) struct ProgressWait {
-    /// The process the run started, by number.
+    /// The process the run started,
+    /// by number.
     root: i32,
     /// How long the tree may show no sign of work before the call is stopped.
     quiet: Duration,
-    /// How often a sample is taken, never more than half the quiet window and never less than 10 ms.
+    /// How often a sample is taken,
+    /// never more than half the quiet window and never less than 10 ms.
     sample_every: Duration,
     /// When the watched call started.
     started: Instant,
-    /// When the tree last showed work, which is where the quiet window runs from.
+    /// When the tree last showed work,
+    /// which is where the quiet window runs from.
     last_work: Instant,
     /// When the next sample is due.
     next_sample: Instant,
-    /// Every process of the tree last seen, by its number and start time, with the bytes it moved and its processor ticks.
+    /// Every process of the tree last seen,
+    /// by its number and start time,
+    /// with the bytes it moved and its processor ticks.
     seen: HashMap<(i32, u64), (u64, u64)>,
     /// Every byte the tree has moved since the first sample.
     moved: u64,
@@ -155,7 +190,8 @@ fn ticks_per_second() -> u64 {
 
 /// What:
 /// `fn parse_activity(stat: &str) -> Option<(char, u64, u64)>` reads one `/proc/<pid>/stat` line and answers
-/// its state letter, its processor ticks (`utime` plus `stime`) and its start time in ticks since boot.
+/// its state letter,
+/// its processor ticks (`utime` plus `stime`) and its start time in ticks since boot.
 /// Why:
 /// The command name sits in parentheses and may hold spaces and parentheses,
 /// so the fields after the last `)` are the only ones that can be split safely.
@@ -287,7 +323,41 @@ fn bytes_moved_by(pid: i32) -> Option<u64> {
     return Some(read?.saturating_add(written?));
 }
 
+/// What:
+/// `impl ProgressWait` holds the methods of the progress watcher:
+/// starting it,
+/// waking its caller,
+/// judging the quiet window and the ceiling,
+/// and reading one sample.
+/// Why:
+/// The methods share one record of the last counters and one quiet window,
+/// so they live beside that record.
 impl ProgressWait {
+    /// What:
+    /// `pub(crate) fn optional(root: u32, quiet: Option<Duration>) -> Option<ProgressWait>` makes a watcher only when a quiet window was asked for.
+    /// Why:
+    /// A fixed wall-clock call passes no quiet window,
+    /// and this constructor keeps that choice out of every caller's closure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const wait = quietMs === undefined ? undefined : ProgressWait.start(rootPid, quietMs);
+    /// ```
+    pub(crate) fn optional(
+        root: u32,
+        quiet: Option<Duration>,
+    ) -> Option<ProgressWait> {
+        // What: `?` returns `None` from this function when the option is absent, otherwise unwraps the window.
+        // Why: only a call with a quiet window gets a watcher.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (quietMs === undefined) return undefined;
+        // ```
+        let window: Duration = quiet?;
+        return Some(ProgressWait::start(root, window));
+    }
+
     /// What:
     /// `pub(crate) fn start(root: u32, quiet: Duration) -> ProgressWait` makes a watcher for a process that has just started,
     /// takes its first sample as the baseline and sets when the next one is due.
@@ -353,7 +423,8 @@ impl ProgressWait {
 
     /// What:
     /// `pub(crate) fn next_wake(&self, ceiling: Instant) -> Instant` answers when the wait loop must look again:
-    /// at the next sample or at the ceiling, whichever is first.
+    /// at the next sample or at the ceiling,
+    /// whichever is first.
     /// Why:
     /// The wait loop sleeps on the child's exit descriptor until then,
     /// so it wakes for a sample without polling every few milliseconds.
@@ -376,16 +447,54 @@ impl ProgressWait {
     }
 
     /// What:
-    /// `pub(crate) fn quiet_window(&self) -> Duration` answers the quiet window this watcher judges the tree by.
+    /// `pub(crate) fn stop_error(&mut self, now: Instant, ceiling_deadline: Instant, bound: &Bound) -> Option<RunError>`
+    /// takes a sample when one is due and answers the stop error once the quiet window or the ceiling has ended the call.
     /// Why:
-    /// A stop by that window prints it as the limit that was reached.
+    /// The wait loop asks one question each turn,
+    /// and the error names what the call waited for and for how long.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// return this.quietMs;
+    /// const detail = this.quietStop(now);
+    /// if (detail) return { what: bound.what, limit: this.quietMs, detail };
+    /// if (now >= ceilingDeadline) return this.measured ? ceilingError : undefined;
+    /// return undefined;
     /// ```
-    pub(crate) fn quiet_window(&self) -> Duration {
-        return self.quiet;
+    pub(crate) fn stop_error(
+        &mut self,
+        now: Instant,
+        ceiling_deadline: Instant,
+        bound: &Bound,
+    ) -> Option<RunError> {
+        if !self.measured {
+            if now >= self.last_work + self.quiet {
+                return Some(RunError::TimedOut {
+                    what: bound.what.clone(),
+                    limit: self.quiet,
+                    rerun: bound.rerun.clone(),
+                    waited_for: None,
+                });
+            }
+            return None;
+        }
+        if let Some(detail) = self.quiet_stop(now) {
+            return Some(RunError::TimedOut {
+                what: bound.what.clone(),
+                limit: self.quiet,
+                rerun: bound.rerun.clone(),
+                waited_for: Some(detail),
+            });
+        }
+        if now >= ceiling_deadline {
+            let detail: String = self.ceiling_detail(now, bound.limit);
+            return Some(RunError::TimedOut {
+                what: bound.what.clone(),
+                limit: bound.limit,
+                rerun: bound.rerun.clone(),
+                waited_for: Some(detail),
+            });
+        }
+        return None;
     }
 
     /// What:
@@ -455,7 +564,8 @@ impl ProgressWait {
     /// What:
     /// `fn detail(&self, now: Instant) -> String` builds the sentence a quiet stop prints.
     /// Why:
-    /// The sentence names the quiet window it waited out, how long the call ran and the counters that showed nothing.
+    /// The sentence names the quiet window it waited out,
+    /// how long the call ran and the counters that showed nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -474,7 +584,8 @@ impl ProgressWait {
     }
 
     /// What:
-    /// `fn counters(&self) -> String` words the bytes, the processor time and the last state a sample found.
+    /// `fn counters(&self) -> String` words the bytes,
+    /// the processor time and the last state a sample found.
     /// Why:
     /// A person reading a stop learns whether the call had been moving data or using the processor,
     /// and which state its task was last seen in.
@@ -588,7 +699,13 @@ impl ProgressWait {
         if let Some(seen_state) = root_state.or(first_state) {
             self.last_state = seen_state;
         }
-        self.seen.retain(|key, _| return present.contains(key));
+        let mut kept: HashMap<(i32, u64), (u64, u64)> = HashMap::new();
+        for (key, counters) in self.seen.drain() {
+            if present.contains(&key) {
+                kept.insert(key, counters);
+            }
+        }
+        self.seen = kept;
         return worked;
     }
 
@@ -634,4 +751,42 @@ impl ProgressWait {
         }
         return found;
     }
+}
+
+/// What:
+/// `pub(crate) fn output_within_until_no_sign_of_work(command, input, bound, quiet)` runs the command with `bound.limit` as its ceiling
+/// and ends it early only when its process tree shows no sign of work for `quiet`.
+/// Why:
+/// The Git calls before a command are ended for a hang and not for taking long (issue 6555).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outputWithinUntilNoSignOfWork(command: Command, input: Buffer | undefined, bound: Bound, quietMs: number): Output
+/// ```
+pub(crate) fn output_within_until_no_sign_of_work(
+    command: &mut Command,
+    input: Option<&[u8]>,
+    bound: &Bound,
+    quiet: Duration,
+) -> Result<Output, RunError> {
+    return run_bounded(command, input, bound, false, Some(quiet));
+}
+
+/// What:
+/// `pub(crate) fn output_within_until_no_sign_of_work_clean_environment(command, input, bound, quiet)` is the same for a command
+/// whose environment was cleared and rebuilt.
+/// Why:
+/// `git var` runs with a cleared environment and is one of the Git calls this rule covers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outputWithinUntilNoSignOfWorkCleanEnvironment(command: Command, input: Buffer | undefined, bound: Bound, quietMs: number): Output
+/// ```
+pub(crate) fn output_within_until_no_sign_of_work_clean_environment(
+    command: &mut Command,
+    input: Option<&[u8]>,
+    bound: &Bound,
+    quiet: Duration,
+) -> Result<Output, RunError> {
+    return run_bounded(command, input, bound, true, Some(quiet));
 }

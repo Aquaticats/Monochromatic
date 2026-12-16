@@ -29,8 +29,8 @@ use crate::bounded_run::{
     Bound,
     RunError,
     output_within,
-    output_within_until_no_sign_of_work,
 };
+use crate::bounded_run_progress::output_within_until_no_sign_of_work;
 
 /// A bound with words the tests look for.
 fn bound(limit: Duration) -> Bound {
