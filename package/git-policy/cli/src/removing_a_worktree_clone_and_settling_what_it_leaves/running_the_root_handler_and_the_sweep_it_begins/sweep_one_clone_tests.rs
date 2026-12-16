@@ -38,7 +38,9 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     LookAgainAtSlotRequest,
     MountIdentity,
     SlotIdentityStore,
+    StoreRefusal,
     publish_parent_identity_under_root_control,
+    publish_slot_identity_under_root_control,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::per_slot_root_claim::SlotClaimDirectory;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_answers::{
@@ -46,6 +48,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     AttachStepOutcome,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_calls::CloneAttachStep;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::VerifiedClone;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{
     DEVICES_PROPERTY,
     DMU_OBJECT_SET_FILESYSTEM,
@@ -2308,6 +2311,86 @@ fn a_mount_whose_flags_change_in_place_is_read_again_after_the_poll() {
     assert!(
         standing.standing_mount_of(&request, CLONE).is_some(),
         "the flags restored in place are seen after the poll"
+    );
+}
+
+/// What:
+///  A finished unmount ends the slot record only while the live slot folder is the recorded one,
+///  and an absent record is the same end state a retry asks for.
+/// Why:
+///  A folder another account put in the slot's place must keep the record standing,
+///  and a removal killed after the record ended must let the next command settle.
+#[test]
+fn a_finished_unmount_ends_the_slot_record_only_for_the_recorded_folder() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::a_finished_unmount_ends_the_slot_record_only_for_the_recorded_folder",
+    ) {
+        return;
+    }
+    let fixture: Fixture = Fixture::build("end-slot-record");
+    let parent: PathBuf = fixture.checkout.join(".claude").join("worktrees");
+    let slot: PathBuf = parent.join("one");
+    let recorded: CloneFolderIdentity = identity_of(slot.as_path());
+    publish_slot_identity_under_root_control(
+        fixture.store.as_path(),
+        "one",
+        &recorded,
+        &identity_of(parent.as_path()),
+    )
+    .expect("the slot record stands");
+    let reader: ScriptedReader = reader_with(None, CLONE);
+    let attach: ScriptedAttach = ScriptedAttach {
+        answer: AttachStepOutcome::Attached {
+            mount: mounted(),
+        },
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = fixture.opened_receipts();
+    let claims: SlotClaimDirectory = fixture.opened_claims();
+    let sweep: SweepContext<'_> = context(&fixture, &reader, &attach, &receipts, &claims);
+    let verified: VerifiedClone = VerifiedClone {
+        slot: String::from("one"),
+        dataset: DatasetGuid::parse(GUID.to_string().as_str()).expect("the GUID is canonical"),
+        dataset_name: String::from(CLONE),
+    };
+    let store: SlotIdentityStore = fixture.opened_store();
+    super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
+        &sweep, &verified, &store,
+    )
+    .expect("the recorded folder ends the record");
+    assert!(
+        matches!(store.slot("one"), Err(StoreRefusal::NoSlotRecord { .. })),
+        "the record is gone"
+    );
+    super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
+        &sweep, &verified, &store,
+    )
+    .expect("an absent record is the same end state");
+    let replaced: CloneFolderIdentity = CloneFolderIdentity {
+        inode: recorded.inode + 1,
+        ..recorded
+    };
+    publish_slot_identity_under_root_control(
+        fixture.store.as_path(),
+        "one",
+        &replaced,
+        &identity_of(parent.as_path()),
+    )
+    .expect("a record that names another folder stands");
+    let before: Vec<u8> = std::fs::read(fixture.store.join("one")).expect("the record reads");
+    let refused = super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
+        &sweep, &verified, &store,
+    )
+    .expect_err("a folder that differs from the record must keep it");
+    assert!(
+        refused.contains("inode"),
+        "the refusal names the field that moved: {refused}"
+    );
+    assert_eq!(
+        std::fs::read(fixture.store.join("one")).expect("the record reads again"),
+        before,
+        "the record stands unchanged"
     );
 }
 

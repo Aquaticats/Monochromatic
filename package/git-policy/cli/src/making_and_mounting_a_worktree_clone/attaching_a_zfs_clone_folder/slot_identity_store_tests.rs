@@ -1645,6 +1645,50 @@ fn the_specification_s_store_example_is_a_store_this_reader_reads() {
     remove(root.as_path());
 }
 
+/// What:
+///  A slot record ends only for the folder it recorded,
+///  and a folder that differs leaves the record standing.
+/// Why:
+///  The record is the proof that a clone is not attached over a folder the account put in its place,
+///  so only a live folder equal to the record may end it,
+///  and an absent record is already the end state a retry asks for.
+#[test]
+fn a_slot_record_ends_only_for_the_folder_it_recorded() {
+    let root: PathBuf = fixture("slot-record-end");
+    let (folder, _parent): (PathBuf, CloneFolderIdentity) =
+        store(root.as_path(), 66304, &[("one", 901)]);
+    let store: SlotIdentityStore =
+        SlotIdentityStore::open(folder.as_path()).expect("the fixture store opens");
+    let before: Vec<u8> = bytes(folder.as_path(), "one");
+    let refused: StoreRefusal = store
+        .remove_slot_record("one", &identity(902))
+        .expect_err("a folder that differs from the record must not end it");
+    assert!(
+        matches!(refused, StoreRefusal::SlotIdentity { .. }),
+        "the refusal names the differing slot identity: {refused:?}"
+    );
+    assert_eq!(
+        bytes(folder.as_path(), "one"),
+        before,
+        "the record still stands whole"
+    );
+    store
+        .remove_slot_record("one", &identity(901))
+        .expect("the recorded folder ends the record");
+    assert!(
+        !folder.join("one").exists(),
+        "the record file is gone from the store folder"
+    );
+    store
+        .remove_slot_record("one", &identity(901))
+        .expect("an absent record is the same end state");
+    assert!(matches!(
+        store.remove_slot_record(".bad", &identity(901)),
+        Err(StoreRefusal::SlotName { .. })
+    ));
+    remove(root.as_path());
+}
+
 /// The files of the specification's store example,
 /// which is the first three `text` blocks of the store section,
 /// as each file would hold them.

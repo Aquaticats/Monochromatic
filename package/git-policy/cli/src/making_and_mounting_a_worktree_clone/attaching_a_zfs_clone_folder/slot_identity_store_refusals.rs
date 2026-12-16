@@ -139,6 +139,17 @@ pub enum StoreRefusal {
         /// What the write answered.
         reason: String,
     },
+    /// A slot record was asked to end while the live folder is not the one it records.
+    SlotIdentity {
+        /// The record file that was read.
+        path: PathBuf,
+        /// The identity the record holds.
+        recorded: Box<CloneFolderIdentity>,
+        /// The identity the live folder reads.
+        found: Box<CloneFolderIdentity>,
+        /// Every field that moved.
+        fields: Vec<CloneFolderField>,
+    },
     /// The walked `.claude/worktrees` folder is not the one `.parent` records.
     ParentIdentity {
         /// The store folder that was read.
@@ -260,6 +271,18 @@ impl StoreRefusal {
             } => format!(
                 "{} could not be written: {reason}. Nothing is attached on a record the store did not keep. Ways forward: check the store folder's free space and permissions, restore the administrator's copy of any file this write reported, and run the command again; nobody edits this store by hand.",
                 path.display()
+            ),
+            StoreRefusal::SlotIdentity {
+                path,
+                recorded,
+                found,
+                fields,
+            } => format!(
+                "{} records an identity for its clone slot that differs from the live folder in {}. The record says {} and the live folder reads {}. The record was kept, because a slot identity is never ended for a folder that is not the one it recorded. Ways forward: restore the folder the record names, or inspect the slot with `git monochromatic-git-policy-cli doctor`; nobody edits this store by hand.",
+                path.display(),
+                field_names(fields),
+                recorded.describe(),
+                found.describe()
             ),
             StoreRefusal::ParentIdentity {
                 path,
