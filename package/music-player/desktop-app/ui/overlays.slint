@@ -4,14 +4,14 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing } from "focus.slint";
 
-// One feedback message. `kind` is 0 for an error (warning glyph, error container) and 1 for an Undo message.
+// One feedback message. `kind` is 0 for an error (warning glyph, error container) and 1 for the Undo and notice pill.
 // `action-label` is empty when the message offers no action button.
 export struct FeedbackItem {
     // Stable key the caller uses to dismiss the message and to report its action.
     id: string,
     // Message text; wraps to two lines and elides beyond that.
     text: string,
-    // 0 for an error, 1 for an Undo message.
+    // 0 for an error, 1 for the Undo and notice pill.
     kind: int,
     // Label of the action button, or an empty string when there is none.
     action-label: string,
