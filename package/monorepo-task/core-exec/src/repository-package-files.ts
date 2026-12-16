@@ -8,8 +8,14 @@
  @module
  */
 
-import { lstat, readFile, } from 'node:fs/promises';
-import { dirname, sep, } from 'node:path';
+import {
+  lstat,
+  readFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  sep,
+} from 'node:path';
 
 import spawn from 'nano-spawn';
 
@@ -111,7 +117,9 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 function dependencySpecifiersOf(field: unknown,): DependencySpecifiers {
   if (!isRecord(field,))
     return {};
-  /** Dependency names mapped to their written specifiers. */
+  /**
+   Dependency names mapped to their written specifiers.
+   */
   const specifiers: Record<string, string> = {};
   for (const [name, specifier,] of Object.entries(field,)) {
     if ((typeof specifier) === 'string')
@@ -143,7 +151,9 @@ function manifestOf({
   readonly path: string;
   readonly text: string;
 },): PackageManifest {
-  /** Value decoded from the manifest text. */
+  /**
+   Value decoded from the manifest text.
+   */
   const decoded: unknown = JSON.parse(text,);
   if (!isRecord(decoded,))
     throw new Error(`${path} does not decode to a JSON object`,);
@@ -180,10 +190,15 @@ export async function trackedRepositoryFiles({
 }: {
   readonly repositoryRoot: string;
 },): Promise<readonly string[]> {
-  /** Result of the Git listing. */
+  /**
+   Result of the Git listing.
+   */
   const listing = await spawn(
     'git',
-    ['ls-files', '-z',],
+    [
+      'ls-files',
+      '-z',
+    ],
     { cwd: repositoryRoot, },
   );
   return listing.stdout
@@ -210,16 +225,23 @@ function trackedManifestPaths({
 }: {
   readonly trackedFiles: readonly string[];
 },): ReadonlyMap<string, string> {
-  /** Manifest folder to its repository-relative path. */
+  /**
+   Manifest folder to its repository-relative path.
+   */
   const manifests = new Map<string, string>();
   for (const path of trackedFiles) {
     if ((!path.startsWith('package/',)) || (!path.endsWith('/package.json',)))
       continue;
-    /** Folder holding the manifest, with `/` separators. */
+    /**
+     Folder holding the manifest, with `/` separators.
+     */
     const directory = dirname(path,)
       .split(sep,)
       .join('/',);
-    manifests.set(directory, path,);
+    manifests.set(
+      directory,
+      path,
+    );
   }
   return manifests;
 }
@@ -245,16 +267,21 @@ function ownerDirectoryOf({
   readonly path: string;
   readonly manifestDirectories: ReadonlySet<string>;
 },): { readonly directory?: string } {
-  /** Candidate folder, starting at the file's own folder. */
+  /**
+   Candidate folder, starting at the file's own folder.
+   */
   const start = dirname(path,)
     .split(sep,)
     .join('/',);
-  /** Depth-walk state for the ancestor search. */
+  /**
+   Depth-walk state for the ancestor search.
+   */
   const state = { directory: start, };
   for (;;) {
     if (manifestDirectories.has(state.directory,))
       return { directory: state.directory, };
-    if ((state.directory === 'package') || (state.directory === '.') || (state.directory === ''))
+    if ((state.directory === 'package') || (state.directory === '.')
+      || (state.directory === ''))
       return {};
     state.directory = dirname(state.directory,)
       .split(sep,)
@@ -279,46 +306,74 @@ export async function trackedPackageFileSets({
 }: {
   readonly repositoryRoot: string;
 },): Promise<readonly PackageFileSet[]> {
-  /** Every tracked path in the worktree. */
+  /**
+   Every tracked path in the worktree.
+   */
   const trackedFiles = await trackedRepositoryFiles({ repositoryRoot, },);
-  /** Manifest folder to its tracked `package.json` path. */
+  /**
+   Manifest folder to its tracked `package.json` path.
+   */
   const manifestPaths = trackedManifestPaths({ trackedFiles, },);
-  /** Folders that hold a tracked manifest. */
+  /**
+   Folders that hold a tracked manifest.
+   */
   const manifestDirectories = new Set(manifestPaths.keys(),);
-  /** Owned tracked file paths, keyed by manifest folder. */
+  /**
+   Owned tracked file paths, keyed by manifest folder.
+   */
   const filesByOwner = new Map<string, string[]>();
   for (const directory of manifestDirectories)
-    filesByOwner.set(directory, [],);
+    filesByOwner.set(
+      directory,
+      [],
+    );
   for (const path of trackedFiles) {
     if (path.endsWith('/package.json',))
       continue;
-    /** Owner of the tracked path, absent when no ancestor holds a manifest. */
-    const owner = ownerDirectoryOf({ path, manifestDirectories, },);
+    /**
+     Owner of the tracked path, absent when no ancestor holds a manifest.
+     */
+    const owner = ownerDirectoryOf({
+      path,
+      manifestDirectories,
+    },);
     if ((owner.directory === undefined) || (owner.directory === 'package'))
       continue;
-    /** File information used to keep links and directories out of the read. */
+    /**
+     File information used to keep links and directories out of the read.
+     */
     const info = await lstat(
       `${repositoryRoot}/${path}`,
       { throwIfNoEntry: false, },
     );
     if ((info === undefined) || (!info.isFile()))
       continue;
-    /** Owned file list of the owner folder. */
+    /**
+     Owned file list of the owner folder.
+     */
     const owned = filesByOwner.get(owner.directory,);
     if (owned === undefined)
       continue;
     owned.push(path,);
   }
-  /** Folders holding a manifest, sorted for stable output. */
+  /**
+   Folders holding a manifest, sorted for stable output.
+   */
   const directories = [...manifestDirectories,].toSorted();
-  /** One entry per manifest folder. */
+  /**
+   One entry per manifest folder.
+   */
   const sets: PackageFileSet[] = [];
   for (const directory of directories) {
-    /** Tracked path of this folder's manifest. */
+    /**
+     Tracked path of this folder's manifest.
+     */
     const manifestPath = manifestPaths.get(directory,);
     if (manifestPath === undefined)
       continue;
-    /** Manifest fields read from the tracked file. */
+    /**
+     Manifest fields read from the tracked file.
+     */
     const manifest = manifestOf({
       path: manifestPath,
       text: await readFile(

@@ -192,7 +192,7 @@ await describe({
           name: 'allows a loop whose members include a development dependency',
           fn: async () => {
             const line = developmentLoopWarning(PNPM_12_WARNING_PREFIX,);
-            expect(isAllowedCycleWarning(line, fixtureManifestLookup(),),)
+            expect(isAllowedCycleWarning({ line, manifests: fixtureManifestLookup(), },),)
               .toBe(true,);
           },
         },),
@@ -200,7 +200,7 @@ await describe({
           name: 'allows semicolon-separated loops when every loop passes through a development dependency',
           fn: async () => {
             const line = twoDevelopmentLoopWarning(PNPM_12_WARNING_PREFIX,);
-            expect(isAllowedCycleWarning(line, fixtureManifestLookup(),),)
+            expect(isAllowedCycleWarning({ line, manifests: fixtureManifestLookup(), },),)
               .toBe(true,);
           },
         },),
@@ -208,7 +208,7 @@ await describe({
           name: 'accepts the older thin-space warning prefix',
           fn: async () => {
             const line = developmentLoopWarning(PNPM_OLDER_WARNING_PREFIX,);
-            expect(isAllowedCycleWarning(line, fixtureManifestLookup(),),)
+            expect(isAllowedCycleWarning({ line, manifests: fixtureManifestLookup(), },),)
               .toBe(true,);
           },
         },),
@@ -216,7 +216,7 @@ await describe({
           name: 'refuses a loop made only of runtime dependencies',
           fn: async () => {
             const line = runtimeOnlyLoopWarning();
-            expect(isAllowedCycleWarning(line, fixtureManifestLookup(),),)
+            expect(isAllowedCycleWarning({ line, manifests: fixtureManifestLookup(), },),)
               .toBe(false,);
           },
         },),
@@ -224,7 +224,7 @@ await describe({
           name: 'refuses when any semicolon-separated loop keeps no development dependency',
           fn: async () => {
             const line = `${developmentLoopWarning(PNPM_12_WARNING_PREFIX,)}; ${loopMemberDirectory('runtime/a',)}, ${loopMemberDirectory('runtime/b',)}`;
-            expect(isAllowedCycleWarning(line, fixtureManifestLookup(),),)
+            expect(isAllowedCycleWarning({ line, manifests: fixtureManifestLookup(), },),)
               .toBe(false,);
           },
         },),
@@ -232,24 +232,24 @@ await describe({
           name: 'refuses when a named package manifest is missing',
           fn: async () => {
             const line = `${PNPM_12_WARNING_PREFIX}${loopMemberDirectory('async-time/core',)}, ${loopMemberDirectory('missing/pkg',)}`;
-            expect(isAllowedCycleWarning(line, fixtureManifestLookup(),),)
+            expect(isAllowedCycleWarning({ line, manifests: fixtureManifestLookup(), },),)
               .toBe(false,);
           },
         },),
         it({
           name: 'returns false for unrelated warnings',
           fn: async () => {
-            expect(isAllowedCycleWarning(
-              `[WARN] deprecated package: some-old-pkg@1.0.0`,
-              fixtureManifestLookup(),
-            ),)
+            expect(isAllowedCycleWarning({
+              line: `[WARN] deprecated package: some-old-pkg@1.0.0`,
+              manifests: fixtureManifestLookup(),
+            },),)
               .toBe(false,);
           },
         },),
         it({
           name: 'returns false for empty string',
           fn: async () => {
-            expect(isAllowedCycleWarning('', fixtureManifestLookup(),),).toBe(false,);
+            expect(isAllowedCycleWarning({ line: '', manifests: fixtureManifestLookup(), },),).toBe(false,);
           },
         },),
         it({
@@ -257,7 +257,7 @@ await describe({
           fn: async () => {
             const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
             const line = `${PNPM_12_WARNING_PREFIX}${repositoryRoot}package/async-time/core, ${repositoryRoot}package/test-harness/core, ${repositoryRoot}package/logger/core; ${repositoryRoot}package/config/rolldown, ${repositoryRoot}package/type-guard/core`;
-            expect(isAllowedCycleWarning(line,),)
+            expect(isAllowedCycleWarning({ line, },),)
               .toBe(true,);
           },
         },),
@@ -275,30 +275,30 @@ await describe({
               '',
             ]
               .join('\n',);
-            expect(filterPnpmOutput(output, fixtureManifestLookup(),),)
+            expect(filterPnpmOutput({ output, manifests: fixtureManifestLookup(), },),)
               .not.toContain('cyclic workspace dependencies',);
-            expect(filterPnpmOutput(output, fixtureManifestLookup(),),)
+            expect(filterPnpmOutput({ output, manifests: fixtureManifestLookup(), },),)
               .toContain('deprecated package',);
           },
         },),
         it({
           name: 'returns empty string for empty input',
           fn: async () => {
-            expect(filterPnpmOutput('', fixtureManifestLookup(),),).toBe('',);
+            expect(filterPnpmOutput({ output: '', manifests: fixtureManifestLookup(), },),).toBe('',);
           },
         },),
         it({
           name: 'preserves all lines when no cycle warning is present',
           fn: async () => {
             const output = 'some output\nanother line\n';
-            expect(filterPnpmOutput(output, fixtureManifestLookup(),),).toBe(output,);
+            expect(filterPnpmOutput({ output, manifests: fixtureManifestLookup(), },),).toBe(output,);
           },
         },),
         it({
           name: 'does not filter a runtime-only cycle warning',
           fn: async () => {
             const output = `${runtimeOnlyLoopWarning()}\n`;
-            expect(filterPnpmOutput(output, fixtureManifestLookup(),),).toBe(output,);
+            expect(filterPnpmOutput({ output, manifests: fixtureManifestLookup(), },),).toBe(output,);
           },
         },),
       ],

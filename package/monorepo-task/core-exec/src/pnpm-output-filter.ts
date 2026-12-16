@@ -18,7 +18,10 @@ import {
   readFile,
   readdir,
 } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -114,17 +117,28 @@ function isJsonObject(value: unknown,): value is Readonly<Record<string, unknown
  */
 async function cycleManifestAt(path: string,): Promise<CyclePackageManifest> {
   try {
-    /** Value decoded from the manifest text. */
+    /**
+     Value decoded from the manifest text.
+     */
     const decoded: unknown = JSON.parse(
-      await readFile(path, 'utf8',),
+      await readFile(
+        path,
+        'utf8',
+      ),
     );
     if (!isJsonObject(decoded,))
       return {};
-    /** Package name the manifest declares, when it is a string. */
-    const name = decoded.name;
-    /** Development dependency field the manifest declares, when it is an object. */
-    const devDependencies = decoded.devDependencies;
-    /** Development dependency names gathered from the field. */
+    /**
+     Package name the manifest declares, when it is a string.
+     */
+    const {name} = decoded;
+    /**
+     Development dependency field the manifest declares, when it is an object.
+     */
+    const {devDependencies} = decoded;
+    /**
+     Development dependency names gathered from the field.
+     */
     const names: Record<string, string> = {};
     if (isJsonObject(devDependencies,)) {
       for (const [dependencyName, specifier,] of Object.entries(devDependencies,)) {
@@ -139,7 +153,8 @@ async function cycleManifestAt(path: string,): Promise<CyclePackageManifest> {
   }
   catch (error) {
     if (!isAbsentPathError(error,))
-      process.stderr.write(`task-pnpm: could not read ${path}: ${caughtValueText(error,)}\n`,);
+      process.stderr
+        .write(`task-pnpm: could not read ${path}: ${caughtValueText(error,)}\n`,);
     return {};
   }
 }
@@ -180,12 +195,19 @@ async function repositoryRootAbove({
 }: {
   readonly start: string;
 },): Promise<{ readonly root?: string }> {
-  /** Folder being tested for the workspace file. */
+  /**
+   Folder being tested for the workspace file.
+   */
   const state = { directory: start, };
   for (;;) {
     try {
-      /** File information of the workspace marker. */
-      const marker = await lstat(join(state.directory, WORKSPACE_FILE,),);
+      /**
+       File information of the workspace marker.
+       */
+      const marker = await lstat(join(
+        state.directory,
+        WORKSPACE_FILE,
+      ),);
       if (marker.isFile())
         return { root: state.directory, };
     }
@@ -193,7 +215,9 @@ async function repositoryRootAbove({
       if (!isAbsentPathError(error,))
         throw error;
     }
-    /** Parent folder of the folder under test. */
+    /**
+     Parent folder of the folder under test.
+     */
     const parent = dirname(state.directory,);
     if (parent === state.directory)
       return {};
@@ -212,46 +236,80 @@ async function repositoryRootAbove({
  ```
  */
 async function workspaceCycleManifests(): Promise<CycleManifestLookup> {
-  /** Root found above this module, absent when no workspace marker exists. */
+  /**
+   Root found above this module, absent when no workspace marker exists.
+   */
   const { root, } = await repositoryRootAbove({
-    start: dirname(fileURLToPath(import.meta.url,),),
+    start: import.meta.dirname,
   },);
-  /** Lookup being filled, keyed by absolute package folder. */
+  /**
+   Lookup being filled, keyed by absolute package folder.
+   */
   const manifests = new Map<string, CyclePackageManifest>();
   if (root === undefined)
     return manifests;
-  /** Package folders to read manifests from. */
+  /**
+   Package folders to read manifests from.
+   */
   const packageDirectories: string[] = [];
   try {
-    /** Category folders under `package/`. */
+    /**
+     Category folders under `package/`.
+     */
     const categories = await readdir(
-      join(root, 'package',),
+      join(
+        root,
+        'package',
+      ),
       { withFileTypes: true, },
     );
     for (const category of categories) {
       if (!category.isDirectory())
         continue;
-      /** Package folders under one category folder. */
+      /**
+       Package folders under one category folder.
+       */
       const names = await readdir(
-        join(root, 'package', category.name,),
+        join(
+          root,
+          'package',
+          category.name,
+        ),
         { withFileTypes: true, },
       );
       for (const entry of names) {
         if (entry.isDirectory())
-          packageDirectories.push(join(root, 'package', category.name, entry.name,),);
+          packageDirectories.push(join(
+            root,
+            'package',
+            category.name,
+            entry.name,
+          ),);
       }
     }
   }
   catch (error) {
-    process.stderr.write(`task-pnpm: could not list ${root}/package: ${caughtValueText(error,)}\n`,);
+    process.stderr
+      .write(`task-pnpm: could not list ${root}/package: ${caughtValueText(error,)}\n`,);
     return manifests;
   }
-  /** Manifest reads of every package folder, in parallel. */
+  /**
+   Manifest reads of every package folder, in parallel.
+   */
   const entries = await Promise.all(packageDirectories.map(async function readEntry(directory,) {
-    return [directory, await cycleManifestAt(join(directory, 'package.json',),),] as const;
+    return [
+      directory,
+      await cycleManifestAt(join(
+        directory,
+        'package.json',
+      ),),
+    ] as const;
   },));
   for (const [directory, manifest,] of entries)
-    manifests.set(directory, manifest,);
+    manifests.set(
+      directory,
+      manifest,
+    );
   return manifests;
 }
 
@@ -272,21 +330,31 @@ const workspaceManifests = await workspaceCycleManifests();
  @returns holder whose `loops` member is present when the line is a cycle warning
  */
 function cycleLoopsOf(line: string,): { readonly loops?: readonly (readonly string[])[] } {
-  /** Prefix that matched this warning line, absent when the line is not one. */
+  /**
+   Prefix that matched this warning line, absent when the line is not one.
+   */
   const prefix = CYCLE_WARNING_PREFIXES.find(function isPrefix(candidate,) {
     return line.startsWith(candidate,);
   },);
   if (prefix === undefined)
     return {};
-  /** Text after the warning prefix, holding semicolon-separated loops. */
+  /**
+   Text after the warning prefix, holding semicolon-separated loops.
+   */
   const suffix = line.slice(prefix.length,);
-  /** Every loop the warning names, split at semicolons. */
+  /**
+   Every loop the warning names, split at semicolons.
+   */
   const loops: string[][] = [];
   for (const rawLoop of suffix.split(LOOP_SEPARATOR,)) {
-    /** Trimmed member paths of one loop. */
+    /**
+     Trimmed member paths of one loop.
+     */
     const members: string[] = [];
     for (const rawMember of rawLoop.split(MEMBER_SEPARATOR,)) {
-      /** Member path without surrounding whitespace. */
+      /**
+       Member path without surrounding whitespace.
+       */
       const member = rawMember.trim();
       if (member === '')
         return {};
@@ -319,17 +387,23 @@ function loopPassesThroughDevelopmentDependency({
   readonly members: readonly string[];
   readonly manifests: CycleManifestLookup;
 },): boolean {
-  /** Names of every package in the loop. */
+  /**
+   Names of every package in the loop.
+   */
   const memberNames = new Set<string>();
   for (const member of members) {
-    /** Manifest of the member package, absent when it could not be read. */
+    /**
+     Manifest of the member package, absent when it could not be read.
+     */
     const manifest = manifests.get(member,);
     if (manifest?.name === undefined)
       return false;
     memberNames.add(manifest.name,);
   }
   for (const member of members) {
-    /** Manifest of the member package. */
+    /**
+     Manifest of the member package.
+     */
     const manifest = manifests.get(member,);
     if (manifest === undefined)
       return false;
@@ -354,19 +428,29 @@ function loopPassesThroughDevelopmentDependency({
 
  @example
  ```ts
- isAllowedCycleWarning(' WARN  There are cyclic workspace dependencies: /repo/package/a/core, /repo/package/b/core');
+ isAllowedCycleWarning({
+  line: ' WARN  There are cyclic workspace dependencies: /repo/package/a/core, /repo/package/b/core',
+});
  ```
  */
-export function isAllowedCycleWarning(
-  line: string,
-  manifests: CycleManifestLookup = workspaceManifests,
-): boolean {
-  /** Loops parsed from the warning line, absent when the line is not one. */
+export function isAllowedCycleWarning({
+  line,
+  manifests = workspaceManifests,
+}: {
+  readonly line: string;
+  readonly manifests?: CycleManifestLookup
+},): boolean {
+  /**
+   Loops parsed from the warning line, absent when the line is not one.
+   */
   const { loops, } = cycleLoopsOf(line,);
   if (loops === undefined)
     return false;
   return loops.every(function loopIsAllowed(members,) {
-    return loopPassesThroughDevelopmentDependency({ members, manifests, },);
+    return loopPassesThroughDevelopmentDependency({
+      members,
+      manifests,
+    },);
   },);
 }
 
@@ -381,20 +465,30 @@ export function isAllowedCycleWarning(
 
  @example
  ```ts
- filterPnpmOutput('other warning\n');
+ filterPnpmOutput({ output: 'other warning\n', });
  ```
  */
-export function filterPnpmOutput(
-  output: string,
-  manifests: CycleManifestLookup = workspaceManifests,
-): string {
+export function filterPnpmOutput({
+  output,
+  manifests = workspaceManifests,
+}: {
+  readonly output: string;
+  readonly manifests?: CycleManifestLookup
+},): string {
   if (output.length === 0)
     return '';
-  /** Source output split per line so each warning can be judged independently. */
+  /**
+   Source output split per line so each warning can be judged independently.
+   */
   const lines = output.split('\n',);
-  /** Lines that survive the cycle-warning filter. */
+  /**
+   Lines that survive the cycle-warning filter.
+   */
   const kept = lines.filter(function keepLine(line,) {
-    return !isAllowedCycleWarning(line, manifests,);
+    return !isAllowedCycleWarning({
+      line,
+      manifests,
+    },);
   },);
   return kept.join('\n',);
 }

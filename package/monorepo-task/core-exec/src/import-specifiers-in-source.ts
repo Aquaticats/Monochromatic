@@ -131,23 +131,35 @@ function tokenizeSource({
 }: {
   readonly sourceText: string;
 },): readonly SourceToken[] {
-  /** Tokens read so far, in source order. */
+  /**
+   Tokens read so far, in source order.
+   */
   const tokens: SourceToken[] = [];
-  /** Current offset and line of the scan. */
-  const state = { index: 0, line: 1, };
+  /**
+   Current offset and line of the scan.
+   */
+  const state = {
+    index: 0,
+    line: 1,
+  };
   while (state.index < sourceText.length) {
-    /** Current character under the cursor. */
+    /**
+     Current character under the cursor.
+     */
     const character = sourceText.charAt(state.index,);
     if (character === '\n') {
       state.line += 1;
       state.index += 1;
       continue;
     }
-    if ((character === ' ') || (character === '\t') || (character === '\r')) {
+    if ((character === ' ') || (character === '\t')
+      || (character === '\r')) {
       state.index += 1;
       continue;
     }
-    /** Character directly after the current one. */
+    /**
+     Character directly after the current one.
+     */
     const following = sourceText.charAt(state.index + 1,);
     if ((character === '/') && (following === '/')) {
       while ((state.index < sourceText.length) && (sourceText.charAt(state.index,) !== '\n'))
@@ -158,7 +170,7 @@ function tokenizeSource({
       state.index += 2;
       while (
         (state.index < sourceText.length)
-        && !((sourceText.charAt(state.index,) === '*') && (sourceText.charAt(state.index + 1,) === '/'))
+          && (!((sourceText.charAt(state.index,) === '*') && (sourceText.charAt(state.index + 1,) === '/')))
       ) {
         if (sourceText.charAt(state.index,) === '\n')
           state.line += 1;
@@ -168,14 +180,22 @@ function tokenizeSource({
       continue;
     }
     if ((character === '\'') || (character === '"')) {
-      /** Quote character that closes this string. */
+      /**
+       Quote character that closes this string.
+       */
       const quote = character;
-      /** Cursor walking the string body. */
+      /**
+       Cursor walking the string body.
+       */
       let cursor = state.index + 1;
-      /** Unescaped string value read so far. */
+      /**
+       Unescaped string value read so far.
+       */
       let value = '';
       while ((cursor < sourceText.length) && (sourceText.charAt(cursor,) !== quote)) {
-        /** Character under the string cursor. */
+        /**
+         Character under the string cursor.
+         */
         const current = sourceText.charAt(cursor,);
         if (current === '\\') {
           value += sourceText.charAt(cursor + 1,);
@@ -196,12 +216,18 @@ function tokenizeSource({
       continue;
     }
     if (character === '`') {
-      /** Line the template literal starts on. */
+      /**
+       Line the template literal starts on.
+       */
       const tokenLine = state.line;
-      /** Cursor walking the template body. */
+      /**
+       Cursor walking the template body.
+       */
       let cursor = state.index + 1;
       while ((cursor < sourceText.length) && (sourceText.charAt(cursor,) !== '`')) {
-        /** Character under the template cursor. */
+        /**
+         Character under the template cursor.
+         */
         const current = sourceText.charAt(cursor,);
         if (current === '\\') {
           cursor += 2;
@@ -219,16 +245,23 @@ function tokenizeSource({
       state.index = cursor + 1;
       continue;
     }
-    /** UTF-16 code unit of the current character. */
-    const code = sourceText.charCodeAt(state.index,);
+    /**
+     UTF-16 code unit of the current character.
+     */
+    const code = sourceText.codePointAt(state.index,) ?? 0;
     if (isIdentifierStart(code,)) {
-      /** Cursor at the end of the identifier run. */
+      /**
+       Cursor at the end of the identifier run.
+       */
       let cursor = state.index;
-      while ((cursor < sourceText.length) && isIdentifierPart(sourceText.charCodeAt(cursor,),))
+      while ((cursor < sourceText.length) && isIdentifierPart(sourceText.codePointAt(cursor,) ?? 0,))
         cursor += 1;
       tokens.push({
         kind: 'identifier',
-        text: sourceText.slice(state.index, cursor,),
+        text: sourceText.slice(
+          state.index,
+          cursor,
+        ),
         line: state.line,
       },);
       state.index = cursor;
@@ -284,24 +317,36 @@ export function importedSpecifiers({
 }: {
   readonly sourceText: string;
 },): readonly SourceImport[] {
-  /** Tokens of the source text the scan walks. */
+  /**
+   Tokens of the source text the scan walks.
+   */
   const tokens = tokenizeSource({ sourceText, },);
-  /** Specifiers read so far, in source order. */
+  /**
+   Specifiers read so far, in source order.
+   */
   const specifiers: SourceImport[] = [];
   for (let index = 0; index < tokens.length; index += 1) {
-    /** Current token under the scan. */
+    /**
+     Current token under the scan.
+     */
     const token = tokens[index];
     if ((token === undefined) || (token.kind !== 'identifier'))
       continue;
-    /** Token directly after the keyword. */
+    /**
+     Token directly after the keyword.
+     */
     const next = tokens[index + 1];
-    /** Token directly before the keyword. */
+    /**
+     Token directly before the keyword.
+     */
     const previous = tokens[index - 1];
     if (token.text === 'require') {
       if ((previous?.kind === 'punctuation') && (previous.text === '.'))
         continue;
       if ((next?.kind === 'punctuation') && (next.text === '(')) {
-        /** First argument of the call. */
+        /**
+         First argument of the call.
+         */
         const argument = tokens[index + 2];
         if (argument?.kind === 'string') {
           specifiers.push({
@@ -319,7 +364,9 @@ export function importedSpecifiers({
       if ((next?.kind === 'punctuation') && (next.text === '.'))
         continue;
       if ((next?.kind === 'punctuation') && (next.text === '(')) {
-        /** First argument of the call. */
+        /**
+         First argument of the call.
+         */
         const argument = tokens[index + 2];
         if (argument?.kind === 'string') {
           specifiers.push({
@@ -339,21 +386,31 @@ export function importedSpecifiers({
         continue;
       }
     }
-    /** Whether the statement imports or re-exports types only. */
+    /**
+     Whether the statement imports or re-exports types only.
+     */
     const typeOnly = (next?.kind === 'identifier') && (next.text === 'type');
-    /** Offset of the token the forward scan is reading. */
+    /**
+     Offset of the token the forward scan is reading.
+     */
     let cursor = index + 1;
-    /** Brace and bracket nesting depth inside the statement. */
+    /**
+     Brace and bracket nesting depth inside the statement.
+     */
     let depth = 0;
     while ((cursor < tokens.length) && (cursor < (index + MAX_SPECIFIER_SCAN_TOKENS))) {
-      /** Token the forward scan is reading. */
+      /**
+       Token the forward scan is reading.
+       */
       const candidate = tokens[cursor];
       if (candidate === undefined)
         break;
       if (candidate.kind === 'punctuation') {
-        if ((candidate.text === '{') || (candidate.text === '(') || (candidate.text === '['))
+        if ((candidate.text === '{') || (candidate.text === '(')
+          || (candidate.text === '['))
           depth += 1;
-        else if ((candidate.text === '}') || (candidate.text === ')') || (candidate.text === ']')) {
+        else if ((candidate.text === '}') || (candidate.text === ')')
+          || (candidate.text === ']')) {
           depth -= 1;
           if (depth < 0)
             break;
@@ -363,7 +420,9 @@ export function importedSpecifiers({
       }
       else if ((depth === 0) && (candidate.kind === 'identifier')) {
         if (candidate.text === 'from') {
-          /** String token after `from`, when the statement has one. */
+          /**
+           String token after `from`, when the statement has one.
+           */
           const target = tokens[cursor + 1];
           if (target?.kind === 'string') {
             specifiers.push({
@@ -405,22 +464,29 @@ export function packageNameOfSpecifier({
 },): { readonly packageName?: string } {
   if (
     (specifier === '')
-    || specifier.startsWith('.',)
-    || specifier.startsWith('/',)
-    || specifier.startsWith('node:',)
-    || specifier.startsWith('#',)
+      || specifier.startsWith('.',)
+      || specifier.startsWith('/',)
+      || specifier.startsWith('node:',)
+      || specifier.startsWith('#',)
   )
     return {};
-  /** Slash-separated segments of the specifier. */
+  /**
+   Slash-separated segments of the specifier.
+   */
   const segments = specifier.split('/',);
   if (specifier.startsWith('@',)) {
-    /** Package scope segment, starting with `@`. */
+    /**
+     Package scope segment, starting with `@`.
+     */
     const [scope, name,] = segments;
-    if ((scope === undefined) || (name === undefined) || (name === ''))
+    if ((scope === undefined) || (name === undefined)
+      || (name === ''))
       return {};
     return { packageName: `${scope}/${name}`, };
   }
-  /** First segment of an unscoped specifier. */
+  /**
+   First segment of an unscoped specifier.
+   */
   const [first,] = segments;
   return ((first === undefined) || (first === ''))
     ? {}
@@ -445,7 +511,9 @@ export function atTypesNameOfPackage({
   readonly packageName: string;
 },): string {
   if (packageName.startsWith('@',)) {
-    /** Partial path after `@`, with scoped separators flattened for `@types/`. */
+    /**
+     Partial path after `@`, with scoped separators flattened for `@types/`.
+     */
     const flattened = packageName.slice(1,)
       .split('/',)
       .join('__',);
