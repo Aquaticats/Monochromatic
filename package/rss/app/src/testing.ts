@@ -82,3 +82,22 @@ export { getOPMLTexts, } from './opml-text.ts';
  @internal
  */
 export { getOutlinesFromOpmls, } from './outline.ts';
+
+/**
+ Server port and fetch cache interval parsed from the environment, with the
+ salt computation so tests can run the parsing under controlled environment
+ values.
+
+ @internal
+ */
+export {
+  getFetchSalt,
+  FETCH_INTERVAL_MS,
+} from './interval.ts';
+
+/**
+ Validated server port parsed from `RSS_PORT`.
+
+ @internal
+ */
+export { PORT, } from './port.ts';
