@@ -1444,12 +1444,16 @@ await describe({
             const shape = nonNullishOrThrow(
               [...doc.shapes.values(),].find(candidate => candidate.name === 'Rotated Frame',),
             );
-            const centerX = ROTATED_FRAME_ORIGIN.x
-              + ((QUARTER_TURN_COS * ROTATED_FRAME_SIZE.width)
-                - (QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.height)) / 2;
-            const centerY = ROTATED_FRAME_ORIGIN.y
-              + ((QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.width)
-                + (QUARTER_TURN_COS * ROTATED_FRAME_SIZE.height)) / 2;
+            const centerOffsetX = (
+              (QUARTER_TURN_COS * ROTATED_FRAME_SIZE.width)
+                - (QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.height)
+            ) / 2;
+            const centerOffsetY = (
+              (QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.width)
+                + (QUARTER_TURN_COS * ROTATED_FRAME_SIZE.height)
+            ) / 2;
+            const centerX = ROTATED_FRAME_ORIGIN.x + centerOffsetX;
+            const centerY = ROTATED_FRAME_ORIGIN.y + centerOffsetY;
             const expectedX = centerX - (ROTATED_FRAME_SIZE.width / 2);
             const expectedY = centerY - (ROTATED_FRAME_SIZE.height / 2);
             const p1 = { x: ROTATED_FRAME_ORIGIN.x, y: ROTATED_FRAME_ORIGIN.y, };
@@ -1458,10 +1462,13 @@ await describe({
               y: p1.y + (QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.width),
             };
             const p4 = {
-              x: p1.x + (-QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.height),
+              x: p1.x - (QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.height),
               y: p1.y + (QUARTER_TURN_COS * ROTATED_FRAME_SIZE.height),
             };
-            const p3 = { x: p2.x + p4.x - p1.x, y: p2.y + p4.y - p1.y, };
+            const p3 = {
+              x: (p2.x + p4.x) - p1.x,
+              y: (p2.y + p4.y) - p1.y,
+            };
             expect(shape.rotation,).toBeCloseTo(QUARTER_TURN_DEGREES,);
             expect(shape.width,).toBeCloseTo(ROTATED_FRAME_SIZE.width,);
             expect(shape.height,).toBeCloseTo(ROTATED_FRAME_SIZE.height,);
