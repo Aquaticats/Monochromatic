@@ -20,6 +20,8 @@
  track (rule ST3, `doc/decision/workspace-ts-source-imports.md`).
  */
 
+import { fileURLToPath, } from 'node:url';
+
 import {
   defineConfig,
   type OxlintConfig,
@@ -41,21 +43,29 @@ const config: OxlintConfig = defineConfig({
   // Waiting for upstream: https://github.com/oxc-project/oxc/issues/14402 https://github.com/oxc-project/oxc/issues/14826
   jsPlugins: [
     // TSDoc validation rules adapted from eslint-plugin-jsdoc recommended config.
-    new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-tsdoc/ts',),).pathname,
+    fileURLToPath(
+      new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-tsdoc/ts',),),
+    ),
 
     // Banned syntax patterns that oxlint's built-in rules can't express.
-    new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-no-restricted-syntax/ts',),)
-      .pathname,
+    fileURLToPath(
+      new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-no-restricted-syntax/ts',),),
+    ),
 
     // TypeScript semantic readonly types and caller-observable mutation contracts.
-    new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type/ts',),)
-      .pathname,
+    fileURLToPath(
+      new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type/ts',),),
+    ),
 
     // TypeScript layout enforcement for per-line constructs, semicolons, and expression structure.
-    new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-stylistic/ts',),).pathname,
+    fileURLToPath(
+      new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-stylistic/ts',),),
+    ),
 
     // Tests must import the artifact their package ships, not its source.
-    new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-test-import/ts',),).pathname,
+    fileURLToPath(
+      new URL(import.meta.resolve('@monochromatic-dev/oxlint-plugin-test-import/ts',),),
+    ),
   ],
 },);
 
