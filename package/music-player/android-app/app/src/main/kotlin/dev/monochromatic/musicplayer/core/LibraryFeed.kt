@@ -50,21 +50,29 @@ class LibraryFeed(
     /** Number of tracks appended to the index. */
     private var fed: Int = 0
 
+    /** Whether the service refused this feed because its library was replaced, after which nothing more is sent. */
+    private var refused: Boolean = false
+
     /** Appends one batch to the index, and rewrites the index's paths first when the shared prefix shrank. */
     @Synchronized
     fun accept(added: List<Track>) {
-        if (added.isEmpty()) {
+        if (refused || added.isEmpty()) {
             return
         }
         /** Shared prefix of this scan, cut at the library root named by the first track's source. */
         val shared: CommonPrefix = prefix ?: CommonPrefix(displayRootOf(added.first().uri)).also { prefix = it }
         added.forEach { track -> shared.add(track.displayPath) }
-        arrival.addAll(added)
         /** Segments that every path found so far shares, up to the library root. */
         val strip: Int = shared.count
         /** Display paths of the new tracks under the shared prefix. */
         val names: List<String> = added.map { track -> relativeOf(track.displayPath, strip) }
-        search.append(generation, names, added.map { track -> track.uri })
+        /** Whether the service still owns this feed's library and accepted the batch. */
+        val accepted: Boolean = search.append(generation, names, added.map { track -> track.uri })
+        if (!accepted) {
+            refused = true
+            return
+        }
+        arrival.addAll(added)
         if (strip != stripped && fed > 0) {
             search.replacePaths(generation, arrival.map { track -> relativeOf(track.displayPath, strip) })
         }
@@ -77,6 +85,8 @@ class LibraryFeed(
     fun finish() {
         arrival.clear()
         arrival.trimToSize()
-        search.setComplete(true)
+        if (!refused) {
+            search.setComplete(true)
+        }
     }
 }
