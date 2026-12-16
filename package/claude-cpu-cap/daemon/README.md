@@ -99,6 +99,8 @@ for the session watch.
 `_PROC_ROOT`,
 `_SAMPLE_DIR` point the watcher at other locations,
 which is how the tests run it on a disposable host.
+An override must be a finite number; blank or non-numeric text is rejected when the watcher starts with an error naming the
+variable and its value.
 A limit of 0,
 for example `CPU_WATCH_LIMIT_CPU_SOME=0`,
 is the positive control that makes an alert fire.

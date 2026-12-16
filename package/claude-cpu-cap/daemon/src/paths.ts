@@ -1,6 +1,7 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import {
+  ABSENT,
   DEFAULT_BOOST_OFF_MHZ,
   DEFAULT_BURST_STEP_WATTS,
   DEFAULT_THERMAL_TARGET_CELSIUS,
@@ -12,7 +13,29 @@ import type {
 } from './types.ts';
 
 /**
- Reads a numeric `CPU_WATCH_LIMIT_<name>` override from the environment.
+ Raised when a `CPU_WATCH_LIMIT_*` override is set to text that is not a finite number.
+ */
+export class LimitOverrideError extends Error {
+  /**
+   Creates one invalid limit override error.
+
+   @param variable - environment variable name
+
+   @param value - the text it held
+
+   @example
+   ```ts
+   new LimitOverrideError('CPU_WATCH_LIMIT_LAG', '25O',);
+   ```
+   */
+  public constructor(variable: string, value: string,) {
+    super(`${variable} is ${JSON.stringify(value,)}: it must be a finite number`,);
+    this.name = 'LimitOverrideError';
+  }
+}
+
+/**
+ Reads a numeric `CPU_WATCH_LIMIT_<name>` override from the environment, rejecting text that is not a finite number.
 
  
  @param env - environment to read
@@ -22,6 +45,8 @@ import type {
  @param fallback - value used when the variable is unset
 
  @returns the override, or the fallback when unset
+
+ @throws LimitOverrideError when the variable is set to blank or non-numeric text
 
  @example
  ```ts
@@ -40,8 +65,12 @@ export function limitFromEnv({
   /**
    Raw override text, undefined when the variable is unset.
    */
-  const raw = env[`CPU_WATCH_LIMIT_${name}`];
-  return raw === undefined ? fallback : Number(raw,);
+  const variable = `CPU_WATCH_LIMIT_${name}`;
+  const raw = env[variable];
+  if (raw === undefined) return fallback;
+  const value = Number(raw,);
+  if ((raw.trim() === ABSENT) || !Number.isFinite(value,)) throw new LimitOverrideError(variable, raw,);
+  return value;
 }
 
 /**
