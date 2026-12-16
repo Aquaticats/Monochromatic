@@ -10090,10 +10090,12 @@ and the same account runs the work.
 ```sh
 # Run from the repository top level. Every step gives the round's own two letters with --prefix, and the
 # machine's name begins those two letters and the hyphen after them. The sample name and the sample prefix word
-# are refused on purpose, so a pasted example reaches no provider.
+# are refused on purpose, so a pasted example reaches no provider. Beam first, where the gate asks Beam for the
+# eight vCPUs and sixteen gibibytes its work needs; OVHcloud takes the same size through its catalogue flavor.
+mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample checks sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample destroy sample-r1
 mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample checks sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample destroy sample-r1
 ```
 
 - A call makes the machine when the listing holds no machine of the round's prefix,
@@ -10132,10 +10134,18 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   it ends every machine of the round's prefix,
   names each machine it left with the command that ends it,
   and ends zero only once a second listing named no machine of the prefix.
-  `--flavor <size>` names the size the provider's catalogue names
-  (`mise exec -- mvm --backend ovh sizes` prints those words with their hourly prices),
-  and `--checks-deadline-seconds <count>` bounds each check.
-- The machine is made from the provider's catalogue image `Ubuntu 26.04`
+  A call asks for the size its work needs,
+  eight vCPUs and sixteen gibibytes:
+  OVHcloud through the catalogue flavor `c3-16-flex`,
+  which `--flavor <size>` may replace
+  (`mise exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
+  and Beam and libvirt through `mvm create --vcpus 8 --memory 16`.
+  `--flavor` on a backend with no catalogue of named sizes (Beam or libvirt) is refused before anything reaches a
+  provider,
+  naming the two floors the gate asks for and the command
+  `mise exec -- mvm --backend <kind> sizes --vcpus 8 --memory 16` to type.
+  `--checks-deadline-seconds <count>` bounds each check.
+- On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`bin/native-rented-gate-machine-image.ts`),
   because a gate's containers run on the machine's own kernel
   and six controls read three calls of it:
@@ -10149,8 +10159,9 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   which answered both.
   The four everyday rented actions keep the recipe's own image,
   whose controls read none of the three calls.
-  Every call prints the image it chose and the kernel release the machine answered,
-  because OVHcloud moves a catalogue image without asking.
+  Beam and libvirt boot their own default Ubuntu 24.04 image rather than a catalogue name,
+  and every call prints the image it chose and the kernel release the machine answered,
+  because OVHcloud moves a catalogue image without asking and Beam's kernel is Beam's own.
   What each image answered,
   what one whole gate on it cost,
   and the four controls a gate machine still cannot run,
@@ -10215,6 +10226,12 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   the suite acknowledges the absence of a btrfs and a ZFS fixture root in the image it runs in
   (`bin/native-test-containerfile.ts`),
   so the controls that need one print a line naming themselves and pass.
+  The verdict names every control its gate log printed as `CONTROL NOT RUN` as not run,
+  one line each,
+  and counts none of them as passed
+  (`notRunControlLinesOf` in `bin/native-rented-gate-summary.ts`);
+  on Beam the guest kernel has no btrfs support,
+  so the preparation makes its btrfs fixture root a plain directory and the btrfs controls are among those named.
   A rented machine runs no `native:release:host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,

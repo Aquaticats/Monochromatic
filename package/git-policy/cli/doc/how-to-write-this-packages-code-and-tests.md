@@ -1845,10 +1845,11 @@ The backend is named the way every guest task of this package names it:
 or `MVM_BACKEND` in the environment,
 and a call that names neither is refused before anything reaches a provider.
 The kinds are `beam`, `libvirt` and `ovh`;
-`beam` makes the machine through the `beam` command with the default floors of
-4 vCPUs and 8 GiB, asks for spot first, and its kernel has no btrfs support,
+`beam` makes the machine through the `beam` command, asks for spot first, and its kernel has no btrfs support,
 so the preparation prints that the btrfs fixture root is a plain directory and
 the controls that need btrfs report the filesystem they found.
+The four everyday actions take the default floors of 4 vCPUs and 8 GiB unless their call gives `--vcpus` and
+`--memory`; the gate asks for the 8 vCPUs and 16 GiB its work needs.
 The size is the one the decision fixes,
 which is `c3-16-flex`:
 its eight vCPUs built one driver's tests in 267 to 311 seconds,
@@ -2779,11 +2780,12 @@ which `package/git-policy/cli/README.md` lists under "The gate on a rented machi
 
 ```sh
 # package/git-policy/cli: one command per run, from the repository top level; the sample name and the sample prefix
-# word are refused on purpose, so a pasted example reaches no provider
-export MVM_BACKEND=ovh
-mise run //package/git-policy/cli:native:rented:gate -- --prefix sample --flavor c3-16-flex sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --prefix sample checks sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --prefix sample destroy sample-r1
+# word are refused on purpose, so a pasted example reaches no provider. Beam first, where the gate asks Beam for the
+# eight vCPUs and sixteen gibibytes its work needs; OVHcloud takes the same size through its catalogue flavor.
+mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample checks sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample destroy sample-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
 ```
 
 A whole gate's call ends with the status of three parts,
@@ -2859,12 +2861,22 @@ which costs a round a whole gate,
 whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
 for a round that wants to mend one TypeScript check.
 
-The size is a word the provider's catalogue names:
-`mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
+A call asks for the size its work needs,
+eight vCPUs and sixteen gibibytes:
+OVHcloud through the catalogue flavor `c3-16-flex`,
+which `--flavor <size>` may replace
+(`mise exec -- mvm --backend ovh sizes` prints the catalogue's words with the whole hour each is billed at),
+and Beam and libvirt through `mvm create --vcpus 8 --memory 16`
+(`bin/native-rented-gate-machine-size.ts`).
+`--flavor` on Beam or libvirt is refused before anything reaches a provider,
+with the words saying what to type instead:
+`mise exec -- mvm --backend <kind> sizes --vcpus 8 --memory 16`.
 
-The machine is made from the provider's catalogue image `Ubuntu 26.04`,
+On OVHcloud the machine is made from the provider's catalogue image `Ubuntu 26.04`,
 and that is a choice the gate makes for what its controls ask of a kernel
 (`bin/native-rented-gate-machine-image.ts`).
+Beam and libvirt boot their own default Ubuntu 24.04 image,
+whose kernel the call reads and prints after preparation.
 A gate's suite runs in containers on the machine's own kernel,
 so the image decides what a control can ask of a kernel at all,
 and six controls read three calls of it:
@@ -2905,7 +2917,8 @@ naming the call and its errno.
 
 OVHcloud moves a catalogue image without asking,
 so the image's name is what a call chooses
-and the machine's kernel is what it measures.
+and the machine's kernel is what it measures;
+Beam's kernel is Beam's own and its default image is the one a Beam gate call boots.
 Every call prints one line for each:
 
 ```text
