@@ -12,3 +12,9 @@ extends = "format:oxlint"
 
 [tasks."test:unit"]
 extends = "test:unit"
+
+[tasks."verify:hook-deadline"]
+run = "node src/runtime/mise.verify-hook-deadline.ts"
+
+[tasks."verify:guardrail-hook-deadline"]
+run = "node src/runtime/mise.verify-guardrail-hook-deadline.ts"

@@ -32,10 +32,12 @@ filters out excluded combinations,
 and executes each via the appropriate backend.
 
 All combinations run concurrently by default.
-Each cell runs in its own container or host process,
-but host cells run as the current user
-and container cells bind-mount the monorepo read-write at `/workspace`,
-so concurrent cells share files and are not isolated from one another.
+Each cell runs in its own container or host process.
+Host cells run as the current user in the checkout.
+Container cells bind-mount the monorepo read-only at `/workspace`,
+so no cell can change the tree it started from;
+each container has its own writable filesystem, including `/tmp` and `$HOME`,
+for fixtures and runtime installs.
 
 **Parameters:
 **
@@ -102,9 +104,9 @@ whose `p-limit` cap from `@monochromatic-dev/test-harness-core` bounds that file
 the root `describe` caps concurrent file suites
 at its own `DEFAULT_CONCURRENCY` from `@monochromatic-dev/test-harness-core`,
 so executions can exceed `concurrency` across files.
-Concurrent cells share files:
-host cells run as the current user,
-and container cells bind-mount the monorepo read-write at `/workspace`.
+Host cells run as the current user in the checkout.
+Container cells share its read-only view at `/workspace`
+and write only inside their own container filesystem.
 
 For large matrices,
 increase or decrease `concurrency` to match available resources:
@@ -444,7 +446,7 @@ which is why every container run of a JavaScript tool against the checkout takes
 ### Container combinations
 
 1. Detect package manager from distro name (cachyos becomes pacman)
-2. `podman run --rm -v ${monorepoRoot}:/workspace:Z ubuntu:latest sh -c "..."`
+2. `podman run --rm ... --security-opt label=disable -v ${monorepoRoot}:/workspace:ro ... ubuntu:latest sh -c "..."`
 3. Inside the container:
    - Install prerequisites (curl,
       unzip,
@@ -455,6 +457,7 @@ which is why every container run of a JavaScript tool against the checkout takes
       create non-root user with passwordless sudo
    - Install the selected runtime
    - Execute each file with the runtime
+   - Fixtures and temporary files go in the container's own filesystem (`$HOME`, `/tmp`), never in `/workspace`
 4. Report pass/fail through `describe`/`it` from `module-test`
 
 ### Host combinations

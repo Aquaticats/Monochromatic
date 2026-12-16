@@ -19,6 +19,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
+import { machineFolder, } from '../../vm-folder.ts';
 import {
   cloudLeftoverNames,
   removeCloudMachineFolder,
@@ -138,7 +139,9 @@ export async function hetznerDestroy({
   },);
   if ((server === undefined) && (!hadFolder)) {
     throw new Error(
-      `no mvm-managed Hetzner server named ${word}, and this host keeps no folder for it either`,
+      `no mvm-managed Hetzner server named ${word}, and this host keeps no folder for it either: ${machineFolder({
+        name: word,
+      },)} does not exist`,
     );
   }
   if (hadFolder)

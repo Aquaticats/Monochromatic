@@ -8,13 +8,29 @@
  The cases read the published entry as a namespace, link one static import per name `node:stream` itself
  answers to inside a child process, and compare every binding against `node:stream`'s own, so a name the
  entry stops declaring fails here instead of in a consumer's first import.
+ The declaration case compiles a disposable consumer through both module systems,
+ so the declared surface matches the runtime constructor and every copied static.
+ The deep-import case requires each exported `lib/_stream_*.js` path through a disposable consumer's `node_modules`
+ link, so no case depends on the package resolving its own name through `createRequire`.
 
  @module
  */
 
 import { execFile, } from 'node:child_process';
-import { readFile, } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createRequire, } from 'node:module';
+import {
+  dirname,
+  join,
+  resolve,
+} from 'node:path';
 import { promisify, } from 'node:util';
 
 import {
@@ -22,6 +38,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 /** Published entry point, at the URL a consumer's `import 'readable-stream'` resolves to. */
 const ENTRY_URL = new URL('index.cjs', import.meta.url,);
@@ -98,6 +115,103 @@ const LINKING_SOURCE = [
   `console.log(${JSON.stringify(LINKED_MARKER,)});`,
 ].join('\n',);
 
+/** Fixture directory and its async dispose, removed when the case ends. */
+type ConsumerFixture = {
+  readonly path: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/** Directory the package's own files live in, used as the fixture's installed copy of the shim. */
+const PACKAGE_DIRECTORY = import.meta.dirname;
+
+/** Workspace compiler, so a fixture consumer type-checks through the version the package declares. */
+const COMPILER_PATH = join(
+  dirname(createRequire(import.meta.url,).resolve('typescript/package.json',),),
+  'bin',
+  'tsc',
+);
+
+/** Node's type declarations, linked beside the fixture so `types: ["node"]` resolves there. */
+const NODE_TYPES_DIRECTORY = resolve(PACKAGE_DIRECTORY, '../../../node_modules/@types',);
+
+/** Fixture tsconfig: both module systems in one program, with the package's resolution strictness. */
+const CONSUMER_TSCONFIG = {
+  compilerOptions: {
+    esModuleInterop: true,
+    module: 'nodenext',
+    moduleResolution: 'nodenext',
+    noEmit: true,
+    skipLibCheck: true,
+    strict: true,
+    target: 'esnext',
+    types: ['node',],
+    verbatimModuleSyntax: true,
+  },
+  include: ['import-consumer.mts', 'require-consumer.cts',],
+} as const;
+
+/** Require-side consumer source; `import = require` is the typed CommonJS load. */
+const REQUIRE_CONSUMER_SOURCE = `import Shim = require(${JSON.stringify(MANIFEST.name,)});
+
+type ExpectedShim = typeof import('node:stream').Readable & typeof import('node:stream');
+
+const readable: import('node:stream').Readable = new Shim({ objectMode: true, });
+const readResult: unknown = readable.read();
+const writable: typeof import('node:stream').Writable = Shim.Writable;
+const readableClass: typeof import('node:stream').Readable = Shim.Readable;
+const declared: ExpectedShim = Shim;
+const roundTripped: typeof Shim = declared;
+console.log(readResult, writable, readableClass, roundTripped);
+`;
+
+/** Import-side consumer source; the default and named bindings consumers use. */
+const IMPORT_CONSUMER_SOURCE = `import Shim, { Readable as NamedReadable, Writable as NamedWritable } from ${JSON.stringify(MANIFEST.name,)};
+
+type ExpectedShim = typeof import('node:stream').Readable & typeof import('node:stream');
+
+const readable: import('node:stream').Readable = new Shim({ objectMode: true, });
+const readResult: unknown = readable.read();
+const writable: typeof import('node:stream').Writable = NamedWritable;
+const readableClass: typeof import('node:stream').Readable = NamedReadable;
+const viaDefault: typeof import('node:stream').Writable = Shim.Writable;
+const declared: ExpectedShim = Shim;
+const roundTripped: typeof Shim = declared;
+console.log(readResult, writable, readableClass, viaDefault, roundTripped);
+`;
+
+/**
+ Creates a disposable consumer package that resolves the shim by its manifest name, as a workspace consumer does.
+
+ @returns Fixture root and an async dispose that removes it
+ */
+async function makeConsumerFixture(): Promise<ConsumerFixture> {
+  const path = await mkdtemp(join(scratchRoot(), 'readable-stream-shim-consumer-',),);
+  const packageLink = join(path, 'node_modules', ...MANIFEST.name.split('/',),);
+  await mkdir(dirname(packageLink,), { recursive: true, },);
+  await Promise.all([
+    symlink(PACKAGE_DIRECTORY, packageLink, 'dir',),
+    symlink(NODE_TYPES_DIRECTORY, join(path, 'node_modules', '@types',), 'dir',),
+    writeFile(
+      join(path, 'package.json',),
+      `${JSON.stringify({ name: 'readable-stream-shim-consumer', private: true, type: 'module', }, undefined, 2,)}\n`,
+      'utf8',
+    ),
+    writeFile(
+      join(path, 'tsconfig.json',),
+      `${JSON.stringify(CONSUMER_TSCONFIG, undefined, 2,)}\n`,
+      'utf8',
+    ),
+    writeFile(join(path, 'require-consumer.cts',), REQUIRE_CONSUMER_SOURCE, 'utf8',),
+    writeFile(join(path, 'import-consumer.mts',), IMPORT_CONSUMER_SOURCE, 'utf8',),
+  ],);
+  return {
+    path,
+    async [Symbol.asyncDispose]() {
+      await rm(path, { force: true, recursive: true, },);
+    },
+  };
+}
+
 await describe({
   name: '',
   children: [
@@ -123,10 +237,16 @@ await describe({
           },
         },),
         it({
-          name: 'defaults to the Readable constructor the README documents, through both loaders',
+          name: 'defaults to and constructs the Readable constructor the README documents, through both loaders',
           fn: async () => {
             expect(ENTRY_NAMESPACE.default,).toBe(NODE_STREAM_SURFACE.Readable,);
             expect(REQUIRED_ENTRY,).toBe(NODE_STREAM_SURFACE.Readable,);
+
+            const EsmReadable = ENTRY_NAMESPACE.default as unknown as new(options?: object,) => object;
+            const RequiredReadable = REQUIRED_ENTRY as unknown as new(options?: object,) => object;
+
+            expect(new EsmReadable({ objectMode: true, },),).toBeInstanceOf(NODE_STREAM.Readable,);
+            expect(new RequiredReadable({ objectMode: true, },),).toBeInstanceOf(NODE_STREAM.Readable,);
           },
         },),
       ],
@@ -166,14 +286,36 @@ await describe({
       ],
     },),
     describe({
+      name: 'declaration',
+      children: [
+        it({
+          name: 'types a constructable Readable carrying every node:stream property for require and import consumers',
+          fn: async () => {
+            await using consumer = await makeConsumerFixture();
+            const { stderr, stdout, } = await execFileAsync(
+              process.execPath,
+              [COMPILER_PATH, '--noEmit', '--project', join(consumer.path, 'tsconfig.json',),],
+              { cwd: consumer.path, timeout: CHILD_DEADLINE_MS, },
+            );
+
+            expect(stdout.trim(),).toBe('',);
+            expect(stderr.trim(),).toBe('',);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'deep imports',
       children: [
         it({
           name: 'serves every lib/_stream_*.js subpath the manifest exports, with the class node:stream has',
           fn: async () => {
+            await using consumer = await makeConsumerFixture();
+            const requireFromConsumer = createRequire(join(consumer.path, 'package.json',),);
+
             expect(Object.keys(DEEP_PATH_CLASSES,).toSorted(),).toEqual(DEEP_PATH_KEYS,);
             for (const [subpath, expected, ] of Object.entries(DEEP_PATH_CLASSES,)) {
-              const resolved: unknown = requireFromHere(`${MANIFEST.name}/${subpath.slice(2,)}`,);
+              const resolved: unknown = requireFromConsumer(`${MANIFEST.name}/${subpath.slice(2,)}`,);
 
               expect(resolved,).toBe(expected,);
             }

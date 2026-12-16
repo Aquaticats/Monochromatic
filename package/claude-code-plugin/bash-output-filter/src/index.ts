@@ -39,6 +39,7 @@ import {
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 
 await runHookPlugin({
+  name: 'bash-output-filter',
   parser: bashOutputFilterParser,
   handler: bashOutputFilterHandler,
   writer: bashOutputFilterWriter,

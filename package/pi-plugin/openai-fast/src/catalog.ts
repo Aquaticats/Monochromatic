@@ -19,6 +19,41 @@ export { createCatalogCredentials, } from './catalog-credentials.ts';
 const moduleLogger = tagged({ tag: 'pi-plugin-openai-fast.catalog', },);
 
 /**
+ Lock conflict code the lock shim gives for a held or unjudgeable lock.
+ */
+const LOCK_CONFLICT_CODE = 'ELOCKED';
+/**
+ Reason the lock shim gives when a running process holds the lock.
+ */
+const HELD_LOCK_REASON = 'held';
+
+/**
+ Decide the remedy appended to a failed catalog refresh.
+ 
+ @param refreshError - error the host reported for the provider whose catalog was restored
+ 
+ @returns remedy sentence, or empty when the error already carries its own recovery words
+ */
+function restoreRemedyFor(refreshError: unknown,): string {
+  /**
+   Catalog repair applies to every failure that is not a lock conflict.
+   */
+  const catalogRemedy = 'Correct the cached catalog or model configuration.';
+  if (!Error.isError(refreshError,))
+    return catalogRemedy;
+  if (!('code' in refreshError))
+    return catalogRemedy;
+  if (refreshError.code !== LOCK_CONFLICT_CODE)
+    return catalogRemedy;
+  /**
+   A lock a live process holds names its holder, and must never be removed.
+   */
+  if (('reason' in refreshError) && (refreshError.reason === HELD_LOCK_REASON))
+    return 'Wait for the process holding that lock to finish; never remove a lock a live process holds.';
+  return '';
+}
+
+/**
  Load original provider metadata and persisted catalogs without real credentials or network refresh.
  
  @param modelsPath - optional disposable model configuration for tests
@@ -70,8 +105,17 @@ export async function loadOriginalProvider({
    */
   const refreshError = refresh.errors
     .get(providerId,);
-  if (refreshError !== undefined)
-    throw new FastModelError(`Cannot restore the ${providerId} model catalog: ${String(refreshError,)}. Correct the cached catalog or model configuration.`,);
+  if (refreshError !== undefined) {
+    /**
+     Remedy sentence returned by the lock-aware decision.
+     */
+    const remedy = restoreRemedyFor(refreshError,);
+    /**
+     Period-separated suffix, empty when the error carries its own words.
+     */
+    const remedySuffix = remedy === '' ? '' : `. ${remedy}`;
+    throw new FastModelError(`Cannot restore the ${providerId} model catalog: ${String(refreshError,)}${remedySuffix}`,);
+  }
   /**
    Configuration diagnostics prevent registering misleading companion entries.
    */

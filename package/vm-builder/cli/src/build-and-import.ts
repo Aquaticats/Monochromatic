@@ -61,7 +61,10 @@ import {
   grantFlatpakAccess,
   installDomainIntoLibvirt,
 } from './libvirt-import.ts';
-import { handBackCacheFolder, } from './output-ownership.ts';
+import {
+  handBackCacheFolder,
+  resolveCurrentUser,
+} from './output-ownership.ts';
 
 /**
  Resolved absolute path to the vm-builder package directory:
@@ -95,11 +98,9 @@ const DISK_PATHS = devVmDiskPaths({
 },);
 
 /**
- Login name that owns the build output after the root-privileged steps.
+ Login name that owns the build output after the root-privileged steps, resolved once by the package's one owner rule.
  */
-const CURRENT_USER = process.env
-  .USER
-  ?? 'user';
+const CURRENT_USER = resolveCurrentUser({ env: process.env, },);
 
 /**
  Builds the OCI container image from Containerfile using rootful podman.
@@ -206,7 +207,7 @@ await undefineVmIfExists({
 await copyDiskImageIntoLibvirt({
   sourcePath: DISK_PATHS.builderQcow2Path,
   destinationPath: DISK_PATHS.libvirtQcow2Path,
-  owner: CURRENT_USER,
+  env: process.env,
 },);
 await installDomainIntoLibvirt({
   name: DEV_VM_NAME,

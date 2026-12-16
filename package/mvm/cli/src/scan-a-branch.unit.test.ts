@@ -20,6 +20,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import spawn from 'nano-spawn';
 import {
   mkdir,
@@ -152,6 +156,7 @@ async function startScan({
       ],
       {
         cwd,
+        env: fixtureGitEnvironment(),
         timeout: START_MILLISECONDS,
       },
     );
@@ -219,13 +224,16 @@ async function gitIn({
    What git printed.
    */
   const ended = await spawn(
-    'git',
+    standingGitProgram,
     [
       '-C',
       cwd,
       ...args,
     ],
-    { timeout: START_MILLISECONDS, },
+    {
+      env: fixtureGitEnvironment(),
+      timeout: START_MILLISECONDS,
+    },
   );
   return ended.stdout.trim();
 }
@@ -321,8 +329,8 @@ async function makeRepository({
       'list-before-create.log.txt',
     ),);
   }
-  // Each path is named: the repository's own wrapper refuses a bulk `add`, and a
-  // commit names what it carries.
+  // Each path is named on the add and the commit, so the commits carry exactly these
+  // files through the fixture's standing Git.
   await gitIn({
     args: [
       'add',
@@ -369,8 +377,8 @@ async function makeRepository({
     ),
     'the arm passed\n',
   );
-  // One `add` names both paths, as the base commit's does: two of them at once
-  // collide on the repository's own `index.lock`, which git answers with exit 128.
+  // One `add` names both new paths, as the base commit's does: the fixture names
+  // every path it commits so each commit carries exactly those files.
   await gitIn({
     args: [
       'add',

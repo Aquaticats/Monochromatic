@@ -10,6 +10,7 @@ use super::{
     marker_is_ours,
     publish_capture,
     publish_marker,
+    publish_waiver_marker,
     read_capture,
     remove_capture,
 };
@@ -170,6 +171,27 @@ fn the_marker_says_whose_proof_it_is() {
     assert!(refusal.contains("this add's nonce is"), "{refusal}");
     remove_capture(home.as_path(), "topic");
     assert!(!marker_is_ours(home.as_path(), "topic", &ours).expect("a removed marker is not ours"));
+    remove(root.as_path());
+}
+
+#[test]
+fn a_waiver_marker_is_this_adds_fill_gate_too() {
+    let (root, home) = a_home("capture-store-waiver");
+    let ours: RequestNonce = RequestNonce::fresh().expect("a nonce");
+    let folder: std::fs::File =
+        open_or_create_home(root.join(".git").as_path()).expect("the home opens");
+    publish_waiver_marker(&folder, "topic", &ours).expect("the waiver marker is published");
+    assert!(
+        marker_is_ours(home.as_path(), "topic", &ours)
+            .expect("the waived marker reads as this add's"),
+        "a fill waived for a held clone may write"
+    );
+    let theirs: RequestNonce = RequestNonce::fresh().expect("another nonce");
+    let refusal: String = marker_is_ours(home.as_path(), "topic", &theirs)
+        .expect_err("another add's waiver is no gate");
+    assert!(refusal.contains("this add's nonce is"), "{refusal}");
+    remove_capture(home.as_path(), "topic");
+    assert!(!marker_is_ours(home.as_path(), "topic", &ours).expect("a removed waiver is not ours"));
     remove(root.as_path());
 }
 

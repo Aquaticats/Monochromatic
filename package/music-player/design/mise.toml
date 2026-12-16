@@ -652,13 +652,13 @@ run = "node search-page-question.mjs validate"
 description = "Rebuild the historical folded-cover P questionnaire in questions/archive"
 dir = "{{config_root}}"
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.build_cover_question}}"
+run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.build_cover_question}}\n{{vars.forwarded_arguments_marker}}"
 
 [tasks."lint:cover"]
 description = "Validate the historical folded-cover P questionnaire"
 dir = "{{config_root}}"
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.validate_cover_question}}"
+run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.validate_cover_question}}\n{{vars.forwarded_arguments_marker}}"
 
 [tasks."build:cover-picker:revisit"]
 description = "Build the offline folded-cover picker review (D46 revisit) from inspected native witnesses"

@@ -7,6 +7,7 @@
  */
 import styles from '../../dist/css/styles.css' with { type: 'text', };
 import type { Task, } from '../lib/types.ts';
+import { appPath, } from './lib/app-path.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
 import { readPageData, } from './lib/page-data.ts';
@@ -140,7 +141,7 @@ detail.addEventListener(
 
         if (action === 'close')
           globalThis.location
-            .href = '/';
+            .href = appPath('',);
         else if (action === 'save') {
           /**
            Current metadata snapshot from the detail component for the PUT body.
@@ -161,7 +162,7 @@ detail.addEventListener(
             blockedBy: task.blockedBy,
           };
           await api({
-            path: `/api/tasks/${task.id}`,
+            path: `api/tasks/${task.id}`,
             options: {
               method: 'PUT',
               body: JSON.stringify(payload,),
@@ -172,7 +173,7 @@ detail.addEventListener(
         }
         else if (action === 'start') {
           await api({
-            path: `/api/tasks/${task.id}/start`,
+            path: `api/tasks/${task.id}/start`,
             options: { method: 'POST', },
           },);
           globalThis.location
@@ -180,7 +181,7 @@ detail.addEventListener(
         }
         else if (action === 'stop') {
           await api({
-            path: `/api/tasks/${task.id}/stop`,
+            path: `api/tasks/${task.id}/stop`,
             options: { method: 'POST', },
           },);
           globalThis.location
@@ -188,19 +189,19 @@ detail.addEventListener(
         }
         else if (action === 'complete') {
           await api({
-            path: `/api/tasks/${task.id}/complete`,
+            path: `api/tasks/${task.id}/complete`,
             options: { method: 'POST', },
           },);
           globalThis.location
-            .href = '/';
+            .href = appPath('',);
         }
         else if (action === 'delete') {
           await api({
-            path: `/api/tasks/${task.id}`,
+            path: `api/tasks/${task.id}`,
             options: { method: 'DELETE', },
           },);
           globalThis.location
-            .href = '/';
+            .href = appPath('',);
         }
       }
       catch (error: unknown) {

@@ -3,7 +3,10 @@
  
  @module
  */
-import { readFile, writeFile, } from 'node:fs/promises';
+import { existsSync, } from 'node:fs';
+import { mkdir, readFile, writeFile, } from 'node:fs/promises';
+import { createRequire, } from 'node:module';
+import { join, } from 'node:path';
 import type { Api, Model, Credential, } from '@earendil-works/pi-ai';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
@@ -18,6 +21,14 @@ import {
 } from '../dist/final/node/index.mjs';
 import { caughtFailure, fixtureModel, } from './host-fixture-model.ts';
 import { fixtureHome, } from './host-fixture-session.ts';
+
+/**
+ The workspace lock shim the host's `proper-lockfile` resolves to, loaded through the host's own
+ resolution so the test locks the same path with the same code the plugin meets.
+ */
+const lockingShim = createRequire(import.meta.resolve('@earendil-works/pi-coding-agent',),)('proper-lockfile',) as {
+  readonly lockSync: (target: string,) => () => void;
+};
 
 //region Bootstrap: configured metadata requires neither auth nor remote refresh.
 
@@ -122,6 +133,58 @@ await describe({ name: '', children: [
       expect(await readFile(home.modelsStorePath, 'utf8',),).toBe(cache,);
       expect(fetch,).not.toHaveBeenCalled();
     }, },),
+    it({ name: 'names the lock and the process that holds it when the cache read stops on a live lock', fn: async function verifyHeldLockDiagnostic() {
+      /** Held-lock discovery uses disposable paths and no real credentials. */
+      await using home = await fixtureHome();
+      await writeFile(home.modelsStorePath, '{}',);
+      /** The lock beside models-store.json that the cache read needs free. */
+      const lockPath = join(home.agentDir, '.models-store.json.lock',);
+      /**
+       A live lock of this test process, standing in for another running Pi.
+       */
+      const release = lockingShim.lockSync(home.modelsStorePath,);
+      /**
+       The scope releases the lock at the end, even when an assertion fails.
+       */
+      using held = {
+        [Symbol.dispose]: function releaseLock(): void { release(); },
+      };
+      /** Actual loader rejection must name the lock and its holder, never the catalog. */
+      const error = await caughtFailure(async function loadHeldCatalog() {
+        return await loadCodexProvider({ modelsPath: home.modelsPath, },);
+      },);
+      expect(error,).toBeInstanceOf(FastModelError,);
+      expect(error,).toHaveProperty('message',);
+      expect(error,).toSatisfy(function heldLockDiagnostic(value) {
+        return (value instanceof FastModelError)
+          && value.message.includes(lockPath,)
+          && value.message.includes(String(process.pid,),)
+          && value.message.includes('Wait for the process holding that lock to finish',)
+          && (!value.message.includes('Correct the cached catalog or model configuration'));
+      },);
+      expect(existsSync(lockPath,),).toBe(true,);
+    }, timeout: 60_000, },),
+    it({ name: 'names the clearing command instead of the catalog when an unjudgeable lock stops the cache read', fn: async function verifyUnjudgeableLockDiagnostic() {
+      /** Unjudgeable-lock discovery uses disposable paths and no real credentials. */
+      await using home = await fixtureHome();
+      await writeFile(home.modelsStorePath, '{}',);
+      /** The empty lock directory the shim before 2026-11-14 left behind. */
+      const lockPath = join(home.agentDir, '.models-store.json.lock',);
+      await mkdir(lockPath,);
+      /** Actual loader rejection must carry the clearing command and leave the lock alone. */
+      const error = await caughtFailure(async function loadUnjudgeableCatalog() {
+        return await loadCodexProvider({ modelsPath: home.modelsPath, },);
+      },);
+      expect(error,).toBeInstanceOf(FastModelError,);
+      expect(error,).toHaveProperty('message',);
+      expect(error,).toSatisfy(function unjudgeableLockDiagnostic(value) {
+        return (value instanceof FastModelError)
+          && value.message.includes(lockPath,)
+          && value.message.includes(`rmdir '${lockPath}'`,)
+          && (!value.message.includes('Correct the cached catalog or model configuration'));
+      },);
+      expect(existsSync(lockPath,),).toBe(true,);
+    }, timeout: 60_000, },),
     it({ name: 'loads the complete native static catalog from a missing disposable config without a login', fn: async function verifyMissingConfig() {
       /** Missing configuration is genuine but isolated from real pi state. */
       await using home = await fixtureHome();

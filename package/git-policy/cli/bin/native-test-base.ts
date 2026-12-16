@@ -37,6 +37,7 @@ import {
 } from './container-limits.ts';
 import {
   NativeVerificationError,
+  podmanBuildEnvironment,
   runCommand,
 } from './native-verification-process.ts';
 
@@ -405,6 +406,7 @@ async function buildDerivedImage({
       containerfilePath,
       context.path,
     ],
+    env: podmanBuildEnvironment(),
   });
 }
 

@@ -177,7 +177,9 @@ export async function ovhDestroy({
     === 0)
     && (!hadFolder)) {
     throw new Error(
-      `no mvm-managed OVHcloud instance named ${target.name}, and this host keeps no folder for it either`,
+      `no mvm-managed OVHcloud instance named ${target.name}, and this host keeps no folder for it either: ${machineFolder({
+        name: target.name,
+      },)} does not exist`,
     );
   }
   if (hadFolder)

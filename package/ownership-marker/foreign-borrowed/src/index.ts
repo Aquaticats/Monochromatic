@@ -25,7 +25,13 @@ declare const FOREIGN_HOST_CAPABILITY_MARKER: unique symbol;
  
  @example
  ```ts
- function inspectNode(node: ForeignBorrowed<ESTree.Node>): void {
+ import type { ForeignBorrowed, } from '\@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
+
+ type AstNode = {
+   readonly type: string;
+ };
+
+ function inspectNode(node: ForeignBorrowed<AstNode>): void {
    void node.type;
  }
  ```
@@ -51,7 +57,16 @@ export type ForeignBorrowed<Value> = Value & {
  
  @example
  ```ts
- function register(api: ForeignHostCapability<ExtensionAPI>): void {
+ import type { ForeignHostCapability, } from '\@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
+
+ type HostApi = {
+   readonly registerCommand: (command: {
+     readonly handler: () => void;
+     readonly name: string;
+   },) => void;
+ };
+
+ function register(api: ForeignHostCapability<HostApi>): void {
    api.registerCommand({ name: 'example', handler() {} });
  }
  ```

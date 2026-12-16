@@ -5,10 +5,12 @@
  Additionally runs a 1-second interval to live-update tracked-time chip text.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { appPath, } from './lib/app-path.ts';
 import type { Task, } from '../lib/types.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
 import { readPageData, } from './lib/page-data.ts';
+import { createTaskListItem, } from './lib/task-list.ts';
 import {
   createTaskCard,
   formatRunningTrackedTime,
@@ -38,7 +40,7 @@ const TIMER_INTERVAL_MS = 1_000;
  */
 function handleOpen(taskId: string,): void {
   globalThis.location
-    .href = `/tasks/${taskId}`;
+    .href = appPath(`tasks/${taskId}`,);
 }
 
 /**
@@ -48,7 +50,7 @@ function handleOpen(taskId: string,): void {
  */
 async function handleStop(taskId: string,): Promise<void> {
   await api({
-    path: `/api/tasks/${taskId}/stop`,
+    path: `api/tasks/${taskId}/stop`,
     options: { method: 'POST', },
   },);
   globalThis.location
@@ -94,13 +96,13 @@ const list = h({
 
 for (const task of pageData.tasks) {
   list.append(
-    createTaskCard({
+    createTaskListItem(createTaskCard({
       task,
       options: {
         onOpen: handleOpen,
         onToggleComplete: handleStop,
       },
-    },),
+    },),),
   );
 }
 

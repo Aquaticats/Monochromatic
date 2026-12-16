@@ -20,6 +20,28 @@ import {
 import { l, } from './logger.ts';
 
 /**
+ Resolves the login name that owns what a run hands back.
+
+ The owner is read from the environment (`USER`), with `user` as the fallback when it is unset, so the copy belongs to
+ the account that ran the pipeline on any host rather than to a fixed account name. Both entry points resolve the
+ owner through this function, so `:run` and `:import` cannot hand the same image to different accounts.
+
+ @param env - environment to read, normally `process.env`; a test passes a fixture instead
+
+ @returns Login name `sudo chown` hands files to
+
+ @example
+ ```ts
+ const owner = resolveCurrentUser({ env: process.env });
+ ```
+ */
+export function resolveCurrentUser(
+  { env, }: { readonly env: Readonly<NodeJS.ProcessEnv>; },
+): string {
+  return env.USER ?? 'user';
+}
+
+/**
  Hands a whole directory back to the account running the pipeline.
 
  `chown` walks the tree, so it also covers the files a rootful container created in directories that already

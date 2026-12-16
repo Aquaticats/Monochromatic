@@ -176,6 +176,11 @@ export type MachineToCreate = {
    */
   readonly imageWord?: string;
   /**
+   The size words `mvm create` is given after its image word, such as `--vcpus 8 --memory 16`, or absent when the
+   backend's own size rule picks the machine.
+   */
+  readonly sizeWords?: readonly string[];
+  /**
    The bounds this step and its removal run under.
    */
   readonly bounds: CreateBounds;
@@ -293,6 +298,7 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
     name,
     backend,
     imageWord,
+    sizeWords,
     bounds,
     environment,
   } = machine;
@@ -307,6 +313,7 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
           '--image',
           imageWord,
         ]),
+        ...(sizeWords ?? []),
         name,
       ],
       log: CREATE_LOG,

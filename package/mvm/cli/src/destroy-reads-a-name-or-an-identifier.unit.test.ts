@@ -435,6 +435,10 @@ await describe({
             },);
             expect(destroyed.exitCode,).toBe(1,);
             expect(destroyed.stderr,).toContain('no mvm-managed OVHcloud instance named ghost, and this host keeps no folder for it either',);
+            expect(destroyed.stderr,).toContain(join(
+              sandbox.vms,
+              'ghost',
+            ),);
             expect(deletesIn({ calls: await cloudCalls({ state, },), },),).toStrictEqual([],);
           },
         },),
@@ -590,6 +594,29 @@ await describe({
             },);
             expect(destroyed.exitCode,).toBe(1,);
             expect(destroyed.stderr,).toContain('ambiguous: 2 mvm-managed Hetzner servers named hz-1',);
+            expect(deletesIn({ calls: await cloudCalls({ state, },), },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses a word that is neither a server nor a folder, naming the folder, and deletes nothing',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareCloud({
+              machines: { servers: [], },
+              sandbox,
+            },);
+            const destroyed = await runCli({
+              args: ['destroy', 'ghost',],
+              backendWords: HETZNER_BACKEND,
+              env: hetznerEnv({ state, },),
+              sandbox,
+            },);
+            expect(destroyed.exitCode,).toBe(1,);
+            expect(destroyed.stderr,).toContain('no mvm-managed Hetzner server named ghost, and this host keeps no folder for it either',);
+            expect(destroyed.stderr,).toContain(join(
+              sandbox.vms,
+              'ghost',
+            ),);
             expect(deletesIn({ calls: await cloudCalls({ state, },), },),).toStrictEqual([],);
           },
         },),

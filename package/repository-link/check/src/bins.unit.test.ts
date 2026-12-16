@@ -25,6 +25,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   type LinkIdentity,
@@ -375,8 +379,9 @@ await describe({
               const identityFile = join(home, 'identity.json',);
               const folder = join(home, 'Monochromatic',);
               await mkdir(folder,);
-              await execFileAsync('/usr/bin/git', ['init', '--quiet', '--initial-branch=main', folder,],);
-              await execFileAsync('/usr/bin/git', ['-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '--allow-empty', '--message', 'first',],);
+              const environment = { ...fixtureGitEnvironment(), HOME: home, };
+              await execFileAsync(standingGitProgram, ['init', '--quiet', '--initial-branch=main', folder,], { env: environment, },);
+              await execFileAsync(standingGitProgram, ['-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '--allow-empty', '--message', 'first',], { env: environment, },);
               const common = [`--identity=${identityFile}`, `--link-path=${folder}`, `--mount-point=/dev/shm`,];
               const before = await run({ file: join(BIN_FOLDER, 'record.mjs',), args: ['--phase=before', ...common,], },);
               expect(before.status,).toBe(0,);

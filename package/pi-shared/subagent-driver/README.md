@@ -78,6 +78,12 @@ and each offers the step it owns:
 
 Each has a `mise` task of its own name under `//package/pi-shared/subagent-driver:`.
 
+A start that runs for the whole life of a run is started with `mise exec -- node <entry>` rather than through its task:
+`mise run` stays as a parent for the whole life of the command it started (issue 6991),
+while `mise exec -- node ...` replaces the mise process with node and leaves nothing behind.
+The package's own commands already start each other with their own Node (`process.execPath`).
+The task of each command stays for `--help` and for a caller that needs only its short work.
+
 A task hands every word after `--` to its command as an argument,
 so `-- --name=copy-route` reaches the command's own command line,
 and `-- --help` prints that command's usage line and exits zero.
@@ -3515,7 +3521,8 @@ It ends at the first pass in which something came true,
 or at its bound,
 when it prints `none of 2 items came true before the bound of 600 seconds` and exits non-zero.
 Every git call a wait makes is bounded by what remains of the wait's own bound and runs in a process group of its own,
-which the bound ends; the sleep between two looks takes no more than what remains of the bound as well.
+which the bound ends;
+the sleep between two looks takes no more than what remains of the bound as well.
 So a wait ends at its own bound and leaves neither the command it started nor a child of that command behind.
 An item kind it does not read is refused rather than read as a merge,
 which is how the session's own script read every unknown kind.
@@ -4112,7 +4119,7 @@ and kept that entry's file.
      --property=StandardError=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
      --setenv=HOME=/home/user --setenv=PATH=/home/user/.local/share/mise/shims:/usr/bin \
      --working-directory=/home/user/Monochromatic \
-     mise run //package/pi-shared/subagent-driver:start-held-batches-at-the-writers-pace -- \
+     mise exec -- node /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs -- \
        --waiting-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting \
        --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
        --runs-folder=/home/user/temp/agent/pi-runs \
@@ -4923,7 +4930,9 @@ A run is one whose `summary.json` was written since that time,
 oldest first,
 and the line carries the reason the summary gives,
 the status Pi left with,
-and the head of the last message with its line endings made spaces.
+and the head of the run's report,
+which is its longest assistant message when a later short message replaced it as the last,
+with its line endings made spaces.
 A run folder with no summary is a run that has not ended,
 and a name in the runs folder that is a batch list or a unit's output file is not a run:
 neither is a failure of the read.
@@ -5137,11 +5146,12 @@ and pushed
 
 The newest attempt of an agent's name that wrote a summary is the run it reads,
 so an attempt still going is not mistaken for one that finished,
-and the report is the head of the last message the summary kept.
-The summary cuts that message to 900 characters,
-which is enough for a head;
-a whole report a run wrote to its own file is read from that file,
-and a report longer than that cut is read whole by `print-the-whole-final-message-of-a-run`,
+and the report is the head of the longest message the summary kept,
+which is `longestAssistantText` when a later short message replaced it as `lastAssistantText`,
+else `lastAssistantText`.
+`lastAssistantText` holds the whole last assistant message the driver heard,
+so a report a run wrote to its own file is still read from that file,
+and a run whose report a later notice's answer replaced is read whole by `print-the-whole-final-message-of-a-run`,
 below.
 
 ### `print-the-whole-final-message-of-a-run`
@@ -5163,10 +5173,16 @@ the branch is pushed,
 and these lines are of the report the run ended with.
 ```
 
-The summary keeps `lastAssistantText` cut to 900 characters,
-which is a head and not a report;
-this reads the last assistant message whole out of the Pi session file the summary names,
-which is the file a review's last message is saved from
+The summary keeps `lastAssistantText` as the last assistant message the driver heard,
+whole,
+and `longestAssistantText` as the longest message the run said since its last prompt
+when a later short message replaced it,
+so the report survives an answer to a later notice.
+This reads the longest assistant message since the last prompt the driver delivered,
+out of the Pi session file the summary names:
+a run that answered a notice after its report still prints the report,
+and a resumed session does not print an earlier run's longer report.
+The session file is the one a review's last message is saved from
 (`src/last-message-of-a-review.ts`).
 A run whose summary names no session,
 whose session file is not there,
@@ -5509,7 +5525,13 @@ before it makes anything
   and created rather than opened,
   so a writer killed between two of its steps leaves a name no later write can derive or truncate.
   `piExit` is there only when Pi's exit was seen,
-  so a summary naming `pi-not-stopped` omits it and claims nothing about Pi having gone.
+  and the driver looks once more at the process before it writes the summary,
+  so a run whose Pi left after the ending's own bounds still carries its exit
+  and is never recorded as `pi-not-stopped`.
+  `lastAssistantText` holds the whole last assistant message that held words,
+  and `longestAssistantText` is there only when a later message replaced a longer one as the last,
+  so a report that a one-paragraph answer to a notice replaced is still in the summary
+  (issue 6337).
   `feedProblem` names why the feed is incomplete when it is,
   `workProblem` says what the driver could not read when it asked what the run left running,
   `modelError` carries what the model said when the run ended on it,
@@ -6499,8 +6521,9 @@ This reads the last assistant message whole from the Pi session file the newest 
 `review-<review>-<n>` run names,
 and writes it as `<review-folder>/<review>/review.md` with a note saying which run it came from.
 The review folder is `$HOME/temp/agent/change-reviews` unless the caller names another.
-The summary's own `lastAssistantText` cannot be the source:
-it is cut to 900 characters.
+The summary keeps `lastAssistantText` whole,
+but this reads the session file the summary names through the one parser that reads a session file,
+which `print-the-whole-final-message-of-a-run` reads as well.
 A review that wrote its own file is left alone,
 and the command exits non-zero when any review it was asked for was not saved.
 
@@ -6849,10 +6872,23 @@ measured with a real `pi --mode rpc` against a throwaway `PI_CODING_AGENT_DIR` o
 so a run that used it would change the setting of every later run,
 and a Pi killed before the driver could put the setting back would leave it changed.
 
-`pi-not-stopped` means Pi was still alive when every bound on ending it ran out,
+`pi-not-stopped` means Pi's leaving was never seen while every bound on ending it ran out,
 so the summary claims nothing about Pi having gone.
 A run started as a systemd unit gets its processes cleaned up by the unit,
 which is what ends a Pi that outlived these signals.
+
+A Pi whose exit was seen is never `pi-not-stopped`,
+whatever the ending's own bounds said about it:
+the channel reads the status the operating system gave the process,
+so a tool Pi started holding Pi's output open no longer hides that Pi has gone,
+and the summary is written after one more look at that status.
+A run that ended on its own terms whose Pi left inside or after the ending's bounds
+still ends as the run it was,
+with `piExit` naming the status or signal it left with;
+a late failure such as a feed that could not be written still replaces that reason as it did before.
+Issue 6651 names the incident,
+and `doc/troubleshooting/pi-shared-subagent-driver-reports-pi-not-stopped-when-a-tool-holds-pis-output.md`
+records the fixture and the earlier diagnosis.
 
 A run that ended on its own terms still fails as `pi-exited` when Pi left afterwards with a status other than zero,
 such as while the driver was asking it for the run's statistics.

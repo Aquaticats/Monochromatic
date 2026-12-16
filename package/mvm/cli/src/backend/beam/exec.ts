@@ -2,14 +2,17 @@
  Exec, interactive shell, file transfer, and ephemeral run on the Beam backend.
 
  Commands run through `beam vm exec`, whose JSON mode carries the guest command's
- exit code and both streams separately. Files move through the same command as
- base64 over standard input and output, because Beam's own `vm scp` needs SSH
- enabled and a create here passes `--no-ssh` so `ssh-keygen` never runs.
+ exit code and both streams separately. A pushed file streams its raw bytes through
+ standard input, because a snapshot can be hundreds of megabytes and a buffer or
+ string would hit the runtime's string length limit; a pulled file returns as
+ base64 on standard output. Both use the same command because Beam's own `vm scp`
+ needs SSH enabled and a create here passes `--no-ssh` so `ssh-keygen` never runs.
 
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
+import { createReadStream, } from 'node:fs';
+import { once, } from 'node:events';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
@@ -41,6 +44,15 @@ import {
  ample room for the work mvm hands a machine.
  */
 const EXEC_TIMEOUT_MS = 3_600_000;
+
+/**
+ How many bytes of a pulled file one `beam vm exec` call returns, before base64.
+
+ Six mebibytes becomes eight mebibytes of base64, below the 16 MiB gRPC message
+ limit that made a larger file fail with ResourceExhausted, while keeping the
+ number of round trips small for the megabyte-sized logs a gate pulls.
+ */
+export const PULL_CHUNK_BYTES: number = 6_291_456;
 
 //endregion Constants
 
@@ -251,8 +263,8 @@ export function beamShell({ name, }: { readonly name: string; },): Promise<void>
 }
 
 /**
- Pushes a host file into a Beam machine through `beam vm exec`, base64-encoded on
- the command's standard input.
+ Pushes a host file into a Beam machine through `beam vm exec`, streaming its raw
+ bytes into the guest command's standard input.
 
  @param guestPath - destination path on the machine
 
@@ -280,19 +292,28 @@ export async function beamPush({
 },): Promise<string> {
   validateBeamName(name,);
   /**
-   Bytes of the host file.
-   */
-  const content = await readFile(hostPath,);
-  /**
-   The same bytes as base64 text, written to the guest command's standard input.
-   */
-  const encoded = Buffer.from(content.toString('base64',),);
-  /**
    Full machine name Beam knows the machine by.
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
-   What the decode command answered.
+   The host file's bytes, streamed so a snapshot larger than a JavaScript string
+   never has to be encoded into one.
+   */
+  const stream = createReadStream(hostPath,);
+  /**
+   Closes the read stream however the commands below end.
+   */
+  using _closingStream = {
+    [Symbol.dispose](): void {
+      stream.destroy();
+    },
+  };
+  await once(
+    stream,
+    'open',
+  );
+  /**
+   What the write command answered.
    */
   const answer = await runBeam({
     args: [
@@ -304,12 +325,12 @@ export async function beamPush({
       '--',
       'sh',
       '-c',
-      'base64 --decode > "$1"',
+      'cat > "$1"',
       'sh',
       guestPath,
     ],
     deadlineMs: EXEC_TIMEOUT_MS,
-    input: encoded,
+    stdinStream: stream,
   },);
   /**
    The guest command's result.
@@ -355,9 +376,9 @@ export async function beamPull({
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
-   What the base64 command answered.
+   What the size command answered.
    */
-  const answer = await runBeam({
+  const sizeAnswer = await runBeam({
     args: [
       'vm',
       'exec',
@@ -365,37 +386,86 @@ export async function beamPull({
       '/root',
       fullName,
       '--',
-      'base64',
+      'stat',
+      '--format=%s',
       '--',
       guestPath,
     ],
     deadlineMs: EXEC_TIMEOUT_MS,
   },);
   /**
-   The guest command's result.
+   The size command's result.
    */
-  const result = execResultOf(answer,);
-  if (result.exitCode !== 0) {
+  const sizeResult = execResultOf(sizeAnswer,);
+  if (sizeResult.exitCode !== 0) {
     throw new Error(
-      `pulling ${guestPath} from ${name} exited ${String(result.exitCode,)}: ${
-        maskBeamText(result.stderr
+      `pulling ${guestPath} from ${name} exited ${String(sizeResult.exitCode,)}: ${
+        maskBeamText(sizeResult.stderr
           .trim(),)
       }`,
     );
   }
   /**
-   Base64 text with the line breaks the guest's `base64` inserts removed.
+   The size command's own text, trimmed once.
    */
-  const compact = result.stdout
-    .split('\n',)
-    .join('',)
-    .split('\r',)
-    .join('',)
+  const sizeText = sizeResult.stdout
     .trim();
-  return Buffer.from(
-    compact,
-    'base64',
+  /**
+   Length of the guest file in bytes.
+   */
+  const size = Math.trunc(Number(sizeText,),);
+  if ((!Number.isSafeInteger(size,)) || (size < 0))
+    throw new Error(`pulling ${guestPath} from ${name} read the size '${sizeText}'`);
+  /**
+   Every chunk read so far, in file order.
+   */
+  const chunks = await Promise.all(
+    Array.from(
+      { length: Math.ceil(size / PULL_CHUNK_BYTES,), },
+      async function pullBlock(
+        _unused: unknown,
+        block: number,
+      ): Promise<Buffer> {
+        /**
+         What one chunk's base64 command answered.
+         */
+        const answer = await runBeam({
+          args: [
+            'vm',
+            'exec',
+            '--cwd',
+            '/root',
+            fullName,
+            '--',
+            'sh',
+            '-c',
+            'dd if="$1" bs=6291456 skip="$2" count=1 2>/dev/null | base64',
+            'sh',
+            guestPath,
+            String(block,),
+          ],
+          deadlineMs: EXEC_TIMEOUT_MS,
+        },);
+        /**
+         The chunk command's result.
+         */
+        const result = execResultOf(answer,);
+        if (result.exitCode !== 0) {
+          throw new Error(
+            `pulling ${guestPath} from ${name} block ${String(block,)} exited ${String(result.exitCode,)}: ${
+              maskBeamText(result.stderr
+                .trim(),)
+            }`,
+          );
+        }
+        return Buffer.from(
+          result.stdout,
+          'base64',
+        );
+      },
+    ),
   );
+  return Buffer.concat(chunks,);
 }
 
 /**

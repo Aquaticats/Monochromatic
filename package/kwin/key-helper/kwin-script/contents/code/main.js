@@ -6,6 +6,8 @@
 //
 // The DBUS_* constants below MUST match src/constants.ts in this package. The
 // Plasma JavaScript runtime cannot import TypeScript, so they are duplicated.
+// The BROWSERS array is generated from src/browsers.ts by the package build,
+// the same table launch.ts uses for Meta+N new-window overrides.
 //
 // Responsibilities:
 //   - Active window tracking: report the focused window class on every change so
@@ -32,12 +34,27 @@ workspace.windowActivated.connect(function(client) {
 // Browsers: remap to Ctrl+W via ydotool.
 // Neovide: send <F16> to Neovim via msgpack-rpc (Neovide swallows Ctrl+F4).
 
-// Helium (Chromium-based) reports the window class "helium" on Plasma 6.8 Wayland,
-// which none of the other names match.
+// Browser classes are matched exactly against the lowercased resource class,
+// the same rule launch.ts uses for NEW_WINDOW_OVERRIDES.
+// BEGIN GENERATED BROWSER CLASSES
 var BROWSERS = [
-    "librewolf", "firefox", "chrome", "chromium",
-    "brave", "brave-browser", "edge", "vivaldi", "opera", "helium"
+    "librewolf",
+    "firefox",
+    "firefox-esr",
+    "chrome",
+    "google-chrome",
+    "chromium",
+    "chromium-browser",
+    "brave",
+    "brave-browser",
+    "edge",
+    "microsoft-edge",
+    "vivaldi",
+    "vivaldi-stable",
+    "opera",
+    "helium",
 ];
+// END GENERATED BROWSER CLASSES
 
 registerShortcut("BrowserCloseTab", "Close Tab (Ctrl+F4)", "Ctrl+F4", function() {
     var w = workspace.activeWindow;
@@ -50,7 +67,7 @@ registerShortcut("BrowserCloseTab", "Close Tab (Ctrl+F4)", "Ctrl+F4", function()
     }
 
     for (var i = 0; i < BROWSERS.length; i++) {
-        if (cls === BROWSERS[i] || cls.indexOf(BROWSERS[i]) !== -1) {
+        if (cls === BROWSERS[i]) {
             callDBus(DBUS_SERVICE, DBUS_PATH, DBUS_IFACE, "SendKeys", "ctrl+w");
             return;
         }

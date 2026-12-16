@@ -29,6 +29,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { spawnSync, } from 'node:child_process';
 import { existsSync, } from 'node:fs';
 import {
@@ -495,7 +499,7 @@ function stageRepository({
     ['add', '--', ...locks,],
   ];
   for (const args of commands) {
-    const result = spawnSync('git', args, {
+    const result = spawnSync(standingGitProgram, args, {
       cwd: root,
       env: environment,
       encoding: 'utf8',
@@ -566,7 +570,14 @@ async function createFixture({
     [cargoSettingsVariable]: JSON.stringify(settings,),
     [inFlightDirectoryVariable]: inFlight,
   };
-  stageRepository({ root, directories, environment, },);
+  stageRepository({
+    root,
+    directories,
+    environment: {
+      ...environment,
+      ...fixtureGitEnvironment({ leadingSearchDirectories: [programs,], }),
+    },
+  },);
   return { root, mise, environment, records, };
 }
 

@@ -92,6 +92,7 @@ import {
 import {
   REPORTED_PROCESS_ID,
 } from './stand-in-pi-scenario-plays-fixture.ts';
+import { IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO, } from './stand-in-pi-ending-with-output-held-fixture.ts';
 import {
   INBOX_MEETS_ITS_OWN_TURN_SCENARIO,
   OWN_TURN_REPLY,
@@ -107,6 +108,9 @@ import {
   RATE_LIMIT_ERROR_TEXT,
   RECOVERED_REPLY,
   REFUSAL_FOR_SIZE_TEXT,
+  REPORT_BEFORE_A_NOTICE,
+  REPORT_THEN_A_NOTICE_ANSWER_SCENARIO,
+  SHORT_ANSWER_TO_A_NOTICE,
   START_FAILURE_ADVICE,
   START_FAILURE_TEXT,
   TRANSIENT_ERROR_TEXT,
@@ -1283,6 +1287,20 @@ await describe({
       },
     },),
     it({
+      name: 'keeps the whole report in the summary when a later short answer to a notice replaced it as the last message',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: REPORT_THEN_A_NOTICE_ANSWER_SCENARIO,
+          idleSeconds: 0,
+        },);
+        expect(run.standardError,).toBe('',);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.summary.lastAssistantText,).toBe(SHORT_ANSWER_TO_A_NOTICE,);
+        expect(run.summary.longestAssistantText,).toBe(REPORT_BEFORE_A_NOTICE,);
+      },
+    },),
+    it({
       name: 'says on its feed which scratch folder its launcher made, and sends that folder\'s path above the brief',
       fn: async () => {
         const run = await runDriver({
@@ -1864,6 +1882,22 @@ await describe({
         expect(run.summary.turns,).toBe(1,);
         expect(run.standInStarts,).toBe(1,);
       },
+    },),
+    it({
+      name: 'a Pi whose output a tool holds after SIGKILL is recorded gone, not pi-not-stopped',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO,
+          idleSeconds: 0,
+        },);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('idle',);
+        // The summary says what was seen: Pi left by the driver's SIGKILL, and no problem claims it was still running.
+        expect(run.summary.piExit?.signal,).toBe('SIGKILL',);
+        expect(run.feed.some((entry,) => String(entry.problem,).includes('still running')),).toBe(false,);
+        await endTheWorkLeftRunning(run.markers,);
+      },
+      timeout: 60_000,
     },),
     it({
       name: 'a run whose start-up stalls ends at the wall clock instead of on a rejected prompt',

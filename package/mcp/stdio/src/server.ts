@@ -75,8 +75,9 @@ const serverLogger = tagged({
  
  @example
  ```ts
- import { createMcpServer, defineTool, serve } from '\@monochromatic-dev/mcp-stdio';
- 
+ import { createMcpServer, defineTool, serve, strictArguments } from '\@monochromatic-dev/mcp-stdio';
+ import * as v from 'valibot';
+
  const server = createMcpServer({
    config: { name: 'demo', version: '0.1.0' },
    tools: [
@@ -84,7 +85,7 @@ const serverLogger = tagged({
        name: 'greet',
        entry: {
          description: 'Greets by name.',
-         schema: v.strictObject({ name: v.string() }),
+         schema: strictArguments({ name: v.string() }),
          handler: async (args) => ({
            content: [{ type: 'text', text: `Hello, ${args.name}!` }],
          }),

@@ -105,6 +105,30 @@ function compactionProblemOf(run: ObservedPiRun,): { readonly compactionProblem?
 }
 
 /**
+ The longest assistant text as the summary carries it, when a later message replaced a longer one as the last.
+
+ @param run - what the run's events said
+
+ @returns the summary's field, or nothing when the longest text is the last message or there is none
+
+ @example
+ ```ts
+ const field = longestAssistantTextOf(run,);
+ ```
+ */
+function longestAssistantTextOf(run: ObservedPiRun,): { readonly longestAssistantText?: string } {
+  /**
+   The longest assistant text the run said since the last prompt the driver delivered.
+   */
+  const longest = run.longestAssistantText();
+  /**
+   The last assistant text the run said.
+   */
+  const last = run.lastAssistantText();
+  return ((longest !== '') && (longest !== last)) ? { longestAssistantText: longest, } : {};
+}
+
+/**
  The feed's failure as the summary carries it, when the feed could not be written.
 
  @param runFeed - the run's feed
@@ -458,6 +482,7 @@ export function startRecordOfPiRun({
         dialogs: observed.dialogs(),
         sessionStats,
         lastAssistantText: observed.lastAssistantText(),
+        ...longestAssistantTextOf(observed,),
         retries: state.retries,
         rateLimitErrors: state.rateLimitErrors,
         ...asksToGoOnOf(state.asksToGoOn,),

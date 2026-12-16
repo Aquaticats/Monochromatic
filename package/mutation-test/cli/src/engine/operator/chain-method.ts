@@ -179,9 +179,14 @@ export function chainMethodReplacements(options: {
 
       if ((typeof name) === 'string') {
         /**
-         Swapped method name for this call, when in the family.
+         Swapped method name for this call, when it is an own entry of the swap table.
          */
-        const swapped = METHOD_SWAPS[name];
+        const swapped = Object.hasOwn(
+          METHOD_SWAPS,
+          name,
+        )
+          ? METHOD_SWAPS[name]
+          : undefined;
 
         if (swapped !== undefined)
           replacements.push({

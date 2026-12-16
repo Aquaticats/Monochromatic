@@ -170,6 +170,13 @@ A run the account stops with `SIGKILL` cannot run that step,
 so the folder can hold root-owned files until the next run hands it back,
 and the same `sudo chown --recursive` repairs it in between.
 
+The owner is resolved from the environment, not fixed as a constant:
+`resolveCurrentUser` in `src/output-ownership.ts` returns `$USER` when it is set and `user` when it is unset.
+Both entry points resolve the owner through that one function:
+`:run` for the cache folder it hands back,
+and both `:run` and `:import` inside `copyDiskImageIntoLibvirt` for the libvirt copy,
+so the two entry points cannot hand an imported image to different accounts.
+
 ### Two builds at once
 
 Two runs from two checkouts now write one cache folder.
@@ -273,7 +280,8 @@ See the TODO comments in that file for ZFS encryption status.
    the promotion of a finished image onto the shared path,
    and what a failed run gives up
 - `src/output-ownership.ts`:
-   the `sudo chown` that hands the cache folder back to the account
+   the owner resolution the entry points share,
+   and the `sudo chown` that hands the cache folder back to the account
 - `src/built-image.ts`:
    the image `:import` copies,
    and the refusal naming both places it looked

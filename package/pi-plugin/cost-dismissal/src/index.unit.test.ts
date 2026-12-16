@@ -37,6 +37,7 @@ import {
   readdir,
   readFile,
   rename,
+  rmdir,
   stat,
   writeFile,
 } from 'node:fs/promises';
@@ -181,6 +182,11 @@ const built = builtExtension as unknown as {
     options: {
       readonly logPath: string;
       readonly readCurrentIdentity?: ShadowLogIdentityReader;
+      readonly bounds?: {
+        readonly staleMs: number;
+        readonly retryBudgetMs: number;
+        readonly retryIntervalMs: number;
+      };
     },
   ) => Promise<ShadowLogTrim>;
   readonly SHADOW_LOG_MAX_BYTES?: number;
@@ -1309,8 +1315,8 @@ await describe({
             const inodeBefore = (await stat(logPath,)).ino;
             /**
              One whole record another writer appends after the trim read its
-             window, appended without the log's lock: a writer that fell back to
-             the unlocked path of `withShadowLogLock` appends exactly this way.
+             window, appended without the log's lock: a writer that ignores the
+             lock appends exactly this way.
              */
             const appendedLine = plantedLine({
               sessionId: 'appended-under-the-trim',
@@ -1353,6 +1359,58 @@ await describe({
               .toBe(inodeBefore,);
             expect(await readdir(folder,),)
               .toEqual(['shadow.jsonl',],);
+          },
+        },),
+        it({
+          name: 'leaves a log past the bound untrimmed when another holder keeps the lock past the budget',
+          timeout: 60_000,
+          fn: async () => {
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'a-lock-kept-past-the-budget',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            /**
+             Planted records, oldest first.
+             */
+            const planted = await plantLogToBytes({ logPath, bytes: PLANTED_LOG_BYTES, },);
+            /**
+             Lock directory a foreign holder keeps, past the short budget but
+             not yet stale.
+             */
+            const lockPath = `${logPath}.lock`;
+            await mkdir(lockPath,);
+            const trim = requireTrim(built,);
+
+            const trimResult = await trim({
+              logPath,
+              bounds: {
+                staleMs: 60_000,
+                retryBudgetMs: 40,
+                retryIntervalMs: 5,
+              },
+            },);
+
+            expect(trimResult.trimmed,)
+              .toBe(false,);
+            expect(await readFile(
+              logPath,
+              'utf8',
+            ),)
+              .toBe(`${planted.join('\n',)}\n`,);
+            expect((await stat(lockPath,)).isDirectory(),)
+              .toBe(true,);
+            await rmdir(lockPath,);
           },
         },),
         it({

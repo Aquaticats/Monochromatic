@@ -44,6 +44,7 @@ description = "Print the reading the installed pi-ai catalog yields under this p
 depends = ["build"]
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { decideRetirements } = await import('./dist/final/node/index.mjs')
 const { readInstalledCatalog, toCatalogEntries } = await import('./src/installed-catalog.ts')
 const catalog = await readInstalledCatalog()
@@ -55,6 +56,7 @@ const providers = new Set(decision.retirements.map(function onProvider(retiremen
 console.log(`catalog ${catalog.generatedAt}, schema ${String(catalog.schemaVersion)}`)
 console.log(`${String(entries.length)} chat models, ${String(decision.retirements.length)} retirements in ${String(providers.size)} providers`)
 console.log(`abstentions ${JSON.stringify(decision.abstentions)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."verify:host"]

@@ -12,6 +12,7 @@ use super::{
     fallback_failed_line,
     fallback_route_line,
     fallback_started_line,
+    kept_clone_started_line,
     next_after_proof_refusal,
     read_settle_marker,
     remove_settle_marker,
@@ -119,6 +120,20 @@ fn a_marker_reason_with_a_newline_stays_one_line() {
     );
     assert!(read.reason.contains("and a second"), "{:?}", read.reason);
     remove(home.as_path());
+}
+
+#[test]
+fn the_fill_word_marks_a_kept_clone_for_a_later_command() {
+    assert_eq!(
+        SettleNext::parse(SettleNext::Fill.word()),
+        Some(SettleNext::Fill),
+        "a kept clone's settle marker reads back as the fill"
+    );
+    assert_eq!(SettleNext::Fill.word(), "fill");
+    let line: String = kept_clone_started_line(SLOT);
+    assert!(line.contains(SLOT), "{line}");
+    assert!(line.contains("another mount namespace holds"), "{line}");
+    assert!(line.contains("Git's own checkout"), "{line}");
 }
 
 #[test]

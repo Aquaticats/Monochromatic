@@ -24,7 +24,12 @@ import {
   ARGUMENT_ABSENT,
   getArgumentValue,
 } from './lib/args.ts';
+import { APP_ROUTES, } from './lib/base-path.ts';
 import { handleAutofill, } from './server/api/ai-autofill.ts';
+import {
+  basePathOf,
+  withBasePathMiddleware,
+} from './server/app-base-path.ts';
 import {
   handleCreateTask,
   handleDeleteTask,
@@ -151,50 +156,56 @@ await buildCss({
  */
 const app = new H3();
 
+app.use(withBasePathMiddleware,);
+
 app.get(
-  '/',
-  defineHandler(function handleInbox() {
-    return inboxPage();
+  APP_ROUTES.home,
+  defineHandler(function handleInbox(event,) {
+    return inboxPage(basePathOf(event,),);
   },),
 );
 app.get(
-  '/in-progress',
-  defineHandler(function handleInProgress() {
-    return inProgressPage();
+  APP_ROUTES.inProgress,
+  defineHandler(function handleInProgress(event,) {
+    return inProgressPage(basePathOf(event,),);
   },),
 );
 app.get(
-  '/tasks/:id',
+  APP_ROUTES.taskDetails,
   defineHandler(function handleTaskDetails(event,) {
-    return taskDetailsPage(
-      requireParam({
+    return taskDetailsPage({
+      taskId: requireParam({
         event,
         name: 'id',
       },),
-    );
+      basePath: basePathOf(event,),
+    },);
   },),
 );
 app.get(
-  '/search',
+  APP_ROUTES.search,
   defineHandler(function handleSearch(event,) {
-    return searchPage(event.url,);
+    return searchPage({
+      url: event.url,
+      basePath: basePathOf(event,),
+    },);
   },),
 );
 app.get(
-  '/settings',
-  defineHandler(function handleSettings() {
-    return settingsPage();
+  APP_ROUTES.settings,
+  defineHandler(function handleSettings(event,) {
+    return settingsPage(basePathOf(event,),);
   },),
 );
 
 app.post(
-  '/api/tasks',
+  APP_ROUTES.createTask,
   defineHandler(function handleCreateTaskRoute(event,) {
     return handleCreateTask(event.req,);
   },),
 );
 app.put(
-  '/api/tasks/:id',
+  APP_ROUTES.taskById,
   defineHandler(function handleUpdateTaskRoute(event,) {
     return handleUpdateTask({
       req: event.req,
@@ -206,7 +217,7 @@ app.put(
   },),
 );
 app.delete(
-  '/api/tasks/:id',
+  APP_ROUTES.taskById,
   defineHandler(function handleDeleteTaskRoute(event,) {
     return handleDeleteTask(
       requireParam({
@@ -217,7 +228,7 @@ app.delete(
   },),
 );
 app.post(
-  '/api/tasks/:id/start',
+  APP_ROUTES.startTask,
   defineHandler(function handleStartTimerRoute(event,) {
     return handleStartTimer(
       requireParam({
@@ -228,7 +239,7 @@ app.post(
   },),
 );
 app.post(
-  '/api/tasks/:id/stop',
+  APP_ROUTES.stopTask,
   defineHandler(function handleStopTimerRoute(event,) {
     return handleStopTimer(
       requireParam({
@@ -239,7 +250,7 @@ app.post(
   },),
 );
 app.post(
-  '/api/tasks/:id/complete',
+  APP_ROUTES.completeTask,
   defineHandler(function handleCompleteTaskRoute(event,) {
     return handleCompleteTask(
       requireParam({
@@ -250,14 +261,14 @@ app.post(
   },),
 );
 app.post(
-  '/api/ai/autofill',
+  APP_ROUTES.autofill,
   defineHandler(function handleAutofillRoute(event,) {
     return handleAutofill(event.req,);
   },),
 );
 
 app.get(
-  '/dist/client/**',
+  APP_ROUTES.clientAssets,
   staticHandler,
 );
 

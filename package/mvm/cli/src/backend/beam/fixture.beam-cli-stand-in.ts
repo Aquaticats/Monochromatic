@@ -46,6 +46,11 @@ const guestFilesPath = join(
 );
 
 /**
+ Bytes one `mvm pull` chunk command returns, matching `PULL_CHUNK_BYTES`.
+ */
+const GUEST_PULL_CHUNK_BYTES = 6_291_456;
+
+/**
  Every argument vector the stand-in was invoked with, one JSON line each.
  */
 const callsPath = join(
@@ -301,14 +306,14 @@ function recordOf({
 /**
  Reads this process's standard input to its end.
 
- @returns the bytes read as UTF-8 text, empty when the input is at its end
+ @returns the bytes read, empty when the input is at its end
 
  @example
  ```ts
  const input = await readStdin();
  ```
  */
-async function readStdin(): Promise<string> {
+async function readStdin(): Promise<Buffer> {
   /**
    Chunks read so far.
    */
@@ -316,8 +321,7 @@ async function readStdin(): Promise<string> {
   for await (const chunk of process.stdin) {
     chunks.push(Buffer.isBuffer(chunk,) ? chunk : Buffer.from(String(chunk,),),);
   }
-  return Buffer.concat(chunks,)
-    .toString('utf8',);
+  return Buffer.concat(chunks,);
 }
 
 //region Commands
@@ -605,7 +609,7 @@ async function vmExec(args: readonly string[],): Promise<void> {
   const files = await readGuestFiles();
   if ((command[0] === 'sh')
     && ((command[1] === '-c')
-      && ((command[2] === 'base64 --decode > "$1"')
+      && ((command[2] === 'cat > "$1"')
         && ((command[3] === 'sh') && ((typeof command[4]) === 'string'))))) {
     /**
      Guest path the push writes.
@@ -615,11 +619,7 @@ async function vmExec(args: readonly string[],): Promise<void> {
      This machine's file map.
      */
     const forMachine = files[name] ?? {};
-    forMachine[guestPath] = Buffer.from(
-      input.trim(),
-      'base64',
-    )
-      .toString('base64',);
+    forMachine[guestPath] = input.toString('base64',);
     files[name] = forMachine;
     await writeGuestFiles(files,);
     answerJson({
@@ -634,12 +634,17 @@ async function vmExec(args: readonly string[],): Promise<void> {
   /**
    First word, second word and third word of the command.
    */
-  const [firstWord, secondWord, guestPathWord,] = command;
-  if ((firstWord === 'base64') && ((secondWord === '--') && ((typeof guestPathWord) === 'string'))) {
+  const [firstWord, secondWord,] = command;
+  if ((firstWord === 'stat')
+    && (secondWord === '--format=%s')
+    && (command[2] === '--')
+    && ((typeof command[3]) === 'string')) {
     /**
-     Guest path the pull reads.
+     Guest path the pull measures.
      */
-    const guestPath = guestPathWord;
+    const [guestPath,] = command.slice(3,);
+    if (guestPath === undefined)
+      throw new Error('the stand-in stat command named no path');
     /**
      Content saved by an earlier push.
      */
@@ -649,17 +654,86 @@ async function vmExec(args: readonly string[],): Promise<void> {
         status: 1,
         value: {
           exit_code: 1,
-          stderr: `base64: ${guestPath}: No such file or directory\n`,
+          stderr: `stat: cannot statx '${guestPath}': No such file or directory\n`,
           stdout: '',
         },
       },);
       return;
     }
+    /**
+     The saved bytes, whose length answers the size command.
+     */
+    const savedBytes = Buffer.from(
+      saved,
+      'base64',
+    );
     answerJson({
       value: {
         exit_code: 0,
         stderr: '',
-        stdout: `${saved}\n`,
+        stdout: `${String(savedBytes.length,)}\n`,
+      },
+    },);
+    return;
+  }
+  if ((command[0] === 'sh')
+    && (command[1] === '-c')
+    && (command[2] === 'dd if="$1" bs=6291456 skip="$2" count=1 2>/dev/null | base64')
+    && (command[3] === 'sh')
+    && ((typeof command[4]) === 'string')
+    && ((typeof command[5]) === 'string')) {
+    /**
+     Guest path the pull reads and block index it asks for.
+     */
+    const [guestPath, blockWord,] = command.slice(4,);
+    if ((guestPath === undefined) || (blockWord === undefined))
+      throw new Error('the stand-in dd command named no path or block');
+    /**
+     Block index the pull reads.
+     */
+    const block = Math.trunc(Number(blockWord,),);
+    /**
+     Content saved by an earlier push.
+     */
+    const saved = files[name]?.[guestPath];
+    if (saved === undefined) {
+      answerJson({
+        status: 1,
+        value: {
+          exit_code: 1,
+          stderr: `dd: failed to open '${guestPath}': No such file or directory\n`,
+          stdout: '',
+        },
+      },);
+      return;
+    }
+    /**
+     The saved bytes.
+     */
+    const bytes = Buffer.from(
+      saved,
+      'base64',
+    );
+    /**
+     Where one chunk begins.
+     */
+    const start = block * GUEST_PULL_CHUNK_BYTES;
+    /**
+     Where one chunk ends.
+     */
+    const end = start + GUEST_PULL_CHUNK_BYTES;
+    /**
+     One chunk of them.
+     */
+    const chunk = bytes.subarray(
+      start,
+      end,
+    );
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: `${chunk.toString('base64',)}\n`,
       },
     },);
     return;

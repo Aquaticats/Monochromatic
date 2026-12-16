@@ -26,7 +26,9 @@ use super::add_proof_retry::{
     remove_settle_marker,
     write_settle_marker,
 };
+use super::add_proof_kept_clone::keep_the_clone_and_finish_the_worktree;
 use super::add_proof_objects::{
+    AddedCloneUnmount,
     destroy_the_added_objects,
     keep_a_tree_the_add_did_not_write,
     the_tree_the_settle_leaves,
@@ -68,6 +70,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     origin_inventory_name,
 };
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use std::path::{
     Path,
@@ -256,6 +259,23 @@ pub(crate) fn settle_marker_tree(
 }
 
 /// What:
+///  How the proof-refusal fallback ended.
+/// Why:
+///  Git's own checkout outside the clone leaves lines a person reads after the claim is released,
+///  while a clone another mount namespace held becomes the filled worktree the route finishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FallbackEnd = { kind: 'fell-back'; lines: string[] } | { kind: 'filled'; trash?: PendingTrash };
+/// ```
+pub(crate) enum FallbackEnd {
+    /// The clone and snapshot were destroyed and Git's own checkout made the worktree.
+    FellBack(Vec<String>),
+    /// The clone could not be put away and now stands as the filled worktree.
+    Filled(Option<PendingTrash>),
+}
+
+/// What:
 ///  Destroy what this add made and finish the worktree with Git's own checkout at the same slot,
 ///  naming the route that made it and why the clone was abandoned.
 /// Why:
@@ -275,7 +295,7 @@ pub(crate) fn finish_with_gits_own_checkout(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
     reason: &str,
-) -> Result<Vec<String>, StepRefusal> {
+) -> Result<FallbackEnd, StepRefusal> {
     if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
         record.phase = Phase::Settling;
         record.settle_reason = Some(SettleReason::Proof);
@@ -288,26 +308,38 @@ pub(crate) fn finish_with_gits_own_checkout(
         PROOF_ATTEMPT_BOUND,
         reason,
     )?;
-    let result: Result<Vec<String>, StepRefusal> = end_step_with(
+    let result: Result<FallbackEnd, StepRefusal> = end_step_with(
         begin_step("zfsProofFallback"),
-        (|| -> Result<Vec<String>, StepRefusal> {
+        (|| -> Result<FallbackEnd, StepRefusal> {
             keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-            unmount_the_added_clone(steps, record)?;
+            if let AddedCloneUnmount::HeldByAnotherNamespace =
+                unmount_the_added_clone(steps, record)?
+            {
+                let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
+                    steps,
+                    record,
+                    reason,
+                    PROOF_ATTEMPT_BOUND,
+                    tree.as_deref(),
+                )?;
+                return Ok(FallbackEnd::Filled(trash));
+            }
             destroy_the_added_objects(steps, record)?;
             let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
             remove_the_adds_records(steps)?;
-            return Ok(lines);
+            return Ok(FallbackEnd::FellBack(lines));
         })(),
     );
     return match result {
-        Ok(mut lines) => {
+        Ok(FallbackEnd::FellBack(mut lines)) => {
             lines.push(fallback_route_line(
                 steps.route.slot.as_str(),
                 PROOF_ATTEMPT_BOUND,
                 reason,
             ));
-            Ok(lines)
+            Ok(FallbackEnd::FellBack(lines))
         }
+        Ok(FallbackEnd::Filled(trash)) => Ok(FallbackEnd::Filled(trash)),
         Err(failure) => {
             let code: i32 = match failure.code == 0 {
                 true => REFUSED_EXIT_CODE,

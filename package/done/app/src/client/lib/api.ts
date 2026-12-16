@@ -5,6 +5,7 @@
  Automatically sets `Content-Type: application/json` and shows a toast on error.
  */
 import { HTTP_NO_CONTENT, } from '@monochromatic-dev/const-core/ts';
+import { appPath, } from './app-path.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   logger,
@@ -62,8 +63,8 @@ export type ApiRequestOptions = {
  
  @example
  ```ts
- const task = await api<Task>({ path: '/api/tasks/abc-123', });
- await api({ path: '/api/tasks', options: { method: 'POST', body: JSON.stringify({ title: 'New', }), }, });
+ const task = await api<Task>({ path: 'api/tasks/abc-123', });
+ await api({ path: 'api/tasks', options: { method: 'POST', body: JSON.stringify({ title: 'New', }), }, });
  ```
  */
 export async function api<TResponse = unknown,>({
@@ -93,7 +94,7 @@ export async function api<TResponse = unknown,>({
    Network response; status checked before the body is parsed.
    */
   const response = await fetch(
-    path,
+    appPath(path,),
     {
       method: options?.method ?? 'GET',
       body: options?.body ?? null,

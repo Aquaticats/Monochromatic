@@ -5,8 +5,10 @@ extends = "build"
 description = "Compile global CSS (resolves @apply rules)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.dispatch_workspace_node}}
 runWorkspaceNode('package/css/cli', 'cli', ['./src/client/styles.css', './dist/css/styles.css'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:js"]

@@ -203,6 +203,73 @@ await describe({
       },
     },),
     it({
+      name: 'keeps the longest assistant text in the summary when a later short answer to a notice replaced it as the last',
+      fn: async () => {
+        await using folder = await makeFolder();
+        const { record, } = recordOnOwnClock(join(folder.path, 'feed.jsonl',),);
+        /**
+         The report the run wrote before the notice came.
+         */
+        const report = 'the work is done, and the branch is pushed.\nUnapproved and non-final.';
+        /**
+         The one-paragraph confirmation the run gave a notice after that report, as the run of 2026-11-21 did.
+         */
+        const confirmation = 'as read above and in the earlier report.';
+        record.observe({ event: assistantMessage([{ type: 'text', text: report, },],), declineDialog: declineNothing, },);
+        // A notice a Pi extension sends is a message of role `custom`, as `sendCustomMessage` appends one, so no prompt the
+        // driver delivered stands between the report and the answer.
+        record.observe({
+          event: {
+            type: 'message_end',
+            message: {
+              role: 'custom',
+              customType: 'ad-process:notification',
+              content: [{ type: 'text', text: 'the gate process ended', },],
+            },
+          },
+          declineDialog: declineNothing,
+        },);
+        record.observe({ event: assistantMessage([{ type: 'text', text: confirmation, },],), declineDialog: declineNothing, },);
+        /**
+         What the run's summary says of its texts.
+         */
+        const summary = await summaryOf(record,);
+        expect(summary.lastAssistantText,).toBe(confirmation,);
+        expect(summary.longestAssistantText,).toBe(report,);
+      },
+    },),
+    it({
+      name: 'names no longest text apart from the last when the last assistant message is the longest one',
+      fn: async () => {
+        await using folder = await makeFolder();
+        const { record, } = recordOnOwnClock(join(folder.path, 'feed.jsonl',),);
+        record.observe({ event: assistantMessage([{ type: 'text', text: 'the first reply', },],), declineDialog: declineNothing, },);
+        record.observe({ event: assistantMessage([{ type: 'text', text: 'the last reply, which is the longest one of the run', },],), declineDialog: declineNothing, },);
+        /**
+         What the run's summary says of its texts.
+         */
+        const summary = await summaryOf(record,);
+        expect(summary.lastAssistantText,).toBe('the last reply, which is the longest one of the run',);
+        expect(summary.longestAssistantText,).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'reads the longest text from the messages after the last prompt delivered, so a later prompt starts the stretch again',
+      fn: async () => {
+        await using folder = await makeFolder();
+        const { record, } = recordOnOwnClock(join(folder.path, 'feed.jsonl',),);
+        record.observe({ event: assistantMessage([{ type: 'text', text: 'a report written before the driver delivered another prompt', },],), declineDialog: declineNothing, },);
+        record.observe({ event: { type: 'message_end', message: { role: 'user', content: [{ type: 'text', text: 'a prompt the driver delivered after it', },], }, }, declineDialog: declineNothing, },);
+        record.observe({ event: assistantMessage([{ type: 'text', text: 'yes', },],), declineDialog: declineNothing, },);
+        /**
+         What the run's summary says of its texts.
+         */
+        const summary = await summaryOf(record,);
+        expect(summary.lastAssistantText,).toBe('yes',);
+        expect(summary.longestAssistantText,).toBeUndefined();
+      },
+    },),
+    it({
       name: 'notes the thinking length and the tool calls of a message',
       fn: async () => {
         await using folder = await makeFolder();

@@ -8,6 +8,8 @@
  are listed in {@link NEW_WINDOW_OVERRIDES}, keyed by lowercased resource
  class:
    - Browsers only re-focus on relaunch, so they need an explicit `--new-window`.
+     Their classes and commands live once in {@link BROWSER_LAUNCH_COMMANDS},
+     which the build also writes into the KWin script's Ctrl+F4 browser list.
    - Ghostty must be a fresh PROCESS, not a window in the running
      single-instance server, so it is launched with `--gtk-single-instance=false`
      (the CLI flag overrides whatever the running ghostty was started with).
@@ -18,6 +20,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { BROWSER_LAUNCH_COMMANDS, } from './browsers.ts';
 import {
   runCommand,
   startCommand,
@@ -57,62 +60,7 @@ export const NEW_WINDOW_OVERRIDES: Record<string, readonly [
     'ghostty',
     '--gtk-single-instance=false'
   ],
-  librewolf: [
-    'librewolf',
-    '--new-window'
-  ],
-  firefox: [
-    'firefox',
-    '--new-window'
-  ],
-  'firefox-esr': [
-    'firefox-esr',
-    '--new-window'
-  ],
-  chrome: [
-    'google-chrome',
-    '--new-window'
-  ],
-  'google-chrome': [
-    'google-chrome',
-    '--new-window'
-  ],
-  chromium: [
-    'chromium',
-    '--new-window'
-  ],
-  'chromium-browser': [
-    'chromium',
-    '--new-window'
-  ],
-  brave: [
-    'brave-browser',
-    '--new-window'
-  ],
-  'brave-browser': [
-    'brave-browser',
-    '--new-window'
-  ],
-  vivaldi: [
-    'vivaldi',
-    '--new-window'
-  ],
-  'vivaldi-stable': [
-    'vivaldi',
-    '--new-window'
-  ],
-  opera: [
-    'opera',
-    '--new-window'
-  ],
-  edge: [
-    'microsoft-edge',
-    '--new-window'
-  ],
-  'microsoft-edge': [
-    'microsoft-edge',
-    '--new-window'
-  ],
+  ...BROWSER_LAUNCH_COMMANDS,
 };
 
 //endregion New-window overrides

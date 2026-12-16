@@ -56,8 +56,12 @@ fn xdg_color_scheme_to_slint(value: zbus::zvariant::OwnedValue) -> ColorScheme {
 ```
 
 The first windows wait up to `500ms` for that query (`APPEARANCE_QUERY_TIMEOUT`,
-`xdg_desktop_settings.rs:17`),
-so a slow or missing portal delays the first frame rather than flashing a default theme.
+`xdg_desktop_settings.rs:17`).
+An earlier version of this paragraph said a slow portal therefore delays the first frame
+rather than flashing a default theme;
+a 60 fps recording of a portal answering after 2 seconds disproved that:
+the timer maps a default light frame at 500 ms and the dark palette arrives later.
+See [browser-selector-white-flash-before-color-scheme.md](browser-selector-white-flash-before-color-scheme.md).
 
 ### What the toolkit listens for after startup
 

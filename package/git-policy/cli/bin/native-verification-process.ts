@@ -24,6 +24,16 @@ import {
 const captureLimitBytes = 67_108_864;
 
 /**
+ The directory `podman build` is given as its temporary directory.
+
+ Measured on 2026-12-16 on a Beam machine whose root is an overlay: buildah's build-context overlay mounted with its
+ upper and work directories under `/var/tmp` on that overlay root failed with EINVAL, while the same build with
+ `TMPDIR=/dev/shm` succeeded. The troubleshooting record is
+ `doc/troubleshooting/podman-build-context-overlay-mount-fails-on-an-overlay-root.md`.
+ */
+export const PODMAN_BUILD_TEMP_DIRECTORY = '/dev/shm';
+
+/**
  Failed setup or execution cannot masquerade as native verification.
  */
 export class NativeVerificationError extends Error {
@@ -429,6 +439,24 @@ export async function runStartedCommand({
       `${step} failed (status ${String(outcome.status ?? 'none')}, signal ${outcome.signal ?? 'none'}). ${outcome.stderr}`,
     );
   return outcome;
+}
+
+/**
+ The environment a `podman build` is started with: this process's own, with its temporary directory on shared memory so
+ buildah's build-context overlay has an upper directory on a filesystem that accepts it under an overlay root.
+
+ @returns the process environment with `TMPDIR` set for the build
+
+ @example
+ ```ts
+ const env = podmanBuildEnvironment();
+ ```
+ */
+export function podmanBuildEnvironment(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    TMPDIR: PODMAN_BUILD_TEMP_DIRECTORY,
+  };
 }
 
 /**

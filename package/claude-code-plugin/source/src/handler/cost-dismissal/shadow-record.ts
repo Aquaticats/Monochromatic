@@ -343,7 +343,8 @@ async function readRecordedKeys(logPath: string,): Promise<ReadonlySet<string>> 
 
  The read, deduplicate, append and trim steps run under the log's cross-process
  lock, so overlapping asynchronous hook invocations never record one hit twice
- and never lose an append to a trim.
+ and never lose an append to a trim. A section that cannot take the lock does
+ not run.
 
  @param record - Record to append
 

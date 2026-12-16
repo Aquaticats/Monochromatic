@@ -42,7 +42,12 @@ import {
   ARGUMENT_ABSENT,
   getArgumentValue,
 } from './lib/args.ts';
+import { APP_ROUTES, } from './lib/base-path.ts';
 import { registerApiRoutes, } from './server-api-routes.ts';
+import {
+  basePathOf,
+  withBasePathMiddleware,
+} from './server/app-base-path.ts';
 import { inProgressPage, } from './server/page/in-progress.ts';
 import { inboxPage, } from './server/page/inbox.ts';
 import { searchPage, } from './server/page/search.ts';
@@ -165,23 +170,25 @@ function resolvePort(): number {
  */
 const app = new H3();
 
+app.use(withBasePathMiddleware,);
+
 //region Page routes: return full HTML documents (via renderPage / inline HTML)
 
 app.get(
-  '/',
-  defineHandler(function handleInbox() {
-    return inboxPage();
+  APP_ROUTES.home,
+  defineHandler(function handleInbox(event,) {
+    return inboxPage(basePathOf(event,),);
   },),
 );
 app.get(
-  '/in-progress',
-  defineHandler(function handleInProgress() {
-    return inProgressPage();
+  APP_ROUTES.inProgress,
+  defineHandler(function handleInProgress(event,) {
+    return inProgressPage(basePathOf(event,),);
   },),
 );
 
 app.get(
-  '/tasks/:id',
+  APP_ROUTES.taskDetails,
   defineHandler(function handleTaskDetails(event,) {
     /**
      Route slug captured from `/tasks/:id`; undefined is a router invariant violation.
@@ -192,20 +199,26 @@ app.get(
     );
     if (id === undefined)
       throw new Error('missing route parameter: id',);
-    return taskDetailsPage(id,);
+    return taskDetailsPage({
+      taskId: id,
+      basePath: basePathOf(event,),
+    },);
   },),
 );
 
 app.get(
-  '/search',
+  APP_ROUTES.search,
   defineHandler(function handleSearch(event,) {
-    return searchPage(event.url,);
+    return searchPage({
+      url: event.url,
+      basePath: basePathOf(event,),
+    },);
   },),
 );
 app.get(
-  '/settings',
-  defineHandler(function handleSettings() {
-    return settingsPage();
+  APP_ROUTES.settings,
+  defineHandler(function handleSettings(event,) {
+    return settingsPage(basePathOf(event,),);
   },),
 );
 
@@ -220,7 +233,7 @@ registerApiRoutes(app,);
 //region Static asset serving: bundled JS from dist/client/
 
 app.get(
-  '/dist/client/**',
+  APP_ROUTES.clientAssets,
   defineHandler(
     /**
      Serves one event through h3 static-response state.

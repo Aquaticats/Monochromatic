@@ -5,13 +5,15 @@
  instead of calling `renderPage()`, because it replaces the `<top-nav>` with
  a `<search-bar>` component at the top of the shell.
  
- Client entry: `/dist/client/search.js` (src/client/search.ts)
+ Client entry: `dist/client/search.js` (src/client/search.ts)
  */
 import { hHtml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import {
   listAllTags,
   searchTasks,
 } from '../../lib/db/tasks-queries.ts';
+import { joinBasePath, } from '../../lib/base-path.ts';
+import { basePathMeta, } from './base-path-meta.ts';
 import { serializePageData, } from './layout.ts';
 
 /**
@@ -21,14 +23,22 @@ import { serializePageData, } from './layout.ts';
  
  @param url - Request URL (the `q` search param contains the query)
  
+ @param basePath - Normalized browser-visible mount prefix for this request
+ 
  @returns HTML response for the search page
  
  @example
  ```ts
- const response = await searchPage(new URL('http://localhost/search?q=groceries'));
+ const response = await searchPage({ url: new URL('http://localhost/search?q=groceries'), basePath: '', });
  ```
  */
-export async function searchPage(url: URL,): Promise<Response> {
+export async function searchPage({
+  url,
+  basePath,
+}: {
+  readonly url: URL;
+  readonly basePath: string;
+},): Promise<Response> {
   /**
    URL search-param query text; empty string when omitted.
    */
@@ -80,6 +90,7 @@ ${
               tag: 'title',
               text: 'Search - Done',
             },),
+            basePathMeta(basePath,),
           ],
         },),
         h({
@@ -115,7 +126,10 @@ ${
               tag: 'script',
               attrs: {
                 type: 'module',
-                src: '/dist/client/search.js',
+                src: joinBasePath({
+                  basePath,
+                  path: 'dist/client/search.js',
+                },),
               },
             },),
           ],

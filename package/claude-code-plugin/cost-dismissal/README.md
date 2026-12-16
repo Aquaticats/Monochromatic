@@ -109,11 +109,11 @@ tool calls and turn end.
 Its default export `piCostDismissal` at `:213` registers nothing today,
 so turning that writer on is calling `recordCostDismissals` from it.
 
-A third package declares itself a writer of the same file,
+A third package writes the same file,
 `package/dsh-plugin/cost-dismissal`,
-whose `README.md` says "both write one shared log";
-no implementation of it is tracked,
-and neither log counted below holds a record of its events.
+whose tracked `index.js` now reads the log's tail and takes the same
+`<log>.lock` around every append; neither log counted below holds a record of
+its events.
 
 ### What one record costs
 
@@ -270,10 +270,11 @@ and the file is replaced by a rename of a whole temporary file.
 It runs under the lock the appends take,
 so an append beside a trim is serialized with it and neither loses the other's record.
 Should that lock time out,
-so that an append or another trim can still land beside this one,
-the trim asks the path what it holds immediately before its rename
-and stands down,
-leaving the log exactly as the other writer left it.
+both an append and a trim refuse to run rather than run unlocked,
+so no writer can land between another trim's look at the path and its rename.
+The trim still asks the path what it holds immediately before its rename,
+in case a writer outside this repository changed it,
+and stands down leaving the log exactly as that writer left it.
 What it gives up is the log's history past 14 to 15 days:
 the intent,
 completion and residual views of a hit older than the bound are gone,

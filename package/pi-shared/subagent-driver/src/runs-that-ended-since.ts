@@ -1,6 +1,6 @@
 /**
  The runs that ended since a given time, and how each ended: the summary's own reason, the status Pi left with, and the head of
- the last message the run wrote.
+ the report the run ended with.
 
  A coordinator's hourly pass asks what finished since the last one, and a run whose summary says how it ended is a better witness
  than the tail of a feed. The summary is the file the driver writes last, so its own last write is when the run ended.
@@ -63,7 +63,8 @@ export type EndedRun = {
   readonly piStatus?: number;
 
   /**
-   The head of the last message the run wrote.
+   The head of the run's report: its longest assistant message when a later short message replaced it as the last, else its last
+   message.
    */
   readonly lastMessage: string;
 };
@@ -200,6 +201,7 @@ export function endedRunIn({ summaryShown, }: { readonly summaryShown: string },
   const {
     endReason,
     lastAssistantText,
+    longestAssistantText,
     piExit,
   } = summary;
   if ((typeof endReason) !== 'string') {
@@ -209,11 +211,17 @@ export function endedRunIn({ summaryShown, }: { readonly summaryShown: string },
    The status Pi left with, when the summary records one.
    */
   const exit = isRecord(piExit,) ? piExit : {};
+  /**
+   The run's report, which is its longest message when the summary holds one apart from the last.
+   */
+  const report = ((typeof longestAssistantText) === 'string')
+    ? longestAssistantText
+    : (((typeof lastAssistantText) === 'string') ? lastAssistantText : '');
   return {
     read: {
       endReason,
       ...(((typeof exit.code) === 'number') ? { piStatus: exit.code, } : {}),
-      lastMessage: headOf(((typeof lastAssistantText) === 'string') ? lastAssistantText : ''),
+      lastMessage: headOf(report,),
     },
   };
 }
@@ -330,7 +338,7 @@ export async function endedRunsSince({
 
  @param run - the run
 
- @returns the line, which names when it ended, how, and the head of its last message
+ @returns the line, which names when it ended, how, and the head of its report
 
  @example
  ```ts

@@ -30,6 +30,7 @@ run = ["cargo check --all-targets", "cargo clippy --all-targets -- --deny warnin
 description = "Rewrite tests/ui/*.stderr from the lint's current output; review the diff against the verdict markers before committing"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,6 +49,7 @@ for (const name of readdirSync(scratch)) {
     console.log('blessed ' + name);
   }
 }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.run]
@@ -61,6 +63,8 @@ usage = 'arg "<directory>" help="Directory of the package to lint; relative path
 
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -72,4 +76,5 @@ if (!existsSync(manifest)) throw new Error('No Cargo.toml at ' + manifest);
 const result = spawnSync('cargo', ['dylint', '--path', process.cwd(), '--manifest-path', manifest, '--', '--all-targets'], { stdio: 'inherit' });
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;
+{{vars.forwarded_arguments_marker}}
 '''

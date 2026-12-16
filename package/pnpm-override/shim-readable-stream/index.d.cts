@@ -1,3 +1,3 @@
-import Stream = require('node:stream');
+declare const _: typeof import('node:stream').Readable & typeof import('node:stream');
 
-export = Stream;
+export = _;

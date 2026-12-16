@@ -435,12 +435,20 @@ await describe({
       name: summaryIn.name,
       children: [
         it({
-          name: 'reads the end reason, the turn count and the last message a summary holds, and leaves out a field another tool wrote in another shape',
+          name: 'reads the end reason, the turn count, the last message and the longest message a summary holds, and leaves out a field another tool wrote in another shape',
           fn: async () => {
             expect(summaryIn({ shown: '{"endReason":"idle","turns":40,"lastAssistantText":"done"}', },),).toEqual({
               endReason: 'idle',
               turns: 40,
               lastAssistantText: 'done',
+            },);
+            expect(summaryIn({
+              shown: '{"endReason":"idle","turns":40,"lastAssistantText":"as read above","longestAssistantText":"the report"}',
+            },),).toEqual({
+              endReason: 'idle',
+              turns: 40,
+              lastAssistantText: 'as read above',
+              longestAssistantText: 'the report',
             },);
             expect(summaryIn({ shown: '{"endReason":7,"turns":"many","lastAssistantText":null}', },),).toEqual({},);
             expect(summaryIn({ shown: '[]', },),).toEqual({},);
@@ -479,6 +487,24 @@ await describe({
             ],);
             expect(REPORT_LINES,).toBeGreaterThan(0,);
             expect(REPORT_WIDTH,).toBeGreaterThan(0,);
+          },
+        },),
+        it({
+          name: 'prints the longest message a summary holds when a later short message replaced it as the last',
+          fn: async () => {
+            expect(reportLinesOf({
+              runFolder: 'a-1',
+              summary: {
+                endReason: 'idle',
+                turns: 12,
+                lastAssistantText: 'as read above and in the earlier report',
+                longestAssistantText: 'the report\nsecond line of it',
+              },
+            },),).toEqual([
+              '=== a-1: idle, 12 turns',
+              'the report',
+              'second line of it',
+            ],);
           },
         },),
         it({
@@ -645,6 +671,32 @@ await describe({
               'and pushed',
               '=== never-run: no finished run',
             ].join('\n',),);
+          },
+        },),
+        it({
+          name: 'prints the report a summary kept as its longest message, not the short answer that replaced the last one',
+          fn: async () => {
+            await using folder = await makeFolderWithPrograms();
+            await mkdir(join(folder.path, 'copy-route-1',), { recursive: true, },);
+            await writeFile(join(folder.path, 'copy-route-1', 'summary.json',), JSON.stringify({
+              endReason: 'idle',
+              turns: 40,
+              lastAssistantText: 'as read above and in the earlier report',
+              longestAssistantText: 'the report\nand its second line',
+            },),);
+            const ran = await runTheCommand({
+              name: 'print-the-final-report-of-the-newest-run-of-each-agent',
+              words: [
+                '--agent=copy-route',
+                `--runs-folder=${folder.path}`,
+              ],
+              folder,
+              environment: {},
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('the report',);
+            expect(ran.stdout,).toContain('and its second line',);
+            expect(ran.stdout,).not.toContain('as read above',);
           },
         },),
         it({

@@ -67,10 +67,12 @@ run = ["mise run build", "mise run test:unit"]
 description = "Build the probe program the search's disk readings are timed from: one Rust file with no dependencies, built with `rustc --edition 2024 -C opt-level=3` into this folder's `target/`, the path the readings command is given"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync } = await import('node:fs')
 mkdirSync('target/write-four-kibibytes-and-sync-it', { recursive: true })
 execFileSync('rustc', ['--edition', '2024', '-C', 'opt-level=3', '-o', 'target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it', 'write-four-kibibytes-and-sync-it/main.rs'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."hold-the-write-and-sync-probe"]
@@ -206,7 +208,7 @@ description = "Print one line per Pi run going now, naming its turns and how lon
 run = "node src/list-running-pi-runs-with-their-turns.ts"
 
 [tasks."list-runs-that-ended-since"]
-description = "Print the Pi runs that ended since a time, oldest first, each with the reason its summary gives, the status Pi left with and the head of its last message"
+description = "Print the Pi runs that ended since a time, oldest first, each with the reason its summary gives, the status Pi left with and the head of its report"
 run = "node src/list-runs-that-ended-since.ts"
 
 [tasks."the-first-answer-of-every-run-started-since-a-time"]
@@ -222,7 +224,7 @@ description = "Wait, bounded, until a systemd user unit is active, then say whet
 run = "node src/wait-for-a-unit-to-become-active.ts"
 
 [tasks."print-the-whole-final-message-of-a-run"]
-description = "Print one finished run's whole final message, read out of the Pi session file its summary names, for a run whose report is longer than the 900 characters the summary keeps: --run-folder, or --agent for the newest finished run of a name"
+description = "Print one finished run's whole report, read out of the Pi session file its summary names: the longest assistant message since the last prompt the driver delivered, so a report a later notice's answer replaced is still printed; --run-folder, or --agent for the newest finished run of a name"
 run = "node src/print-the-whole-final-message-of-a-run.ts"
 
 [tasks."list-unmerged-branches-of-finished-rounds"]

@@ -157,9 +157,38 @@ pub fn publish_marker(
     );
 }
 
-/// The marker's whole content.
+/// The line a marker carries when the frozen proof did not pass,
+/// because another mount namespace held the clone and the add could not put it away.
+const UNMOUNT_HELD_WAIVER: &str = "waived=unmount-held\n";
+
+/// The marker's whole content for a tree the frozen proof passed.
 pub fn marker_bytes(nonce: &RequestNonce) -> Vec<u8> {
     return format!("nonce={}\n", nonce.as_str()).into_bytes();
+}
+
+/// The marker's whole content for a tree the add fills without the frozen proof,
+/// because its clone could not be unmounted while another mount namespace held it.
+pub(crate) fn waiver_marker_bytes(nonce: &RequestNonce) -> Vec<u8> {
+    return format!("nonce={}\n{UNMOUNT_HELD_WAIVER}", nonce.as_str()).into_bytes();
+}
+
+/// Publish the marker of a fill whose frozen proof was waived for a held clone.
+///
+/// # Errors
+/// The staging file or the link was refused,
+/// or another marker already stands at the slot.
+pub(crate) fn publish_waiver_marker(
+    home: &std::fs::File,
+    slot: &str,
+    nonce: &RequestNonce,
+) -> std::io::Result<()> {
+    let bytes: Vec<u8> = waiver_marker_bytes(nonce);
+    return publish_once(
+        home,
+        marker_staging_name(slot).as_str(),
+        marker_name(slot).as_str(),
+        bytes.as_slice(),
+    );
 }
 
 /// The staging name one marker publication fills.
@@ -181,10 +210,11 @@ pub fn marker_is_ours(
     nonce: &RequestNonce,
 ) -> Result<bool, String> {
     let path: PathBuf = home.join(marker_name(slot));
-    let bytes: Vec<u8> = match read_regular_file(
-        path.as_path(),
-        marker_bytes(nonce).len() as u64 + 1,
-    ) {
+    let limit: u64 = marker_bytes(nonce)
+        .len()
+        .max(waiver_marker_bytes(nonce).len()) as u64
+        + 1;
+    let bytes: Vec<u8> = match read_regular_file(path.as_path(), limit) {
         Ok(found) => found,
         Err(
             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
@@ -196,7 +226,7 @@ pub fn marker_is_ours(
             ));
         }
     };
-    if bytes != marker_bytes(nonce) {
+    if bytes != marker_bytes(nonce) && bytes != waiver_marker_bytes(nonce) {
         let found: String = String::from_utf8_lossy(bytes.as_slice()).trim().to_string();
         return Err(format!(
             "the proof marker {} says `{found}`, and this add's nonce is {}",

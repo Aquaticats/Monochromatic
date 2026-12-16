@@ -49,7 +49,9 @@ PI_ADVISOR_VERIFY_HOST = "1"
 description = "Check all Advisor source with the normal lint rules without out-of-project task files"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['src'])
+{{vars.forwarded_arguments_marker}}
 """

@@ -63,6 +63,12 @@ const RUNTIME_PATH = fileURLToPath(new URL('handler-runtime.ts', import.meta.url
 const PACKAGE_ROOT = fileURLToPath(new URL('../..', import.meta.url,),);
 
 /**
+ Milliseconds the deadline control gives its hanging handler before the runtime
+ must stop it.
+ */
+const HANGING_HANDLER_DEADLINE_MS = 150;
+
+/**
  Child script: one handler that logs a diagnostic and returns empty output,
  run through `runHookPlugin` exactly as a plugin entry would.
  */
@@ -79,6 +85,69 @@ const CHILD_SCRIPT = [
   `  writer: function write(output,) { return JSON.stringify(output,); },`,
   `});`,
 ].join('\n',);
+
+/**
+ Child script: one handler that never settles, run through `runHookPlugin` with
+ a short deadline so the bound must replace its output and let the host go on.
+ */
+const HANGING_CHILD_SCRIPT = [
+  `import { runHookPlugin } from ${JSON.stringify(RUNTIME_PATH,)};`,
+  `await runHookPlugin({`,
+  `  name: 'probe',`,
+  `  deadlineMs: ${String(HANGING_HANDLER_DEADLINE_MS,)},`,
+  `  parser: function parse(raw,) { return JSON.parse(raw,); },`,
+  `  handler: function handle() { return new Promise(function neverResolve() {}); },`,
+  `  writer: function write(output,) { return JSON.stringify(output,); },`,
+  `});`,
+].join('\n',);
+
+/**
+ Runs {@link CALL_SCRIPT} in a child process with one hook event on its stdin.
+
+ @param options - script to run and extra environment for the child
+
+ @returns Captured stdout, stderr, and exit status.
+ */
+function runScript(
+  {
+    script,
+    environment,
+  }: {
+    readonly script: string;
+    readonly environment: Readonly<Record<string, string>>;
+  },
+): {
+  readonly status: number;
+  readonly stderr: string;
+  readonly stdout: string;
+} {
+  /**
+   Child run with a bounded timeout so a hung import cannot stall the suite.
+   */
+  const result = spawnSync(
+    'node',
+    [
+      '--input-type=module-typescript',
+      '-e',
+      script,
+    ],
+    {
+      cwd: PACKAGE_ROOT,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        ...environment,
+      },
+      input: '{"probe":true}',
+      timeout: 30_000,
+    },
+  );
+  return {
+    status: result.status ?? (-1),
+    stderr: result.stderr,
+    stdout: result.stdout,
+  };
+}
 
 /**
  Runs {@link CHILD_SCRIPT} in a child process with one hook event on its stdin.
@@ -138,6 +207,31 @@ await describe({
           .toBe('{}',);
         expect(run.stderr,)
           .toContain('diagnostic line',);
+      },
+    },),
+
+    it({
+      name: 'a handler that meets the deadline exits zero and says so in one JSON line',
+      fn: async () => {
+        /**
+         Child run whose handler never settles, so only the runtime deadline can end it.
+         */
+        const run = runScript({
+          script: HANGING_CHILD_SCRIPT,
+          environment: {},
+        },);
+        expect(run.status,)
+          .toBe(0,);
+        /**
+         Parsed universal hook output the host receives instead of the hung handler.
+         */
+        const output = JSON.parse(run.stdout,) as { readonly systemMessage?: string, };
+        expect(output.systemMessage,)
+          .toContain(`probe met its ${String(HANGING_HANDLER_DEADLINE_MS,)} ms bound`,);
+        expect(output.systemMessage,)
+          .toContain('the session continues',);
+        expect(run.stdout.includes('\n',),)
+          .toBe(false,);
       },
     },),
 

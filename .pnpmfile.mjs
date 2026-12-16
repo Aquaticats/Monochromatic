@@ -17,7 +17,7 @@
  alone may not re-trigger the hook while the checksum is unchanged (observed on
  pnpm 11.6.0), so editing this file is the reliable trigger.
  
- See `docs/dependency-blocklist.md` for the policy reference, the decision
+ See `doc/dependency-blocklist.md` for the policy reference, the decision
  rule between throw / silent / remove, and worked examples.
  */
 

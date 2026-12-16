@@ -104,7 +104,7 @@ bincode = "^1.3.3"
 memchr = ">=2.8.4"
 regex-automata = { version = ">=0.4.19", default-features = false }
 serde = ">=1.0.230"
-tracing = ">=0.1.44"
+tracing = ">=0.1.45"
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]

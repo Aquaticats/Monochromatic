@@ -52,7 +52,8 @@ The build also writes `dist/final/node/index.mjs`,
 which re-exports the DOM-free stroke state,
 drawing configuration,
 eraser,
-PDF export,
+SVG, PNG and PDF export,
+percentage position parsing,
 page-state,
 and toolbar-handler modules of `src/index.ts`.
 No consumer imports it:
@@ -69,3 +70,7 @@ and import `dist/final/node/index.mjs`,
 which the task rebuilds first.
 `src/client/export-pdf.unit.test.ts` plants one failure at each export step,
 and checks overlay restoration and the `#export-error` alert.
+`src/client/export-text-config.unit.test.ts` covers percentage position parsing,
+and `src/client/export-text-position.unit.test.ts` proves a placed annotation
+reaches finite coordinates in the SVG,
+PNG and PDF export paths.

@@ -12,10 +12,12 @@ run = [
 description = "Remove generated app, tool, and distribution outputs"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { rmSync } = await import('node:fs')
 for (const path of ['dist/app', 'dist/tools', 'dist/distribution']) {
   rmSync(path, { recursive: true, force: true })
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:ts:app"]

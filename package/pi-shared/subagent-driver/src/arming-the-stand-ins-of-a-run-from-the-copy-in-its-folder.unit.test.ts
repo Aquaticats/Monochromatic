@@ -39,6 +39,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
   ARMED_FROM_FILE_NAME,
   type ArmingOfTheStandIns,
   armingOfTheStandIns,
@@ -245,9 +249,13 @@ async function makeTestFolders(name: string,): Promise<TestFolders> {
     ],
   ]) {
     const git = spawnSync(
-      'git',
+      standingGitProgram,
       words,
-      { cwd: checkoutFolder, encoding: 'utf8', },
+      {
+        cwd: checkoutFolder,
+        env: fixtureGitEnvironment(),
+        encoding: 'utf8',
+      },
     );
     if (git.status !== 0) {
       throw new Error(`the fixture's own repository could not be made: git ${words.join(' ',)} answered ${String(git.status,)}: ${git.stderr}`,);

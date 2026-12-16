@@ -7,6 +7,14 @@ The later semantic-readonly migration retired the native readonly rule and remov
 including ignored `package-paused/` sources.
 Current code must use the project-owned rule's honest types and effect contracts instead of suppression.
 
+> Note 2026-12-15T23:05:25-05:00:
+> `package/module/es` moved to `package-paused/module/es` on 2026-06-10 (`73997634ea`);
+> the cited `src/types/t function/f/t function/memoize/r a/p n/index.ts` was removed with the split-out utilities
+> on 2026-05-26 (`4db429b891`);
+> `package/config/tofu/fetch_ips.ts` is now `package/config/tofu/src/fetch_ips.ts`
+> (moved 2026-07-02 in `aff01944ab`);
+> `package/webapp-forge` moved to `package-paused/webapp-forge` on 2026-05-25 (`e26035dbb2`).
+
 ## Summary
 
 oxlint reports 301 unused oxlint-disable directives spread across 38 packages,

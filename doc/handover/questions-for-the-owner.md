@@ -3194,9 +3194,12 @@ The two library layout questions stay at your "Not yet.".
 
 ### Container base stays CachyOS
 
-The owner wrote "If cachyos containers are much heavier than arch proper containers, switch to arch proper.",
+The owner wrote "If cachyos containers are much heavier than arch proper containers,
+switch to arch proper.",
 and after the sizes,
-"Okay, cachyOS is fine then. It's not as bad as I thought."
+"Okay,
+cachyOS is fine then.
+It's not as bad as I thought."
 `doc/decision/container-base-distro.md` stands unchanged.
 
 Compressed sizes in the registry from `skopeo inspect` on 2026-11-10:
