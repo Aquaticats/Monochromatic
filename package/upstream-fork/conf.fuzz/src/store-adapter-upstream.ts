@@ -42,7 +42,10 @@ function enableSnapDirectWriteUnderPermissionModel(): {
   /**
    Whether Node's permission model is active, which disables fsync.
    */
-  const permissionModelActive = Reflect.has(process, 'permission',);
+  const permissionModelActive = Reflect.has(
+    process,
+    'permission',
+  );
   /**
    Previous SNAP value, absent when the variable was unset.
    */
@@ -51,14 +54,17 @@ function enableSnapDirectWriteUnderPermissionModel(): {
       .SNAP
     : undefined;
   if (permissionModelActive)
-    process.env.SNAP = '1';
+    process.env
+      .SNAP = '1';
   return {
     [Symbol.dispose]: function restoreSnap(): void {
       if (permissionModelActive) {
         if (previousSnap === undefined)
-          delete process.env.SNAP;
+          delete process.env
+            .SNAP;
         else
-          process.env.SNAP = previousSnap;
+          process.env
+            .SNAP = previousSnap;
       }
     },
   };
