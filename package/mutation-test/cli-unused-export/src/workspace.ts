@@ -59,6 +59,39 @@ export type WorkspacePackage = {
 const WORKSPACE_MANIFEST = 'pnpm-workspace.yaml';
 
 /**
+ Parses manifest text and names the manifest path when parsing fails.
+ 
+ @param manifestFile - Absolute manifest path included in the error.
+ 
+ @param manifestText - Raw manifest text.
+ 
+ @param parse - Format-specific parser.
+ 
+ @returns Parsed manifest value.
+ 
+ @throws Error naming the manifest path with the parser error as cause.
+ */
+function parseManifestWithPath({
+  manifestFile,
+  manifestText,
+  parse,
+}: Readonly<{
+  manifestFile: string;
+  manifestText: string;
+  parse: (text: string) => unknown;
+}>): unknown {
+  try {
+    return parse(manifestText,);
+  }
+  catch (error) {
+    throw new Error(
+      `could not parse ${manifestFile}: ${String(error,)}`,
+      { cause: error, },
+    );
+  }
+}
+
+/**
  Finds the nearest directory holding the workspace manifest at or above a
  starting directory.
  
@@ -106,7 +139,9 @@ export async function findWorkspaceRoot({
  
  @returns Workspace package glob patterns.
  
- @throws Error when the workspace manifest carries no package globs.
+ @throws Error when the workspace manifest is malformed or carries no
+ package globs; parse errors name the manifest path and carry the parser
+ error as cause.
  
  @example
  ```ts
@@ -120,15 +155,27 @@ async function workspaceGlobs({
   workspaceRoot: string;
 }>,): Promise<readonly string[]> {
   /**
+   Absolute workspace manifest path, named in parse errors.
+   */
+  const manifestFile = posix.join(
+    workspaceRoot,
+    WORKSPACE_MANIFEST,
+  );
+  /**
+   Raw workspace manifest text before parsing.
+   */
+  const manifestText = await readFile(
+    manifestFile,
+    'utf8',
+  );
+  /**
    Parsed workspace manifest before shape validation.
    */
-  const manifest: unknown = parseYaml(await readFile(
-    posix.join(
-      workspaceRoot,
-      WORKSPACE_MANIFEST,
-    ),
-    'utf8',
-  ),);
+  const manifest = parseManifestWithPath({
+    manifestFile,
+    manifestText,
+    parse: parseYaml,
+  },);
 
   if (((typeof manifest) !== 'object') || (manifest === null)
     || (!('packages' in manifest)))
@@ -162,7 +209,8 @@ async function workspaceGlobs({
  @returns Packages sorted by directory.
  
  @throws Error when the workspace manifest is missing or malformed, or
- when a discovered package manifest declares no name.
+ when a discovered package manifest is malformed or declares no name;
+ parse errors name the manifest path and carry the parser error as cause.
  
  @example
  ```ts
@@ -214,17 +262,27 @@ export async function discoverWorkspacePackages({
        */
       const dir = posix.dirname(manifestPath,);
       /**
+       Absolute package manifest path, named in parse errors.
+       */
+      const manifestFile = posix.join(
+        workspaceRoot,
+        manifestPath,
+      );
+      /**
+       Raw package manifest text before parsing.
+       */
+      const manifestText = await readFile(
+        manifestFile,
+        'utf8',
+      );
+      /**
        Parsed package manifest before name validation.
        */
-      const manifest: unknown = JSON.parse(
-        await readFile(
-          posix.join(
-            workspaceRoot,
-            manifestPath,
-          ),
-          'utf8',
-        ),
-      );
+      const manifest = parseManifestWithPath({
+        manifestFile,
+        manifestText,
+        parse: JSON.parse,
+      },);
 
       if (((typeof manifest) !== 'object') || (manifest === null)
         || (!('name' in manifest))
