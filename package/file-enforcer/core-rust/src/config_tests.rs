@@ -246,6 +246,21 @@ fn two_package_texts_never_name_one_path() {
 }
 
 #[test]
+fn a_u64_range_value_expression_is_refused_as_out_of_range() {
+    let above_signed = u64::try_from(i64::MAX).expect("i64::MAX fits in u64") + 1;
+    let text = format!(
+        r#"{{"rules": [{{"kind": "concat", "id": "a", "output": "o", "parts": [{above_signed}]}}]}}"#
+    );
+    let joined = decode_errors_joined(&text);
+    let expected = format!(
+        "/rules/0/parts/0: the integer {above_signed} is out of range; a value expression holds integers from {} to {}",
+        i64::MIN, i64::MAX
+    );
+    assert!(joined.contains(&expected), "{joined}");
+    assert!(!joined.contains("numbers must be integers"), "{joined}");
+}
+
+#[test]
 fn an_empty_edit_path_is_refused_with_its_pointer() {
     for kind in ["toml-keys", "json-keys"] {
         let blocks = if kind == "toml-keys" {
