@@ -30,6 +30,7 @@ import {
   selectControl,
 } from './guard-control-selection.ts';
 import { guardVariants } from './guard-injection.ts';
+import { reportsPassedCount } from './rust-test-output.ts';
 
 /**
  Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
@@ -341,7 +342,11 @@ async function observeVariant({
   /**
    Whether the exact test passed with every expected observation.
    */
-  const expected = (result.status === 0) && stdout.includes('1 passed')
+  const expected = (result.status === 0)
+    && reportsPassedCount({
+      stdout,
+      count: 1,
+    })
     && matches;
   await writeFile(
     join(

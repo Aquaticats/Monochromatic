@@ -235,19 +235,19 @@ export async function copyTool({
     tool,
   );
   /**
-   The bytes the image will hold.
+   The copied executable the image will hold.
    */
-  const bytes = await readFile(executable);
+  const copied = join(
+    context,
+    tool,
+  );
   await cp(
     executable,
-    join(
-      context,
-      tool,
-    ),
+    copied,
   );
   return {
     record: createHash('sha256')
-      .update(bytes)
+      .update(await readFile(copied))
       .digest('hex'),
     lines: [`COPY ${tool} /usr/local/cargo/bin/${tool}`],
   };
