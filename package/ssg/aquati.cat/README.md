@@ -107,7 +107,8 @@ cached dates are reused without re-spawning `git log`.
 When `HEAD` has moved,
 dates are re-derived for every post.
 An edit to the skip list or to the date code re-derives them too,
-because the pipeline fingerprint covers the mtimes of `src/lib`.
+because the pipeline fingerprint hashes the contents of every matched pipeline
+source file.
 
 ## Syntax highlighting
 

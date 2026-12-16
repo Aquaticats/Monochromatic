@@ -313,8 +313,10 @@ export type { SafeHtml, } from './lib/jsx-to-html.ts';
  */
 export {
   CACHE_MISS,
+  computePipelineFingerprint,
   createCacheEntry,
   getCachedEntry,
+  sha256,
   type BuildManifest,
   type CacheEntry,
 } from './lib/cache.ts';
