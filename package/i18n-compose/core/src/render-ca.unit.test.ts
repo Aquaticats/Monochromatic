@@ -367,6 +367,26 @@ await describe({
         },),
 
         it({
+          name: 'verb-phrase fragment in gerund form derives -re gerund',
+          fn: async () => {
+            /** Catalan spec whose `save` key uses `perdre` to exercise the -re ending. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: caSubjects,
+              nouns: caNouns,
+              verbs: { ...caVerbs,
+                save: { ...caVerbs.save, infinitive: 'perdre', }, },
+            },);
+            expect(localSpec.renderFragment({
+              kind: 'fragment.verbPhrase',
+              phrase: { kind: 'verbPhrase', verb: 'save', },
+              form: 'gerund',
+            },),)
+              .toBe('perdent',);
+          },
+        },),
+
+        it({
           name: 'verb-phrase fragment in gerund form prefers explicit gerund',
           fn: async () => {
             /** Catalan spec whose `see` key supplies the irregular gerund of `veure`. */
@@ -383,6 +403,28 @@ await describe({
               form: 'gerund',
             },),)
               .toBe('veient',);
+          },
+        },),
+
+        it({
+          name: 'verb-phrase fragment in gerund form throws for an unknown infinitive ending',
+          fn: async () => {
+            /** Catalan spec whose `save` infinitive has no Catalan conjugation ending. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: caSubjects,
+              nouns: caNouns,
+              verbs: { ...caVerbs,
+                save: { ...caVerbs.save, infinitive: 'xyz', }, },
+            },);
+            expect(() =>
+              localSpec.renderFragment({
+                kind: 'fragment.verbPhrase',
+                phrase: { kind: 'verbPhrase', verb: 'save', },
+                form: 'gerund',
+              },)
+            )
+              .toThrow("Cannot derive a Catalan gerund from infinitive 'xyz'",);
           },
         },),
       ],
