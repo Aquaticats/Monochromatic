@@ -12,7 +12,8 @@ asks GitHub without a login,
 and answers HTTP 401.
 The remedy is to widen the profile with a reattached path for that socket,
 not to run `gh` outside its profile.
-**UNAPPROVED AND NON-FINAL.**
+The change was made on the workstation on 2026-12-16 at 17:58:28-05:00,
+after the owner answered "Change it now (Recommended)".
 
 ## Symptom
 
@@ -255,10 +256,11 @@ It still uses `attach_disconnected`'s path-aliasing machinery,
 so the manual's warning applies to the `/att/gh/` prefix;
 the widening is limited to the one bus path.
 
-## Host change, for the coordinating session
+## The change on the workstation, made 2026-12-16
 
-Changing the host profile needs root and is not done by a run.
-Exact text to change:
+Changing the host profile needs root,
+so a run never makes it.
+The text that was changed:
 
 1. In `/etc/apparmor.d/gh`,
    change `@{att} = ""` to `@{att} = /att/gh/`.
@@ -276,12 +278,17 @@ Commands in order:
 
 ```sh
 # 1. Keep the originals for the undo.
-sudo cp -a /etc/apparmor.d/gh /etc/apparmor.d/gh.before-6998
-sudo cp -a /etc/apparmor.d/local/gh /etc/apparmor.d/local/gh.before-6998
+sudo mkdir --parents --mode=0700 /var/lib/apparmor-profile-backups/gh-2026-12-16-issue-6998/local
+sudo cp --archive /etc/apparmor.d/gh /var/lib/apparmor-profile-backups/gh-2026-12-16-issue-6998/gh
+sudo cp --archive /etc/apparmor.d/local/gh /var/lib/apparmor-profile-backups/gh-2026-12-16-issue-6998/local/gh
 # 2. Apply the two edits to /etc/apparmor.d/gh and the rule to /etc/apparmor.d/local/gh (for example with sudoedit).
 # 3. Reload the profile.
 sudo apparmor_parser --replace /etc/apparmor.d/gh
 ```
+
+The copies stand outside of `/etc/apparmor.d` on purpose:
+at boot the parser loads every file of that folder whose name it does not know as a leftover,
+so an old copy beside the profile would load the old text over the new one.
 
 The one command that proves it,
 after step 3:
@@ -290,19 +297,22 @@ after step 3:
 unshare --user --map-current-user --mount --propagation private -- gh api user --jq .type
 ```
 
-It printed `gh: Requires authentication (HTTP 401)` before the change and must print `User` after it.
-Record the applied rule in
-`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` (rule `AAW`).
+It printed `gh: Requires authentication (HTTP 401)` before the change and prints `User` since.
+Outside of a namespace `gh` has its login as before.
+A file the profile does not name (`gh api --input` on one directly under `~/temp`) is refused as before,
+outside and inside.
+The rule is logged in
+[the record of the workload tuning](cachyos-apparmor-enforcement-workload-tuning.md).
 
 To undo it:
 
 ```sh
-sudo cp -a /etc/apparmor.d/gh.before-6998 /etc/apparmor.d/gh
-sudo cp -a /etc/apparmor.d/local/gh.before-6998 /etc/apparmor.d/local/gh
+sudo cp --archive /var/lib/apparmor-profile-backups/gh-2026-12-16-issue-6998/gh /etc/apparmor.d/gh
+sudo cp --archive /var/lib/apparmor-profile-backups/gh-2026-12-16-issue-6998/local/gh /etc/apparmor.d/local/gh
 sudo apparmor_parser --replace /etc/apparmor.d/gh
 ```
 
-The two `.before-6998` copies can be deleted once the result is accepted.
+The backup folder can go once the enclosure of the runs has worked with the new profile for a while.
 
 ## Rejected ways and what does not work
 

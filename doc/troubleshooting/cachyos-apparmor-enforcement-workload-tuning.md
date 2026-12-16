@@ -6089,3 +6089,25 @@ owner @{HOME}/temp/agent/**/monochromatic-nested-wayland-session-*/bus rw,
 ```
 
 It matches only the private-bus socket directory name and was not loaded or tested here.
+
+## `gh` inside a mount namespace of its own, 2026-12-16T17:58:28-05:00
+
+The owner,
+asked whether the profile may change once with `sudo`:
+"Change it now (Recommended)".
+
+`/etc/apparmor.d/gh`,
+the project's own profile,
+attaches objects it cannot place in a private mount namespace under `/att/gh/`
+(`@{att} = /att/gh/` and `flags=(attach_disconnected,attach_disconnected.path=@{att})`),
+and `/etc/apparmor.d/local/gh` allows one of them:
+
+```apparmor
+owner @{att}@{run}user/@{uid}/bus rw,
+```
+
+So an agent whose checkout is closed to it reaches the keyring that holds the login of `gh`.
+What was measured,
+the ways that lost,
+the backup and the undo:
+[the page on that denial](gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md).
