@@ -1,0 +1,161 @@
+//! What:
+//!  Turn notify's filesystem events into the changed paths `watch` may act on,
+//! and the paths still being written.
+//! Why:
+//!  An editor writes its target in place and closes it when the save is whole;
+//! a rename or a removal is whole at once;
+//! an open write is half a file and must wait for its close.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function collectChanged(root, event, changed, pending, announced): void
+//! ```
+
+/// Imports `STAGING_MARKER` from `crate::publish`.
+use crate::publish::STAGING_MARKER;
+/// Imports `WatchPaths` from `crate::run`.
+use crate::run::WatchPaths;
+/// Imports the event kinds classified here:
+/// an open write is unsettled until its close,
+/// and a rename or removal is already whole.
+use notify::event::{
+    AccessKind,
+    AccessMode,
+    CreateKind,
+    EventKind,
+    ModifyKind,
+};
+/// Imports `BTreeSet` from `std::collections`.
+///  `BTreeSet` is a sorted set of owned strings (TS:
+/// `Set`,
+/// iterated in order).
+use std::collections::BTreeSet;
+/// Imports `Path` from `std::path`.
+use std::path::Path;
+
+/// What:
+///  Whether a path is a regular file right now, never following a link.
+/// Why:
+///  A created symlink is settled immediately; only a regular file may still be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isRegularFile(path: string): boolean {
+///   try { return lstatSync(path).isFile(); } catch { return false; }
+/// }
+/// ```
+pub fn is_regular_file(path: &Path) -> bool {
+    // What: `symlink_metadata` returns the metadata of the link itself rather than its target.
+    // Why: A link at a source path is never followed by this crate.
+    match std::fs::symlink_metadata(path) {
+        // What: `Ok(metadata)` binds metadata on success; `.file_type().is_file()` checks for a regular file.
+        // Why: Only a regular file has a writer whose close event marks it whole.
+        Ok(metadata) => return metadata.file_type().is_file(),
+        // What: `Err(_)` means the file is absent or unreadable.
+        // Why: A missing path is not an open regular write.
+        Err(_) => return false,
+    }
+}
+
+/// What:
+///  Whether an open write to `path` matters to this watch.
+/// Why:
+///  An editor's swap file or a stray temporary is not a source,
+/// so its open handle must not hold the generated files back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pendingMatters(path: string, config: string | undefined, paths: WatchPaths): boolean {
+///   if (path === config || paths.files.includes(path)) return true;
+///   const base = basename(path);
+///   if (base.startsWith('.') || base.endsWith('~')) return false;
+///   const parent = dirname(path) === '.' ? '' : dirname(path);
+///   return paths.directories.includes(parent);
+/// }
+/// ```
+pub fn pending_matters(
+    path: &str,
+    config_relative: Option<&str>,
+    paths: &WatchPaths,
+) -> bool {
+    if config_relative == Some(path) || paths.files.iter().any(|file| return file == path) {
+        return true;
+    }
+    // What: `rsplit('/').next()` yields the last path segment, or the whole path when none has a slash.
+    // Why: Swap and backup names start with a dot or end with a tilde.
+    let base = path.rsplit('/').next().unwrap_or(path);
+    if base.starts_with('.') || base.ends_with('~') {
+        return false;
+    }
+    // What: `rsplit_once('/')` yields `(head, tail)` at the last slash, or `None`.
+    // Why: A new file under a watched directory may be a glob match not yet in `files`.
+    let parent = path
+        .rsplit_once('/')
+        .map(|(head, _)| return head)
+        .unwrap_or("");
+    return paths
+        .directories
+        .iter()
+        .any(|directory| return directory == parent);
+}
+
+/// What:
+///  Add the repo-relative paths of one notification to the changed or pending set,
+/// skipping staging files.
+/// Why:
+///  A close after writing, a rename and a removal leave a whole file and are ready to read;
+/// an open write or a new file still being written waits for its close,
+/// so a half-written source never becomes a generated copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectChanged(root, received, changed, pending, announced): void {
+///   const event = received.ok; if (!event) return;
+///   classify event kind; for each path skip staging; if unsettled pending.add(rel), else pending.delete(rel), changed.add(rel)
+/// }
+/// ```
+pub fn collect_changed(
+    root: &Path,
+    received: Result<notify::Event, notify::Error>,
+    changed: &mut BTreeSet<String>,
+    pending: &mut BTreeSet<String>,
+    announced: &mut BTreeSet<String>,
+) {
+    // What: `let Ok(event) = received else { return };` binds the event or returns on a watcher error.
+    // Why: A watcher error carries no path to classify.
+    let Ok(event) = received else { return };
+    // Reading a file is an access event; the run itself reads files, so counting accesses would loop forever.
+    // A close after writing is the one access event that proves the writer finished.
+    match event.kind {
+        EventKind::Access(AccessKind::Close(AccessMode::Write)) => {}
+        EventKind::Access(_) => return,
+        _ => {}
+    }
+    for path in event.paths {
+        let mut name = String::new();
+        if let Some(file_name) = path.file_name() {
+            name = file_name.to_string_lossy().to_string();
+        }
+        if name.contains(STAGING_MARKER) {
+            continue;
+        }
+        let Ok(relative) = path.strip_prefix(root) else { continue };
+        let key = relative.display().to_string();
+        // What: `unsettled` is true for a data write or a newly created regular file.
+        // Why: Those start a write that only its close after writing makes whole.
+        let unsettled = match event.kind {
+            EventKind::Modify(ModifyKind::Data(_)) => true,
+            EventKind::Create(CreateKind::File) => is_regular_file(&path),
+            _ => false,
+        };
+        if unsettled {
+            pending.insert(key.clone());
+            changed.remove(&key);
+            announced.remove(&key);
+        } else {
+            pending.remove(&key);
+            announced.remove(&key);
+            changed.insert(key);
+        }
+    }
+}

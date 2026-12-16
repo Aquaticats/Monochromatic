@@ -26,8 +26,6 @@ use crate::event::{
 };
 /// Imports `OutputScope` from `crate::output_scope`.
 use crate::output_scope::OutputScope;
-/// Imports `STAGING_MARKER` from `crate::publish`.
-use crate::publish::STAGING_MARKER;
 /// Imports `EXIT_CLEAN`,
 /// `RunMode`,
 /// `RunRequest`,
@@ -44,6 +42,11 @@ use crate::run::{
 use crate::server::Shared;
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
+/// Imports the change classification helpers from `crate::watch_changes`.
+use crate::watch_changes::{
+    collect_changed,
+    pending_matters,
+};
 /// Imports `RpcSink` from `crate::server_connection`.
 use crate::server_connection::RpcSink;
 /// Imports `RecommendedWatcher`,
@@ -180,6 +183,31 @@ fn sync_watches(
 }
 
 /// What:
+///  Tell the watch client which source path it waits for and why.
+/// Why:
+///  An open write or an unresolved merge conflict keeps the generated copy unchanged,
+/// and the person needs the path that holds it up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function emitWaiting(sink: RpcSink, path: string, reason: string): void {
+///   sink.emit({ type: 'waiting', code: 'source-unsettled', message: `waiting for ${path} ...`, path });
+/// }
+/// ```
+fn emit_waiting(
+    sink: &mut RpcSink,
+    path: &str,
+    reason: &str,
+) {
+    let message = format!(
+        "waiting for {path} to settle before writing generated files: {reason}"
+    );
+    let mut event = Event::new("waiting", "source-unsettled", &message);
+    event.set_field("path", Value::String(path.to_string()));
+    sink.emit(event);
+}
+
+/// What:
 ///  Run one request under the shared run lock.
 /// Why:
 ///  A watch cycle is a run like any other and must not overlap one.
@@ -230,8 +258,17 @@ fn cycle(
     };
     let mut seen = WatchPaths::default();
     let code = run_locked(shared, &check, &mut collected, &mut seen);
+    let unsettled = seen.unsettled_sources.clone();
     if !seen.files.is_empty() || !seen.directories.is_empty() {
         *paths = seen;
+    }
+    // A source with unresolved conflict markers is a whole file on disk but not a settled one;
+    // leave its generated copy as it was and name it until the conflict is resolved.
+    if !unsettled.is_empty() {
+        for path in &unsettled {
+            emit_waiting(sink, path, "it holds unresolved merge conflict markers");
+        }
+        return;
     }
     let mut drifts: Vec<&Event> = Vec::new();
     for event in &collected.events {
@@ -319,8 +356,14 @@ pub fn watch_connection(
         "watching; the first run brings every generated file current",
     ));
     let mut changed: BTreeSet<String> = BTreeSet::new();
+    let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut announced: BTreeSet<String> = BTreeSet::new();
     let mut notifier = WatchNotifier::default();
     cycle(shared, &mut sink, &base, &changed, &mut paths, &mut notifier);
+    let config_relative = config_path
+        .strip_prefix(&root)
+        .ok()
+        .map(|path| return path.display().to_string());
     let mut last_ping = Instant::now();
     loop {
         let wanted = watch_targets(&root, config_path, &paths);
@@ -342,58 +385,43 @@ pub fn watch_connection(
             }
             last_ping = Instant::now();
         }
-        changed.clear();
         match receiver.recv_timeout(TICK) {
             Ok(first) => {
-                collect_changed(&root, first, &mut changed);
+                collect_changed(&root, first, &mut changed, &mut pending, &mut announced);
                 let debounce_started = Instant::now();
                 while debounce_started.elapsed() < MAX_DEBOUNCE {
                     let Ok(next) = receiver.recv_timeout(QUIET_PERIOD) else {
                         break;
                     };
-                    collect_changed(&root, next, &mut changed);
+                    collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
                 }
             }
             Err(RecvTimeoutError::Timeout) => continue,
             Err(RecvTimeoutError::Disconnected) => return,
         }
+        // What: `blocked` is the list of pending paths this watch depends on.
+        // Why: Only a source, output or config file may hold the cycle back; a swap file must not.
+        let mut blocked: Vec<String> = Vec::new();
+        for path in &pending {
+            if pending_matters(path, config_relative.as_deref(), &paths) {
+                blocked.push(path.clone());
+            }
+        }
+        // A write still open is half a file; wait for its close instead of reading it,
+        // and say which path holds the wait.
+        if !blocked.is_empty() {
+            for path in &blocked {
+                if !announced.contains(path) {
+                    emit_waiting(&mut sink, path, "its write is still open");
+                    announced.insert(path.clone());
+                }
+            }
+            continue;
+        }
         if changed.is_empty() {
             continue;
         }
         cycle(shared, &mut sink, &base, &changed, &mut paths, &mut notifier);
-    }
-}
-
-/// What:
-///  Add the repo-relative paths of one notification to the changed set,
-/// skipping staging files.
-/// Why:
-///  The tool's own atomic writes create and rename hidden staging files that must not trigger a cycle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function collectChanged(root: string, event: Event, changed: Set<string>): void
-/// ```
-fn collect_changed(
-    root: &Path,
-    received: Result<notify::Event, notify::Error>,
-    changed: &mut BTreeSet<String>,
-) {
-    let Ok(event) = received else { return };
-    // Reading a file is an access event; the run itself reads files, so counting accesses would loop forever.
-    if matches!(event.kind, notify::EventKind::Access(_)) {
-        return;
-    }
-    for path in event.paths {
-        let mut name = String::new();
-        if let Some(file_name) = path.file_name() {
-            name = file_name.to_string_lossy().to_string();
-        }
-        if name.contains(STAGING_MARKER) {
-            continue;
-        }
-        if let Ok(relative) = path.strip_prefix(root) {
-            changed.insert(relative.display().to_string());
-        }
+        changed.clear();
     }
 }
