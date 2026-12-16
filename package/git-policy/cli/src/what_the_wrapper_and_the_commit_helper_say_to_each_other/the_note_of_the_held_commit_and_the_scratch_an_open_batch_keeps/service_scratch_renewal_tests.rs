@@ -57,7 +57,7 @@ fn a_live_tree_is_kept_fresh_and_a_released_one_is_not() {
         .expect("open")
         .set_modified(SystemTime::now() - SCRATCH_STALE_AFTER)
         .expect("age it");
-    let (_where, renewal): (PathBuf, ScratchRenewal) = ScratchRenewal::start(tree.clone(), QUICK);
+    let renewal: ScratchRenewal = ScratchRenewal::start(tree.as_path(), QUICK);
     let began: std::time::Instant = std::time::Instant::now();
     while age_of(tree.as_path()) > SCRATCH_STALE_AFTER / 2 {
         assert!(

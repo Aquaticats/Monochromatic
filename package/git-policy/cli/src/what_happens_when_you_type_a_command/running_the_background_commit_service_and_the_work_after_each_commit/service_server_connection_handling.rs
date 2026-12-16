@@ -71,7 +71,7 @@ pub const REQUEST_READ_TIMEOUT: Duration = Duration::from_secs(10);
 ///  an answer to this question took at most 1.684 ms in 3,000 round trips,
 ///  and the commit's claim follows the answer with no other work between them.
 ///  The wait is bounded, so a client that neither claims nor dies costs this task the bound and no more.
-pub const THE_CLIENTS_CLAIM_IS_WAITED_FOR: Duration = Duration::from_secs(5);
+pub(crate) const THE_CLIENTS_CLAIM_IS_WAITED_FOR: Duration = Duration::from_secs(5);
 
 /// The user id of the process on the other end of a connection.
 fn user_of(credentials: tokio::net::unix::UCred) -> u32 {

@@ -456,7 +456,7 @@ pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, Transactio
 /// The name a commit's own timing record carries when the shadow it built in went and it built again:
 ///  a fixed name and never a path,
 ///  because a build part holds a name a person can read and nothing of a machine's own.
-pub const SHADOW_WENT_PART: &str = "shadow went";
+pub(crate) const SHADOW_WENT_PART: &str = "shadow went";
 
 /// Controls for building with Git stay out of the release executable.
 #[cfg(test)]

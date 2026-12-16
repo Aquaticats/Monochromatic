@@ -117,7 +117,10 @@ pub(crate) fn the_shadow_holds_what_a_build_needs(
         return true;
     }
     // The ref `HEAD` names is a loose file this attempt wrote, unless `HEAD` is detached and names the commit itself.
-    let Ok(head) = std::fs::read(tree.join("HEAD")) else {
+    let Ok(head) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+        tree.join("HEAD").as_path(),
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+    ) else {
         return false;
     };
     let text: String = String::from_utf8_lossy(head.as_slice()).trim().to_string();
@@ -201,9 +204,13 @@ pub(crate) fn the_shadow_holds_what_a_creation_makes(
 /// ```
 fn the_reftable_store_is_whole(tree: &Path) -> bool {
     let list: std::path::PathBuf = tree.join("reftable").join("tables.list");
-    let Ok(text) = std::fs::read_to_string(list.as_path()) else {
+    let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+        list.as_path(),
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+    ) else {
         return false;
     };
+    let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
     for line in text.lines() {
         let name: &str = line.trim();
         if name.is_empty() {

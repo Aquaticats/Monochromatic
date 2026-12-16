@@ -196,7 +196,7 @@ pub fn remove_within(
 /// ```ts
 /// const removal = removeWithinKeeping(path, ceiling, claim);
 /// ```
-pub fn remove_within_keeping<Kept: Send + 'static>(
+pub(crate) fn remove_within_keeping<Kept: Send + 'static>(
     path: &Path,
     ceiling: Duration,
     kept: Option<Kept>,

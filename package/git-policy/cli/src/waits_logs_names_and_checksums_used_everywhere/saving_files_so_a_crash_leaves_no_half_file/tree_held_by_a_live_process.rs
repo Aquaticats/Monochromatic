@@ -54,7 +54,7 @@ use std::path::Path;
 /// class HeldTree { #file; } // close() releases the claim
 /// ```
 #[derive(Debug)]
-pub struct HeldTree {
+pub(crate) struct HeldTree {
     /// The descriptor the kernel's lock is held through.
     ///  Nothing reads it: holding it is the whole of the claim.
     _opened: std::fs::File,
@@ -72,8 +72,9 @@ pub struct HeldTree {
 /// ```ts
 /// type WhetherHeld = 'a-process-holds-it' | 'no-process-holds-it' | 'cannot-be-asked';
 /// ```
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum WhetherHeld {
+pub(crate) enum WhetherHeld {
     /// A live process holds the tree,
     ///  so no age may remove it.
     ByALiveProcess,
@@ -99,7 +100,7 @@ pub enum WhetherHeld {
 /// class AClaimedTree { #tree; #claim; path(); intoParts() }
 /// ```
 #[derive(Debug)]
-pub struct AClaimedTree {
+pub(crate) struct AClaimedTree {
     /// Where the tree is.
     tree: std::path::PathBuf,
     /// The claim that keeps every sweep off it while this value lives.
@@ -108,13 +109,13 @@ pub struct AClaimedTree {
 
 impl AClaimedTree {
     /// Where the tree is.
-    pub fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         return self.tree.as_path();
     }
 
     /// The tree and the claim that keeps it,
     /// for a value that renews the one and keeps the other.
-    pub fn into_parts(self) -> (std::path::PathBuf, HeldTree) {
+    pub(crate) fn into_parts(self) -> (std::path::PathBuf, HeldTree) {
         return (self.tree, self.claim);
     }
 }
@@ -133,7 +134,7 @@ impl AClaimedTree {
 /// type ClaimOnAMadeTree = { claimed: AClaimedTree } | { theVolumeCannotSay: Path }
 /// ```
 #[derive(Debug)]
-pub enum ClaimOnAMadeTree {
+pub(crate) enum ClaimOnAMadeTree {
     /// The tree is this holder's until the claim goes,
     ///  and a sweep that arrives meanwhile is refused.
     Claimed(AClaimedTree),
@@ -156,7 +157,7 @@ pub enum ClaimOnAMadeTree {
 /// class TreeIsGoing {} // no path, by construction
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct TreeIsGoing;
+pub(crate) struct TreeIsGoing;
 
 /// What:
 ///  Takes this maker's claim on a tree it has just made,
@@ -171,7 +172,7 @@ pub struct TreeIsGoing;
 /// ```ts
 /// claimAMadeTree(tree) // claimed | the volume cannot say | throws TreeIsGoing
 /// ```
-pub fn claim_a_made_tree(tree: std::path::PathBuf) -> Result<ClaimOnAMadeTree, TreeIsGoing> {
+pub(crate) fn claim_a_made_tree(tree: std::path::PathBuf) -> Result<ClaimOnAMadeTree, TreeIsGoing> {
     return match hold(tree.as_path()) {
         ClaimTaken::Yes(claim) => Ok(ClaimOnAMadeTree::Claimed(AClaimedTree {
             tree,
@@ -197,7 +198,7 @@ pub fn claim_a_made_tree(tree: std::path::PathBuf) -> Result<ClaimOnAMadeTree, T
 /// type SweptRemoval = { removed: Removal } | { heldByALiveProcess: true }
 /// ```
 #[derive(Debug)]
-pub enum SweptRemoval {
+pub(crate) enum SweptRemoval {
     /// The claim was taken and the removal ran;
     ///  the removal says whether the tree is gone.
     Removed(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal),
@@ -229,7 +230,7 @@ pub enum SweptRemoval {
 /// ```ts
 /// removeAsASweep(tree, (path, claim) => removeWithin(path, ceiling, claim)) // removed | heldByALiveProcess
 /// ```
-pub fn remove_as_a_sweep<F>(
+pub(crate) fn remove_as_a_sweep<F>(
     tree: &Path,
     remove: F,
 ) -> SweptRemoval
@@ -382,7 +383,8 @@ fn take_to_remove(tree: &Path) -> ClaimTaken {
 /// ```ts
 /// whetherHeld(tree) // 'a-process-holds-it' | 'no-process-holds-it' | 'cannot-be-asked'
 /// ```
-pub fn whether_held(tree: &Path) -> WhetherHeld {
+#[cfg(test)]
+pub(crate) fn whether_held(tree: &Path) -> WhetherHeld {
     return match lock_without_waiting(tree, Share::Alone) {
         // The claim was free, so no live process holds the tree; giving it back is the whole of the release.
         Ok(_free) => WhetherHeld::ByNobody,

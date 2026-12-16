@@ -28,7 +28,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     SCRATCH_REMOVAL_CEILING,
     remove_within,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_commit_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_commit_scratch_holding;
 use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::uses_lfs;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{Change, Cleanup};
@@ -95,7 +95,7 @@ impl Scratch {
         let (path, claim): (
             PathBuf,
             Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
-        ) = prepare_commit_scratch(
+        ) = prepare_commit_scratch_holding(
             common_dir,
             git_dir,
             name,

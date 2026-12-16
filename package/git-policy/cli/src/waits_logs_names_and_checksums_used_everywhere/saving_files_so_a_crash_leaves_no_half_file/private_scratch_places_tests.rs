@@ -114,8 +114,7 @@ fn prepare_commit_scratch(
     name: &str,
     ceiling: Duration,
 ) -> std::io::Result<PathBuf> {
-    return super::prepare_commit_scratch(common_dir, git_dir, name, ceiling, NAMES)
-        .map(|(path, _claim)| return path);
+    return super::prepare_commit_scratch(common_dir, git_dir, name, ceiling, NAMES);
 }
 
 /// The name of the repository scratch folder these controls plant and read,
@@ -1436,7 +1435,7 @@ fn a_tree_a_maker_claimed_is_not_swept_for_its_age() {
         Option<
             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
         >,
-    ) = super::prepare_commit_scratch(
+    ) = super::prepare_commit_scratch_holding(
         common.as_path(),
         common.as_path(),
         named,
@@ -1509,7 +1508,7 @@ fn a_maker_whose_tree_a_sweep_took_first_makes_another() {
         Option<
             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
         >,
-    ) = super::prepare_commit_scratch(
+    ) = super::prepare_commit_scratch_holding(
         common.as_path(),
         common.as_path(),
         named,

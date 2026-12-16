@@ -114,7 +114,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// ```ts
 /// const A_DRAWN_TREE_IS_KEPT_FOR: Option<Duration> = Some(SCRATCH_REFRESH_EVERY); // an hour
 /// ```
-pub const A_DRAWN_TREE_IS_KEPT_FOR: Option<Duration> = Some(SCRATCH_REFRESH_EVERY);
+pub(crate) const A_DRAWN_TREE_IS_KEPT_FOR: Option<Duration> = Some(SCRATCH_REFRESH_EVERY);
 
 /// Lock kept:
 ///  whether this service is already drawing one shadow,
@@ -373,7 +373,7 @@ impl DrawnShadows {
     /// ```ts
     /// stock.letGoOf(tree) // whether the service held a claim on it
     /// ```
-    pub fn let_go_of(
+    pub(crate) fn let_go_of(
         &self,
         tree: &Path,
     ) -> bool {
@@ -402,7 +402,7 @@ impl DrawnShadows {
     /// ```ts
     /// stock.letGoOfWhatItKeptTooLong()
     /// ```
-    pub fn let_go_of_what_it_kept_too_long(&self) -> usize {
+    pub(crate) fn let_go_of_what_it_kept_too_long(&self) -> usize {
         let Some(kept_for) = A_DRAWN_TREE_IS_KEPT_FOR else {
             return 0;
         };
@@ -451,7 +451,7 @@ impl DrawnShadows {
     /// ```ts
     /// stock.dropWhatIsGone() // how many entries went
     /// ```
-    pub fn drop_what_is_gone(&self) -> usize {
+    pub(crate) fn drop_what_is_gone(&self) -> usize {
         // The paths are read under the lock and asked about without it, so no volume call is made inside the lock.
         let paths: Vec<PathBuf> = {
             let ready = self

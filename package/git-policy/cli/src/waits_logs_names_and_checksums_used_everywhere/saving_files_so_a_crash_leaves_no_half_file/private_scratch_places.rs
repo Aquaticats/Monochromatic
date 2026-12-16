@@ -306,6 +306,28 @@ pub fn prepare_commit_scratch(
     name: &str,
     ceiling: Duration,
     names: ScratchPlaceNames<'_>,
+) -> std::io::Result<PathBuf> {
+    let (tree, _claim) = prepare_commit_scratch_holding(common_dir, git_dir, name, ceiling, names)?;
+    return Ok(tree);
+}
+
+/// What:
+///  `prepare_commit_scratch`, with the claim on the tree it made,
+///  so a caller that will keep the tree while it works can hold it.
+/// Why:
+///  A commit's tree is kept by its renewal's claim from the moment it is made,
+///  and the same making that takes the claim is what a sweep checks before removing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [tree, claim] = prepareCommitScratchHolding(commonDir, gitDir, name, ceiling, names);
+/// ```
+pub(crate) fn prepare_commit_scratch_holding(
+    common_dir: &Path,
+    git_dir: &Path,
+    name: &str,
+    ceiling: Duration,
+    names: ScratchPlaceNames<'_>,
 ) -> std::io::Result<(
     PathBuf,
     Option<
@@ -391,7 +413,7 @@ pub fn prepare_commit_scratch(
 ///  three attempts meet three sweeps on names this command alone makes,
 ///  and a fourth would mean sweeps are removing this command's trees as fast as it makes them,
 ///  where the honest answer is to say so rather than keep making trees nobody can keep.
-pub const THE_TREES_A_COMMAND_MAKES_AT_MOST: usize = 3;
+pub(crate) const THE_TREES_A_COMMAND_MAKES_AT_MOST: usize = 3;
 
 /// What:
 ///  The path the next attempt of one command may build in,
@@ -409,7 +431,7 @@ pub const THE_TREES_A_COMMAND_MAKES_AT_MOST: usize = 3;
 /// ```ts
 /// const path = thePathTheNextAttemptMayUse(tree, ceiling); // the path, or undefined
 /// ```
-pub fn the_path_the_next_attempt_may_use(
+pub(crate) fn the_path_the_next_attempt_may_use(
     tree: PathBuf,
     ceiling: Duration,
 ) -> Option<PathBuf> {
