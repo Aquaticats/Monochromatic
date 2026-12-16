@@ -274,6 +274,14 @@ Task {
 }
 ```
 
+An update request clears an optional scalar field
+(`description`,
+`dueDate`,
+`priority`,
+or `complexity`)
+by sending `null`;
+omitting the field leaves it unchanged.
+
 ### State transitions
 
 - `inbox` -> `in_progress` (user starts tracking)
@@ -291,6 +299,7 @@ Task {
 - Search always returns blocked tasks (with a "blocked" badge) so nothing is permanently invisible.
 - The task details overlay shows a summary of all blocking tasks when `blockedBy` is non-empty.
 - Completing a blocker task automatically unblocks dependents (they reappear in Suggestions/All).
+- Deleting a task removes its id from every other task's `blockedBy` list.
 - Circular dependencies are harmless:
    cycled tasks hide from top-level lists;
    the user discovers and fixes them via search.
@@ -388,6 +397,8 @@ the client handles smooth display:
    server computes elapsed delta,
    adds to `trackedTime`,
    nulls `timerStartedAt`
+- Starting an already running timer or stopping a timer that is not running
+   leaves the task unchanged.
 - **Client-side display**:
    `setInterval(1000)` computes `trackedTime + (Date.now() - Date.parse(timerStartedAt)) / 1000`:
    purely local math,
