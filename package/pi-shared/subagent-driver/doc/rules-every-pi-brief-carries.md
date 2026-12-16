@@ -493,6 +493,11 @@ Each rule is the project's own requirement.
   run it in an empty folder,
   where it prints its list at once;
   see [the oxlint --rules page][oxlint-rules-uses-symlink-walk].
+- Never search with `git grep` and a pattern that holds `.*`.
+  Some tracked pages hold one line of twenty million characters,
+  and on 2026-12-15 such a search over `doc` and `package` ran fifteen minutes before it was ended.
+  Use `rg`,
+  or `git grep --fixed-strings` when the search reads a revision.
 - On 2026-11-12 an integration run ended a turn with its build running in a `process` job,
   expecting to be brought back,
   and was closed as `idle` 129 seconds later.
@@ -757,10 +762,5 @@ Desktop notifications are the exception and are wanted:
 never disable,
 silence or work around the Pi plugin that sends one when an agent settles
 (`package/pi-plugin/agent-settled-notification`).
-- Never search with `git grep` and a pattern that holds `.*`.
-  Some tracked pages hold one line of twenty million characters,
-  and on 2026-12-15 such a search over `doc` and `package` ran fifteen minutes before it was ended.
-  Use `rg`,
-  or `git grep --fixed-strings` when the search reads a revision.
 
 [oxlint-rules-uses-symlink-walk]: ../../../../doc/troubleshooting/oxlint-rules-walks-uses-symlinks-before-listing-rules.md
