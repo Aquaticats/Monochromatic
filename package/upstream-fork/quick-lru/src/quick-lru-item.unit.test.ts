@@ -16,18 +16,10 @@ import {
 } from '../dist/final/neutral/index.mjs';
 
 /**
- Falsy expiry stamps upstream's truthiness gate reads as "never expires",
- with the label each test case reports.
+ Expiry stamps upstream's gate reads as "never expires", with the label
+ each test case reports.
  */
-const FALSY_STAMPS: readonly (readonly [string, number])[] = [
-  [
-    'zero',
-    0,
-  ],
-  [
-    'negative zero',
-    -0,
-  ],
+const NON_EXPIRING_STAMPS: readonly (readonly [string, number])[] = [
   [
     'NaN',
     Number.NaN,
@@ -56,18 +48,43 @@ await describe({
       },
     },),
 
-    ...FALSY_STAMPS.map(function mapFalsyStamp(entry: readonly [string, number],) {
+    ...NON_EXPIRING_STAMPS.map(function mapNonExpiringStamp(entry: readonly [string, number],) {
       /**
-       Label and timestamp of the falsy stamp under test.
+       Label and timestamp of the non-expiring stamp under test.
        */
       const [label, expiry,] = entry;
       return it({
-        name: `reports the falsy stamp ${label} as no expiry, matching upstream truthiness`,
+        name: `reports the stamp ${label} as no expiry`,
         fn: async () => {
           expect(hasExpiryStamp({
             value: 1,
             expiry,
           },),).toBe(false,);
+        },
+      },);
+    },),
+
+    ...([
+      [
+        'zero',
+        0,
+      ],
+      [
+        'negative zero',
+        -0,
+      ],
+    ] as const).map(function mapExpiringStamp(entry: readonly [string, number],) {
+      /**
+       Label and timestamp of the expiring stamp under test.
+       */
+      const [label, expiry,] = entry;
+      return it({
+        name: `reports the stamp ${label} as expiring`,
+        fn: async () => {
+          expect(hasExpiryStamp({
+            value: 1,
+            expiry,
+          },),).toBe(true,);
         },
       },);
     },),

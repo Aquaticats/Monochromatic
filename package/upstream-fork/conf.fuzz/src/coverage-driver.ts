@@ -89,6 +89,15 @@ const UNSUPPORTED_ALGORITHM = 'bogus' as never;
  */
 const NON_FUNCTION_CALLBACK = undefined as never;
 
+/**
+ Root schema carrying the forbidden `properties` key fed past the static
+ type,
+ driving the root-schema rejection path.
+ */
+const ROOT_SCHEMA_WITH_PROPERTIES = {
+  properties: {},
+} as never;
+
 /* oxlint-enable typescript/no-unsafe-type-assertion */
 
 /**
@@ -202,9 +211,7 @@ function exercise(): void {
     swallow(function rootSchemaProperties() {
       createConf({
         cwd: dir.path,
-        rootSchema: {
-          properties: {},
-        },
+        rootSchema: ROOT_SCHEMA_WITH_PROPERTIES,
       },);
     },);
     swallow(function invalidEncryptionAlgorithm() {

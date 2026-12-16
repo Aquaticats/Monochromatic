@@ -802,6 +802,122 @@ fn a_superproject_whose_checkout_never_ran(fixture: &Fixture) -> (PathBuf, PathB
     return (repo, destination, watcher);
 }
 
+/// What:
+///  Every force spelling of `git branch` that would move an existing branch to a stranded commit is refused,
+///  a plain creation of that existing name is refused by Git,
+///  and the existing branch keeps its old tip.
+/// Why:
+///  `-f` moves a branch whose old tip may be no ancestor of the new commit and would lose its only name;
+///  the branch-worktree allowance must cover only plain creation of a new name at a stranded commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const oldTip = gitLine(fixture, repo, ['rev-parse', 'HEAD']);
+/// for (const spelling of [['-f'], ['--force'], ['--forc'], ['--no-force'], ['-fv'], ['-f', '--no-force']]) {
+///   const refused = runWrapped(fixture, repo, [...spelling, 'feature', stranded]);
+///   expect(refused.code).toBe(1);
+///   expect(stderrOf(refused)).toContain('"policyId":"branch-worktree-only"');
+///   expect(gitLine(fixture, repo, ['rev-parse', 'refs/heads/feature'])).toBe(oldTip);
+/// }
+/// ```
+#[test]
+fn the_forced_branch_command_is_refused_and_the_old_tip_keeps_its_name() {
+    let fixture: Fixture = fixture("forced-branch-keeps-old-tip");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--detach", "main"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=old tip"],
+    );
+    let old_tip: String = git_line(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    git(&fixture, repo.as_path(), &["branch", "feature"]);
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=main moves"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--detach", "main"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=stranded"],
+    );
+    let stranded: String = git_line(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    assert_ne!(old_tip, stranded, "the fixture holds two different commits");
+    let feature_ref: &str = "refs/heads/feature";
+    for spelling in [
+        vec!["-f"],
+        vec!["--force"],
+        vec!["--forc"],
+        vec!["--no-force"],
+        vec!["--no-forc"],
+        vec!["-fv"],
+        vec!["-vf"],
+        vec!["-qf"],
+        vec!["-fq"],
+        vec!["-fi"],
+        vec!["-if"],
+        vec!["-ff"],
+        vec!["-f", "--no-force"],
+        vec!["--force", "--no-force"],
+        vec!["--no-force", "-f"],
+    ] {
+        let mut arguments: Vec<&str> = vec!["branch"];
+        arguments.extend(spelling.iter().copied());
+        arguments.push("feature");
+        arguments.push(stranded.as_str());
+        let refused: Observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
+        let text: String = stderr_of(&refused);
+        assert_eq!(refused.code, Some(1), "{spelling:?}: {text}");
+        assert!(
+            text.contains("\"policyId\":\"branch-worktree-only\""),
+            "{spelling:?}: {text}"
+        );
+        assert_eq!(
+            git_line(&fixture, repo.as_path(), &["rev-parse", feature_ref]),
+            old_tip,
+            "{spelling:?} moved feature"
+        );
+    }
+    let plain_existing: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["branch", "feature", stranded.as_str()],
+    );
+    let plain_text: String = stderr_of(&plain_existing);
+    assert_eq!(plain_existing.code, Some(128), "{plain_text}");
+    assert!(
+        plain_text.contains("already exists"),
+        "Git refuses an existing name: {plain_text}"
+    );
+    assert_eq!(
+        git_line(&fixture, repo.as_path(), &["rev-parse", feature_ref]),
+        old_tip,
+        "plain creation left feature where it was"
+    );
+    git(&fixture, repo.as_path(), &["gc", "--prune=now"]);
+    assert_eq!(
+        git_line(
+            &fixture,
+            repo.as_path(),
+            &["cat-file", "-t", old_tip.as_str()]
+        ),
+        "commit",
+        "the old tip is still a commit"
+    );
+    remove(&fixture);
+}
+
 /// The interrupted add's finish command runs as printed with `submodule.recurse` set,
 /// which is what the ladder's own checkout already does.
 #[test]

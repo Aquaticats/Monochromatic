@@ -3,7 +3,7 @@
  
  Derived from [`matcher`](https://github.com/sindresorhus/matcher) by Sindre
  Sorhus (MIT); see `LICENSES/MIT.txt` and this package's README for the full
- attribution. Eviction semantics match upstream `matcher` 6.1.0: at most
+ attribution. Eviction semantics match upstream `matcher` 7.0.0: at most
  1000 entries, keyed by case-sensitivity flag plus raw pattern text, with the
  oldest inserted entry evicted first.
  

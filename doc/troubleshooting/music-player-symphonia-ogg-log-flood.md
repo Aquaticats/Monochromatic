@@ -125,12 +125,9 @@ Using `symphonia_format_ogg::demuxer=info` brought back all four pairs.
 ## What remains open
 
 The log filter changes output only.
-The duplicate reader initialization is a candidate for reuse on cold scans.
-The duration result would still need to reach the queue before the corresponding peak scan completes.
-An experiment can pass initialized readers to the peak workers in bounded batches and compare first visible durations,
-sweep completion,
-file descriptors,
-and memory against the current scan.
+The duplicate reader initialization was measured for issue 6941:
+its cost and the desktop package's decision to keep the two opens are recorded
+under "Cold-scan Ogg opens" in `package/music-player/desktop-app/README.md`.
 Cache hits already bypass both opens in the observed warm run.
 
 ## Upstream filing decision

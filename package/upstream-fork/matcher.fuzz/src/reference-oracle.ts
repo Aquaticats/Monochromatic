@@ -6,7 +6,7 @@
  the fork): split on unescaped `*`, fold case through the fork's own fold
  (the fold is verified separately against upstream's regex behavior), and
  apply the anchored greedy matcher. Multi-pattern combination logic
- (negation-first, all/any modes, requires-all-inputs) is verified by the
+ (negation-first, all/any modes) is verified by the
  differential oracle against upstream itself, so this oracle pins only the
  single-pattern core.
  

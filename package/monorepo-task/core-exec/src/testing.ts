@@ -66,6 +66,27 @@ export {
   isNodeModulesDiagnostic,
 } from './tsc-output-filter.ts';
 export {
+  PLAYWRIGHT_BASE_IMAGE_PREFIX,
+  PLAYWRIGHT_IMAGE_TAG_SUFFIX,
+  type PlaywrightImagePin,
+  playwrightDockerfileWithImagePin,
+  playwrightImagePinFromDockerfile,
+  playwrightBaseImageTag,
+  playwrightVersionFromPnpmLock,
+  PNPM_LOCK_PATH,
+} from './playwright-dockerfile-image-pin.ts';
+export {
+  type PlaywrightImagePinWrite,
+  writePlaywrightImagePinFromLock,
+} from './playwright-dockerfile-image-pin-write.ts';
+export {
+  type FetchLike,
+  type PlaywrightImageLookup,
+  PLAYWRIGHT_REGISTRY_URL,
+  REGISTRY_REQUEST_TIMEOUT_MS,
+  resolvePlaywrightImageDigest,
+} from './playwright-image-registry-digest.ts';
+export {
   dailyUpdateGroups,
   INSTALL_TIMEOUT_MS,
   miseExec,

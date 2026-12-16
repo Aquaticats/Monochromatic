@@ -1,11 +1,12 @@
 /**
  Dual-cache iteration orderings shared by the cache's public iterators.
  
- The orderings pin upstream `quick-lru` 7.3.0's walks exactly:
- `entriesAscending` walks the old map first and the recent map second,
- the default iterator walks the recent map first, and `entriesDescending`
- reverses both. Items that expire during a walk are dropped with the same
- lazy removal upstream performs mid-iteration.
+ The orderings pin upstream `quick-lru` 8.0.0's walks exactly: every public
+ iterator walks the old map's keys that are not in the recent map first and
+ the recent map's keys second, the default iterator is `entriesAscending`,
+ and `entriesDescending` reverses that key snapshot. Items that expire during
+ a walk are dropped with the same lazy removal upstream performs
+ mid-iteration.
  
  @module
  */
@@ -21,9 +22,9 @@ import type {
  The live cache state the orderings read, plus the lazy-expiry hook they
  call on every item they touch.
  
- The maps are read through the readers at each walk's entry, not captured,
- so a mid-walk rollover is observed exactly as upstream's `this.#cache`
- reads observe it.
+ The maps are read through the readers at each walk's entry and each lookup,
+ not captured, so a mid-walk rollover is observed exactly as upstream's
+ `this.#cache` reads observe it.
  
  @typeParam Key - cache key type
  
@@ -54,39 +55,39 @@ export type IterationContext<Key, Value> = {
  */
 export type Iteration<Key, Value> = {
   /**
-   Raw stored items oldest first, duplicates skipped.
+   Raw stored items in walk order, duplicates skipped.
    */
   readonly iterateItemEntriesAscending: () => IterableIterator<readonly [
     Key,
     QuickLruItem<Value>
   ]>;
   /**
-   Live entries, recent map before old map.
+   Live entries, old map's unique keys before the recent map's keys.
    */
   readonly iterateEntries: () => IterableIterator<[
     Key,
     Value
   ]>;
   /**
-   Live entries, newest first within each map.
+   Live entries, the walk order reversed.
    */
   readonly iterateEntriesDescending: () => IterableIterator<[
     Key,
     Value
   ]>;
   /**
-   Live entries, oldest first.
+   Live entries, old map's unique keys before the recent map's keys.
    */
   readonly iterateEntriesAscending: () => IterableIterator<[
     Key,
     Value
   ]>;
   /**
-   Live keys, recent map before old map.
+   Live keys, old map's unique keys before the recent map's keys.
    */
   readonly iterateKeys: () => IterableIterator<Key>;
   /**
-   Live values, recent map before old map.
+   Live values, old map's unique keys before the recent map's keys.
    */
   readonly iterateValues: () => IterableIterator<Value>;
 };
@@ -114,98 +115,93 @@ export type Iteration<Key, Value> = {
  */
 export function createIteration<Key, Value>(context: IterationContext<Key, Value>): Iteration<Key, Value> {
   /**
-   Decides whether an old-map entry is still yielded.
-
-   An old-map key yields only while the recent map does not shadow it and the
-   item was not just dropped as expired, which is the filter every ordering
-   that walks the old map applies.
-
-   @param key - Old-map key under test.
-
-   @param item - Stored item under test.
-
-   @returns true when the item belongs in the walk's output.
-   */
-  function yieldsFromOldCache({
-    key,
-    item,
-  }: QuickLruItemEntry<Key, Value>,): boolean {
-    return (!context.readCache()
-      .has(key,)) && (!context.deleteIfExpired({
-        key,
-        item,
-      },));
-  }
-
-  /**
-   Iterates raw stored items oldest first, skipping keys duplicated in the
-   recent map and dropping items that expire during iteration, mirroring
-   upstream's `#entriesAscending`.
+   Walks one live-item snapshot in upstream's `#walk` order: the old map's
+   keys absent from the recent map first, then the recent map's keys,
+   reversed when asked. Each key is looked up with the recent map winning
+   and lazily expired through the shared hook.
    
-   @returns Iterator over old-map entries then recent-map entries.
+   @param descending - Whether to reverse the key snapshot.
+   
+   @returns Iterator over live key and item pairs in walk order.
    */
-  function* iterateItemEntriesAscending(): IterableIterator<readonly [
+  function* walkLiveItems(descending: boolean,): IterableIterator<readonly [
     Key,
     QuickLruItem<Value>
   ]> {
-    for (const [key, item] of context.readOldCache()) {
-      if (yieldsFromOldCache({
-        key,
-        item,
-      },))
-        yield [
-          key,
-          item,
-        ];
+    /**
+     Old-map keys not duplicated in the recent map, in old-map order.
+     */
+    const olderKeys: Key[] = [];
+    for (const key of context.readOldCache()
+      .keys()) {
+      if (!context.readCache()
+        .has(key,))
+        olderKeys.push(key,);
     }
+    /**
+     Snapshot of keys the walk visits, so writes during the walk cannot
+     make it visit a key twice or loop forever.
+     */
+    const keys = [
+      ...olderKeys,
+      ...context.readCache()
+        .keys(),
+    ];
+    if (descending)
+      keys.reverse();
 
-    for (const [key, item] of context.readCache()) {
-      if (!context.deleteIfExpired({
+    for (const key of keys) {
+      /**
+       Current live item for this key, recent map winning over a stale old
+       copy, or absent once lazily expired.
+       */
+      const item = context.readCache()
+        .get(key,)
+        ?? context.readOldCache()
+          .get(key,);
+      if (item === undefined)
+        continue;
+      if (context.deleteIfExpired({
         key,
         item,
       },))
-        yield [
-          key,
-          item,
-        ];
+        continue;
+      yield [
+        key,
+        item,
+      ];
     }
   }
 
   /**
-   Iterates live entries most recently used first: recent map before old
-   map, mirroring upstream's `[Symbol.iterator]`.
+   Iterates raw stored items in walk order, skipping keys duplicated in the
+   recent map and dropping items that expire during iteration, mirroring
+   upstream's `#walk` item mode.
    
-   @returns Iterator over recent-map entries then old-map entries.
+   @returns Iterator over old-map entries then recent-map entries.
    */
-  function* iterateEntries(): IterableIterator<[
+  function iterateItemEntriesAscending(): IterableIterator<readonly [
+    Key,
+    QuickLruItem<Value>
+  ]> {
+    return walkLiveItems(false,);
+  }
+
+  /**
+   Iterates live entries in `entriesAscending` order, mirroring upstream's
+   `Map`-compatible default iterator.
+   
+   @returns Iterator over old-map entries then recent-map entries.
+   */
+  function iterateEntries(): IterableIterator<[
     Key,
     Value
   ]> {
-    for (const [key, item] of context.readCache()) {
-      if (!context.deleteIfExpired({
-        key,
-        item,
-      },))
-        yield [
-          key,
-          item.value,
-        ];
-    }
-
-    for (const [key, item] of context.readOldCache()) {
-      if (yieldsFromOldCache({
-        key,
-        item,
-      },))
-        yield [
-          key,
-          item.value,
-        ];
-    }
+    return iterateEntriesAscending();
   }
 
   /**
-   Iterates live entries newest first within each map, mirroring upstream's
+   Iterates live entries newest first, mirroring upstream's
    `entriesDescending`.
    
    @returns Iterator over recent-map entries then old-map entries, each
@@ -215,27 +211,11 @@ export function createIteration<Key, Value>(context: IterationContext<Key, Value
     Key,
     Value
   ]> {
-    for (const [key, item] of [...context.readCache()].toReversed()) {
-      if (!context.deleteIfExpired({
+    for (const [key, item] of walkLiveItems(true,))
+      yield [
         key,
-        item,
-      },))
-        yield [
-          key,
-          item.value,
-        ];
-    }
-
-    for (const [key, item] of [...context.readOldCache()].toReversed()) {
-      if (yieldsFromOldCache({
-        key,
-        item,
-      },))
-        yield [
-          key,
-          item.value,
-        ];
-    }
+        item.value,
+      ];
   }
 
   /**
@@ -248,7 +228,7 @@ export function createIteration<Key, Value>(context: IterationContext<Key, Value
     Key,
     Value
   ]> {
-    for (const [key, item] of iterateItemEntriesAscending())
+    for (const [key, item] of walkLiveItems(false,))
       yield [
         key,
         item.value,
@@ -256,25 +236,23 @@ export function createIteration<Key, Value>(context: IterationContext<Key, Value
   }
 
   /**
-   Iterates live keys most recently used first, mirroring upstream's
-   `keys`.
+   Iterates live keys oldest first, mirroring upstream's `keys`.
    
-   @returns Iterator over live keys in default-iterator order.
+   @returns Iterator over live keys in `entriesAscending` order.
    */
   function* iterateKeys(): IterableIterator<Key> {
-    for (const [key] of iterateEntries())
+    for (const [key] of walkLiveItems(false,))
       yield key;
   }
 
   /**
-   Iterates live values most recently used first, mirroring upstream's
-   `values`.
+   Iterates live values oldest first, mirroring upstream's `values`.
    
-   @returns Iterator over live values in default-iterator order.
+   @returns Iterator over live values in `entriesAscending` order.
    */
   function* iterateValues(): IterableIterator<Value> {
-    for (const [, value] of iterateEntries())
-      yield value;
+    for (const [, item] of walkLiveItems(false,))
+      yield item.value;
   }
 
   return {
