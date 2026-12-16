@@ -16,6 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { runCommand, } from './command.ts';
+import { countChangedColor, } from './image-changed-color.ts';
 import {
   colorAt,
   countColor,
@@ -236,6 +237,31 @@ await describe({
       fn: async ({ expect, }) => {
         const image = solid(4, 4, 7,);
         expect(countColor({ image, box: { x: 2, y: 0, width: 0, height: 4, }, color: [7, 7, 7,], },),).toBe(0,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: countChangedColor.name,
+  children: [
+    it({
+      name: 'counts a pixel the second image changed to the color and ignores one it left that color',
+      fn: async ({ expect, }) => {
+        const a = withPixel(solid(4, 4, 0,), 1, 1,);
+        const b = withPixel(a, 2, 2,);
+        expect(countColor({ image: b, box: { x: 0, y: 0, width: 4, height: 4, }, color: [0, 200, 0,], },),).toBe(2,);
+        expect(countChangedColor({ a, b, box: { x: 0, y: 0, width: 4, height: 4, }, color: [0, 200, 0,], },),).toBe(1,);
+      },
+    },),
+    it({
+      name: 'ignores a changed pixel whose color is another, and counts nothing in a rectangle with no column',
+      fn: async ({ expect, }) => {
+        const a = solid(4, 4, 7,);
+        const b = withPixel(a, 2, 2,);
+        expect(countChangedColor({ a, b, box: { x: 0, y: 0, width: 4, height: 4, }, color: [7, 7, 7,], },),).toBe(0,);
+        expect(countChangedColor({ a, b, box: { x: 0, y: 0, width: 4, height: 4, }, color: [7, 200, 7,], },),).toBe(1,);
+        expect(countChangedColor({ a, b, box: { x: 2, y: 0, width: 0, height: 4, }, color: [7, 200, 7,], },),).toBe(0,);
       },
     },),
   ],
