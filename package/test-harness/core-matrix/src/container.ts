@@ -360,10 +360,12 @@ export const CELL_LIMITS: ContainerLimits = {
 /**
  Arguments after `podman` that run one matrix cell.
 
- The cell mounts the checkout at `/workspace` and the shared pnpm store read-only, both at the path the host spells it
- and below the cell's root where a relative link of the mounted checkout lands, so an installed package resolves inside
- the cell ({@link pnpmStoreMountArguments}). Labels stay off the cell: the store is a directory every worktree shares,
- so a `:Z` relabel would rewrite it, and an unlabelled read-only store mount is denied under an enforcing SELinux.
+ The cell mounts the checkout read-only at `/workspace` and the shared pnpm store read-only, the store both at the path
+ the host spells it and below the cell's root where a relative link of the mounted checkout lands, so an installed
+ package resolves inside the cell ({@link pnpmStoreMountArguments}) without the cell being able to change the checkout.
+ Each cell has its own writable container filesystem, including `/tmp` and `$HOME`, for fixtures and tool installs.
+ Labels stay off the cell: the store is a directory every worktree shares, so a `:Z` relabel would rewrite it, and an
+ unlabelled read-only store mount is denied under an enforcing SELinux.
 
  @param image - fully tagged image reference
 
@@ -396,7 +398,7 @@ export function containerRunArguments({
     '--security-opt',
     'label=disable',
     '-v',
-    `${monorepoRoot}:/workspace`,
+    `${monorepoRoot}:/workspace:ro`,
     ...pnpmStoreMountArguments(),
     image,
     'sh',
@@ -408,8 +410,9 @@ export function containerRunArguments({
 /**
  Runs a single combination in a podman container.
  
- Mounts the monorepo root at `/workspace:Z` (SELinux relabel)
- and executes the command built by {@link buildContainerCommand} via `sh -c`.
+ Mounts the monorepo root read-only at `/workspace` and executes the command built by {@link buildContainerCommand} via
+ `sh -c`. The cell cannot change the checkout it started from; anything it writes belongs to that cell's own container
+ filesystem.
  A run that exits successfully forwards its stderr to `l` as a warning, so the caller decides where it goes and
  whether it is shown at all; the return value carries its stdout.
  
