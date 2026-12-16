@@ -92,6 +92,7 @@ import {
 import {
   REPORTED_PROCESS_ID,
 } from './stand-in-pi-scenario-plays-fixture.ts';
+import { IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO, } from './stand-in-pi-ending-with-output-held-fixture.ts';
 import {
   INBOX_MEETS_ITS_OWN_TURN_SCENARIO,
   OWN_TURN_REPLY,
@@ -1864,6 +1865,22 @@ await describe({
         expect(run.summary.turns,).toBe(1,);
         expect(run.standInStarts,).toBe(1,);
       },
+    },),
+    it({
+      name: 'a Pi whose output a tool holds after SIGKILL is recorded gone, not pi-not-stopped',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO,
+          idleSeconds: 0,
+        },);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('idle',);
+        // The summary says what was seen: Pi left by the driver's SIGKILL, and no problem claims it was still running.
+        expect(run.summary.piExit?.signal,).toBe('SIGKILL',);
+        expect(run.feed.some((entry,) => String(entry.problem,).includes('still running')),).toBe(false,);
+        await endTheWorkLeftRunning(run.markers,);
+      },
+      timeout: 60_000,
     },),
     it({
       name: 'a run whose start-up stalls ends at the wall clock instead of on a rejected prompt',

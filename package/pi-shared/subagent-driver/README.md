@@ -5509,7 +5509,9 @@ before it makes anything
   and created rather than opened,
   so a writer killed between two of its steps leaves a name no later write can derive or truncate.
   `piExit` is there only when Pi's exit was seen,
-  so a summary naming `pi-not-stopped` omits it and claims nothing about Pi having gone.
+  and the driver looks once more at the process before it writes the summary,
+  so a run whose Pi left after the ending's own bounds still carries its exit
+  and is never recorded as `pi-not-stopped`.
   `feedProblem` names why the feed is incomplete when it is,
   `workProblem` says what the driver could not read when it asked what the run left running,
   `modelError` carries what the model said when the run ended on it,
@@ -6849,10 +6851,23 @@ measured with a real `pi --mode rpc` against a throwaway `PI_CODING_AGENT_DIR` o
 so a run that used it would change the setting of every later run,
 and a Pi killed before the driver could put the setting back would leave it changed.
 
-`pi-not-stopped` means Pi was still alive when every bound on ending it ran out,
+`pi-not-stopped` means Pi's leaving was never seen while every bound on ending it ran out,
 so the summary claims nothing about Pi having gone.
 A run started as a systemd unit gets its processes cleaned up by the unit,
 which is what ends a Pi that outlived these signals.
+
+A Pi whose exit was seen is never `pi-not-stopped`,
+whatever the ending's own bounds said about it:
+the channel reads the status the operating system gave the process,
+so a tool Pi started holding Pi's output open no longer hides that Pi has gone,
+and the summary is written after one more look at that status.
+A run that ended on its own terms whose Pi left inside or after the ending's bounds
+still ends as the run it was,
+with `piExit` naming the status or signal it left with;
+a late failure such as a feed that could not be written still replaces that reason as it did before.
+Issue 6651 names the incident,
+and `doc/troubleshooting/pi-shared-subagent-driver-reports-pi-not-stopped-when-a-tool-holds-pis-output.md`
+records the fixture and the earlier diagnosis.
 
 A run that ended on its own terms still fails as `pi-exited` when Pi left afterwards with a status other than zero,
 such as while the driver was asking it for the run's statistics.

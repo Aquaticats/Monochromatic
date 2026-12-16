@@ -13,6 +13,7 @@ import {
   COMMAND_ANSWER_MILLISECONDS,
   SHUTDOWN_GRACE_MILLISECONDS,
 } from './driver-constants.ts';
+import { didPiLeave, } from './did-pi-leave.ts';
 import type {
   CommandAnswer,
   PiExit,
@@ -226,6 +227,29 @@ export function startConnectionToPi(
   }
 
   /**
+   How Pi left, as soon as the driver can know it: the exit this channel marked, or the status the operating system gave the
+   process before its output ended.
+
+   A tool Pi started can hold Pi's output open after Pi has gone, and then the close of that output, which is what this channel
+   calls Pi's leaving, arrives as long as the tool lives. What a run records must not wait for that: an exit the operating system
+   reported is a Pi that left.
+
+   @returns how Pi ended, with every field absent while it runs
+   */
+  function exitKnown(): PiExit {
+    return state.exit ?? exitOfChild();
+  }
+
+  /**
+   Whether this channel can say Pi has gone, which every stage of an ending waits for.
+
+   @returns whether Pi's leaving is known, by the exit this channel marked or by the status the operating system gave the process
+   */
+  function piHasGone(): boolean {
+    return (state.exit !== undefined) || didPiLeave(exitOfChild(),);
+  }
+
+  /**
    Lets go of Pi's pipes and handle, so a process that will not end cannot keep the driver alive.
    */
   function releaseHandles(): void {
@@ -402,12 +426,19 @@ export function startConnectionToPi(
     graceMilliseconds: stageMilliseconds = graceMilliseconds,
   }: ShutDownRequest = {},): Promise<ShutDownOutcome> {
     /**
-     Whether Pi went, which is settled by its input closing and then by each signal in turn.
+     Whether Pi went during the stages, which is settled by its input closing and then by each signal in turn.
      */
-    const stopped = (state.exit !== undefined) || (await leavePi(stageMilliseconds,));
+    const leftDuringTheStages = (state.exit !== undefined) || (await leavePi(stageMilliseconds,));
     await settleStandardError(stageMilliseconds,);
+    /**
+     Whether Pi's leaving was known once every stage of the ending was over: a Pi that left while its output was still held open
+     is one that left, and the run's record says so rather than that the driver could not end it.
+     */
+    const stopped = leftDuringTheStages || piHasGone();
+    // Pi's pipes are let go of either way: a tool Pi started can hold its output open long after Pi has gone, and a read that
+    // never ends cannot keep the driver from ending.
+    releaseHandles();
     if (!stopped) {
-      releaseHandles();
       return {
         stopped: false,
         reason: (state.problem === undefined)
@@ -465,12 +496,8 @@ export function startConnectionToPi(
   );
 
   return {
-    hasExited: function hasExited(): boolean {
-      return state.exit !== undefined;
-    },
-    exitDetails: function exitDetails(): PiExit {
-      return state.exit ?? {};
-    },
+    hasExited: piHasGone,
+    exitDetails: exitKnown,
     write: records.write,
     send,
     shutDown,
