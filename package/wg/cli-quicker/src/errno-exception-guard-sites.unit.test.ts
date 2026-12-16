@@ -6,7 +6,7 @@
  testing only `Error.isError` and a guard testing only `'code' in error` treat
  the same thrown value differently, so the same failure is read as a missing
  file in one module and rethrown in another. That guard now lives in
- `@monochromatic-dev/or-throw-core`, so this package declares none of its
+ `@monochromatic-dev/type-guard-core`, so this package declares none of its
  own; `errors.ts` re-exports the shared one and every caller imports it from
  there. This suite fails when a source module declares a guard, or reaches a
  guard without importing it from `errors.ts`.
@@ -44,7 +44,7 @@ const guardName = 'isErrnoException';
 /**
  Import specifier of the package that owns the guard body.
  */
-const sharedGuardSpecifier = '@monochromatic-dev/or-throw-core/ts';
+const sharedGuardSpecifier = '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Text that opens a guard declaration.

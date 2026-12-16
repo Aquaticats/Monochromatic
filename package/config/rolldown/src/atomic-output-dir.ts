@@ -37,7 +37,7 @@ import {
   join,
 } from 'node:path';
 
-import { isErrnoException, } from '@monochromatic-dev/or-throw-core/ts';
+import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
 
 import type {
   NormalizedOutputOptions,

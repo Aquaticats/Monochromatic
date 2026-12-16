@@ -26,7 +26,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { isErrnoException, } from '@monochromatic-dev/or-throw-core';
+import { isErrnoException, } from '../dist/final/neutral/index.mjs';
 
 //region Source scanning
 
@@ -53,7 +53,7 @@ const PACKAGE_ROOT = join(
 /**
  Repository-relative path of the module that declares the one guard.
  */
-const OWNER_RELATIVE_PATH = 'package/or-throw/core/src/is-errno-exception.ts';
+const OWNER_RELATIVE_PATH = 'package/type-guard/core/src/is-errno-exception.ts';
 
 /**
  Absolute path of the module that declares the one guard.
@@ -66,7 +66,7 @@ const OWNER_ABSOLUTE_PATH = join(
 /**
  Import specifier every package reaches the owning module by.
  */
-const OWNER_SPECIFIER = '@monochromatic-dev/or-throw-core/ts';
+const OWNER_SPECIFIER = '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Name the guard carries at every call site.

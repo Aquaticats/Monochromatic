@@ -17,7 +17,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { isErrnoException, } from '@monochromatic-dev/or-throw-core';
+import { isErrnoException, } from '../dist/final/neutral/index.mjs';
 
 //region Fixtures
 

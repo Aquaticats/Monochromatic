@@ -1,13 +1,11 @@
 /**
- Runtime assertions that pass the value through or throw, plus the error-shape predicate.
+ Runtime assertions that pass the value through or throw.
  
- Each throwing helper narrows the static type when the runtime check passes
+ Each helper narrows the static type when the runtime check passes
  and throws a descriptive `Error` when it fails.
  Use these wherever the non-null assertion operator (`!`) would otherwise
  be reached for; the runtime check turns a silent type lie into a loud,
  debuggable failure.
- {@link isErrnoException} is the one non-throwing predicate, narrowing a
- caught value to a Node error carrying an errno code.
  
  Categories:
  - Boolean shape: {@link nonNullishOrThrow}, {@link truthyOrThrow}, {@link falsyOrThrow}
@@ -15,7 +13,6 @@
  - Iterable protocols: {@link iterableOrThrow}, {@link asyncIterableOrThrow}, {@link maybeAsyncIterableOrThrow}
  - Container instances: {@link arrayOrThrow}, {@link setOrThrow}, {@link mapOrThrow}, {@link weakSetOrThrow}, {@link weakMapOrThrow}
  - Standard built-ins: {@link promiseOrThrow}, {@link dateOrThrow}, {@link regExpOrThrow}, {@link errorOrThrow}
- - Error shape: {@link isErrnoException}
  - typeof primitives: {@link stringOrThrow}, {@link numberOrThrow}, {@link bigintOrThrow}, {@link booleanOrThrow}, {@link symbolOrThrow}, {@link functionOrThrow}, {@link objectOrThrow}
  - Numeric union: {@link numericOrThrow}
  - Custom predicates: {@link satisfiesOrThrow}, {@link satisfiesOrThrowAsync}
@@ -96,8 +93,6 @@ export { dateOrThrow, } from './date-or-throw.ts';
 export { regExpOrThrow, } from './regexp-or-throw.ts';
 
 export { errorOrThrow, } from './error-or-throw.ts';
-
-export { isErrnoException, } from './is-errno-exception.ts';
 
 export { stringOrThrow, } from './string-or-throw.ts';
 

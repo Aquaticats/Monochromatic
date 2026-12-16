@@ -8,7 +8,7 @@ import { join, } from 'node:path';
 import { json, } from 'node:stream/consumers';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { isErrnoException, } from '@monochromatic-dev/or-throw-core/ts';
+import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Minimal Onionoo relay record consumed by this script.

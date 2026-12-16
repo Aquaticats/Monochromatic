@@ -2,7 +2,7 @@
  Shared errno guard, re-exported so every module in this package reaches one
  body through this file.
  */
-export { isErrnoException, } from '@monochromatic-dev/or-throw-core/ts';
+export { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Error raised when command-line arguments do not satisfy the command contract.

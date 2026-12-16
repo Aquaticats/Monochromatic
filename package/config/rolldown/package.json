@@ -8,7 +8,7 @@
     "monochromatic"
   ],
   "dependencies": {
-    "@monochromatic-dev/or-throw-core": "workspace:*",
+    "@monochromatic-dev/type-guard-core": "workspace:*",
     "browserslist": "catalog:",
     "rolldown": "catalog:",
     "rolldown-plugin-dts": "catalog:"

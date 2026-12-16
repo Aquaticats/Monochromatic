@@ -9,7 +9,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { isErrnoException, } from '@monochromatic-dev/or-throw-core/ts';
+import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { validateNetwork, } from './asn-network.ts';
 

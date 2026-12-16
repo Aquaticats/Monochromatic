@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/or-throw-core",
-  "description": "Runtime assertions that pass the value through or throw, plus the errno-exception guard.",
+  "description": "Runtime assertions that pass the value through or throw: nonNullishOrThrow, truthyOrThrow, falsyOrThrow.",
   "type": "module",
   "version": "0.0.1",
   "private": false,

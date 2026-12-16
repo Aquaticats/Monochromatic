@@ -7,7 +7,7 @@ import {
 } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { isErrnoException, } from '@monochromatic-dev/or-throw-core/ts';
+import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { RealGitNotFoundError, } from './error.ts';
 import {
