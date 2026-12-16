@@ -579,7 +579,7 @@ fn a_held_record_names_its_holders_when_the_root_scan_is_absent() {
     let root: PathBuf = fixture("doctor-held-worktree-record");
     let common: PathBuf = root.join("common");
     std::fs::create_dir_all(common.as_path()).expect("the common directory");
-    let worktree: PathBuf = root.join("one");
+    let worktree: PathBuf = healthy.state.readings.slot_path.clone();
     record_held_worktree(
         common.as_path(),
         "one",

@@ -56,6 +56,9 @@ pub(crate) fn the_worktree_is_still_held(
     let Some(held) = hold_of(common_dir, slot.as_str()) else {
         return false;
     };
+    if held.worktree != worktree {
+        return false;
+    }
     if holders_alive(&held) {
         return true;
     }
@@ -120,6 +123,9 @@ pub(crate) fn a_recorded_holder_keeps_this_removal(
     let Some(held) = hold_of(common_dir, slot.as_str()) else {
         return None;
     };
+    if held.worktree != worktree {
+        return None;
+    }
     if holders_alive(&held) {
         return Some(format!(
             "the worktree {} is still held by the programs recorded for it; list them with `git monochromatic-git-policy-cli doctor`",
@@ -147,6 +153,9 @@ pub(crate) fn live_held_holder_count(
 ) -> Option<usize> {
     let slot = slot_of(worktree).ok()?;
     let held = hold_of(common_dir, slot.as_str())?;
+    if held.worktree != worktree {
+        return None;
+    }
     if holders_alive(&held) {
         return Some(held.holders.len());
     }

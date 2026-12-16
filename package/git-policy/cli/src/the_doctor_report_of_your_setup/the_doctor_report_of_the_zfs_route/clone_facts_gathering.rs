@@ -172,7 +172,9 @@ pub fn gather_clone_facts(
         request.caller_task,
         last_request.as_ref(),
     );
-    if let Some(held) = hold_of(request.common_dir.as_path(), slot) {
+    if let Some(held) = hold_of(request.common_dir.as_path(), slot)
+        && held.worktree == request.slot_path
+    {
         for holder in &held.holders {
             let mut already_named: bool = false;
             for existing in &holders.holders {
