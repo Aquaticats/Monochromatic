@@ -17,7 +17,7 @@ use std::process::{
     Output,
 };
 
-use serde_json::json;
+use serde::Serialize;
 
 /// The synthetic track's decoded length in seconds.
 const DURATION_SECS: u64 = 200;
@@ -26,13 +26,41 @@ const BIN_SECONDS: f64 = 1.0;
 /// Seconds covered by each profile slot.
 const SLOT_SECONDS: f64 = 0.1;
 /// Second where the synthetic track's only loud bin sits.
-const HOT_SECOND: usize = 50;
+const HOT_SECOND: u64 = 50;
 /// Frames per second in the synthetic track record.
 const RATE: u32 = 10;
 /// Peak of every quiet bin.
 const QUIET_PEAK: f64 = 0.01;
 /// Peak of the one hot bin.
 const HOT_PEAK: f64 = 1.0;
+
+/// One synthetic corpus line.
+#[derive(Serialize)]
+struct CorpusLine<'a> {
+    path: &'a str,
+    duration_secs: u64,
+    rate: u32,
+    decoded_frames: u64,
+    full_peak: f64,
+    bin_seconds: f64,
+    bin_peaks: Vec<f64>,
+}
+
+/// One synthetic tag-sweep row.
+#[derive(Serialize)]
+struct TagLine<'a> {
+    path: &'a str,
+    codec: &'a str,
+}
+
+/// One synthetic FLAC profile row.
+#[derive(Serialize)]
+struct ProfileLine<'a> {
+    path: &'a str,
+    #[serde(rename = "slotSecs")]
+    slot_secs: f64,
+    bytes: Vec<u64>,
+}
 
 /// A fresh scratch directory for the test.
 fn scratch(name: &str) -> PathBuf {
@@ -72,36 +100,48 @@ fn a_hot_profile_slot_seeds_the_bin_at_its_own_time() {
             }
         })
         .collect();
-    let corpus_line = json!({
-        "path": track_path,
-        "duration_secs": DURATION_SECS,
-        "rate": RATE,
-        "decoded_frames": DURATION_SECS * u64::from(RATE),
-        "full_peak": HOT_PEAK,
-        "bin_seconds": BIN_SECONDS,
-        "bin_peaks": bin_peaks,
-    });
+    let corpus_line = CorpusLine {
+        path: track_path,
+        duration_secs: DURATION_SECS,
+        rate: RATE,
+        decoded_frames: DURATION_SECS * u64::from(RATE),
+        full_peak: HOT_PEAK,
+        bin_seconds: BIN_SECONDS,
+        bin_peaks,
+    };
     let corpus_path = directory.join("tracks.jsonl");
-    fs::write(&corpus_path, format!("{corpus_line}\n")).expect("write the corpus fixture");
+    fs::write(
+        &corpus_path,
+        serde_json::to_string(&corpus_line).expect("serialize the corpus line") + "\n",
+    )
+    .expect("write the corpus fixture");
 
-    let tags_line = json!({
-        "path": track_path,
-        "codec": "flac",
-    });
+    let tags_line = TagLine {
+        path: track_path,
+        codec: "flac",
+    };
     let tags_path = directory.join("tags-full.jsonl");
-    fs::write(&tags_path, format!("{tags_line}\n")).expect("write the tags fixture");
+    fs::write(
+        &tags_path,
+        serde_json::to_string(&tags_line).expect("serialize the tag line") + "\n",
+    )
+    .expect("write the tags fixture");
 
     let slot_count = (DURATION_SECS as f64 / SLOT_SECONDS).round() as usize;
     let hot_slot = (HOT_SECOND as f64 / SLOT_SECONDS).round() as usize;
     let mut bytes = vec![0u64; slot_count];
     bytes[hot_slot] = 1;
-    let profile_line = json!({
-        "path": track_path,
-        "slotSecs": SLOT_SECONDS,
-        "bytes": bytes,
-    });
+    let profile_line = ProfileLine {
+        path: track_path,
+        slot_secs: SLOT_SECONDS,
+        bytes,
+    };
     let profiles_path = directory.join("flac-profiles.jsonl");
-    fs::write(&profiles_path, format!("{profile_line}\n")).expect("write the profiles fixture");
+    fs::write(
+        &profiles_path,
+        serde_json::to_string(&profile_line).expect("serialize the profile line") + "\n",
+    )
+    .expect("write the profiles fixture");
 
     let output = run_bench(
         &directory,

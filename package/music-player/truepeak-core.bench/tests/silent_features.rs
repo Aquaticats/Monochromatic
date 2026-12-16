@@ -1,6 +1,6 @@
 //! What:
 //!  the long-features dump carries finite numbers for a silent track and for a
-//!  loud track whose probe windows sample only silence.
+//!  non-silent track whose probe windows sample only silence.
 //! Why:
 //!  the dump is joined offline by a metadata-aware classifier,
 //!  and a non-finite dB value serialized as JSON `null`,
@@ -13,10 +13,8 @@ use std::path::{
 };
 use std::process::Command;
 
-use serde_json::{
-    Value,
-    json,
-};
+use serde::Serialize;
+use serde_json::Value;
 
 /// Seconds in every synthetic track,
 ///  past every swept threshold so each track is probed.
@@ -27,11 +25,23 @@ const RATE: u32 = 10;
 const SILENT_PEAK: f64 = 0.0;
 /// Full peak of the non-silent track whose bins are all silent,
 ///  below the ceiling so the sweep still finds an in-budget candidate.
-const LOUD_FULL_PEAK: f64 = 0.8;
+const NON_SILENT_FULL_PEAK: f64 = 0.8;
 /// Peak of the ordinary quiet track's bins.
 const QUIET_BIN_PEAK: f64 = 0.02;
 /// Full peak of the ordinary quiet track.
 const QUIET_FULL_PEAK: f64 = 0.5;
+
+/// One synthetic corpus line.
+#[derive(Serialize)]
+struct CorpusLine<'a> {
+    path: &'a str,
+    duration_secs: usize,
+    rate: u32,
+    decoded_frames: usize,
+    full_peak: f64,
+    bin_seconds: f64,
+    bin_peaks: Vec<f64>,
+}
 
 /// A fresh scratch directory for the test.
 fn scratch(name: &str) -> PathBuf {
@@ -46,28 +56,32 @@ fn corpus_line(
     path: &str,
     full_peak: f64,
     bin_peak: f64,
-) -> Value {
-    return json!({
-        "path": path,
-        "duration_secs": TRACK_SECS,
-        "rate": RATE,
-        "decoded_frames": TRACK_SECS * RATE as usize,
-        "full_peak": full_peak,
-        "bin_seconds": 1.0,
-        "bin_peaks": vec![bin_peak; TRACK_SECS],
-    });
+) -> CorpusLine<'_> {
+    return CorpusLine {
+        path,
+        duration_secs: TRACK_SECS,
+        rate: RATE,
+        decoded_frames: TRACK_SECS * RATE as usize,
+        full_peak,
+        bin_seconds: 1.0,
+        bin_peaks: vec![bin_peak; TRACK_SECS],
+    };
 }
 
 /// Write the corpus and run the default sweep in a fresh working directory.
 fn run_sweep(directory: &Path) -> Value {
     let lines = [
         corpus_line("/music/silent.flac", SILENT_PEAK, SILENT_PEAK),
-        corpus_line("/music/loud-silent-bins.flac", LOUD_FULL_PEAK, SILENT_PEAK),
+        corpus_line(
+            "/music/loud-silent-bins.flac",
+            NON_SILENT_FULL_PEAK,
+            SILENT_PEAK,
+        ),
         corpus_line("/music/quiet.flac", QUIET_FULL_PEAK, QUIET_BIN_PEAK),
     ];
     let corpus: Vec<String> = lines
         .iter()
-        .map(|line| return line.to_string())
+        .map(|line| return serde_json::to_string(line).expect("serialize corpus line"))
         .collect();
     let corpus_path = directory.join("tracks.jsonl");
     fs::write(&corpus_path, corpus.join("\n") + "\n").expect("write the corpus fixture");
@@ -93,7 +107,10 @@ fn run_sweep(directory: &Path) -> Value {
 
 /// Assert a row's two dB fields are finite JSON numbers,
 ///  never null.
-fn assert_finite_db_fields(row: &Value, path: &str) {
+fn assert_finite_db_fields(
+    row: &Value,
+    path: &str,
+) {
     for field in ["sampled_max_db", "under_read_db"] {
         let value = &row[field];
         assert!(
@@ -113,14 +130,15 @@ fn assert_finite_db_fields(row: &Value, path: &str) {
 #[test]
 fn the_feature_dump_writes_numbers_for_silent_tracks_and_silent_probes() {
     let directory = scratch("silent_feature_dump");
-    let rows = run_sweep(&directory);
+    let parsed = run_sweep(&directory);
+    let rows = parsed.as_array().expect("the dump is a JSON array");
     let mut checked = 0usize;
-    for row in rows.as_array().expect("the dump is a JSON array") {
+    for row in rows {
         let path = row["path"].as_str().expect("a row path");
         assert_finite_db_fields(row, path);
         if path == "/music/silent.flac" || path == "/music/loud-silent-bins.flac" {
             checked += 1;
         }
     }
-    assert_eq!(checked, 2, "both silent fixtures must appear in the dump: {rows}");
+    assert_eq!(checked, 2, "both silent fixtures must appear in the dump");
 }

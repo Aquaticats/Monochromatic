@@ -104,7 +104,7 @@ struct ProfileRow {
 /// The hottest profile slots for one track,
 ///  with the width each slot covers.
 #[derive(Clone, Debug)]
-struct BonesProfile {
+pub struct BonesProfile {
     /// Seconds covered by one slot in the profile.
     slot_secs: f64,
     /// The hottest slot indices,

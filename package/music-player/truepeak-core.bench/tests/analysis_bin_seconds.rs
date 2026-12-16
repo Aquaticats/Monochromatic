@@ -13,7 +13,7 @@ use std::path::{
 };
 use std::process::Command;
 
-use serde_json::json;
+use serde::Serialize;
 
 /// Seconds in every synthetic track,
 ///  past the scripts' short-scan limit so each is a long track.
@@ -36,6 +36,18 @@ const QUIET_FULL_PEAK: f64 = 0.2;
 /// Bin peak of the quiet track,
 ///  far below the ceiling even with the widest needle margin.
 const QUIET_TRACK_BIN: f64 = 0.01;
+
+/// One synthetic corpus line.
+#[derive(Serialize)]
+struct CorpusLine {
+    path: String,
+    duration_secs: usize,
+    rate: u32,
+    decoded_frames: usize,
+    full_peak: f64,
+    bin_seconds: f64,
+    bin_peaks: Vec<f64>,
+}
 
 /// A fresh scratch directory for one script run.
 fn scratch(name: &str) -> PathBuf {
@@ -69,16 +81,16 @@ fn corpus_line(
     bin_seconds: f64,
     bins: Vec<f64>,
 ) -> String {
-    let line = json!({
-        "path": path,
-        "duration_secs": TRACK_SECS,
-        "rate": RATE,
-        "decoded_frames": TRACK_SECS * RATE as usize,
-        "full_peak": full_peak,
-        "bin_seconds": bin_seconds,
-        "bin_peaks": bins,
-    });
-    return line.to_string();
+    let line = CorpusLine {
+        path: path.to_owned(),
+        duration_secs: TRACK_SECS,
+        rate: RATE,
+        decoded_frames: TRACK_SECS * RATE as usize,
+        full_peak,
+        bin_seconds,
+        bin_peaks: bins,
+    };
+    return serde_json::to_string(&line).expect("serialize the corpus line");
 }
 
 /// Write the corpus and metadata files the levers script reads.
@@ -165,7 +177,9 @@ fn saved_seconds(stdout: &str) -> u64 {
 
 /// What:
 ///  the anatomy report labels bin distances with the corpus bin width,
-///  both in its decay rings and in each tail track's detail line.
+///  in its decay rings,
+///  its tail-track detail line,
+///  and its two-second hot-region count.
 #[test]
 fn anatomy_labels_bin_distances_through_bin_seconds() {
     let coarse = scratch("anatomy_coarse_bins");

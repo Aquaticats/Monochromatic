@@ -16,10 +16,19 @@ use std::process::{
     Output,
 };
 
-use serde_json::{
-    Value,
-    json,
-};
+use serde::Serialize;
+
+/// One corpus row with every field the bench requires.
+#[derive(Serialize)]
+struct CorpusRow<'a> {
+    path: &'a str,
+    duration_secs: usize,
+    rate: u32,
+    decoded_frames: usize,
+    full_peak: f64,
+    bin_seconds: f64,
+    bin_peaks: &'a [f64],
+}
 
 /// A fresh scratch directory for the test.
 fn scratch(name: &str) -> PathBuf {
@@ -44,10 +53,11 @@ fn run_bench(
 /// Write one corpus line into `directory` and run the bench on it.
 fn run_with_line(
     directory: &Path,
-    line: &Value,
+    line: &CorpusRow<'_>,
 ) -> (PathBuf, Output) {
     let corpus_path = directory.join("tracks.jsonl");
-    fs::write(&corpus_path, format!("{line}\n")).expect("write the corpus fixture");
+    let text = serde_json::to_string(line).expect("serialize the corpus line");
+    fs::write(&corpus_path, format!("{text}\n")).expect("write the corpus fixture");
     let output = run_bench(
         directory,
         &[corpus_path.to_str().expect("corpus path is UTF-8")],
@@ -79,15 +89,15 @@ fn assert_rejected_with_path(
 #[test]
 fn a_zero_bin_width_corpus_is_rejected_with_its_path() {
     let directory = scratch("corpus_zero_bin_width");
-    let line = json!({
-        "path": "/music/track.flac",
-        "duration_secs": 100,
-        "rate": 10,
-        "decoded_frames": 1000,
-        "full_peak": 0.5,
-        "bin_seconds": 0.0,
-        "bin_peaks": [0.5, 0.5],
-    });
+    let line = CorpusRow {
+        path: "/music/track.flac",
+        duration_secs: 100,
+        rate: 10,
+        decoded_frames: 1000,
+        full_peak: 0.5,
+        bin_seconds: 0.0,
+        bin_peaks: &[0.5, 0.5],
+    };
     let (corpus_path, output) = run_with_line(&directory, &line);
     assert_rejected_with_path(&corpus_path, &output, "bin_seconds");
 }
@@ -97,15 +107,15 @@ fn a_zero_bin_width_corpus_is_rejected_with_its_path() {
 #[test]
 fn a_corpus_with_an_empty_bin_list_is_rejected_with_its_path() {
     let directory = scratch("corpus_empty_bins");
-    let line = json!({
-        "path": "/music/track.flac",
-        "duration_secs": 100,
-        "rate": 10,
-        "decoded_frames": 1000,
-        "full_peak": 0.5,
-        "bin_seconds": 1.0,
-        "bin_peaks": [],
-    });
+    let line = CorpusRow {
+        path: "/music/track.flac",
+        duration_secs: 100,
+        rate: 10,
+        decoded_frames: 1000,
+        full_peak: 0.5,
+        bin_seconds: 1.0,
+        bin_peaks: &[],
+    };
     let (corpus_path, output) = run_with_line(&directory, &line);
     assert_rejected_with_path(&corpus_path, &output, "bin_peaks");
 }
@@ -115,15 +125,15 @@ fn a_corpus_with_an_empty_bin_list_is_rejected_with_its_path() {
 #[test]
 fn a_zero_rate_corpus_is_rejected_with_its_path() {
     let directory = scratch("corpus_zero_rate");
-    let line = json!({
-        "path": "/music/track.flac",
-        "duration_secs": 100,
-        "rate": 0,
-        "decoded_frames": 0,
-        "full_peak": 0.5,
-        "bin_seconds": 1.0,
-        "bin_peaks": [0.5],
-    });
+    let line = CorpusRow {
+        path: "/music/track.flac",
+        duration_secs: 100,
+        rate: 0,
+        decoded_frames: 0,
+        full_peak: 0.5,
+        bin_seconds: 1.0,
+        bin_peaks: &[0.5],
+    };
     let (corpus_path, output) = run_with_line(&directory, &line);
     assert_rejected_with_path(&corpus_path, &output, "rate");
 }

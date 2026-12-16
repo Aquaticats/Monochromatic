@@ -13,7 +13,7 @@ use std::path::{
 };
 use std::process::Command;
 
-use serde_json::json;
+use serde::Serialize;
 
 /// MPEG1 Layer III,
 ///  no CRC,
@@ -30,6 +30,12 @@ const MP3_HEADER_BYTE_THREE: u8 = 0xC0;
 const MP3_FRAME_BYTES: usize = 417;
 /// Frames in the synthetic MP3 fixture.
 const MP3_FRAMES: usize = 2;
+
+/// One corpus row carrying just the path the driver needs.
+#[derive(Serialize)]
+struct CorpusPath<'a> {
+    path: &'a str,
+}
 
 /// A fresh scratch directory for one script run.
 fn scratch(name: &str) -> PathBuf {
@@ -85,9 +91,13 @@ fn bones_extract_reads_its_targets_from_the_corpus() {
     let mp3_path = directory.join("music").join("song.mp3");
     let mp3_bytes = write_mp3_fixture(&mp3_path);
     let flac_path = directory.join("music").join("song.flac");
+    let mp3_text = mp3_path.to_str().expect("mp3 path is UTF-8");
+    let flac_text = flac_path.to_str().expect("flac path is UTF-8");
     let corpus = [
-        json!({ "path": mp3_path.to_str().expect("mp3 path is UTF-8") }).to_string(),
-        json!({ "path": flac_path.to_str().expect("flac path is UTF-8") }).to_string(),
+        serde_json::to_string(&CorpusPath { path: mp3_text })
+            .expect("serialize the MP3 corpus row"),
+        serde_json::to_string(&CorpusPath { path: flac_text })
+            .expect("serialize the FLAC corpus row"),
     ];
     fs::write(out.join("tracks-fine.jsonl"), corpus.join("\n") + "\n")
         .expect("write the corpus fixture");
@@ -114,7 +124,7 @@ fn bones_extract_reads_its_targets_from_the_corpus() {
     let lines: Vec<&str> = profiles.lines().filter(|line| return !line.is_empty()).collect();
     assert_eq!(lines.len(), 1, "one profile row: {profiles}");
     let row: serde_json::Value = serde_json::from_str(lines[0]).expect("a JSON profile row");
-    assert_eq!(row["path"], mp3_path.to_str().expect("mp3 path is UTF-8"));
+    assert_eq!(row["path"], mp3_text);
     let bytes = row["bytes"].as_array().expect("the bytes array");
     let total: u64 = bytes
         .iter()
