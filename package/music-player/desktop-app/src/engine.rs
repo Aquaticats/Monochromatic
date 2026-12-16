@@ -132,6 +132,35 @@ use crate::peakcache::CacheHandle;
 use crate::output::Output;
 
 /// What:
+///      `use crate::error::PlayerError;`.
+///  The one error type all fallible functions of this crate return.
+/// Why:
+///       An audio setup reports why no output could start,
+///  and `run` turns that error into the `Update::AudioUnavailable` message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PlayerError } from "./error";
+/// ```
+use crate::error::PlayerError;
+
+/// What:
+///      `type AudioSetup = Box<dyn FnOnce(Thread) -> Result<Output, PlayerError> + Send>;`.
+///  The callable that starts audio on the worker thread:
+///  it asks rtkit for the decode priority and opens the platform output.
+///  Its siblings a reader might expect are `Rc<dyn ...>` for one thread only and a generic type parameter,
+///  but the callable crosses into the spawned worker and is only called once.
+/// Why:
+///       The worker takes it as a value so a test can hold that step back with a gate
+///  and prove the first queue does not wait for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AudioSetup = (worker: WorkerRef) => Output;
+/// ```
+type AudioSetup = Box<dyn FnOnce(Thread) -> Result<Output, PlayerError> + Send>;
+
+/// What:
 ///      `const IDLE_PARK_FALLBACK_MS: u64 = 100;`.
 ///  Milliseconds the worker will PARK
 ///           (block,
@@ -341,6 +370,41 @@ impl CommandSender {
 }
 
 /// What:
+///      `fn initialize_audio(worker: Thread) -> Result<Output, PlayerError>`.
+///  Asks rtkit to raise this worker thread's nice level and then opens the platform audio output.
+/// Why:
+///       Production passes this named function as its `AudioSetup`,
+///  so the engine needs no closure for the common startup path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function initializeAudio(worker: WorkerRef): Output {
+///   raiseCurrentThreadForDecode();
+///   return Output.create(worker);
+/// }
+/// ```
+fn initialize_audio(worker: Thread) -> Result<Output, PlayerError> {
+    // What:     `raise_current_thread_for_decode();`. Ask rtkit to raise this thread's nice
+    //           level so decoding keeps up when the machine is busy.
+    // Why:      Decoding runs on this thread; refusal only logs and playback continues.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // raiseCurrentThreadForDecode();
+    // ```
+    raise_current_thread_for_decode();
+    // What:     `return Output::new(worker);`. Open PipeWire (or ALSA with the fallback
+    //           feature) and hand the worker handle to its realtime callback.
+    // Why:      The caller needs the output or the backend's own error text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Output.create(worker);
+    // ```
+    return Output::new(worker);
+}
+
+/// What:
 ///      `impl Engine { ... }`.
 ///  The handle's methods.
 /// Why:
@@ -401,6 +465,51 @@ impl Engine {
     where
         F: Fn(Update) + Send + 'static,
     {
+        // What:     `return Engine::spawn_with_cache_and_audio(on_update, cache, initialize_audio);`.
+        //           Delegate to the body that also accepts the audio setup step.
+        // Why:      Production keeps the real rtkit and output startup; tests pass a held-back one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Engine.spawnWithCacheAndAudio(onUpdate, cache, initializeAudio);
+        // ```
+        return Engine::spawn_with_cache_and_audio(on_update, cache, initialize_audio);
+    }
+
+    /// What:
+    ///      `pub(crate) fn spawn_with_cache_and_audio<F, A>(on_update: F, cache: CacheHandle, audio_setup: A) -> Engine`
+    ///      starts the worker around an injected cache handle and an injected audio setup step.
+    ///  `A` is the callable type; the WHERE clause requires it to run once (`FnOnce`),
+    ///  move to another thread (`Send`),
+    ///  and own no short-lived borrows (`'static`).
+    /// Why:
+    ///       The engine tests hold the audio setup step back at a gate,
+    ///  so they fail deterministically when the worker waits for it before answering a command.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static spawnWithCacheAndAudio(onUpdate, cache, audioSetup): Engine { ... }
+    /// ```
+    pub(crate) fn spawn_with_cache_and_audio<F, A>(
+        on_update: F,
+        cache: CacheHandle,
+        audio_setup: A,
+    ) -> Engine
+    where
+        F: Fn(Update) + Send + 'static,
+        A: FnOnce(Thread) -> Result<Output, PlayerError> + Send + 'static,
+    {
+        // What:     `let setup_audio: AudioSetup = Box::new(audio_setup);`. Box the concrete
+        //           callable into one trait object; its siblings `Rc` and a generic parameter
+        //           are rejected because the value moves to another thread and has one owner.
+        // Why:      The worker takes one fixed type whatever callable the caller supplied.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const setupAudio = audioSetup;
+        // ```
+        let setup_audio: AudioSetup = Box::new(audio_setup);
+
         // What:     `let (tx, rx) = mpsc::channel::<Command>();`. Create the channel;
         //           destructure into sender `tx` and receiver `rx`. `::<Command>` is the
         //           turbofish pinning the element type.
@@ -434,18 +543,18 @@ impl Engine {
         // ```
         let self_tx = tx.clone();
 
-        // What:     `let handle = thread::spawn(move || run(rx, callback, self_tx, cache));`.
+        // What:     `let handle = thread::spawn(move || run(rx, callback, self_tx, cache, setup_audio));`.
         //           `thread::spawn` starts the worker; the `move` closure takes ownership of
-        //           `rx`, `callback`, `self_tx`, and the injected `cache` and runs `run(...)`
-        //           on the new thread.
+        //           `rx`, `callback`, `self_tx`, the injected `cache` and `setup_audio`
+        //           and runs `run(...)` on the new thread.
         // Why:      Decode/playback happens off the UI thread; the worker owns the self-sender
-        //           used to wire the watcher and the cache handle it queries.
+        //           used to wire the watcher and the handles it needs to start.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const handle = startWorker(() => run(rx, callback, selfTx, cache));
+        // const handle = startWorker(() => run(rx, callback, selfTx, cache, setupAudio));
         // ```
-        let handle = thread::spawn(move || run(rx, callback, self_tx, cache));
+        let handle = thread::spawn(move || run(rx, callback, self_tx, cache, setup_audio));
 
         // What:     `let worker = handle.thread().clone();`. `handle.thread()` borrows the
         //           spawned thread's `Thread` handle (`&Thread`); `.clone()` makes an owned
@@ -597,7 +706,7 @@ impl Drop for Engine {
 }
 
 /// What:
-///      `fn run(rx: Receiver<Command>, on_update: Box<dyn Fn(Update) + Send>, self_tx: Sender<Command>, cache: CacheHandle)`.
+///      `fn run(rx: Receiver<Command>, on_update: Box<dyn Fn(Update) + Send>, self_tx: Sender<Command>, cache: CacheHandle, audio_setup: AudioSetup)`.
 ///           The worker's entry point:
 ///  set up state around the injected `cache`,
 ///  then loop handling commands and pumping audio until told to quit.
@@ -609,27 +718,18 @@ impl Drop for Engine {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function run(rx, onUpdate, selfTx, cache): void { ... }
+/// function run(rx, onUpdate, selfTx, cache, setupAudio): void { ... }
 /// ```
 fn run(
     rx: Receiver<Command>,
     on_update: Box<dyn Fn(Update) + Send>,
     self_tx: Sender<Command>,
     cache: CacheHandle,
+    setup_audio: AudioSetup,
 ) {
-    // What:     `raise_current_thread_for_decode();`. Ask rtkit to raise this thread's nice level
-    //           so decoding keeps up when the machine is busy.
-    // Why:      Decoding runs on this thread. Under load at normal priority it can get too little
-    //           CPU, and the ring buffer runs dry. Refusal is logged and playback continues.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // raiseCurrentThreadForDecode();
-    // ```
-    raise_current_thread_for_decode();
-    // What:     `let output = match Output::new(thread::current()) { ... };`. Try to start
-    //           PipeWire, handing it a handle to THIS thread. `thread::current()` returns
-    //           the running thread's `Thread` handle; it is the same thread `Engine`
+    // What:     `let output = match setup_audio(thread::current()) { ... };`. Try to start
+    //           audio, handing the setup the handle of THIS worker thread. `thread::current()`
+    //           returns the running thread's `Thread` handle; it is the same thread `Engine`
     //           stored via `handle.thread()`. On failure we log and run WITHOUT audio (the
     //           UI still works).
     // Why:      Never crash the app if audio init fails; the output keeps the handle so its
@@ -638,9 +738,9 @@ fn run(
     // In TS you'd write (pseudocode):
     // ```ts
     // let output;
-    // try { output = Output.create(currentWorkerRef); } catch (e) { console.error(e); output = null; }
+    // try { output = setupAudio(currentWorkerRef); } catch (e) { console.error(e); output = null; }
     // ```
-    let output = match Output::new(thread::current()) {
+    let output = match setup_audio(thread::current()) {
         // What:     `Ok(o) => Some(o)`. Audio is available; wrap it as present.
         // Why:      Keep the output.
         //
