@@ -58,11 +58,11 @@ await describe({
       fn: async () => {
         await using fixture = await runtimeOf({ name: 'both-fail', },);
         /**
-         Why renaming the temporary file failed.
+         Made-up boundary error for a failed rename.
          */
         const writeError = Object.assign(new Error('rename refused',), { code: 'EIO', },);
         /**
-         Why removing the temporary file failed.
+         Made-up boundary error for a failed unlink.
          */
         const cleanupError = Object.assign(new Error('unlink refused',), { code: 'EACCES', },);
         let caught: unknown;

@@ -85,6 +85,8 @@ await describe({
     it({
       name: 'skips an existing default route that iproute2 prints as default, for both families',
       fn: async () => {
+        // The IPv4 line is the capture from ip -4 route show match 0.0.0.0/0 on 2026-12-16;
+        // the IPv6 line is a stand-in in the same iproute2 form, not a capture.
         expect(await commandWithListing({
           prefix: '0.0.0.0/0',
           listing: 'default via 192.168.253.1 dev wlan0 proto dhcp src 192.168.253.158 metric 303\n',
