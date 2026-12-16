@@ -94,9 +94,17 @@ import {
 } from './native-rented-gate-snapshot.ts';
 import {
   DEFAULT_LOG_DIR,
+  fetchTheCommitInTheMachine,
   makeTheMachineWhenNoneIsListed,
   prepareTheMachine,
 } from './native-rented-machine.ts';
+import {
+  type RentedCommitSource,
+  commitSourceOf,
+} from './native-rented-commit-source.ts';
+import {
+  callTokenOf,
+} from './native-rented-machine-log-names.ts';
 import {
   destroyTheMachinesOfTheRound,
 } from './native-rented-machine-destroy-of-the-round.ts';
@@ -149,7 +157,15 @@ const WORKTREE_ROOT: string = resolve(
  const status = await main({ argv: ['gate', 'sample-r1'] });
  ```
  */
-export async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {
+export async function main({
+  argv,
+  root = WORKTREE_ROOT,
+  commitSource,
+}: {
+  readonly argv: readonly string[];
+  readonly root?: string;
+  readonly commitSource?: RentedCommitSource;
+},): Promise<number> {
   /**
    What this call was asked for.
    */
@@ -220,6 +236,14 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
       backend,
     },);
   }
+  // The commit source is decided before any machine is made: an unpushed commit is refused here, and a remote that
+  // does not answer answers the old archive push with one line.
+  /**
+   The commit source this call uses, fetched from its remote or pushed as an archive.
+   */
+  const source = commitSource ?? await commitSourceOf({ root, },);
+  if (source.kind === 'push')
+    console.error(`git-policy rented gate: ${source.reason}`,);
   /**
    The watch every interrupt of this call is answered by, taken away as this call ends.
    */
@@ -261,11 +285,30 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     chosen,
     backend,
   },), },),);
-  await pushTheGateSnapshot({
+  if (source.kind === 'fetch')
+    console.error(`git-policy rented gate: checking out commit ${source.commit} on '${chosen.name}'`,);
+  /**
+   The source after the machine tried the fetch: a failed fetch becomes the archive path with its one reason line.
+   */
+  const preparedSource: RentedCommitSource = ((source.kind === 'fetch') && !(await fetchTheCommitInTheMachine({
     chosen,
     backend,
-    root: WORKTREE_ROOT,
-  },);
+    fetched: source,
+    callToken: callTokenOf(),
+  },)))
+    ? {
+      kind: 'push',
+      reason: `the machine could not fetch commit ${source.commit} from the remote, so this call pushes the worktree snapshot as before`,
+    }
+    : source;
+  if ((source.kind === 'fetch') && (preparedSource.kind === 'push'))
+    console.error(`git-policy rented gate: ${preparedSource.reason}`,);
+  if (preparedSource.kind === 'push')
+    await pushTheGateSnapshot({
+      chosen,
+      backend,
+      root,
+    },);
   /**
    The status the gate's own program exited with.
    */
@@ -274,11 +317,13 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
       chosen,
       backend,
       checksDeadlineSeconds: options.checksDeadlineSeconds,
+      ...(preparedSource.kind === 'fetch' ? { fetchedCommit: preparedSource, } : {}),
     },)
     : await runTheGate({
       chosen,
       backend,
       checksDeadlineSeconds: options.checksDeadlineSeconds,
+      ...(preparedSource.kind === 'fetch' ? { fetchedCommit: preparedSource, } : {}),
     },);
   /**
    The three files only a `gate` call's own script writes, or nothing for a `checks` call.

@@ -53,10 +53,17 @@ import {
 import { startDetachedGuestScript, } from './mvm-guest-detached-script.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import {
+  RENTED_REPOSITORY_DIR,
   type RentedAction,
   actionScriptOf,
   cargoWordsOf,
 } from './native-rented-machine-command.ts';
+import { commitFetchScriptOf, } from './native-rented-commit-checkout.ts';
+import {
+  type RentedCommitSource,
+  type RentedFetchedCommit,
+  commitSourceOf,
+} from './native-rented-commit-source.ts';
 import { makeTheMachineWhenNoneIsListed, } from './native-rented-machine-create-of-the-round.ts';
 import {
   peakMemoryOfTheMachine,
@@ -72,8 +79,10 @@ import { followGuestLog, } from './native-rented-machine-log-follow.ts';
 import {
   actionLogOf,
   callTokenOf,
+  fetchLogOf,
   prepareLogOf,
 } from './native-rented-machine-log-names.ts';
+import { gitDeadlineMilliseconds, } from './native-gate-paths.ts';
 import {
   prepareScriptOf,
   RENTED_MACHINE_ACCOUNT,
@@ -420,6 +429,55 @@ export async function runInTheMachine({
 }
 
 /**
+ Check out one exact commit in the machine through its anonymous remote, and answer whether it checked out.
+
+ The full hash is compared by the machine's own script before anything builds. A false answer is the old archive path's
+ cue: the call pushes this workstation's snapshot and prints one line saying so.
+
+ @param chosen - the machine the call drives and its host-side log folder
+
+ @param backend - the backend this call drives
+
+ @param fetched - the full commit hash and the anonymous remote URL
+
+ @param callToken - the word this call alone has, which its fetch log carries
+
+ @returns whether the machine checked out that full commit
+
+ @example
+ ```ts
+ const fetched = await fetchTheCommitInTheMachine({ chosen, backend, fetched: { commit, remoteUrl }, callToken });
+ ```
+ */
+export async function fetchTheCommitInTheMachine({
+  chosen,
+  backend,
+  fetched,
+  callToken = callTokenOf(),
+}: {
+  readonly chosen: GuestFacts;
+  readonly backend: GuestBackend;
+  readonly fetched: RentedFetchedCommit;
+  readonly callToken?: string;
+},): Promise<boolean> {
+  /**
+   The status the fetch script exited with.
+   */
+  const status = await runInTheMachine({
+    chosen,
+    backend: asTheAccount({ backend, },),
+    script: commitFetchScriptOf({
+      repositoryDir: RENTED_REPOSITORY_DIR,
+      remoteUrl: fetched.remoteUrl,
+      commit: fetched.commit,
+    },),
+    log: fetchLogOf({ callToken, },),
+    timeoutMilliseconds: gitDeadlineMilliseconds,
+  },);
+  return status === 0;
+}
+
+/**
  Prepare one machine once: the packages this crate's build needs and the toolchain this repository pins.
 
  @param chosen - the machine the call drives and its host-side log folder
@@ -499,12 +557,14 @@ export async function runTheAction({
   backend,
   filterWords = [],
   callToken = callTokenOf(),
+  fetchedCommit,
 }: {
   readonly chosen: GuestFacts;
   readonly action: RentedAction;
   readonly backend: GuestBackend;
   readonly filterWords?: readonly string[];
   readonly callToken?: string;
+  readonly fetchedCommit?: RentedFetchedCommit;
 },): Promise<number> {
   return await runInTheMachine({
     chosen,
@@ -518,6 +578,7 @@ export async function runTheAction({
       },),
       archivePath: `${backend.guestSharedFolder}/${SNAPSHOT_ARCHIVE}`,
       action,
+      ...(fetchedCommit === undefined ? {} : { fetchedCommit, }),
     },),
     log: actionLogOf({
       action,
@@ -547,7 +608,15 @@ export async function runTheAction({
  const status = await main({ argv: ['check', 'sample-r1'] });
  ```
  */
-export async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {
+export async function main({
+  argv,
+  root = WORKTREE_ROOT,
+  commitSource,
+}: {
+  readonly argv: readonly string[];
+  readonly root?: string;
+  readonly commitSource?: RentedCommitSource;
+},): Promise<number> {
   /**
    What this call was asked for.
    */
@@ -582,6 +651,14 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
       backend,
     },);
   }
+  // The commit source is decided before any machine is made: an unpushed commit is refused here, and a remote that
+  // does not answer answers the old archive push with one line.
+  /**
+   The commit source this call uses, fetched from its remote or pushed as an archive.
+   */
+  const source = commitSource ?? await commitSourceOf({ root, },);
+  if (source.kind === 'push')
+    console.error(`git-policy rented machine: ${source.reason}`,);
   // The watch is kept from before the first step, because an interrupt can arrive while a create or a preparation is
   // the only thing running.
   /**
@@ -605,11 +682,31 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     backend,
     callToken,
   },);
-  console.error('git-policy rented machine: pushing the worktree\'s snapshot',);
-  await pushTheWorktreeSnapshot({
+  if (source.kind === 'fetch')
+    console.error(`git-policy rented machine: checking out commit ${source.commit} on '${chosen.name}'`,);
+  /**
+   The source after the machine tried the fetch: a failed fetch becomes the archive path with its one reason line.
+   */
+  const preparedSource: RentedCommitSource = ((source.kind === 'fetch') && !(await fetchTheCommitInTheMachine({
     chosen,
-    root: WORKTREE_ROOT,
-  },);
+    backend,
+    fetched: source,
+    callToken,
+  },)))
+    ? {
+      kind: 'push',
+      reason: `the machine could not fetch commit ${source.commit} from the remote, so this call pushes the worktree snapshot as before`,
+    }
+    : source;
+  if ((source.kind === 'fetch') && (preparedSource.kind === 'push'))
+    console.error(`git-policy rented machine: ${preparedSource.reason}`,);
+  if (preparedSource.kind === 'push') {
+    console.error('git-policy rented machine: pushing the worktree snapshot',);
+    await pushTheWorktreeSnapshot({
+      chosen,
+      root,
+    },);
+  }
   console.error(`git-policy rented machine: running ${options.step} on '${chosen.name}', whose log of this call is ${backend.guestSharedFolder}/${actionLogOf({
     action: options.step,
     callToken,
@@ -623,6 +720,7 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     backend,
     filterWords: options.filterWords,
     callToken,
+    ...(preparedSource.kind === 'fetch' ? { fetchedCommit: preparedSource, } : {}),
   },);
   /**
    The highest memory the machine's own `/proc/meminfo` showed in use while the action ran.
