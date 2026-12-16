@@ -282,10 +282,16 @@ async function bundleSnapshot(bundle: string,): Promise<readonly string[]> {
 
  @returns status, stdout and stderr of the run
  */
-function runTask({ home, }: { readonly home: string; },) {
+function runTask({
+  home,
+  args = [],
+}: {
+  readonly home: string;
+  readonly args?: readonly string[];
+},) {
   return spawnSync(
     process.execPath,
-    [INSTALL_ENTRY,],
+    [INSTALL_ENTRY, ...args,],
     {
       cwd: PACKAGE_ROOT,
       encoding: 'utf8',
@@ -1028,13 +1034,184 @@ await describe({
       },
     },),
     it({
+      name: 'refuses a bundle path that is not a directory',
+      fn: async () => {
+        await using home = await disposableHome();
+        await using work = await disposableHome();
+        /**
+         Fake built folder.
+         */
+        const build = await makeBuild({
+          parent: work.path,
+          name: 'dist',
+          files: NEW_BUILD_FILES,
+        },);
+        /**
+         Account bin folder.
+         */
+        const bin = join(
+          home.path,
+          '.local',
+          'bin',
+        );
+        await mkdir(
+          bin,
+          { recursive: true, },
+        );
+        /**
+         Path occupied by a regular file instead of a directory.
+         */
+        const bundle = join(
+          bin,
+          BUNDLE_DIRECTORY_NAME,
+        );
+        await writeFile(
+          bundle,
+          'not a directory\n',
+        );
+        let caught: unknown;
+        try {
+          await installLauncher({
+            home: home.path,
+            builtDirectory: build,
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(InstallLauncherError,);
+        expect((caught as Error).message,).toContain('not a directory',);
+        expect(await readFile(bundle, 'utf8',),).toBe('not a directory\n',);
+      },
+    },),
+    ...[
+      {
+        manifest: '{not json',
+        message: 'is not JSON',
+      },
+      {
+        manifest: '[]',
+        message: 'is not an object',
+      },
+      {
+        manifest: '{}',
+        message: 'has no string file digest record',
+      },
+      {
+        manifest: '{"files":[]}',
+        message: 'has no string file digest record',
+      },
+    ].map(function malformedManifest(fixture,) {
+      return it({
+        name: `refuses a malformed manifest: ${fixture.message} ${fixture.manifest}`,
+        fn: async () => {
+          await using home = await disposableHome();
+          await using work = await disposableHome();
+          /**
+           Fake built folder installed first.
+           */
+          const build = await makeBuild({
+            parent: work.path,
+            name: 'dist',
+            files: OLD_BUILD_FILES,
+          },);
+          await installLauncher({
+            home: home.path,
+            builtDirectory: build,
+          },);
+          /**
+           Bundle folder.
+           */
+          const bundle = join(
+            home.path,
+            '.local',
+            'bin',
+            BUNDLE_DIRECTORY_NAME,
+          );
+          await writeFile(
+            join(
+              bundle,
+              MANIFEST_FILE_NAME,
+            ),
+            fixture.manifest,
+          );
+          /**
+           Snapshot before the refused update.
+           */
+          const before = await bundleSnapshot(bundle,);
+          let caught: unknown;
+          try {
+            await installLauncher({
+              home: home.path,
+              builtDirectory: build,
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(InstallLauncherError,);
+          expect((caught as Error).message,).toContain(fixture.message,);
+          expect(await bundleSnapshot(bundle,),).toEqual(before,);
+        },
+      },);
+    },),
+    it({
+      name: 'refuses a built folder without index.mjs or that cannot be read',
+      fn: async () => {
+        await using home = await disposableHome();
+        await using work = await disposableHome();
+        /**
+         Fake built folder holding no entry point.
+         */
+        const incomplete = join(
+          work.path,
+          'incomplete',
+        );
+        await mkdir(incomplete,);
+        await writeFile(
+          join(
+            incomplete,
+            'launch.mjs',
+          ),
+          'export const build = "none";\n',
+        );
+        let caughtMissing: unknown;
+        try {
+          await installLauncher({
+            home: home.path,
+            builtDirectory: incomplete,
+          },);
+        }
+        catch (error) {
+          caughtMissing = error;
+        }
+        expect(caughtMissing,).toBeInstanceOf(InstallLauncherError,);
+        expect((caughtMissing as Error).message,).toContain('has no index.mjs',);
+        let caughtAbsent: unknown;
+        try {
+          await installLauncher({
+            home: home.path,
+            builtDirectory: join(
+              work.path,
+              'absent',
+            ),
+          },);
+        }
+        catch (error) {
+          caughtAbsent = error;
+        }
+        expect(caughtAbsent,).toBeInstanceOf(InstallLauncherError,);
+        expect((caughtAbsent as Error).message,).toContain('cannot be read',);
+      },
+    },),
+    it({
       name: 'task entry prints the changes, then says nothing changed, and refuses a hand-edited copy',
       fn: async () => {
         await using home = await disposableHome();
         /**
          First task run on an empty home.
          */
-        const first = runTask({ home: home.path, },);
+        const first = runTask({ home: home.path, args: [`--home=${home.path}`,], },);
         expect(first.status,).toBe(0,);
         expect(first.stdout,).toContain('created ');
         expect(first.stderr,).toBe('',);
@@ -1069,6 +1246,20 @@ await describe({
         expect(refused.status,).toBe(1,);
         expect(refused.stdout,).toBe('',);
         expect(refused.stderr,).toContain('not written by a build of this package',);
+      },
+    },),
+    it({
+      name: 'task entry rejects an unknown argument without installing',
+      fn: async () => {
+        await using home = await disposableHome();
+        const refused = runTask({
+          home: home.path,
+          args: ['--unknown',],
+        },);
+        expect(refused.status,).toBe(1,);
+        expect(refused.stdout,).toBe('',);
+        expect(refused.stderr,).toContain('unknown argument',);
+        expect(await readdir(home.path,),).toEqual([],);
       },
     },),
   ],
