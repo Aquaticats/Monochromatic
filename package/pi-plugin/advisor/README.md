@@ -444,6 +444,7 @@ and the user-message headings.
 It reserves nothing for a provider's own share of the window.
 When serialized context exceeds that effective budget,
 Advisor keeps the head and tail and inserts an omission marker.
+A budget too small to hold the omission marker yields empty serialized context rather than exceeding the budget.
 Set `maxContextChars` only when a project needs a lower hard cap than the selected model allows.
 
 ### A refusal for size asks the same model again

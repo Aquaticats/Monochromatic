@@ -1,5 +1,11 @@
 # Issue #481: context-owned stub isolation
 
+Note of 2026-12-16T15:05:00-05:00:
+the GitHub repository moved from `Aquaticat/Monochromatic` to `Aquaticats/Monochromatic` on 2026-10-15;
+links below that keep `Aquaticat/Monochromatic` name the owner of their time,
+and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
+
+
 ## Request and scope
 
 The user asks what to do about [issue #481](https://github.com/Aquaticat/Monochromatic/issues/481).

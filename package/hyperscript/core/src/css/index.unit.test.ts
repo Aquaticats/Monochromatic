@@ -2,6 +2,7 @@ import {
   cssCalc,
   cssClamp,
   cssCompounded,
+  cssCubicBezier,
   type CssDeclarations,
   cssInt,
   cssMax,
@@ -68,9 +69,29 @@ await describe({
       },
     },),
     it({
+      name: 'rejects banned property names in a rule declaration at the type level',
+      fn: async () => {
+        const rejected = $({ rule: '.probe', decls: {
+          // @ts-expect-error -- margin is banned; write margin-block and margin-inline
+          margin: '0',
+        }, },);
+        expect(rejected,).toBe('.probe{margin:0}',);
+      },
+    },),
+    it({
+      name: 'rejects unknown property names in a rule declaration at the type level',
+      fn: async () => {
+        const rejected = $({ rule: '.probe', decls: {
+          // @ts-expect-error -- foo is not a CSS property
+          foo: 'bar',
+        }, },);
+        expect(rejected,).toBe('.probe{foo:bar}',);
+      },
+    },),
+    it({
       name: 'creates a rule with a single declaration',
       fn: async () => {
-        expect($({ rule: 'body', decls: { margin: '0', }, },),).toBe('body{margin:0}',);
+        expect($({ rule: 'body', decls: { display: 'block', }, },),).toBe('body{display:block}',);
       },
     },),
     it({
@@ -115,17 +136,17 @@ await describe({
       fn: async () => {
         expect($({
           rule: '.btn',
-          decls: { padding: '0.5rem' as CssValue, },
+          decls: { 'padding-block': '0.5rem' as CssValue, },
           children: [
             $({ rule: '&:hover', decls: {
               'background-color': cssOklch({ l: 0.45, c: 0.31, h: 264, },),
             }, },),
             $({ rule: '&:focus-visible',
-              decls: { outline: '2px solid' as CssValue, }, },),
+              decls: { 'outline-color': cssVar('accent',), }, },),
           ],
         },),)
           .toBe(
-          '.btn{padding:0.5rem;&:hover{background-color:oklch(0.45 0.31 264)}&:focus-visible{outline:2px solid}}',
+          '.btn{padding-block:0.5rem;&:hover{background-color:oklch(0.45 0.31 264)}&:focus-visible{outline-color:var(--accent)}}',
           );
       },
     },),
@@ -135,10 +156,10 @@ await describe({
         expect($({
           rule: '.wrapper',
           children: [
-            $({ rule: '& > *', decls: { flex: '1', }, },),
+            $({ rule: '& > *', decls: { display: 'flex', }, },),
           ],
         },),)
-          .toBe('.wrapper{& > *{flex:1}}',);
+          .toBe('.wrapper{& > *{display:flex}}',);
       },
     },),
     it({
@@ -284,9 +305,14 @@ await describe({
       },
     },),
     it({
-      name: 'creates a @charset statement',
+      name: 'rejects disallowed at-rule names at the type level',
       fn: async () => {
-        expect($({ at: 'charset', params: '"UTF-8"', },),).toBe('@charset "UTF-8";',);
+        // @ts-expect-error -- charset is banned by DisallowedAtRules
+        const charset = $({ at: 'charset', params: '"UTF-8"', },);
+        // @ts-expect-error -- font-palette-values is banned by DisallowedAtRules
+        const palette = $({ at: 'font-palette-values', params: '--x', },);
+        expect(charset,).toBe('@charset "UTF-8";',);
+        expect(palette,).toBe('@font-palette-values --x;',);
       },
     },),
     it({
@@ -600,18 +626,91 @@ await describe({
                 cssOklch({ l: 0, c: 0, h: 0, a: 0.1, },),],),
             }, },),
             $({ rule: '&:focus-visible', decls: {
-              outline: cssCompounded(['2px' as CssValue, 'solid',
-                cssVar('color-accent',),],),
+              'outline-color': cssVar('color-accent',),
             }, },),
             $({ rule: '& > .title',
               decls: { 'font-size': cssRem(1.25,), 'font-weight': 600, }, },),
           ],
         },);
         expect(result,).toBe(
-          '.card{display:flex;flex-direction:column;gap:var(--gap-md);border-radius:0.5rem;&:hover{box-shadow:0 2px 8px oklch(0 0 0 / 0.1)}&:focus-visible{outline:2px solid var(--color-accent)}& > .title{font-size:1.25rem;font-weight:600}}',
+          '.card{display:flex;flex-direction:column;gap:var(--gap-md);border-radius:0.5rem;&:hover{box-shadow:0 2px 8px oklch(0 0 0 / 0.1)}&:focus-visible{outline-color:var(--color-accent)}& > .title{font-size:1.25rem;font-weight:600}}',
         );
       },
     },),
     //endregion
+  ],
+},);
+
+
+await describe({
+  name: 'CSS composition constructor arity',
+  children: [
+    it({
+      name: 'cssCubicBezier emits four coordinates',
+      fn: async () => {
+        expect(cssCubicBezier([0.4, 0, 0.2, 1,],),)
+          .toBe('cubic-bezier(0.4, 0, 0.2, 1)',);
+      },
+    },),
+    it({
+      name: 'cssCubicBezier rejects fewer than four coordinates',
+      fn: async () => {
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssCubicBezier([0.1,],),).toThrow('exactly four',);
+      },
+    },),
+    it({
+      name: 'cssCubicBezier rejects more than four coordinates',
+      fn: async () => {
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssCubicBezier([0, 0, 1, 1, 1,],),).toThrow('exactly four',);
+      },
+    },),
+    it({
+      name: 'cssMin rejects fewer than two values',
+      fn: async () => {
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssMin([],),).toThrow('at least two',);
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssMin([cssRem(1,),],),).toThrow('at least two',);
+      },
+    },),
+    it({
+      name: 'cssMax rejects fewer than two values',
+      fn: async () => {
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssMax([],),).toThrow('at least two',);
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssMax([cssRem(1,),],),).toThrow('at least two',);
+      },
+    },),
+    it({
+      name: 'cssMin and cssMax accept more than two values',
+      fn: async () => {
+        expect(cssMin([cssRem(1,), cssRem(2,), cssRem(3,),],),)
+          .toBe('min(1rem, 2rem, 3rem)',);
+        expect(cssMax([cssRem(1,), cssRem(2,), cssRem(3,),],),)
+          .toBe('max(1rem, 2rem, 3rem)',);
+      },
+    },),
+    it({
+      name: 'cssCubicBezier rejects a three-coordinate tuple at the type level',
+      fn: async () => {
+        // @ts-expect-error -- a cubic-bezier needs four coordinates
+        const incomplete: Parameters<typeof cssCubicBezier>[0] = [0, 0, 1,];
+        expect(incomplete,).toHaveLength(3,);
+      },
+    },),
+    it({
+      name: 'cssMin and cssMax reject an empty tuple at the type level',
+      fn: async () => {
+        // @ts-expect-error -- min() needs at least two values
+        const emptyMin: Parameters<typeof cssMin>[0] = [];
+        // @ts-expect-error -- max() needs at least two values
+        const emptyMax: Parameters<typeof cssMax>[0] = [];
+        expect(emptyMin,).toHaveLength(0,);
+        expect(emptyMax,).toHaveLength(0,);
+      },
+    },),
   ],
 },);

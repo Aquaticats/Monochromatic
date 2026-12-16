@@ -13,8 +13,10 @@ the pnpm install hook rewrites every transitive dependency entry pointing at the
 The stub exports a callable Proxy whose property access,
 function call,
 and `new` invocation return the Proxy itself,
-and whose `in` checks return `false`.
-Three property keys are answered differently,
+and whose `in` checks return `false` for every key except `prototype`.
+Assigning a property returns `true` and stores nothing,
+so a later read still answers with the Proxy itself.
+These keys are answered differently,
 because returning the Proxy for them crashes or hangs a consumer instead of handing it a wrong value:
 
 - `then`,

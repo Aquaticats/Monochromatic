@@ -26,24 +26,23 @@ import {
   loadCrateRegistry,
 } from '../src/crate-registry.ts';
 import {
-  cratesIoIndexBase,
-  curlProgram,
-  defaultCurlMaxTimeSeconds,
-  defaultUserAgent,
   detectionFailedAnnotation,
   detectionOutputFields,
   failureExitCode,
-  gitCatFileExistsOption,
-  gitProgram,
-  originRemote,
   registryFileName,
 } from '../src/constants.ts';
 import {
   type DetectionEffects,
   type DetectionInputs,
   detectPublishState,
-  indexPathOf,
 } from '../src/detect-publish-state.ts';
+import {
+  beforeShaVariable,
+  createDetectionEffects,
+  environment,
+  eventVariable,
+  inputCrateVariable,
+} from '../src/detect-publish-state-readers.ts';
 import {
   describeCrateState,
   outputFileText,
@@ -56,7 +55,6 @@ import {
   missingValue,
 } from '../src/lookup.ts';
 import { verifyPublishCommitIfRequested } from '../src/publish-commit-guard-step.ts';
-import { spawnProgram } from '../src/run-program.ts';
 
 /**
  The repository root, which every repository-relative path of this program is read below.
@@ -69,222 +67,6 @@ const root = process.cwd();
  Environment variable a step appends its outputs to, which the workflow reads back as job outputs.
  */
 const outputFileVariable = 'GITHUB_OUTPUT';
-
-/**
- Environment variable that names the event the run was started by.
- */
-const eventVariable = 'EVENT_NAME';
-
-/**
- Environment variable that names the commit a push started from.
- */
-const beforeShaVariable = 'BEFORE_SHA';
-
-/**
- Environment variable that names the crate a manual dispatch selected.
- */
-const inputCrateVariable = 'INPUT_CRATE';
-
-/**
- Read a variable the workflow step passes, as an empty text when it is not set.
-
- @param name - variable name
-
- @returns the value, or an empty text
-
- @example
- ```ts
- environment(eventVariable);
- ```
- */
-function environment(name: string): string {
-  return process.env[name] ?? '';
-}
-
-/**
- Read a repository file of the working tree.
-
- @param manifest - repository-relative path
-
- @returns the file's text
-
- @throws Error when the file does not exist, which the decision reports as that crate's failure
- */
-async function readWorkingManifest({ manifest }: { readonly manifest: string }): Promise<string> {
-  return await readFile(
-    resolve(
-      root,
-      manifest
-    ),
-    'utf8',
-  );
-}
-
-/**
- The text `git show` printed for one file at one commit.
-
- @param commit - commit to read the file at
-
- @param manifest - repository-relative path of the file
-
- @returns the file's text, or a miss when that commit holds no such file, which is what a package move looks like
-
- @throws CrateReleaseError when git could not be started at all
- */
-async function readManifestAtCommit({
-  commit,
-  manifest,
-}: {
-  readonly commit: string;
-  readonly manifest: string;
-}): Promise<Lookup<string>> {
-  /**
-   How `git show` ended.
-   */
-  const result = await spawnProgram({
-    program: gitProgram,
-    args: [
-      'show',
-      `${commit}:${manifest}`,
-    ],
-    cwd: root,
-    capture: true,
-  });
-  return result.status === 0
-    ? foundValue(result.stdout)
-    : missingValue(`commit ${commit} holds no ${manifest}`);
-}
-
-/**
- Make a commit readable in the checkout, fetching it when a shallow checkout lacks it.
-
- @param commit - commit to fetch, which the push reported as its pre-push head
-
- @throws CrateReleaseError when the commit is still unreadable, because no crate's version could then be compared
- */
-async function ensureCommit(commit: string): Promise<void> {
-  /**
-   Whether the checkout already holds the commit.
-   */
-  const present = await spawnProgram({
-    program: gitProgram,
-    args: [
-      'cat-file',
-      gitCatFileExistsOption,
-      `${commit}^{commit}`,
-    ],
-    cwd: root,
-    capture: true,
-  });
-  if (present.status === 0)
-    return;
-  /**
-   A depth-limited fetch writes shallow boundaries shared by all worktrees.
-   Keep that optimization for shallow CI checkouts only.
-   */
-  const {
-    status,
-    stdout,
-    stderr: historyError,
-  } = await spawnProgram({
-    program: gitProgram,
-    args: [
-      'rev-parse',
-      '--is-shallow-repository',
-    ],
-    cwd: root,
-    capture: true,
-  });
-  if (status !== 0)
-    throw new CrateReleaseError(`Could not check the local repository history: ${historyError.trim()}`);
-  /**
-   How the fetch of that one commit ended.
-   */
-  const fetched = await spawnProgram({
-    program: gitProgram,
-    args: [
-      'fetch',
-      '--no-tags',
-      '--no-write-fetch-head',
-      ...(stdout.trim() === 'true' ? ['--depth=1'] : []),
-      originRemote,
-      commit,
-    ],
-    cwd: root,
-    capture: true,
-  });
-  if (fetched.status !== 0) {
-    /**
-     Git's explanation can include a trailing line break.
-     */
-    const { stderr } = fetched;
-    throw new CrateReleaseError(`git fetch could not bring ${commit}: ${stderr.trim()}`);
-  }
-}
-
-/**
- Ask the crates.io index whether it lists a version of a crate.
-
- The sparse index answers one line per published version, each a JSON object whose `vers` field is the version.
-
- @param crate - crate name, which is also its name on crates.io
-
- @param version - version text
-
- @returns true when the index lists the version; false when it does not, and also when the query could not be made,
- because a version the index does not list is the one crates.io accepts
-
- @throws CrateReleaseError when curl could not be started at all
- */
-async function indexListsVersion({
-  crate,
-  version,
-}: {
-  readonly crate: string;
-  readonly version: string;
-}): Promise<boolean> {
-  /**
-   How curl ended.
-   */
-  const result = await spawnProgram({
-    program: curlProgram,
-    args: [
-      '--silent',
-      '--show-error',
-      '--fail',
-      '--max-time',
-      String(defaultCurlMaxTimeSeconds),
-      '--user-agent',
-      defaultUserAgent,
-      `${cratesIoIndexBase}/${indexPathOf(crate)}`,
-    ],
-    cwd: root,
-    capture: true,
-  });
-  if (result.status !== 0)
-    return false;
-  return result.stdout
-    .split('\n')
-    .some(function listsVersion(line) {
-      if (line.trim() === '')
-        return false;
-      try {
-        /**
-         One entry of the index, whose fields this program only partly reads.
-         */
-        const entry: unknown = JSON.parse(line);
-        return ((typeof entry) === 'object') && (entry !== null)
-          && (Reflect.get(
-            entry,
-            'vers',
-          ) === version);
-      }
-      catch (error) {
-        console.log(`the index answered a line this program cannot read, so it is not counted: ${caughtValueText(error)}`);
-        return false;
-      }
-    });
-}
 
 /**
  Write one text to the output file this step was given, which the workflow reads back as job outputs.
@@ -426,12 +208,7 @@ async function execute(): Promise<number> {
   /**
    The readers and the index query the decision uses.
    */
-  const effects: DetectionEffects = {
-    readWorkingManifest,
-    ensureCommit,
-    readManifestAtCommit,
-    indexListsVersion,
-  };
+  const effects: DetectionEffects = createDetectionEffects({ root, });
   /**
    The event summary includes the size of the checked registry.
    */

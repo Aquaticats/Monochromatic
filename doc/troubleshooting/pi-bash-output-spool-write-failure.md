@@ -211,7 +211,7 @@ This confirms that the original workload and spill mechanism work when the resou
 
 Unpatched `0.80.6` works when output remains below the truncation threshold,
 when overflow persistence succeeds,
-and when the exact cli-git unit command runs below the `/tmp` quota.
+and when the exact cli-git unit command runs in section `Working and failing catalog` the `/tmp` quota.
 
 The removed prototype worked for three concurrent overflowing agent tools,
 three concurrent direct executors,
@@ -299,28 +299,28 @@ but no comment was posted.
 The six filing constraints resolve as follows:
 
 1.  **Upstream fault:
-     yes.
-    ** Resource exhaustion is environmental,
+     yes.**
+    Resource exhaustion is environmental,
     but an unhandled stream error terminating Pi is an upstream robustness bug.
 2.  **Upstream can fix it:
-     yes.
-    ** A persistent listener plus guarded finalization handles
+     yes.**
+    A persistent listener plus guarded finalization handles
     creation and write failures without changing successful output.
 3.  **Supported use case:
-     yes.
-    ** Pi documents Bash truncation and tests byte and line overflow.
+     yes.**
+    Pi documents Bash truncation and tests byte and line overflow.
 4.  **Contribution welcomed:
-     not for an agent-authored filing as-is.
-    ** `CONTRIBUTING.md` requires the contributor's own voice,
+     not for an agent-authored filing as-is.**
+    `CONTRIBUTING.md` requires the contributor's own voice,
     permits clearly labeled AI assistance,
     and the authenticated account is absent from `.github/APPROVED_CONTRIBUTORS`.
 5.  **Likely accepted:
-     uncertain.
-    ** The maintainer rejected a fallback,
+     uncertain.**
+    The maintainer rejected a fallback,
     but this patch preserves results rather than selecting another directory.
 6.  **Concrete evidence:
-     yes.
-    ** The failure is reproducible before the patch,
+     yes.**
+    The failure is reproducible before the patch,
     absent after it,
     and covered by concurrent source tests plus a TUI boundary run.
 

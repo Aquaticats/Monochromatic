@@ -1019,7 +1019,7 @@ The work it does comes from the plan `doc/planning/where-ci-wastes-runs-cache-an
 whose owner answers of 2026-12-06 are:
 one workflow with a quick job and heavy jobs,
 `catalog-specifiers` on its inputs plus once a day,
-builds and tests chosen among the eleven fast-subset tasks,
+builds and tests chosen among the twelve fast-subset tasks,
 and other operating systems only where relevant.
 
 ### The workflow
@@ -1318,15 +1318,28 @@ A range that changes TypeScript files in packages without `lint:oxlint` runs no 
 For every package with the task it runs Oxlint once,
 through `oxlint-wrapper` with the package folder as its working directory,
 after building the Oxlint config once with `task-run //package/config/oxlint:build:js:node`.
-A package whose `mise.toml` declares `build:js` is first built with `task-run //<folder>:build:js`,
-and another package without a `Cargo.toml` with `task-run //<folder>:build`,
-because a fresh checkout has no `dist` for its tests to import;
-a `Cargo.toml` package with no JavaScript build task runs no build in this check;
-a failed build fails the check without linting stale output,
+`ci-push-checks-oxlint-build-needs.ts` reads every linted TypeScript import of a package before deciding whether to build
+it:
+a package is built only when a source or test imports its own `dist` output,
+a generated source module the checkout does not hold,
+or a workspace package whose published export target lies under `dist`;
+a package whose imports reach none of those is linted from its sources with no build.
+Where a build is needed the check runs it through `task-run` mise-free (`doc/decision/mise-free-ci.md`):
+`build` when the lint imports generated source and the package declares it,
+otherwise `build:js` when declared,
+otherwise `build` for a package without a `Cargo.toml`;
+a `Cargo.toml` package with no JavaScript build task runs no build.
+An imported workspace dependency is built first,
+each folder once per run,
+and a dependency's failed build stops that package's lint.
+`task-run` loads a package's `task.ts`,
+so a needed build task must be declared there with no `mise run` words in its body;
+a package whose needed build has no `task.ts` or task is named by the check as not looked at,
+which fails the check and is neither a pass nor a finding of the package.
+A failed build fails the check without linting stale output,
 and a listed package whose build fails is left out.
-The package's `task.ts` needs no new entry,
-because CI runs mise-free (`doc/decision/mise-free-ci.md`)
-and only the wrapper body the root `lint:oxlint` template runs is invoked.
+The lint itself needs no task entry,
+because only the wrapper body the root `lint:oxlint` template runs is invoked.
 Each run's exit status and its last `Found <warnings> warnings and <errors> errors.` summary line decide the verdict:
 a run not exiting zero or with no summary fails the check,
 and its full output is printed.
@@ -1345,7 +1358,10 @@ section "Linting every package when the linter moves".
 the summary reading,
 the known-red verdict,
 the build-before-lint order,
-and the preparation order.
+the imported-dependency build order,
+the not-looked-at line,
+and the preparation order;
+`src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice.
 
 ### The family this check stops counting
 
@@ -1710,10 +1726,12 @@ and the id in the step's name is what tells their records apart:
   `v3` is the bump the exemptions took,
   first by coming in and then by losing the family of the closure rule:
   they change what a pass means.
-- `ci-push-checks-oxlint-packages-v1`:
+- `ci-push-checks-oxlint-packages-v2`:
   `oxlint-packages`,
   the changed TypeScript packages of the range,
   or the whole tree when the plan's range is the whole tree.
+  `v2` is the bump the build-need rule took:
+  a `v1` record was written by a check that built every changed package before linting.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:
@@ -1727,8 +1745,13 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
-  the eleven fast-subset tasks,
+  the twelve fast-subset tasks,
   `build-` and `unit-` by id.
+  `unit-git-policy-cli` runs `//package/git-policy/cli:test:unit`,
+  and reads the package,
+  its fuzz sidecar,
+  the linter fuzz scripts,
+  the crate-release list and the two planning files its tests read.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
 - `ci-push-checks-logger-fuzz-v1`:

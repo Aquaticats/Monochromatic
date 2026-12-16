@@ -31,7 +31,6 @@ import {
   mkdir,
   readdir,
   rename,
-  stat,
   unlink,
   writeFile,
 } from 'node:fs/promises';
@@ -56,19 +55,20 @@ import {
   type NeuralWattListingEntry,
 } from './listing.ts';
 import { reduceListingEntry, } from './reduce-listing-entry.ts';
+import {
+  caughtText,
+  ListingRecordingError,
+  recordingRefusalLine,
+} from './listing-recording-failure.ts';
+import { recordingFolderUrl, } from './listing-recording-folder.ts';
+
+export {
+  ListingRecordingError,
+  recordingRefusalLine,
+} from './listing-recording-failure.ts';
+export { recordingFolderUrl, } from './listing-recording-folder.ts';
 
 //region Layout
-
-/**
- Folder the generated modules are written into, relative to this package's
- source folder. Git ignores it, and the build writes it before bundling.
- */
-const GENERATED_FOLDER = 'generated';
-
-/**
- Source folder the generated modules sit in, beside the modules that read them.
- */
-const SOURCE_FOLDER = 'src';
 
 /**
  Recorded entries per chunk module: the repository's per-file size limit keeps
@@ -91,198 +91,11 @@ const CHUNK_FILE_PREFIX = 'neuralwatt-listing-recording-chunk-';
  */
 const MODULE_SUFFIX = '.ts';
 
-/**
- Folders this module may sit in, to the package root: the source layout, and the
- built layout two folders deeper.
- */
-const PACKAGE_ROOT_HOPS = [
-  '../',
-  '../../../',
-] as const;
-
-/**
- Characters one message folds to a single space: the whitespace ASCII defines,
- so a caught message stays on the one line a start prints.
- */
-const WHITESPACE_CHARACTERS = new Set([
-  ' ',
-  '\n',
-  '\r',
-  '\t',
-  '\f',
-  '\v',
-],);
-
 //endregion Layout
 
-//region Failures
 
-/**
- The recording could not be written: the live read did not answer, or it mapped
- to no serviceable model.
- */
-export class ListingRecordingError extends Error {
-  /**
-   Build one refusal.
 
-   @param message - one sentence naming what did not answer
-   */
-  constructor(message: string,) {
-    super(message,);
-    this.name = 'ListingRecordingError';
-  }
-}
 
-/**
- Which text a caught value carries, for the one line a failed build prints.
- This package keeps zero runtime dependencies, so the shared formatter of
- `@monochromatic-dev/caught-value-core` is not a dependency here and the two
- branches stand in its place.
-
- @param error - value the write threw
-
- @returns the thrown error's message, or the thrown value as text
- */
-function caughtText(error: unknown,): string {
-  /* oxlint-disable-next-line no-restricted-syntax/prefer-caught-value-text -- this package declares zero runtime dependencies (`README.md`, "Pi dependency trust"), so the shared formatter is not importable here; one build failure is formatted, with no recursion and no unbounded input */
-  return Error.isError(error,)
-    ? error.message
-    : String(error,);
-}
-
-/**
- Fold every whitespace run of one text to a single space, so a message built from
- a caught failure stays on one line.
-
- @param text - text a caught failure carried
-
- @returns the text with each whitespace run replaced by one space, trimmed
- */
-function foldWhitespace(text: string,): string {
-  return (function fold(): string {
-    /**
-     Pieces of the text between whitespace runs, empty ones dropped.
-     */
-    const pieces: string[] = [];
-    /**
-     The piece being collected.
-     */
-    let piece = '';
-    for (const character of text) {
-      if (WHITESPACE_CHARACTERS.has(character,)) {
-        if (piece.length > 0)
-          pieces.push(piece,);
-        piece = '';
-        continue;
-      }
-      piece += character;
-    }
-    if (piece.length > 0)
-      pieces.push(piece,);
-    return pieces.join(' ',);
-  })();
-}
-
-/**
- The one line a failed build prints: no newline inside it, and it always names
- the task that writes the recording.
-
- @param error - value the write threw
-
- @returns the line, without its trailing newline
-
- @example
- ```ts
- process.stderr.write(`${recordingRefusalLine(error)}\n`);
- ```
- */
-export function recordingRefusalLine(error: unknown,): string {
-  return `The Neuralwatt listing recording could not be generated: ${foldWhitespace(caughtText(error,),)} Run \`${WRITING_TASK}\` again when the network reaches ${NEURALWATT_LISTING_URL}.`;
-}
-
-//endregion Failures
-
-//region Folder
-
-/**
- Whether one folder holds the package manifest, which is what makes it this
- package's root.
-
- @param folder - folder URL to probe
-
- @returns `true` when the folder holds a `package.json`
- */
-async function holdsPackageManifest(folder: URL,): Promise<boolean> {
-  /**
-   The manifest's own directory entry, absent when the folder has none.
-   */
-  const entry = await stat(
-    new URL(
-      'package.json',
-      folder,
-    ),
-    { throwIfNoEntry: false, },
-  );
-  return entry !== undefined;
-}
-
-/**
- This package's root folder: the first candidate hop from this module that holds
- a `package.json`. The walk keeps the recording beside the source in both
- layouts, since the built copy sits two folders deeper than the source.
-
- @returns `file:` URL of the package root, with a trailing separator
- */
-async function packageRootUrl(): Promise<URL> {
-  /**
-   Candidate package roots, one per layout this module is emitted into.
-   */
-  const candidates = PACKAGE_ROOT_HOPS.map(function toCandidate(hops: string,) {
-    return new URL(
-      hops,
-      import.meta.url,
-    );
-  },);
-  /**
-   Manifest probes, one per candidate, resolved together so the walk never
-   awaits inside a loop.
-   */
-  const probes = await Promise.all(candidates.map(holdsPackageManifest,),);
-  /**
-   Index of the first candidate that holds the manifest.
-   */
-  const index = probes.indexOf(true,);
-  return index === (-1)
-    ? new URL(
-      './',
-      import.meta.url,
-    )
-    : (candidates[index] ?? new URL(
-      './',
-      import.meta.url,
-    ));
-}
-
-/**
- The generated folder's URL, inside this package's source tree: the folder Git
- ignores and the build writes.
-
- @returns `file:` URL of `<package root>/src/generated/`, with a trailing
- separator
-
- @example
- ```ts
- const folder = await recordingFolderUrl();
- ```
- */
-export async function recordingFolderUrl(): Promise<URL> {
-  return new URL(
-    `${SOURCE_FOLDER}/${GENERATED_FOLDER}/`,
-    await packageRootUrl(),
-  );
-}
-
-//endregion Folder
 
 //region Writing
 

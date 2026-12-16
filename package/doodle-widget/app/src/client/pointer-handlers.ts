@@ -7,10 +7,6 @@
  {@link import('./pointer-handlers-zoom.ts')}.
  */
 import {
-  getStrokeColor,
-  getStrokeWidth,
-} from './drawing-config.ts';
-import {
   continueStroke,
   endStroke,
   NO_SEGMENT,
@@ -233,8 +229,8 @@ export function setupPointerHandlers(deps: PointerHandlerDeps,): void {
       const segment = continueStroke(point,);
       if (segment === NO_SEGMENT)
         return;
-      ctx.strokeStyle = getStrokeColor();
-      ctx.lineWidth = getStrokeWidth();
+      ctx.strokeStyle = segment.color;
+      ctx.lineWidth = segment.width;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -257,11 +253,18 @@ export function setupPointerHandlers(deps: PointerHandlerDeps,): void {
   /**
    Resets draw/erase gesture state at pointer release
    */
-  function endGesture(): void {
-    endStroke();
+  function resetEraseState(): void {
     eraseState.erasing = false;
     eraseState.erasedInGesture = false;
     eraseState.prevErasePoint = { kind: 'none', };
+  }
+
+  /**
+   Resets draw and erase gesture state after a cancelled pointer sequence
+   */
+  function endGesture(): void {
+    endStroke();
+    resetEraseState();
   }
 
   canvas.addEventListener(
@@ -273,10 +276,15 @@ export function setupPointerHandlers(deps: PointerHandlerDeps,): void {
       const mode = getToolMode();
       if (mode === 'zoom')
         return;
-      if ((mode === 'draw') || ((mode === 'erase') && eraseState
-        .erasedInGesture))
+      /**
+       Whether the completed draw gesture left a visible stroke worth undoing.
+       */
+      const drawKeptStroke = endStroke();
+      if ((mode === 'draw') && drawKeptStroke)
         pushSnapshot();
-      endGesture();
+      if ((mode === 'erase') && eraseState.erasedInGesture)
+        pushSnapshot();
+      resetEraseState();
     },
   );
 

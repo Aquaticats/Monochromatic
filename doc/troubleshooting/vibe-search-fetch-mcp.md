@@ -143,7 +143,7 @@ Catalogs:
 Disposition:
 the registration was removed with `vibe mcp remove search-fetch` on 2026-10-31 by user decision,
 so Vibe sessions carry no trace of the server;
-the mechanisms below are the verified options for a future re-registration.
+the mechanisms in section `Verified workarounds` are the verified options for a future re-registration.
 
 - Keep the registration but disable it,
   `disabled = true` on the `[[mcp_servers]]` entry
@@ -264,5 +264,5 @@ working.
 
 Filing puts a real person's account in front of strangers,
 so the decision belongs to the user alone;
-the draft above is not a recommendation,
+the draft in section `Upstream filing decision` is not a recommendation,
 and the tracker and policy checks in constraints 4 and 5 must run first.

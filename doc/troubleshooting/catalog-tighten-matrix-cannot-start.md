@@ -3,7 +3,7 @@
 Two separate causes stop `mise run //package/dependency-catalog/cli-tighten.matrix:test:matrix`
 on this repository as of 2026-11-10
 (`1ee1d03af7` plus the branch that fixed the entrypoint path).
-Each is measured below;
+Each is measured in section `catalog-tighten.matrix at HEAD cannot start a scenario on a store-linked checkout: node cannot resolve the entrypoint's imports, and corepack rejects the pnpm-shadow banner as a version spec`;
 either one alone fails the run.
 
 ## Symptom

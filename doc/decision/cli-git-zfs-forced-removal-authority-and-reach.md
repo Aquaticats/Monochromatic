@@ -58,6 +58,55 @@ A removal that would have gone through had the holder left a moment later is can
 This fixes the reading of the earlier sentence:
 a holder the scan sees stops the destruction.
 
+Note added 2026-12-16T15:56:05-05:00:
+the owner changed this for one kind of holder on 2026-12-16 (issue 6992).
+Asked whether a removal goes through
+when the holder only has a copy of the mount and is not using a file in it,
+the owner picked "Remove now,
+free space later (Recommended)".
+The option's text,
+quoted:
+"The folder and Git's entry disappear at once.
+The ZFS clone stays unmounted and noted down,
+and the commit service deletes it once the last copy is gone,
+for example when you close Steam,
+or at a later command after a restart.
+It applies to every program that only holds a copy (Steam,
+containers),
+not to one with a file open or a shell in the worktree:
+there it still cancels as today."
+What it gives up,
+as the question said:
+the space stays used until then,
+and such a removal cannot be cancelled afterwards.
+
+What was measured on this machine that day:
+Steam's container (`pv-adverb`) has a user namespace of its own,
+so its copies are locked and two forces would end it;
+`/home` is shared and its copy there follows the host,
+and the checkout is private,
+so the copies of the clones below it do not.
+The checkout is private because the kernel refuses to move a mount away from a shared parent,
+and the staged unmount does that
+(`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+VM item 3).
+An unmount at the slot itself does not need that.
+A trial on this machine's kernel (7.3.8,
+`tmpfs` mounts,
+everything in a throwaway mount namespace,
+with a stand-in that has a user namespace of its own and follows the host as Steam's container does) showed:
+
+- Under a shared parent the unmount took the stand-in's locked copy along,
+  and it was refused with "target is busy" while a file was open through that copy.
+- Under a private parent the unmount went through and the stand-in's copy stayed.
+
+So the conflict comes from this setting,
+and a removal that unmounts at the slot under a shared parent would not have it
+with a program that started after the change.
+Not tried yet:
+a real pool.
+What this decision says then covers the programs that detach their view on purpose.
+
 ### How much a forced removal ends in another mount namespace
 
 Asked as a direction and not as a final acceptance,

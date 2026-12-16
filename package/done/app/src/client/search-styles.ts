@@ -10,6 +10,7 @@ import { $ as css, } from './css.ts';
 import {
   borderRadiusFull,
   flexCenter,
+  focusOutline,
   whitespaceNowrap,
 } from './mixins.ts';
 
@@ -73,6 +74,10 @@ export const searchStyles: string = [
       css({
         rule: '&:hover',
         decls: { 'background-color': cssVar('hover-bg',), },
+      },),
+      css({
+        rule: '&:focus-visible',
+        decls: focusOutline(),
       },),
     ],
   },),

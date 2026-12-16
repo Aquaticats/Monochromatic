@@ -220,7 +220,7 @@ before the place change) and
 
 ## What the three silences of 2026-11-11 had in common
 
-`0.6.1-alpha.10` was the installed release for that whole day and does not carry the change above
+`0.6.1-alpha.10` was the installed release for that whole day and does not carry the change in section `What the three silences of 2026-11-11 had in common`
 (`git merge-base --is-ancestor 28f5f7b14f monochromatic-git-policy-cli-v0.6.1-alpha.10` fails).
 Three commits of that day printed the sentence,
 and each one's records name the same two facts:
@@ -276,7 +276,7 @@ a read of the journal's board through the blocking pool awaited with no ceiling,
 so a device that slow can hold a beat past the five seconds a client allows even when nothing else is wrong.
 The 19:50 record shows the pool
 occupied as well (`read_ms=3506` before the read of a request that names another worktree),
-which is the mechanism the "Fixed" section above removed on two fronts.
+which is the mechanism the "Fixed" section removed on two fronts.
 
 The controls that hold it are the three the "Fixed" section names,
 and `service_reply_tests.rs` adds `a_note_that_takes_a_while_is_written_after_the_beat` and
@@ -293,12 +293,12 @@ says that the same commit is sent again,
 and says that the command goes on by itself,
 so nothing is asked of the reader.
 The older words claimed the service had stopped answering,
-which the records above show it had not,
+which the records in section `What the three silences of 2026-11-11 had in common` show it had not,
 and named no duration.
 
 ## The change in the field, later the same day
 
-`0.6.1-alpha.11` carries the change above and was installed at about 20:01 local.
+`0.6.1-alpha.11` carries the change in section `The change in the field, later the same day` and was installed at about 20:01 local.
 From then to 21:41 the repository's timing log holds 91 commits of that release:
 18 of them waited five seconds or more for their answer (the longest 27,145 ms of `answerWaitMs`),
 and none of the 91 printed the notice.

@@ -269,7 +269,7 @@ The Firefox blue-fill symptom was also user-observed in desktop Firefox (dark sc
 
 ### Harness
 
-Save the probe below as `package/wc/app/src/progress-probe.browser.test.ts`
+Save the probe in section `Harness` as `package/wc/app/src/progress-probe.browser.test.ts`
 (the path matters:
 `playwright.browser.config.ts` matches `wc/app/src/**/*.browser.test.ts`),
 run it with

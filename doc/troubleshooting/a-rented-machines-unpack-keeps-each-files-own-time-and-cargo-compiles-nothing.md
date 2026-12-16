@@ -170,7 +170,7 @@ The config key and the flag are Cargo's own
 - `build.fingerprint`,
   whose values are `mtime` (the default) and `content`,
   and which is read only when that unstable feature is on,
-  as the code above shows;
+  as the code in section `Which settings and flags change that` shows;
 - the checksums live in the dep-info file itself,
   as `# checksum:` lines
   (`src/compiler/fingerprint/dep_info.rs#L425-L445`).
@@ -216,7 +216,7 @@ on a tree the round changed:
 - the same source tapped by `touch` at the moment of the call:
   the crate is compiled,
   20 seconds.
-  Both runs are in the "Symptom" section above.
+  Both runs are in the "Symptom" section.
 
 The catalogue that works,
 and stays working after the mend:
@@ -398,6 +398,6 @@ walked:
    the fix this round prototyped is in this repository's flow,
    not in Cargo.
 
-No `agent-browser` link or tracker search was needed past the source citations above,
+No `agent-browser` link or tracker search was needed past the source citations in section `Upstream filing decision`,
 because the record files nothing;
 the source links in "Root cause" were each opened and confirmed to land on the quoted text.

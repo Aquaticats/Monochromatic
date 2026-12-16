@@ -9,7 +9,8 @@ and reports every export whose backing symbol has zero resolved references anywh
 ## Usage
 
 ```bash
-# report findings for the current workspace
+# report findings for the current workspace; without a root argument the
+# CLI walks up from the working directory to the nearest pnpm-workspace.yaml
 mise run //package/mutation-test/cli-unused-export:run
 
 # machine-readable output
@@ -33,7 +34,8 @@ Each plain-output line is `<file>:<line>:<column> [type ]<name>`.
   An export re-exported through `index.ts` and consumed from another package is used;
   the same export with no eventual consumer is reported at its declaration site.
 - Test files import package behavior from built `dist` entry points.
-  The resolver maps `dist/final/<flavor>/index.mjs` specifiers back to the owning package's `src/index.ts`,
+  The resolver maps `dist/final/<flavor>/index.mjs` specifiers and bare workspace package names
+  such as `@monochromatic-dev/<name>` back to the owning package's `src/index.ts`,
   so helpers exported for built-artifact tests count as used.
 - Export records with no backing local symbol
   (`export *`,
@@ -45,8 +47,9 @@ Each plain-output line is `<file>:<line>:<column> [type ]<name>`.
 
 - An export used only by its own package's tests still counts as used,
   which hides code that is dead outside its tests.
-- Specifier forms other than relative paths and `@monochromatic-dev/<name>/ts[/subpath]` are treated as external and
-  never produce usage.
+- Specifier forms other than relative paths,
+  bare `@monochromatic-dev/<name>`,
+  and `@monochromatic-dev/<name>/ts[/subpath]` are treated as external and never produce usage.
 - A relative specifier resolves only to the joined path,
   the path with `.ts` or `.tsx` appended,
   or `index.ts` under it;

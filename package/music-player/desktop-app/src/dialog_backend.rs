@@ -21,6 +21,9 @@
 use std::ffi::OsStr;
 /// Imports the path type that joins a program name onto each search directory.
 use std::path::PathBuf;
+/// Imports the permission-bit accessor that the Unix executable search reads.
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 
 /// What:
 ///      `pub const ZENITY: &str`.
@@ -53,15 +56,41 @@ pub const NO_DIALOG_REMEDY: &str =
 pub const NO_DIALOG_MESSAGE: &str = "This computer has no folder chooser for the player to open. Install zenity, or start the player with a folder: music-player /path/to/music";
 
 /// What:
+/// `is_executable_file` tells whether `path` is a regular file the shell could start.
+/// Why:
+/// the shell ignores a file without the executable bit,
+/// so a non-executable `zenity` is skipped,
+/// and a later working one or no chooser is still reported.
+#[cfg(unix)]
+fn is_executable_file(path: &std::path::Path) -> bool {
+    return match std::fs::metadata(path) {
+        Ok(metadata) => {
+            let mode: u32 = metadata.permissions().mode();
+            metadata.is_file() && mode & 0o111 != 0
+        }
+        Err(_error) => false,
+    };
+}
+
+/// What:
+/// `is_executable_file` is `Path::is_file` where there is no executable bit.
+/// Why:
+/// Windows program lookup has no mode bits to test.
+#[cfg(not(unix))]
+fn is_executable_file(path: &std::path::Path) -> bool {
+    return path.is_file();
+}
+
+/// What:
 ///      `pub fn executable_on_path(program: &str, path_variable: &OsStr) -> bool`.
-///  Whether a file called `program` exists in any folder listed in `path_variable`.
+///  Whether an executable file called `program` exists in any folder listed in `path_variable`.
 /// Why:
 ///       The same search the shell does,
 /// written out so it can be tested with a disposable folder list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const executableOnPath = (program: string, pathVariable: string) => pathVariable.split(delimiter).some((dir) => isFile(join(dir, program)));
+/// const executableOnPath = (program: string, pathVariable: string) => pathVariable.split(delimiter).some((dir) => isExecutable(join(dir, program)));
 /// ```
 pub fn executable_on_path(
     program: &str,
@@ -72,7 +101,7 @@ pub fn executable_on_path(
 
 /// What:
 ///      `pub fn resolve_on_path(program: &str, path_variable: &OsStr) -> Option<PathBuf>`.
-///  The first file called `program` in the folders listed in `path_variable`,
+///  The first executable file called `program` in the folders listed in `path_variable`,
 ///  as an absolute path;
 ///  nothing when no folder holds one.
 /// Why:
@@ -82,7 +111,7 @@ pub fn executable_on_path(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const resolveOnPath = (program: string, pathVariable: string) => pathVariable.split(delimiter).map((dir) => join(dir, program)).find((file) => isFile(file));
+/// const resolveOnPath = (program: string, pathVariable: string) => pathVariable.split(delimiter).map((dir) => join(dir, program)).find((file) => isExecutable(file));
 /// ```
 pub fn resolve_on_path(
     program: &str,
@@ -90,11 +119,81 @@ pub fn resolve_on_path(
 ) -> Option<PathBuf> {
     for directory in std::env::split_paths(path_variable) {
         let candidate: PathBuf = directory.join(program);
-        if candidate.is_file() {
+        if is_executable_file(&candidate) {
             return Some(candidate);
         }
     }
     return None;
+}
+
+/// What:
+/// Well-known bus name of the desktop portal,
+/// which a folder chooser needs on Linux.
+/// Why:
+/// the owner query,
+/// the activation query and their tests name the same service.
+#[cfg(target_os = "linux")]
+const PORTAL: &str = "org.freedesktop.portal.Desktop";
+
+/// What:
+/// `portal_available_from` decides whether the portal may be available from two probe answers.
+/// Why:
+/// an unanswered query must count as "may exist",
+/// so the missing-chooser message appears only
+/// when the probes positively say there is nothing.
+#[cfg(target_os = "linux")]
+fn portal_available_from(
+    owned: Result<bool, ()>,
+    activatable: Option<Result<Vec<String>, ()>>,
+) -> bool {
+    return match owned {
+        Ok(true) => true,
+        Err(()) => true,
+        Ok(false) => match activatable {
+            Some(Ok(names)) => {
+                let mut found = false;
+                for name in names {
+                    if name == PORTAL {
+                        found = true;
+                        break;
+                    }
+                }
+                found
+            }
+            _ => true,
+        },
+    };
+}
+
+/// What:
+/// `query_portal_activatable_names` asks the session bus which services it can start.
+/// Why:
+/// a portal absent as an owner may still be activatable,
+/// and a failed query is logged and kept apart from a positive absence.
+#[cfg(target_os = "linux")]
+fn query_portal_activatable_names(connection: &zbus::Connection) -> Result<Vec<String>, ()> {
+    let bus = match crate::dbus_step_bound::step(zbus::fdo::DBusProxy::new(connection)) {
+        Ok(bus) => bus,
+        Err(error) => {
+            tracing::debug!(%error, "the session bus proxy could not be made; the portal may exist");
+            return Err(());
+        }
+    };
+    return match crate::dbus_step_bound::step(async {
+        return Ok(bus.list_activatable_names().await?);
+    }) {
+        Ok(names) => {
+            let mut names_text: Vec<String> = Vec::new();
+            for name in names {
+                names_text.push(name.as_str().to_string());
+            }
+            Ok(names_text)
+        }
+        Err(error) => {
+            tracing::debug!(%error, "the portal activation query failed; the portal may exist");
+            Err(())
+        }
+    };
 }
 
 /// What:
@@ -104,11 +203,10 @@ pub fn resolve_on_path(
 ///       The portal is the first way the dialog library tries.
 /// The bus is only read;
 /// no portal call is made.
+/// An unanswered query counts as may exist,
+/// so the person is not told to install zenity for nothing.
 #[cfg(target_os = "linux")]
 pub(crate) fn portal_is_available() -> bool {
-    /// Well-known bus name of the desktop portal,
-    /// which a folder chooser needs on Linux.
-    const PORTAL: &str = "org.freedesktop.portal.Desktop";
     let connection = match crate::dbus_step_bound::connect(
         zbus::connection::Builder::session(),
         crate::dbus_step_bound::DBUS_STEP_BOUND,
@@ -119,27 +217,19 @@ pub(crate) fn portal_is_available() -> bool {
             return false;
         }
     };
-    if crate::analysis_notification_wire::has_owner(&connection, PORTAL).unwrap_or(false) {
-        return true;
-    }
-    let Ok(bus) = crate::dbus_step_bound::step(zbus::fdo::DBusProxy::new(&connection)) else {
-        return false;
-    };
-    return match crate::dbus_step_bound::step(async {
-        return Ok(bus.list_activatable_names().await?);
-    }) {
-        Ok(names) => {
-            let mut found = false;
-            for name in &names {
-                if name.as_str() == PORTAL {
-                    found = true;
-                    break;
-                }
-            }
-            found
+    let owned: Result<bool, ()> = match crate::analysis_notification_wire::has_owner(&connection, PORTAL) {
+        Ok(owned) => Ok(owned),
+        Err(error) => {
+            tracing::debug!(%error, "the portal owner query failed; the portal may exist");
+            Err(())
         }
-        Err(_error) => false,
     };
+    let activatable: Option<Result<Vec<String>, ()>> = if matches!(owned, Ok(false)) {
+        Some(query_portal_activatable_names(&connection))
+    } else {
+        None
+    };
+    return portal_available_from(owned, activatable);
 }
 
 /// What:

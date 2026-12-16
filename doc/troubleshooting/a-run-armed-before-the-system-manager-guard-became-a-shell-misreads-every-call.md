@@ -98,7 +98,7 @@ so the entry reads the call's first word as the link's name
 and drops it before reading the rest.
 A word that is not one of the six names is read as `systemd-run`
 (`PROGRAM_WHEN_UNNAMED`),
-which is why the refusal above names the wrong program.
+which is why the refusal in section `Root cause` names the wrong program.
 
 The two halves agree only while the entry's interface is the one the arming was written against,
 and a checkout arms runs with links into its own working tree:
@@ -121,7 +121,7 @@ with no arming in between.
   which is what the arming of the run's release made.
 - 2026-11-30T07:16:53-05:00 and 07:17:03-05:00:
   two calls through that folder were refused with the wrong program and the wrong words,
-  recorded in the run's `system-manager-refusals.jsonl` (quoted above).
+  recorded in the run's `system-manager-refusals.jsonl` (quoted in section `Evidence`).
 - 2026-11-30T07:10-05:00,
   five minutes before:
   the same folder let the same shape of call through and the run started scopes with it,

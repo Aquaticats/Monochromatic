@@ -15,6 +15,8 @@
  The importer scan in `resolveId` is the fallback for a specifier the transform
  left untagged: measured on rolldown 1.3.0, a rewritten dynamic import resolves
  from its tagged specifier and never reaches the scan.
+ A specifier the resolver marks external keeps its untagged id and stays external,
+ so the load hook never reads an external module as a file.
  
  @example
  ```ts
@@ -91,6 +93,9 @@ function filePathOf(id: string,): string {
  found. Rolldown's own resolver answers first; when it returns `null` a relative
  specifier falls back to the importer-relative absolute path, which is how a
  file rolldown cannot resolve on its own still loads through the handler.
+ When the resolver marks the specifier external, its id and external flag are
+ returned unchanged instead of being tagged, because an external module is not
+ read by the load hook.
  
  @param context - plugin context whose `resolve` runs rolldown's resolver
  
@@ -142,6 +147,12 @@ async function resolveTaggedSpecifier({
   );
 
   if (resolved !== null) {
+    if (resolved.external !== false) {
+      return {
+        id: resolved.id,
+        external: resolved.external,
+      };
+    }
     return {
       id: `${resolved.id}?${ATTR_QUERY_KEY}=${attrType}`,
       external: false,

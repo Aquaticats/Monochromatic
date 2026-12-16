@@ -137,7 +137,7 @@ DEFINE_EVENT(sched_process_template, sched_process_exit,
 ```
 
 The gate read said its sentence on the tracepoint was recall and not read.
-It is confirmed by the two excerpts above:
+It is confirmed by the two excerpts in section `Where the kernel fires sched_process_exit`:
 every thread's exit fires it.
 
 ## What the kernel program does with it
@@ -393,7 +393,7 @@ and the patched arm is not simply a table that never deletes.
   `execve` insert and that call's result would delete the entry before the result handler looks it up,
   and the exec event would then never reach the daemon,
   which is a path to the wrong image this record is about.
-  That is read from the excerpts above and was not measured.
+  That is read from the excerpts in section `What the readings do not show` and was not measured.
 - Any other kernel or architecture.
   This is `7.0.0-28-generic` on `x86_64`,
   and Ubuntu's delta from `v7.0` was not read.

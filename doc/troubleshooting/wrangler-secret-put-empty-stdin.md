@@ -382,7 +382,7 @@ so filing is in scope.
     The dependency build reported `Tasks: 18 successful, 18 total`.
 
 All six constraints hold,
-so the draft below is fileable.
+so the draft in section `Upstream filing decision` is fileable.
 It has not been filed.
 
 ### Draft issue

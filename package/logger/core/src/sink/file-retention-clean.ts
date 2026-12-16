@@ -117,13 +117,21 @@ export async function collectDayFiles({
   readonly days: readonly SweepEntry[];
 },): Promise<SweepEntry[]> {
   /**
-   Names inside each kept day directory, read concurrently.
+   Names inside each kept day directory, read concurrently; a directory removed
+   by a concurrent sweep reads as empty while its siblings still collect.
    */
-  const dayNames = await Promise.all(days.map(function readDayNames(day: SweepEntry,) {
-    return readdir(join(
-      directory,
-      day.name,
-    ),);
+  const dayNames = await Promise.all(days.map(async function readDayNames(day: SweepEntry,) {
+    try {
+      return await readdir(join(
+        directory,
+        day.name,
+      ),);
+    }
+    catch (error: unknown) {
+      if (isMissingPathFault(error,))
+        return [];
+      throw error;
+    }
   },),);
   /**
    Candidates collected from the kept day directories.

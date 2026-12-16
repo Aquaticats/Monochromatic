@@ -87,6 +87,24 @@ await describe({
       },
     },),
     it({
+      name: 'leaves an attributed specifier the build marks external out of the bundle',
+      fn: async () => {
+        const build = await rolldown({
+          input: join(FIXTURES_DIR, 'entry-external.ts',),
+          external: ['external-package-with-attributes',],
+          plugins: [importAttributesPlugin(),],
+        },);
+        const { output, } = await build.generate({ format: 'esm', },);
+        /**
+         Emitted chunks, in the order rolldown produced them.
+         */
+        const code = joinChunkCode(output,);
+
+        expect(code,).toContain('external-package-with-attributes',);
+        expect(code,).not.toContain(ATTR_QUERY_KEY,);
+      },
+    },),
+    it({
       name: 'leaves an import without an attribute clause untouched',
       fn: async () => {
         const entryPath = join(FIXTURES_DIR, 'entry-noattr.ts',);

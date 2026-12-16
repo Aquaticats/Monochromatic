@@ -104,7 +104,7 @@ so almost nothing is reclaimable cache.
 `kwin_wayland` runs non-dumpable (its `/proc/6397/fd` denies the owning user),
 so user-level walks attribute nothing to it while its imports inflate every other holder's shared column.
 Root reads see it;
-the harness below is run with `sudo` for
+the harness in section `Step 4: the compositor is invisible to unprivileged scans` is run with `sudo` for
 that reason.
 
 ### Superseded reading from the 2026-10-30 session
@@ -200,7 +200,7 @@ sudo cat /sys/kernel/debug/dri/1/amdgpu_gem_info | awk '
 
 ### Patterns that work cleanly
 
-- The deduped harness above,
+- The deduped harness in section `Patterns that work cleanly`,
   run twice back to back,
   returns identical rows:
   `plasmashell` 470 exclusive / 811 total,
@@ -229,7 +229,7 @@ sudo cat /sys/kernel/debug/dri/1/amdgpu_gem_info | awk '
 
 ### Deduplicate by `drm-pdev` + `drm-client-id` before summing
 
-The harness above.
+The harness in section `Deduplicate by drm-pdev + drm-client-id before summing`.
 Tradeoff:
 shared buffers still count in every holder's total,
 so holder sums still exceed card usage;
@@ -237,7 +237,7 @@ use `total - shared` for exclusive holdings and accept that the unique shared si
 
 ### Cross-check with the root GEM dump and the card counter
 
-The `awk` line above plus `mem_info_vram_used`.
+The `awk` line in section `Cross-check with the root GEM dump and the card counter` plus `mem_info_vram_used`.
 Tradeoff:
 needs root,
 and per-pid handle tables include imported buffers,
@@ -479,7 +479,7 @@ The GUI can still be launched manually.
 6.  Minimal fix prototype?
     None:
     the corrected aggregation lives in consumer code
-    (the harness above),
+    (the harness in section `The 6-constraint check`),
     which is where the bug is.
 
 Outcome:

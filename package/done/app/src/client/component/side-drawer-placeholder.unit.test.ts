@@ -244,7 +244,7 @@ await describe({
              Navigation element under test.
              */
             const nav = buildNav() as unknown as FakeElement;
-            expect(hrefsUnder(nav,),).toEqual(['/', '/in-progress', '/settings',],);
+            expect(hrefsUnder(nav,),).toEqual(['/', '/in-progress',],);
           },
         },),
         it({
@@ -257,7 +257,7 @@ await describe({
              */
             const nav = buildNav() as unknown as FakeElement;
             documentMeta.content = '';
-            expect(hrefsUnder(nav,),).toEqual(['/u/test-user/', '/u/test-user/in-progress', '/u/test-user/settings',],);
+            expect(hrefsUnder(nav,),).toEqual(['/u/test-user/', '/u/test-user/in-progress',],);
           },
         },),
         it({
@@ -268,7 +268,7 @@ await describe({
              Navigation element under test.
              */
             const nav = buildNav() as unknown as FakeElement;
-            expect(textsOf(nav,),).toEqual(['Inbox', 'In Progress', 'Settings',],);
+            expect(textsOf(nav,),).toEqual(['Inbox', 'In Progress',],);
           },
         },),
       ],

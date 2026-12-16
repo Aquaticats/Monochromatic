@@ -3,6 +3,8 @@ import {
   posix,
 } from 'node:path';
 
+import { caughtValueText } from '@monochromatic-dev/caught-value-core/ts';
+
 import {
   failureExitCode,
   manifestFileName,
@@ -79,7 +81,53 @@ function namedEdit({
 }
 
 /**
- Compute every manifest edit of a release before any file is written, so a refused manifest leaves all files as they
+ Read one manifest of a release, naming the manifest as a refusal when it cannot be read instead of letting ENOENT escape.
+
+ @param path - absolute path of the manifest
+
+ @param label - repository-relative path of the manifest
+
+ @param kind - whether this is the crate manifest or a pin manifest
+
+ @param readText - reads a file by absolute path
+
+ @returns the manifest's text
+
+ @throws CrateReleaseError when the manifest cannot be read
+
+ @example
+ ```ts
+ await readManifest({ path: '/repo/package/a/Cargo.toml', label: 'package/a/Cargo.toml', kind: 'crate', readText });
+ ```
+ */
+async function readManifest({
+  path,
+  label,
+  kind,
+  readText,
+}: {
+  readonly path: string;
+  readonly label: string;
+  readonly kind: 'crate' | 'pin';
+  readonly readText: (path: string) => Promise<string>;
+}): Promise<string> {
+  try {
+    return await readText(path);
+  }
+  catch (error) {
+    throw new CrateReleaseError(
+      `Cannot read the ${kind} manifest ${label} (${path}): ${caughtValueText(error)}. ${
+        kind === 'crate'
+          ? 'Check that the crate directory holds Cargo.toml.'
+          : 'Check that --pin-file names an existing manifest inside the repository.'
+      }`,
+      { cause: error },
+    );
+  }
+}
+
+/**
+ Compute every manifest edit of a release before any file is written, so a refused manifest leaves all files as
  were.
 
  @param options - validated release options
@@ -90,8 +138,8 @@ function namedEdit({
 
  @returns the files whose text changes; files that already hold the target are reported and left out
 
- @throws CrateReleaseError when a manifest does not hold the current version or an exact pin of it, or, on a runner,
- when the crate already holds the target version
+ @throws CrateReleaseError when a manifest cannot be read, does not hold the current version or an exact pin of it, or,
+ on a runner, when the crate already holds the target version
 
  @example
  ```ts
@@ -116,16 +164,21 @@ async function planEdits({
     manifestFileName
   );
   /**
-   Text of the crate manifest.
-   */
-  const crateText = await readText(cratePath);
-  /**
    Repository-relative path of the crate manifest, which names it in a refusal.
    */
   const crateLabel = posix.join(
     options.crateDirectory,
     manifestFileName
   );
+  /**
+   Text of the crate manifest.
+   */
+  const crateText = await readManifest({
+    path: cratePath,
+    label: crateLabel,
+    kind: 'crate',
+    readText
+  });
   /**
    The edit of the crate's own manifest.
    */
@@ -159,7 +212,12 @@ async function planEdits({
         /**
          Text of the pin file.
          */
-        const pinText = await readText(path);
+        const pinText = await readManifest({
+          path,
+          label: pinFile,
+          kind: 'pin',
+          readText
+        });
         return {
           path,
           edit: namedEdit({
@@ -275,7 +333,7 @@ async function runSteps({
 
  @returns zero after the commit, the failure status when a step failed
 
- @throws CrateReleaseError when a manifest does not hold the current version or an exact pin of it
+ @throws CrateReleaseError when a manifest cannot be read, does not hold the current version or an exact pin of it
 
  @example
  ```ts

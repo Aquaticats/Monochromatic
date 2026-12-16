@@ -70,7 +70,7 @@ while `checker.TypeData`,
 and `*checker.TupleType` are reflect names.
 The plugin pinned the stable middle as `TYPESCRIPT_TUPLE_PANIC_FRAGMENT`
 before commit `62ca73197b` retired the category,
-and that historical string is the verbatim quote above.
+and that historical string is the verbatim quote in section `AsTupleType is an unchecked interface assertion`.
 
 ### TypeScript 7.1.0-beta stops building the panicking shape
 

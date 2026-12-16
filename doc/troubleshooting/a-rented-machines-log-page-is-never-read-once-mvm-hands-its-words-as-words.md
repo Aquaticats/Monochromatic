@@ -139,7 +139,7 @@ So the two controls that drive a real follower through it passed on words the re
 
 ## Verification
 
-Each command below ran against this round's own standing machine,
+Each command in section `Verification` ran against this round's own standing machine,
 whose log had already ended with `DONE=0`.
 The first three are the same page,
 asked in the shapes that tell the two behaviours apart.

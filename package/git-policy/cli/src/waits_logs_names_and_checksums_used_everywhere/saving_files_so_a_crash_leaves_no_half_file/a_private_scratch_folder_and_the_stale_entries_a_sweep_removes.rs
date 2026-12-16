@@ -51,7 +51,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// and the call that removes one entry within the ceiling the caller gives it.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     Removal,
-    remove_within,
 };
 /// The record of which paths a preparation proved private,
 /// which the check below notes in a test build.
@@ -213,6 +212,13 @@ pub fn may_go(
     } else {
         max_age
     };
+    // What: The age is the whole of the question this function answers; who holds the tree is the removal's to ask.
+    // Why:  A forward step of the clock, as time synchronisation makes after a suspend and a resume, makes the tree of a
+    //       commit that is running look hours old, and a look that let go here would let the removal take that tree under its
+    //       commit: every sweep removes through `remove_as_a_sweep`, which takes the claim and keeps it through the removal
+    //       (`tree_held_by_a_live_process.rs`).
+    //       Asking the claim here as well would be a second question whose answer nobody uses, and a reader would take it for
+    //       the guard.
     return match age {
         Some(found) => found > allowed,
         None => false,
@@ -376,11 +382,22 @@ pub fn sweep_stale(
     stale.sort_by(older_first);
     let mut removed: usize = 0;
     for (_, path) in stale.iter().take(SCRATCH_TREES_REMOVED_PER_COMMAND) {
-        // The removal is bounded like every other one: a device that stalls costs this call the ceiling and leaves the entry to the
-        //  next sweep, instead of holding the command that asked for scratch for as long as the device takes.
-        match remove_within(path.as_path(), ceiling) {
-            Removal::Finished => removed += 1,
-            Removal::Unfinished => debug(
+        // What: A sweep removes a stale entry only while it holds the claim on it, and holds it until the removal is over.
+        // Why:  A forward step of the wall clock makes a tree a command wrote moments ago look hours old;
+        //       a sweep that looked and let go would then remove the tree under the live command that claimed it in between
+        //       (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
+            path.as_path(),
+            |entry: &Path, claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>| {
+                return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::remove_within_keeping(
+                    entry,
+                    ceiling,
+                    claim,
+                );
+            },
+        ) {
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Finished) => removed += 1,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Unfinished) => debug(
                 TAG,
                 format!(
                     "the stale {} was still being removed after {ceiling:?}",
@@ -388,10 +405,11 @@ pub fn sweep_stale(
                 )
                 .as_str(),
             ),
-            Removal::Failed(error) => debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Failed(error)) => debug(
                 TAG,
                 format!("could not remove the stale {}: {error}", path.display()).as_str(),
             ),
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::HeldByALiveProcess => {}
         }
     }
     return removed;

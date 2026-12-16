@@ -38,7 +38,7 @@ export const launcherUsage: string = [
   `  --retry-marker <text>     log text that requests a rerun (default: ${JSON.stringify(defaultRetryMarker)})`,
   `  --tag-template <text>     image tag from {label} and {index} (default: ${defaultTagTemplate})`,
   '  --from-tag <tag>          make each unit tag with `podman tag` from <repo>:<tag>, the gate image (default: tags must exist)',
-  '  --setenv <NAME=value>     extra environment of every unit; repeatable',
+  '  --setenv <NAME=value>     extra environment of every unit; repeatable; TMPDIR, PATH and HOME are refused',
   'Unit:',
   `  --unit-memory-max <value> systemd MemoryMax of each unit (default: ${defaultUnitMemoryMax})`,
   `  --unit-cpu-quota <value>  systemd CPUQuota of each unit (default: ${defaultUnitCpuQuota})`,

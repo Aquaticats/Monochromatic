@@ -269,7 +269,7 @@ and what it showed:
   That project's `pnpm-lock.yaml` recorded
   `'@bytecodealliance/weval@0.5.1': 09ef6bdc4d878acdfd1973f8969c8d95af7308b407adf77c5108bb3bfa7a905d`,
   the same hash `pnpm-lock.yaml` in this repository records,
-  and the installed `index.js` differed from the tarball's by exactly the diff above.
+  and the installed `index.js` differed from the tarball's by exactly the diff in section `Verified workarounds`.
 - `npm run build` over that install succeeded and wrote `bin/main.wasm`.
 - The extracted binary runs:
   weval's default export returned `.../@bytecodealliance/weval/x86_64-linux/weval` at 49,178,024 bytes with mode `755`,
@@ -393,7 +393,7 @@ awaiting a release.
 6. Has a minimal fix been prototyped:
    yes,
 this repository's patch,
-verified above,
+verified in section `Upstream filing decision`,
    and upstream's own fix is the better one and is the one to wait for.
 
 No GitHub issue,

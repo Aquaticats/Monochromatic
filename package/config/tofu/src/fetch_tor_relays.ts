@@ -8,6 +8,7 @@ import { join, } from 'node:path';
 import { json, } from 'node:stream/consumers';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Minimal Onionoo relay record consumed by this script.
@@ -219,25 +220,6 @@ function parseOrPort443Cidr(address: string,): string | NoOrPort443Cidr {
 }
 
 /**
- Narrows an unknown caught value to {@link NodeJS.ErrnoException} so callers can
- branch on `error.code` without an unsafe `as` assertion (oxlint bans that cast).
- 
- @param error - Caught value, which `try` lifts to `unknown`.
- 
- @returns Whether value is an {@link Error} carrying a `code` property.
- 
- @example
- ```ts
- if (isErrnoException(error,) && (error.code === 'ENOENT')) return ABSENT;
- ```
- */
-function isErrnoException(error: unknown,): error is NodeJS.ErrnoException {
-  return ((typeof error) === 'object')
-    && (error !== null)
-    && ('code' in error);
-}
-
-/**
  Sentinel for "the cache file does not exist". A unique `Symbol` rather than
  `null`/`undefined` so the absent case stays out of a `no-nullish-union`-banned union.
  */
@@ -305,8 +287,8 @@ async function readTextIfExists(path: string,): Promise<string | typeof ABSENT> 
 /**
  Reads the cache contents while the cache is younger than {@link ONE_HOUR_MS}.
  
- @returns Cache text inside the freshness window, or {@link ABSENT} when the
-   cache is missing or older than the window.
+ @returns Nonempty cache text inside the freshness window, or {@link ABSENT} when
+   the cache is missing, empty, or older than the window.
  
  @throws When the cache exists but cannot be read for a reason other than absence.
  
@@ -326,7 +308,13 @@ async function freshCacheText(): Promise<string | typeof ABSENT> {
         .mtimeMs) >= ONE_HOUR_MS))
     return ABSENT;
 
-  return await readTextIfExists(CACHE_FILE,);
+  /**
+   Cache text read after freshness check.
+   */
+  const text = await readTextIfExists(CACHE_FILE,);
+  if ((text === ABSENT) || (text.trim() === ''))
+    return ABSENT;
+  return text;
 }
 
 /**
@@ -338,8 +326,8 @@ async function freshCacheText(): Promise<string | typeof ABSENT> {
  
  @returns Comma-joined `/32` (IPv4) and `/128` (IPv6) CIDRs in Onionoo order.
  
- @throws When the fetch fails, the response is not Onionoo-shaped, or the cache
-   write fails.
+ @throws When the fetch fails, the response is not Onionoo-shaped, contains no
+   ORPort 443 relay addresses, or the cache write fails.
  
  @example
  ```ts
@@ -373,6 +361,8 @@ async function fetchOrPort443Cidrs(): Promise<string> {
     }
   }
 
+  if (ips.length === 0)
+    throw new Error('Onionoo response contained no ORPort 443 relay addresses',);
   /**
    Comma-joined CIDR list ready to write to cache and stream out to OpenTofu.
    */
@@ -390,7 +380,7 @@ async function fetchOrPort443Cidrs(): Promise<string> {
  
  @returns Freshly fetched CIDR list, or the stale cache contents after a failed fetch.
  
- @throws When the fetch fails and no cache file exists to fall back to.
+ @throws When the fetch fails and no nonempty cache file exists to fall back to.
  
  @example
  ```ts
@@ -417,7 +407,7 @@ async function fetchCidrsWithCacheFallback(): Promise<string> {
      Stale cache contents, or {@link ABSENT} when no cache exists to fall back to.
      */
     const cached = await readTextIfExists(CACHE_FILE,);
-    if (cached === ABSENT)
+    if ((cached === ABSENT) || (cached.trim() === ''))
       throw new Error(
         'fetch failed and no cached fallback available',
         { cause: error, },

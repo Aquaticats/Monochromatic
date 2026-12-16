@@ -1,6 +1,7 @@
 /**
- The worktree as a rented gate receives it: every file the worktree tracks, one archive, pushed into the machine's shared
- folder.
+ The worktree as a rented gate receives it when its remote cannot be fetched: every file the worktree tracks, one
+ archive, pushed into the machine's shared folder. The normal route checks out the pushed commit from its anonymous
+ public remote on the machine and never makes this archive; this archive is the fallback, kept as it was.
 
  A gate is not one crate, so the four everyday actions' crate list (`bin/native-wrapper-snapshot.ts`) is too small here:
  the gate's own image build reads the wrapper and its path crates, the harness that resolves the CachyOS image, the two

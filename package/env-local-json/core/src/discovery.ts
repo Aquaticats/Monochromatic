@@ -36,6 +36,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { STORE_FILE_NAME, } from './constants.ts';
 import { repositoryLinkCause, } from './repository-link-cause.ts';
+import { pathFailureReason, } from './path-failure-reason.ts';
 import {
   EnvLocalJsonPathError,
   EnvLocalJsonReadError,
@@ -452,7 +453,7 @@ async function canonicalExplicitStorePath({
       throw error;
     throw new EnvLocalJsonPathError({
       path,
-      reason: 'missing',
+      reason: pathFailureReason(error,),
       linkCause: await repositoryLinkCause({
         path: absolute,
         home,

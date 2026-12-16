@@ -86,7 +86,7 @@ Issue #55 closed with a comment noting the completed work and pointing to the fo
 
 The five one-shot sweep scripts written for this work are not kept around
 after the sweep completes.
-The strategy and heuristics are documented in the "Replacement heuristics" section below;
+The strategy and heuristics are documented in the `Replacement heuristics` section;
 that's the durable artifact.
 If future content additions need a re-sweep,
 reconstruct the script from the heuristics or write a more general `forbidden-strings` rule (tracked

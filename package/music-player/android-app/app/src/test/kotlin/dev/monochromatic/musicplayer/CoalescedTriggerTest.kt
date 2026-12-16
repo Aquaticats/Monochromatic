@@ -67,6 +67,20 @@ class CoalescedTriggerTest {
     }
 
     @Test
+    fun cancellingDropsAPendingRunAndAllowsALaterRequest() {
+        val held = Held()
+        var runs = 0
+        val trigger = CoalescedTrigger(schedule = held::schedule, action = { runs += 1 })
+        trigger.request()
+        trigger.cancel()
+        held.runAll()
+        assertEquals(0, runs)
+        trigger.request()
+        held.runAll()
+        assertEquals(1, runs)
+    }
+
+    @Test
     fun aFailingActionDoesNotBlockLaterRequests() {
         val held = Held()
         var fail = true

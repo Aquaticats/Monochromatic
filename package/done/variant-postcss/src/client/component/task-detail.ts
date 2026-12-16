@@ -15,6 +15,7 @@ import {
   buildPillElements,
 } from './task-detail-pills.ts';
 import { renderTaskDetail, } from './task-detail-render.ts';
+import { attachActionHandler, } from './task-detail-render-actions.ts';
 import {
   METADATA_UNSET,
   type TaskDetailData,
@@ -95,6 +96,10 @@ class TaskDetail extends HTMLElement {
         .bind(this,),
       updateDisplay: this.#updatePillsDisplay
         .bind(this,),
+    },);
+    attachActionHandler({
+      shadow: this.#shadow,
+      host: this,
     },);
   }
 
@@ -203,10 +208,13 @@ class TaskDetail extends HTMLElement {
     /**
      Task data extracted from `#data`; updates are skipped until {@link TaskDetail.configure} has run.
      */
-    const task = this.#data
-      ?.task;
-    if (task === undefined)
+    const data = this.#data;
+    if (data === undefined)
       return;
+    /**
+     Task data extracted from `#data`; updates are skipped until {@link TaskDetail.configure} has run.
+     */
+    const { task, } = data;
 
     /**
      Descriptor list driving the pill render below.
@@ -217,6 +225,7 @@ class TaskDetail extends HTMLElement {
       locations: this.#locations,
       priority: this.#priority,
       complexity: this.#complexity,
+      blockerSummaries: data.blockerSummaries,
     },);
     pillsContainer.replaceChildren(
       ...buildPillElements({
@@ -240,13 +249,22 @@ class TaskDetail extends HTMLElement {
     if (data === undefined)
       return;
     /**
+     Whether any listed blocker still awaits completion; completed blockers no
+     longer disable the Complete button, matching the server's unresolved-blocker rule.
+     */
+    const hasUnresolvedBlockers = data.blockerSummaries
+      .some(function isUnresolved(summary,) {
+        return summary.status
+          !== 'done';
+      },);
+    /**
      Title input returned by the shared renderer; autofill is wired on its `input` events.
      */
     const { titleInput, } = renderTaskDetail({
       shadow: this.#shadow,
       task: data.task,
       mode: this.#mode,
-      host: this,
+      hasUnresolvedBlockers,
     },);
     this.#updatePillsDisplay();
     /**

@@ -129,6 +129,26 @@ await describe({
             expect(caught,).toBeInstanceOf(Error,);
           },
         },),
+        it({
+          name: 'rejects negative size instead of returning zero chunks',
+          fn: async () => {
+            let caught: unknown;
+            try {
+              chunk({
+                items: [
+                  1,
+                  2,
+                ],
+                size: -1,
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('must be positive',);
+          },
+        },),
       ],
     },),
     describe({

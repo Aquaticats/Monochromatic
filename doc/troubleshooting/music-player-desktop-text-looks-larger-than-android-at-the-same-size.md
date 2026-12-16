@@ -451,7 +451,7 @@ All measured on this machine.
 
 ### What the human's two-pane screenshot and the phone captures show
 
-- The blind panel test below ranked Inter 14 px rows as the right size for a music list on a 3x panel.
+- The blind panel test in section `What the human's two-pane screenshot and the phone captures show` ranked Inter 14 px rows as the right size for a music list on a 3x panel.
 - Android's folded and unfolded captures (the build of 0.1.11,
   emulator at font scale 1.0,
   folded 443 dp wide,
@@ -480,7 +480,7 @@ All measured on this machine.
 
 Correction,
 found after the first version of this section was committed:
-the measurements below were taken with a scratch `XDG_CONFIG_HOME`,
+the measurements in section `CJK fonts` were taken with a scratch `XDG_CONFIG_HOME`,
 which removes the human's user fontconfig fragment `~/.config/fontconfig/conf.d/50-noto-cjk-fallback.conf` (present,
 420 bytes,
 dated 2026-08-11).

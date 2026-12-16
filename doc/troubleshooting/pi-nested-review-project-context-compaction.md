@@ -152,7 +152,7 @@ No path connected Pi's structured `contextFiles` to the judge.
 Commit `a3955898f1` (2026-10-17) removed both cited files,
 `package/pi-plugin/auto-mode/src/context.ts` and `.../src/evaluate.ts`,
 when it deleted the superseded extension pipeline;
-the excerpts above record their last state.
+the excerpts in section `Auto-mode sent only conversation-derived context` record their last state.
 
 ### Advisor also sent only conversation-derived context
 

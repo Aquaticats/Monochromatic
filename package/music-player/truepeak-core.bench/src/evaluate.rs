@@ -115,9 +115,10 @@ fn probe_gain_db(
 /// What:
 ///  place `window_count` windows by frame with `truepeak_core::WindowPlacement`,
 /// map each to the seconds it covers,
-///  and take the max of the per-second bins it spans.
+///  and take the max of the bins it spans,
+///  converting seconds to bin indices through the track's `bin_seconds`.
 /// Why:
-///  the bins are exact per-second meter peaks,
+///  the bins are the exact meter peaks the collector measured over `bin_seconds`,
 ///  so this reproduces the window probe without decoding,
 ///  using the shared window placement;
 ///  the feature dump stores the per-window peaks for offline spread statistics,
@@ -142,8 +143,8 @@ pub fn sampled_windows(
         .map(|&start| {
             let begin_secs = start as f64 / rate;
             let end_secs = (start + placement.window_frames) as f64 / rate;
-            let lo = begin_secs.floor() as usize;
-            let hi = (end_secs.ceil() as usize).min(bins.len());
+            let lo = (begin_secs / track.bin_seconds).floor() as usize;
+            let hi = ((end_secs / track.bin_seconds).ceil() as usize).min(bins.len());
             let window_peak = bins
                 .get(lo..hi)
                 .unwrap_or(&[])

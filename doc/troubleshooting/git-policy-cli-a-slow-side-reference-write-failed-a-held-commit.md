@@ -33,7 +33,7 @@ it is a step that may not be run twice, so it is waited for as long as it lives 
 ```
 
 The answer and the notice each say something the wrapper does not do,
-and the sections below say why.
+and the sections in section `What the service said` say why.
 
 ## What it was waiting for
 

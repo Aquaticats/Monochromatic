@@ -25,8 +25,7 @@ Trigger patterns and their variants:
 2.  A different variant,
     not covered here,
     is the corruption refusal
-    `stored session "..." failed validation: Error: session event "user/message" sourceEventSeqs
-    must densely contain non-negative safe integers`.
+    `stored session "..." failed validation: Error: session event "user/message" sourceEventSeqs must densely contain non-negative safe integers`.
     See "Adjacent refusals not covered here".
 
 ## Root cause
@@ -154,16 +153,14 @@ The regression test `package/dsh-plugin/advisor/src/session-event.unit.test.ts`
 commits one operation record to a real `Session`,
 then runs `validateStoredEvents` over the committed log.
 At commit `8134d32186` (before the fix) it goes red with the exact user-visible message
-`session "session-advisor-operation-record-test" contains event type "advisor/operation" (seq 0)
- unknown to this harness and not marked ignorable`;
+`session "session-advisor-operation-record-test" contains event type "advisor/operation" (seq 0) unknown to this harness and not marked ignorable`;
 after `b45b149b5b` it is green.
 
 Raw-log catalog,
 measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against `validateStoredEvents`:
 
 1.  Failing pattern (before repair):
-    `~/.dsh/sessions/--var-home-user-Monochromatic--/session-61a73d26-2266-44fa-bf73-a7a6edd855ac/
-    session.v4.jsonl.zstd`,
+    `~/.dsh/sessions/--var-home-user-Monochromatic--/session-61a73d26-2266-44fa-bf73-a7a6edd855ac/ session.v4.jsonl.zstd`,
     one `advisor/operation` event at seq 550,
     refused with the verbatim symptom message.
     A scan of all 264 stored logs found exactly this one log with an unknown-type offender.
@@ -272,13 +269,12 @@ measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against 
     (a worse symptom than the original banner).
     "Session missing from the list" is not an obvious consequence of a framing change,
     so the chain is recorded here;
-    the frame-faithful rebuild in the workaround above restores it.
+    the frame-faithful rebuild in the workaround in section `What does not work` restores it.
 
 ## Adjacent false alarm (corrected on 2026-10-29)
 
 A first full-store scan reported five further refusals
-(`stored session "..." failed validation: Error: session event "user/message"
- sourceEventSeqs must densely contain non-negative safe integers`).
+(`stored session "..." failed validation: Error: session event "user/message" sourceEventSeqs must densely contain non-negative safe integers`).
 That reading was wrong;
 it is recorded so the next investigator does not re-derive it.
 

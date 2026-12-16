@@ -46,7 +46,7 @@ Ink sends `\x1b[?25h` to restore visibility,
 and Ghostty's shell-integration `PS1` hook re-issues `\e[5 q` to restore the bar.
 
 A separate,
-related finding (covered below) is in Ghostty's terminfo,
+related finding (covered in section `Root cause`) is in Ghostty's terminfo,
 but it is independent of the Claude Code rendering choice.
 
 ## Verification
@@ -117,25 +117,25 @@ for a Claude Code update that supports cursor-style customisation
 This is a known limitation tracked in multiple Claude Code issues.
 Walking the 5 constraints:
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      Ink's inverse-video cursor is a deliberate cross-terminal design that
     trades native cursor support for layout reliability.
      Claude Code inherits that design.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      emit DECSCUSR sequences in the TextInput component when the terminal advertises support,
      or expose a config flag that switches between visual and native cursor.
      Both are plausible but require Ink-level changes.
-3.  **Are they supporting this use case?
-    ** Several open issues request customisation;
+3.  **Are they supporting this use case?**
+    Several open issues request customisation;
      Anthropic has acknowledged the friction
     but not committed to a fix.
-4.  **Will they likely fix it?
-    ** Unknown;
+4.  **Will they likely fix it?**
+    Unknown;
      the multiple open issues suggest demand exists but has not been prioritised.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no new upstream report.
@@ -173,21 +173,21 @@ but the root cause is in Ghostty's terminfo definition.
 
 ### Upstream filing audit (Ghostty)
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      `Se` should encode "reset to default" (`\E[0 q`),
      not "steady block".
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      one-line value change at `src/terminfo/ghostty.zig:116`.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      Ghostty's mission includes accurate terminfo.
-4.  **Will they likely fix it?
-    ** Yes (already accepted;
-     see "Upstream status" below).
-5.  **Have we prototyped a minimal fix?
-    ** Yes.
+4.  **Will they likely fix it?**
+    Yes (already accepted;
+     see section `Upstream status`).
+5.  **Have we prototyped a minimal fix?**
+    Yes.
      The minimal patch is the one-line value swap below,
      identical to the upstream commit `6c68650920804a202a3208d7d355368c9dd28a46`:
 
@@ -237,7 +237,7 @@ but the root cause is in Ghostty's terminfo definition.
 
     The only inter-file difference is exactly the byte the patch changes;
      the existing Ghostty `stream_handler.zig:874-888` handler
-    already maps `\E[0 q` to "restore `default_cursor_style` from config" (cited in the Verification section above),
+    already maps `\E[0 q` to "restore `default_cursor_style` from config" (cited in the Verification section),
      so the cursor behaviour on real terminals follows from the terminfo emission without a separate runtime probe.
 
 Decision:

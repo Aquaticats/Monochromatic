@@ -150,7 +150,7 @@ and a retry with no words.
 ### Found again, with the cause named
 
 The same control failed again in the gate of this branch at `2026-11-21T15:58:25-05:00`,
-whose tree carries the report below,
+whose tree carries the report in section `Found again, with the cause named`,
 and the line that had said nothing now said what ended the push
 (the `pushed branch=` entry carried it after `outcome=retrying push_ms=150`):
 

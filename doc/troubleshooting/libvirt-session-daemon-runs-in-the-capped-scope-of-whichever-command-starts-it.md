@@ -334,7 +334,7 @@ by the owner's answer recorded in
 "The unit's cap",
 which replaced the project's choice of "half of total" for issue 6338.
 mvm's own code changed with it (`package/mvm/cli/src/session-daemon-memory.ts`);
-the command and the measurements below stay as they were recorded on 2026-11-21.
+the command and the measurements in section `Built: mvm starts the daemon itself` stay as they were recorded on 2026-11-21.
 
 Each setting,
 with its basis:

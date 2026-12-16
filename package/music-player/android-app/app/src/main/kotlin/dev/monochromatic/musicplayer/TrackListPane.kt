@@ -427,8 +427,10 @@ fun trackListPane(
                         val bounds: Rect? = listBounds
                         /** The ringed entry when it is a track row, else null. */
                         val row = entries[at] as? TrackListEntry.RowEntry
-                        if (item != null && bounds != null && row != null) {
-                            onOpenMenu?.invoke(
+                        /** The host's menu opener, or null when no host provides one. */
+                        val opener: ((Int, MenuAnchorRect) -> Unit)? = onOpenMenu
+                        if (item != null && bounds != null && row != null && opener != null) {
+                            opener(
                                 row.row.indexInLibrary,
                                 menuAnchorOfRect(
                                     Rect(
@@ -440,6 +442,9 @@ fun trackListPane(
                                     ),
                                 ),
                             )
+                            true
+                        } else {
+                            false
                         }
                     },
                     runRowAction = rowKeyActions,
@@ -495,10 +500,10 @@ fun trackListPane(
  * @param onRing moves the ring to an entry.
  * @param onPlay handles a tap or Enter on a track by library index: select it, or toggle play on the current row.
  * @param refocus gives keyboard focus back to the list, which the host's play path hands to the playback area.
- * @param openMenuAt opens the context menu of the row at an entry position.
+ * @param openMenuAt opens the context menu of the row at an entry position and returns whether it opened.
  * @param runRowAction runs a menu action for a library index, or null when the host provides none.
  */
-private fun trackListCommand(
+internal fun trackListCommand(
     command: ListKeyCommand,
     entries: List<TrackListEntry>,
     selectable: List<Boolean>,
@@ -507,7 +512,7 @@ private fun trackListCommand(
     onRing: (Int) -> Unit,
     onPlay: (Int) -> Unit,
     refocus: () -> Unit,
-    openMenuAt: (Int) -> Unit,
+    openMenuAt: (Int) -> Boolean,
     runRowAction: ((TrackMenuAction, Int) -> Unit)?,
 ): Boolean {
     /** Entry the ring moves to when the command is a movement. */
@@ -532,10 +537,7 @@ private fun trackListCommand(
             refocus()
             true
         }
-        KeyOpenRowMenu -> {
-            openMenuAt(at)
-            true
-        }
+        KeyOpenRowMenu -> openMenuAt(at)
         is KeyRowAction -> {
             runRowAction?.invoke(command.action, row.indexInLibrary)
             runRowAction != null

@@ -333,11 +333,11 @@ Two catalogs fall out of the output:
 `package/wc/app/src/page.browser.test.ts` collects every error-level console message and asserts the list is empty;
 run `mise run test:browser:firefox -- wc/app` from the repo root.
 With the defect present it fails with both messages quoted under Symptom;
-with either workaround below it passes.
+with either workaround in section `Harness: browser-level check` it passes.
 
 ## Verified workarounds
 
-Byte figures below come from subsetting the pinned Inter with an identical charset and re-encoding to woff2,
+Byte figures in section `Verified workarounds` come from subsetting the pinned Inter with an identical charset and re-encoding to woff2,
 varying only the option under test.
 
 ### Drop STAT during subsetting (shipped)
@@ -370,7 +370,7 @@ await subset(sfnt, { text, layoutFeatures: '*', passthroughTables: ['name'] });
 Output woff2:
 41,980 bytes (+808 over the defaults).
 `STAT` survives
-and every reference resolves (verified with the harness above:
+and every reference resolves (verified with the harness in section `Pass the name table through unsubsetted`:
 `dangling STAT refs: []`),
 so the subset stays a conformant variable font.
 
@@ -416,7 +416,7 @@ so the full audit applies.
 OTS needs no filing at all:
 its sanitizer is doing exactly its job.
 Two candidates remain,
-audited separately below.
+audited separately in the `Candidate 1: hb-subset-wasm (primary owner)` and `Candidate 2: HarfBuzz (latent config inconsistency)` sections.
 Duplicate search,
 both trackers,
 open and closed:
@@ -431,7 +431,7 @@ all issues matching "STAT" were enumerated plus targeted queries ("STAT nameID",
 fixed by [harfbuzz PR #4168][]);
 no issue exists about `HB_NO_STYLE` builds emitting STAT with dangling references,
 so a new issue is not a duplicate;
-the drafts below reference #4162 as prior art.
+the drafts in section `Upstream filing decision` reference #4162 as prior art.
 Related but distinct:
 harfbuzz PR #5623 (merged,
 first in 12.2.0) stops **collecting** STAT name IDs when STAT is dropped,
@@ -449,7 +449,7 @@ the inverse concern.
 2.  **Can upstream fix it?**
      Yes:
      delete one line and republish.
-    Verified by the prototype below.
+    Verified by the prototype in section `Candidate 1: hb-subset-wasm (primary owner)`.
 3.  **Are they supporting this use case?**
      Yes:
      the package's stated purpose is font subsetting,
@@ -492,7 +492,7 @@ the inverse concern.
     `emscripten/emsdk:latest` podman container (no host credentials,
     only the clone mounted).
      Verification:
-     the harness above,
+     the harness in section `Candidate 1: hb-subset-wasm (primary owner)`,
      run against the rebuilt `dist/hb-subset.wasm` on the pinned Inter,
     prints
 
@@ -508,7 +508,7 @@ the inverse concern.
     +1,268 bytes (+0.21%).
 
 All six constraints hold;
-the draft below is fileable as-is.
+the draft in section `Candidate 1: hb-subset-wasm (primary owner)` is fileable as-is.
 
 ~~~md
 Title: Default build emits STAT tables whose nameIDs dangle after name subsetting (Firefox/OTS discards STAT)
@@ -567,7 +567,7 @@ run end-to-end as described above).
      A config that cannot maintain a table's integrity should not emit that table by default.
 2.  **Can upstream fix it?**
      Yes;
-     the guard below is small and verified.
+     the guard in section `Candidate 2: HarfBuzz (latent config inconsistency)` is small and verified.
 3.  **Are they supporting this use case?**
      Yes:
      subsetting is a core product,
@@ -641,7 +641,7 @@ run end-to-end as described above).
     (it is checked before the switch).
 
 All six constraints hold;
-the draft below is fileable as-is.
+the draft in section `Candidate 2: HarfBuzz (latent config inconsistency)` is fileable as-is.
 
 ~~~md
 Title: [subset] HB_NO_STYLE builds emit STAT with dangling nameIDs (OTS rejects the table)

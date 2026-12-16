@@ -81,7 +81,9 @@ function isUnrefableTimer(timer: unknown,): timer is UnrefableTimer {
  and removed by every drain, because a buffer with nothing waiting has
  nothing a lifecycle event could save. A host that builds many sinks
  therefore registers no listener at all, and no drained buffer pins its
- entries, tally, or timer to a page for the process lifetime.
+ entries, tally, or timer to a page for the process lifetime. The
+ quiet-period timer arms only where both global timer primitives exist, so a
+ timerless host keeps the cap, severity, lifecycle, and explicit triggers.
  
  @param onFlush - Backend handoff receiving each newline-joined batch;
  called synchronously from whichever trigger fires, in record order.
@@ -222,6 +224,9 @@ export function createRecordBuffer(
     if (bufferState.timer !== undefined)
       return;
     retainLifecycleHooks();
+    if (((typeof globalThis.setTimeout) !== 'function')
+      || ((typeof globalThis.clearTimeout) !== 'function'))
+      return;
     /**
      Freshly armed deadline handle; kept on {@link bufferState} so a cap or severity flush can disarm it.
      */

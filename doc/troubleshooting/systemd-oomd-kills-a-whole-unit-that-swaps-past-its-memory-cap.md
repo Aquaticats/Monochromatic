@@ -197,7 +197,7 @@ its default and the order of its candidates ([oomd.conf(5),
 Sets the limit for memory and swap usage on the system before systemd-oomd will take action. If the fraction of memory used and the fraction of swap used on the system are both more than what is defined here, systemd-oomd will act on eligible descendant control groups with swap usage greater than 5% of total swap, starting from the ones with the highest swap usage. Which control groups are monitored and what action gets taken depends on what the unit has configured for ManagedOOMSwap=. ... Defaults to 90%.
 ```
 
-`Defaults to 90%` is the number in the daemon's own line above,
+`Defaults to 90%` is the number in the daemon's own line in section `The daemon picks the descendant cgroup holding the most swap and kills all of it`,
 `being more than 90.00%`,
 and the candidate order is the `top candidates` list,
 whose first row is the marked unit.

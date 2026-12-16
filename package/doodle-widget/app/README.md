@@ -24,6 +24,19 @@ For SVG backgrounds,
 the SVG is rendered as a `pointer-events: none` overlay
 above the canvas so that SVG strokes visually sit on top of doodle strokes.
 
+Uploaded SVG backgrounds are parsed with the browser's inert XML parser before insertion.
+Script elements,
+event-handler attributes,
+`foreignObject` and other embedded-HTML elements,
+animation elements,
+and script-capable `href` values are removed,
+and only the cleaned SVG root is serialized into the overlay.
+A file that is not an SVG document clears the overlay.
+
+Background markup is embedded in the generated page as JSON inside a script data block.
+Every `<` is escaped as `\u003c`,
+so SVG text cannot close that block or open a script-data comment or nested script sequence.
+
 ## PDF export failure
 
 PDF export temporarily replaces the live `#svg-overlay` markup with each page's background.
@@ -39,6 +52,37 @@ is shown to the person in the `#export-error` alert prefixed with `Export failed
 and is rethrown by `exportAsPdf`;
 a successful export clears the alert and downloads `doodle.pdf`.
 
+## Background upload failure
+
+An uploaded SVG background is read and cleaned before the current drawing and annotations
+are cleared.
+If reading the file or cleaning it fails,
+the drawing,
+its pixels,
+the previous background
+and its undo history stay as they were,
+the alert shows `Upload failed:` followed by the
+original error,
+and the file input clears its value so the same filename can be selected
+again.
+
+## Stroke gestures
+
+A click with no movement leaves no stroke,
+no undo snapshot and no exported geometry.
+Incremental drawing uses the color and width captured when the stroke began,
+matching the stored stroke and every later redraw or export.
+A zoom long-press or pan gesture cancelled by a tool switch clears its timer and pan state,
+so no zoom fires later and no stale hover pans the view.
+
+## Download trigger
+
+PNG,
+SVG and PDF downloads attach the anchor to the document before clicking it and remove
+the anchor and revoke the object URL in a later task,
+so Firefox can start the blob fetch
+before the URL is revoked.
+
 ## Build
 
 ```sh
@@ -52,7 +96,8 @@ The build also writes `dist/final/node/index.mjs`,
 which re-exports the DOM-free stroke state,
 drawing configuration,
 eraser,
-SVG, PNG and PDF export,
+SVG,
+PNG and PDF export,
 percentage position parsing,
 page-state,
 and toolbar-handler modules of `src/index.ts`.
@@ -74,3 +119,5 @@ and checks overlay restoration and the `#export-error` alert.
 and `src/client/export-text-position.unit.test.ts` proves a placed annotation
 reaches finite coordinates in the SVG,
 PNG and PDF export paths.
+`src/client/background.unit.test.ts` covers sanitizing uploaded SVG markup,
+and `src/page.unit.test.ts` covers the script-data escaping of embedded backgrounds.

@@ -44,6 +44,33 @@ await describe({
             expect(mapping.sessionId,).toBe('session-200',);
           },
         },),
+        it({
+          name: 'checks the PID 1 mapping at the root of a sandbox process tree',
+          fn: async function testWalkProcessTreeFromPidOne() {
+            /** Fake process tree rooted at PID 1 with a child process. */
+            const io = fakeIo({
+              files: { [`${BY_PID_DIR}/1`]: mappingJson('session-1'), },
+              mtimes: {},
+              parents: new Map([[300, 1,],],),
+            },);
+            const fromRoot = await walkProcessTreeFrom({
+              pid: 1,
+              byPidDir: BY_PID_DIR,
+              parseMapping: parseTestMapping,
+              io,
+            },);
+            const fromChild = await walkProcessTreeFrom({
+              pid: 300,
+              byPidDir: BY_PID_DIR,
+              parseMapping: parseTestMapping,
+              io,
+            },);
+            if ((fromRoot === SESSION_NOT_FOUND) || (fromChild === SESSION_NOT_FOUND))
+              throw new Error('expected PID 1 mapping',);
+            expect(fromRoot.sessionId,).toBe('session-1',);
+            expect(fromChild.sessionId,).toBe('session-1',);
+          },
+        },),
       ],
     },),
     describe({
@@ -120,6 +147,31 @@ await describe({
             if (mapping === SESSION_NOT_FOUND)
               throw new Error('expected fallback mapping',);
             expect(mapping.sessionId,).toBe('newest',);
+          },
+        },),
+        it({
+          name: 'uses the PID 1 mapping before falling back to a newer mapping',
+          fn: async function testFindCallingSessionFromPidOne() {
+            const mapping = await findCallingSession({
+              startPid: 1,
+              byPidDir: BY_PID_DIR,
+              parseMapping: parseTestMapping,
+              io: fakeIo({
+                files: {
+                  [`${BY_PID_DIR}/1`]: mappingJson('from-pid-one'),
+                  [`${BY_PID_DIR}/500`]: mappingJson('newest'),
+                },
+                mtimes: {
+                  [`${BY_PID_DIR}/1`]: 1,
+                  [`${BY_PID_DIR}/500`]: 2,
+                },
+                parents: new Map(),
+              },),
+            },);
+
+            if (mapping === SESSION_NOT_FOUND)
+              throw new Error('expected PID 1 mapping',);
+            expect(mapping.sessionId,).toBe('from-pid-one',);
           },
         },),
       ],

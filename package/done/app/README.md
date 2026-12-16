@@ -10,7 +10,7 @@ In development,
 
 ```sh
 mise run build:js:client  # bundle client scripts
-node src/server.ts        # start server
+node src/server.ts        # start server (default database: ~/.local/share/done/done.db)
 mise run dev:site         # development (auto-restart on src/ change via mise watch)
 ```
 
@@ -41,8 +41,13 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
 
 The deployment spec puts the browser under `/u/<user-id>/` and has the reverse proxy strip that prefix before forwarding.
 The proxy tells the app the stripped prefix in the `X-Forwarded-Prefix` request header on every proxied request.
-The server validates it at the request boundary (`src/server/app-base-path.ts`), refuses any value that is not a plain path with HTTP 400, and embeds the normalized prefix in each page's `<meta name="done-base-path">`.
-One address builder (`src/lib/base-path.ts` for the server and `src/client/lib/app-path.ts` for the browser) joins that prefix with every page link, client navigation, API request and bundle address, so a root deployment sends no header and keeps root addresses.
+The server validates it at the request boundary (`src/server/app-base-path.ts`),
+refuses any value that is not a plain path with HTTP 400,
+and embeds the normalized prefix in each page's `<meta name="done-base-path">`.
+One address builder (`src/lib/base-path.ts` for the server and `src/client/lib/app-path.ts` for the browser) joins that prefix with every page link,
+client navigation,
+API request and bundle address,
+so a root deployment sends no header and keeps root addresses.
 
 ## Monorepo dependencies
 

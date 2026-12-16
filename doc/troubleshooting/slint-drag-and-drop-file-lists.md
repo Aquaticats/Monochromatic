@@ -400,7 +400,7 @@ and post no comment
 (`#1967` already documents both gaps in the maintainers' own words,
 so nothing we have advances the thread).
 There is no fileable draft;
-the fix is the consumer-side per-OS native adapter recorded above,
+the fix is the consumer-side per-OS native adapter recorded in section `Upstream filing decision`,
 deferred to the native-integration milestone,
 which solves the user-facing problem regardless of upstream movement.
 

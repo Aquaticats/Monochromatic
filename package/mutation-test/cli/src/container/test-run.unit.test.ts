@@ -57,6 +57,18 @@ async function scratchDirectory(): Promise<{
 const FIXTURE_TIMEOUT_MS = 5_000;
 
 /**
+ How long one fixture test file sleeps before exiting successfully, chosen so
+ the single file fits comfortably inside one per-mutant budget.
+ */
+const FIXTURE_FILE_SLEEP_MS = 2_000;
+
+/**
+ Per-mutant timeout that fits one sleeping fixture file but not two, so a
+ budget renewed per file lets both pass while an aggregate budget times out.
+ */
+const FIXTURE_AGGREGATE_BUDGET_MS = 3_000;
+
+/**
  Stand-in spawn diagnostic; test-run.ts formats the real one after `spawn error: `
  and the runTests cases above exercise that boundary.
  */
@@ -92,6 +104,34 @@ await describe({
             expect(outcome.kind,).toBe('spawnError',);
             expect(outcome.detail,).toContain('spawn error:',);
           },
+        },),
+        it({
+          name: 'spends one per-mutant timeout across all selected test files',
+          fn: async () => {
+            await using fixture = await scratchDirectory();
+            /**
+             Test file that succeeds slowly, so two files exceed one budget.
+             */
+            const slowTest = 'slow.unit.test.mjs';
+            await writeFile(
+              join(
+                fixture.path,
+                slowTest,
+              ),
+              `setTimeout(() => {}, ${String(FIXTURE_FILE_SLEEP_MS)});\n`,
+              'utf8',
+            );
+            /**
+             Outcome for two slow files under one per-mutant timeout.
+             */
+            const outcome = await runTests({
+              cwd: fixture.path,
+              tests: [slowTest, slowTest,],
+              timeoutMs: FIXTURE_AGGREGATE_BUDGET_MS,
+            },);
+            expect(outcome.kind,).toBe('timeout',);
+          },
+          timeout: FIXTURE_AGGREGATE_BUDGET_MS * 3,
         },),
         it({
           name: 'reports failed when a started test exits nonzero',

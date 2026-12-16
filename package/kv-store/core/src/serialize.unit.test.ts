@@ -14,7 +14,7 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
- Marker `decircular` writes in place of a reference that closes a cycle, so a
+ Marker lossy decycling writes in place of a reference that closes a cycle, so a
  lossy serialization can be asserted without depending on traversal order.
  */
 const DISCARDED_CYCLE_MARKER = '[Circular *]';
@@ -164,6 +164,115 @@ await describe({
 
         expect(revived.data,).toBe('test',);
         expect(revived.self,).toBe(DISCARDED_CYCLE_MARKER,);
+      },
+    },),
+
+    it({
+      name: 'detects a Map that contains itself as a value',
+      fn: async () => {
+        /** Map whose entry points back at the map. */
+        const cyclicMap = new Map<string, unknown>();
+        cyclicMap.set('self', cyclicMap,);
+
+        expect(hasCycle(cyclicMap,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'detects a Set that contains itself',
+      fn: async () => {
+        /** Set whose member is the set itself. */
+        const cyclicSet = new Set<unknown>();
+        cyclicSet.add(cyclicSet,);
+
+        expect(hasCycle(cyclicSet,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'detects a cycle through a Map key',
+      fn: async () => {
+        /** Map whose key points back at the map. */
+        const cyclicMap = new Map<unknown, string>();
+        cyclicMap.set(cyclicMap, 'value',);
+
+        expect(hasCycle(cyclicMap,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'reports Map and Set values sharing one subobject as acyclic',
+      fn: async () => {
+        /** Subobject referenced by both containers without a back-edge. */
+        const shared = { value: 1, };
+        /** Map holding the shared subobject twice. */
+        const map = new Map<string, unknown>([['first', shared,], ['second', shared,],],);
+        /** Set holding the shared subobject once plus itself reached only through the map value. */
+        const set = new Set<unknown>([shared, map,],);
+
+        expect(hasCycle(map,),).toBe(false,);
+        expect(hasCycle(set,),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'stores a decycled Map while keeping its entries when lossyForCircular is true',
+      fn: async () => {
+        /** Map whose entry points back at the map and another entry holds ordinary data. */
+        const cyclicMap = new Map<string, unknown>([['kept', 7,],],);
+        cyclicMap.set('self', cyclicMap,);
+
+        /** Lossy serialization of a genuinely cyclic Map. */
+        const serialized = serializeValue({
+          value: cyclicMap,
+          serializer: superjsonStringify,
+          lossyForCircular: true,
+        },);
+        /** Revived lossy value whose cycle became the marker. */
+        const revived = superjsonParse<Map<string, unknown>>(serialized,);
+
+        expect(revived,).toBeInstanceOf(Map,);
+        expect(revived.get('kept',),).toBe(7,);
+        expect(revived.get('self',),).toBe(DISCARDED_CYCLE_MARKER,);
+      },
+    },),
+
+    it({
+      name: 'stores a decycled Set while keeping its other members when lossyForCircular is true',
+      fn: async () => {
+        /** Set whose member is itself and another member holds ordinary data. */
+        const cyclicSet = new Set<unknown>(['kept',],);
+        cyclicSet.add(cyclicSet,);
+
+        /** Lossy serialization of a genuinely cyclic Set. */
+        const serialized = serializeValue({
+          value: cyclicSet,
+          serializer: superjsonStringify,
+          lossyForCircular: true,
+        },);
+        /** Revived lossy value whose cycle became the marker. */
+        const revived = superjsonParse<Set<unknown>>(serialized,);
+
+        expect(revived,).toBeInstanceOf(Set,);
+        expect(revived.has('kept',),).toBe(true,);
+        expect(revived.has(DISCARDED_CYCLE_MARKER,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'throws TypeError for a cyclic Map when lossyForCircular is false',
+      fn: async () => {
+        /** Map whose entry points back at the map. */
+        const cyclicMap = new Map<string, unknown>();
+        cyclicMap.set('self', cyclicMap,);
+
+        expect(function serializeCyclicMap() {
+          serializeValue({
+            value: cyclicMap,
+            serializer: JSON.stringify,
+            lossyForCircular: false,
+          },);
+        },).toThrow(TypeError,);
       },
     },),
 

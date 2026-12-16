@@ -1,21 +1,21 @@
 /**
- Key naming for the localStorage persistence engine.
+ Key naming for the run-scoped web storage persistence engines.
  
- localStorage is shared by every tab of the origin and survives restarts, so
- unlike the per-tab sessionStorage keys (`monochromatic.log.{n}`), these keys
- carry a run identity: `monochromatic.log.{stamp}.{nonce}.{index}`. The stamp
- orders runs oldest-first for cross-run eviction, the nonce keeps two tabs
- started in the same millisecond from colliding, and the index orders batches
- within a run.
+ localStorage and sessionStorage both write keys carrying a run identity:
+ `monochromatic.log.{stamp}.{nonce}.{index}`. The stamp orders runs
+ oldest-first for cross-run eviction, the nonce keeps two sinks started in
+ the same millisecond from colliding, and the index orders batches within a
+ run. The strict parser leaves the legacy flat `monochromatic.log.{n}` shape
+ and malformed keys foreign to localStorage, whose host data they could be.
  
  @module
  */
 
 /**
- Prefix namespacing this logger's localStorage entries away from host
+ Prefix namespacing this logger's web storage entries away from host
  application keys.
  */
-export const LOCAL_STORAGE_KEY_PREFIX = 'monochromatic.log';
+export const LOG_KEY_PREFIX = 'monochromatic.log';
 
 /**
  Identity segments after the prefix: stamp, nonce, and index.
@@ -53,7 +53,7 @@ function isDigits(text: string,): boolean {
 }
 
 /**
- Builds the namespaced localStorage key for one batch slot of one run.
+ Builds the namespaced web storage key for one batch slot of one run.
  
  @param stamp - Run creation time ordering runs oldest-first.
  
@@ -79,7 +79,7 @@ export function buildLogKey(
     readonly index: number;
   },
 ): string {
-  return `${LOCAL_STORAGE_KEY_PREFIX}.${stamp}.${nonce}.${index}`;
+  return `${LOG_KEY_PREFIX}.${stamp}.${nonce}.${index}`;
 }
 
 /**
@@ -87,7 +87,7 @@ export function buildLogKey(
  by leaving `parsed` absent. Parsing is strict (exact prefix, exactly the
  identity segment count, digit-shaped stamp and index, non-empty nonce)
  because eviction trusts this to never classify a host application's key, or
- the sessionStorage sink's flat `monochromatic.log.{n}` shape, as evictable.
+ the legacy flat `monochromatic.log.{n}` shape, as evictable.
  
  @param key - Candidate localStorage key.
  
@@ -96,17 +96,17 @@ export function buildLogKey(
  @example
  ```ts
  parseLogKey('monochromatic.log.1753000000000.a1b2.3').parsed; // ParsedLogKey
- parseLogKey('monochromatic.log.5').parsed; // undefined: sessionStorage shape
+ parseLogKey('monochromatic.log.5').parsed; // undefined: legacy flat shape
  ```
  */
 export function parseLogKey(key: string,): { readonly parsed?: ParsedLogKey; } {
-  if (!key.startsWith(`${LOCAL_STORAGE_KEY_PREFIX}.`,))
+  if (!key.startsWith(`${LOG_KEY_PREFIX}.`,))
     return {};
   /**
    Key remainder past the prefix and its trailing dot, holding the run
    identity segments.
    */
-  const rest = key.slice(LOCAL_STORAGE_KEY_PREFIX.length + 1,);
+  const rest = key.slice(LOG_KEY_PREFIX.length + 1,);
   /**
    Dot-separated identity segments; exactly stamp, nonce, index for an owned
    key.

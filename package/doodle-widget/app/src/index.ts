@@ -28,11 +28,17 @@ export {
 } from './client/drawing.ts';
 
 /**
- Active stroke width, which is also the eraser radius the assertions derive.
+ Active stroke configuration, so pointer tests can change the toolbar mid-gesture
+ and assert a stroke keeps the values it captured at creation.
 
  @internal
  */
-export { getStrokeWidth, } from './client/drawing-config.ts';
+export {
+  getStrokeColor,
+  getStrokeWidth,
+  setStrokeColor,
+  setStrokeWidth,
+} from './client/drawing-config.ts';
 
 /**
  Eraser geometry: per-point and per-segment erasure, and stroke splitting.
@@ -49,11 +55,15 @@ export { eraseStrokesAt, } from './client/eraser-strokes.ts';
 export { exportAsPdf, } from './client/export-pdf.ts';
 
 /**
- Shared letter-size export dimensions, which export coordinate tests derive their expected positions from.
+ Shared letter-size export dimensions and the download trigger, which export
+ coordinate and download tests exercise directly.
 
  @internal
  */
-export { getExportSize, } from './client/export.ts';
+export {
+  getExportSize,
+  triggerDownload,
+} from './client/export.ts';
 
 /**
  PNG export, exported so tests can verify placed annotation coordinates reach its canvas calls.
@@ -92,8 +102,61 @@ export {
 
 /**
  Toolbar handler wiring, exported so the failure tests exercise the export button's
- catch path that reports a failed export to the person.
+ catch path and the upload change handler.
 
  @internal
  */
 export { setupToolbarHandlers, } from './client/toolbar-handlers.ts';
+
+/**
+ Sets the text layer used by text clearing, so an upload failure test can assert
+ existing annotations are not discarded.
+
+ @internal
+ */
+export { setTextLayer, } from './client/text.ts';
+
+/**
+ Pointer handlers exported so tests can drive click-only gestures and observe
+ incremental stroke styling.
+
+ @internal
+ */
+export { setupPointerHandlers, } from './client/pointer-handlers.ts';
+
+/**
+ Zoom pointer handlers exported so tests can switch tools mid-gesture and
+ observe timer and pan cleanup.
+
+ @internal
+ */
+export { setupZoomPointerHandlers, } from './client/pointer-handlers-zoom.ts';
+
+/**
+ Zoom state getters and reset exported so zoom gesture tests arrange and read
+ scale and pan offsets.
+
+ @internal
+ */
+export {
+  getPanX,
+  getPanY,
+  getScale,
+  resetZoom,
+} from './client/zoom.ts';
+
+/**
+ Background insertion, exported so tests can check uploaded SVG markup is
+ sanitized before it reaches the overlay.
+
+ @internal
+ */
+export { setSvgBackground, } from './client/background.ts';
+
+/**
+ Page rendering, exported so tests can cover the script-data JSON escaping that
+ embeds background markup inside the generated document.
+
+ @internal
+ */
+export { renderPage, } from './page.ts';

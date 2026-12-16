@@ -414,7 +414,7 @@ Every harness command was run as `systemd-run --user --scope --slice=agent-work.
 
 ### What works
 
-Each command and its output below is copied from the round's transcript,
+Each command and its output in section `What works` is copied from the round's transcript,
 with the round's scratch folder written as `...`,
 the home directory written as `/home/<home>` where the kernel's name holds it,
 and nothing else changed.

@@ -1,6 +1,7 @@
-// Driver for the no-decode byte-rate profile extraction: reads bones-targets.txt,
-// parses each container with bones-parsers.mjs, writes out/byte-profiles.jsonl
-// ({ path, slotSecs: 0.1, bytes: [int, ...] } per line), and prints per-format counts.
+// Driver for the no-decode byte-rate profile extraction: reads the lossy track paths
+// from out/tracks-fine.jsonl, parses each container with bones-parsers.mjs, writes
+// out/byte-profiles.jsonl ({ path, slotSecs: 0.1, bytes: [int, ...] } per line), and
+// prints per-format counts.
 //
 // Usage: node analysis/bones-extract.mjs
 import { readFile } from 'node:fs/promises';
@@ -19,6 +20,16 @@ import {
 
 /** How many files are parsed concurrently; readFile dominates, so keep this small. */
 const POOL_SIZE = 4;
+/** Extensions whose container framing bones-parsers.mjs can walk. */
+const TARGET_EXTENSIONS = [
+  '.opus',
+  '.oga',
+  '.ogg',
+  '.m4a',
+  '.m4b',
+  '.mp4',
+  '.mp3'
+];
 /** Bounded worker pool: POOL_SIZE workers pull indexes off a shared cursor. */
 async function runPool({
   items,
@@ -42,8 +53,8 @@ async function runPool({
 }
 
 const startedAt = Date.now();
-const targetsPath = new URL(
-  'bones-targets.txt',
+const tracksPath = new URL(
+  '../out/tracks-fine.jsonl',
   import.meta.url
 ).pathname;
 const outPath = new URL(
@@ -51,11 +62,14 @@ const outPath = new URL(
   import.meta.url
 ).pathname;
 const targets = readFileSync(
-  targetsPath,
+  tracksPath,
   'utf8'
 )
   .split('\n')
-  .filter((line) => line.length > 0);
+  .filter((line) => line.trim().length > 0)
+  .map((line) => JSON.parse(line).path)
+  .filter((path) => TARGET_EXTENSIONS.some((extension) => path.toLowerCase()
+    .endsWith(extension)));
 const output = createWriteStream(outPath);
 
 const stats = {

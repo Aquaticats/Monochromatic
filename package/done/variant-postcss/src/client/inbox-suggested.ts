@@ -1,8 +1,8 @@
 /**
  Suggested section builder for the Inbox page.
  
- Builds the collapsible "Suggested" section with location autodetect
- toggle, focus preset dropdown, and the suggested task list.
+ Builds the collapsible "Suggested" section with the suggested task list.
+ The location and focus controls stay out until a suggestion engine reads them.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import type {
@@ -65,68 +65,6 @@ export function buildSuggestedSection(
       gap: 'var(--gap)',
     },
     children: [
-      h({
-        tag: 'div',
-        class: 'controls',
-        children: [
-          h({
-            tag: 'div',
-            class: 'control-group',
-            children: [
-              h({
-                tag: 'h3',
-                class: 'subsection-heading',
-                text: 'My location',
-              },),
-              h({
-                tag: 'p',
-                class: 'subsection-desc',
-                text: 'Suggesting tasks can be done near the location.',
-              },),
-              h({
-                tag: 'div',
-                class: 'location-options',
-                children: [
-                  h({
-                    tag: 'button',
-                    class: 'autodetect-toggle',
-                    children: [
-                      h({
-                        tag: 'span',
-                        text: 'autodetect',
-                      },),
-                      h({
-                        tag: 'toggle-switch',
-                        attrs: { on: '', },
-                      },),
-                    ],
-                  },),
-                ],
-              },),
-            ],
-          },),
-          h({
-            tag: 'div',
-            class: 'control-group',
-            children: [
-              h({
-                tag: 'h3',
-                class: 'subsection-heading',
-                text: 'My focus',
-              },),
-              h({
-                tag: 'p',
-                class: 'subsection-desc',
-                text: 'Additional instructions on which tasks to suggest.',
-              },),
-              h({
-                tag: 'focus-dropdown',
-                attrs: { value: 'Adulting tasks first', },
-              },),
-            ],
-          },),
-        ],
-      },),
       suggestedTasks.length
         === 0
         ? h({

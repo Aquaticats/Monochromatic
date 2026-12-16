@@ -5,7 +5,12 @@
  size of the HTML itself plus every asset a browser would fetch to render it.
  */
 import { readFile, } from 'node:fs/promises';
-import { extname, } from 'node:path';
+import {
+  dirname,
+  extname,
+  join,
+  resolve as pathResolve,
+} from 'node:path';
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 
@@ -20,6 +25,7 @@ import {
   wireSize,
   WIRE_SIZE_UNAVAILABLE,
 } from './size.ts';
+import { startsWithUriScheme, } from './url-detect.ts';
 
 /**
  Result of weighing a single HTML page.
@@ -85,6 +91,83 @@ async function readCssOrAbsent(absolutePath: string,): Promise<string | typeof C
     );
     return CSS_UNREADABLE;
   }
+}
+
+/**
+ Marker filename appended to a document base directory so the shared
+ reference resolver, which resolves against a file's directory, receives the
+ base directory as the reference's containing directory.
+ */
+const BASE_MARKER_FILENAME = '__page_weight_document_base__';
+
+/**
+ Sentinel returned by {@link documentBaseFile} when the document's
+ `<base href>` names another origin, so every relative reference leaves this
+ site.
+ */
+const EXTERNAL_DOCUMENT_BASE: unique symbol = Symbol('page-weight document base is external',);
+
+/**
+ Resolves the file whose directory the page's relative references resolve
+ against: the document's first `<base href>` when it names a local path, the
+ page itself when there is none, or {@link EXTERNAL_DOCUMENT_BASE} when the
+ base points at another origin.
+ 
+ @param root - absolute dist root
+ 
+ @param htmlPath - absolute path of the HTML page
+ 
+ @param baseHref - the document's first `<base href>`, when present
+ 
+ @returns resolution base file, or {@link EXTERNAL_DOCUMENT_BASE}
+ */
+function documentBaseFile(
+  {
+    root,
+    htmlPath,
+    baseHref,
+  }: {
+    readonly root: string;
+    readonly htmlPath: string;
+    readonly baseHref?: string;
+  },
+): string | typeof EXTERNAL_DOCUMENT_BASE {
+  if (baseHref === undefined)
+    return htmlPath;
+  /**
+   Base href with any fragment removed; a fragment does not select a path.
+   */
+  const withoutFragment = nonNullishOrThrow(baseHref.split('#',)[0],);
+  /**
+   Base href path with its query string removed.
+   */
+  const withoutQuery = nonNullishOrThrow(withoutFragment.split('?',)[0],);
+  /**
+   Base href path trimmed of surrounding whitespace.
+   */
+  const basePath = withoutQuery.trim();
+  if (basePath === '')
+    return htmlPath;
+  if (basePath.startsWith('//',) || startsWithUriScheme(basePath,))
+    return EXTERNAL_DOCUMENT_BASE;
+  /**
+   Absolute path the base URL names on disk.
+   */
+  const absoluteBase = basePath.startsWith('/')
+    ? pathResolve(
+      root,
+      `.${basePath}`,
+    )
+    : pathResolve(
+      dirname(htmlPath,),
+      basePath,
+    );
+  if (basePath.endsWith('/',))
+    return join(
+      absoluteBase,
+      BASE_MARKER_FILENAME,
+    );
+  return absoluteBase;
 }
 
 /**
@@ -188,17 +271,89 @@ async function walkCss(
 }
 
 /**
+ Resolves one reference found in the page or an inline style block, records
+ the resolved asset, and walks its stylesheet graph when it names a CSS file.
+ Extends the caller's shared accumulators in place.
+ 
+ @param ref - raw reference string
+ 
+ @param root - absolute dist root
+ 
+ @param fromFile - file relative references resolve against; the document
+   base file for references found in the page
+ 
+ @param seen - paths already counted; extended in place
+ 
+ @param assets - ordered asset paths; extended in place
+ 
+ @param missing - references that could not be resolved; extended in place
+ */
+async function collectReference(
+  {
+    ref,
+    root,
+    fromFile,
+    seen,
+    assets,
+    missing,
+  }: {
+    readonly ref: string;
+    readonly root: string;
+    readonly fromFile: string;
+    readonly seen: Set<string>;
+    readonly assets: string[];
+    readonly missing: string[];
+  },
+): Promise<void> {
+  /**
+   Absolute path of the referenced asset, or `UNRESOLVABLE_REFERENCE` when it escapes the dist root.
+   */
+  const resolved = resolveReference({
+    root,
+    fromFile,
+    ref,
+  },);
+  if (resolved === UNRESOLVABLE_REFERENCE) {
+    missing.push(ref,);
+    return;
+  }
+  if (!seen.has(resolved,)) {
+    seen.add(resolved,);
+    assets.push(resolved,);
+  }
+  if (extname(resolved,)
+    .toLowerCase()
+    !== '.css')
+    return;
+  /**
+   Assets reachable through the CSS `@import` / `url()` graph rooted at this stylesheet.
+   */
+  const nested = await walkCss({
+    startPath: resolved,
+    root,
+    seen,
+  },);
+  for (const asset of nested.assets) {
+    seen.add(asset,);
+    assets.push(asset,);
+  }
+  for (const nestedRef of nested.missing)
+    missing.push(nestedRef,);
+}
+
+/**
  Computes the wire transfer size of one HTML page.
  
  Algorithm:
  
  1. Add the HTML's own wire size.
  2. Walk HTML for referenced assets (link, script, img, picture, ...) via
-    {@link extractHtmlRefs}.
+    {@link extractHtmlRefs}, resolving relative references against the
+    document's first `<base href>` when it names a local path.
  3. For each CSS reference, walk its `url()` graph via {@link walkCss} to
     pick up fonts, background images, and chained `@import`s.
- 4. For each `<style>` block, apply the same CSS `url()` scan using the
-    HTML's own path as the resolution base.
+ 4. For each `<style>` block, apply the same CSS `url()` scan and base
+    resolution as the page itself.
  5. Sum the unique wire sizes via {@link wireSize}, recording
     {@link WIRE_SIZE_UNAVAILABLE} assets into `missing` instead.
  
@@ -248,65 +403,57 @@ export async function weighPage(
   const {
     urls,
     inlineStyles,
+    baseHref,
   } = extractHtmlRefs(htmlSource,);
-
-  for (const ref of urls) {
-    /**
-     Absolute path of the referenced asset, or `UNRESOLVABLE_REFERENCE` when it escapes the dist root.
-     */
-    const resolved = resolveReference({
-      root,
-      fromFile: htmlPath,
+  /**
+   File whose directory relative references resolve against, or
+   {@link EXTERNAL_DOCUMENT_BASE} when the page's `<base href>` points at
+   another origin and every relative reference is external.
+   */
+  const baseFile = documentBaseFile({
+    root,
+    htmlPath,
+    ...(baseHref === undefined ? {} : { baseHref, }),
+  },);
+  /**
+   Whether the document's base is another origin, which makes every relative
+   reference leave this site while root-absolute references stay local.
+   */
+  const baseIsExternal = baseFile === EXTERNAL_DOCUMENT_BASE;
+  /**
+   File relative references resolve against; the page itself when the base is
+   external, since only root-absolute references stay local then.
+   */
+  const resolutionBaseFile = baseIsExternal ? htmlPath : baseFile;
+  /**
+   References from the page and from its inline styles, in document order.
+   */
+  const htmlRefs: string[] = [...urls,];
+  for (const inline of inlineStyles)
+    htmlRefs.push(...extractCssUrls(inline,),);
+  /**
+   References that can resolve under the dist root; an external document base
+   keeps only root-absolute ones.
+   */
+  const localRefs: string[] = baseIsExternal
+    ? htmlRefs.filter(function keepRootAbsolute(ref: string,): boolean {
+      /**
+       Trimmed reference checked for a leading slash.
+       */
+      const trimmedRef = ref.trim();
+      return trimmedRef.startsWith('/',);
+    },)
+    : htmlRefs;
+  for (const ref of localRefs) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each collectReference reads the running `seen` set to avoid double-counting assets already claimed by earlier stylesheets, so ordering is significant and parallel calls would race on that shared dedup state.
+    await collectReference({
       ref,
+      root,
+      fromFile: resolutionBaseFile,
+      seen,
+      assets,
+      missing,
     },);
-    if (resolved === UNRESOLVABLE_REFERENCE) {
-      missing.push(ref,);
-      continue;
-    }
-    if (!seen.has(resolved,)) {
-      seen.add(resolved,);
-      assets.push(resolved,);
-    }
-    if (extname(resolved,)
-      .toLowerCase()
-      === '.css') {
-      /**
-       Assets reachable through the CSS `@import` / `url()` graph rooted at this stylesheet.
-       */
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each walkCss reads the running `seen` set to avoid double-counting assets already claimed by earlier stylesheets, so ordering is significant and parallel calls would race on that shared dedup state.
-      const nested = await walkCss({
-        startPath: resolved,
-        root,
-        seen,
-      },);
-      for (const asset of nested.assets) {
-        seen.add(asset,);
-        assets.push(asset,);
-      }
-      for (const nestedRef of nested.missing)
-        missing.push(nestedRef,);
-    }
-  }
-
-  for (const inline of inlineStyles) {
-    for (const ref of extractCssUrls(inline,)) {
-      /**
-       Absolute asset path for an inline `<style>` reference, or `UNRESOLVABLE_REFERENCE` when it escapes the dist root.
-       */
-      const resolved = resolveReference({
-        root,
-        fromFile: htmlPath,
-        ref,
-      },);
-      if (resolved === UNRESOLVABLE_REFERENCE) {
-        missing.push(ref,);
-        continue;
-      }
-      if (!seen.has(resolved,)) {
-        seen.add(resolved,);
-        assets.push(resolved,);
-      }
-    }
   }
 
   /**

@@ -496,7 +496,7 @@ Dependency on the line-317 section as above.
 Kind:
 ASK AS WORDED
 
-One edit depends on the next section (see Findings).
+One edit depends on the `Line 501. Veto open: the plan ends for a name the filesystem proves nothing can reach, not only for a directory (recorded 2026-12-01T16:56:12-05:00)` section (see Findings).
 
 Evidence.
 - Built on `main`:
@@ -519,13 +519,13 @@ Evidence.
 
 Findings.
 - Line 493,
-  "`C` is the question of the next section",
+  "`C` is the question of the section at line 501",
   and the ranking `the branch's answer > A > C` (lines 488 to 492) rank an option this section never describes.
-  If the next section is taken out (see below),
+  If the section at line 501 is taken out,
   this section must say in a sentence what `C` is (end the plan only for a name whose own entry is a directory,
   which keeps the word `DISABLED` retrying) or drop `C` from the ranking.
   Wording only now,
-  changes the text as soon as the next section goes.
+  changes the text as soon as the section at line 501 goes.
 - `SPEC` and README citations are not in this section;
   none moved.
 
@@ -562,11 +562,11 @@ Findings if kept.
   the branch's way has no cost beyond asking the filesystem.
   Unsupported cost;
   changes how the way taken reads.
-- The ranking repeats the one of the previous section and ranks `A`,
+- The ranking repeats the one of the section at line 443 and ranks `A`,
   which is described only there.
 
 This section can go;
-the previous section stays and then carries one sentence on `C`.
+the section at line 443 stays and then carries one sentence on `C`.
 
 ## Line 562. Veto open: the merge pass walks the index a window at a time beside the whole-file parser (recorded 2026-12-01T16:56:12-05:00)
 
@@ -758,7 +758,7 @@ Evidence.
   the files are unchanged since `58f4e5d910`.
 
 If the coordinator keeps it,
-the over-bound file (the previous section) is the second state the clause would cover;
+the over-bound file (the section at line 711) is the second state the clause would cover;
 say so.
 
 ## Line 808. Veto open: the most of one task's mapped files a forced act reads stays one mebibyte (recorded 2026-12-01T16:56:12-05:00)

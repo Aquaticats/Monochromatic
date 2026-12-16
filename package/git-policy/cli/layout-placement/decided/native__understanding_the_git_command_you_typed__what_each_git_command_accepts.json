@@ -1,0 +1,14 @@
+{
+  "native/understanding_the_git_command_you_typed/what_each_git_command_accepts/worktree_add_arguments.rs": {
+    "crate": "cli",
+    "folder": "what_each_git_command_accepts",
+    "file": "worktree_add_arguments",
+    "why": "It reads the arguments a typed worktree add carries, which the command-argument readers of this folder share."
+  },
+  "native/understanding_the_git_command_you_typed/what_each_git_command_accepts/worktree_add_option_table.rs": {
+    "crate": "cli",
+    "folder": "what_each_git_command_accepts",
+    "file": "worktree_add_option_table",
+    "why": "It is the option table of the worktree add command, which the command-argument reader of this folder holds."
+  }
+}

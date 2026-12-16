@@ -349,7 +349,7 @@ that issue and shepherds review themselves.
     The targeted test panicked pre-patch and passed post-patch.
 
 All six hold,
-so the draft below is fileable once a human operator reviews it,
+so the draft in section `Constraint walk: the .d. transpile panic` is fileable once a human operator reviews it,
 discloses the AI assistance as the policy requires,
 and shepherds the discussion.
 Filing itself stays a human action.
@@ -507,7 +507,7 @@ or semantic-bridge teardown;
 the two TypeScript entries cover project references and formatter rules only.
 The consumer-side containment is therefore in scope and landed
 (`72773af2f5`),
-and the upstream items stay on record above.
+and the upstream items stay on record in section `Out-of-scope check`.
 
 ## Advisor project-discovery worker crash at 2026-11-05T13:32:48-05:00
 

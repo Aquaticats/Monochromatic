@@ -631,30 +631,18 @@ impl Controller {
     /// private recordedFailures(): string[] { reported.retain((p) => exists(p)); return [...reported]; }
     /// ```
     fn recorded_failures(&self) -> Vec<PathBuf> {
-        // What:     `let Ok(mut reported) = self.reported_unplayable.lock() else { return Vec::new(); };` takes the lock that
-        //           guards the set. The set sits in a `Mutex`, which allows one thread at a time; `.lock()` answers a
-        //           `Result`: `Ok(guard)` when the lock was taken and `Err(_)` when another thread panicked while holding it.
-        //           `let Ok(mut reported) = ... else` binds the guard (changeable, because of `mut`) on success and runs the
-        //           `else` block on failure. `Vec::new()` is a constructor that makes an empty list.
-        // Why:      The sweep threads add to the set, so the controller must lock it to read and prune it. On a poisoned lock
-        //           the safe answer is "no failures to retry".
+        // What:     `let mut reported = lock_recovering_from_poison(&self.reported_unplayable);` takes the lock that
+        //           guards the set, recovering and logging it if another thread panicked while holding it.
+        // Why:      The sweep threads add to the set, so the controller must lock it to read and prune it; the guarded
+        //           paths stay usable after a panic so failed files are still retried.
         // Gotcha:   The lock is released when `reported` goes out of scope, at the end of the method, not by an explicit unlock.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const reported = this.reportedUnplayable; // JS has one thread, so no lock is needed
         // ```
-        let Ok(mut reported) = self.reported_unplayable.lock() else {
-            // What:     `return Vec::new();` leaves with an empty list. `Vec::new()` makes an empty growable list and allocates
-            //           nothing until the first push.
-            // Why:      No usable set means nothing to retry.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return [];
-            // ```
-            return Vec::new();
-        };
+        let mut reported =
+            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
         // What:     The first loop below collects into `gone` every reported path whose file no longer exists
         //           (`symlink_metadata` answers a not-found error), and the second loop removes them from
         //           `reported`.

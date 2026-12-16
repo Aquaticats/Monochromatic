@@ -97,7 +97,7 @@ export type PenpotPoints = [
   PenpotPoint,
 ];
 
-/* oxlint-disable no-restricted-syntax/no-nullish-union -- Penpot binfile-v3 stores explicit JSON null for x/y/width/height on shapes without computed geometry, and always for flipX/flipY; the importer treats a null value differently from an absent key, so these cannot collapse to optional `?:` properties */
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- Penpot binfile-v3 allows explicit JSON null for x/y/width/height only on bool and path shapes without computed geometry, requires numbers on every other type, and always carries flipX/flipY; the importer treats a null value differently from an absent key, so these cannot collapse to optional `?:` properties */
 /**
  A Penpot shape object (core data model), composed of a {@link PenpotShapeType} discriminant,
  {@link PenpotSelRect}, {@link PenpotPoints}, {@link PenpotTransform}, and lists of

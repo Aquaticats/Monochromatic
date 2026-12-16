@@ -98,7 +98,7 @@ whole code span on the same failing source (measured in `Verification`).
  Only marked's list-item end test treats it as a block start.
 - Explaining 18.0.11 from the markedjs/marked source tree at HEAD is wrong.
  HEAD's `src/rules.ts:103-104` already carries the strict pattern with the comment "type 7 is excluded there",
- while the shipped 18.0.11 bundle carries the permissive pattern shown above.
+ while the shipped 18.0.11 bundle carries the permissive pattern shown in section `Earlier readings that were wrong`.
  The bundle is the code under test.
 
 ## Verification

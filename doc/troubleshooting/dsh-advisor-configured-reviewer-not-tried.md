@@ -50,8 +50,7 @@ so the restart does not add the id.
 `resolveConfiguredDefaultReviewer` catches the resolution error and returns no entry
 (`package/agent-harness-shared/advisor/src/advisor-selection.ts:115-120`).
 `applyConfiguredInitialReviewer` then rewrites the selection reason to
-`defaultReviewerModel "..." did not resolve among output-eligible scoped models,
- so the default ranking applies`
+`defaultReviewerModel "..." did not resolve among output-eligible scoped models, so the default ranking applies`
 (`package/agent-harness-shared/advisor/src/advisor-selection.ts:210-213`;
 the wording at incident time;
 the sentence now reads `among scoped models`).
@@ -184,7 +183,7 @@ so identity matching without a display name stays route-exact.
 ## Verification
 
 1.  Explicit `advisor` request for `opencode-go/mimo-v2.6-pro` with a trivial question
-    reproduces the 400 `MissingSessionID` failure above,
+    reproduces the 400 `MissingSessionID` failure in section `Verification`,
     so the historical `#1 failed` line has this cause and not a credential fault
     (the request reached the endpoint and was routed far enough to return 400).
 1.  Explicit `advisor` request for `opencode-go/kimi-k3` fails before dispatch with

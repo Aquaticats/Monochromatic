@@ -118,7 +118,10 @@ type Script = {
    Answers of `gh run view`, in order; the last one repeats.
    */
   readonly views?: readonly ProgramResult[];
-  readonly crates?: string;
+  /**
+   Answer of `curl` as JSON text, or the finished call when its status or stderr matters.
+   */
+  readonly crates?: string | ProgramResult;
   readonly release?: ProgramResult;
 };
 
@@ -145,8 +148,11 @@ async function record({
     options: waitOptions,
     run: async function run(call) {
       calls.push(call);
-      if (call.program === 'curl')
-        return { status: 0, stdout: script.crates ?? publishedVersion, stderr: '' };
+      if (call.program === 'curl') {
+        if ((typeof script.crates) === 'string')
+          return { status: 0, stdout: script.crates, stderr: '' };
+        return script.crates ?? { status: 0, stdout: publishedVersion, stderr: '' };
+      }
       if ((call.args[0] === 'run') && (call.args[1] === 'list')) {
         const next = listings.length > 1 ? listings.shift() : listings[0];
         return next ?? answer(foundListing);
@@ -354,6 +360,20 @@ await describe({
             const result = await record({ script: { crates: '{"errors":[{"detail":"Not Found"}]}' } });
             expect(result.status).toBe(failureExitCode);
             expect(result.printed).toContain('crates.io 0.4.10: not found');
+          },
+        }),
+        it({
+          name: 'reports a failed crates.io check as could not check rather than as not published',
+          fn: async () => {
+            const result = await record({
+              script: { crates: { status: 7, stdout: '', stderr: "curl: (7) Failed to connect to crates.io port 443: Couldn't connect to server" } },
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.printed).toContain(
+              "crates.io 0.4.10: could not be checked: curl: (7) Failed to connect to crates.io port 443: Couldn't connect to server",
+            );
+            expect(result.printed.at(-1)).toContain('could not check crates.io for 0.4.10');
+            expect(result.printed.at(-1)).not.toContain('not on crates.io');
           },
         }),
         it({

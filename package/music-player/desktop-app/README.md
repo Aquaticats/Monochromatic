@@ -1599,6 +1599,11 @@ a message says to install `zenity` or to start the player with a folder on the c
 The transient messages (`ui/overlays.slint`) are the Copy filename and File details notices,
 the Move to trash Undo,
 and the two-line errors.
+A notice is its own kind (`FeedbackKind::Notice`),
+so a plain confirmation or warning sits beside an Undo message rather than replacing it;
+the pill order is Undo,
+then notice,
+then error.
 They float over the list,
 not in a bar of its own (D29 and D83):
 content width,

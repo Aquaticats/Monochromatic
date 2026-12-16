@@ -55,11 +55,21 @@ export {
   type OxlintFindings,
 } from './ci-push-checks-oxlint-packages.ts';
 export {
+  buildDependencyFolders,
+  buildTaskNameOf,
+  hasBuildTask,
   type OxlintProgramAnswer,
   type OxlintProgramRunner,
   type OxlintTaskLookup,
   type OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
+export {
+  dependencyBuildFolders,
+  importSpecifiersOf,
+  oxlintBuildNeeds,
+  packageNeedsOwnBuild,
+  type OxlintBuildNeeds,
+} from './ci-push-checks-oxlint-build-needs.ts';
 export {
   KNOWN_RED_OXLINT_PACKAGES,
   knownRedOxlintPackageOf,

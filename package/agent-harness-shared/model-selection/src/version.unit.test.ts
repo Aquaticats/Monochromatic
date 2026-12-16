@@ -17,7 +17,19 @@ import {
   findCheapestInMajorVersions,
   NO_MAJOR_VERSION,
 } from '../dist/final/node/index.mjs';
-import { fixtureModel, } from './test-fixtures.ts';
+import { captureError, fixtureModel, } from './test-fixtures.ts';
+
+//region Fixtures
+
+/** Digit run one past the exact integer range JavaScript reports from its own limit. */
+const UNSAFE_DIGIT_RUN = String(Number.MAX_SAFE_INTEGER + 1,);
+
+/** Digit run long enough that Number() overflows to Infinity, derived from the decimal range of a finite double. */
+const OVERFLOW_DIGIT_RUN = UNSAFE_DIGIT_RUN.repeat(
+  Math.ceil(Math.log10(Number.MAX_VALUE,) / UNSAFE_DIGIT_RUN.length,),
+);
+
+//endregion Fixtures
 
 await describe({
   name: '',
@@ -45,6 +57,16 @@ await describe({
             expect(extractVersionNumbers('model-20240101-v2',),).toEqual([2,],);
           },
         },),
+        it({
+          name: 'keeps a safe maximum digit run and rejects runs that lose precision or overflow',
+          fn: async function testDigitRunPrecision(): Promise<void> {
+            expect(extractVersionNumbers(`model-${String(Number.MAX_SAFE_INTEGER,)}x`,),)
+              .toEqual([Number.MAX_SAFE_INTEGER,],);
+            expect(extractVersionNumbers(`model-${UNSAFE_DIGIT_RUN}x`,),).toEqual([],);
+            expect(extractVersionNumbers(`model-${OVERFLOW_DIGIT_RUN}x`,),).toEqual([],);
+            expect(extractMajorVersion(`gpt-${OVERFLOW_DIGIT_RUN}x`,),).toBe(NO_MAJOR_VERSION,);
+          },
+        }),
       ],
     },),
     describe({
@@ -90,6 +112,16 @@ await describe({
               .toBeGreaterThan(0,);
           },
         },),
+        it({
+          name: 'never returns NaN for two identical overflowing digit runs',
+          fn: async function testCompareOverflow(): Promise<void> {
+            const result = compareVersions({
+              a: fixtureModel({ provider: 'openai', id: `gpt-${OVERFLOW_DIGIT_RUN}a`, },),
+              b: fixtureModel({ provider: 'openai', id: `gpt-${OVERFLOW_DIGIT_RUN}b`, },),
+            },);
+            expect(Number.isNaN(result,),).toBe(false,);
+          },
+        }),
       ],
     },),
     describe({
@@ -116,6 +148,22 @@ await describe({
               ],);
           },
         },),
+        it({
+          name: 'throws on a negative family count instead of dropping families',
+          fn: async function testNegativeMajorVersions(): Promise<void> {
+            const caught = captureError(function callNegative() {
+              findCheapestInMajorVersions({
+                models: [
+                  fixtureModel({ provider: 'openai', id: 'gpt-3.5-turbo', },),
+                  fixtureModel({ provider: 'openai', id: 'gpt-4o', },),
+                ],
+                majorVersions: -1,
+              },);
+            },);
+            expect(caught,).toBeInstanceOf(RangeError,);
+            expect((caught as Error).message,).toContain('majorVersions',);
+          },
+        }),
       ],
     },),
   ],

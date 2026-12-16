@@ -151,8 +151,7 @@ that same directory read passed without running cleanup.
 The user migration installed `e %h/temp - - - 24h -` as `/home/user/.config/user-tmpfiles.d/temp.conf`.
 The `%h` specifier means the invoking user's home,
 matching the existing cargo configuration and the installed `tmpfiles.d` manual.
-Both explicit configuration files and the complete user configuration passed `systemd-tmpfiles --user --create
---dry-run`.
+Both explicit configuration files and the complete user configuration passed `systemd-tmpfiles --user --create --dry-run`.
 Only then was `/etc/tmpfiles.d/temp.conf` removed,
 preventing duplicate system and user cleaners for the same tree.
 The next user clean timer remained scheduled about 23 hours later;

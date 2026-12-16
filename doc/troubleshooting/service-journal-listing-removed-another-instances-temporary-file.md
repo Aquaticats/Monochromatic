@@ -23,7 +23,7 @@ so the control read the origin before that push landed
 (issue 6336,
 fixed in `ddd3ade4e4`,
 which follows that file to the administrative directory).
-Neither failure above is that fix's.
+Neither failure in section `A journal listing removed the temporary file another service instance was writing` is that fix's.
 
 ## What was measured
 

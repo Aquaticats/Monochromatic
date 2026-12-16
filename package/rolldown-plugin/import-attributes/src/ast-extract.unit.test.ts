@@ -33,6 +33,16 @@ import {
 /** Attribute list of a declaration that carries no clause, the shape a bare import hands the extractor. */
 const NO_ATTRIBUTES: readonly ESTree.ImportAttribute[] = [];
 
+/**
+ Own names on `Object.prototype` that a plain handler map would answer for.
+ Chosen so each can be written as an attribute type string without parser trouble.
+ */
+const INHERITED_HANDLER_KEYS: readonly string[] = [
+  'constructor',
+  '__proto__',
+  'toString',
+];
+
 await describe({
   name: '',
   children: [
@@ -95,6 +105,16 @@ await describe({
               importAttributesOf("import x from './a.sql' with { kind: 'text' };",),
             ),).toBe(NO_ATTR_TYPE,);
           },
+        },),
+        ...INHERITED_HANDLER_KEYS.map(function mapInheritedKey(key,) {
+          return it({
+            name: `rejects the inherited object key ${key} as an attribute type`,
+            fn: async () => {
+              expect(extractTypeFromAttributes(
+                importAttributesOf(`import x from './a.sql' with { type: '${key}' };`,),
+              ),).toBe(NO_ATTR_TYPE,);
+            },
+          },);
         },),
       ],
     },),
@@ -183,6 +203,16 @@ await describe({
               dynamicImportOptionsOf("import('./a.sql', { with: { kind: 'text' } });",),
             ),).toBe(NO_ATTR_TYPE,);
           },
+        },),
+        ...INHERITED_HANDLER_KEYS.map(function mapInheritedKey(key,) {
+          return it({
+            name: `rejects the inherited object key ${key} as a dynamic attribute type`,
+            fn: async () => {
+              expect(extractTypeFromOptions(
+                dynamicImportOptionsOf(`import('./a.sql', { with: { type: '${key}' } });`,),
+              ),).toBe(NO_ATTR_TYPE,);
+            },
+          },);
         },),
       ],
     },),

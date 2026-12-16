@@ -11,6 +11,45 @@ import {
 
 import { memoizeAsync, } from '../dist/final/node/index.mjs';
 
+/**
+ Return the one cache key stored in a backend map, so a test can address it without
+ depending on the internal key format.
+ 
+ @param backend - backend map holding the store's entries
+ 
+ @returns the single stored key
+ */
+function onlyStoredKey(backend: ReadonlyMap<string, string>,): string {
+  const [key,] = backend.keys();
+  if (key === undefined)
+    throw new Error('expected one stored cache key, found none',);
+  return key;
+}
+
+/**
+ Return the cache key an async call newly stored in a backend map.
+ 
+ @param backend - backend map holding the store's entries
+ 
+ @param call - memoized call expected to add one entry
+ 
+ @returns the newly added key
+ */
+async function keyAddedBy(
+  backend: ReadonlyMap<string, string>,
+  call: () => Promise<unknown>,
+): Promise<string> {
+  const before = new Set(backend.keys(),);
+  await call();
+  const [key,] = [...backend.keys(),]
+    .filter(function isNew(candidate,) {
+      return !before.has(candidate,);
+    },);
+  if (key === undefined)
+    throw new Error('expected the call to add one stored cache key',);
+  return key;
+}
+
 await describe({
   name: memoizeAsync.name,
   children: [
@@ -125,24 +164,35 @@ await describe({
     it({
       name: 'delete removes a specific entry',
       fn: async () => {
+        const backend = new Map<string, string>();
+        const store = await createStore({ storeId: 'memoize-async-delete-test', backends: [backend,], },);
         const calls: number[] = [];
         async function identity(x: number,): Promise<number> {
           calls.push(x,);
           return x;
         }
-        const memoized = await memoizeAsync({ fn: identity, keyFn: String, },);
+        const memoized = await memoizeAsync({ fn: identity, keyFn: String, store, },);
+
+        const keyForOne = await keyAddedBy(backend, async function callOne() {
+          await memoized({ args: [1,], salt: 'v1', },);
+        },);
+        const keyForTwo = await keyAddedBy(backend, async function callTwo() {
+          await memoized({ args: [2,], salt: 'v1', },);
+        },);
+        await memoized.delete(keyForOne,);
 
         await memoized({ args: [1,], salt: 'v1', },);
-        await memoized.delete('1:v1',);
-
-        await memoized({ args: [1,], salt: 'v1', },);
-        expect(calls.length,).toBe(2,);
+        await memoized({ args: [2,], salt: 'v1', },);
+        expect(calls.length,).toBe(3,);
+        expect(await store.get(keyForTwo,),).toBe(2,);
       },
     },),
 
     it({
       name: 'clear during an in-flight computation leaves the cache empty',
       fn: async () => {
+        const backend = new Map<string, string>();
+        const store = await createStore({ storeId: 'memoize-clear-inflight-test', backends: [backend,], },);
         const gate = Promise.withResolvers<number>();
         const started = Promise.withResolvers<void>();
         const calls: number[] = [];
@@ -151,7 +201,7 @@ await describe({
           started.resolve();
           return await gate.promise;
         }
-        const memoized = await memoizeAsync({ fn: slowDoubler, keyFn: String, },);
+        const memoized = await memoizeAsync({ fn: slowDoubler, keyFn: String, store, },);
 
         const pending = memoized({ args: [1,], salt: 'v1', },);
         await started.promise;
@@ -159,7 +209,7 @@ await describe({
         gate.resolve(2,);
 
         expect(await pending,).toBe(2,);
-        expect(await memoized.store.get('1:v1',),).toBe(ABSENT,);
+        expect(backend.size,).toBe(0,);
 
         // The wiped key recomputes instead of being served from the repopulated cache.
         expect(await memoized({ args: [1,], salt: 'v1', },),).toBe(2,);
@@ -170,6 +220,21 @@ await describe({
     it({
       name: 'delete during an in-flight computation leaves the deleted key absent',
       fn: async () => {
+        const backend = new Map<string, string>();
+        const store = await createStore({ storeId: 'memoize-delete-inflight-test', backends: [backend,], },);
+        /** Probe memoizer that stores one entry so the test can learn the full cache key. */
+        const probe = await memoizeAsync({
+          fn: async function identity(x: number,): Promise<number> {
+            return x;
+          },
+          keyFn: String,
+          store,
+        },);
+        await probe({ args: [1,], salt: 'v1', },);
+        /** Full cache key for argument 1 and salt v1. */
+        const targetKey = onlyStoredKey(backend,);
+        await store.delete(targetKey,);
+
         const gate = Promise.withResolvers<number>();
         const started = Promise.withResolvers<void>();
         const calls: number[] = [];
@@ -178,15 +243,15 @@ await describe({
           started.resolve();
           return await gate.promise;
         }
-        const memoized = await memoizeAsync({ fn: slowDoubler, keyFn: String, },);
+        const memoized = await memoizeAsync({ fn: slowDoubler, keyFn: String, store, },);
 
         const pending = memoized({ args: [1,], salt: 'v1', },);
         await started.promise;
-        await memoized.delete('1:v1',);
+        await memoized.delete(targetKey,);
         gate.resolve(2,);
 
         expect(await pending,).toBe(2,);
-        expect(await memoized.store.get('1:v1',),).toBe(ABSENT,);
+        expect(backend.size,).toBe(0,);
 
         // The deleted key recomputes instead of being served from the restored cache.
         expect(await memoized({ args: [1,], salt: 'v1', },),).toBe(2,);
@@ -197,7 +262,8 @@ await describe({
     it({
       name: 'clear waits for a cache write already in progress before emptying the store',
       fn: async () => {
-        const base = await createStore({ storeId: 'memoize-clear-during-write', },);
+        const backend = new Map<string, string>();
+        const base = await createStore({ storeId: 'memoize-clear-during-write', backends: [backend,], },);
         const writeGate = Promise.withResolvers<void>();
         const writeStarted = Promise.withResolvers<void>();
         const store: Store = {
@@ -220,7 +286,7 @@ await describe({
         await clearing;
 
         expect(await pending,).toBe(2,);
-        expect(await base.get('1:v1',),).toBe(ABSENT,);
+        expect(backend.size,).toBe(0,);
       },
     },),
 
@@ -270,7 +336,8 @@ await describe({
     it({
       name: 'clear keeps wiping when a store write it waited for was rejected',
       fn: async () => {
-        const base = await createStore({ storeId: 'memoize-clear-during-rejected-write', },);
+        const backend = new Map<string, string>();
+        const base = await createStore({ storeId: 'memoize-clear-during-rejected-write', backends: [backend,], },);
         await base.set('stale:v1', 99,);
         const writeGate = Promise.withResolvers<void>();
         const writeStarted = Promise.withResolvers<void>();
@@ -295,19 +362,23 @@ await describe({
         await expect(pending,).rejects.toThrow('cache write rejected',);
         await clearing;
         expect(await base.get('stale:v1',),).toBe(ABSENT,);
-        expect(await base.get('1:v1',),).toBe(ABSENT,);
+        expect(backend.size,).toBe(0,);
       },
     },),
 
     it({
       name: 'delete waits for a cache write already in progress for that key',
       fn: async () => {
-        const base = await createStore({ storeId: 'memoize-delete-during-write', },);
+        const backend = new Map<string, string>();
+        const base = await createStore({ storeId: 'memoize-delete-during-write', backends: [backend,], },);
         const writeGate = Promise.withResolvers<void>();
         const writeStarted = Promise.withResolvers<void>();
+        /** Resolver carrying the full cache key the in-progress store write received. */
+        const writtenKey = Promise.withResolvers<string>();
         const store: Store = {
           ...base,
           async set(key: string, value: unknown,): Promise<Store> {
+            writtenKey.resolve(key,);
             writeStarted.resolve();
             await writeGate.promise;
             return await base.set(key, value,);
@@ -320,12 +391,12 @@ await describe({
 
         const pending = memoized({ args: [1,], salt: 'v1', },);
         await writeStarted.promise;
-        const deleting = memoized.delete('1:v1',);
+        const deleting = memoized.delete(await writtenKey.promise,);
         writeGate.resolve();
         await deleting;
 
         expect(await pending,).toBe(2,);
-        expect(await base.get('1:v1',),).toBe(ABSENT,);
+        expect(backend.size,).toBe(0,);
       },
     },),
 
@@ -381,6 +452,92 @@ await describe({
         await memoized({ args: [1,], salt: 'v1', },);
         expect(calls.length
           - before,).toBe(1,);
+      },
+    },),
+
+    it({
+      name: 'keeps distinct argKey and salt pairs apart when a colon sits in either part',
+      fn: async () => {
+        const calls: string[] = [];
+        async function label(key: string,): Promise<string> {
+          calls.push(key,);
+          return `computed-${key}`;
+        }
+        const memoized = await memoizeAsync({ fn: label, keyFn: String, },);
+
+        expect(await memoized({ args: ['user:1',], salt: 'v2', },),).toBe('computed-user:1',);
+        expect(await memoized({ args: ['user',], salt: '1:v2', },),).toBe('computed-user',);
+        expect(calls,).toEqual(['user:1', 'user',],);
+      },
+    },),
+
+    it({
+      name: 'keeps delimiter, newline and escape pairs apart',
+      fn: async () => {
+        const calls: string[] = [];
+        async function label(key: string,): Promise<string> {
+          calls.push(key,);
+          return `computed-${key}`;
+        }
+        const memoized = await memoizeAsync({ fn: label, keyFn: String, },);
+        /** Pairs whose parts could collide if the join or its escaping were ambiguous. */
+        const pairs = [
+          { argKey: 'a:b', salt: 'c', },
+          { argKey: 'a', salt: 'b:c', },
+          { argKey: 'a%3Ab', salt: 'c', },
+          { argKey: 'a\nb', salt: 'c', },
+          { argKey: 'a', salt: 'b\nc', },
+          { argKey: '', salt: 'a:b', },
+        ];
+
+        const results = await Promise.all(
+          pairs.map(async function callPair({ argKey, salt, },) {
+            return await memoized({ args: [argKey,], salt, },);
+          },),
+        );
+        expect(results,).toEqual(pairs.map(function expected({ argKey, },) {
+          return `computed-${argKey}`;
+        },),);
+        expect(calls.length,).toBe(pairs.length,);
+      },
+    },),
+
+    it({
+      name: 'sees an entry stored under the former colon-joined key as missing',
+      fn: async () => {
+        const store = await createStore({ storeId: 'memoize-legacy-key-async', },);
+        /** Former full key for the pair that collided with the second call below. */
+        const legacyKey = 'user:1:v2';
+        await store.set(legacyKey, 'stale-legacy-value',);
+        const calls: string[] = [];
+        async function label(key: string,): Promise<string> {
+          calls.push(key,);
+          return `fresh-${key}`;
+        }
+        const memoized = await memoizeAsync({ fn: label, keyFn: String, store, },);
+
+        expect(await memoized({ args: ['user',], salt: '1:v2', },),).toBe('fresh-user',);
+        expect(await memoized({ args: ['user:1',], salt: 'v2', },),).toBe('fresh-user:1',);
+        expect(calls,).toEqual(['user', 'user:1',],);
+      },
+    },),
+
+    it({
+      name: 'does not read another pair from a stored former key that looks length-prefixed',
+      fn: async () => {
+        const store = await createStore({ storeId: 'memoize-legacy-shape-async', },);
+        /** Former key for argKey `1` and salt `ab`, which a colon length prefix would reuse for `a` and `b`. */
+        const legacyKey = '1:ab';
+        await store.set(legacyKey, 'stale-legacy-value',);
+        const calls: string[] = [];
+        async function label(key: string,): Promise<string> {
+          calls.push(key,);
+          return `fresh-${key}`;
+        }
+        const memoized = await memoizeAsync({ fn: label, keyFn: String, store, },);
+
+        expect(await memoized({ args: ['a',], salt: 'b', },),).toBe('fresh-a',);
+        expect(calls,).toEqual(['a',],);
       },
     },),
 

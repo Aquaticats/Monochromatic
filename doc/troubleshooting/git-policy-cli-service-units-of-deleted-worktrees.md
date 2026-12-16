@@ -255,7 +255,7 @@ and the state each one fails in before the change it judges:
   (`a_plan_of_a_deleted_repository_ends_and_the_plans_of_repositories_that_are_there_stay`,
   `src/native/service/service_plans_of_a_gone_repository_tests.rs`) has no state before the module exists;
   it holds the rule of the new function,
-  and the two controls above hold its use.
+  and the two controls in section `Verification` hold its use.
 - `a_service_the_manager_made_elsewhere_is_refused_with_both_addresses`
   (`src/native/service/service_provision_refusals_before_the_wait_tests.rs`)
   fails with the pre-start question taken out:
@@ -287,7 +287,7 @@ and the state each one fails in before the change it judges:
   (`src/native/binary/binary_service_tests.rs`) fails with the support's two removals taken out:
   the stand-in bus accepts the connection the service made.
 
-The measured before and after for the rule itself is the two counts above:
+The measured before and after for the rule itself is the two counts in section `Verification`:
 34 units found by the old rule,
 225 by the new one.
 

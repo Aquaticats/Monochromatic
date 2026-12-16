@@ -33,6 +33,7 @@ import {
 import {
   actionLogOf,
   callTokenOf,
+  fetchLogOf,
   gateStreamLogOf,
   prepareLogOf,
 } from './native-rented-machine-log-names.ts';
@@ -403,6 +404,29 @@ await describe({
              */
             const name = gateStreamLogOf({ callToken: THIS_CALL_TOKEN, },);
             expect(name,).toContain('rented-gate-stream',);
+            expect(name,).toContain(THIS_CALL_TOKEN,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: fetchLogOf.name,
+      children: [
+        it({
+          name: 'names two calls of one machine two logs',
+          fn: async () => {
+            expect(fetchLogOf({ callToken: callTokenOf(), },),).not.toBe(fetchLogOf({ callToken: callTokenOf(), },),);
+          },
+        },),
+        it({
+          name: 'says the log is a commit fetch\'s and which call it belongs to',
+          fn: async () => {
+            /**
+             The name of one call's fetch log.
+             */
+            const name = fetchLogOf({ callToken: THIS_CALL_TOKEN, },);
+            expect(name,).toContain('rented-fetch',);
             expect(name,).toContain(THIS_CALL_TOKEN,);
           },
         },),

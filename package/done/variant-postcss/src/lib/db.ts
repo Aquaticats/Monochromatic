@@ -15,55 +15,8 @@ import {
 } from '@tursodatabase/database';
 import { mkdir, } from 'node:fs/promises';
 import { dirname, } from 'node:path';
-import {
-  ARGUMENT_ABSENT,
-  getArgumentValue,
-} from './args.ts';
 import { runMigrations, } from './db/migrations.ts';
-
-/**
- Default database file path when neither `--db=` nor `DB_PATH` env var is provided.
- */
-const DEFAULT_DATABASE_PATH = './data/done.db';
-
-/**
- Strips the `file:` URI prefix if present, returning a plain filesystem path.
- 
- @param value - Raw path that may use `file:` scheme
- 
- @returns Plain filesystem path
- */
-function normalizeDatabasePath(value: string,): string {
-  if (!value.startsWith('file:',))
-    return value;
-
-  return value.slice('file:'.length,);
-}
-
-/**
- Resolves the database file path from CLI arguments, environment, or default.
- Priority: `--db=PATH` \> `DB_PATH` env var \> {@link DEFAULT_DATABASE_PATH}.
- 
- @returns Resolved database path
- */
-function resolveDatabasePath(): string {
-  /**
-   Path supplied via `--db=` CLI flag, if present.
-   */
-  const argumentPath = getArgumentValue('db',);
-  /**
-   Path from `DB_PATH` environment variable, used when no CLI flag is given.
-   */
-  const environmentPath = process.env
-    .DB_PATH;
-  /**
-   First defined source in priority order, falling back to the default path.
-   */
-  const rawPath = argumentPath === ARGUMENT_ABSENT
-    ? (environmentPath ?? DEFAULT_DATABASE_PATH)
-    : argumentPath;
-  return normalizeDatabasePath(rawPath,);
-}
+import { resolveDatabasePath, } from './database-path.ts';
 
 /**
  Creates the parent directory for the database file if it does not exist.

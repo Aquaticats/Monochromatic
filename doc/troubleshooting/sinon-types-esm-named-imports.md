@@ -106,8 +106,7 @@ as the only available shape.
 
 ### Why this is new
 
-`@types/sinon@22.0.0` published no `exports` map (`npm view @types/sinon@22.0.0
-exports types` reports only `"index.d.ts"`),
+`@types/sinon@22.0.0` published no `exports` map (`npm view @types/sinon@22.0.0 exports types` reports only `"index.d.ts"`),
 so imports resolved `index.d.ts`
 and the `export = ` namespace supported named imports.
 PR [DefinitelyTyped#75759][],
@@ -136,7 +135,7 @@ Versions under test:
 `pnpm@12.14.0`.
 The `index.d.mts` content verified against DefinitelyTyped master
 `5ac70999087a3bd6ea4c70f80c1e3ea797a50c4d` is byte-identical to the published 22.0.1 file,
-so the prototype patch below applies to upstream source unchanged.
+so the prototype patch in section `Verification` applies to upstream source unchanged.
 
 Runnable harness,
 mirroring the workspace's compiler options
@@ -293,7 +292,7 @@ CJS declaration the same package serves to `require` callers.
 
 Yes.
 Re-exporting the named surface from `index.d.mts` is a single-file change;
-the prototype below is that change.
+the prototype in section `2. Can upstream fix it?` is that change.
 
 #### 3. Are they supporting this use case?
 
@@ -339,7 +338,7 @@ The full diff is [sinon-types-esm-named-imports.patch](sinon-types-esm-named-imp
 saved beside this doc because it exceeds inline size.
 
 All six constraints hold,
-so the draft below is fileable.
+so the draft in section `6. Have we prototyped a minimal fix compatible with their architecture?` is fileable.
 It stays unfiled:
 the user chose to keep it as a record on 2026-10-23,
 and opening an upstream issue is an external action this repo takes only on request.

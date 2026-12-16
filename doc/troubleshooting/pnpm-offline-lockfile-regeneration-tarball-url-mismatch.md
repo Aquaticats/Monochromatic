@@ -63,7 +63,7 @@ and "Verification" reproduces it entry for entry.
 
 `ERR_PNPM_TARBALL_URL_MISMATCH` covers two different states,
 and only the reason line tells them apart.
-The line quoted above,
+The line quoted in section `Two shapes of one code, and which shape this is`,
 "could not be verified against the registry's published metadata",
 is the shape where the metadata that was read lists no row for the version at all,
 or lists it without a tarball URL.
@@ -491,7 +491,7 @@ Its cost and its limits:
 The state under test is pnpm's metadata mirror,
 so the harness copies this machine's cache and edits the copy.
 The machine's own cache is read and never deleted,
-and no command below changes this repository.
+and no command in section `The harness` changes this repository.
 
 ```sh
 # <cache>: a copy of this machine's pnpm cache, so the real one stays as it is
@@ -707,7 +707,7 @@ and a later repeat in a warm one may not.
 - A missing mirror file,
   as the cause.
   That state is `ERR_PNPM_META_FETCH_FAIL` with `ERR_PNPM_NO_OFFLINE_META`,
-  measured above,
+  measured in section `What does not work`,
   and the incident's entries were reported by the gate,
   not by the fetch.
 - Pruning the cache as a cure.
@@ -735,7 +735,7 @@ and a later repeat in a warm one may not.
 ## Upstream filing decision
 
 Nothing is filed,
-and the draft below is kept only as an audit record.
+and the draft in section `Upstream filing decision` is kept only as an audit record.
 Filing is the owner's decision,
 and this page recommends nothing,
 because constraints 1,
@@ -854,7 +854,7 @@ the decision is:
 do not file,
 do not comment on #12489 or #18309,
 because neither thread lacks this page's facts,
-and keep the draft below for a future session.
+and keep the draft in section `6. Has a minimal fix compatible with their architecture been prototyped?` for a future session.
 
 The risk to any poster is the ordinary one for a public tracker:
 a low-effort or duplicate report invites a maintainer's rebuke,

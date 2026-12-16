@@ -1140,10 +1140,14 @@ fn stays_about(
 }
 
 #[test]
-fn a_confirmation_stays_about_four_seconds_and_a_message_with_undo_stays_longer() {
+fn a_confirmation_stays_about_four_seconds() {
     let (app, _host) = library_window(443.0, 900.0);
     crate::ui_overlays::show_notice(&app, "Copied 01 Waterloo.mp3 to the clipboard");
     stays_about(3_800, 5_200);
+}
+
+#[test]
+fn a_message_with_undo_stays_longer() {
     let (undo_app, _undo_host) = library_window(443.0, 900.0);
     crate::ui_overlays::show_undo(
         &undo_app,
@@ -1151,6 +1155,32 @@ fn a_confirmation_stays_about_four_seconds_and_a_message_with_undo_stays_longer(
         std::path::PathBuf::from("/nonexistent-library/Abba/01 Waterloo.mp3"),
     );
     stays_about(7_800, 15_000);
+}
+
+#[test]
+fn a_plain_notice_does_not_replace_the_undo_pill() {
+    let notice_functions: [(&str, fn(&AppWindow, &str)); 3] = [
+        ("notice", crate::ui_overlays::show_notice),
+        ("long notice", crate::ui_overlays::show_long_notice),
+        ("trash notice", crate::ui_overlays::show_trash_notice),
+    ];
+    for (what, show) in notice_functions {
+        let (app, _host) = library_window(443.0, 900.0);
+        crate::ui_overlays::show_undo(
+            &app,
+            "Moved 01 Waterloo.mp3 to the trash",
+            std::path::PathBuf::from("/nonexistent-library/Abba/01 Waterloo.mp3"),
+        );
+        show(&app, "Copied 01 Waterloo.mp3 to the clipboard");
+        assert_eq!(
+            toast_texts(&app),
+            [
+                "Moved 01 Waterloo.mp3 to the trash".to_string(),
+                "Copied 01 Waterloo.mp3 to the clipboard".to_string()
+            ],
+            "the {what} must leave the Undo pill visible too"
+        );
+    }
 }
 
 #[test]

@@ -2020,7 +2020,7 @@ the one-step delay is the recorder's capture model plus winit's redraw gate,
     our nested compositor supports GPU."
     Owner correction of 2026-10-20:
     preferring a discrete GPU over an integrated one "is going to anger users on laptops with both GPUs";
-    my veto-open decision above is retracted.
+    my veto-open decision in section `Current state on 2026-10-06` is retracted.
     Mesa documents (docs.mesa3d.org/envvars.html)
     that without `DRI_PRIME` the default GPU is the one the display server uses,
     and that `DRI_PRIME` or `MESA_VK_DEVICE_SELECT` put the chosen GPU first in the Vulkan list;
@@ -3135,7 +3135,7 @@ the one-step delay is the recorder's capture model plus winit's redraw gate,
     brief quotes `NLG`,
     `NLD`,
     `RXI`,
-    `NQH` and the stacking decision above):
+    `NQH` and the stacking decision in section `Current state on 2026-10-06`):
     stacks the code tile over several textures (findings 1 to 3),
     measured by captures at 7680x4320 scale 1,
     3840x2160 scale 2 and 1100x8100 scale 2 in both schemes,

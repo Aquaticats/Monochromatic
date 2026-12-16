@@ -10,7 +10,9 @@ import {
   figmaPaintToFill,
 } from './paint.ts';
 import {
+  enumMember,
   type FigmaRecord,
+  isRecord,
   numberOr,
   stringOr,
 } from './read.ts';
@@ -30,6 +32,153 @@ const DEFAULT_FONT_WEIGHT = '400';
  Penpot bundled font id paired with the default family.
  */
 const DEFAULT_FONT_ID = 'sourcesanspro';
+
+/**
+ Prefix Penpot gives every Google Fonts catalogue id.
+ */
+const GOOGLE_FONT_ID_PREFIX = 'gfont-';
+
+/**
+ Penpot textAlign value for each Figma TextAlignHorizontal member.
+ */
+const TEXT_ALIGN_BY_FIGMA_MEMBER: Readonly<Record<string, string>> = {
+  LEFT: 'left',
+  RIGHT: 'right',
+  CENTER: 'center',
+  JUSTIFIED: 'justify',
+};
+
+/**
+ Test whether a lowercased character belongs in a font id slug.
+ 
+ @param character - one lowercased character
+ 
+ @returns whether character is an ASCII letter or digit
+ 
+ @example
+ ```ts
+ isFontSlugCharacter('a'); // true
+ ```
+ */
+function isFontSlugCharacter(character: string,): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= '0') && (character <= '9'));
+}
+
+/**
+ Turn a font family name into Penpot's gfont slug.
+ 
+ @param family - Figma font family name
+ 
+ @returns lowercased hyphen-separated slug, empty when no ASCII letter or digit remains
+ 
+ @example
+ ```ts
+ slugFontFamily('Work Sans'); // "work-sans"
+ ```
+ */
+function slugFontFamily(family: string,): string {
+  /**
+   Slug characters accumulated from each retained letter or digit.
+   */
+  const slugCharacters: string[] = [];
+  /**
+   Whether a skipped separator should precede the next retained character.
+   */
+  const pendingSeparator = { value: false, };
+  for (const character of family.toLowerCase()) {
+    if (isFontSlugCharacter(character,)) {
+      if (pendingSeparator.value && (slugCharacters.length > 0))
+        slugCharacters.push('-',);
+      slugCharacters.push(character,);
+      pendingSeparator.value = false;
+    }
+    else {
+      pendingSeparator.value = true;
+    }
+  }
+  return slugCharacters.join('');
+}
+
+/**
+ Read the Figma font family across both decoded and fixture fontName shapes.
+ 
+ Parsed Figma files carry a `FontName` struct with a `family` field; older
+ fixtures use a bare family string.
+ 
+ @param nc - Figma text NodeChange record
+ 
+ @returns font family, or the default family when absent
+ 
+ @example
+ ```ts
+ const family = fontFamilyOf(nc);
+ ```
+ */
+function fontFamilyOf(nc: FigmaRecord,): string {
+  /**
+   Figma font name, a struct with family/style in parsed files or a bare string.
+   */
+  const { fontName, } = nc;
+  if (isRecord(fontName,)) {
+    return stringOr({
+      value: fontName.family,
+      fallback: DEFAULT_FONT_FAMILY,
+    },);
+  }
+  return stringOr({
+    value: fontName,
+    fallback: DEFAULT_FONT_FAMILY,
+  },);
+}
+
+/**
+ Resolve Penpot's font id for a font family.
+ 
+ The default family keeps Penpot's bundled Source Sans Pro id; every other
+ family maps to a Google Fonts catalogue id built from its slug.
+ 
+ @param family - resolved Figma font family
+ 
+ @returns Penpot fontId string
+ 
+ @example
+ ```ts
+ fontIdOf('Inter'); // "gfont-inter"
+ ```
+ */
+function fontIdOf(family: string,): string {
+  if (family === DEFAULT_FONT_FAMILY)
+    return DEFAULT_FONT_ID;
+  /**
+   Google Fonts slug derived from the family name.
+   */
+  const slug = slugFontFamily(family,);
+  return slug === '' ? DEFAULT_FONT_ID : `${GOOGLE_FONT_ID_PREFIX}${
+    slug
+  }`;
+}
+
+/**
+ Map Figma's horizontal text alignment onto Penpot's textAlign value.
+ 
+ @param nc - Figma text NodeChange record
+ 
+ @returns Penpot textAlign string, left when absent or unknown
+ 
+ @example
+ ```ts
+ textAlignOf({ textAlignHorizontal: 'TextAlignHorizontal.CENTER', }); // "center"
+ ```
+ */
+function textAlignOf(nc: FigmaRecord,): string {
+  /**
+   Uppercased Figma alignment enum member independent of namespace prefix.
+   */
+  const member = enumMember(nc.textAlignHorizontal,)
+    .toUpperCase();
+  return TEXT_ALIGN_BY_FIGMA_MEMBER[member] ?? 'left';
+}
 
 /**
  Collect Penpot text fills from a Figma text node, defaulting to opaque black.
@@ -85,10 +234,7 @@ export function convertTextContent(
   /**
    Font family string with a sans-serif default Penpot can resolve.
    */
-  const fontFamily = stringOr({
-    value: nc.fontName,
-    fallback: DEFAULT_FONT_FAMILY,
-  },);
+  const fontFamily = fontFamilyOf(nc,);
   /**
    Font weight stringified to match Penpot's text-attribute shape.
    */
@@ -110,8 +256,8 @@ export function convertTextContent(
     lineHeight: '1.2',
     fontStyle: 'normal',
     textTransform: 'none',
-    textAlign: 'left',
-    fontId: DEFAULT_FONT_ID,
+    textAlign: textAlignOf(nc,),
+    fontId: fontIdOf(fontFamily,),
     fontSize: String(fontSize,),
     fontWeight,
     textDirection: 'ltr',

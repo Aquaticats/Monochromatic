@@ -13,7 +13,7 @@ Issue 6524's round ran the whole `landing::` filter in two shapes with more test
 while it looked for a failure of its own.
 Its logs are in that round's scratch,
 which expires on 2026-11-28;
-the figures below are quoted from them.
+the figures in section `Symptom` are quoted from them.
 
 `landing-24-threads-run-1.log`,
 24 test threads on ten processors:

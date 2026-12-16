@@ -11,7 +11,7 @@ import {
   tagged,
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
-import spawn from 'nano-spawn';
+import { runCellCommand, } from './running-one-cell-command.ts';
 import type {
   Combination,
   Runtime,
@@ -75,16 +75,19 @@ function runtimeArgs({
  The runtime must be pre-installed and available on PATH.
  The `user` axis is included in the combination for labeling
  but does not affect execution; the process runs as the current user.
- A run that exits successfully forwards its stderr to `l` as a warning, so the caller decides where it goes and
- whether it is shown at all; the return value carries its stdout.
+ A successful run forwards its stderr to `l` as a warning and returns its stdout. A failed run's captured stdout and
+ stderr are placed in the thrown error's message; a run that outlives `timeout` is killed with SIGKILL and its error
+ names the bound.
  
  @param combination - Fully resolved combination to execute
  
  @param l - Logger; defaults to the shared logger
  
+ @param timeout - Milliseconds the cell's process may run before it is killed; absent means no time bound
+ 
  @returns stdout from the execution
  
- @throws Error when the runtime is not found on PATH or the test file fails
+ @throws Error when the runtime is not found on PATH or the test file fails, with captured output and any bound in the message
  
  @example
  ```ts
@@ -101,9 +104,11 @@ function runtimeArgs({
 export async function runHost({
   combination,
   l: parentLogger = defaultLogger,
+  timeout,
 }: {
   readonly combination: Combination;
   readonly l?: Logger;
+  readonly timeout?: number;
 },): Promise<string> {
   /**
    Logger tagged with this function, so a forwarded stderr line names the backend that ran.
@@ -124,17 +129,10 @@ export async function runHost({
     filePath: combination.file,
   },);
 
-  /**
-   Spawn result kept in a binding so stderr can be forwarded before returning stdout.
-   */
-  const result = await spawn(
-    bin,
-    [...args,],
-  );
-
-  if (result.stderr
-    !== '')
-    l.warn(result.stderr,);
-
-  return result.stdout;
+  return await runCellCommand({
+    file: bin,
+    args,
+    l,
+    ...(timeout === undefined ? {} : { timeout, }),
+  },);
 }

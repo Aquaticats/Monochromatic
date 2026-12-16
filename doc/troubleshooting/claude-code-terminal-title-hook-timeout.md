@@ -104,7 +104,7 @@ This incident produced the notice in "Symptom".
     ```
 
     Note added 2026-12-15T17:53:09-05:00:
-    the path and lines above are the 2026-09-27 tree.
+    the path and lines in section `Chain` are the 2026-09-27 tree.
     The excerpt describes the stale bundle's older probe code,
     which at bundle commit `ece5b7553` lived in `package/module/logger/src/sink/file.ts:207-233`.
     The probe moved on 2026-10-22 (commit `277955cff8`) into `probeLogDirectory` in `file-open.ts`;

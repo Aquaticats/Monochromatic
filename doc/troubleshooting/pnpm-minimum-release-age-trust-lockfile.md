@@ -302,7 +302,7 @@ minimumReleaseAgeExclude:
 
 This admits only the inspected releases and leaves future versions behind the age gate.
 
-Both entries above are retired from `pnpm-workspace.yaml` as of 2026-11-09:
+Both entries in section `Add explicit release-age exclusions` are retired from `pnpm-workspace.yaml` as of 2026-11-09:
 the catalog moved to `cidr-tools >=13.0.4`,
 which resolves 13.0.4,
 and `ip-bigint` resolves 10.0.4,
@@ -402,7 +402,7 @@ yet the verification step queried `registry.npmjs.org` for the scoped package.
 `--prefer-offline` also failed earlier in the day with `ERR_PNPM_NO_OFFLINE_META` on `@esbuild/darwin-arm64`,
 a platform-specific optional dependency whose metadata is not cached on Linux.
 
-Install succeeded with the same skip the sections above use:
+Install succeeded with the same skip the sections in section `pnpm 12.3.4: verification fetches @jsr/ metadata from registry.npmjs.org and fails with 404` use:
 
 ```bash
 pnpm --dir "$WORKTREE" install --trust-lockfile

@@ -139,6 +139,6 @@ nothing in the repository had to be repaired.
 - The tool that adopts the scope was not identified,
   only the shapes it leaves.
 - The adoption rate was not measured;
-  the counts above are one agent's attempts in one morning.
+  the counts in section `Limits` are one agent's attempts in one morning.
 - Starting the build in a container (`native:test:container`) was not tried as an escape,
   because the container's own readiness on this host was not measured either.

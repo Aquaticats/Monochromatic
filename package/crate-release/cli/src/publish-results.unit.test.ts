@@ -15,6 +15,7 @@ import {
   findMissingAssets,
   formatPublishResult,
   parseAssetNames,
+  parseCratesIoCheck,
   parseCratesIoCreatedAt,
   selectRunId,
 } from './publish-results.ts';
@@ -124,6 +125,67 @@ await describe({
           fn: async () => {
             const text = JSON.stringify([null, { databaseId: 'x', headSha: fullSha }, { databaseId: 7, headSha: fullSha }]);
             expect(selectRunId({ listing: text, sha: 'abcdef0' })).toEqual(foundValue('7'));
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: parseCratesIoCheck.name,
+      children: [
+        it({
+          name: 'reads the creation time of a successful answer',
+          fn: async () => {
+            expect(parseCratesIoCheck({
+              status: 0,
+              stdout: '{"version":{"created_at":"2026-10-29T12:00:00+00:00"}}',
+              stderr: '',
+            })).toEqual({ state: 'published', createdAt: '2026-10-29T12:00:00+00:00' });
+          },
+        }),
+        it({
+          name: 'reports the API error detail as a confirmed absence',
+          fn: async () => {
+            expect(parseCratesIoCheck({
+              status: 0,
+              stdout: '{"errors":[{"detail":"crate `serde` does not have a version `999.999.999`"}]}',
+              stderr: '',
+            })).toEqual({
+              state: 'missing',
+              reason: 'crate `serde` does not have a version `999.999.999`',
+            });
+          },
+        }),
+        it({
+          name: 'reports a non-zero curl status with its stderr as unavailable, not as missing',
+          fn: async () => {
+            expect(parseCratesIoCheck({
+              status: 7,
+              stdout: '',
+              stderr: "curl: (7) Failed to connect to crates.io port 443\n",
+            })).toEqual({
+              state: 'unavailable',
+              reason: "curl: (7) Failed to connect to crates.io port 443",
+            });
+          },
+        }),
+        it({
+          name: 'names the curl status when a non-zero status printed no stderr',
+          fn: async () => {
+            expect(parseCratesIoCheck({
+              status: 28,
+              stdout: '',
+              stderr: '',
+            })).toEqual({ state: 'unavailable', reason: 'curl exited with status 28' });
+          },
+        }),
+        it({
+          name: 'reports a body that is not the expected answer as unavailable',
+          fn: async () => {
+            expect(parseCratesIoCheck({
+              status: 0,
+              stdout: '<html>bad gateway</html>',
+              stderr: '',
+            }).state).toBe('unavailable');
           },
         }),
       ],
@@ -270,7 +332,7 @@ await describe({
               runId: '42',
               outcome: foundValue(passedRun),
               version: '0.4.10',
-              createdAt: foundValue('2026-10-29T12:00:00+00:00'),
+              cratesIo: { state: 'published', createdAt: '2026-10-29T12:00:00+00:00' },
               tag: 'c-v0.4.10',
               expectedAssets,
               release: foundValue([...expectedAssets, 'c-0.4.10-sha256sums.txt']),
@@ -293,7 +355,7 @@ await describe({
               runId: '42',
               outcome: foundValue(failedRun),
               version: '0.4.10',
-              createdAt: foundValue('2026-10-29'),
+              cratesIo: { state: 'published', createdAt: '2026-10-29' },
               tag: 't',
               expectedAssets: [],
               release: foundValue([]),
@@ -314,7 +376,7 @@ await describe({
               runId: '42',
               outcome: missingValue('The run was still going after 40 minutes, waiting for gpc-build-binary (in_progress).'),
               version: '0.4.10',
-              createdAt: foundValue('x'),
+              cratesIo: { state: 'published', createdAt: 'x' },
               tag: 't',
               expectedAssets: [],
               release: foundValue([]),
@@ -335,7 +397,7 @@ await describe({
               runId: '42',
               outcome: foundValue(passedRun),
               version: '0.4.10',
-              createdAt: missingValue('Not Found'),
+              cratesIo: { state: 'missing', reason: 'Not Found' },
               tag: 't',
               expectedAssets: [],
               release: foundValue([]),
@@ -343,6 +405,26 @@ await describe({
             expect(result.ok).toBe(false);
             expect(result.lines).toContain('crates.io 0.4.10: not found');
             expect(result.lines.at(-1)).toContain('not on crates.io');
+          },
+        }),
+        it({
+          name: 'says the crates.io check failed instead of calling the version missing',
+          fn: async () => {
+            const result = formatPublishResult({
+              shipsReleaseArchives: true,
+              workflow: 'cargo-publish.yml',
+              runId: '42',
+              outcome: foundValue(passedRun),
+              version: '0.4.10',
+              cratesIo: { state: 'unavailable', reason: 'curl: (7) Failed to connect' },
+              tag: 't',
+              expectedAssets: [],
+              release: foundValue([]),
+            });
+            expect(result.ok).toBe(false);
+            expect(result.lines).toContain('crates.io 0.4.10: could not be checked: curl: (7) Failed to connect');
+            expect(result.lines.at(-1)).toContain('could not check crates.io for 0.4.10');
+            expect(result.lines.at(-1)).not.toContain('is not on crates.io');
           },
         }),
         it({
@@ -354,7 +436,7 @@ await describe({
               runId: '42',
               outcome: foundValue(passedRun),
               version: '0.4.10',
-              createdAt: foundValue('x'),
+              cratesIo: { state: 'published', createdAt: 'x' },
               tag: 'c-v0.4.10',
               expectedAssets,
               release: foundValue([expectedAssets[0] ?? '']),
@@ -373,7 +455,7 @@ await describe({
               runId: '42',
               outcome: foundValue(passedRun),
               version: '0.4.10',
-              createdAt: foundValue('x'),
+              cratesIo: { state: 'published', createdAt: 'x' },
               tag: 'c-v0.4.10',
               expectedAssets,
               release: missingValue('release not found'),
@@ -391,7 +473,7 @@ await describe({
               runId: '42',
               outcome: foundValue(passedRun),
               version: '1.0.0',
-              createdAt: foundValue('x'),
+              cratesIo: { state: 'published', createdAt: 'x' },
               tag: 't',
               expectedAssets: [],
               release: foundValue([]),
@@ -409,7 +491,7 @@ await describe({
               runId: '42',
               outcome: foundValue(failedRun),
               version: '1.0.0',
-              createdAt: missingValue('Not Found'),
+              cratesIo: { state: 'missing', reason: 'Not Found' },
               tag: 't',
               expectedAssets: ['a'],
               release: foundValue([]),
@@ -429,8 +511,7 @@ await describe({
               runId: '42',
               outcome: foundValue(passedRun),
               version: '0.2.7-alpha.1',
-              createdAt: missingValue('crates.io was not asked'),
-              skippedCratesIoReason: 'the alpha label is not published to crates.io',
+              cratesIo: { state: 'skipped', reason: 'the alpha label is not published to crates.io' },
               tag: 'c-v0.2.7-alpha.1',
               expectedAssets,
               release: foundValue(expectedAssets),
@@ -453,8 +534,7 @@ await describe({
               runId: '42',
               outcome: foundValue(failedRun),
               version: '0.2.7-alpha.1',
-              createdAt: missingValue('crates.io was not asked'),
-              skippedCratesIoReason: 'the alpha label is not published to crates.io',
+              cratesIo: { state: 'skipped', reason: 'the alpha label is not published to crates.io' },
               tag: 't',
               expectedAssets,
               release: foundValue([]),
@@ -473,8 +553,7 @@ await describe({
               runId: '42',
               outcome: foundValue(passedRun),
               version: '0.1.3-alpha.1',
-              createdAt: missingValue('crates.io was not asked'),
-              skippedCratesIoReason: 'the alpha label is not published to crates.io',
+              cratesIo: { state: 'skipped', reason: 'the alpha label is not published to crates.io' },
               tag: 'c-v0.1.3-alpha.1',
               expectedAssets,
               release: foundValue([]),
@@ -497,7 +576,7 @@ await describe({
               runId: '42',
               outcome: foundValue(failedRun),
               version: '0.4.10',
-              createdAt: missingValue('Not Found'),
+              cratesIo: { state: 'missing', reason: 'Not Found' },
               tag: 't',
               expectedAssets,
               release: foundValue([]),

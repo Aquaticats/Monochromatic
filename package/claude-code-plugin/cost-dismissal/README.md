@@ -14,7 +14,8 @@ so one dismissal can be observed from three angles:
   and it is where a graduated gate could demand a proof first.
 - `PostToolUse` proves the action actually ran,
   since a denial at `PreToolUse` never produces one.
-- `Stop` is the only event that sees a turn's last thinking and reply, with no tool call after them.
+- `Stop` is the only event that sees a turn's last thinking and reply,
+  with no tool call after them.
 
 Each observation is tagged with its event
 and kept once per event type,
@@ -112,7 +113,8 @@ so turning that writer on is calling `recordCostDismissals` from it.
 A third package writes the same file,
 `package/dsh-plugin/cost-dismissal`,
 whose tracked `index.js` now reads the log's tail and takes the same
-`<log>.lock` around every append; neither log counted below holds a record of
+`<log>.lock` around every append;
+neither log counted below holds a record of
 its events.
 
 ### What one record costs

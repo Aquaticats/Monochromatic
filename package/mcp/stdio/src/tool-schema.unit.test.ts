@@ -156,6 +156,37 @@ await describe({
       },
     },),
     it({
+      name: 'describes the branch paths a root-level union failure carries',
+      fn: async () => {
+        /** Schema whose branches require different fields, so arguments match neither. */
+        const schema = v.union([
+          strictArguments({ name: v.string(), },),
+          strictArguments({ all: v.literal(true,), },),
+        ],);
+        /** Verdict for arguments that fit no branch of the union. */
+        const verdict = String(validateToolArguments({
+          schema,
+          args: { wrong: 1, },
+        },),);
+
+        expect(verdict,).toContain('name',);
+        expect(verdict,).toContain('all',);
+        expect(verdict,).not.toContain('Expected Object but received Object',);
+      },
+    },),
+    it({
+      name: 'names the arguments when a root-level non-union failure has no nested issues',
+      fn: async () => {
+        /** Verdict for an argument bag a scalar-rooted schema cannot accept. */
+        const verdict = String(validateToolArguments({
+          schema: v.string(),
+          args: {},
+        },),);
+
+        expect(verdict,).toContain('arguments:',);
+      },
+    },),
+    it({
       name: 'describes every violated path, not only the first',
       fn: async () => {
         /** Verdict for arguments violating two declared fields at once. */

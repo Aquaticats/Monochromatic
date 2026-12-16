@@ -148,7 +148,7 @@ Version under test:
 `uname -r` answers `7.3.6-3-cachyos` on this workstation,
 whose series is v7.3,
 the tag object `091b06388b117fefdcb63336ac09956a4914b961` peeling to commit `c03c1a14507dfaf8b856c2608f9ac216021fc222`.
-The source lines above were read at that commit,
+The source lines in section `Verification` were read at that commit,
 and the same lines were read once at v6.12
 (`adc218676eef`) to check that the fold is not new.
 The `USER_HZ` this kernel counts in is what `getconf CLK_TCK` answers,

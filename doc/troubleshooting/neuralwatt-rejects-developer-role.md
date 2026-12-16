@@ -172,7 +172,7 @@ which is the regression this provider exists to avoid.
 
 - `.out-of-scope/`:
   no exemption names `@earendil-works/pi-ai`;
-  the decision below stands on constraint 1 alone.
+  the decision in section `Upstream filing decision` stands on constraint 1 alone.
 - Duplicate search:
   not needed after constraint 1;
   pi-ai documents the switch

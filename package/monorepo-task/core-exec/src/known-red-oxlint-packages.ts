@@ -148,11 +148,6 @@ export const KNOWN_RED_OXLINT_PACKAGES: readonly KnownRedOxlintPackage[] = [
     errors: 1,
   },
   {
-    package: 'package/rolldown-plugin/import-attributes',
-    warnings: 0,
-    errors: 2,
-  },
-  {
     package: 'package/test-harness/core',
     warnings: 18,
     errors: 10,

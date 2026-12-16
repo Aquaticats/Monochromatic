@@ -504,7 +504,8 @@ impl Change {
     /// Why:
     /// the rescan's own walk reads every directory,
     /// and reads must never count as changes or each refresh would request another;
-    /// an overflow or an error means events were lost.
+    /// an overflow or an error means events were lost,
+    /// and the error is logged so a full rescan has a reason in the log.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -513,22 +514,27 @@ impl Change {
     pub(crate) fn of_event(
         result: &notify_debouncer_mini::notify::Result<Event>
     ) -> Option<Change> {
-        // What:     `let event: &Event = match result { Ok(event) => event, Err(_) => return Some(Change::Everything) };`
-        //           takes the answer apart. `Ok(event)` binds the event and the arm's value is that same event; `Err(_)`
-        //           matches any failure (the `_` means "I do not need the error value") and leaves the function early.
-        //           `Some(Change::Everything)` wraps the case in the present form of `Option`; `Change::Everything` joins the
-        //           enum's name and its case with `::`.
-        // Why:      A watcher error means events may have been lost, so the only safe meaning is "everything".
+        // What:     `let event: &Event = match result { Ok(event) => event, Err(error) => { ...; return Some(Change::Everything); } };`
+        //           takes the answer apart. `Ok(event)` binds the event and the arm's value is that same event; `Err(error)`
+        //           binds the backend's error, logs it, and leaves the function early with `Some(Change::Everything)`.
+        // Why:      A watcher error means events may have been lost, so the only safe meaning is "everything";
+        //           the warning names the error so a full rescan is explained in the log.
         // Gotcha:   `match` must cover every case; `Result` has exactly `Ok` and `Err`, and both are present.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (result.error) return { kind: "everything" };
+        // if (result.error) { logger.warn({ error: result.error }, "watcher backend reported an error"); return { kind: "everything" }; }
         // const event = result.value;
         // ```
         let event: &Event = match result {
             Ok(event) => event,
-            Err(_) => return Some(Change::Everything),
+            Err(error) => {
+                tracing::warn!(
+                    error = %error,
+                    "watcher backend reported an error; treating the change set as everything"
+                );
+                return Some(Change::Everything);
+            }
         };
         // What:     `if event.kind.is_access() { return None; }` leaves with `None` when the event was only a read.
         //           `None` is the absent case of `Option`.

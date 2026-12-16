@@ -230,7 +230,7 @@ pub fn take_or_create_shadow(
     clock.next("shadow hand-out");
     let concludes: bool =
         carry_conclusion && conclusion_state_present(capture.layout.git_dir.as_path());
-    let asked: Option<PathBuf> = match may_be_handed_a_tree(&template, concludes) {
+    let asked: Option<(PathBuf, std::os::unix::net::UnixStream)> = match may_be_handed_a_tree(&template, concludes) {
         true => crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_shadow_hand_out::ask_for_a_drawn_shadow(
             service,
             &template,
@@ -238,35 +238,24 @@ pub fn take_or_create_shadow(
         ),
         false => None,
     };
-    if let Some(drawn) = asked {
-        match refusal(&template, drawn.as_path()) {
-            Ok(None) => {
-                let handed = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow::hold(drawn.clone());
-                carry_the_commit_parts(
-                    context,
-                    cwd,
-                    capture,
-                    drawn.as_path(),
-                    transaction_directory,
-                    carry_conclusion,
-                    clock,
-                )?;
-                return Ok(ShadowTree {
-                    path: drawn,
-                    handed: Some(handed),
-                });
-            }
-            Ok(Some(reason)) => crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-                "shadowDrawn",
-                format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
-            ),
-            Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-                "shadowDrawn",
-                format!("refused the drawn shadow {}: {error}", drawn.display()).as_str(),
-            ),
+    if let Some((drawn, answer)) = asked {
+        // What: The tree this commit was handed, when it could take it and its question of it named nothing to refuse.
+        // Why:  Everything this arm leaves behind is released by the value that held the tree, so a tree this invocation
+        //       cannot use is handed back once and not twice; the connection the answer came on is kept until the tree is the
+        //       commit's, so the service's claim covers every instant of the hand-over (`handle_connection`).
+        if let Some(taken) = a_shadow_from_the_handed_tree(
+            context,
+            cwd,
+            capture,
+            &template,
+            drawn.as_path(),
+            answer,
+            transaction_directory,
+            carry_conclusion,
+            clock,
+        )? {
+            return Ok(taken);
         }
-        // A tree this invocation cannot use is the service's own, and this commit is the last thing that held it.
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_scratch_release_removal::start(drawn);
     }
     clock.next("shadow pool");
     if crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::take(&template, shadow) {
@@ -299,6 +288,136 @@ pub fn take_or_create_shadow(
         path: shadow.to_path_buf(),
         handed: None,
     });
+}
+
+/// What:
+///  The commit's shadow, built in the tree the service handed it,
+///  or nothing when this invocation cannot use that tree,
+///  or the failure of a write whose tree is still there.
+/// Why:
+///   The commit claims the tree before it asks anything of it,
+///  so the tree a sweep finds claimed is one it leaves,
+///  and a tree a sweep has taken to remove is one this commit gives up on instead of building in
+///  (`tree_held_by_a_live_process.rs`).
+///  Everything after the claim can lose the tree to a cause no sweep explains, a person or a full drive,
+///  and none of those may end the commit:
+///  a failure whose tree is gone is answered with nothing, so the commit takes the pool's member or makes its own tree,
+///  and a failure whose tree is still there is the repository's or the volume's and is the commit's to report
+///  (`SPEC.md`, "Merges and commits never fail").
+///  Nothing has been sent to the service when any of this happens, and what was written went into a tree this command
+///  abandons.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const taken = await aShadowFromTheHandedTree({ ... }); // ShadowTree | undefined, or a failure to report
+/// ```
+fn a_shadow_from_the_handed_tree(
+    context: &GitContext,
+    cwd: &Path,
+    capture: &InvocationCapture,
+    template: &ShadowTemplate,
+    drawn: &Path,
+    answer: std::os::unix::net::UnixStream,
+    transaction_directory: &Path,
+    carry_conclusion: bool,
+    clock: &mut BuildPartClock,
+) -> Result<Option<ShadowTree>, GitFailure> {
+    let Some(held) = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow::hold(
+        drawn.to_path_buf(),
+    ) else {
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            "shadowDrawn",
+            format!(
+                "the drawn shadow {} is being removed, so this commit takes another tree",
+                drawn.display()
+            )
+            .as_str(),
+        );
+        return Ok(None);
+    };
+    // What: The connection the answer came on closes here, and no later: the tree is this commit's from the claim above.
+    // Why:  The service keeps its own claim on the tree until this end closes, so a client killed before its claim leaves a
+    //       tree nobody holds, which the sweep takes a bound later; a client whose claim is taken hands the tree's keeping to
+    //       itself and lets the service's go.
+    drop(answer);
+    // What: A control may hold the command at this instant, between its claim on the handed tree and its first write into it
+    //       (`phase_markers_for_crash_tests.rs`, `Phase::ShadowHanded`).
+    // Why:  A tree that goes here decides whether the commit lands in it or in a tree of its own, and no other instant of a
+    //       commit can be held at that point. Nothing arms this marker in a run.
+    crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_pruned::reach_service_phase(
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::ShadowHanded,
+    )
+    .map_err(phase_marker_failure)?;
+    match refusal(template, drawn) {
+        Ok(None) => {}
+        Ok(Some(reason)) => {
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                "shadowDrawn",
+                format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
+            );
+            return Ok(None);
+        }
+        Err(error) => {
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                "shadowDrawn",
+                format!("refused the drawn shadow {}: {error}", drawn.display()).as_str(),
+            );
+            return Ok(None);
+        }
+    }
+    match carry_the_commit_parts(
+        context,
+        cwd,
+        capture,
+        drawn,
+        transaction_directory,
+        carry_conclusion,
+        clock,
+    ) {
+        Ok(()) => {
+            return Ok(Some(ShadowTree {
+                path: drawn.to_path_buf(),
+                handed: Some(held),
+            }));
+        }
+        Err(error) => {
+            // A failure whose tree still holds what this build was given is the repository's or the volume's, and it is the
+            //  commit's to report; a tree that has lost an entry is one a removal reached, and the commit takes another.
+            if crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_for_one_commit::the_shadow_holds_what_a_creation_makes(
+                drawn, template,
+            ) {
+                return Err(error);
+            }
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                "shadowDrawn",
+                format!(
+                    "the drawn shadow {} went before this commit wrote into it: {error}",
+                    drawn.display()
+                )
+                .as_str(),
+            );
+            // The tree stops being this commit's here, and what is left of it goes beside the command.
+            drop(held);
+            return Ok(None);
+        }
+    }
+}
+
+/// The failure of a test-only phase marker reached between a commit's question of the handed tree and its first write.
+/// Why:
+///   The marker variable decides a command's whole life when it is malformed,
+///  and a command that cannot reach its marker says so in the words a commit reports failures with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function phaseMarkerFailure(error: Error): GitFailure; // new GitFailure(`...`)
+/// ```
+fn phase_marker_failure(
+    error: crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PhaseMarkerError
+) -> GitFailure {
+    return GitFailure(format!(
+        "the handed shadow's test-only phase marker could not be reached: {error}"
+    ));
 }
 
 /// Shadow creation controls stay out of the release executable.

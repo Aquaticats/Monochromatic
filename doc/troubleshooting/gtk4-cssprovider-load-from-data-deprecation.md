@@ -85,7 +85,7 @@ no gtk4-rs exemption exists.
      Nothing to fix.
 6.  Prototyped minimal fix?
      Not applicable;
-     consumer-side one-line rename recorded above.
+     consumer-side one-line rename recorded in section `Upstream filing decision`.
 
 Decision:
 nothing to file.

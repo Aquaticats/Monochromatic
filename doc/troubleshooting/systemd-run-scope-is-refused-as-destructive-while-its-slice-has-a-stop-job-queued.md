@@ -12,7 +12,7 @@ which is the version this machine runs.
 Two earlier rounds measured the same state,
 on 2026-11-27 and 2026-11-28,
 while reading `cargo-shadow` releases;
-each claim below says which of the three it rests on.
+each claim in section `Status` says which of the three it rests on.
 No arm ran against this machine's own service manager,
 and nothing on this machine was changed.
 
@@ -90,7 +90,7 @@ Each is quoted from the source at the commit the tag `v262` points at,
 `8cc40e0c5e9234bf45084751ac53b1fbfe70b492`,
 and the same places were read at `v255`,
 whose tag points at `db11bab38ccf1ed257f310d29070843d4c58ea01`.
-`agent-browser` opened every link below,
+`agent-browser` opened every link in section `Root cause`,
 and found the quoted text on the rendered page;
 the run of that check is in `keep/logs/links-confirmed-in-agent-browser.txt`,
 under this run's scratch folder,
@@ -198,7 +198,7 @@ static inline const char* arg_job_mode(void) {
 `replace` is not in the set at `transaction.c:631`,
 so the transaction that is refused for a scope is applied for `systemctl start`,
 and applying it cancels the queued stop,
-as measured below.
+as measured in section `4. systemctl start sends its own transaction in replace mode`.
 
 The manual names both behaviours,
 without naming the state where they meet
@@ -236,7 +236,7 @@ without naming the state where they meet
 - **"`is-active` says active,
   so the slice is fine."**
   The slice is active and its stop job stands at the same time,
-  and the measurement above has both.
+  and the measurement in section `Two readings this record rejects` has both.
   After the stop ends,
   the slice reports `ActiveState=inactive SubState=dead`,
   and still reports `ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice`,
@@ -254,7 +254,7 @@ without naming the state where they meet
   Failed to start transient scope unit: app.slice/start would stop a running unit or change existing job, bailing
   ```
 
-  That is measured below.
+  That is measured in section `Two readings this record rejects`.
 
 ## Verification
 
@@ -332,7 +332,7 @@ without naming the state where they meet
   the control arm was refused,
   and the `replace` arm took 29.967 s instead of the stand-in's eight.
   A reader re-running this must keep that step.
-- The output below is one run of the script in a fresh container;
+- The output in section `What was run, and where` is one run of the script in a fresh container;
   a second run of it in that same container gave the same verdicts,
   with different millisecond figures.
 
@@ -458,7 +458,7 @@ systemctl --user start app.slice
 systemd-run --user --scope --slice=app.slice --unit=my-scope my-command
 ```
 
-Measured above,
+Measured in section `1. Start the slice before making the scope, knowing it cancels the stop`,
 arm E:
 the start returned 0 with no error,
 and the slice was `active` with no job afterwards.
@@ -486,7 +486,7 @@ and states the trade-off in its own records
 systemd-run --user --scope --job-mode=replace --slice=app.slice --unit=my-scope my-command
 ```
 
-Measured above,
+Measured in section `2. Add --job-mode=replace to the scope call`,
 arm C:
 exit 0 after 8461 ms behind the stand-in's stop,
 where the default mode was refused in 26 ms.
@@ -509,7 +509,7 @@ if [ -n "$job" ]; then
 fi
 ```
 
-Measured above:
+Measured in section `3. Read Job= first, and report the state instead of failing inside it`:
 `Job=104` while the stop stood,
 and empty when it did not.
 What shifts:
@@ -527,7 +527,7 @@ so a `start` or `reload` job makes the caller stand aside too.
 systemd-run --user --scope --slice=background.slice --unit=my-scope my-command
 ```
 
-Measured above,
+Measured in section `4. Make the scope outside the stopping slice`,
 arm G:
 exit 0 in 54 ms,
 where the same call in `app.slice` was refused.
@@ -544,7 +544,7 @@ and `AGENTS.md` rule `RXS` sizes every command's own scope.
 
 - **`--job-mode=lenient`.**
   Refused with `app.slice/start would stop a running unit or change existing job, bailing`,
-  as measured above.
+  as measured in section `What does not work`.
   `lenient` is in the same set as `fail` at `transaction.c:631`,
   and `transaction_minimize_impact` treats a job that matters to the anchor as fatal there
   ([`transaction.c:684-687`][v262-minimize-impact]).
@@ -584,7 +584,7 @@ and `AGENTS.md` rule `RXS` sizes every command's own scope.
 - **Reading the refusal as a lockfile or registry problem.**
   In shadow mode the refusal reached the person as the lock error
   `error: the lock file needs to be updated but --locked was passed`,
-  with the manager's sentence above it
+  with the manager's sentence in section `What does not work` it
   (the 2026-11-27 round's `m4a-shadow-mode-slice-being-stopped.txt`),
   naming nothing about the slice.
 
@@ -707,7 +707,7 @@ The queries are written here so they can be repeated:
 
 Constraint 1 fails,
 so the audit stops there,
-and the draft below stays **do not file**.
+and the draft in section `The six constraints` stays **do not file**.
 
 ### Risk to the poster
 

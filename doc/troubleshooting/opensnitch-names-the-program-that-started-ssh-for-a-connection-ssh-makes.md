@@ -311,7 +311,7 @@ in `begin_new_exec` just before `exec_mmap`
 whose comment reads "Must be called _before_ exec_mmap() as bprm->mm is not visible until then";
 the running kernel's own headers do not carry `fs/exec.c`,
 so that file was not read at `7.0.0-28`),
-and what makes the claim here is the measurement below rather than that reading:
+and what makes the claim here is the measurement in section `What the daemon does with an event` rather than that reading:
 from the exec event to `exec_mmap` the child reads as its parent.
 
 The events are handed to eight workers through a channel of size `QueueEventsSize`,
@@ -644,7 +644,7 @@ or not readable as written:
   against its size of 1024".
   A table of 1024 places cannot hold 1025 entries:
   this round's dumps read 1024 at the full table and never more,
-  and a count above the size says the earlier count was made from something other
+  and a count in section `What the earlier reading got right, and what it got wrong` the size says the earlier count was made from something other
   than the entries.
   The part of that reading that stands is the shape,
   most entries belonging to programs that had ended,
@@ -727,7 +727,7 @@ and left as the earlier session measured it:
 - The same image and the same kernel the first round measured on:
   Ubuntu 26.04 and `7.0.0-28-generic`
   (`#28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026`).
-  So the first round's kernel is the kernel every count below was taken on.
+  So the first round's kernel is the kernel every count in section `The machine the second round built on` was taken on.
 - `go` 1.26.8,
   Ubuntu `clang` 21.1.8,
   `bpftool` 7.7.0,
@@ -736,7 +736,7 @@ and left as the earlier session measured it:
   `jq` and `python3`.
 - The probe ran from its home in the repository,
   unpacked at `/root/osprobe`,
-  so the scripts named below are the files that live beside this record.
+  so the scripts named in section `The machine the second round built on` are the files that live beside this record.
 
 ### The release `v1.8.0`, and how its kernel program differs from the commit's
 
@@ -856,7 +856,7 @@ Whether the release built on the 6.0 kernel its own workflow pins was not tried.
 ### The release's arms, and the commit's arms again
 
 The same four arms,
-the same 20 tries and the same control as the section below,
+the same 20 tries and the same control as section `The leak, measured again on this machine`,
 run on the second round's machine.
 `allowed` counts the child's `connect ok` lines,
 which is the reading that does not depend on how the daemon words its log.
@@ -1198,7 +1198,7 @@ with a daemon holding each object:
 ### The two other lines, `v1.7.2` and `master` at `a1353848`, run on 2026-12-01
 
 Unapproved and non-final.
-The counts below are four rented machines and this round's own scripts.
+The counts in section `The two other lines, v1.7.2 and master at a1353848, run on 2026-12-01` are four rented machines and this round's own scripts.
 Runs of the public workflow on both lines were made later on 2026-12-01,
 runs 18 to 30,
 and they are counted in "Readiness check",
@@ -1340,12 +1340,12 @@ Two things the rented machines needed that are not the lines':
 What this does not show:
 
 - any arm of these four on a hosted runner:
-  the counts above are four rented machines.
+  the counts in section `The two other lines, v1.7.2 and master at a1353848, run on 2026-12-01` are four rented machines.
   The public workflow takes a line name and ran both lines on 2026-12-01,
   and those runs are counted in "Readiness check",
   item 1;
 - any arm on another architecture.
-  Every count above is x86_64,
+  Every count in section `The two other lines, v1.7.2 and master at a1353848, run on 2026-12-01` is x86_64,
   and since `41525b83` `master` sends the exec event and skips the insert on arm,
   i386 and aarch64,
   so the full-table path this record reproduces is `master`'s x86_64 one;
@@ -1882,7 +1882,7 @@ Filing is the owner's decision.
 
 This section walks each item the troubleshooting skill asks for,
 as it stood on 2026-11-30 after the second round,
-and the readiness list below says which items ran and which did not.
+and the readiness list in section `Upstream filing decision` says which items ran and which did not.
 No recommendation to file is made,
 and the paragraph on the risk to the poster is the one any filer should read first.
 
@@ -2298,7 +2298,7 @@ no AI-assistance policy was found.
 `gh api repos/evilsocket/opensnitch` on the same day names the repository not archived,
 with issues open and `master` its default branch.
 The nearest thing to a rule about who may post is #1396,
-recorded above,
+recorded in section `Trust and blocklist search`,
 and it is a contributor's opinion and not a policy.
 Absence of a policy is not a welcome.
 Check the live repository again on the day of any posting.
@@ -2546,7 +2546,7 @@ an item that did not run says so.
     #1526 is a near match whose direction is not shown,
     and #736's reason is that fork is not intercepted,
     which is a different mechanism from this record's.
-    One sentence of the section named above was too strong and is corrected there:
+    One sentence of the section named in section `Readiness check` was too strong and is corrected there:
     a commenter on #1315 did suspect a full map.
     So the draft now cites #1315,
     #736 and #1526 with permalinks,
@@ -3124,7 +3124,7 @@ What stands:
 
 #### The text as it would be posted
 
-The fenced text below is kept as it would be posted,
+The fenced text in section `The text as it would be posted` is kept as it would be posted,
 and its first line is the issue's title,
 which is a field of its own and not part of the body.
 Its semantic line breaks are the record's:
@@ -3139,12 +3139,12 @@ The two headings the form itself writes keep their colons,
 `### Describe the bug:` and `### To Reproduce:`,
 because they are the form's own words.
 Nothing else in the fence is left as a placeholder for another round:
-what the draft does not yet carry is named in "What stands" above.
+what the draft does not yet carry is named in section `What stands`.
 
 #### The draft of the new issue
 
 The draft follows the form's sections and its level,
-and each of the form's fields is answered from the runs above.
+and each of the form's fields is answered from the runs in section `The draft of the new issue`.
 What is not this record's to supply is the day's re-check of the tracker against the day of posting,
 and the choice to post.
 No recommendation to file is made.

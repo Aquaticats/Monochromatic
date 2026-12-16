@@ -108,7 +108,7 @@ From the release after 0.5.4:
 
 ## Verified manual recovery for a machine still on 0.5.4
 
-The commands below are the recovery that worked on 2026-11-01;
+The commands in section `Verified manual recovery for a machine still on 0.5.4` are the recovery that worked on 2026-11-01;
 run them in a terminal,
 then commit again:
 
@@ -187,7 +187,7 @@ after the manager's burst limit,
 landed the commit `ecead18214`,
 made at 2026-12-06T12:58:34-05:00,
 while both units were still `failed` and the alias still pointed into the removed release,
-so the bullet "Running the commit again" above no longer holds at this release:
+so the bullet section `Running the commit again` no longer holds at this release:
 a retry can land.
 Which route landed it was not read from the wrapper's source by the round that recorded this,
 and the stale alias was still there after the commit,

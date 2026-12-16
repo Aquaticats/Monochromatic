@@ -144,7 +144,7 @@ and reset needs the device closed,
 which an active swap device never is.
 Only `swapoff` breaks the loop.
 The earlier hypothesis that a "resize" ioctl or a larger `disksize` write would be honored on a live device was wrong;
-the probe below disproves it directly.
+the probe in section `Root cause` disproves it directly.
 
 The size is also not free memory in one respect that matters for planning:
 the per-page metadata table is allocated up front and scales with `disksize`,
@@ -206,7 +206,7 @@ Source revision cited throughout is `torvalds/linux` master at commit `9b87fdc9a
 the installed 7.2.0 kernel was probed directly at runtime and its behavior matched.
 `systemd` source is `systemd/systemd` main.
 
-The harness below uses a **throwaway** zram device created through the control interface,
+The harness in section `Verification` uses a **throwaway** zram device created through the control interface,
 so the running system's swap is never touched.
 Every probe in this document was run this way,
 except the ones explicitly marked as reading the live device.
@@ -685,7 +685,7 @@ so an active swapfile freezes the block groups holding its extents.
    `tmpfs` files have no fixed physical extents.
 - **Enlarging host swap to fix cgroup OOM kills.**
   Separate failure,
-   see below.
+   see section `What does not work`.
 
 ## Relationship to the container and cgroup OOM kills on this machine
 
@@ -827,7 +827,7 @@ and the documentation gap is a wording issue that upstream has addressed in cont
      not a live resize.
     The 2014 commit `be2d1d56c82d`
     ("zram:
-     drop `init_done' struct zram member") shows the guard is long-standing,
+     drop \`init_done' struct zram member") shows the guard is long-standing,
     though the helper keyed on different state then than it does now,
     so the current `disksize`-based form has its own later history that this investigation did not trace.
 6.  Prototype:

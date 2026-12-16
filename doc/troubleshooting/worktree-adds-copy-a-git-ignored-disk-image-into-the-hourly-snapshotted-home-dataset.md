@@ -264,11 +264,10 @@ No snapshot was created or destroyed by any of the three runs,
 and nothing on the pool was changed.
 Each `du` ran once per tree,
 in its own capped scope
-(`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no
-  --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=64 --property=IOWeight=1 du ...`).
+(`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=64 --property=IOWeight=1 du ...`).
 The files those commands wrote are in the folder `worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset-evidence/`
 beside this page,
-and each figure below names the file it comes from.
+and each figure in section `What the measurements show` names the file it comes from.
 The second revision re-read the files and recomputed every figure on this page
 with `recompute-every-figure-the-pages-state.py`,
 which prints the row or the list each one comes from;
@@ -384,7 +383,7 @@ Those entry counts and worktree image counts reproduce by direct `stat` of each 
 (the gate read's recount script and its output,
 copied into the evidence folder).
 The distinct-inode column and the stage-folder column are that same recount's,
-because the glob in the command above matches only names that do not begin with a dot,
+because the glob in the command in section `The home dataset's own content, hour by hour` matches only names that do not begin with a dot,
 so it never sees the wrapper's own stage folders,
 named `.cli-git-worktree-copy-<id>`.
 
@@ -440,7 +439,7 @@ Two copies from a dataset without snapshots into the home dataset were measured 
 - the first run deleted one worktree's copy of the image at 02:25:45 on 2026-11-30,
   and `allocated` fell 3,740,114,944 bytes within 25 seconds
   while `bclonesaved` stayed at 3,461,553,848,320 to the byte
-  (this page's `The control` section below);
+  (this page's `The control` section);
 - the gate read of 2026-11-30 made one copy itself,
   from `zpcachyos/nosnap/user-cache` into the home dataset,
   with the wrapper's own sequence of calls,
@@ -542,7 +541,7 @@ This is limited for various (nontrivial) reasons depending on the OS and/or
 ZFS internals.
 ```
 
-The text above is `man zpool-features` on this machine with its line breaks kept
+The text in section `Why a copy between these two datasets cannot be a clone` is `man zpool-features` on this machine with its line breaks kept
 and its justification collapsed to single spaces;
 the last two sentences are the ones an earlier version of this page left out.
 
@@ -737,7 +736,7 @@ whose own module note says it issues "the clone request that copies its bytes wh
 and `package/git-policy/cli/src/native/subvolume/fs_kind.rs:209-212` answers that a
 `FilesystemKind::Zfs` path may clone.
 So the checkout files a worktree receives may be references rather than writes,
-which is why the accounted figures below are a ceiling on real space and not a measurement of it.
+which is why the accounted figures in section `What written and used count, and why the two numbers disagree` are a ceiling on real space and not a measurement of it.
 Whether they are references on this machine was not measured for a standing worktree;
 the one file in a worktree whose source is a different dataset is the disk image,
 and that one is measured as a real copy (`The control` below).
@@ -828,7 +827,7 @@ from the `du` of the place inside the 19:00 and 20:00 snapshots and the names of
   (the gate read's recount,
   in the evidence folder);
 - 31 of the 51 rounds' worktrees carry the disk image at 20:00,
-  which is the 31 new copies the counts above record,
+  which is the 31 new copies the counts in section `By round` record,
   114.5 GiB by apparent size in that hour.
   Those 31 average 6.10 GiB,
   and it is those,
@@ -1073,7 +1072,7 @@ which this page measures only as one total per hour,
 and two things no record separates:
 the clone-shared fraction of everything above,
 and rewrites of bytes already counted once.
-So each figure above is of the dataset's own accounting,
+So each figure in section `The two gross figures this page can set beside the window's accounting` is of the dataset's own accounting,
 not of the pool's real growth.
 
 Of the 287.23 GiB the pool lost,
@@ -1197,7 +1196,7 @@ and its `referenced` fell by the same amount.
 Those two readings are the first round's report's text and not a capture:
 the raw output was never written into an evidence folder
 (finding 15 of `The gate read of 2026-11-30, finding by finding` below),
-which is why the sampler's own reading below is quoted beside them.
+which is why the sampler's own reading in section `The control: a file no snapshot saw gives its space back at once` is quoted beside them.
 
 The sampler's own reading of the same two minutes shows the same deletion
 (`dataset-and-pool-samples.tsv` in the evidence folder):
@@ -1312,7 +1311,7 @@ and it would free the owner's hourly history to do it.
 ## What does not work
 
 - Deleting the files.
-  Measured above:
+  Measured in section `What does not work`:
   the space stays held by the snapshot that saw them.
 - Deleting a worktree.
   Same,
@@ -1332,7 +1331,7 @@ and it would free the owner's hourly history to do it.
   ZFS has none:
   `used`,
   `referenced` and `logicalused` all count each reference,
-  as the probe above shows,
+  as the probe in section `What does not work` shows,
   and the pool's `bcloneused` and `bclonesaved` are one figure for the whole pool.
 - Checking the two evening readings against each other.
   1,524.10 GiB and 1,236.87 GiB came from one program that prints `statfs` availability,
@@ -1367,7 +1366,7 @@ The first version of this page was written from measurements taken between 02:10
 on 2026-11-30 and merged at `b0dcc80a57`,
 whose `git log --format=%cI` is 2026-11-30T03:04:20-05:00.
 Four things changed on the machine after it was written,
-and this section states them so that no sentence above reads as a description of a machine that no longer exists.
+and this section states them so that no sentence in section `What changed since this page was written` reads as a description of a machine that no longer exists.
 The fourth is this section's own reading at 06:41 to 06:49,
 which supersedes the counts in the three before it wherever they disagree.
 
@@ -1430,7 +1429,7 @@ with the `find` eight seconds later:
 
 The count rises and falls as rounds start and are removed,
 so it is given with the moment it was read.
-The night's figures above are the snapshots',
+The night's figures in section `The disk image moved out of the checkout at 02:54:48` are the snapshots',
 and the move does not change them.
 
 ### The dataset was destroyed at 05:24:32, once the image was out
@@ -2365,7 +2364,7 @@ and 177.30 / 646.10 = 27.4 percent
 (`recompute-every-figure-the-pages-state.py`).
 The 52.4 percent of the worktrees place and the 0.68 percent of scratch are 338.71 / 646.10 and 4.37 / 646.10,
 a net `du` growth of one place divided by the sum of four snapshots' `written`,
-and this page's own paragraph below them says rewrites make `written` larger than `du` growth.
+and this page's own paragraph in section `Finding 4: the withdrawn share survives at record lines 884 to 891, and the other shares divide unlike quantities` them says rewrites make `written` larger than `du` growth.
 Changed:
 the bullet is withdrawn,
 and the section is now "The two gross figures this page can set beside the window's accounting",
@@ -2373,7 +2372,7 @@ which states what each figure divides by what and says no part of the 646.10 GiB
 The old answer to the first read's finding 4 is corrected where it stands.
 The third read of 2026-11-30 then held that this page still states two ratios of unlike quantities,
 and this revision drops them:
-the section below keeps the two gross figures and their bytes,
+section `Finding 5: Question 1 carries two figures the evidence contradicts and the wrong measure of what the change buys` keeps the two gross figures and their bytes,
 names the denominator,
 and states no percentage at all.
 

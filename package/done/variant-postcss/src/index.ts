@@ -45,15 +45,34 @@ export {
 } from './lib/db/migrations.ts';
 
 /**
+ Database path resolution, exported for built-artifact verification that the
+ default path stays outside the package's tracked files.
+
+ @internal
+ */
+export {
+  DEFAULT_DATABASE_PATH,
+  resolveDatabasePath,
+} from './lib/database-path.ts';
+
+/**
  Search statements the migration test's FTS and LIKE paths assert on, exported
  for built-artifact verification.
 
  @internal
  */
 export {
+  escapeLikeSearchPattern,
   SQL_SEARCH_FTS,
   SQL_SEARCH_LIKE,
 } from './lib/db/task-sql.ts';
+
+/**
+ Editor metadata sentinel, exported for built-artifact autofill tests.
+
+ @internal
+ */
+export { METADATA_UNSET, } from './client/component/task-detail-types.ts';
 
 /**
  Drawer navigation and header builders, exported for built-artifact
@@ -103,6 +122,17 @@ export { renderTaskCardContent, } from './client/lib/task-card-render.ts';
 export type { Task, } from './lib/types.ts';
 
 /**
+ AI prompt builders, exported for built-artifact verification that user data
+ stays inside its XML-style delimiters.
+
+ @internal
+ */
+export {
+  buildAutofillMessages,
+  buildSuggestionMessages,
+} from './lib/ai/prompts.ts';
+
+/**
  Mount prefix parsing and address building, exported for built-artifact
  verification of the deployment contract.
  
@@ -124,3 +154,28 @@ export {
  @internal
  */
 export { appPath, } from './client/lib/app-path.ts';
+
+/**
+ Search page stylesheet, exported for built-artifact verification: tag chips
+ keep a visible keyboard focus indicator.
+
+ @internal
+ */
+export { searchStyles, } from './client/search-styles.ts';
+
+/**
+ Task detail shadow DOM stylesheet, exported for built-artifact verification:
+ the title input keeps a visible keyboard focus indicator.
+
+ @internal
+ */
+export { TASK_DETAIL_STYLES, } from './client/component/task-detail-styles.ts';
+
+/**
+ Task detail DOM builder, exported for built-artifact verification: the title
+ and description inputs carry accessible names instead of placeholder-only
+ labels.
+
+ @internal
+ */
+export { renderTaskDetail, } from './client/component/task-detail-render.ts';

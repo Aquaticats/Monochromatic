@@ -14,6 +14,7 @@ import { $ as css, } from '../css.ts';
 import {
   borderRadiusFull,
   flexCenter,
+  focusOutline,
 } from '../mixins.ts';
 
 /**
@@ -53,6 +54,10 @@ export const TOGGLE_SWITCH_STYLES: string = [
       'inline-size': cssRem(TRACK_WIDTH,),
       'block-size': cssRem(2,),
     },
+  },),
+  css({
+    rule: ':host(:focus-visible)',
+    decls: focusOutline(),
   },),
   css({
     rule: '.track',

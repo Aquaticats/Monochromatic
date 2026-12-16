@@ -128,6 +128,27 @@ fn interpreters_are_out_of_scope() {
     }
 }
 
+/// A bare `env` names its missing interpreter instead of reading as an empty shell value.
+#[test]
+fn bare_env_reports_its_missing_interpreter() {
+    for value in ["env", "  env  ", "env -i FOO=1"] {
+        assert_eq!(
+            classify_shell(value),
+            ShellClass::Unknown(String::from(
+                "the shell value names env without an interpreter word after it; write the interpreter env runs, for example `env bash {0}`"
+            )),
+            "{value:?}"
+        );
+    }
+    for value in ["", "   "] {
+        assert_eq!(
+            classify_shell(value),
+            ShellClass::Unknown(String::from("the shell value is empty")),
+            "{value:?}"
+        );
+    }
+}
+
 /// Expressions,
 ///  empty values and unlisted interpreters fail closed.
 #[test]

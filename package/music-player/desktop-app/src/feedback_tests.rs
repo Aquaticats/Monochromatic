@@ -9,10 +9,9 @@
 //           The two queues differ on the upper bound on purpose: `FEEDBACK_MAX_DURATION_MS` bounds a caller-supplied
 //           visible time here, while the Kotlin queue keeps only its floor of one millisecond because Android's
 //           accessibility timeout owns the longest time (D8 as amended on 2026-12-04). So
-//           `duration_above_bound_rejected` pins the bound this queue has and no Kotlin case names, and the four Kotlin
-//           cases this queue cannot have name no case here: `durationTheAccessibilityTimeoutNamesIsKept`,
-//           `anIndefiniteDurationNeverExpiresOnItsOwn`, `visibleOrdersEveryKindWhateverTheShowOrder` and
-//           `displayOrderNamesEveryDeclaredKindOnce`, because this queue has two kinds and no accessibility timeout.
+//           `duration_above_bound_rejected` pins the bound this queue has and no Kotlin case names, and the two Kotlin
+//           cases this queue cannot have name no case here: `durationTheAccessibilityTimeoutNamesIsKept` and
+//           `anIndefiniteDurationNeverExpiresOnItsOwn`.
 
 // What:     `use super::*;` imports everything from the parent module into the test scope.
 // Why:      Tests need the queue, the message and kind types, the duration constants, and `FeedbackError`.
@@ -61,6 +60,18 @@ fn undo_message(id: &str) -> FeedbackMessage {
         Some("Undo"),
     )
     .expect("undo message fixture has non-blank fields");
+}
+
+// What:     `fn notice_message(id)` builds one neutral notice with no action.
+// Why:      Notice tests need a kind that carries no action so they match the production shape.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function noticeMessage(id: string): FeedbackMessage { ... }
+// ```
+fn notice_message(id: &str) -> FeedbackMessage {
+    return FeedbackMessage::new(id, &format!("Notice {id}"), FeedbackKind::Notice, None)
+        .expect("notice message fixture has non-blank fields");
 }
 
 // What:     `fn show_timed(queue, message, now_ms, duration_ms)` shows a message with an in-range visible time.
@@ -259,6 +270,39 @@ fn undo_default_duration_is_four_seconds() {
         FeedbackKind::Undo.default_duration_ms(),
         FEEDBACK_UNDO_DURATION_MS
     );
+}
+
+// What:     `#[test] fn notice_default_duration_is_four_seconds()` checks the default notice duration.
+// Why:      A notice is a neutral status with the same Short duration as an error.
+#[test]
+fn notice_default_duration_is_four_seconds() {
+    assert_eq!(
+        FeedbackKind::Notice.default_duration_ms(),
+        FEEDBACK_NOTICE_DURATION_MS
+    );
+}
+
+// What:     `#[test] fn a_notice_and_an_undo_are_both_visible()` checks a notice never replaces Undo.
+// Why:      D8 keeps the Undo offer visible when a plain confirmation or warning also appears.
+#[test]
+fn a_notice_and_an_undo_are_both_visible() {
+    let queue = FeedbackQueue::EMPTY
+        .show(undo_message("u"), START_MS)
+        .show(notice_message("n"), START_MS);
+    assert_eq!(queue.visible(), [undo_message("u"), notice_message("n")]);
+}
+
+// What:     `#[test] fn visible_orders_undo_then_notice_then_error()` checks the three-kind order.
+// Why:      The display order is Undo, then notice, then error, whatever order they were shown in.
+#[test]
+fn visible_orders_undo_then_notice_then_error() {
+    let queue = FeedbackQueue::EMPTY
+        .show(error_message("e"), START_MS)
+        .show(notice_message("n"), START_MS)
+        .show(undo_message("u"), START_MS);
+    let visible = queue.visible();
+    let ids: Vec<&str> = visible.iter().map(FeedbackMessage::id).collect();
+    assert_eq!(ids, ["u", "n", "e"]);
 }
 
 // What:     `#[test] fn blank_id_rejected()` checks that a message id cannot be blank.

@@ -138,23 +138,23 @@ Its tradeoff is repeating package implementation knowledge at every call site.
 
 ### Upstream filing decision
 
-1.  **Is it really upstream's fault?
-    ** No.
+1.  **Is it really upstream's fault?**
+    No.
     Caching and rule installation are intentional matcher behavior.
-2.  **Can upstream fix it?
-    ** No defect needs an upstream fix.
+2.  **Can upstream fix it?**
+    No defect needs an upstream fix.
     Removing caching would change performance behavior without improving the public contract.
-3.  **Are they supporting this use case?
-    ** Yes.
+3.  **Are they supporting this use case?**
+    Yes.
     The README documents matcher construction and path testing.
-4.  **Would the repo welcome our contribution?
-    ** No contribution is needed.
+4.  **Would the repo welcome our contribution?**
+    No contribution is needed.
     The repository has a README
     and no `CONTRIBUTING.md` or repository-local issue template prohibiting reports.
-5.  **Will they likely fix it?
-    ** Not applicable because the observed mutation is expected behavior.
-6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** Yes.
+5.  **Will they likely fix it?**
+    Not applicable because the observed mutation is expected behavior.
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
+    Yes.
     The consumer-side exact effect entries preserve upstream behavior
     and pass semantic catalog tests.
 

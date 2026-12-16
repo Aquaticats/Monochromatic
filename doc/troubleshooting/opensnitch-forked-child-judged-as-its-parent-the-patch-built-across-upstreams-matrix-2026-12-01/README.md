@@ -630,7 +630,7 @@ which the second copy already carries.
 
 ## Verification
 
-Every claim above rests on a run whose log is in this folder:
+Every claim in section `Verification` rests on a run whose log is in this folder:
 
 - the matrix,
   on `one-line-per-cell.tsv` (48 cells) and `one-log-per-build-cell/cell-*.txt` (one per cell);

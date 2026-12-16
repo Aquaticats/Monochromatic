@@ -59,15 +59,10 @@ const HOOK_DIR = import.meta.dirname;
  SessionStart can emit a non-JSON warning string while every other branch
  emits a JSON payload. The writer renders each variant verbatim.
  */
-type ClaudeSpawnOutput =
-  | {
-    kind: 'raw';
-    text: string;
-  }
-    | {
-      kind: 'json';
-      payload: unknown;
-    };
+type ClaudeSpawnOutput = {
+  kind: 'json';
+  payload: unknown;
+};
 
 /**
  Updates a child's spawn state file when the Stop event reports a final
@@ -247,16 +242,16 @@ async function claudeSpawnHandler(event: ReadonlyDeep<HookInput>,): Promise<Clau
   if (event.hook_event_name
     === 'SessionStart') {
     /**
-     Raw SessionStart warning text emitted directly to stdout.
+     SessionStart output object, carrying a setup warning in `systemMessage`.
      */
-    const text = await handleSessionStart({
+    const payload = await handleSessionStart({
       sessionId: event.session_id,
       transcriptPath: event.transcript_path,
       hookDir: HOOK_DIR,
     },);
     return {
-      kind: 'raw',
-      text,
+      kind: 'json',
+      payload,
     };
   }
   if (event.hook_event_name
@@ -294,17 +289,15 @@ async function claudeSpawnHandler(event: ReadonlyDeep<HookInput>,): Promise<Clau
 const claudeSpawnParser: Parser<HookInput> = makeHookInputParser<HookInput>();
 
 /**
- Serializes the JSON arm of {@link ClaudeSpawnOutput}, whose payload shape is the
- child's own, through the runtime's one JSON writer.
+ Serializes the payload of {@link ClaudeSpawnOutput}, whose shape is the
+ event's own, through the runtime's one JSON writer.
  */
 const writeJsonPayload: JsonWriter<unknown> = makeJsonWriter<unknown>();
 
 /**
- Renders the discriminated output to stdout. Raw variants are written
- verbatim; JSON variants are stringified without trailing newline,
- matching the legacy wire format.
+ Renders the output to stdout as JSON without a trailing newline.
  
- @param output - discriminated {@link ClaudeSpawnOutput} handler result
+ @param output - {@link ClaudeSpawnOutput} handler result
  
  @returns text payload to write to stdout
  
@@ -316,9 +309,6 @@ const writeJsonPayload: JsonWriter<unknown> = makeJsonWriter<unknown>();
  ```
  */
 function claudeSpawnWriter(output: ClaudeSpawnOutput,): string {
-  if (output.kind
-    === 'raw')
-    return output.text;
   return writeJsonPayload(output.payload,);
 }
 

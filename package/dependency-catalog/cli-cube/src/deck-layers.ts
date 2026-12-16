@@ -31,6 +31,7 @@
  */
 
 import type { Layer, } from '@deck.gl/core';
+import { HALF, } from '@monochromatic-dev/const-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { PathLayer, } from '@deck.gl/layers';
 import { SimpleMeshLayer, } from '@deck.gl/mesh-layers';
@@ -99,14 +100,14 @@ export function getDatumPath(d: ForeignBorrowed<PathDatum>,): [
  
  @param d - One arrowhead datum.
  
- @returns The 3D position of the cone base centre.
+ @returns The 3D position of the cone centre.
  
  @example
  ```ts
  getArrowheadPosition({ position: [1, 0, 0] }); // [1, 0, 0]
  ```
  */
-function getArrowheadPosition(d: ArrowheadDatum,): [
+function getArrowheadPosition(d: ForeignBorrowed<ArrowheadDatum>,): [
   number,
   number,
   number,
@@ -378,6 +379,9 @@ export function buildAxisArrowheadLayers(
    */
   const coneRadiusZ = g.dz
     * ARROWHEAD_RADIUS_FRACTION;
+  /* luma.gl ConeGeometry centres its tessellation on the origin: its local
+     axis coordinate spans -0.5..+0.5 before the layer scale, so the datum
+     sits half a cone length before the tip for the apex to reach the tip. */
   return [
     new SimpleMeshLayer<ArrowheadDatum>({
       id: 'arrowhead-x',
@@ -385,7 +389,7 @@ export function buildAxisArrowheadLayers(
         {
           position: [
             g.tipX
-              - coneLengthX,
+              - (coneLengthX * HALF),
             g.yMin,
             g.zMin,
           ],
@@ -408,7 +412,7 @@ export function buildAxisArrowheadLayers(
           position: [
             g.xMin,
             g.tipY
-              - coneLengthY,
+              - (coneLengthY * HALF),
             g.zMin,
           ],
         },
@@ -431,7 +435,7 @@ export function buildAxisArrowheadLayers(
             g.xMin,
             g.yMin,
             g.tipZ
-              - coneLengthZ,
+              - (coneLengthZ * HALF),
           ],
         },
       ],

@@ -118,3 +118,18 @@ fn a_path_moved_to_the_trash_by_this_player_counts_as_just_trashed() {
         "/music-player-test/another.wav"
     )));
 }
+
+#[test]
+fn trash_memory_survives_a_poisoned_lock() {
+    let path = PathBuf::from("/music-player-test/poisoned-trash-memory.wav");
+    let poisoned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _guard = TRASHED.lock().expect("the fresh trash lock is not poisoned");
+        panic!("poison the trash memory lock");
+    }));
+    assert!(poisoned.is_err(), "the test poisoned the trash lock");
+    remember_trashed(&path);
+    assert!(
+        was_just_trashed(&path),
+        "the remembered path is stored and read through the recovered lock"
+    );
+}

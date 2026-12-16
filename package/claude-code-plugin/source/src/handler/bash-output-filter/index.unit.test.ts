@@ -3,6 +3,7 @@ import type {
   PreToolUseInput,
   SessionStartInput,
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
+import { join, } from 'node:path';
 import {
   describe,
   expect,
@@ -108,6 +109,21 @@ await describe({
       fn: async () => {
         const event = bashEvent({ input: { command: 'printf ok', }, });
         expect(bashOutputFilterHandler({ ...event, tool_input: {}, },),).toEqual({},);
+      },
+    },),
+    it({
+      name: 'quotes the filter script path in the rewritten shell command',
+      fn: async () => {
+        const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
+          bashEvent({ input: { command: 'printf ok', }, }),
+        ) },);
+        /**
+         Path of the source filter this source-mode test wraps.
+         */
+        const filterPath = join(import.meta.dirname, 'filter.ts',);
+        expect(updatedInput(output,).command,).toBe(
+          `${FILTER_WRAPPER_START}printf ok 2>&1 | node '${filterPath}' && true`,
+        );
       },
     },),
     it({

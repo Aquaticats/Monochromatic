@@ -190,8 +190,15 @@ and no step of the clock takes a tree inside it.
   which is the rule this round replaced.
 - The two residues the round merged as `782d52e4e4` named stay named there.
   The forward clock step is mended by this round for a tree a command holds.
-  The microseconds between a sweep's decision and its removal are not,
-  because they need a claim the planning page weighs and the coordinator sizes.
+  The microseconds between a sweep's decision and its removal were mended on 2026-12-16
+  by a shared `flock` claim on the tree's own directory
+  (`tree_held_by_a_live_process.rs`):
+  a sweep takes it exclusively before removing and keeps it through the removal,
+  and a commit that cannot take it gives the tree up and builds in another.
+  A commit that loses its shadow at any of the three windows before the read-back
+  builds once more in a new tree and lands
+  (`service_native.rs`,
+  `build_with_git`).
 - A kill inside the one write of a reading leaves the staging file that write makes beside the tree,
   which keeps the worktree's drawn folder standing until a person removes it.
   The reading itself is unchanged by such a kill,

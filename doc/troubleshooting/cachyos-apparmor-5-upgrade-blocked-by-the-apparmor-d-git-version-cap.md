@@ -272,7 +272,7 @@ because its manifest no longer lists them.
 
 Tradeoffs:
 
-- AppArmor 5 needs the local rules of the next section.
+- AppArmor 5 needs the local rules of section `Let the newly confined programs do their usual work`.
 - Profiles now follow `apparmor.d` releases,
   not the batch builds of its development branch.
   The two builds compared here differ in a handful of profiles,

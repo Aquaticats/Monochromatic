@@ -51,24 +51,24 @@ any `paths` map entry without a leading `./` when `baseUrl` is unset.
 
 5-constraint walk:
 
-1.  **Upstream's fault?
-    ** No. TypeScript / dprint correctly require `baseUrl` to be set when `paths` contains non-relative entries;
+1.  **Upstream's fault?**
+    No. TypeScript / dprint correctly require `baseUrl` to be set when `paths` contains non-relative entries;
      the warning is informative,
      not a bug.
-2.  **Can upstream fix it?
-    ** Not applicable;
+2.  **Can upstream fix it?**
+    Not applicable;
      this is documented behavior.
-3.  **Supporting this use case?
-    ** Yes;
+3.  **Supporting this use case?**
+    Yes;
      `paths` + `baseUrl` is a first-class TypeScript feature.
-4.  **Will they fix it?
-    ** Not applicable.
-5.  **Minimal-fix prototype?
-    ** Not applicable.
+4.  **Will they fix it?**
+    Not applicable.
+5.  **Minimal-fix prototype?**
+    Not applicable.
 
 **Decision:
-no upstream report.
-** Workspace config fix is the correct response.
+no upstream report.**
+Workspace config fix is the correct response.
 
 ## Type Predicate Assignment Errors
 
@@ -148,28 +148,28 @@ type predicate with conditional type body referencing the function's generic par
 
 5-constraint walk:
 
-1.  **Upstream's fault?
-    ** Partial.
+1.  **Upstream's fault?**
+    Partial.
      TS2677 is a known limitation of conditional-type assignability in type predicates,
      documented in the TypeScript handbook as a constraint of the type system rather
     than a bug.
-2.  **Can upstream fix it?
-    ** Possibly,
+2.  **Can upstream fix it?**
+    Possibly,
      but the fix would require extending conditional-type variance reasoning,
      a structural-core change touching the type relation algorithm.
      Not a small change.
-3.  **Supporting this use case?
-    ** Conditional types in type predicates are not a documented first-class feature;
-     the recommendation is intersection types as shown above.
-4.  **Will they fix it?
-    ** Unlikely.
+3.  **Supporting this use case?**
+    Conditional types in type predicates are not a documented first-class feature;
+     the recommendation is intersection types as shown in section `Why we do not file this upstream`.
+4.  **Will they fix it?**
+    Unlikely.
      Multiple long-standing tracker entries on conditional-type-in-predicate produce no movement.
-5.  **Minimal-fix prototype?
-    ** Not feasible without touching the type relation core.
+5.  **Minimal-fix prototype?**
+    Not feasible without touching the type relation core.
 
 **Decision:
-no upstream report.
-** The intersection-type workaround satisfies the use case;
+no upstream report.**
+The intersection-type workaround satisfies the use case;
 the limitation is accepted as a tradeoff of the type system's design.
 
 ## JSX.IntrinsicElements Missing in Astro MDX Files
@@ -249,29 +249,29 @@ any MDX file containing native HTML elements like `<abbr>`,
 
 5-constraint walk:
 
-1.  **Upstream's fault?
-    ** Distributed across Astro and @types/mdx.
+1.  **Upstream's fault?**
+    Distributed across Astro and @types/mdx.
      MDX documentation explicitly says "the JSX namespace must be typed";
     Astro chose to define JSX types under `astroHTML.JSX` namespace rather than the global `JSX` namespace.
      Neither side considers it a bug.
-2.  **Can upstream fix it?
-    ** Yes,
+2.  **Can upstream fix it?**
+    Yes,
      either by Astro adding a global `JSX` re-export or by @types/mdx accepting a different namespace prefix.
      Both are tractable but require coordination.
-3.  **Supporting this use case?
-    ** Astro+MDX without React is a documented configuration,
+3.  **Supporting this use case?**
+    Astro+MDX without React is a documented configuration,
      but the namespace bridging step is left to the user.
-4.  **Will they fix it?
-    ** Astro issue #5061 has been open for years without movement.
+4.  **Will they fix it?**
+    Astro issue #5061 has been open for years without movement.
      Low signal of a fix.
-5.  **Minimal-fix prototype?
-    ** The workspace-side bridge
+5.  **Minimal-fix prototype?**
+    The workspace-side bridge
     (`src/env.d.ts`) is the minimal fix;
      no upstream code change is strictly required.
 
 **Decision:
-no upstream report.
-** Existing Astro issue #5061 already tracks the namespace question;
+no upstream report.**
+Existing Astro issue #5061 already tracks the namespace question;
 the workspace-side bridge satisfies the use case.
 
 ## All packages must extend `config-typescript/dom`
@@ -328,27 +328,27 @@ or other DOM/WebWorker types.
 
 5-constraint walk:
 
-1.  **Upstream's fault?
-    ** No. TypeScript checks consumed `.ts` files under the consumer's tsconfig by design;
+1.  **Upstream's fault?**
+    No. TypeScript checks consumed `.ts` files under the consumer's tsconfig by design;
      the lib setting is inherited from the consumer,
      not the package.
      This is documented compiler behavior.
-2.  **Can upstream fix it?
-    ** Yes (in principle:
+2.  **Can upstream fix it?**
+    Yes (in principle:
      per-package lib resolution),
      but it would be a structural change to lib resolution.
-3.  **Supporting this use case?
-    ** Workspace packages re-exporting raw `.ts` sources is a non-standard pattern;
+3.  **Supporting this use case?**
+    Workspace packages re-exporting raw `.ts` sources is a non-standard pattern;
      standard practice ships `.d.ts` declarations.
-4.  **Will they fix it?
-    ** Not on the roadmap.
-5.  **Minimal-fix prototype?
-    ** Workspace-side fix (extending `/dom` variant) is the minimal solution;
+4.  **Will they fix it?**
+    Not on the roadmap.
+5.  **Minimal-fix prototype?**
+    Workspace-side fix (extending `/dom` variant) is the minimal solution;
      no upstream change needed.
 
 **Decision:
-no upstream report.
-** The workspace convention (extend `config-typescript/dom` everywhere) satisfies the constraint at the
+no upstream report.**
+The workspace convention (extend `config-typescript/dom` everywhere) satisfies the constraint at the
 workspace boundary.
 
 ## A bare include or exclude path in an extended config resolves against the declaring file
@@ -465,8 +465,8 @@ This behavior is the same in tsc (6.0.1-rc) and tsgo (7.0.0-dev).
 
 ### Solutions
 
-**Return non-null from a helper function.
-** The return type carries the narrowed type into all callers regardless of declaration kind:
+**Return non-null from a helper function.**
+The return type carries the narrowed type into all callers regardless of declaration kind:
 
 ```ts
 function requireElement<T extends Element,>(selector: string,): T {
@@ -513,28 +513,28 @@ function setup(): void {
 
 5-constraint walk:
 
-1.  **Upstream's fault?
-    ** No. The cited code in `checker.ts` (around line 31181) deliberately excludes `SyntaxKind.FunctionDeclaration`
+1.  **Upstream's fault?**
+    No. The cited code in `checker.ts` (around line 31181) deliberately excludes `SyntaxKind.FunctionDeclaration`
     from the closure-narrowing loop because hoisting makes call-before-guard legal.
      The behavior is intentional safety,
      not a bug.
-2.  **Can upstream fix it?
-    ** Possibly (via flow analysis that distinguishes "definitely called after the guard" from "could be
+2.  **Can upstream fix it?**
+    Possibly (via flow analysis that distinguishes "definitely called after the guard" from "could be
     called before"),
      but this would be a significant change to the control-flow analyzer that could regress soundness in edge cases.
-3.  **Supporting this use case?
-    ** The recommended pattern is helper functions returning non-null or explicit reassignment with annotation;
+3.  **Supporting this use case?**
+    The recommended pattern is helper functions returning non-null or explicit reassignment with annotation;
      both are documented and idiomatic.
-4.  **Will they fix it?
-    ** Not on the roadmap.
+4.  **Will they fix it?**
+    Not on the roadmap.
      The intentional exclusion has been in place across multiple TypeScript major
     versions (verified consistent in tsc 6.0.1-rc and tsgo 7.0.0-dev).
-5.  **Minimal-fix prototype?
-    ** Not feasible without proving soundness of the new flow-analysis branch.
+5.  **Minimal-fix prototype?**
+    Not feasible without proving soundness of the new flow-analysis branch.
 
 **Decision:
-no upstream report.
-** Workarounds are well-understood
+no upstream report.**
+Workarounds are well-understood
 and idiomatic.
 The behavior is correctly defensive given hoisting semantics.
 
@@ -560,8 +560,8 @@ the library's code is correct but was not written for `noUncheckedIndexedAccess:
 Four things combine to create this problem:
 
 **JSR ships `.ts` source files,
-not `.d.ts` declarations.
-** The `@jsr/zod__zod` package contains both `.ts` and `.js` for every module.
+not `.d.ts` declarations.**
+The `@jsr/zod__zod` package contains both `.ts` and `.js` for every module.
 The `package.json` exports point to `.js` files,
 but no `.d.ts` declaration files exist:
 
@@ -577,8 +577,7 @@ src/v4/core/
   // no .d.ts files anywhere
 ```
 
-**TypeScript's bundler resolution prefers `.ts` over `.js`.
-**
+**TypeScript's bundler resolution prefers `.ts` over `.js`.**
 When an export points to `./src/index.js`,
 the resolver strips the `.js` extension and tries candidates in a fixed priority order.
 From `typescript-go/internal/module/resolver.go` line 1471:
@@ -605,8 +604,8 @@ The `extensionsTypeScript` bit is always set for regular imports
 `state.extensions = extensionsTypeScript | extensionsJavaScript | extensionsDeclaration`).
 
 **`skipLibCheck` only covers `.d.ts` files,
-not `.ts` files.
-** From `typescript-go/internal/compiler/program.go` line 562:
+not `.ts` files.**
+From `typescript-go/internal/compiler/program.go` line 562:
 
 ```go
 func (p *Program) SkipTypeChecking(sourceFile *ast.SourceFile, ignoreNoCheck bool) bool {
@@ -620,8 +619,8 @@ func (p *Program) SkipTypeChecking(sourceFile *ast.SourceFile, ignoreNoCheck boo
 The `.ts` source files from JSR packages are type-checked under the **consumer's** tsconfig settings,
 not the library's.
 
-**Zod was not written for `noUncheckedIndexedAccess: true`.
-** Array index access like `nonaborted[0]` returns `T | undefined` under this flag.
+**Zod was not written for `noUncheckedIndexedAccess: true`.**
+Array index access like `nonaborted[0]` returns `T | undefined` under this flag.
 Zod's code assumes the index is valid after a `.length` check,
 which TypeScript cannot prove:
 
@@ -648,8 +647,8 @@ The TypeScript team has closed multiple issues about this as **"Working as Inten
   "
 - [microsoft/TypeScript#44205](https://github.com/microsoft/TypeScript/issues/44205):
   request to not apply strict checks to `node_modules`.
-   **Declined.
-  ** "The only correct path forward is to not have a .
+   **Declined.**
+  "The only correct path forward is to not have a .
   ts file in your node_modules.
   "
 - [microsoft/TypeScript#48779](https://github.com/microsoft/TypeScript/issues/48779):
@@ -691,20 +690,20 @@ This is the least invasive option because:
 
 ### Alternatives considered
 
-**Switch to npm zod.
-** The npm `zod` package ships `.d.ts` + `.js`,
+**Switch to npm zod.**
+The npm `zod` package ships `.d.ts` + `.js`,
 so `skipLibCheck` works.
 This is the simplest fix but ties us to npm
 and loses JSR's advantage of direct `.ts` source for editor go-to-definition.
 
-**`bun patch` to convert `.ts` to `.d.ts`.
-** Patch the JSR package to generate `.d.ts` files and delete `.ts` sources.
+**`bun patch` to convert `.ts` to `.d.ts`.**
+Patch the JSR package to generate `.d.ts` files and delete `.ts` sources.
 Works in principle,
 but zod's complex types may fail declaration generation,
 and the patch must be re-applied on every zod update.
 
-**`paths` redirect with explicit `.d.ts` extension.
-** `resolver.go` line 1225 shows that `paths` substitutions with an explicit file extension call `tryFile` directly,
+**`paths` redirect with explicit `.d.ts` extension.**
+`resolver.go` line 1225 shows that `paths` substitutions with an explicit file extension call `tryFile` directly,
 bypassing the `.ts`-sibling preference:
 
 ```go
@@ -720,8 +719,8 @@ and `skipLibCheck` would cover it.
 But you need a source for the `.d.ts` types:
 either generating them (same fragility as the patch approach) or installing npm zod in parallel (version drift).
 
-**`declare module 'zod'` ambient override.
-** Ambient module declarations only take effect when normal resolution fails.
+**`declare module 'zod'` ambient override.**
+Ambient module declarations only take effect when normal resolution fails.
 Since `zod` resolves fine through `node_modules`,
 the ambient declaration is ignored.
 
@@ -740,8 +739,8 @@ the ambient declaration is ignored.
 
 5-constraint walk:
 
-1.  **Upstream's fault?
-    ** No,
+1.  **Upstream's fault?**
+    No,
      per the TypeScript team's repeated stance.
      Cited issues (#41883,
      #44205,
@@ -749,30 +748,30 @@ the ambient declaration is ignored.
      #40426) all closed or stalled with "Working as Intended" or "The only correct path forward is to not have a .
     ts file in your node_modules.
     " `skipLibCheck` is documented as `.d.ts`-only.
-2.  **Can upstream fix it?
-    ** Yes (extend `skipLibCheck` to cover `.ts` in `node_modules`,
+2.  **Can upstream fix it?**
+    Yes (extend `skipLibCheck` to cover `.ts` in `node_modules`,
      or add a separate `skipNodeModulesCheck` option),
      but they have explicitly declined to do so.
-3.  **Supporting this use case?
-    ** JSR's `.ts`-shipping is a JSR convention;
+3.  **Supporting this use case?**
+    JSR's `.ts`-shipping is a JSR convention;
      TypeScript does not endorse it.
      The TypeScript team's stated path is "don't ship .
     ts to node_modules.
     "
-4.  **Will they fix it?
-    ** No. Multiple closed-as-WAI issues with the same request.
+4.  **Will they fix it?**
+    No. Multiple closed-as-WAI issues with the same request.
      Filing a new one would duplicate #44205,
      #48779,
     #41883 without changing the outcome.
-5.  **Minimal-fix prototype?
-    ** Even with a prototype,
+5.  **Minimal-fix prototype?**
+    Even with a prototype,
      the team's position is structural ("don't have .
     ts in node_modules"),
      not missing-implementation.
 
 **Decision:
-no upstream report.
-** Filing would duplicate already- declined issues.
+no upstream report.**
+Filing would duplicate already- declined issues.
 The workspace wrapper script that strips `node_modules` diagnostics is the correct boundary fix.
 
 ## tsgo LSP panics on non-source files (SVG, PNG, etc.)
@@ -792,11 +791,10 @@ The proximate cause is a missing `ScriptKind` guard in the LSP's `compilerHost.G
 When a file with an unrecognized extension (like `.svg`) reaches the parser,
 the parser panics because `ScriptKind` is `Unknown`.
 
-All source references below are from commit `c0703e66` of `microsoft/typescript-go`.
+All source references in section `Root cause` are from commit `c0703e66` of `microsoft/typescript-go`.
 
 **Step 1:
-`diskFile.Kind()` returns `ScriptKindUnknown` for `.svg`.
-**
+`diskFile.Kind()` returns `ScriptKindUnknown` for `.svg`.**
 
 `internal/project/overlayfs.go:100-102`:
 
@@ -830,8 +828,7 @@ func GetScriptKindFromFileName(fileName string) ScriptKind {
 ```
 
 **Step 2:
-`compilerHost.GetSourceFile` passes `Unknown` to the parse cache without checking.
-**
+`compilerHost.GetSourceFile` passes `Unknown` to the parse cache without checking.**
 
 `internal/project/compilerhost.go:95-102`:
 
@@ -847,8 +844,7 @@ func (c *compilerHost) GetSourceFile(opts ast.SourceFileParseOptions) *ast.Sourc
 ```
 
 **Step 3:
-the parse cache calls `parser.ParseSourceFile` with `ScriptKindUnknown`.
-**
+the parse cache calls `parser.ParseSourceFile` with `ScriptKindUnknown`.**
 
 `internal/project/parsecache.go:30-38`:
 
@@ -868,8 +864,7 @@ func NewParseCache(options RefCountCacheOptions) *ParseCache {
 ```
 
 **Step 4:
-the parser panics.
-**
+the parser panics.**
 
 `internal/parser/parser.go:288-291`:
 
@@ -880,8 +875,7 @@ func (p *Parser) initializeState(opts ast.SourceFileParseOptions, sourceText str
 	}
 ```
 
-**The extension guard in the file loader exists but is bypassed.
-**
+**The extension guard in the file loader exists but is bypassed.**
 
 `internal/compiler/filesparser.go:68-95` has a guard in `parseTask.load()`:
 
@@ -922,12 +916,11 @@ func NewInferredProject(
 When `AllowNonTsExtensions` is true,
 the guard at `filesparser.go:71` is skipped entirely,
 and the file proceeds to `loader.parseSourceFile(t)` at line 108,
-which calls `compilerHost.GetSourceFile` (step 2 above),
+which calls `compilerHost.GetSourceFile` (step 2 in section `Root cause`),
 which passes the `ScriptKindUnknown` to the parser (step 4).
 
 **The file scanning correctly filters by extension,
-but the SVG enters through a different path.
-**
+but the SVG enters through a different path.**
 
 The `matchFiles` function (`internal/vfs/vfsmatch/vfsmatch.go:604-606`) checks extensions during directory scanning:
 
@@ -1072,35 +1065,35 @@ regardless of whether a tsgo client exists for the project root.
 
 5-constraint walk:
 
-1.  **Upstream's fault?
-    ** Yes.
+1.  **Upstream's fault?**
+    Yes.
      `compilerHost.GetSourceFile` passes `ScriptKindUnknown` to the parse cache without guarding,
      leading to a deliberate panic in `parser.initializeState`.
      The parser panic site exists specifically to flag this misuse (line 288-291),
      so the calling code is buggy by the parser's own contract.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      the suggested fix is a 4-line guard in `compilerHost.GetSourceFile`.
      PR #2679 already implemented the equivalent fix for the completions code path (issue #2669);
      the same pattern applies here.
-3.  **Supporting this use case?
-    ** Yes.
+3.  **Supporting this use case?**
+    Yes.
      LSP support for projects containing mixed file types (SVG icons alongside .
     ts source) is a first-class scenario;
      the panic crashes the entire LSP,
      which is never the intended response.
-4.  **Will they fix it?
-    ** Likely yes given the existing PR #2679 fix pattern.
+4.  **Will they fix it?**
+    Likely yes given the existing PR #2679 fix pattern.
      The completions team accepted the same shape of fix.
-5.  **Minimal-fix prototype?
-    ** Yes;
-     the suggested patch below is the prototype,
+5.  **Minimal-fix prototype?**
+    Yes;
+     the suggested patch in section `Why we would file this upstream (5 constraints)` is the prototype,
      with related-issue evidence that the fix shape is accepted upstream.
 
 **Decision:
-file upstream.
-** All five constraints hold.
-The draft below is ready;
+file upstream.**
+All five constraints hold.
+The draft in section `Why we would file this upstream (5 constraints)` is ready;
 re-validate against current microsoft/typescript-go HEAD before filing in case the path got fixed in the meantime.
 
 ### Draft upstream issue (do not file as-is; re-validate against current microsoft/typescript-go HEAD before filing)
@@ -1308,7 +1301,7 @@ and a caller that needs the built copy fresh runs the package's combined `buildA
 which runs `mise run build` and then `mise run lint:types`.
 The guard at `package/monorepo-task/core-exec/src/package-build-and-lint-types-declarations.unit.test.ts`
 holds every package task file to that,
-and the paragraphs below describe the `depends` those tables carried before that date;
+and the paragraphs in section `The ordering is declared where a package needs it` describe the `depends` those tables carried before that date;
 their `lint:oxlint`,
 `format:oxlint` and `test:unit` declarations are unchanged,
 and each package's guard test now reads the combined task's steps as well as the type check's `depends`.
@@ -1426,7 +1419,7 @@ and each carries a guard test that asks `mise tasks info --json` for those
 declarations and fails when one of them goes.
 The declaration is the pick the questions file carries with the owner's veto
 open against the root `mise.toml` sentence that bans `depends`,
-the same pick the three worked examples above took.
+the same pick the three worked examples in section `The ordering is declared where a package needs it` took.
 With the copy deleted every one of the eight failed `lint:types` with `TS2307`,
 with the copy the main checkout left (`2026-10-20` to `2026-11-05`,
 older than each package's last source commit) every one failed with `TS2305`,

@@ -420,6 +420,27 @@ class TrackTemplateTest {
         )
     }
 
+    // What:     `fun manyJoinsEvaluateWithoutOverflowingTheStack()` checks unbounded `+` chains stay O(1) stack.
+    // Why:      The parser builds one join per `+`; evaluation must not recurse once per join on a pasted formula.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("many joins evaluate", () => { expect(evaluateTemplate("$" + Array(N).fill("\"x\"").join(" + ") + "$", track).text).toBe("x".repeat(N)); });
+    // ```
+    /** Evaluates a formula with one join per repeated value, beyond any stack's recursion depth. */
+    @Test
+    fun manyJoinsEvaluateWithoutOverflowingTheStack() {
+        val joins = MANY_JOINS
+        val text = "\$" + List(joins) { "\"x\"" }.joinToString(" + ") + "\$"
+        assertEquals(TemplateResult.Shown("x".repeat(joins)), evaluateTemplate(text, analysed))
+        assertTrue(templateMistakes(text, analysed).isEmpty())
+    }
+
+    private companion object {
+        /** Enough joins that recursive evaluation overflows the JVM stack. */
+        const val MANY_JOINS: Int = 100_000
+    }
+
     // What:     `fun parseKeepsWhereEachFormulaSits()` checks the start, end, and closed flag of each formula.
     // Why:      Help and error positions depend on these offsets, so they are checked directly.
     //

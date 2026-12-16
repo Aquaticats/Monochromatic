@@ -119,29 +119,28 @@ impl PaneStripState {
     ///  spawn a child of `parent` showing `location` one column right,
     ///  focus it,
     ///  and re-lay-out;
-    ///       `force_duplicate` skips dedup to mint an unregistered duplicate.
+    ///       `force_duplicate` skips dedup to mint an unregistered duplicate;
+    ///  returns `None` when `parent` is no longer live.
     /// Why:
     ///  single-click descent spawns children that dedup-and-focus on revisit;
     ///  the tree layout
-    ///      then aligns the child to its parent and pushes the parent's later siblings below it.
+    ///      then aligns the child to its parent and pushes the parent's later siblings below it;
+    ///  a closed parent must not produce a dangling link or a guessed column.
     pub fn spawn_child(
         &mut self,
         parent: PaneId,
         location: PaneLocation,
         force_duplicate: bool,
-    ) -> PaneId {
+    ) -> Option<PaneId> {
+        let parent_column = self.panes.get(&parent)?.column;
         if !force_duplicate && let Some(&existing) = self.dedup.get(&location) {
             self.active = Some(existing);
-            return existing;
+            return Some(existing);
         }
-        let parent_column = match self.panes.get(&parent) {
-            Some(pane) => pane.column,
-            None => 0,
-        };
         let column = parent_column + 1;
         let id = self.insert_pane(location, column, Some(parent), !force_duplicate);
         self.relayout();
-        return id;
+        return Some(id);
     }
 
     /// What:
@@ -287,12 +286,13 @@ impl PaneStripState {
 
     /// What:
     ///  remove pane `id` from the panes map,
-    ///  the dedup index (when canonical),
+    ///  the dedup index (promoting a surviving duplicate when canonical),
     ///  and the active slot,
     ///  without re-laying-out.
     /// Why:
     ///  the shared removal step for `close`/`close_column`/`close_right_of`,
-    ///  which relayout once.
+    ///  which relayout once;
+    ///  a forced duplicate still on screen becomes the canonical pane for its location.
     fn remove_pane(
         &mut self,
         id: PaneId,
@@ -301,7 +301,24 @@ impl PaneStripState {
             return;
         };
         if self.dedup.get(&pane.location) == Some(&id) {
-            self.dedup.remove(&pane.location);
+            let mut replacement: Option<PaneId> = None;
+            for other in self.panes.values() {
+                if other.location != pane.location {
+                    continue;
+                }
+                match replacement {
+                    Some(best) if best <= other.id => {}
+                    _ => replacement = Some(other.id),
+                }
+            }
+            match replacement {
+                Some(next) => {
+                    self.dedup.insert(pane.location, next);
+                }
+                None => {
+                    self.dedup.remove(&pane.location);
+                }
+            }
         }
         if self.active == Some(id) {
             self.active = None;

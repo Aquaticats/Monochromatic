@@ -8,8 +8,8 @@ import {
 } from './inbox-builders.ts';
 
 /**
- Creates the suggested-tasks section with location/focus controls and a
- {@link buildTaskList} task list.
+ Creates the suggested-tasks section with a {@link buildTaskList} task list.
+ The location and focus controls stay out until a suggestion engine reads them.
  
  @param pageData - Deserialized inbox page data
  
@@ -56,68 +56,6 @@ export function buildSuggestedSection({
       gap: 'var(--gap)',
     },
     children: [
-      h({
-        tag: 'div',
-        class: 'controls',
-        children: [
-          h({
-            tag: 'div',
-            class: 'control-group',
-            children: [
-              h({
-                tag: 'h3',
-                class: 'subsection-heading',
-                text: 'My location',
-              },),
-              h({
-                tag: 'p',
-                class: 'subsection-desc',
-                text: 'Suggesting tasks can be done near the location.',
-              },),
-              h({
-                tag: 'div',
-                class: 'location-options',
-                children: [
-                  h({
-                    tag: 'button',
-                    class: 'autodetect-toggle',
-                    children: [
-                      h({
-                        tag: 'span',
-                        text: 'autodetect',
-                      },),
-                      h({
-                        tag: 'toggle-switch',
-                        attrs: { on: '', },
-                      },),
-                    ],
-                  },),
-                ],
-              },),
-            ],
-          },),
-          h({
-            tag: 'div',
-            class: 'control-group',
-            children: [
-              h({
-                tag: 'h3',
-                class: 'subsection-heading',
-                text: 'My focus',
-              },),
-              h({
-                tag: 'p',
-                class: 'subsection-desc',
-                text: 'Additional instructions on which tasks to suggest.',
-              },),
-              h({
-                tag: 'focus-dropdown',
-                attrs: { value: 'Adulting tasks first', },
-              },),
-            ],
-          },),
-        ],
-      },),
       pageData.suggestedTasks
         .length
         === 0

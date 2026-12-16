@@ -97,21 +97,21 @@ export async function stopTaskTimer(id: string,): Promise<Task | typeof TASK_NOT
   const currentTask = await getTaskById(id,);
   if (currentTask === TASK_NOT_FOUND)
     return TASK_NOT_FOUND;
+  if (currentTask.timerStartedAt
+    === undefined)
+    return currentTask;
 
   /**
-   Seconds the running timer accumulated; zero when no timer was active.
+   Seconds the running timer accumulated.
    */
-  const elapsedSeconds = currentTask.timerStartedAt
-    === undefined
-    ? 0
-    : Math.max(
-      0,
-      Math.floor(
-        (Date.now()
-          - Date
-            .parse(currentTask.timerStartedAt,)) / MS_PER_SECOND,
-      ),
-    );
+  const elapsedSeconds = Math.max(
+    0,
+    Math.floor(
+      (Date.now()
+        - Date
+          .parse(currentTask.timerStartedAt,)) / MS_PER_SECOND,
+    ),
+  );
   /**
    ISO timestamp for the `updated_at` column on the stop write.
    */

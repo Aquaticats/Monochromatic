@@ -1,4 +1,9 @@
 import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+import {
+  findRoot,
+  packageNamed,
+} from '@monochromatic-dev/fs-path-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 /**
@@ -29,13 +34,28 @@ export const css: string = await readFile(
 );
 
 /**
+ Package root discovered from this module's own location, so the client bundle
+ read does not depend on the process working directory.
+ */
+const PACKAGE_ROOT: string = await findRoot({
+  cwd: import.meta.dirname,
+  marker: packageNamed('@monochromatic-dev/rss-app',),
+},);
+
+/**
  Bundled client-side JavaScript for the RSS reader interface.
  Pre-built by tsdown via `mise run build:js:client` and read from disk at startup.
+ Resolved from {@link PACKAGE_ROOT} so the server starts from any working directory.
  
  @see {@link indexHtmlStart} for where it is inlined into the page
  */
 export const js: string = await readFile(
-  './dist/client/client.js',
+  join(
+    PACKAGE_ROOT,
+    'dist',
+    'client',
+    'client.js',
+  ),
   'utf8',
 );
 

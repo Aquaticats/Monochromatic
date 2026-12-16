@@ -119,7 +119,7 @@ After the correction the isolated pass kept the same bytes and the original name
 A second landing of a previously refused clone left separate failed and completed queue records.
 The doctor recognized the receipts alongside the live bindings.
 
-A fixture build ledger below one removed worktree blocked three pin checks.
+A fixture build ledger in section `Local OpenZFS rehearsal on December 15, 2026` one removed worktree blocked three pin checks.
 After confirmation a dry run found one old test compiler eligible.
 Adding `rust-toolchain.toml` to the checkout reduced the eligible count to zero.
 These compiler checks ran on a fixture and removed no installed compiler.

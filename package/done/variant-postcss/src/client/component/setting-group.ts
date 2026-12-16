@@ -88,13 +88,16 @@ class SettingGroup extends HTMLElement {
           h({
             tag: 'slot',
             attrs: { name: 'action', },
-            text: 'connect?',
+            text: 'Connect',
           },),
         ],
       },)
       : h({
         tag: 'toggle-switch',
-        attrs: on ? { on: '', } : {},
+        attrs: {
+          ...(on ? { on: '', } : {}),
+          'aria-label': label,
+        },
       },);
 
     /**

@@ -286,7 +286,7 @@ as the round of 2026-12-01 did.
 
 Recorded 2026-12-01T15:10-05:00,
 for issue 6830.
-The retries in the sections above belong to the waits,
+The retries in the sections in section `The single read a command resolves its machine by repeats too, three reads at most` belong to the waits,
 and the command that could not resolve a machine had none:
 `mvm --backend ovh push` read the listing once,
 and one `500` ended it before the copy.

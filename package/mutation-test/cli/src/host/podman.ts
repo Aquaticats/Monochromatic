@@ -22,7 +22,7 @@ import {
   SOURCE_MOUNT,
   WORK_MOUNT,
 } from '../mounts.ts';
-import { isRecord, } from '../is-record.ts';
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 import {
   SHARD_SCHEMA_VERSION,
   type ShardReport,
@@ -86,6 +86,8 @@ function volumeMount(options: {
  
  Hardened flags ported from the proven per-file container setup:
  no network, read-only root, dropped capabilities, tmpfs work tree.
+ SELinux label separation is turned off (`label=disable`) unless relabeling was asked for: a relabeling run keeps the
+ default separation and passes `,z` on every mount, which is coherent while the two together are not.
  
  @param options - Paths, image, and resource caps.
  
@@ -112,7 +114,7 @@ export function buildShardArgs(options: {
     '--read-only',
     '--cap-drop=ALL',
     '--security-opt=no-new-privileges',
-    '--security-opt=label=disable',
+    ...(options.selinuxRelabel ? [] : ['--security-opt=label=disable']),
     '--memory',
     options.resources
       .memory,
@@ -182,7 +184,7 @@ export function buildShardArgs(options: {
  isShardReport(JSON.parse(raw));
  ```
  */
-function isShardReport(value: unknown,): value is ShardReport {
+export function isShardReport(value: unknown,): value is ShardReport {
   if (!isRecord(value,))
     return false;
 
@@ -190,10 +192,19 @@ function isShardReport(value: unknown,): value is ShardReport {
    Record view over the candidate report.
    */
   const record = value;
+  /**
+   Candidate baseline object read after the shape check.
+   */
+  const { baseline, } = record;
   return (record.schemaVersion === SHARD_SCHEMA_VERSION)
     && ((typeof record.shardId) === 'string')
     && Array.isArray(record.results,)
-    && Array.isArray(record.unrun,);
+    && Array.isArray(record.unrun,)
+    && isRecord(baseline,)
+    && ((typeof baseline.green) === 'boolean')
+    && ((typeof baseline.testsMs) === 'number')
+    && ((typeof baseline.tsgoMs) === 'number')
+    && ((typeof baseline.detail) === 'string');
 }
 
 //endregion Report validation

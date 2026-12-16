@@ -832,6 +832,13 @@ and a build run there tests a tree that is not the run's
 The rounds of issues 6632 and 6625 left edits there on 2026-11-27 (issue 6636),
 so the driver now arms a guard in every Pi it starts.
 
+The guard is one of two protections.
+The unit a run runs in is also started with the checkout held read-only
+by systemd's path properties (`src/file-system-of-a-run.ts`),
+which the operating system refuses a write through whatever words the shell wrote
+("The unit is started with the checkout read-only" under `start-pi-run-in-a-worktree` below),
+and which names the holes that remain.
+
 `src/main-checkout-guard-extension.ts` is loaded with `--extension` beside the masking extension
 and registers one `tool_call` handler,
 which reads an `edit` or a `write` call as a path and a `bash` call as a shell command
@@ -975,6 +982,19 @@ named so a reader does not trust it further than it goes:
   whose own words the analyzer would have to open;
 - a `bash` call in a Pi the driver did not start as a run in a worktree,
   which loads no guard at all.
+
+These are the routes the guard's own reading does not judge,
+and for a run the launcher started in a worktree they are refused
+by the second layer:
+the unit's checkout is held read-only by systemd's path properties
+("The unit is started with the checkout read-only" under `start-pi-run-in-a-worktree` below),
+so the operating system refuses a write there whatever words the shell wrote.
+What that layer leaves writable is its own list:
+the repository configuration,
+the refs of the shared Git directory,
+the checkout's `.cache`,
+a transient unit the manager starts,
+and a container the run's own `podman` hands to that manager.
 
 The refusal is one sentence,
 shared with the `edit` and `write` refusal
@@ -1890,9 +1910,12 @@ It takes these options:
   and so does the driver when it is given that folder,
   because whatever is there is another attempt's record,
   whether that attempt finished its summary or was killed before it,
-  with one entry neither of them counts:
+  with two entries neither of them counts:
   `pi-plugins-refresh.txt`,
   the note the launcher itself writes there before it starts the driver,
+  and `bin/`,
+  the folder holding the run's own `podman`,
+  which the launcher makes there just before it asks for the unit,
   and no run writes over one.
   The refusal names the folder and what it found there,
   and offers three ways out:
@@ -2196,6 +2219,343 @@ A run that finds something its build needs missing names it in its report
 
 The unit's `RuntimeMaxSec` is the run's wall clock plus what the driver needs to put the run away,
 which is the only bound that reaches a driver stuck in a file system call.
+The unit carries the runtime directory the launcher itself reached the manager through,
+but only when the manager's own socket is in it,
+because every brief on this machine tells a run to put its commands into a
+`systemd-run --user --scope` of their own,
+and a scope reaches the manager through that folder.
+A launcher whose `XDG_RUNTIME_DIR` is not the manager's (a disposable one,
+an ssh session,
+a login session's scope)
+would otherwise hand the run a folder whose scopes cannot reach the manager at all:
+measured,
+a scope there ends `Failed to connect to user scope bus via local transport`,
+and a commit through this repository's Git wrapper ends by failing to find the wrapper's commit service.
+Where the socket is not in that folder the unit is given no runtime directory,
+and inherits the manager's own,
+which is what a start did before this question existed.
+A review read the bus client's `Argument list too long` from a scope inside a run's unit
+as a fault of these properties,
+and it was not one:
+with the unit's own runtime directory the same properties start a scope,
+and with a runtime directory that holds no manager socket every property set fails the same way,
+measured with the read-only set,
+the writable set and both.
+The repository's own test starts a scope from inside the unit the launcher builds,
+and requires the checkout to stay read-only around it.
+
+Since 2026-12-16T16:44:56-05:00 the launcher asks for no closed folder,
+so what follows describes the enclosure that is there and switched off.
+The owner's words of 2026-12-16 decide it:
+"Protection:
+prefer allow when something useful has to be blocked too."
+With it on,
+`gh` found no login inside a run (issue 6998),
+and every run held a copy of every worktree's mount,
+so no finished worktree could be removed (issue 6992).
+The guard that reads each shell command for a write into the main checkout stays on.
+`theCheckoutStaysOpen` in `src/start-pi-run-in-a-worktree.ts` is the switch;
+it goes back when both issues are mended inside the enclosure.
+
+The unit is started with the checkout read-only:
+the checkout's own path is a `ReadOnlyPaths=`,
+and a `ReadWritePaths=` carves the run's worktree out of it,
+its Git directory,
+the Git directory every worktree shares,
+the checkout's `.cache`,
+and the run's folder.
+A write a run makes anywhere else under the checkout is refused by the operating system with `Read-only file system`,
+which is what a run's agent sees when it tries.
+The folders are Git's own answers about the checkout,
+asked with `git rev-parse --path-format=absolute`,
+so a checkout whose Git directory lives elsewhere keeps working;
+a folder systemd would leave out of the unit when it is missing carries its `-` prefix,
+which is only the marker of a checkout Git cannot name.
+The checkout's `.cache` is not one of those:
+systemd ignores a writable path that is not there,
+so a `-` prefix would let the unit start and then refuse the very folder a tool makes by installing itself,
+and the launcher makes that folder right before it asks for the unit,
+which is what lets a checkout whose first run must install a tool work at all.
+A run started with `--branch=none` works in the checkout itself and so gets no writable worktree:
+it can read the checkout and run its tools there,
+and it cannot change a file of it.
+It gets no writable Git folder either,
+which is the mode rather than a path:
+the checkout is read-only there,
+so there is nothing of its own to commit,
+and a writable Git directory would let it write `HEAD` and the refs of a checkout it cannot change otherwise,
+which is how a run that could not edit one file still moved `main` backwards in a review's reproduction.
+A run with a worktree of its own keeps both Git directories writable,
+and that is where its refs are writable too:
+Git writes a branch by renaming a lock file in the folder that holds it,
+so a unit that may write its own branch may write `refs/heads` with it,
+and a folder list cannot say "this branch and no other".
+
+On 2026-11-14 two runs wrote into the main checkout:
+one wrote twenty new files and four edits there over fifty minutes while its own worktree was empty,
+because its brief named main-checkout paths to read and nothing stopped the same paths from being written.
+
+What this confinement does not reach,
+measured on 2026-11-16 and 2026-11-17 with stand-in units of this package and two reviews of it,
+each with the write that shows it,
+so that nobody takes the confinement for more than it is.
+Each of these is a hole `main` has too,
+and wider,
+because `main` confines nothing.
+
+A run with a worktree can move,
+delete or write the root of its repository's Git directory.
+Git writes a ref by renaming a lock file in the folder that holds it,
+so a run that may write its own branch may write `refs/heads` with it,
+and a folder list cannot say "this branch and no other":
+`git update-ref refs/heads/main <commit>`,
+`git branch -f` and `git update-ref -d refs/heads/main` all work,
+and deleting `main` leaves a checkout that reads "No commits yet on main".
+Protecting `refs/heads/main` itself as a read-only path does not stop it,
+because the rename replaces the file.
+The same folder's root stays writable for Git's own housekeeping,
+so a run can write `index.lock`,
+`MERGE_HEAD`,
+`ORIG_HEAD`,
+`rebase-merge/`,
+`refs/replace/<sha>`,
+`objects/info/alternates` and `logs/HEAD` there;
+a planted `index.lock` makes the owner's next `git commit` in the checkout fail,
+and a planted replace ref changes what `git log` shows for a commit.
+A plain `git commit` run in the checkout can land on `main` when the index needs no rewrite,
+which is the shape of the incident this branch was made for.
+
+A run can write its repository's configuration.
+`git push -u`,
+`git branch --set-upstream-to` and `git switch -c x origin/y` record the upstream there,
+and with the file read-only they ended zero having recorded nothing,
+which is worse than a refusal,
+so the file is writable and a run may add settings to it,
+`core.fsmonitor` and `core.hooksPath` among them.
+The `HEAD`,
+the index and the hooks stay read-only,
+so a hook named in the configuration is not there to run;
+a program named as a file monitor is.
+
+A run may write its worktree's `.git` file,
+which names where its Git directory is.
+The launcher runs `git status` in the worktree after the run ends,
+and a file monitor or a filter the run configured can be what that command then runs,
+as the launcher rather than inside the unit.
+
+The checkout's `.cache` stays writable and holds the programs this session runs.
+This repository's tools install their launchers there,
+and a tool that makes the folder itself would be refused without the grant.
+It stays writable in the `--branch=none` mode too.
+Measured:
+a real `mise run …:build` and `…:lint:types` pass with `.cache` read-only,
+so the grant is wider than the build needs.
+A run could overwrite `<checkout>/.cache/toolchain-bin/<tool>`,
+and a session that runs that tool afterwards runs the run's text.
+
+A run can ask the user manager for a transient unit,
+and that unit is not confined.
+A `systemd-run --user --unit=<name> …` started inside the unit is a service,
+which the manager starts in the host's mount namespace,
+so it can write anywhere its user can,
+the checkout included,
+from a run with a worktree and from a run without one.
+A scope stays in the caller's namespace and is confined as the run is.
+This cannot be closed from inside the unit:
+the manager is outside it,
+and a run needs the manager for the scopes every brief asks of it.
+Measured:
+the file an inner service wrote into the checkout was there afterwards.
+
+`podman` works through a program the run's unit has first on its `PATH`,
+which hands each command to a service of the account's manager,
+outside the unit's namespace and mounts,
+and that container is therefore outside the confinement:
+it can mount the checkout writable and write it,
+and it reads the manager's environment rather than the run's.
+A container is not in the run's unit either,
+so it outlives a stopped or a killed unit;
+the launcher removes what a run left,
+by the label its containers carry,
+once the unit has ended.
+The rest of the paragraph below is what stood before that program existed,
+kept for the measurements it names.
+Any path property makes the unit run in a user namespace of its own that maps one uid,
+because the manager can only mount inside a namespace it owns,
+and that namespace cannot hand `newuidmap` the subuid range rootless containers need:
+`podman unshare`,
+`podman run` and `newuidmap` all end with `write to uid_map failed: Operation not permitted`.
+`PrivateUsers=`,
+`ProtectSystem=` and `PrivateMounts=` change none of that,
+and dropping the path properties
+gives the containers back and the confinement up.
+The project's rule that work which may exhaust the host goes into `podman run` is therefore not kept by a run
+inside this unit;
+the owner decides which of the two gives.
+
+`link()` and `rename()` between two writable folders,
+and between one of them and anything else,
+end `EXDEV`.
+Each writable folder is its own bind mount,
+so a cross-mount link or rename is refused where `main` allows it;
+`cp --reflink=always` and `mv` (which falls back to a copy) still work.
+No tool of this repository was found to break on it:
+a commit,
+merge,
+rebase,
+stash,
+`gc`,
+`repack`,
+a
+`pnpm install` and a Cargo build all ran inside the unit.
+A write to `HEAD` or the index is refused with `Device or resource busy` where a plain write is refused with
+`Read-only file system`,
+because those two are single-file bind mounts.
+
+Filesystem calls before any unit exists are not all bounded.
+Reading a folder as the file system names it and reading an ordinary file are bounded;
+`access`,
+`stat`,
+`mkdir`,
+`readdir` and `writeFile` on the paths a start reads before it asks for the unit are not,
+so a filesystem that stops answering can still stop a start there.
+
+A run's driver is given a path systemd would expand only if the unit did not say otherwise,
+and the unit now says otherwise:
+it carries `--expand-environment=no`,
+so a checkout folder holding `${HOME}` reaches the driver as written.
+
+Every path in those two properties is quoted as one systemd item,
+and only a backslash or a double quote inside it is escaped,
+because systemd reads each property as a space-separated list:
+a checkout folder whose path carries a space,
+a quote or a line break would otherwise be split into several paths,
+or break the parse,
+and the unit would refuse to start with `Invalid ReadOnlyPaths`.
+A folder that is not an absolute path cannot be named in those properties at all,
+so a relative `--checkout-folder` or `--runs-folder` refuses the start,
+naming the folder and what systemd takes,
+before anything is made.
+
+The folders a unit may write are Git's own answers about the checkout,
+asked with `git rev-parse --path-format=absolute` once per folder,
+never rebuilt from the files Git writes there:
+a checkout whose Git directory is kept elsewhere and a submodule both carry no `commondir`,
+and a walk that guesses names the folder above the checkout,
+which would grant the checkout writable with it.
+The folders Git names as its own are writable wherever they lie,
+the checkout's files being what is read-only:
+a bare repository's Git directory is the checkout itself,
+and a commit there fails if that folder stays read-only.
+Inside that Git directory a run writes its own worktree's state,
+new objects,
+its branch's ref,
+the reflogs,
+and what Git's own housekeeping needs,
+and seven names inside it are read-only instead:
+`HEAD`,
+`index`,
+`config`,
+`config.worktree`,
+`hooks`,
+`info`,
+and `worktrees`,
+which is held read-only with the run's own worktree directory carved out of it.
+That is what a run does not need and a review measured a run doing when the whole directory was writable:
+retargeting the checkout,
+replacing its index,
+planting a hook a later plain `git` there would run,
+adding configuration,
+and writing into another run's Git directory.
+Those names carry systemd's `-` prefix,
+so a repository that has no `info` folder or no `config.worktree` still starts.
+The checkout and those folders are compared as the file system names them,
+with symbolic links resolved,
+so a path reached through a link and the same path written as its target are one folder.
+A Git folder that holds the checkout is refused,
+and so is a checkout Git cannot describe,
+because a start that cannot say which folders a run writes does not start.
+One question per folder,
+and only that answer's own final newline taken off,
+because a Git pathname may hold a newline:
+two answers in one stream cannot be told apart from one pathname with a newline in it,
+and trimming would eat a pathname's own trailing space,
+so a valid checkout named that way was refused before this.
+A checkout whose path holds a line feed cannot be committed in here for another reason:
+this repository's Git wrapper refuses to classify such a worktree,
+and a commit prints its own words about it.
+Where the repository is found by reading files,
+a marker whose Git directory names no shared one is refused,
+with words saying to name the checkout.
+
+The launcher makes the checkout's `.cache` folder before it asks for the unit,
+since systemd leaves a writable path that is not there out of the unit's namespace
+and a tool that made that folder under the run's read-only checkout would be refused.
+Where this machine's user manager does not answer,
+the start is refused before it makes anything:
+no worktree,
+no run folder,
+and words that name the question and both answers,
+because a run's driver only ever runs as a unit of that manager,
+so a machine without one cannot start a run at all.
+The question is the very call the start makes a moment later,
+`systemd-run --user --wait --collect --quiet --unit=<run name>-manager-check /bin/true`,
+asked twice,
+because a manager that missed one answer on a loaded machine is not a missing manager.
+What runs outside the run's unit runs no branch code:
+the git questions,
+the mise environment questions,
+and the question about Pi,
+each a tool of this machine.
+
+The run's worktree is read once more immediately before the launcher asks for the unit,
+because a launcher of another start of the same name removes a finished worktree,
+and it can do so in the moment between the first read and the unit.
+When the worktree has gone after the unit ended,
+the launcher says which of the two things happened,
+and it reads that from what the run left rather than from the unit's status and a missing folder:
+a run that ran is named with how its summary says it ended,
+with what it left in its run folder and where its branch and its commits are,
+and only a unit that never started is reported as a start where no run happened.
+The unit's own record is not read:
+the launcher asks for its unit with `--collect`,
+and the manager has collected it by the time its waiter ends.
+Both lines say only what is kept:
+the run's branch by name and every commit on it,
+and that what the worktree held uncommitted,
+including the files Git ignores,
+is not there any more,
+because a removal takes those with the folder.
+
+Every file the launcher reads outside the unit is read as an ordinary file and within a bound of its own:
+the checkout's Git marker and the shared directory it names,
+the remembered answer about Pi,
+the summaries a turn cap is sized from,
+before the unit exists,
+and the run's summary and feed after it has ended.
+`readOrdinaryFile` opens without waiting,
+so a named pipe is refused rather than waited on,
+and the bound is made before anything is opened,
+so it covers the open and the metadata read as well as the read itself,
+and stopped when the reading answers,
+so nothing of it keeps the process alive after the answer is in hand;
+a read that has not finished inside the bound says so instead of holding the launcher;
+the unit's `RuntimeMaxSec` covers none of those reads,
+since the unit exists for none of them.
+What the bound cannot reach is work the kernel has already been asked for:
+when it fires,
+the open,
+the metadata read or the read it interrupted stays the kernel's until the filesystem answers,
+and nothing here waits for it any more.
+
+Reading the checkout and its Git folders as the file system names them is bounded the same way,
+by the same module and with the same reason:
+those three reads happen before any unit exists,
+so no unit's `RuntimeMaxSec` covers them,
+and a filesystem that has stopped answering path resolution would hold the start for ever.
+A folder that has not answered inside the bound refuses the start,
+naming the folder and the bound,
+rather than waiting for an answer that may never come.
 
 What a run's unit is given,
 as `--property=` words of `systemd-run`:
@@ -5500,6 +5860,14 @@ before it makes anything
   From the merge `8a5b19f582` on 2026-11-30 until `ff81032163` the check counted it,
   and every start whose refresh owed a line was refused before Pi started
   (issue 6746).
+- `bin/`:
+  the folder holding the run's own `podman`,
+  a link named `podman` to the package's `hand-a-podman-command-to-the-manager` entry
+  (`src/podman-for-a-run.ts`),
+  put first on the `PATH` of every unit of the run.
+  The launcher makes it just before it asks for the unit,
+  so the driver's check for an earlier attempt's records leaves it out
+  (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
 - `session.json`:
   the record of the Pi session file this run keeps,
   written as soon as Pi's own `get_state` answer names it,

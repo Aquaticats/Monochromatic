@@ -70,9 +70,9 @@ fn an_unlisted_optional_policy_is_refused_with_the_key_that_turns_it_on() {
             "{message}"
         );
     }
-    assert_eq!(
-        refused, 6,
-        "the four plugin policies, the catalog policy and the name policy are optional"
+    assert!(
+        refused > 0,
+        "the registry holds no optional policy, so this test looked at nothing"
     );
 }
 

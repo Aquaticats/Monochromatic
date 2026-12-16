@@ -85,7 +85,7 @@ this worktree's build of release `0.6.1-alpha.58`,
 the package's `native_binary` test binary at
 `/home/user/.cargo/build/toolchain/nightly-2026-11-30/13/3350922af26178/debug/build/monochromatic-git-policy-cli/39464679e0cc3db2/out/native_binary-39464679e0cc3db2`.
 
-Every run below is one process of that binary in its own scope,
+Every run in section `Verification` is one process of that binary in its own scope,
 whose values are stated with each catalog:
 
 ```sh
@@ -108,7 +108,7 @@ which the kernel answers as soon as the socket is bound.
 
 Patterns that fail,
 with the plant in place (`CPUQuota=300%`:
-the process-limit control failed in 2 runs of 2 before the controls below existed and in 1 run of 1 after,
+the process-limit control failed in 2 runs of 2 before the controls in section `Verification` existed and in 1 run of 1 after,
 and the stand-in's control failed in 1 run of 1 in 10.70 s):
 
 ```text

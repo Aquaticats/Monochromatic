@@ -25,7 +25,11 @@ unless the owner names that work.
 The owner named more on 2026-11-13,
 between 15:25 and 15:27,
 when the coordinating session was about to put three choices about the launcher's rate-limit endings to them:
-"You're responsible for the driver, the wrapper, mpm, cargo. If you find a issue you or a subagent fix it."
+"You're responsible for the driver,
+the wrapper,
+mpm,
+cargo.
+If you find a issue you or a subagent fix it."
 So an issue found in the Pi run driver (`package/pi-shared/subagent-driver`),
 the wrapper,
 mpm,
@@ -48,40 +52,75 @@ jams come first.
 The owner wrote on 2026-11-10:
 "Prioritize fixing the jams and release jam fixes asap."
 and "And you have 62 slots."
-Since 2026-11-13 that count is void: the owner capped this session at four agents at once, to be raised by bisecting
-(section "After the restart: the owner's cleanup, a cap of four runs raised by bisecting, scratch left uncleaned").
+Since 2026-11-13 that count is void:
+the owner capped this session at four agents at once,
+to be raised by bisecting
+(section "After the restart:
+the owner's cleanup,
+a cap of four runs raised by bisecting,
+scratch left uncleaned").
 (Neuralwatt 20,
 Neuralwatt flex 22,
 opencode-go 20;
 `start-pi-run-if-a-slot-is-free.ts` in the coordinator's scratch gives a run the first pool with room,
 in that order).
-(Neuralwatt 20, Neuralwatt flex 22, opencode-go 20;
-`start-pi-run-if-a-slot-is-free.ts` in the coordinator's scratch gives a run the first pool with room, in that order).
+(Neuralwatt 20,
+Neuralwatt flex 22,
+opencode-go 20;
+`start-pi-run-if-a-slot-is-free.ts` in the coordinator's scratch gives a run the first pool with room,
+in that order).
 The owner changed the Neuralwatt limits on 2026-11-11 at about 17:05:
-"Change flex concurrency to 22-2=20 per model and normal concurrency to 20-2=18 per model. Neuralwatt said to keep 1 to 2 below the limit because \"a slot frees up a moment after your client sees the response finish, so a request sent straight away can land as the 23rd\"."
-So the pools are Neuralwatt DeepSeek 18, Neuralwatt DeepSeek flex 20, Neuralwatt Kimi flex 20 (each per model), opencode-go 20, and the qwen plan 4 (comparison runs only);
+"Change flex concurrency to 22-2=20 per model and normal concurrency to 20-2=18 per model.
+Neuralwatt said to keep 1 to 2 below the limit because \"a slot frees up a moment after your client sees the response finish,
+so a request sent straight away can land as the 23rd\"."
+So the pools are Neuralwatt DeepSeek 18,
+Neuralwatt DeepSeek flex 20,
+Neuralwatt Kimi flex 20 (each per model),
+opencode-go 20,
+and the qwen plan 4 (comparison runs only);
 the Kimi flex 429 of 21:4xZ ("max 22 in flight at once") was that race.
-Minutes later: "Be careful with opencode go as it has a weekly limit and I'm 99% through the weekly limit."
+Minutes later:
+"Be careful with opencode go as it has a weekly limit and I'm 99% through the weekly limit."
 So the opencode-go pool's limit is 0 (no new run goes there) until the owner says the week has reset;
-the one run already on it continues, and if the cap ends it, it resumes on Neuralwatt.
-At about 17:45 the same day, on the qwen plan (which the 16:35 answer had kept for qwen4-max-preview alone):
+the one run already on it continues,
+and if the cap ends it,
+it resumes on Neuralwatt.
+At about 17:45 the same day,
+on the qwen plan (which the 16:35 answer had kept for qwen4-max-preview alone):
 "I think there's no point to withholding all Qwen quota to Qwen itself.
 Please replace the neuralwatt standard deepseek pool with qwen-token-plan-individual  deepseek-v4.1-flash-1017"
-So default runs go first to the pool `qwen-plan-deepseek` (`qwen-token-plan-individual`, `deepseek-v4.1-flash-1017`, 18 slots, the size of the pool it replaces),
+So default runs go first to the pool `qwen-plan-deepseek` (`qwen-token-plan-individual`,
+`deepseek-v4.1-flash-1017`,
+18 slots,
+the size of the pool it replaces),
 then to Neuralwatt DeepSeek flex;
-standard Neuralwatt DeepSeek takes no new run (limit 0), and the runs already on it finish there.
+standard Neuralwatt DeepSeek takes no new run (limit 0),
+and the runs already on it finish there.
 Pi lists that model and it answered a test prompt at 17:49.
-The plan's own concurrency limit is not stated or measured: a 429 that names one sets the real number.
-A resume whose pool is closed (standard Neuralwatt, OpenCode Go) now takes the first default pool with room.
-And: "It's Pi's native retry's responsibility to deal with 429s."
+The plan's own concurrency limit is not stated or measured:
+a 429 that names one sets the real number.
+A resume whose pool is closed (standard Neuralwatt,
+OpenCode Go) now takes the first default pool with room.
+And:
+"It's Pi's native retry's responsibility to deal with 429s."
 The driver on `main` re-prompts after model errors on its own (`MODEL_ERROR_RETRY_CAP` and its siblings in `package/pi-shared/subagent-driver/src/driver-constants.ts`),
-and on the driver-port review's 429 both layers retried (Pi at 1, 2 and 4 s, then the driver three times) before the run ended.
+and on the driver-port review's 429 both layers retried (Pi at 1,
+2 and 4 s,
+then the driver three times) before the run ended.
 Round 225 (`fix/pi-shared-subagent-driver-leaves-429s-to-pis-native-retry`) takes 429s out of the driver's retry;
-`fix/pi-shared-subagent-driver-runs-survive-a-concurrency-429` (driver-side 429 handling, unmerged since 2026-11-10) does not land,
-and round 224, briefed to bring it onto `main`, was stopped before its agent started.
-Pi's native retry had `retry.maxRetries` unset (Pi 1.5.2's default 3) with `retry.baseDelayMs` 1000, so it gave up after about 7 s;
-asked through the question tool, the owner picked "Raise maxRetries to 8 (Recommended)",
-and `~/.pi/agent/settings.json` now carries `retry.maxRetries` 8 (waits of 1 to 60 s, about 3 minutes in all, under `retry.maxAgentDelayMs`' 60 s default), every other key unchanged.
+`fix/pi-shared-subagent-driver-runs-survive-a-concurrency-429` (driver-side 429 handling,
+unmerged since 2026-11-10) does not land,
+and round 224,
+briefed to bring it onto `main`,
+was stopped before its agent started.
+Pi's native retry had `retry.maxRetries` unset (Pi 1.5.2's default 3) with `retry.baseDelayMs` 1000,
+so it gave up after about 7 s;
+asked through the question tool,
+the owner picked "Raise maxRetries to 8 (Recommended)",
+and `~/.pi/agent/settings.json` now carries `retry.maxRetries` 8 (waits of 1 to 60 s,
+about 3 minutes in all,
+under `retry.maxAgentDelayMs`' 60 s default),
+every other key unchanged.
 So a release that carries a jam fix goes out on its own as soon as its gate passes,
 other wrapper branches wait for the release after it,
 and free slots take jam work first.
@@ -156,536 +195,1102 @@ move its durable facts to their canonical doc and delete it from this page.
 
 #### What the owner did and said
 
-The machine came up at 08:56:31. The owner wrote in the terminal:
+The machine came up at 08:56:31.
+The owner wrote in the terminal:
 
-- "I rebooted. I did a podman system reset -f and deleted some more of my personal data
+- "I rebooted.
+  I did a podman system reset -f and deleted some more of my personal data
   and deleted also anything in ~/temp/agent/ last modified before Thursday.
-  I put sqfs+zstd archive of them as ~/temp/agent*.zstd , and uploaded them all to pcloud, and deleted the older archives locally."
-- "I believe this is partially your mess-up. I had no idea we had so much stuff in ~/temp/agent/ .
+  I put sqfs+zstd archive of them as ~/temp/agent*.zstd ,
+  and uploaded them all to pcloud,
+  and deleted the older archives locally."
+- "I believe this is partially your mess-up.
+  I had no idea we had so much stuff in ~/temp/agent/ .
   I believe we need to strengthen our auto-cleanup rules."
-- "I've realized both of the disks installed right now would just go boom on a long mv, from either direction,
+- "I've realized both of the disks installed right now would just go boom on a long mv,
+  from either direction,
   though that might be an effect of my config.
-  I've since set bfq io idle wait to 1 and vm.swappiness to 1, which could help with disk somewhat.
+  I've since set bfq io idle wait to 1 and vm.swappiness to 1,
+  which could help with disk somewhat.
   I bought an enterprise SSD which is arriving on Sunday which is supposedly going to help a lot."
-- "In the meantime, you set your max concurrent pi+sonnet subagents starting from 4,
-  then bisecting up until we hit this disk's ceiling. We'll re-find the ceiling once the new disk arrives.
-  If the new disk still doesn't solve the problems sufficiently, we'll look at Sail Research sandboxes and more."
+- "In the meantime,
+  you set your max concurrent pi+sonnet subagents starting from 4,
+  then bisecting up until we hit this disk's ceiling.
+  We'll re-find the ceiling once the new disk arrives.
+  If the new disk still doesn't solve the problems sufficiently,
+  we'll look at Sail Research sandboxes and more."
 
-So, as the project's own rules until the owner changes them:
+So,
+as the project's own rules until the owner changes them:
 
-- This session runs at most four agents at once, Pi runs and Sonnet subagents counted together, whatever the provider pools would take.
+- This session runs at most four agents at once,
+  Pi runs and Sonnet subagents counted together,
+  whatever the provider pools would take.
   The pool limits in `package/pi-shared/subagent-driver/src/pool-limits.ts` stay what a provider answers at once;
-  they are no longer a number to fill to, and "you have 62 slots" in the section "Scope of the work: the Git wrapper, and the driver, mpm and Cargo it is worked on with" is void while the cap stands.
-- The cap is raised step by step until this disk's ceiling is found, and found again after the new drive is in
+  they are no longer a number to fill to,
+  and "you have 62 slots" in the section "Scope of the work:
+  the Git wrapper,
+  and the driver,
+  mpm and Cargo it is worked on with" is void while the cap stands.
+- The cap is raised step by step until this disk's ceiling is found,
+  and found again after the new drive is in
   (expected 2026-11-17;
   the owner said on 2026-11-14 at about 14:39 that the arrival slipped from 2026-11-15).
-- The scratch folder is to be cleaned by rule, not by the owner.
-- `podman system reset` replaces the image prune of the wind-down section; that step is closed.
+- The scratch folder is to be cleaned by rule,
+  not by the owner.
+- `podman system reset` replaces the image prune of the wind-down section;
+  that step is closed.
 - No long move or copy between the two drives in either direction.
 
 #### Readings after the restart
 
-- `df` at 10:27:50: `/var/home` 519 GiB free of 1906 (70% used); `/var/mnt/encrypted` 1640 GiB free of 3727 (54% used).
-- Drives (`lsblk`): `nvme0n1` "SPCC M.2 PCIe SSD" 1.9T and `sda` "Samsung SSD 860 EVO 4TB" 3.6T, both on `bfq`;
-  by size the first is the home drive and the second the build volume. `vm.swappiness` reads 1.
+- `df` at 10:27:50:
+  `/var/home` 519 GiB free of 1906 (70% used);
+  `/var/mnt/encrypted` 1640 GiB free of 3727 (54% used).
+- Drives (`lsblk`):
+  `nvme0n1` "SPCC M.2 PCIe SSD" 1.9T and `sda` "Samsung SSD 860 EVO 4TB" 3.6T,
+  both on `bfq`;
+  by size the first is the home drive and the second the build volume.
+  `vm.swappiness` reads 1.
 - Every reading of this section was taken between 10:27:50 and 10:33:59 (the clock at the first `df` and at the commit that recorded them).
 - `/proc/pressure/io` with none of this work's runs going and one sizing walk of this session on the home drive:
-  `full avg10=11.64 avg60=12.45 avg300=8.07`. That is the baseline the cap's readings are compared with.
+  `full avg10=11.64 avg60=12.45 avg300=8.07`.
+  That is the baseline the cap's readings are compared with.
 - Another session is at work on the same machine (commits about Optique on `main` from 10:16:01 to 10:21:46,
-  the unit `pi-optique-input-trace-and-reply-claim-check`, container images built within the hour).
-  It is not this work, is left alone, and is load the readings include.
-- `~/temp/agent` still held 232,330 MiB (`du`, listing in `~/temp/agent/scratch-size-2026-11-13/du-depth-2-in-mib.txt`),
-  all of it last modified on 2026-11-12 or later. The largest folders, in MiB:
-  `pkgrepair-repair-off-the-path` 65,984 (its `runs` 36,335, `base` 18,169, `strace` 7,713);
-  `merge-reload-fix` 49,389 (two checkouts of the repository, `wt-main` and `wt-alpha13`, 24.7 GiB each);
-  `sonnet-audits` 45,614; `kimi-trials` 16,476; `module-test-logs` 10,991; `pkgrepair-verify` 7,084; `pi-runs` 6,740;
-  `cli-git-btrfs-fixtures` 5,750; `reviews` 3,848.
+  the unit `pi-optique-input-trace-and-reply-claim-check`,
+  container images built within the hour).
+  It is not this work,
+  is left alone,
+  and is load the readings include.
+- `~/temp/agent` still held 232,330 MiB (`du`,
+  listing in `~/temp/agent/scratch-size-2026-11-13/du-depth-2-in-mib.txt`),
+  all of it last modified on 2026-11-12 or later.
+  The largest folders,
+  in MiB:
+  `pkgrepair-repair-off-the-path` 65,984 (its `runs` 36,335,
+  `base` 18,169,
+  `strace` 7,713);
+  `merge-reload-fix` 49,389 (two checkouts of the repository,
+  `wt-main` and `wt-alpha13`,
+  24.7 GiB each);
+  `sonnet-audits` 45,614;
+  `kimi-trials` 16,476;
+  `module-test-logs` 10,991;
+  `pkgrepair-verify` 7,084;
+  `pi-runs` 6,740;
+  `cli-git-btrfs-fixtures` 5,750;
+  `reviews` 3,848.
   Every one was made by a run or subagent of this session and none was removed when its run ended:
-  no tool owns their removal, and the rule that says to delete superseded scratch was not applied.
+  no tool owns their removal,
+  and the rule that says to delete superseded scratch was not applied.
 - The owner's archive `~/temp/agentModifiedOnNOV11Dirs2026NOV121809.sqfs` (66,996,248,576 bytes) is on the home drive.
 - Every scratch path the wind-down section names exists.
-- One commit through the wrapper in the main checkout (the one that recorded this section, `d04825f518`) took 0.741 s of wall clock;
-  real Git was not measured beside it, so it is one sample and no comparison.
+- One commit through the wrapper in the main checkout (the one that recorded this section,
+  `d04825f518`) took 0.741 s of wall clock;
+  real Git was not measured beside it,
+  so it is one sample and no comparison.
 - The start gate of the Pi launcher refuses a start under 100 GiB free on the build volume (`free-space-floor.ts`)
-  and never reads the home drive, which is the one that filled on 2026-11-12 and holds every run folder, Pi session and container image.
+  and never reads the home drive,
+  which is the one that filled on 2026-11-12 and holds every run folder,
+  Pi session and container image.
 
 #### Worktrees and branches after the restart
 
-`~/temp/agent/worktree-check-2026-11-13/worktrees.jsonl` has one line per worktree, from a read-only pass with real Git and one `git ls-remote`.
+`~/temp/agent/worktree-check-2026-11-13/worktrees.jsonl` has one line per worktree,
+from a read-only pass with real Git and one `git ls-remote`.
 
-- Nothing committed is missing from the remote: of 153 worktrees, 64 have their tip as the tip of the remote branch of the same name,
-  86 have it in the remote's `main`, one is behind its remote branch,
-  and the two whose branch has no remote of that name (`test/qwen-review-...`, review worktrees with no change of their own)
-  sit on commits `a7e3fcfe58e0` and `5c579487c53a`, which remote `fix/` branches hold.
-- 56 worktrees hold uncommitted paths. The Pi worktrees among them are the runs that ended on 2026-11-12; their counts are in the file.
-  Two are large: `pi-kimi-review-suite-only-failures-of-the-alpha-11-gate-round-231` (17,540 paths) and
-  `pi-alpha-10-audit-commit-keeps-non-utf-8-bytes` (403 paths). Nothing in any of them is removed before it is read.
+- Nothing committed is missing from the remote:
+  of 153 worktrees,
+  64 have their tip as the tip of the remote branch of the same name,
+  86 have it in the remote's `main`,
+  one is behind its remote branch,
+  and the two whose branch has no remote of that name (`test/qwen-review-...`,
+  review worktrees with no change of their own)
+  sit on commits `a7e3fcfe58e0` and `5c579487c53a`,
+  which remote `fix/` branches hold.
+- 56 worktrees hold uncommitted paths.
+  The Pi worktrees among them are the runs that ended on 2026-11-12;
+  their counts are in the file.
+  Two are large:
+  `pi-kimi-review-suite-only-failures-of-the-alpha-11-gate-round-231` (17,540 paths) and
+  `pi-alpha-10-audit-commit-keeps-non-utf-8-bytes` (403 paths).
+  Nothing in any of them is removed before it is read.
 - Two entries name folders that no longer exist (`/var/home/user/worktrees/translation-repair` and `verify-coverage`);
   they are not this work's and are left for their owner.
 - 86 worktrees whose tip is in `main` are landed work still on disk.
 
 #### The cap and how the ceiling is looked for
 
-- Until the launcher carries the cap, this session counts by hand before every start: `pi-*` units of this work plus Sonnet subagents going, at most four.
+- Until the launcher carries the cap,
+  this session counts by hand before every start:
+  `pi-*` units of this work plus Sonnet subagents going,
+  at most four.
   The hourly loop is not set up again before whatever fills free slots reads the cap.
-- Steps: four, then double (eight, sixteen, ...) until a level fails, then halve the gap between the last level that held and the one that failed.
-  Only real queued work is run; no load is made for the test.
-- The owner's answers through the question tool, 2026-11-13 after 10:34:
-  - Whose runs count: "Every agent on the machine (Recommended)". So the four are every Pi run on the machine, whoever started it,
-    plus this session's Sonnet subagents; with one run of another session going, this session starts three.
-  - What counts as hitting the ceiling: "Measured symptoms, but \"a commit through the wrapper takes longer than your rule\"
+- Steps:
+  four,
+  then double (eight,
+  sixteen,
+  ...) until a level fails,
+  then halve the gap between the last level that held and the one that failed.
+  Only real queued work is run;
+  no load is made for the test.
+- The owner's answers through the question tool,
+  2026-11-13 after 10:34:
+  - Whose runs count:
+    "Every agent on the machine (Recommended)".
+    So the four are every Pi run on the machine,
+    whoever started it,
+    plus this session's Sonnet subagents;
+    with one run of another session going,
+    this session starts three.
+  - What counts as hitting the ceiling:
+    "Measured symptoms,
+    but \"a commit through the wrapper takes longer than your rule\"
     is obviously a bad \"symptom\" since that might just say the wrapper is bad."
-    So a level fails on the first of two things: a Pi run gets no answer to its first prompt in 120 s or ends on a disk error;
-    or a 4 KiB write-and-sync probe on either drive takes over 5 s twice in a row (the 5 s is this session's figure, offered in the question and not objected to).
+    So a level fails on the first of two things:
+    a Pi run gets no answer to its first prompt in 120 s or ends on a disk error;
+    or a 4 KiB write-and-sync probe on either drive takes over 5 s twice in a row (the 5 s is this session's figure,
+    offered in the question and not objected to).
     A level is held at least an hour and until its runs have each built once.
-    The wrapper's commit time is written beside each reading and fails no level; nor do the kernel's stall figures.
-  - When a run's scratch is deleted: "At run end, all but keep/ . Oh and I forgot to say all the dir names were extremely cryptic and shouldn't have been."
-    So the launcher gives each run one scratch folder and deletes it when the run ends, except a `keep/` subfolder for its report, logs and measurements;
+    The wrapper's commit time is written beside each reading and fails no level;
+    nor do the kernel's stall figures.
+  - When a run's scratch is deleted:
+    "At run end,
+    all but keep/ .
+    Oh and I forgot to say all the dir names were extremely cryptic and shouldn't have been."
+    So the launcher gives each run one scratch folder and deletes it when the run ends,
+    except a `keep/` subfolder for its report,
+    logs and measurements;
     a subagent's brief names one folder the same way and its starter deletes it on return;
     and every scratch folder's name says what is in it to someone who was not there.
-- At every reading the count of all agent runs on the machine is written beside the figures, because the ceiling is the disk's.
+- At every reading the count of all agent runs on the machine is written beside the figures,
+  because the ceiling is the disk's.
 
 #### Started at the level of four (2026-11-13T10:43:42-05:00)
 
-One run of another session was going (`pi-optique-input-trace-and-reply-claim-check`), so this session started three,
+One run of another session was going (`pi-optique-input-trace-and-reply-claim-check`),
+so this session started three,
 as the list `~/temp/agent/pi-runs/batch-2026-11-13-pass-18-continued-and-two-launcher-changes.json`
-(unit `launch-batch-2026-11-13-pass-18-continued-and-two-launcher-changes`, output in the `.out` file beside the list):
+(unit `launch-batch-2026-11-13-pass-18-continued-and-two-launcher-changes`,
+output in the `.out` file beside the list):
 
-- `integration-pass-18-for-alpha-16`, its third run, with the brief `integration-pass-18-for-alpha-16-continued-after-the-restart-of-2026-11-13-prompt.md`.
-  The second run of 2026-11-12 got further than this document said: it wrote section 1 of `~/temp/agent/integration-pass-18/report.md`
-  (all nine branches merged at the named tips, three repair commits, `cargo check --all-targets` green on the tree of `bbb12e1be1`,
-  no build at the tip, no test compile, no Clippy, no test and no measurement run),
-  and it put the eight edits of the performance judge on `perf/git-policy-cli-performance-judge-measures-the-changed-commit-rule` at `0efb4bcb4d` (on the remote, unfinished).
+- `integration-pass-18-for-alpha-16`,
+  its third run,
+  with the brief `integration-pass-18-for-alpha-16-continued-after-the-restart-of-2026-11-13-prompt.md`.
+  The second run of 2026-11-12 got further than this document said:
+  it wrote section 1 of `~/temp/agent/integration-pass-18/report.md`
+  (all nine branches merged at the named tips,
+  three repair commits,
+  `cargo check --all-targets` green on the tree of `bbb12e1be1`,
+  no build at the tip,
+  no test compile,
+  no Clippy,
+  no test and no measurement run),
+  and it put the eight edits of the performance judge on `perf/git-policy-cli-performance-judge-measures-the-changed-commit-rule` at `0efb4bcb4d` (on the remote,
+  unfinished).
   The worktree is clean and the branch's tip is `5cad071d28` locally and on the remote.
 - `start-gate-holds-a-machine-wide-cap-on-agents-and-a-floor-for-the-runs-folder-drive`
-  (branch `feat/pi-shared-subagent-driver-` and that name): the cap as the owner set it, counted in runs, settable per command, and a 100 GiB floor on the drive of the runs folder
+  (branch `feat/pi-shared-subagent-driver-` and that name):
+  the cap as the owner set it,
+  counted in runs,
+  settable per command,
+  and a 100 GiB floor on the drive of the runs folder
   (the largest scratch folder of one run of 2026-11-12 held 65,984 MiB).
 - `launcher-gives-a-run-one-scratch-folder-and-deletes-it-at-run-end-except-keep` (branch `feat/pi-shared-subagent-driver-` and that name).
 
 The probe of the ceiling's criterion runs beside them as the unit `disk-ceiling-probe-level-4-20261113`
-(a 4 KiB write-and-sync on each drive every minute for an hour, readings in `~/temp/agent/disk-ceiling-search-by-agent-count-2026-11-13/keep/probe-readings.jsonl`).
+(a 4 KiB write-and-sync on each drive every minute for an hour,
+readings in `~/temp/agent/disk-ceiling-search-by-agent-count-2026-11-13/keep/probe-readings.jsonl`).
 The level of four is judged when the hour is over and each of the three runs has built once.
 
 #### Scratch rules written, and the first removal
 
-- `AGENTS.md` carries three new rules (`e4fed3aa62`): `1SF` (one scratch folder for each run or subagent, deleted by its starter at its end except `keep/`),
+- `AGENTS.md` carries three new rules (`e4fed3aa62`):
+  `1SF` (one scratch folder for each run or subagent,
+  deleted by its starter at its end except `keep/`),
   `SFN` (a scratch folder's name says what it holds and when) and `SZR` (every coordinator pass reports the scratch folder's measured size).
-  `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` tells every Pi run the same (`87c5359b2f`), by hand until the launcher makes the folder.
-- Removed at 10:42:58, exactly the 1041 folders listed in `~/temp/agent/scratch-size-2026-11-13/build-and-dependency-folders-to-delete.txt`
-  (cargo `target` folders that carry cargo's mark, `node_modules`, private cargo homes; 37,200 MiB by `du`), each logged beside the list.
-  Folders of another session (`upstream-prototype.O1iPjcqr`, `deno-2026-11-13`) were left out.
-  `df` read 519 GiB free before and straight after; whether that is delayed accounting or shared copy-on-write data is being measured
-  (`btrfs filesystem du`), and with it how much of the 232,330 MiB is data of its own.
-- Still there and next: the two checkouts under `merge-reload-fix`, the fixture copies under `pkgrepair-repair-off-the-path` and `pkgrepair-verify`,
-  `sonnet-audits` and `kimi-trials`. Each is read first for a report or measurement that lives nowhere else, and for commits a clone holds that the remote does not.
+  `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` tells every Pi run the same (`87c5359b2f`),
+  by hand until the launcher makes the folder.
+- Removed at 10:42:58,
+  exactly the 1041 folders listed in `~/temp/agent/scratch-size-2026-11-13/build-and-dependency-folders-to-delete.txt`
+  (cargo `target` folders that carry cargo's mark,
+  `node_modules`,
+  private cargo homes;
+  37,200 MiB by `du`),
+  each logged beside the list.
+  Folders of another session (`upstream-prototype.O1iPjcqr`,
+  `deno-2026-11-13`) were left out.
+  `df` read 519 GiB free before and straight after;
+  whether that is delayed accounting or shared copy-on-write data is being measured
+  (`btrfs filesystem du`),
+  and with it how much of the 232,330 MiB is data of its own.
+- Still there and next:
+  the two checkouts under `merge-reload-fix`,
+  the fixture copies under `pkgrepair-repair-off-the-path` and `pkgrepair-verify`,
+  `sonnet-audits` and `kimi-trials`.
+  Each is read first for a report or measurement that lives nowhere else,
+  and for commits a clone holds that the remote does not.
 
 #### The scratch folder is on the build volume and always was (2026-11-13T10:56:16-05:00)
 
-`~/temp` is a symbolic link to `/var/mnt/encrypted/temp`, made on 2026-10-11 (`stat`).
-So `~/temp/agent`, every run folder under `~/temp/agent/pi-runs` and every scratch folder are on the build volume,
+`~/temp` is a symbolic link to `/var/mnt/encrypted/temp`,
+made on 2026-10-11 (`stat`).
+So `~/temp/agent`,
+every run folder under `~/temp/agent/pi-runs` and every scratch folder are on the build volume,
 and none of it was ever on the home drive `/var/home`.
-This session wrote the opposite on 2026-11-12 and again on 2026-11-13 without resolving the path once. What that undoes:
+This session wrote the opposite on 2026-11-12 and again on 2026-11-13 without resolving the path once.
+What that undoes:
 
-- In the wind-down section, "Run folders, Pi sessions and the journal all live on that drive" and
-  "All of `~/temp/agent` (run folders, digests, notes, scratch scripts) is on the drive that filled" are wrong for the run folders and for scratch.
-  On `/var/home` are Pi's session files (`~/.pi/agent/sessions`), the container storage (`~/.local/share/containers`) and `~/.cache`;
+- In the wind-down section,
+  "Run folders,
+  Pi sessions and the journal all live on that drive" and
+  "All of `~/temp/agent` (run folders,
+  digests,
+  notes,
+  scratch scripts) is on the drive that filled" are wrong for the run folders and for scratch.
+  On `/var/home` are Pi's session files (`~/.pi/agent/sessions`),
+  the container storage (`~/.local/share/containers`) and `~/.cache`;
   the error every run ended on was Pi's write of its session file.
-- The scratch folder did not fill the home drive. What it took was room on the build volume,
+- The scratch folder did not fill the home drive.
+  What it took was room on the build volume,
   which read 560 GiB free on 2026-11-12 and 1640 GiB after the owner's deletion of everything there older than 2026-11-12.
-  What of this work is on the home drive is being measured (Pi sessions, caches, wrapper state, containers, cargo and pnpm stores).
+  What of this work is on the home drive is being measured (Pi sessions,
+  caches,
+  wrapper state,
+  containers,
+  cargo and pnpm stores).
 - "`df` read 519 GiB free before and straight after" the removal of 1041 folders was a reading of the wrong drive,
-  so "freed almost nothing, they were shared copies" is not established. The `btrfs filesystem du` figures stand: they were taken on the folder itself.
-- The first probe of the ceiling wrote both of its files to the build volume: every "home" reading from 10:44 to 10:56 is a build-volume reading.
-  It was stopped and started again at 10:57 with its home file under `~/.cache`, which is on `/var/home`
-  (unit `disk-ceiling-probe-level-4-on-the-real-home-drive-20261113`). The hour of the level counts from there.
-- The start-gate brief asked for a floor on "the drive of the runs folder", which is the build volume the gate already reads.
-  The run was sent the corrected requirement at 10:58: a floor on every distinct volume a run needs, found by resolving real paths,
-  one of them the volume of Pi's session files, at 50 GiB
-  (one session's container images took about 20 GB of that drive in an hour on 2026-11-13; twenty runs ended once it read 1 GiB free).
+  so "freed almost nothing,
+  they were shared copies" is not established.
+  The `btrfs filesystem du` figures stand:
+  they were taken on the folder itself.
+- The first probe of the ceiling wrote both of its files to the build volume:
+  every "home" reading from 10:44 to 10:56 is a build-volume reading.
+  It was stopped and started again at 10:57 with its home file under `~/.cache`,
+  which is on `/var/home`
+  (unit `disk-ceiling-probe-level-4-on-the-real-home-drive-20261113`).
+  The hour of the level counts from there.
+- The start-gate brief asked for a floor on "the drive of the runs folder",
+  which is the build volume the gate already reads.
+  The run was sent the corrected requirement at 10:58:
+  a floor on every distinct volume a run needs,
+  found by resolving real paths,
+  one of them the volume of Pi's session files,
+  at 50 GiB
+  (one session's container images took about 20 GB of that drive in an hour on 2026-11-13;
+  twenty runs ended once it read 1 GiB free).
   This replaces the reasoning from one run's scratch size given under "Corrections to this section".
-- The rules `1SF`, `SFN` and `SZR` stand as written; they concern the scratch folder wherever it is.
+- The rules `1SF`,
+  `SFN` and `SZR` stand as written;
+  they concern the scratch folder wherever it is.
   A rule for what agent work leaves on the home drive (container images above all) waits for the measurement.
 
 #### Issue 6293, filed by the other session at 10:55:20
 
 A throwaway clone run with its own `HOME` and `XDG_RUNTIME_DIR` still got a commit-service unit in the account's real manager,
-with its journal under the real `~/.local/state`, and that unit retries a push to the address `DISABLED` with growing pauses.
-`doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md` says such a run "has no route to a service and refuses every commit"; here the commit was made.
-The route as the source reads (posted on the issue at about 11:00, read and not run):
-`src/native/landing/service_route.rs` line 383 reads `DBUS_SESSION_BUS_ADDRESS`, and `session_bus_path` (`src/native/service/systemd_dbus.rs` line 171)
-prefers that variable's `unix:path=` entry over `$XDG_RUNTIME_DIR/bus`, so a run that changes two variables and inherits the third still speaks to the real manager.
+with its journal under the real `~/.local/state`,
+and that unit retries a push to the address `DISABLED` with growing pauses.
+`doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md` says such a run "has no route to a service and refuses every commit";
+here the commit was made.
+The route as the source reads (posted on the issue at about 11:00,
+read and not run):
+`src/native/landing/service_route.rs` line 383 reads `DBUS_SESSION_BUS_ADDRESS`,
+and `session_bus_path` (`src/native/service/systemd_dbus.rs` line 171)
+prefers that variable's `unix:path=` entry over `$XDG_RUNTIME_DIR/bus`,
+so a run that changes two variables and inherits the third still speaks to the real manager.
 The troubleshooting doc's sentence is about a run "without a bus" and does not cover this case.
-Unsetting the third variable alone would, by that doc, leave the clone unable to commit at all, so the skill's sentence cannot simply be extended.
+Unsetting the third variable alone would,
+by that doc,
+leave the clone unable to commit at all,
+so the skill's sentence cannot simply be extended.
 The owner decided both parts through the question tool on 2026-11-13 at about 11:02:
 
-- How a throwaway clone is kept away from the real manager: "Private runtime dir is the boundary (Recommended)".
-  When `XDG_RUNTIME_DIR` is not the directory the inherited bus belongs to, the wrapper does not use that bus and runs its commit service inside the private directory,
+- How a throwaway clone is kept away from the real manager:
+  "Private runtime dir is the boundary (Recommended)".
+  When `XDG_RUNTIME_DIR` is not the directory the inherited bus belongs to,
+  the wrapper does not use that bus and runs its commit service inside the private directory,
   in line with the decision of 2026-11-12 that the service needs no service manager.
-  The two alternatives put to the owner and not chosen: an explicit throwaway switch (a setting meaning commit, never push, no unit), and correcting the docs only.
-- What happens to a push whose address cannot be a remote at all: "End the plan at once, say so once (Recommended)".
-  The plan ends on the first refusal with one line; an address that might come back (an unmounted drive, a host that is down) keeps its retries.
-  Not chosen: stop after a few tries, and leave it as it is.
+  The two alternatives put to the owner and not chosen:
+  an explicit throwaway switch (a setting meaning commit,
+  never push,
+  no unit),
+  and correcting the docs only.
+- What happens to a push whose address cannot be a remote at all:
+  "End the plan at once,
+  say so once (Recommended)".
+  The plan ends on the first refusal with one line;
+  an address that might come back (an unmounted drive,
+  a host that is down) keeps its retries.
+  Not chosen:
+  stop after a few tries,
+  and leave it as it is.
 
 The brief is `~/temp/agent/pi-runs/issue-6293-private-runtime-directory-is-the-boundary-and-a-push-to-no-remote-ends-at-once-prompt.md`
-(it replaces the investigation brief written before the decision, which is deleted).
+(it replaces the investigation brief written before the decision,
+which is deleted).
 The first part rests on the branch `refactor/git-policy-cli-commit-service-is-started-by-the-wrapper-itself-and-needs-no-service-manager`,
-cut off on 2026-11-12 and in the resume queue, so that resume goes before this run, and the brief tells the run to build on it and write no second service starter.
+cut off on 2026-11-12 and in the resume queue,
+so that resume goes before this run,
+and the brief tells the run to build on it and write no second service starter.
 
 #### Integration pass 18 is finished and goes out as 0.6.1-alpha.16 (2026-11-13T11:10:25-05:00)
 
-The third run of the pass worked from 10:44:29 to 11:10:20 (145 turns, ended `idle` with its report) and made one commit,
-the merge of `main` as `9373ceea9e` (5.93 s through the installed wrapper, push included). The branch's tip is that commit, on the remote.
-Its whole report is `~/temp/agent/integration-pass-18/report.md`; the logs are in `~/temp/agent/integration-pass-18-for-alpha-16-scratch/keep/`.
-Not approved by anyone; what the run did and checked itself:
+The third run of the pass worked from 10:44:29 to 11:10:20 (145 turns,
+ended `idle` with its report) and made one commit,
+the merge of `main` as `9373ceea9e` (5.93 s through the installed wrapper,
+push included).
+The branch's tip is that commit,
+on the remote.
+Its whole report is `~/temp/agent/integration-pass-18/report.md`;
+the logs are in `~/temp/agent/integration-pass-18-for-alpha-16-scratch/keep/`.
+Not approved by anyone;
+what the run did and checked itself:
 
-- All nine branches are in at the tips the first brief names, with the three repair commits of 2026-11-12; this run needed none.
-- At the tip: `native:build` 32.33 s, `native:test:host -- --no-run` 66.20 s, `native:test:binary:host -- --no-run` 9.94 s,
-  `native:clippy` 36.42 s with no finding, `native:build:release` 111.40 s; every one exit 0 on the first attempt.
-  (On 2026-11-12, while a drive filled, `native:check` alone took 15 to 46 minutes.)
-- The tests each merged branch adds, run by name: 116 runs from 115 names, all passed.
+- All nine branches are in at the tips the first brief names,
+  with the three repair commits of 2026-11-12;
+  this run needed none.
+- At the tip:
+  `native:build` 32.33 s,
+  `native:test:host -- --no-run` 66.20 s,
+  `native:test:binary:host -- --no-run` 9.94 s,
+  `native:clippy` 36.42 s with no finding,
+  `native:build:release` 111.40 s;
+  every one exit 0 on the first attempt.
+  (On 2026-11-12,
+  while a drive filled,
+  `native:check` alone took 15 to 46 minutes.)
+- The tests each merged branch adds,
+  run by name:
+  116 runs from 115 names,
+  all passed.
   The two controls that failed the gate of `0.6.1-alpha.12` pass.
-- Through a wrapper built from the worktree, each fixture with its own `HOME` and `XDG_RUNTIME_DIR` and a service started by hand:
+- Through a wrapper built from the worktree,
+  each fixture with its own `HOME` and `XDG_RUNTIME_DIR` and a service started by hand:
   a `git worktree add` in a repository with package-manager state answered in 480 ms while the relink (25 s by the fixture) and the build-state fill ran on in the service;
-  the commit that concludes a merge took 54, 31 and 29 ms against real Git's 5, 5 and 5 ms, the same commit object from both;
+  the commit that concludes a merge took 54,
+  31 and 29 ms against real Git's 5,
+  5 and 5 ms,
+  the same commit object from both;
   `git worktree remove --force` of a worktree holding a link into a pool took 26 ms and followed no link,
   and a worktree holding a nested subvolume is refused in about 10 ms with the path and four ways forward.
-- The question about branch 7: the repair of a new worktree's package-manager state runs in the service's slow lane, which a landing and its push do not stand behind;
-  with nineteen prewarm records queued and the service inside a clone, a commit took 45 ms and its push 15 ms.
-  Not measured: contention on the disk between a large clone and a landing in one process, which is the mechanism the 2026-11-12 diagnosis never established.
+- The question about branch 7:
+  the repair of a new worktree's package-manager state runs in the service's slow lane,
+  which a landing and its push do not stand behind;
+  with nineteen prewarm records queued and the service inside a clone,
+  a commit took 45 ms and its push 15 ms.
+  Not measured:
+  contention on the disk between a large clone and a landing in one process,
+  which is the mechanism the 2026-11-12 diagnosis never established.
 - Left by the report for the owner:
   the unfinished performance-judge branch (`0efb4bcb4d`) needs a decision on a report recorded before `rawPairedDirectMilliseconds` existed;
   branch 8's `ToolStart::LetGoWithoutAnAnswer` and the line a person reads for it are in this release with wording still open;
-  the `HOME`-dependent control of branch 9 fails under a `HOME` too long for a socket name, to be fixed as a control or kept as a fixture limit.
+  the `HOME`-dependent control of branch 9 fails under a `HOME` too long for a socket name,
+  to be fixed as a control or kept as a fixture limit.
 
 The trial merge into `main` with `git merge-tree` was clean (165 files),
 and `main` took the branch with `--no-ff` as `71276cb10f` at 11:11:55 (the merge ran 0.76 s on `0.6.1-alpha.15`).
-It was dispatched at 11:12:29 from 0.6.1-alpha.15 to 0.6.1-alpha.16 with no gate (an alpha), workflow run 43460372511;
-the bump is on the remote's `main` as `1d0a829ac7`, and `cargo-publish.yml` run 43460562572 builds the two binaries.
+It was dispatched at 11:12:29 from 0.6.1-alpha.15 to 0.6.1-alpha.16 with no gate (an alpha),
+workflow run 43460372511;
+the bump is on the remote's `main` as `1d0a829ac7`,
+and `cargo-publish.yml` run 43460562572 builds the two binaries.
 
-**"No commit goes to `main` between the dispatch and the publication" was a rule of this session's own making, and it is withdrawn.**
-The owner, 2026-11-13: "that's backwards and implies a defect in our process or CI or whatever."
+**"No commit goes to `main` between the dispatch and the publication" was a rule of this session's own making,
+and it is withdrawn.**
+The owner,
+2026-11-13:
+"that's backwards and implies a defect in our process or CI or whatever."
 It first appears in this document on 2026-11-12 (the sections on 0.6.1-alpha.14 and 0.6.1-alpha.15) with no failure recorded as its reason,
-and this session told the other session on 2026-11-13 that such a commit "has broken a release before", which nothing in this document supports.
-What the release is built to do, read from its source:
+and this session told the other session on 2026-11-13 that such a commit "has broken a release before",
+which nothing in this document supports.
+What the release is built to do,
+read from its source:
 
-- `.github/workflows/crate-release.yml` (its header, lines 12 to 19) and `package/crate-release/cli/src/push-decision.ts` (line 173 on):
-  "main moves every few minutes and a release takes a long while", so when `main` moved while the release ran,
-  the bump commit is sent again on the new head when none of the paths the release depends on changed, and nothing is pushed when one did.
+- `.github/workflows/crate-release.yml` (its header,
+  lines 12 to 19) and `package/crate-release/cli/src/push-decision.ts` (line 173 on):
+  "main moves every few minutes and a release takes a long while",
+  so when `main` moved while the release ran,
+  the bump commit is sent again on the new head when none of the paths the release depends on changed,
+  and nothing is pushed when one did.
   A commit of documentation or of another package during a release is therefore expected and harmless.
-- `cargo-publish.yml` is started on `main` by a dispatch, and a run's commit is fixed when the run is made,
+- `cargo-publish.yml` is started on `main` by a dispatch,
+  and a run's commit is fixed when the run is made,
   so a commit after that moment cannot change what is built.
-- One gap the source shows and no run has shown: the publish is started with `--ref main` a moment after the bump is pushed, and nothing in it checks that the commit it runs on is the bump commit.
+- One gap the source shows and no run has shown:
+  the publish is started with `--ref main` a moment after the bump is pushed,
+  and nothing in it checks that the commit it runs on is the bump commit.
   A commit to the crate's own paths landing in that moment would be published without the release's checks.
-  Filed as issue 6294, not worked around by holding commits.
-- On this machine, a commit made on the local `main` while the remote gained the bump commit is a commit behind the remote, like any other.
-  Tried at once: the commit that recorded this (`9dc6859dd5`, 11:18:02, 0.9 s) was made while the remote's `main` stood at the bump `1d0a829ac7`;
-  the wrapper merged the two as `52c16b435f` ("Merge origin/main into main") at 11:18:03 and pushed, and local and remote were equal ten seconds later.
+  Filed as issue 6294,
+  not worked around by holding commits.
+- On this machine,
+  a commit made on the local `main` while the remote gained the bump commit is a commit behind the remote,
+  like any other.
+  Tried at once:
+  the commit that recorded this (`9dc6859dd5`,
+  11:18:02,
+  0.9 s) was made while the remote's `main` stood at the bump `1d0a829ac7`;
+  the wrapper merged the two as `52c16b435f` ("Merge origin/main into main") at 11:18:03 and pushed,
+  and local and remote were equal ten seconds later.
   The release went on undisturbed.
 - The other session was told the hold is withdrawn and why.
 
 #### 0.6.1-alpha.16 published and installed (2026-11-13T11:22:21-05:00)
 
-- Published at 11:22:06 with both Linux archives, nine minutes and thirty-seven seconds after the dispatch
-  (`crate-release.yml` run 43460372511, `cargo-publish.yml` run 43460562572; crates.io skipped as for every alpha).
-  Three commits of this session went to `main` while it ran, one of them before the publish run had finished its builds; none disturbed it.
+- Published at 11:22:06 with both Linux archives,
+  nine minutes and thirty-seven seconds after the dispatch
+  (`crate-release.yml` run 43460372511,
+  `cargo-publish.yml` run 43460562572;
+  crates.io skipped as for every alpha).
+  Three commits of this session went to `main` while it ran,
+  one of them before the publish run had finished its builds;
+  none disturbed it.
 - Installed at 11:22:21 with `native:install -- 0.6.1-alpha.16`.
-  The install's own sample commit (the toolchain lock, `2529462711`) took 821 ms and landed; the remote's `main` is at that commit.
+  The install's own sample commit (the toolchain lock,
+  `2529462711`) took 821 ms and landed;
+  the remote's `main` is at that commit.
   `git --version` names `monochromatic-git-policy-cli 0.6.1-alpha.16`.
 - The user manager's journal for 11:22:00 to 11:23:00 holds no line with "reload".
-- Agents that were running keep the service of the release that started theirs until it is replaced; nothing was restarted.
-- A real `git worktree add --detach` of this repository through the installed release, with four agents going, at 11:22:55: **6.97 s**
-  (0.97 s user, 4.07 s system). It printed at five seconds that it was taking the snapshot of the main checkout,
-  left the six uncommitted paths of the main checkout out, and handed the relink of the copied `node_modules` to the commit service to run after it returned.
-  On `0.6.1-alpha.15` on 2026-11-12, with about forty agents working and a drive filling, an add was still running after 339 seconds.
-  The two readings differ in release, in load and in the state of the drives, so this one shows the add returns before the repair, and nothing about forty agents.
-- The removal of that same worktree with `git worktree remove` (not forced), started 15 seconds after the add returned: **36.98 s**
-  (0.71 s user, 26.26 s system), exit 0, no line printed, the worktree gone.
-  Pass 18's fixture measured a forced removal at 26 ms, "in one step". Why the plain removal of a fresh snapshot spends 26 s of system time is not established:
-  the walk that proves nothing would be lost, a wait for the relink still running in it, or file-by-file deletion are the candidates,
+- Agents that were running keep the service of the release that started theirs until it is replaced;
+  nothing was restarted.
+- A real `git worktree add --detach` of this repository through the installed release,
+  with four agents going,
+  at 11:22:55:
+  **6.97 s**
+  (0.97 s user,
+  4.07 s system).
+  It printed at five seconds that it was taking the snapshot of the main checkout,
+  left the six uncommitted paths of the main checkout out,
+  and handed the relink of the copied `node_modules` to the commit service to run after it returned.
+  On `0.6.1-alpha.15` on 2026-11-12,
+  with about forty agents working and a drive filling,
+  an add was still running after 339 seconds.
+  The two readings differ in release,
+  in load and in the state of the drives,
+  so this one shows the add returns before the repair,
+  and nothing about forty agents.
+- The removal of that same worktree with `git worktree remove` (not forced),
+  started 15 seconds after the add returned:
+  **36.98 s** (0.71 s user,
+  26.26 s system),
+  exit 0,
+  no line printed,
+  the worktree gone.
+  Pass 18's fixture measured a forced removal at 26 ms,
+  "in one step".
+  Why the plain removal of a fresh snapshot spends 26 s of system time is not established:
+  the walk that proves nothing would be lost,
+  a wait for the relink still running in it,
+  or file-by-file deletion are the candidates,
   and real Git's own time for the same removal was not measured beside it.
   It goes to the runs on removal in the resume queue as a case to measure with real Git beside it.
-- With pass 18 released, the condition this document set on 2026-11-12 for starting the runs of rounds 310 to 313 again is met;
+- With pass 18 released,
+  the condition this document set on 2026-11-12 for starting the runs of rounds 310 to 313 again is met;
   they are in the resume queue with the rest.
 
 #### The launcher's scratch-folder change is finished and waits for its review (2026-11-13T11:38:30-05:00)
 
 The run `launcher-gives-a-run-one-scratch-folder-and-deletes-it-at-run-end-except-keep` ended `idle` at about 11:38 after 231 turns and 47 minutes.
-Its branch `feat/pi-shared-subagent-driver-launcher-gives-a-run-one-scratch-folder-and-deletes-it-at-run-end-except-keep` is at `c0a18005c2` on the remote, six commits ahead of `main`.
-Not reviewed and not approved by anyone. By the run's own report (its whole text is `lastAssistantText` in `~/temp/agent/pi-runs/launcher-gives-a-run-one-scratch-folder-and-deletes-it-at-run-end-except-keep-2/summary.json`):
+Its branch `feat/pi-shared-subagent-driver-launcher-gives-a-run-one-scratch-folder-and-deletes-it-at-run-end-except-keep` is at `c0a18005c2` on the remote,
+six commits ahead of `main`.
+Not reviewed and not approved by anyone.
+By the run's own report (its whole text is `lastAssistantText` in `~/temp/agent/pi-runs/launcher-gives-a-run-one-scratch-folder-and-deletes-it-at-run-end-except-keep-2/summary.json`):
 
-- The launcher makes `<run name>-scratch` with `keep/` under the scratch root, tells the run, and empties it except `keep/` at the run's end.
-  Its real proof ran the package's own end-of-run step on a made-up ended run inside its own scratch: three files and two folders removed, `keep/` and the target of a link pointing outside both untouched.
-  With the refusal of links taken out, the deletion walked through a link and deleted the target's file, which is what the guard prevents; the saved outputs are in its `keep/guard-proofs/`.
-- The end-of-run line gives the sum of the sizes of the files removed and, beside it, the room of the volume before and after, and never calls the sum freed.
-- Three readings of the brief it made itself, each one condition to change if read otherwise:
-  the deletion is done before the launcher lets go, so the run's pool place is held until it is over (it measured 2.0 GiB and 22,000 entries in 1.38 s, and bounded the step at 1800 s);
-  a folder a process of the run still works in is kept, as its worktree is, and left to `remove-finished-worktrees`;
+- The launcher makes `<run name>-scratch` with `keep/` under the scratch root,
+  tells the run,
+  and empties it except `keep/` at the run's end.
+  Its real proof ran the package's own end-of-run step on a made-up ended run inside its own scratch:
+  three files and two folders removed,
+  `keep/` and the target of a link pointing outside both untouched.
+  With the refusal of links taken out,
+  the deletion walked through a link and deleted the target's file,
+  which is what the guard prevents;
+  the saved outputs are in its `keep/guard-proofs/`.
+- The end-of-run line gives the sum of the sizes of the files removed and,
+  beside it,
+  the room of the volume before and after,
+  and never calls the sum freed.
+- Three readings of the brief it made itself,
+  each one condition to change if read otherwise:
+  the deletion is done before the launcher lets go,
+  so the run's pool place is held until it is over (it measured 2.0 GiB and 22,000 entries in 1.38 s,
+  and bounded the step at 1800 s);
+  a folder a process of the run still works in is kept,
+  as its worktree is,
+  and left to `remove-finished-worktrees`;
   the unreadable-folder case is modelled as a mode-000 folder that holds entries.
-- Not done, and said so: a command that lists scratch folders by size with which belong to a going run (rule `SZR` still needs `du`),
+- Not done,
+  and said so:
+  a command that lists scratch folders by size with which belong to a going run (rule `SZR` still needs `du`),
   and noticing files a run left outside its folder.
-- Found by it and not in its scope: the run folders `pi-runs/<name>-<n>` and the reviews folder are never emptied by anything.
-- Its own `du` of `~/temp/agent` at 11:24: 112,941 MiB.
+- Found by it and not in its scope:
+  the run folders `pi-runs/<name>-<n>` and the reviews folder are never emptied by anything.
+- Its own `du` of `~/temp/agent` at 11:24:
+  112,941 MiB.
 
-Its own scratch folder held 36 KiB, all of it `keep/`, so there was nothing to remove by hand.
-Next for it: the qwen4 review in a worktree of its own, started when a place is free, then the merge.
+Its own scratch folder held 36 KiB,
+all of it `keep/`,
+so there was nothing to remove by hand.
+Next for it:
+the qwen4 review in a worktree of its own,
+started when a place is free,
+then the merge.
 The place it freed went to the resume of `commit-service-is-started-by-the-wrapper-itself-and-needs-no-service-manager` at 11:38:36.
 
 #### The start gate's cap and floors are finished and in review (2026-11-13T11:44:07-05:00)
 
 The run `start-gate-holds-a-machine-wide-cap-on-agents-and-a-floor-for-the-runs-folder-drive` ended `idle` at about 11:44 after 365 turns and an hour.
-Its branch `feat/pi-shared-subagent-driver-` with that name is on the remote (`53d5cf44b2` at 11:35:27; read the tip again before a merge).
-Not reviewed and not approved by anyone. By the run's own report (`lastAssistantText` in its run folder's `summary.json`, its logs in its scratch folder's `keep/`):
+Its branch `feat/pi-shared-subagent-driver-` with that name is on the remote (`53d5cf44b2` at 11:35:27;
+read the tip again before a merge).
+Not reviewed and not approved by anyone.
+By the run's own report (`lastAssistantText` in its run folder's `summary.json`,
+its logs in its scratch folder's `keep/`):
 
-- The gate refuses a start at the cap with the status the retrying start already waits on, so a list longer than the free places is started one by one and no longer all at once.
-  The cap counts every `pi-*` unit and every launcher of this package; an agent it cannot see is counted only through what the caller states
-  (`PI_RUNS_OTHER_AGENTS_GOING`). A run started by hand without the package's launcher is not counted.
-- Floors on three needs, each volume found by resolving the folder's real path: the build volume as before, the volume of the runs folder, and the volume of Pi's session files (50 GiB).
-  It kept a 50 GiB floor for the runs folder too, from the first correction, and names `RUNS_FOLDER_FLOOR_BYTES` as the one constant to drop if no separate floor is wanted there.
-- `PI_RUNS_FREE_SPACE_BYTES` is replaced by `PI_RUNS_VOLUME_FREE_SPACE_BYTES` and `PI_RUNS_FOLDER_VOLUMES`, every use changed with it.
-- Left open by it, outside its package or its brief:
+- The gate refuses a start at the cap with the status the retrying start already waits on,
+  so a list longer than the free places is started one by one and no longer all at once.
+  The cap counts every `pi-*` unit and every launcher of this package;
+  an agent it cannot see is counted only through what the caller states
+  (`PI_RUNS_OTHER_AGENTS_GOING`).
+  A run started by hand without the package's launcher is not counted.
+- Floors on three needs,
+  each volume found by resolving the folder's real path:
+  the build volume as before,
+  the volume of the runs folder,
+  and the volume of Pi's session files (50 GiB).
+  It kept a 50 GiB floor for the runs folder too,
+  from the first correction,
+  and names `RUNS_FOLDER_FLOOR_BYTES` as the one constant to drop if no separate floor is wanted there.
+- `PI_RUNS_FREE_SPACE_BYTES` is replaced by `PI_RUNS_VOLUME_FREE_SPACE_BYTES` and `PI_RUNS_FOLDER_VOLUMES`,
+  every use changed with it.
+- Left open by it,
+  outside its package or its brief:
   `.agents/skills/pi-as-subagent/SKILL.md` still says "The practical limit is 20" and names no cap;
   `doc/handover/agents-at-once-on-this-machine.md` needs its two sentences about the gate replaced at the merge;
-  a `sessionDir` in Pi's settings file is not read by the gate, only `PI_CODING_AGENT_SESSION_DIR` and Pi's default;
+  a `sessionDir` in Pi's settings file is not read by the gate,
+  only `PI_CODING_AGENT_SESSION_DIR` and Pi's default;
   the package's README failed `markdown/semantic-line-breaks` before this change (70 findings) and still does outside the new sections.
 
-Its scratch folder held 728 KiB, all of it `keep/`.
-Its review (qwen4, a worktree of its own) was started in the place it freed, at about 11:45;
+Its scratch folder held 728 KiB,
+all of it `keep/`.
+Its review (qwen4,
+a worktree of its own) was started in the place it freed,
+at about 11:45;
 the review of the scratch-folder branch takes the place after that.
 
 #### The level of four held; the level of eight started (2026-11-13T11:57:30-05:00)
 
 The readings and the judgment are in `doc/handover/agents-at-once-on-this-machine.md` under "Level 4" and "Level 8".
-In short: sixty readings in the hour, the home drive never slower than 32 ms, the build volume 2 ms at the median and 2,157 ms once, no run lost.
-Started for the level of eight, with four going:
+In short:
+sixty readings in the hour,
+the home drive never slower than 32 ms,
+the build volume 2 ms at the median and 2,157 ms once,
+no run lost.
+Started for the level of eight,
+with four going:
 the list `~/temp/agent/pi-runs/batch-2026-11-13-three-resumes-for-the-level-of-eight.json`
 (`push-stops-when-fewer-than-a-stated-number-of-bytes-move-in-a-stated-window`,
 `commit-is-made-when-its-scratch-reference-cannot-be-proven-and-says-so`,
-`index-lock-left-by-a-killed-wrapper-is-cleared-when-its-holder-is-proven-gone`, each resumed in its own session),
+`index-lock-left-by-a-killed-wrapper-is-cleared-when-its-holder-is-proven-gone`,
+each resumed in its own session),
 and the qwen4 review of the launcher's scratch-folder change.
-The resume queue holds nineteen entries; issue 6293 is its first and waits for the run on the service that needs no manager, so the next free place goes to the entry after it
-(`reload-fix-brought-onto-main-where-a-program-link-already-is`, issue 6286).
+The resume queue holds nineteen entries;
+issue 6293 is its first and waits for the run on the service that needs no manager,
+so the next free place goes to the entry after it
+(`reload-fix-brought-onto-main-where-a-program-link-already-is`,
+issue 6286).
 
 #### The review of the start gate's change: two defects reproduced, to be answered by its author (2026-11-13T12:10:47-05:00)
 
 The review ran from 11:44:30 to 12:10:47 on `qwen4-max-preview` (the model its feed names) on commit `8f9b026bdc`;
 `~/temp/agent/change-reviews/pi-shared-subagent-driver-start-gate-holds-a-machine-wide-cap-on-agents-and-a-floor-for-the-runs-folder-drive/review.md`,
 with two reproduction scripts beside it.
-Its text says it was written on Kimi K3.1 Pro and checked by `gpt-oss-120b`; the run's record supports neither, so its findings stand on what its scripts show.
+Its text says it was written on Kimi K3.1 Pro and checked by `gpt-oss-120b`;
+the run's record supports neither,
+so its findings stand on what its scripts show.
 Weighed by this session:
 
-- **Fix: two runs that share a name count as one agent**, so the cap lets one more start (reproduced: two launchers named `sol-audit`, a cap of two, the gate answers `start`).
+- **Fix:
+  two runs that share a name count as one agent**,
+  so the cap lets one more start (reproduced:
+  two launchers named `sol-audit`,
+  a cap of two,
+  the gate answers `start`).
   The fold by name is right for a launcher and its own unit and wrong as a count of agents.
-- **Fix: a setting of several hundred digits reads as infinity** and switches the cap or a floor off without a word (reproduced: the counts line prints `2/Infinity`).
-  The same reading is in the pool limits, older than this change.
-- **Fix: one sentence of the README** says the two test settings can only loosen the gate; the folder mapping can also tighten it.
-- **Dismissed:** "the handover file the code names does not exist". It is on `main` and was added after the branch left it.
-- Examined by the review and not called a defect: two gates asked in the same moment can both start, landing one above the cap; the change's own words allow a count above the level.
+- **Fix:
+  a setting of several hundred digits reads as infinity** and switches the cap or a floor off without a word (reproduced:
+  the counts line prints `2/Infinity`).
+  The same reading is in the pool limits,
+  older than this change.
+- **Fix:
+  one sentence of the README** says the two test settings can only loosen the gate;
+  the folder mapping can also tighten it.
+- **Dismissed:**
+  "the handover file the code names does not exist".
+  It is on `main` and was added after the branch left it.
+- Examined by the review and not called a defect:
+  two gates asked in the same moment can both start,
+  landing one above the cap;
+  the change's own words allow a count above the level.
 
-The brief that answers it, `~/temp/agent/pi-runs/start-gate-change-answers-its-review-of-2026-11-13-prompt.md`, resumes the author in its own session,
+The brief that answers it,
+`~/temp/agent/pi-runs/start-gate-change-answers-its-review-of-2026-11-13-prompt.md`,
+resumes the author in its own session,
 adds the two passages outside the package its report named (the skill's "practical limit is 20" and the two sentences of `doc/handover/agents-at-once-on-this-machine.md`),
 and is the first entry of the resume queue.
-The place the review freed went, a moment before the review was read, to the resume of `reload-fix-brought-onto-main-where-a-program-link-already-is` (issue 6286) at 12:10:58; eight units were going at 12:11:41.
+The place the review freed went,
+a moment before the review was read,
+to the resume of `reload-fix-brought-onto-main-where-a-program-link-already-is` (issue 6286) at 12:10:58;
+eight units were going at 12:11:41.
 
 #### The first resumed run of 2026-11-12 is finished: a commit is made when its scratch reference cannot be proven (2026-11-13T12:16:40-05:00)
 
-`commit-is-made-when-its-scratch-reference-cannot-be-proven-and-says-so`, resumed in its own session at 11:57, ended `idle` after 63 turns and 18 minutes;
-branch `fix/git-policy-cli-` with that name at `c9758832c4` on the remote. The resume found its session whole and went on from where the full drive had cut it.
-Not reviewed and not approved by anyone. By its own report (`keep/report.md` in its scratch folder, which held nothing but `keep/` when it ended):
+`commit-is-made-when-its-scratch-reference-cannot-be-proven-and-says-so`,
+resumed in its own session at 11:57,
+ended `idle` after 63 turns and 18 minutes;
+branch `fix/git-policy-cli-` with that name at `c9758832c4` on the remote.
+The resume found its session whole and went on from where the full drive had cut it.
+Not reviewed and not approved by anyone.
+By its own report (`keep/report.md` in its scratch folder,
+which held nothing but `keep/` when it ended):
 
-- Eight new controls; with the change taken out, five of the six that ran failed and two were not reached; green at the tip.
-  Clippy with `-D warnings` clean. Through the built wrapper in a disposable repository with its own `HOME` and `XDG_RUNTIME_DIR`:
-  three commits through a read-only reference store, each made, with real Git in the same state as the oracle.
-- The whole `landing::` module: 1042 passed, 15 failed, 4 ignored inside a private PID namespace;
+- Eight new controls;
+  with the change taken out,
+  five of the six that ran failed and two were not reached;
+  green at the tip.
+  Clippy with `-D warnings` clean.
+  Through the built wrapper in a disposable repository with its own `HOME` and `XDG_RUNTIME_DIR`:
+  three commits through a read-only reference store,
+  each made,
+  with real Git in the same state as the oracle.
+- The whole `landing::` module:
+  1042 passed,
+  15 failed,
+  4 ignored inside a private PID namespace;
   it says each of the fifteen is a control the namespace or the host falsifies and that it ran each outside and saw it pass.
-- **Not done:** the package's whole linter never started. `lint:monochromatic-lint` waits on `fetch:rust-dependencies`,
-  which waited 529 seconds on the shared cargo cache lock before the run ended it, and a 14-file run was still going after 25 minutes.
-  That wait happened with eight agents going and is written beside the level's readings; it is a lock, not a drive.
-- It calls the branch fit to merge for the code it changes, with those two caveats.
+- **Not done:**
+  the package's whole linter never started.
+  `lint:monochromatic-lint` waits on `fetch:rust-dependencies`,
+  which waited 529 seconds on the shared cargo cache lock before the run ended it,
+  and a 14-file run was still going after 25 minutes.
+  That wait happened with eight agents going and is written beside the level's readings;
+  it is a lock,
+  not a drive.
+- It calls the branch fit to merge for the code it changes,
+  with those two caveats.
 
-Next for it: its qwen4 review, then the next integration pass.
-The place it freed went to the start gate's author answering its review, started 12:16:51.
+Next for it:
+its qwen4 review,
+then the next integration pass.
+The place it freed went to the start gate's author answering its review,
+started 12:16:51.
 
 #### The review of the launcher's scratch-folder change: four defects reproduced, all to be fixed before any merge (2026-11-13T12:21:24-05:00)
 
 The review ran from 11:57 to 12:21:24 on commit `c0a18005c2`;
 `~/temp/agent/change-reviews/pi-shared-subagent-driver-launcher-gives-a-run-one-scratch-folder-and-deletes-it-at-run-end-except-keep/review.md`,
-with five reproduction scripts beside it. It says another reviewer checked it; the run's record shows none, so the findings stand on the scripts.
-Weighed by this session: all four are fixed before this code deletes anything for real, because each one discards or touches what is still someone's.
+with five reproduction scripts beside it.
+It says another reviewer checked it;
+the run's record shows none,
+so the findings stand on the scripts.
+Weighed by this session:
+all four are fixed before this code deletes anything for real,
+because each one discards or touches what is still someone's.
 
 - **The end step empties the folder while the run's own work still runs in it.**
-  The check for running work is only made on an `idle` end, and the scratch folder is not among the folders that count as the run's own,
-  in the launcher and in the driver. The author's report had said the folder is kept in that case; the code does not keep it.
-- **An earlier attempt's end step can empty the folder of a new attempt of the same name**, because the folder is named by the run's name
-  and ownership is not proven again before the emptying, which can come half an hour after the readings it relies on.
-- **A deletion ended by its own bound is retried at full disk priority for a second whole bound**, and no line says the first try was ended.
-- **Making the folder follows a symbolic link at its path**: it changed the mode of the link's target and made `keep/` inside it; a link to nothing ends the start with a raw `ENOENT`.
-- Found sound by the review: `keep/` survived every reproduction, the emptying follows no link and crosses no mount, and nothing in the change touches a commit.
+  The check for running work is only made on an `idle` end,
+  and the scratch folder is not among the folders that count as the run's own,
+  in the launcher and in the driver.
+  The author's report had said the folder is kept in that case;
+  the code does not keep it.
+- **An earlier attempt's end step can empty the folder of a new attempt of the same name**,
+  because the folder is named by the run's name
+  and ownership is not proven again before the emptying,
+  which can come half an hour after the readings it relies on.
+- **A deletion ended by its own bound is retried at full disk priority for a second whole bound**,
+  and no line says the first try was ended.
+- **Making the folder follows a symbolic link at its path**:
+  it changed the mode of the link's target and made `keep/` inside it;
+  a link to nothing ends the start with a raw `ENOENT`.
+- Found sound by the review:
+  `keep/` survived every reproduction,
+  the emptying follows no link and crosses no mount,
+  and nothing in the change touches a commit.
 
-The brief that answers it, `~/temp/agent/pi-runs/launcher-scratch-folder-change-answers-its-review-of-2026-11-13-prompt.md`, resumes the author in its own session and is the first entry of the resume queue.
-Until that is fixed, reviewed again and merged, a run's scratch is emptied by hand by the session that started it, as rule `1SF` says, and by nothing automatic.
-The place this review freed went to the qwen4 review of `fix/git-policy-cli-commit-is-made-when-its-scratch-reference-cannot-be-proven-and-says-so`, started about 12:21:30.
+The brief that answers it,
+`~/temp/agent/pi-runs/launcher-scratch-folder-change-answers-its-review-of-2026-11-13-prompt.md`,
+resumes the author in its own session and is the first entry of the resume queue.
+Until that is fixed,
+reviewed again and merged,
+a run's scratch is emptied by hand by the session that started it,
+as rule `1SF` says,
+and by nothing automatic.
+The place this review freed went to the qwen4 review of `fix/git-policy-cli-commit-is-made-when-its-scratch-reference-cannot-be-proven-and-says-so`,
+started about 12:21:30.
 
 #### Issue 6295: the Pi driver records a finished run as failed (2026-11-13T12:29:40-05:00)
 
 A run of the other session ended `driver-failed` 120 seconds after its agent had given its report and settled:
-"SyntaxError: Unterminated string in JSON at position 509".
+"SyntaxError:
+Unterminated string in JSON at position 509".
 `workTheToolReportedIn` in `package/pi-shared/subagent-driver/src/work-the-run-left-running.ts` (line 131)
-parses a `process` tool result out of the feed with nothing around it, and the feed keeps 500 characters of a result and a cut marker.
-Reproduced at about 12:35: that function, handed the run's real feed, throws the same message character for character;
-24 records of the feed hold such a result of 509 characters, the first at line 289
+parses a `process` tool result out of the feed with nothing around it,
+and the feed keeps 500 characters of a result and a cut marker.
+Reproduced at about 12:35:
+that function,
+handed the run's real feed,
+throws the same message character for character;
+24 records of the feed hold such a result of 509 characters,
+the first at line 289
 (script and output in `~/temp/agent/issue-6295-driver-fails-on-a-cut-short-process-result-2026-11-13/keep/`).
-Filed as issue 6295 with the feed's last lines and the reproduction; the other session was told its run's report stands.
-It can meet any run that used the `process` tool with a long answer, this work's runs included, so each ended run's `endReason` is read beside its last message before it is called failed.
-A fix has no brief yet; it belongs with the two launcher changes now being answered, in the same package, and is briefed when one of them is merged so the three do not edit the same files at once.
+Filed as issue 6295 with the feed's last lines and the reproduction;
+the other session was told its run's report stands.
+It can meet any run that used the `process` tool with a long answer,
+this work's runs included,
+so each ended run's `endReason` is read beside its last message before it is called failed.
+A fix has no brief yet;
+it belongs with the two launcher changes now being answered,
+in the same package,
+and is briefed when one of them is merged so the three do not edit the same files at once.
 
-The place that run freed went to the launcher's scratch-folder author answering its review, started 12:30:02 through
+The place that run freed went to the launcher's scratch-folder author answering its review,
+started 12:30:02 through
 `~/temp/agent/runs-of-2026-11-12-ended-by-the-full-drive/start-the-next-entry-of-the-resume-queue.ts`,
-which takes the first entry of the queue that may start, starts it and takes it off the list, and starts nothing at or above the level it is given.
-A watcher now runs it each time a place comes free. Eighteen entries are left.
+which takes the first entry of the queue that may start,
+starts it and takes it off the list,
+and starts nothing at or above the level it is given.
+A watcher now runs it each time a place comes free.
+Eighteen entries are left.
 
 #### The jam fix for a commit whose service does not answer is finished, and issue 6295 marked it failed (2026-11-13T12:33:43-05:00)
 
-`commit-fails-within-a-bound-and-says-why-when-its-service-does-not-answer`, resumed at 11:10:39, ended at about 12:33 after 106 turns of the resume and an hour and twenty-two minutes.
-Its summary says `endReason: driver-failed` with the message of issue 6295; its agent had given its whole report first, so the run is read by that report.
-Branch `fix/git-policy-cli-` with that name on the remote. Not reviewed and not approved by anyone. By its own report (`keep/` of its scratch folder):
+`commit-fails-within-a-bound-and-says-why-when-its-service-does-not-answer`,
+resumed at 11:10:39,
+ended at about 12:33 after 106 turns of the resume and an hour and twenty-two minutes.
+Its summary says `endReason: driver-failed` with the message of issue 6295;
+its agent had given its whole report first,
+so the run is read by that report.
+Branch `fix/git-policy-cli-` with that name on the remote.
+Not reviewed and not approved by anyone.
+By its own report (`keep/` of its scratch folder):
 
 - A commit that finds a stopped or silent service now ends within a bound and says what happened and that the staged work is safe:
-  seven controls pass, taking 3.6 to 33.2 s each; the connect is bounded at 5 s and proved by `getpeername`, the greeting is bounded,
-  and a line a full pipe cannot take is dropped where it used to hold a landing. Clippy with `-D warnings` clean.
-- One unit control fails and it says it is not its own: `the_wait_for_a_snapshot_made_ahead_is_the_owners_bound_for_an_add` reads a constant no code takes any more,
-  and the same assertion fails at the fork point. It belongs to the snapshot work and needs an owner.
-- **Measured against the rule of the larger of five seconds and twice real Git, three alternating rounds each:**
-  a commit of 1 path adds 139 ms over real Git's 34 ms; of 600 paths, 2,602 ms over 41 ms; of 1,600 paths, **6,083 ms over 68 ms, over the rule**,
-  and 7,123 ms at the fork point, so the cost is older than this branch and is in preparation, not in the exchange with the service.
-  That is the work of the queue entry `commit-of-many-changed-files-is-made-within-five-seconds-of-real-git`, which now has a measured case.
-- Its text names what it did not fix: the service's own 33-second shutdown when it is ended while workers are blocked, bounded here on the client's side only.
-- It calls the branch fit to merge, with the 1,600-path case and that shutdown for a merger to weigh.
+  seven controls pass,
+  taking 3.6 to 33.2 s each;
+  the connect is bounded at 5 s and proved by `getpeername`,
+  the greeting is bounded,
+  and a line a full pipe cannot take is dropped where it used to hold a landing.
+  Clippy with `-D warnings` clean.
+- One unit control fails and it says it is not its own:
+  `the_wait_for_a_snapshot_made_ahead_is_the_owners_bound_for_an_add` reads a constant no code takes any more,
+  and the same assertion fails at the fork point.
+  It belongs to the snapshot work and needs an owner.
+- **Measured against the rule of the larger of five seconds and twice real Git,
+  three alternating rounds each:**
+  a commit of 1 path adds 139 ms over real Git's 34 ms;
+  of 600 paths,
+  2,602 ms over 41 ms;
+  of 1,600 paths,
+  **6,083 ms over 68 ms,
+  over the rule**,
+  and 7,123 ms at the fork point,
+  so the cost is older than this branch and is in preparation,
+  not in the exchange with the service.
+  That is the work of the queue entry `commit-of-many-changed-files-is-made-within-five-seconds-of-real-git`,
+  which now has a measured case.
+- Its text names what it did not fix:
+  the service's own 33-second shutdown when it is ended while workers are blocked,
+  bounded here on the client's side only.
+- It calls the branch fit to merge,
+  with the 1,600-path case and that shutdown for a merger to weigh.
 
-Issue 6295 has now marked two finished runs as failed, this one among them.
-Its fix was handed at 12:36, by a note, to the run already changing the same file (the launcher's scratch-folder author answering its review),
-with what the project requires of it: a result the driver cannot read never ends a run as failed, and the question whether the run's work still runs is still answered, "unknown" counting as work that may run.
-This run's scratch folder was emptied by hand to its `keep/` (its reproduction scripts moved in first, 113 MiB of fixtures removed).
-The place it freed went to the resume of `add-never-skips-the-cargo-repair-because-of-a-marker-it-carried` at 12:33:44; seventeen entries are left.
-Waiting for a review place: this branch.
+Issue 6295 has now marked two finished runs as failed,
+this one among them.
+Its fix was handed at 12:36,
+by a note,
+to the run already changing the same file (the launcher's scratch-folder author answering its review),
+with what the project requires of it:
+a result the driver cannot read never ends a run as failed,
+and the question whether the run's work still runs is still answered,
+"unknown" counting as work that may run.
+This run's scratch folder was emptied by hand to its `keep/` (its reproduction scripts moved in first,
+113 MiB of fixtures removed).
+The place it freed went to the resume of `add-never-skips-the-cargo-repair-because-of-a-marker-it-carried` at 12:33:44;
+seventeen entries are left.
+Waiting for a review place:
+this branch.
 
 #### The run that brings the fix for issue 6286 onto `main` is finished (2026-11-13T12:36:22-05:00)
 
-`reload-fix-brought-onto-main-where-a-program-link-already-is`, resumed at 12:10:58, ended `idle` after 64 turns and 23 minutes;
-branch `fix/git-policy-cli-` with that name at `1cb47223f8` on the remote. Its worktree was clean and was removed by the launcher at the run's end.
-It read the three files it had uncommitted when the drive filled, found them whole, and did again what the restart had lost (Clippy twice, the whole test set, both proof runs, four measurements, the gate image).
-Not reviewed and not approved by anyone. By its own report (`keep/` of its scratch folder):
+`reload-fix-brought-onto-main-where-a-program-link-already-is`,
+resumed at 12:10:58,
+ended `idle` after 64 turns and 23 minutes;
+branch `fix/git-policy-cli-` with that name at `1cb47223f8` on the remote.
+Its worktree was clean and was removed by the launcher at the run's end.
+It read the three files it had uncommitted when the drive filled,
+found them whole,
+and did again what the restart had lost (Clippy twice,
+the whole test set,
+both proof runs,
+four measurements,
+the gate image).
+Not reviewed and not approved by anyone.
+By its own report (`keep/` of its scratch folder):
 
-- Nothing of the wrapper asks the user manager for a manager-wide reload: no `Reload` member, and a guard that fails when any release line asks for one.
-  A release change moves the program link; a unit at an older text is dropped and started again, bounded at 5 s.
+- Nothing of the wrapper asks the user manager for a manager-wide reload:
+  no `Reload` member,
+  and a guard that fails when any release line asks for one.
+  A release change moves the program link;
+  a unit at an older text is dropped and started again,
+  bounded at 5 s.
 - It goes through the manager's five recorded defects one by one with the test for each;
-  a manager that does not answer never fails the commit, and every wait says what it waits for after 2 s.
+  a manager that does not answer never fails the commit,
+  and every wait says what it waits for after 2 s.
 - In its fixture the first commit after an install took 162 ms against `main`'s 557 ms and prints no "Updating the commit service...".
-- **Three things it wants a reader to know:** four test failures that `main` has too (it shows the files are byte-identical to `main` at the commit it merged);
+- **Three things it wants a reader to know:**
+  four test failures that `main` has too (it shows the files are byte-identical to `main` at the commit it merged);
   a service that is truly wedged now costs up to 121 s where it cost about 3 s;
   and a machine that installed `0.6.1-alpha.13` or `0.6.1-alpha.14` pays one unload and start of each worktree's unit on its first commit.
-- It says where the path without a manager takes over: nowhere, on this branch; that is the other run's change.
+- It says where the path without a manager takes over:
+  nowhere,
+  on this branch;
+  that is the other run's change.
 - It calls the branch fit to merge and release.
 
-The 121 s for a wedged service is a cost this branch adds and is weighed at the review, with the jam fix beside it, which bounds the same wait from the client's side.
-The reviews of this branch and of the jam fix are the first two entries of the queue; the starter script now starts a review entry through the package's own command for reviews.
+The 121 s for a wedged service is a cost this branch adds and is weighed at the review,
+with the jam fix beside it,
+which bounds the same wait from the client's side.
+The reviews of this branch and of the jam fix are the first two entries of the queue;
+the starter script now starts a review entry through the package's own command for reviews.
 The place this run freed went to the resume of `commit-does-not-list-every-reference-on-the-path-it-waits-on` at 12:36:23.
-The note about issue 6295 was published to its run at 12:34, not at 12:36 as the entry on the jam fix says.
+The note about issue 6295 was published to its run at 12:34,
+not at 12:36 as the entry on the jam fix says.
 
 #### Two more resumed runs ended: the service that needs no manager says "not yet", and one run measured the cargo lock (2026-11-13T12:39:37-05:00)
 
-**`commit-service-is-started-by-the-wrapper-itself-and-needs-no-service-manager`**, resumed 11:38:36, ended `idle` after 130 turns and 58 minutes. Not reviewed. By its own report:
+**`commit-service-is-started-by-the-wrapper-itself-and-needs-no-service-manager`**,
+resumed 11:38:36,
+ended `idle` after 130 turns and 58 minutes.
+Not reviewed.
+By its own report:
 
-- The base is in: a service started by the wrapper with no manager and no D-Bus, built on musl and glibc, twenty controls at the user boundary green with no manager at all, no time added that it could measure.
-  1,742 of 1,743 tests of the modules it changed pass; the one failure and seven more it names are in files its branch leaves byte-identical to its base.
-- **Its own answer on a merge: not yet, for three things.** The enhancement (a manager used where there is one) with its two controls is not built;
-  an older client retiring a healthy newer service again and again, which it says is its own defect, is not fixed; and the half of the proof that runs with a manager is not run.
-- Five choices between two behaviours a person would notice, each with its reason: a bind over a socket that greets nothing is taken over; with `XDG_RUNTIME_DIR` absent it uses `~/.run`;
-  `SERVICE_GREETING_SILENCE` is deleted; the whole-command lock is narrowed to one start; a failing start fails at `START_WAIT` with the log named.
-- It ended its turn with that list instead of going on. Its continuation is the first entry of the queue
+- The base is in:
+  a service started by the wrapper with no manager and no D-Bus,
+  built on musl and glibc,
+  twenty controls at the user boundary green with no manager at all,
+  no time added that it could measure.
+  1,742 of 1,743 tests of the modules it changed pass;
+  the one failure and seven more it names are in files its branch leaves byte-identical to its base.
+- **Its own answer on a merge:
+  not yet,
+  for three things.**
+  The enhancement (a manager used where there is one) with its two controls is not built;
+  an older client retiring a healthy newer service again and again,
+  which it says is its own defect,
+  is not fixed;
+  and the half of the proof that runs with a manager is not run.
+- Five choices between two behaviours a person would notice,
+  each with its reason:
+  a bind over a socket that greets nothing is taken over;
+  with `XDG_RUNTIME_DIR` absent it uses `~/.run`;
+  `SERVICE_GREETING_SILENCE` is deleted;
+  the whole-command lock is narrowed to one start;
+  a failing start fails at `START_WAIT` with the log named.
+- It ended its turn with that list instead of going on.
+  Its continuation is the first entry of the queue
   (`~/temp/agent/pi-runs/commit-service-that-needs-no-service-manager-goes-on-with-what-keeps-it-from-a-merge-prompt.md`):
-  the three things, and a section saying what the branch already does for issue 6293's case, shown by a run, for the run that builds that fix on it.
+  the three things,
+  and a section saying what the branch already does for issue 6293's case,
+  shown by a run,
+  for the run that builds that fix on it.
 
-**`add-never-skips-the-cargo-repair-because-of-a-marker-it-carried`**, resumed 12:33:44, ended `idle` after 16 turns and 5 minutes: it had been writing its last report when the drive filled.
-Branch `fix/git-policy-cli-` with that name on the remote; it calls it fit to merge; its review is the second entry of the queue.
+**`add-never-skips-the-cargo-repair-because-of-a-marker-it-carried`**,
+resumed 12:33:44,
+ended `idle` after 16 turns and 5 minutes:
+it had been writing its last report when the drive filled.
+Branch `fix/git-policy-cli-` with that name on the remote;
+it calls it fit to merge;
+its review is the second entry of the queue.
 Two things from its report that reach past its branch:
 
-- **An add's reads have no deadline.** It held one `open` of a launcher record for 600 s with a preloaded shim and the add waited 90,008 ms until its script ended it,
-  printing "still copying the ignored files" while it was in the toolchain repair. Reproduced, not fixed, with its reason in `doc/planning/cli-git-worktree-add-package-repair-off-the-waiting-path.md` on its branch.
-- **Cargo's package-cache lock serializes every agent's cargo.** Its write-up is `doc/troubleshooting/cargo-package-cache-lock-holds-a-build-for-minutes.md` on its branch (not on `main` yet):
-  one exclusive lock for each `CARGO_HOME`, taken even with `--offline --locked`; on 2026-11-12 a `cargo check` waited 300 s, a debug build took 3,250 s of wall clock mostly in that wait,
-  and a selection of 37 tests took 256.6 s and lost two tests to the watchdog, against 2.9 s with a cargo home of its own whose `registry` and `git` are links to the shared ones.
+- **An add's reads have no deadline.**
+  It held one `open` of a launcher record for 600 s with a preloaded shim and the add waited 90,008 ms until its script ended it,
+  printing "still copying the ignored files" while it was in the toolchain repair.
+  Reproduced,
+  not fixed,
+  with its reason in `doc/planning/cli-git-worktree-add-package-repair-off-the-waiting-path.md` on its branch.
+- **Cargo's package-cache lock serializes every agent's cargo.**
+  Its write-up is `doc/troubleshooting/cargo-package-cache-lock-holds-a-build-for-minutes.md` on its branch (not on `main` yet):
+  one exclusive lock for each `CARGO_HOME`,
+  taken even with `--offline --locked`;
+  on 2026-11-12 a `cargo check` waited 300 s,
+  a debug build took 3,250 s of wall clock mostly in that wait,
+  and a selection of 37 tests took 256.6 s and lost two tests to the watchdog,
+  against 2.9 s with a cargo home of its own whose `registry` and `git` are links to the shared ones.
   Today's 529 s lint wait at the level of eight is the same lock.
-  This session's own try at 12:41 shows nothing either way and is no evidence: `cargo metadata --offline --locked --no-deps`, three times with each cargo home, alternating,
+  This session's own try at 12:41 shows nothing either way and is no evidence:
+  `cargo metadata --offline --locked --no-deps`,
+  three times with each cargo home,
+  alternating,
   took 99 to 277 ms in both and never printed the lock's line.
-  That command was not shown to take the lock at all (with `--no-deps` it may not read the registry), and no other cargo was shown to hold it in those two seconds,
-  so the probe could not have shown a wait. A probe that can needs a control first: a cargo home whose lock is held on purpose, and a command proven to wait on it.
-  Not established: whether two cargos with cargo homes of their own can corrupt the shared registry when one of them unpacks a crate the other reads; with everything fetched beforehand nothing should be written, and that is the condition to prove before every run is given one.
+  That command was not shown to take the lock at all (with `--no-deps` it may not read the registry),
+  and no other cargo was shown to hold it in those two seconds,
+  so the probe could not have shown a wait.
+  A probe that can needs a control first:
+  a cargo home whose lock is held on purpose,
+  and a command proven to wait on it.
+  Not established:
+  whether two cargos with cargo homes of their own can corrupt the shared registry when one of them unpacks a crate the other reads;
+  with everything fetched beforehand nothing should be written,
+  and that is the condition to prove before every run is given one.
 
-Both runs' scratch folders held only `keep/` at their end. The two places went to the reviews of the jam fix (12:39:37) and of the issue 6286 run (12:39:46); eight units were going at 12:40:29.
+Both runs' scratch folders held only `keep/` at their end.
+The two places went to the reviews of the jam fix (12:39:37) and of the issue 6286 run (12:39:46);
+eight units were going at 12:40:29.
 
 #### The review of the commit made without a proven scratch reference: a way to lose another command's commit, opened by the change (2026-11-13T12:41:45-05:00)
 
-`~/temp/agent/change-reviews/git-policy-cli-commit-is-made-when-its-scratch-reference-cannot-be-proven-and-says-so/review.md`, on commit `c9758832c4`, four reproduction scripts beside it.
-Weighed by this session: both findings are fixed, and the branch does not merge before the first is closed.
+`~/temp/agent/change-reviews/git-policy-cli-commit-is-made-when-its-scratch-reference-cannot-be-proven-and-says-so/review.md`,
+on commit `c9758832c4`,
+four reproduction scripts beside it.
+Weighed by this session:
+both findings are fixed,
+and the branch does not merge before the first is closed.
 
-- **A stale marks file lands an earlier attempt's commits on a new base.** The sequence: the scratch reference of attempt one is refused and the batch is taken from the marks `fast-import` exported;
-  the marks file stays; another command lands a commit and the branch move is refused, so the landing builds the batch again; the second `fast-import` is ended by a signal before it writes its marks;
-  the fallback reads the first attempt's marks, and `update-ref` moves the branch to commits that stand on the old base. The other command's commit is no longer in the branch's history.
-  Reproduced by the review in Git alone (marks exported after a refused reference, marks written only at exit, a branch moved to a commit whose parent is not the old value);
-  the landing's part is read from the code, not run end to end.
-- **Checked by this session against `main`:** on `main` and so in `0.6.1-alpha.16` that path fails the commit and keeps its tip beside the failure (`service_land_objects_of_batch.rs`, lines 168 to 171);
-  it is this branch that makes it land. The loss is not in the release.
-- **A held batch is told "The branch names the commit now"** while the branch has not moved; read from the code, with the control that checks only the start of the line.
+- **A stale marks file lands an earlier attempt's commits on a new base.**
+  The sequence:
+  the scratch reference of attempt one is refused and the batch is taken from the marks `fast-import` exported;
+  the marks file stays;
+  another command lands a commit and the branch move is refused,
+  so the landing builds the batch again;
+  the second `fast-import` is ended by a signal before it writes its marks;
+  the fallback reads the first attempt's marks,
+  and `update-ref` moves the branch to commits that stand on the old base.
+  The other command's commit is no longer in the branch's history.
+  Reproduced by the review in Git alone (marks exported after a refused reference,
+  marks written only at exit,
+  a branch moved to a commit whose parent is not the old value);
+  the landing's part is read from the code,
+  not run end to end.
+- **Checked by this session against `main`:**
+  on `main` and so in `0.6.1-alpha.16` that path fails the commit and keeps its tip beside the failure (`service_land_objects_of_batch.rs`,
+  lines 168 to 171);
+  it is this branch that makes it land.
+  The loss is not in the release.
+- **A held batch is told "The branch names the commit now"** while the branch has not moved;
+  read from the code,
+  with the control that checks only the start of the line.
 
 The brief that answers it (`~/temp/agent/pi-runs/commit-made-without-a-proven-scratch-reference-answers-its-review-of-2026-11-13-prompt.md`) resumes the author in its own session and is second in the queue:
-the marks an attempt reads are that attempt's own, an import ended by a signal is no batch, no batch reaches the branch move unless its first commit stands on the attempt's base,
+the marks an attempt reads are that attempt's own,
+an import ended by a signal is no batch,
+no batch reaches the branch move unless its first commit stands on the attempt's base,
 and the whole sequence is reproduced in the landing itself by a control that fails before the fix.
 
 #### The start gate's author answered its review, and the stale index lock fix is finished (2026-11-13T12:45:48-05:00)
 
-**The start gate's change**, resumed 12:16:51, ended `idle` after 158 turns and 27 minutes. By its own report:
-both of the review's scripts reproduced before its fixes and neither does after; two same-named runs count as two agents; a setting that cannot be held exactly is refused, not only one that reads as infinity;
-the README's sentence is corrected; the skill's "practical limit is 20" and the handover file's two sentences are changed on its branch.
-Its real `--counts-only` printed "every agent on the machine 8/4": eight going against the gate's own default of four.
-Left open by it: the default is 4 while the level is 8, so a session passes the level as `PI_RUNS_MACHINE_CAP=<n>` and one that passes nothing is held to 4
+**The start gate's change**,
+resumed 12:16:51,
+ended `idle` after 158 turns and 27 minutes.
+By its own report:
+both of the review's scripts reproduced before its fixes and neither does after;
+two same-named runs count as two agents;
+a setting that cannot be held exactly is refused,
+not only one that reads as infinity;
+the README's sentence is corrected;
+the skill's "practical limit is 20" and the handover file's two sentences are changed on its branch.
+Its real `--counts-only` printed "every agent on the machine 8/4":
+eight going against the gate's own default of four.
+Left open by it:
+the default is 4 while the level is 8,
+so a session passes the level as `PI_RUNS_MACHINE_CAP=<n>` and one that passes nothing is held to 4
 (it kept the level a variable so that a change of level is no code edit);
 and the numbered steps of "How to count before a start" in `doc/handover/agents-at-once-on-this-machine.md` still describe the hand count.
-Its second review is the first entry of the queue. When that is back clean it is merged, and the queue is then handed to the batch command with the level as the cap, which ends the hand count.
+Its second review is the first entry of the queue.
+When that is back clean it is merged,
+and the queue is then handed to the batch command with the level as the cap,
+which ends the hand count.
 
-**`index-lock-left-by-a-killed-wrapper-is-cleared-when-its-holder-is-proven-gone`**, resumed 11:57, ended `idle` after 111 turns and 46 minutes;
-branch `fix/git-policy-cli-` with that name on the remote. Not reviewed. By its own report:
+**`index-lock-left-by-a-killed-wrapper-is-cleared-when-its-holder-is-proven-gone`**,
+resumed 11:57,
+ended `idle` after 111 turns and 46 minutes;
+branch `fix/git-policy-cli-` with that name on the remote.
+Not reviewed.
+By its own report:
 
-- A lock a killed wrapper left is cleared by the next command when, and only when, the wrapper's own record proves its holder gone
-  (a PID file born with the lock, a record naming that number, that birth identity judged gone on the same boot and namespace, a local file system, a complete scan finding no holder, the name still the judged inode).
-  No clock decides anything, and only the holder of an exclusive `flock` reaches the unlink.
-- Eight binary tests; with the pass taken out, six fail; the two that pass both ways assert keeping. 355 unit tests pass; Clippy clean.
-- Found beyond its brief and fixed: the forwarded-writer retry ran Git up to 50 times behind a hold that never ends, printing its notice each time; now one attempt and one notice.
-- **Its stated limit, which needs the owner:** a lock left by a real Git that was killed (a closed terminal, an IDE) is still reported and not repaired, because it carries no record of the wrapper's.
-- It calls the branch fit to merge. Its review is the second entry of the queue.
+- A lock a killed wrapper left is cleared by the next command when,
+  and only when,
+  the wrapper's own record proves its holder gone
+  (a PID file born with the lock,
+  a record naming that number,
+  that birth identity judged gone on the same boot and namespace,
+  a local file system,
+  a complete scan finding no holder,
+  the name still the judged inode).
+  No clock decides anything,
+  and only the holder of an exclusive `flock` reaches the unlink.
+- Eight binary tests;
+  with the pass taken out,
+  six fail;
+  the two that pass both ways assert keeping.
+  355 unit tests pass;
+  Clippy clean.
+- Found beyond its brief and fixed:
+  the forwarded-writer retry ran Git up to 50 times behind a hold that never ends,
+  printing its notice each time;
+  now one attempt and one notice.
+- **Its stated limit,
+  which needs the owner:**
+  a lock left by a real Git that was killed (a closed terminal,
+  an IDE) is still reported and not repaired,
+  because it carries no record of the wrapper's.
+- It calls the branch fit to merge.
+  Its review is the second entry of the queue.
 
 The two places went to the author of the commit made without a proven scratch reference (12:45:48) and the review of the cargo repair fix (12:45:59).
 
 #### The reference listing is off the commit's waiting path; a second review has to be asked for by hand (2026-11-13T12:55:20-05:00)
 
-**`commit-does-not-list-every-reference-on-the-path-it-waits-on`**, resumed 12:36:23, ended `idle` after 67 turns and 19 minutes;
-branch `perf/git-policy-cli-` with that name on the remote. Not reviewed. By its own report:
+**`commit-does-not-list-every-reference-on-the-path-it-waits-on`**,
+resumed 12:36:23,
+ended `idle` after 67 turns and 19 minutes;
+branch `perf/git-policy-cli-` with that name on the remote.
+Not reviewed.
+By its own report:
 
-- From 2,286 timing records: `git for-each-ref` over every reference ran in 98.0% of commits, 7 ms at the median and 26,357 ms at the worst.
-  The set is now read from `packed-refs` and the loose files by the package's own reader, with one `git for-each-ref` left for what that reader cannot prove.
-  Children for each commit go from 13 to 12. 61 tests pass; Clippy clean.
-- The child's own work is milliseconds (220 system calls, 1.18 ms); a reader paced at 1,024 bytes every 25 ms stretches it to 3.34 s.
+- From 2,286 timing records:
+  `git for-each-ref` over every reference ran in 98.0% of commits,
+  7 ms at the median and 26,357 ms at the worst.
+  The set is now read from `packed-refs` and the loose files by the package's own reader,
+  with one `git for-each-ref` left for what that reader cannot prove.
+  Children for each commit go from 13 to 12.
+  61 tests pass;
+  Clippy clean.
+- The child's own work is milliseconds (220 system calls,
+  1.18 ms);
+  a reader paced at 1,024 bytes every 25 ms stretches it to 3.34 s.
   Why two recorded commits held it for 13.9 s and 26.4 s it did not reproduce and does not claim.
-- **Its own limit on what this buys:** it "does not fix today's 56 to 199 s commits": by the records most of that time is the wrapper's own index write (95 s and 82 s in two landings),
-  22.8 s inside the reference step, and waits of 17 to 65 s before a landing begins, none of which this branch touches and none of which has a paired measurement with real Git.
-  ("Today" in its text is 2026-11-12; its session is that day's.)
-- The paired measurement the changed rule asks for was not made: with a private `HOME` and `XDG_RUNTIME_DIR` and no bus the wrapper refuses a commit in 80 ms, the same wall issue 6293 is about from the other side.
-- It calls the branch fit to merge for what it changes. Its review is second in the queue.
+- **Its own limit on what this buys:**
+  it "does not fix today's 56 to 199 s commits":
+  by the records most of that time is the wrapper's own index write (95 s and 82 s in two landings),
+  22.8 s inside the reference step,
+  and waits of 17 to 65 s before a landing begins,
+  none of which this branch touches and none of which has a paired measurement with real Git.
+  ("Today" in its text is 2026-11-12;
+  its session is that day's.)
+- The paired measurement the changed rule asks for was not made:
+  with a private `HOME` and `XDG_RUNTIME_DIR` and no bus the wrapper refuses a commit in 80 ms,
+  the same wall issue 6293 is about from the other side.
+- It calls the branch fit to merge for what it changes.
+  Its review is second in the queue.
 
-**A second review of a branch cannot be asked for with the branch's name.** `start-reviews-of-finished-branches` answered "already reviewed" for the start gate's branch and started nothing,
+**A second review of a branch cannot be asked for with the branch's name.**
+`start-reviews-of-finished-branches` answered "already reviewed" for the start gate's branch and started nothing,
 while this session's starter script had already printed that it started and taken the entry off the queue.
-The script now says "asked for" and points at the command's own output, and it has a second kind of entry: a review over a range of its own under a name of its own
+The script now says "asked for" and points at the command's own output,
+and it has a second kind of entry:
+a review over a range of its own under a name of its own
 (`write-a-brief-for-a-review` and a run on the reviewer's provider and model).
-The second review of the start gate, over `8f9b026bdc...5643dde10d` (six files), was started that way at 12:56:03.
+The second review of the start gate,
+over `8f9b026bdc...5643dde10d` (six files),
+was started that way at 12:56:03.
 
 #### The owner is away for six to ten hours from 2026-11-13T18:48:09-05:00
 
@@ -738,32 +1343,55 @@ by the rules that already stand:
 
 Questions kept for the owner's return:
 
-- Added 2026-11-15T22:56:00-05:00, about the rotation of the credentials, to be settled before the owner rotates:
-  - A run that is going when a value is changed does not know the new value (the driver reads the values once, at a run's start).
+- Added 2026-11-15T22:56:00-05:00,
+  about the rotation of the credentials,
+  to be settled before the owner rotates:
+  - A run that is going when a value is changed does not know the new value (the driver reads the values once,
+    at a run's start).
     So "rotate when the last run from before the merge has ended" still leaves every run going at that moment unmasked for the new values.
-    Two courses, neither stopping a run: starts are held (the filling unit stopped between two rounds) and the going runs are left to end by themselves before the owner rotates,
-    which costs up to a run's wall clock with nothing new started; or the owner rotates with runs going and accepts that one of them may print a new value.
-    A third, a driver that reads the values again during a run, is a change to the masking and against "keep the masking work narrow".
-  - While the owner edits the store, a start that meets a half-written `.env.local.json` is refused (a store that is there and cannot be read stops the run),
-    and the scratch starter has already taken the entry off the queue. The session stops the filling unit between two rounds for the edit, starts one canary run after it, and starts the unit again;
+    Two courses,
+    neither stopping a run:
+    starts are held (the filling unit stopped between two rounds) and the going runs are left to end by themselves before the owner rotates,
+    which costs up to a run's wall clock with nothing new started;
+    or the owner rotates with runs going and accepts that one of them may print a new value.
+    A third,
+    a driver that reads the values again during a run,
+    is a change to the masking and against "keep the masking work narrow".
+  - While the owner edits the store,
+    a start that meets a half-written `.env.local.json` is refused (a store that is there and cannot be read stops the run),
+    and the scratch starter has already taken the entry off the queue.
+    The session stops the filling unit between two rounds for the edit,
+    starts one canary run after it,
+    and starts the unit again;
     the owner's word before and after the edit is what this needs.
-  - Every place that holds each value, names only (38 values, 34 of them held in more than one place):
+  - Every place that holds each value,
+    names only (38 values,
+    34 of them held in more than one place):
     `~/temp/agent/secret-environment-values-shown-to-model-providers-by-pi-runs-2026-11-14/keep/every-place-that-holds-each-value-names-only-2026-11-15T2254.md`.
     A key changed in one place and left in another keeps a dead key there.
 - Added 2026-11-15T22:34:53-05:00,
   from the run on the automatic push of a branch never pushed
-  (tip `c11272e4b6`, six controls and no product change:
-  a commit on such a branch is pushed to `origin` with its upstream set, as `SPEC.md` lines 9204 and 9205 say;
-  what pass 53 saw were two `git merge` commands, which the trigger declines for a branch with no upstream),
+  (tip `c11272e4b6`,
+  six controls and no product change:
+  a commit on such a branch is pushed to `origin` with its upstream set,
+  as `SPEC.md` lines 9204 and 9205 say;
+  what pass 53 saw were two `git merge` commands,
+  which the trigger declines for a branch with no upstream),
   not blocking work:
-  - Should a merge on a branch never pushed push it and set its upstream, as a commit there does?
+  - Should a merge on a branch never pushed push it and set its upstream,
+    as a commit there does?
     Today the trigger declines it (`upstream-not-single`) and `SPEC.md` near line 9048 and `README.md` line 556 say so.
-  - A declined push says nothing to the person; only the trigger's record file explains it.
-    Is one line of notice wanted, or a README line naming the record file?
-  - Three settings the author measured where the rule can be read either way, left as built:
-    `push.default=nothing` with no upstream and an `origin` (the wrapper pushes; plain Git refuses);
+  - A declined push says nothing to the person;
+    only the trigger's record file explains it.
+    Is one line of notice wanted,
+    or a README line naming the record file?
+  - Three settings the author measured where the rule can be read either way,
+    left as built:
+    `push.default=nothing` with no upstream and an `origin` (the wrapper pushes;
+    plain Git refuses);
     `remote.pushDefault` naming another remote with no `origin` (skipped in silence);
-    `branch.<name>.remote` naming another remote with no `.merge` (pushed to `origin`; plain Git refuses).
+    `branch.<name>.remote` naming another remote with no `.merge` (pushed to `origin`;
+    plain Git refuses).
 - Added 2026-11-15T02:12:39-05:00,
   from two authors' reports of that hour,
   not blocking work:
@@ -795,25 +1423,35 @@ Questions kept for the owner's return:
     given another name?
   - mpm-shadow's cleanup (tip `3a96da6dbf`):
     are one year for the work limit and one hundred years for the age floor the right largest values?
-  - The queue of runs filled from the package, its third answer (tip `a634fbf060`, added 2026-11-14T17:41-05:00):
+  - The queue of runs filled from the package,
+    its third answer (tip `a634fbf060`,
+    added 2026-11-14T17:41-05:00):
     does a put-back finish an interrupted set-aside itself?
-  - The commit service that needs no service manager (tip `b896c60d97`, added 2026-11-14T15:02-05:00):
-    a service that is alive but stopped (a debugger, a starved acceptor) reads as recovering,
+  - The commit service that needs no service manager (tip `b896c60d97`,
+    added 2026-11-14T15:02-05:00):
+    a service that is alive but stopped (a debugger,
+    a starved acceptor) reads as recovering,
     and the command ends after up to two minutes;
     is a shorter bound wanted with the same words?
-  - mpm-shadow's install removes no version, the fresh run's second answer
-    (tip `937485686f`, added 2026-11-14T19:22-05:00):
+  - mpm-shadow's install removes no version,
+    the fresh run's second answer
+    (tip `937485686f`,
+    added 2026-11-14T19:22-05:00):
     is keeping a version when all 32 claim names are taken the trade wanted?
-  - mpm-shadow's cleanup of old versions, its fourth answer (tip `b416f1e2b0`, added 2026-11-14T16:23-05:00):
+  - mpm-shadow's cleanup of old versions,
+    its fourth answer (tip `b416f1e2b0`,
+    added 2026-11-14T16:23-05:00):
     on Windows,
     where no inode is read,
     is the write time alone enough to say an entry is the one judged?
-  - mpm-shadow's cleanup of old versions (tip `542b881860`, added 2026-11-14T14:48-05:00):
+  - mpm-shadow's cleanup of old versions (tip `542b881860`,
+    added 2026-11-14T14:48-05:00):
     a `current` link can dangle until the next sync repairs it;
     no store-wide lock is adopted to close that window,
     by the project's rule on concurrency,
     open to veto.
-  - The queue of runs filled from the driver package (tip `9a778654e9`, added 2026-11-14T13:15-05:00):
+  - The queue of runs filled from the driver package (tip `9a778654e9`,
+    added 2026-11-14T13:15-05:00):
     is half an hour the right bound for the notice that the filling has stalled;
     is an entry whose batch gave up waiting for a place at its two-hour deadline put back
     (a fresh run now covers a launcher that fails or gives up)?
@@ -825,7 +1463,8 @@ Questions kept for the owner's return:
   in 19 minutes and 27 seconds from 18:30:32.
   The folder of 2026-11-10 is gone;
   of 2026-11-11 two shards stand with the two root-owned folders named under "Questions kept".
-- Free on the build volume: 1,439 GiB when it began,
+- Free on the build volume:
+  1,439 GiB when it began,
   2,299 GiB when it ended.
 - Readings it took before each shard:
   six of the build volume over five seconds
@@ -916,7 +1555,8 @@ which ended at 18:49:22.
   queued behind the two cleanup runs.
   What the author commits comes after the pinned commit and gets a review and a pass of its own.
 - The scratch folder `~/temp/agent` measured 321 GiB at 18:55
-  (`du`, one level deep):
+  (`du`,
+  one level deep):
   `change-reviews` 66 GiB,
   `pkgrepair-repair-off-the-path` 65 GiB,
   `sonnet-audits` 45 GiB,
@@ -956,7 +1596,8 @@ the coordinating session's reading of two runs that ended at 18:54:36 and 18:57:
   the growth of a long feed by the new record is not measured.
 - Routed:
   its review is queued at the head
-  (`reviewOfBranch`, source `package/pi-shared/subagent-driver/src`);
+  (`reviewOfBranch`,
+  source `package/pi-shared/subagent-driver/src`);
   the issue has a comment with the cause and the branch.
 - One unit test of the driver,
   `the silence starts afresh when a compaction ends` in `src/wait-for-an-answer.unit.test.ts`,
@@ -1036,7 +1677,8 @@ the coordinating session's reading of two runs that ended at 19:06:08 and 19:09:
   in `service_server_greets_before_the_journal_is_restored_tests.rs`.
   Its fixture stands a pipe that no longer holds the read.
   Its subject still matters
-  (a service greets, beats and lands while its journal's read has not answered,
+  (a service greets,
+  beats and lands while its journal's read has not answered,
   and a read can be slow here without a pipe),
   so a fresh run is queued to hold the read through the package's own fault points
   (`~/temp/agent/pi-runs/control-of-the-greeting-before-the-journal-is-restored-states-a-read-the-code-can-still-make-prompt.md`).
@@ -1093,14 +1735,18 @@ and of its own commands.
   saw both findings,
   and fixed them with three controls each shown failing first:
   a deletion refused because the name is already gone counts as done
-  (asked of Git, never read from the refusal's words),
+  (asked of Git,
+  never read from the refusal's words),
   and the last finished record of a capture drops its ref.
-  Cost on the waiting path, round by round:
+  Cost on the waiting path,
+  round by round:
   `git status` +0.84 ms median,
   a merge that carries an edit -1.23 ms median.
   Its review over `main...193ad97fc6` is queued at the head.
-- **Reload fix, the two observations**
-  (tip `ca3b4f34d5`, after the pinned `575c585373` that pass 22 carries).
+- **Reload fix,
+  the two observations**
+  (tip `ca3b4f34d5`,
+  after the pinned `575c585373` that pass 22 carries).
   No wait of the unload can end a commit any more
   (the functions return a value that cannot be an error),
   with a control that failed before;
@@ -1121,7 +1767,9 @@ and of its own commands.
   That is a merge that fails where the project says it waits,
   on any machine that runs containers and system services.
   (Wrong in both halves,
-  corrected 2026-11-13T22:32:01-05:00 in the section "Two reviews with defects, two authors finished, and a correction":
+  corrected 2026-11-13T22:32:01-05:00 in the section "Two reviews with defects,
+  two authors finished,
+  and a correction":
   the merge saves itself and exits 0,
   `SPEC.md` says it never waits for another program's command,
   and the two controls are the stale side.)
@@ -1166,7 +1814,9 @@ written by the coordinating session from the pass's report and its own commands'
 - Before the merge:
   `main` held seven commits the pass's tip did not,
   none of them under `package/git-policy/`
-  (`git diff --stat` of the one merge among them, `47a403a0e2`, against its first parent names the driver's files alone),
+  (`git diff --stat` of the one merge among them,
+  `47a403a0e2`,
+  against its first parent names the driver's files alone),
   so the merged wrapper is the tree the pass checked.
   Merged as `33ba2a906b` at 19:43:48.
 - `mise run //package/git-policy/cli:native:release -- 0.6.1-alpha.19 0.6.1-alpha.20` dispatched run `43536177931`;
@@ -1188,341 +1838,1046 @@ written by the coordinating session from the pass's report and its own commands'
 
 ##### The review of the empty-tree fix meets "Merge when shown to narrow"; the wg tests are read and four of five change the host; six more runs read (2026-11-15T21:05:52-05:00)
 
-Not final and not approved; written by the coordinating session. Reviews are by Kimi K3.1 Pro while the Qwen quota is dry.
+Not final and not approved;
+written by the coordinating session.
+Reviews are by Kimi K3.1 Pro while the Qwen quota is dry.
 
-- **The fix for the empty-tree commit** (`3882e11ddf`, whole range against `main`, 19 of 19 files and the whole diff, both wrappers built from archived sources).
-  The review's conclusion: three findings remain and none is an outcome `main` does not also have or have worse.
-  The pair that shows the narrowing is the reviewer's own, at the seam both builds have (`service-staged`), since the branch's control waits for a marker `main` lacks:
-  `keep/staged-ordinary-main.log`, exit 0 with `files=[]`; `keep/staged-ordinary-tip.log`, exit 1 with `HEAD` unchanged.
+- **The fix for the empty-tree commit** (`3882e11ddf`,
+  whole range against `main`,
+  19 of 19 files and the whole diff,
+  both wrappers built from archived sources).
+  The review's conclusion:
+  three findings remain and none is an outcome `main` does not also have or have worse.
+  The pair that shows the narrowing is the reviewer's own,
+  at the seam both builds have (`service-staged`),
+  since the branch's control waits for a marker `main` lacks:
+  `keep/staged-ordinary-main.log`,
+  exit 0 with `files=[]`;
+  `keep/staged-ordinary-tip.log`,
+  exit 1 with `HEAD` unchanged.
   The branch's control with the index lost after the capture passes at the tip with exit 0 and both files (`keep/direct-index-tip.log`).
-  What discriminates is "no commit lands with a tree other than the one asked for", not "the commit succeeds".
-  The three findings: a message's value spelled `--fixup=reword:HEAD` switches the tree check off, and with the index lost after the capture the empty tree lands (high, tip; `main` lands it for every message);
-  an index gone before the first capture is refused where `main` lands the empty tree (a commit that fails, narrower than `main`);
-  a sweep that finished is taken for a volume that cannot answer (tip and `main`, at function level). The two property tables pass on a refused row.
-  **A reading of this session, not run:** `the_form_of_the_commit` compares to the exact text `--amend`, and `gitcli(7)` says "git commit --amen behaves as if you typed git commit --amend";
-  so an abbreviated amend would be held to an ordinary commit's parents and refused with its index intact, where `main` makes it. The author measures that first.
-  The owner, asked with this stated: "Merge anyway; the fix follows".
-  **So:** the branch goes into a pass of its own after pass 56 is in `main` (both touch the binary test target), then a release and the gate. That release is the one after pass 56's.
-  The pass reports the explicit control that asserts exit 0, since a green table says nothing about refused rows.
-  After the install: count the text "cannot be told after" and "is not the one this command asked for" in the commit services' journals, to see whether the new stops fire in practice.
-  Author's tenth run queued first at 21:03:28 (the measurement into `keep/abbreviated-options-measured.md` first, then the findings, the tables, and the span for a drawn tree the owner asked for).
-- **wg lifecycle branch, the five tests read from their sources** (a same-vendor agent's reading, with file and line; nothing was run by it).
-  Confined: `cli-quicker:test:integration:block` (no `sudo`; every `nft`, `ip` and `sysctl` call runs inside `unshare --user --net --map-root-user`).
-  Not confined: `:bypass` (veth ends with addresses in the host's namespace, a `wg-quicker-sentinel-*` unit in the system manager, queries to the host's resolver);
+  What discriminates is "no commit lands with a tree other than the one asked for",
+  not "the commit succeeds".
+  The three findings:
+  a message's value spelled `--fixup=reword:HEAD` switches the tree check off,
+  and with the index lost after the capture the empty tree lands (high,
+  tip;
+  `main` lands it for every message);
+  an index gone before the first capture is refused where `main` lands the empty tree (a commit that fails,
+  narrower than `main`);
+  a sweep that finished is taken for a volume that cannot answer (tip and `main`,
+  at function level).
+  The two property tables pass on a refused row.
+  **A reading of this session,
+  not run:**
+  `the_form_of_the_commit` compares to the exact text `--amend`,
+  and `gitcli(7)` says "git commit --amen behaves as if you typed git commit --amend";
+  so an abbreviated amend would be held to an ordinary commit's parents and refused with its index intact,
+  where `main` makes it.
+  The author measures that first.
+  The owner,
+  asked with this stated:
+  "Merge anyway;
+  the fix follows".
+  **So:**
+  the branch goes into a pass of its own after pass 56 is in `main` (both touch the binary test target),
+  then a release and the gate.
+  That release is the one after pass 56's.
+  The pass reports the explicit control that asserts exit 0,
+  since a green table says nothing about refused rows.
+  After the install:
+  count the text "cannot be told after" and "is not the one this command asked for" in the commit services' journals,
+  to see whether the new stops fire in practice.
+  Author's tenth run queued first at 21:03:28 (the measurement into `keep/abbreviated-options-measured.md` first,
+  then the findings,
+  the tables,
+  and the span for a drawn tree the owner asked for).
+- **wg lifecycle branch,
+  the five tests read from their sources** (a same-vendor agent's reading,
+  with file and line;
+  nothing was run by it).
+  Confined:
+  `cli-quicker:test:integration:block` (no `sudo`;
+  every `nft`,
+  `ip` and `sysctl` call runs inside `unshare --user --net --map-root-user`).
+  Not confined:
+  `:bypass` (veth ends with addresses in the host's namespace,
+  a `wg-quicker-sentinel-*` unit in the system manager,
+  queries to the host's resolver);
   `:route` (writes `/etc/opensnitchd/system-fw.json` as root and the daemon reloads);
-  `cli-quicker-exempt:test:functional` (23 tests as root in the host's cgroup root, the shared BPF pin folder and lock, a sentinel unit; it cannot end green as written);
-  `:test:functional:protocols` (one root test on one throwaway cgroup; whether it disturbs the live watcher could not be told by reading).
-  Against `main`, by reading: F2, F3, F5 and F6 are the same code there; F4 is worse there (no deadline at all); F7's code is absent there.
-  The owner's answers are in "Owner decisions in force", round eighteen: the four in a VM, the branch merged with its findings fixed on `main`.
+  `cli-quicker-exempt:test:functional` (23 tests as root in the host's cgroup root,
+  the shared BPF pin folder and lock,
+  a sentinel unit;
+  it cannot end green as written);
+  `:test:functional:protocols` (one root test on one throwaway cgroup;
+  whether it disturbs the live watcher could not be told by reading).
+  Against `main`,
+  by reading:
+  F2,
+  F3,
+  F5 and F6 are the same code there;
+  F4 is worse there (no deadline at all);
+  F7's code is absent there.
+  The owner's answers are in "Owner decisions in force",
+  round eighteen:
+  the four in a VM,
+  the branch merged with its findings fixed on `main`.
   The confined test ran at the tip in a throwaway worktree (removed after) and ended with exit 0 and its line "wg-quicker traffic block integration passed";
   its whole output is `~/temp/agent/wg-lifecycle-tip-the-one-confined-test-run-2026-11-15/keep/test-integration-block-at-cd83212379-output.txt`.
-  **The branch is merged into `main` as `5242fb4202` (2026-11-15T21:07:12-05:00)**: 95 files, all under `package/wg` but one troubleshooting doc, no conflict.
-  Nothing is deployed, and nothing is deployed until the six findings are answered and reviewed and the four privileged tests have run in a VM.
-  Two fresh runs queued at about 21:08 on top of `main`: the six findings (ninth in the queue), and the four privileged tests made to run in a virtual machine (seventeenth).
-- **Landing never waits**, seventh run ended at `c9bde6d446` (four findings answered per its report). Review queued third at 21:03:28 (50 code files). Passes 29 and 34 wait on it.
-- **Reviews that ended with reproduced findings, each author queued again by 21:11:24:**
-  the review brief writer for every kind of code file (`0b12de46fc`, four: a rename hides the old code, `tests.rs` taken for code, a deleted test gives an impossible task, paths with an apostrophe or a backslash; sixth run);
-  the review brief writer for tests alone (`58c53b167b`, three: a missing reviews folder ends the batch, a change name with a slash, a truncated record; tenth run);
-  the owed-push control (`ec33aef65b`, one, in test support: `remove` deletes a fixture while a landing-note writer still runs, since that thread is not in the count it waits for; second run);
-  a tool command that says nothing (`79ef7325d6`, 11 of 11 files, three: an accepted recovery prompt taken for a finished turn; the recovery message leaves out a command the same abort ended; a later notice threshold blocks an earlier ending threshold; fourth run);
-  the lock-holders folder (`b0ea691cc1`, 18 of 18 files, four, the first also through the built executable: a `HEAD` of `ref: \0` that real Git rejects passes the repository proof and a lock file there is unlinked; the pre-exec writer appends through a linked record folder; a stale record snapshot is unlinked after a live child appended to it; a linked lock root counts as a complete walk; eighth run, eighth in the queue).
-- **The gate-script unit test's fixture Git** (`cc7f52e8d7`): two reproduced at one line, the caller's `GIT_DIR` and dates reaching the fixture, so that a fixture commit lands in the caller's repository. Author's second run queued at 20:49:05.
-- **Two authors ended at about 21:27 and 21:30, reviews queued at 21:31:44:**
-  the commit that does not wait behind the service's writes, fourth run, at `6d67fbc5fb` (16 code files; per its report the runtime guard now follows calls and found this branch's own path first,
-  then 35 files of `service/` and `landing/` whose tasks still reach a blocking function, listed so that the list can only shrink; a regression of its own found and fixed, 6,135 ms back to 103 ms; cost ratio 0.96);
-  the one settle wait of the binary controls, from the two branches that each repaired it, at `7b8eb40e99` (one code file that is not a test).
-- **The specification's statement of how the automatic removal reads processes** ended at 21:34 at `323260fa9c` (one insertion in `SPEC.md`, comments in two source files, no message changed). Review queued at 21:39:47.
-  Its report notices, by reading and without a run, three things in `worktree/worktree_process_inside.rs` on `main`:
-  a process table that cannot be listed answers "nothing works there", so the removal goes on with no proof; paths are compared as text, so a worktree reached through a link or a bind mount reads as elsewhere; a file mapped and then closed is not seen.
-  The first is outside the gap the owner accepted. A fresh run is queued at 21:39:47 (fourteenth in the queue) to produce each, fix the first, and argue from the records whether the other two are defects or limits.
-- **Landed removal** (`09fd2138d7`, whole range, 22 of 22 files, against a binary built from that commit): one thing reproduced, and it loses a commit.
-  A reflog lock file (`.git/logs/HEAD.lock`, as a killed Git can leave one) is read as a surviving reflog, so the removal of a detached worktree that alone names a commit is allowed;
-  after `git gc --prune=now` the commit object is gone (`worktree/worktree_removal_keeps_git_work.rs`, lines 682 to 698 and 904 to 925).
-  That file is absent from `main` (`git show main:<path>` answers that the path does not exist), so this is on the unmerged branch only.
-  Author's eighteenth run queued at 21:45:59, tenth in the queue: a generated control over every file under `logs` and `refs` that is not a name, and the same question put to its other proofs.
-- **The launcher that ends when its run has ended** (`35d724bdbe`, whole range): six things, each reproduced.
-  Concurrent queue writes discard an entry; a concurrent settler deletes the only recovery record of a start in progress; an entry name escapes the runs folder and overwrites a file;
-  the timeout's forced kill is lost when the caller exits; a launcher is left out of the going set while its wake path still resumes that run; a finished batch entry keeps its place and stalls the queue.
-  The first belongs to the queue-as-a-folder branch by the owner's answer, so the author keeps its control and builds no second answer; the other five are its own. Fourth run queued at 21:53:05, seventeenth in the queue.
-- **Landing never waits** (`c9bde6d446`, whole range, 49 of 49 files): four things.
-  Reproduced: a reused process number makes a second relink replace and then lose a launcher record that was kept after a kill (`repair/package_repair_toolchain.rs` lines 424 to 439, 529 to 540);
-  an end of the connection before the service reads a wake is answered as a hand-over that succeeded, so a landed commit can stay unpushed (`service/service_client.rs` lines 570 to 599).
-  By reading: the removal of a journal's stage falls back to a plain `remove_dir_all` with no bound. Trigger by reading, state reproduced: a failed staging marker makes every prewarm attempt refuse the moved-aside state.
-  Author's eighth run queued at 22:11:00, fourth in the queue, and asked whether `main` has each. Passes 29 and 34 keep waiting.
-  Read in `main`'s own files at 22:14 (reading, no run on `main`): the first three are there in the same shape.
-  `repair/package_repair_toolchain.rs` line 425 has the counter as a `static` that starts at zero in each process, line 436 the name `<record>.removing-<pid>-<token>`, line 438 a plain `rename`, and line 538 the test that a process of that number exists, with no birth;
+  **The branch is merged into `main` as `5242fb4202` (2026-11-15T21:07:12-05:00)**:
+  95 files,
+  all under `package/wg` but one troubleshooting doc,
+  no conflict.
+  Nothing is deployed,
+  and nothing is deployed until the six findings are answered and reviewed and the four privileged tests have run in a VM.
+  Two fresh runs queued at about 21:08 on top of `main`:
+  the six findings (ninth in the queue),
+  and the four privileged tests made to run in a virtual machine (seventeenth).
+- **Landing never waits**,
+  seventh run ended at `c9bde6d446` (four findings answered per its report).
+  Review queued third at 21:03:28 (50 code files).
+  Passes 29 and 34 wait on it.
+- **Reviews that ended with reproduced findings,
+  each author queued again by 21:11:24:**
+  the review brief writer for every kind of code file (`0b12de46fc`,
+  four:
+  a rename hides the old code,
+  `tests.rs` taken for code,
+  a deleted test gives an impossible task,
+  paths with an apostrophe or a backslash;
+  sixth run);
+  the review brief writer for tests alone (`58c53b167b`,
+  three:
+  a missing reviews folder ends the batch,
+  a change name with a slash,
+  a truncated record;
+  tenth run);
+  the owed-push control (`ec33aef65b`,
+  one,
+  in test support:
+  `remove` deletes a fixture while a landing-note writer still runs,
+  since that thread is not in the count it waits for;
+  second run);
+  a tool command that says nothing (`79ef7325d6`,
+  11 of 11 files,
+  three:
+  an accepted recovery prompt taken for a finished turn;
+  the recovery message leaves out a command the same abort ended;
+  a later notice threshold blocks an earlier ending threshold;
+  fourth run);
+  the lock-holders folder (`b0ea691cc1`,
+  18 of 18 files,
+  four,
+  the first also through the built executable:
+  a `HEAD` of `ref: \0` that real Git rejects passes the repository proof and a lock file there is unlinked;
+  the pre-exec writer appends through a linked record folder;
+  a stale record snapshot is unlinked after a live child appended to it;
+  a linked lock root counts as a complete walk;
+  eighth run,
+  eighth in the queue).
+- **The gate-script unit test's fixture Git** (`cc7f52e8d7`):
+  two reproduced at one line,
+  the caller's `GIT_DIR` and dates reaching the fixture,
+  so that a fixture commit lands in the caller's repository.
+  Author's second run queued at 20:49:05.
+- **Two authors ended at about 21:27 and 21:30,
+  reviews queued at 21:31:44:**
+  the commit that does not wait behind the service's writes,
+  fourth run,
+  at `6d67fbc5fb` (16 code files;
+  per its report the runtime guard now follows calls and found this branch's own path first,
+  then 35 files of `service/` and `landing/` whose tasks still reach a blocking function,
+  listed so that the list can only shrink;
+  a regression of its own found and fixed,
+  6,135 ms back to 103 ms;
+  cost ratio 0.96);
+  the one settle wait of the binary controls,
+  from the two branches that each repaired it,
+  at `7b8eb40e99` (one code file that is not a test).
+- **The specification's statement of how the automatic removal reads processes** ended at 21:34 at `323260fa9c` (one insertion in `SPEC.md`,
+  comments in two source files,
+  no message changed).
+  Review queued at 21:39:47.
+  Its report notices,
+  by reading and without a run,
+  three things in `worktree/worktree_process_inside.rs` on `main`:
+  a process table that cannot be listed answers "nothing works there",
+  so the removal goes on with no proof;
+  paths are compared as text,
+  so a worktree reached through a link or a bind mount reads as elsewhere;
+  a file mapped and then closed is not seen.
+  The first is outside the gap the owner accepted.
+  A fresh run is queued at 21:39:47 (fourteenth in the queue) to produce each,
+  fix the first,
+  and argue from the records whether the other two are defects or limits.
+- **Landed removal** (`09fd2138d7`,
+  whole range,
+  22 of 22 files,
+  against a binary built from that commit):
+  one thing reproduced,
+  and it loses a commit.
+  A reflog lock file (`.git/logs/HEAD.lock`,
+  as a killed Git can leave one) is read as a surviving reflog,
+  so the removal of a detached worktree that alone names a commit is allowed;
+  after `git gc --prune=now` the commit object is gone (`worktree/worktree_removal_keeps_git_work.rs`,
+  lines 682 to 698 and 904 to 925).
+  That file is absent from `main` (`git show main:<path>` answers that the path does not exist),
+  so this is on the unmerged branch only.
+  Author's eighteenth run queued at 21:45:59,
+  tenth in the queue:
+  a generated control over every file under `logs` and `refs` that is not a name,
+  and the same question put to its other proofs.
+- **The launcher that ends when its run has ended** (`35d724bdbe`,
+  whole range):
+  six things,
+  each reproduced.
+  Concurrent queue writes discard an entry;
+  a concurrent settler deletes the only recovery record of a start in progress;
+  an entry name escapes the runs folder and overwrites a file;
+  the timeout's forced kill is lost when the caller exits;
+  a launcher is left out of the going set while its wake path still resumes that run;
+  a finished batch entry keeps its place and stalls the queue.
+  The first belongs to the queue-as-a-folder branch by the owner's answer,
+  so the author keeps its control and builds no second answer;
+  the other five are its own.
+  Fourth run queued at 21:53:05,
+  seventeenth in the queue.
+- **Landing never waits** (`c9bde6d446`,
+  whole range,
+  49 of 49 files):
+  four things.
+  Reproduced:
+  a reused process number makes a second relink replace and then lose a launcher record that was kept after a kill (`repair/package_repair_toolchain.rs` lines 424 to 439,
+  529 to 540);
+  an end of the connection before the service reads a wake is answered as a hand-over that succeeded,
+  so a landed commit can stay unpushed (`service/service_client.rs` lines 570 to 599).
+  By reading:
+  the removal of a journal's stage falls back to a plain `remove_dir_all` with no bound.
+  Trigger by reading,
+  state reproduced:
+  a failed staging marker makes every prewarm attempt refuse the moved-aside state.
+  Author's eighth run queued at 22:11:00,
+  fourth in the queue,
+  and asked whether `main` has each.
+  Passes 29 and 34 keep waiting.
+  Read in `main`'s own files at 22:14 (reading,
+  no run on `main`):
+  the first three are there in the same shape.
+  `repair/package_repair_toolchain.rs` line 425 has the counter as a `static` that starts at zero in each process,
+  line 436 the name `<record>.removing-<pid>-<token>`,
+  line 438 a plain `rename`,
+  and line 538 the test that a process of that number exists,
+  with no birth;
   `service/service_client.rs` lines 564 to 581 reject `Wrote::Ended` alone and answer `Ok(())` when `read_message` gives nothing;
   `worktree_copying/worktree_copy_journal_removal.rs` line 445 falls back to `std::fs::remove_dir_all(path)`.
   The fourth is in code only the branch has (`note_that_a_filling_made` and `a_filling_made_this` do not occur in `main`'s `package_repair_prewarm_job.rs`).
-- **The service logs of a control under a limit**, fresh run ended at 22:09 at `b0f446fe7b` (four files, test support). Review queued at 22:11:00.
-- **Checkout migration** (`28254ad188`, whole range, 15 of 15 files): three things reproduced, two of which lose a person's bytes.
-  A write to the source after its last check publishes the old bytes, with nothing recorded as left out; a parked destination file rewritten to the same size and timestamp is removed as superseded;
+- **The service logs of a control under a limit**,
+  fresh run ended at 22:09 at `b0f446fe7b` (four files,
+  test support).
+  Review queued at 22:11:00.
+- **Checkout migration** (`28254ad188`,
+  whole range,
+  15 of 15 files):
+  three things reproduced,
+  two of which lose a person's bytes.
+  A write to the source after its last check publishes the old bytes,
+  with nothing recorded as left out;
+  a parked destination file rewritten to the same size and timestamp is removed as superseded;
   a later pass that is interrupted cuts the earlier passes' uncarried entries out of the durable record.
-  The names the findings turn on (`unchanged_since`, `source_path_still_names`, `self.recorded`) occur nowhere under `main`'s `subvolume/` folder (searched, no hit), so by name this code came with the branch;
-  whether `main` does the same under other names is what the author is asked to show. Fourth run queued at 22:15:10, twelfth in the queue.
-- **Two authors ended, reviews queued at 22:14:35:** copy owner and transaction owner spelled another way (`b029539d9b`, seven code files);
-  the branch that keeps a Pi run out of the main checkout, sixth run (`b3c4479719`, sixteen code files; sixth in the queue, since until it is in `main` every run can write there).
-- **Two more fresh runs from the owner's answers, queued at 22:16:31:** the fixer writing the quote's marker on a line it breaks inside a blockquote
-  (the linter's README, lines 148 to 152, says the opposite today; the run leaves the flags to the run that makes `--fix` follow oxlint);
-  and cargo-shadow's test task ending with a status of its own when it left tests out (`package/cargo-shadow/cli/mise.toml`, the task at line 22, ends with 0 today in both cases).
-- **Two driver decisions of the owner carried to their authors:** "Do not count the commit service" went as a note into the inbox of the going scan-for-work author at 22:17:08;
-  the thin review started once more on another model ("the other of the pair; Sonnet while Qwen is dry") was appended at 22:17:29 to the brief of the review-briefs author, which still waits in the queue.
+  The names the findings turn on (`unchanged_since`,
+  `source_path_still_names`,
+  `self.recorded`) occur nowhere under `main`'s `subvolume/` folder (searched,
+  no hit),
+  so by name this code came with the branch;
+  whether `main` does the same under other names is what the author is asked to show.
+  Fourth run queued at 22:15:10,
+  twelfth in the queue.
+- **Two authors ended,
+  reviews queued at 22:14:35:**
+  copy owner and transaction owner spelled another way (`b029539d9b`,
+  seven code files);
+  the branch that keeps a Pi run out of the main checkout,
+  sixth run (`b3c4479719`,
+  sixteen code files;
+  sixth in the queue,
+  since until it is in `main` every run can write there).
+- **Two more fresh runs from the owner's answers,
+  queued at 22:16:31:**
+  the fixer writing the quote's marker on a line it breaks inside a blockquote
+  (the linter's README,
+  lines 148 to 152,
+  says the opposite today;
+  the run leaves the flags to the run that makes `--fix` follow oxlint);
+  and cargo-shadow's test task ending with a status of its own when it left tests out (`package/cargo-shadow/cli/mise.toml`,
+  the task at line 22,
+  ends with 0 today in both cases).
+- **Two driver decisions of the owner carried to their authors:**
+  "Do not count the commit service" went as a note into the inbox of the going scan-for-work author at 22:17:08;
+  the thin review started once more on another model ("the other of the pair;
+  Sonnet while Qwen is dry") was appended at 22:17:29 to the brief of the review-briefs author,
+  which still waits in the queue.
   The third (a stray worktree removed after a bound) is in the note kept for the two-starts author.
-- **The list of questions kept for the owner is cut to what is open (22:36):** of its 31 entries, 28 went whole and three were cut to their open parts,
+- **The list of questions kept for the owner is cut to what is open (22:36):**
+  of its 31 entries,
+  28 went whole and three were cut to their open parts,
   each against an answer quoted in "Owner decisions in force" (twenty of those answers were checked to stand outside the list before the edit).
-  What was taken out and why, entry by entry: `~/temp/agent/handover-questions-kept-list-pruned-2026-11-15/keep/proposed-list-and-what-was-taken-out.md` (a Claude agent's reading, a second pass and no independent review).
-- **Killed-Git lock** (`8c97544dfa`, 15 of 15 files): the five things of the review before are not raised again; one new thing, reproduced with the production binder:
-  `Binder::finish` waits 250 ms for a late binder and returns with no record, so a command that follows on a volume with equal births refuses to clear the lock, and a wrapper killed after the wait never writes it.
-  `lock_watch.rs` is not in `main`. Seventh run queued at 22:30:50, thirteenth in the queue.
-- **The automatic push of a branch never pushed** (fresh run, `c11272e4b6`): no path departs from `SPEC.md` lines 9204 and 9205, and no product code was changed.
-  What pass 53 saw were two `git merge` commands; the trigger declines a merge on a branch with no upstream and says nothing, and its record file holds both declines.
-  Six controls, four of which fail with the no-upstream arm taken out. They are tests alone, so their review waits for the brief writer for tests (the package's writer refused the range).
+  What was taken out and why,
+  entry by entry:
+  `~/temp/agent/handover-questions-kept-list-pruned-2026-11-15/keep/proposed-list-and-what-was-taken-out.md` (a Claude agent's reading,
+  a second pass and no independent review).
+- **Killed-Git lock** (`8c97544dfa`,
+  15 of 15 files):
+  the five things of the review before are not raised again;
+  one new thing,
+  reproduced with the production binder:
+  `Binder::finish` waits 250 ms for a late binder and returns with no record,
+  so a command that follows on a volume with equal births refuses to clear the lock,
+  and a wrapper killed after the wait never writes it.
+  `lock_watch.rs` is not in `main`.
+  Seventh run queued at 22:30:50,
+  thirteenth in the queue.
+- **The automatic push of a branch never pushed** (fresh run,
+  `c11272e4b6`):
+  no path departs from `SPEC.md` lines 9204 and 9205,
+  and no product code was changed.
+  What pass 53 saw were two `git merge` commands;
+  the trigger declines a merge on a branch with no upstream and says nothing,
+  and its record file holds both declines.
+  Six controls,
+  four of which fail with the no-upstream arm taken out.
+  They are tests alone,
+  so their review waits for the brief writer for tests (the package's writer refused the range).
   Its three open points are first in the kept list.
-- **Credential masking, rehearsed before `main` moves (22:26 to 22:36):** in a detached worktree at `main` (`.claude/worktrees/rehearsal-of-the-masking-merge-2026-11-15`, commit `695429964b`, never pushed) the merge of `2f303f1bc9` is clean;
-  the starter's own `mise exec -- pnpm install --offline --frozen-lockfile` makes the two links the driver package lacks (`env-local-json-core`, `ownership-marker-foreign-borrowed`) and changes no tracked file;
-  the build passes, the type check passes once the package is built (before a build it fails on the stale `dist`, as it does in `main`), and the unit tests print 205 `[PASS]` and no `[FAIL]`, the masking suites among them.
-  A run whose Pi does not report the masking armed ends with `masking-not-armed` and is given no prompt (`take-the-first-prompt.ts`, lines 331 to 345 of the tip), so a merge without the links would end every start on the machine.
-  In this session's own process, the driver's reader read 38 values (35 from the store, which declares 35 names; the rest from Pi's two files, `.bashrc`, the age identity and the environment),
-  and each of the 38, put through the driver's masking inside a sentence, came out as its marker; a made-up string was left as it was. Names and counts alone were printed (`~/temp/agent/rehearsal-of-the-masking-merge-2026-11-15/keep/`).
+- **Credential masking,
+  rehearsed before `main` moves (22:26 to 22:36):**
+  in a detached worktree at `main` (`.claude/worktrees/rehearsal-of-the-masking-merge-2026-11-15`,
+  commit `695429964b`,
+  never pushed) the merge of `2f303f1bc9` is clean;
+  the starter's own `mise exec -- pnpm install --offline --frozen-lockfile` makes the two links the driver package lacks (`env-local-json-core`,
+  `ownership-marker-foreign-borrowed`) and changes no tracked file;
+  the build passes,
+  the type check passes once the package is built (before a build it fails on the stale `dist`,
+  as it does in `main`),
+  and the unit tests print 205 `[PASS]` and no `[FAIL]`,
+  the masking suites among them.
+  A run whose Pi does not report the masking armed ends with `masking-not-armed` and is given no prompt (`take-the-first-prompt.ts`,
+  lines 331 to 345 of the tip),
+  so a merge without the links would end every start on the machine.
+  In this session's own process,
+  the driver's reader read 38 values (35 from the store,
+  which declares 35 names;
+  the rest from Pi's two files,
+  `.bashrc`,
+  the age identity and the environment),
+  and each of the 38,
+  put through the driver's masking inside a sentence,
+  came out as its marker;
+  a made-up string was left as it was.
+  Names and counts alone were printed (`~/temp/agent/rehearsal-of-the-masking-merge-2026-11-15/keep/`).
   The filling unit was restarted at level 19 (22:34:03) so that a canary run started from the rehearsal tree keeps the machine at its cap of 20.
-- **Credential masking is in `main` (merge `5470c30f3f`, 2026-11-15T22:41:02-05:00), and every Pi run started since has it armed.**
-  Before `main` moved, a canary run started from the rehearsal tree's own starter (unit `pi-canary-of-the-masking-merge-run-from-the-rehearsal-tree`) read its values
-  (35 from the store, three and one from Pi's two files, one from `.bashrc`, the age identity, one from the unit's environment; none unread), had the masking's command registered in its Pi, was given its prompt,
+- **Credential masking is in `main` (merge `5470c30f3f`,
+  2026-11-15T22:41:02-05:00),
+  and every Pi run started since has it armed.**
+  Before `main` moved,
+  a canary run started from the rehearsal tree's own starter (unit `pi-canary-of-the-masking-merge-run-from-the-rehearsal-tree`) read its values
+  (35 from the store,
+  three and one from Pi's two files,
+  one from `.bashrc`,
+  the age identity,
+  one from the unit's environment;
+  none unread),
+  had the masking's command registered in its Pi,
+  was given its prompt,
   made three tool calls and ended idle with exit 0.
-  The three links `main`'s driver package then lacked (`env-local-json-core`, `ownership-marker-foreign-borrowed`, Pi's own package) were made by hand before the merge, as the install makes them,
-  so that no start could fail between the merge and the install; the merge and `mise exec -- pnpm install --offline --frozen-lockfile` ran in one call, and `git diff` between the rehearsed commit and `main` is empty for the driver and the lock.
+  The three links `main`'s driver package then lacked (`env-local-json-core`,
+  `ownership-marker-foreign-borrowed`,
+  Pi's own package) were made by hand before the merge,
+  as the install makes them,
+  so that no start could fail between the merge and the install;
+  the merge and `mise exec -- pnpm install --offline --frozen-lockfile` ran in one call,
+  and `git diff` between the rehearsed commit and `main` is empty for the driver and the lock.
   A second canary through `main`'s own batch starter armed the same counts and ended idle with exit 0.
-  What this does not show: a real value in a real run's tool result (the canaries printed none, by the ban); that rests on the in-process check of all 38 values and on the review's 143 checks with made-up values.
-  What it does not cover: runs started before the merge go on unmasked until they end (17 units were going; the latest wall clock among them allows 2026-11-16T14:38:25-05:00);
-  Claude Code sessions, this one among them, are not Pi runs and are not masked; `mcp-auth.json` is not among the driver's sources.
-  Noticed by reading and given to the author: `free-form-arguments-of-pi.ts` imports Pi's package at run time while `package.json` lists it under `devDependencies`.
-  The author's sixth run (three fixes, three stated limits) was queued at 22:45:21, third in the queue. The names for the rotation, 38, names only: `~/temp/agent/secret-environment-values-shown-to-model-providers-by-pi-runs-2026-11-14/keep/`.
-- **Four more runs read (22:37 to 22:39):** reviews queued at three new tips: the discarding guard after its fourth run (`9b4ab2ed6b`, with the decisions on record appended to its brief), the renamed subvolume handed over (`855f96cc71`), the held-push holder (`86d00f412d`).
-  Add-never-skips (`85a9f8523f`, 14 of 14 files): four reproduced, each a check on a name followed by an act on that name:
-  Cargo given a `/proc/self/fd` path that names Cargo's own process; the mirror fallback cleaning a replacement before finding its claim gone; a directory swapped after its claim is read and removed whole; a marker swapped after its identity check and unlinked.
-  Thirteenth run queued at 22:38:55 with a suggestion of this session's, labelled as such: one object checked and acted on (a held descriptor), and a source guard for these files.
-- **After the masking merge (22:45 to 22:49):** the rehearsal worktree is removed and the two canaries' branches, which held no commit of their own, are deleted;
-  the filling unit is back at level 20 (`fill-free-places-and-put-ended-reviews-back-at-level-20-20261115T224712`, eight hours from 22:47:12); no launcher outlived a run and no going run was silent for twenty minutes.
-- **The push of a branch that is not checked out** (`986a82bbab`, 23 of 23 files): four reproduced with the built executable.
-  A repair takes bytes equal to a recorded tip for proof that the move wrote a checkout, and writes a person's staged edit away in a worktree the move never touched;
-  with the branch attached in two worktrees only the first found is advanced or recorded, so the other's next commit can record the old tree over the published merge;
-  a takeover claim is written as `repair-claim` and read by a reader that takes only `repair-owner`, so a crash after it blocks every later repair;
-  the startup sweep builds its Git from the overlay alone, with no `HOME`, so a branch-move record makes every ordinary command end with status 2.
-  `main` holds one of the files named (`auto_push_reconcile_branch_advance.rs`); the author is asked to show per finding whether `main` has it. Twelfth run queued at 22:48:47.
-- **The review brief's template** (author's sixth run, `cc2e91e8d8`): review queued at 22:48:55 (23 code files).
-  Its two open points are adopted as built, open to veto: a plain line after a sentence saying the review stopped counts by the grammar; a header inside a code fence is refused.
-  Whether that refusal names the fence in its words is left with the author's next change, since a diagnostic names its cause.
-- **Commit does not wait behind the service's writes** (`6d67fbc5fb`, 16 of 16 files): three reproduced by probes against the library, each with a positive control.
-  A service whose registration was refused goes on with a board of its own, a second service sees itself alone and confirms a withdrawal the first then lands (the probe showed the confirmation and the request still held; the step into the landing is by reading);
+  What this does not show:
+  a real value in a real run's tool result (the canaries printed none,
+  by the ban);
+  that rests on the in-process check of all 38 values and on the review's 143 checks with made-up values.
+  What it does not cover:
+  runs started before the merge go on unmasked until they end (17 units were going;
+  the latest wall clock among them allows 2026-11-16T14:38:25-05:00);
+  Claude Code sessions,
+  this one among them,
+  are not Pi runs and are not masked;
+  `mcp-auth.json` is not among the driver's sources.
+  Noticed by reading and given to the author:
+  `free-form-arguments-of-pi.ts` imports Pi's package at run time while `package.json` lists it under `devDependencies`.
+  The author's sixth run (three fixes,
+  three stated limits) was queued at 22:45:21,
+  third in the queue.
+  The names for the rotation,
+  38,
+  names only:
+  `~/temp/agent/secret-environment-values-shown-to-model-providers-by-pi-runs-2026-11-14/keep/`.
+- **Four more runs read (22:37 to 22:39):**
+  reviews queued at three new tips:
+  the discarding guard after its fourth run (`9b4ab2ed6b`,
+  with the decisions on record appended to its brief),
+  the renamed subvolume handed over (`855f96cc71`),
+  the held-push holder (`86d00f412d`).
+  Add-never-skips (`85a9f8523f`,
+  14 of 14 files):
+  four reproduced,
+  each a check on a name followed by an act on that name:
+  Cargo given a `/proc/self/fd` path that names Cargo's own process;
+  the mirror fallback cleaning a replacement before finding its claim gone;
+  a directory swapped after its claim is read and removed whole;
+  a marker swapped after its identity check and unlinked.
+  Thirteenth run queued at 22:38:55 with a suggestion of this session's,
+  labelled as such:
+  one object checked and acted on (a held descriptor),
+  and a source guard for these files.
+- **After the masking merge (22:45 to 22:49):**
+  the rehearsal worktree is removed and the two canaries' branches,
+  which held no commit of their own,
+  are deleted;
+  the filling unit is back at level 20 (`fill-free-places-and-put-ended-reviews-back-at-level-20-20261115T224712`,
+  eight hours from 22:47:12);
+  no launcher outlived a run and no going run was silent for twenty minutes.
+- **The push of a branch that is not checked out** (`986a82bbab`,
+  23 of 23 files):
+  four reproduced with the built executable.
+  A repair takes bytes equal to a recorded tip for proof that the move wrote a checkout,
+  and writes a person's staged edit away in a worktree the move never touched;
+  with the branch attached in two worktrees only the first found is advanced or recorded,
+  so the other's next commit can record the old tree over the published merge;
+  a takeover claim is written as `repair-claim` and read by a reader that takes only `repair-owner`,
+  so a crash after it blocks every later repair;
+  the startup sweep builds its Git from the overlay alone,
+  with no `HOME`,
+  so a branch-move record makes every ordinary command end with status 2.
+  `main` holds one of the files named (`auto_push_reconcile_branch_advance.rs`);
+  the author is asked to show per finding whether `main` has it.
+  Twelfth run queued at 22:48:47.
+- **The review brief's template** (author's sixth run,
+  `cc2e91e8d8`):
+  review queued at 22:48:55 (23 code files).
+  Its two open points are adopted as built,
+  open to veto:
+  a plain line after a sentence saying the review stopped counts by the grammar;
+  a header inside a code fence is refused.
+  Whether that refusal names the fence in its words is left with the author's next change,
+  since a diagnostic names its cause.
+- **Commit does not wait behind the service's writes** (`6d67fbc5fb`,
+  16 of 16 files):
+  three reproduced by probes against the library,
+  each with a positive control.
+  A service whose registration was refused goes on with a board of its own,
+  a second service sees itself alone and confirms a withdrawal the first then lands (the probe showed the confirmation and the request still held;
+  the step into the landing is by reading);
   the check behind a withdrawal reads holder files on the one landing thread with no bound (a FIFO with no writer held it for good);
-  the registration's `sync_all` runs before the service accepts clients. Fifth run queued at 22:54:45, also asked why its own guard listed none of the three.
-- **After the masking merge, added to each round:** `list-the-runs-that-ended-since-a-time-without-their-masking-or-with-a-failed-driver.ts` (none of the three runs that ended between 22:41 and 22:52);
-  the masking author, whose sixth run is going as a resumed session with the masking armed, got a note that a value changed during a run is a limit to state;
-  the driver package's built output in the main checkout, which dated from 2026-11-13, was built again (no start uses it; the package's type check does).
-- **Integration pass 56 is in `main` (`b04d915684`, 2026-11-15T22:56:49-05:00).** Its report (`~/temp/agent/integration-pass-56-scratch/keep/report.md`) answers fit at `ae69ee6996`:
-  seven branches at the commits its brief named, no conflict; the library suite 7,940 of 7,940; the binary suite 1,230 of 1,232, the two being the lock-holders controls on the gate's list, which fail alone too;
-  the door against the built program, a commit in 294 ms and a `git add` beside it in 18 ms with the service's standard error a full pipe nobody reads.
-  Before the merge `git log ae69ee6996..main -- package/git-policy/ toolchain.lock.json Cargo.lock` printed nothing. Release `0.6.1-alpha.44` was dispatched through the repository's task (run 43801129426); install, sample commit and gate follow when it is published.
-- **Queued on the strength of pass 56 (22:57 to 22:59):** integration pass 57, the fix for the commit with the empty tree alone, at `3882e11ddf` and not at its author's later tip, first in the queue, with a control that ordinary and abbreviated commits still end with status 0;
-  the stopped-push author's fifth run (merge `main`, show its review's case with the door in, and say per caller which side of "Only where another command can be held" it is on);
-  a fresh run that makes the binary controls remove the `rn-*` and `rt-*` folders they make. The private fixture root is queued after that run ends, since both change the controls' support files.
-- **Two more reviews (22:54, 22:55):** the resumed wake's folder (`34514a502f`, 8 of 8 files), three reproduced in the driver's summary writer and start guards:
-  two writers share one temporary inode and the failed one's bytes are published; a temporary name left by a kill lets a later writer truncate a published summary; a folder of an attempt killed before its summary is taken again and its standard error truncated.
-  By reading, `main`'s writer uses one fixed temporary name and `main`'s keeper opens with `w` on a first start, so all three shapes may stand in `main`; the author is asked to show it. Second run queued at 23:01:02.
-  The settle wait of the binary controls (`7b8eb40e99`, test support and tests alone): two reproduced, a record that moves between folders behind two empty readings, and the earlier name of the data folder never listed when both exist. Second run queued at 23:01:02;
-  the branch goes into a pass of test support once pass 57 is in, at whichever tip a review has read.
-- **`0.6.1-alpha.44` is published and installed (23:05:15, lock commit `0f07c4f0ee`).** The publish run was 43801228548; the sample commit took 4,401 ms (one sample; `0.6.1-alpha.43`'s took 1,674 ms, and no spread was measured for either, so the difference says nothing by itself).
-  The fuzz sidecar's type check on `main` ended with status 0. The container gate runs on `0f07c4f0ee` (unit `gpc-gate-wrapper-next-alpha-on-0f07c4f0ee-20261115T230531-0500`).
-- **The abbreviated options are measured, and this session's reading was right.** The drawn-shadow-tree author's tenth run (`b92347ebd3`) ran both wrappers:
-  `git commit --amen -- a.txt` and `git commit --no-only --amen` end with status 0 on `main` and are refused at `3882e11ddf` ("the commit Git built is not the one this command asked for"), the branch unmoved and the edit kept; the same for abbreviated `--fixup`.
-  That is the case the owner settled with "Merge anyway; the fix follows", so pass 57, which is going at `3882e11ddf`, got a note saying so. The author's fix reads the form with the crate's own port of Git's option table; its review is queued (23 code files), fourth in the queue.
+  the registration's `sync_all` runs before the service accepts clients.
+  Fifth run queued at 22:54:45,
+  also asked why its own guard listed none of the three.
+- **After the masking merge,
+  added to each round:**
+  `list-the-runs-that-ended-since-a-time-without-their-masking-or-with-a-failed-driver.ts` (none of the three runs that ended between 22:41 and 22:52);
+  the masking author,
+  whose sixth run is going as a resumed session with the masking armed,
+  got a note that a value changed during a run is a limit to state;
+  the driver package's built output in the main checkout,
+  which dated from 2026-11-13,
+  was built again (no start uses it;
+  the package's type check does).
+- **Integration pass 56 is in `main` (`b04d915684`,
+  2026-11-15T22:56:49-05:00).**
+  Its report (`~/temp/agent/integration-pass-56-scratch/keep/report.md`) answers fit at `ae69ee6996`:
+  seven branches at the commits its brief named,
+  no conflict;
+  the library suite 7,940 of 7,940;
+  the binary suite 1,230 of 1,232,
+  the two being the lock-holders controls on the gate's list,
+  which fail alone too;
+  the door against the built program,
+  a commit in 294 ms and a `git add` beside it in 18 ms with the service's standard error a full pipe nobody reads.
+  Before the merge `git log ae69ee6996..main -- package/git-policy/ toolchain.lock.json Cargo.lock` printed nothing.
+  Release `0.6.1-alpha.44` was dispatched through the repository's task (run 43801129426);
+  install,
+  sample commit and gate follow when it is published.
+- **Queued on the strength of pass 56 (22:57 to 22:59):**
+  integration pass 57,
+  the fix for the commit with the empty tree alone,
+  at `3882e11ddf` and not at its author's later tip,
+  first in the queue,
+  with a control that ordinary and abbreviated commits still end with status 0;
+  the stopped-push author's fifth run (merge `main`,
+  show its review's case with the door in,
+  and say per caller which side of "Only where another command can be held" it is on);
+  a fresh run that makes the binary controls remove the `rn-*` and `rt-*` folders they make.
+  The private fixture root is queued after that run ends,
+  since both change the controls' support files.
+- **Two more reviews (22:54,
+  22:55):**
+  the resumed wake's folder (`34514a502f`,
+  8 of 8 files),
+  three reproduced in the driver's summary writer and start guards:
+  two writers share one temporary inode and the failed one's bytes are published;
+  a temporary name left by a kill lets a later writer truncate a published summary;
+  a folder of an attempt killed before its summary is taken again and its standard error truncated.
+  By reading,
+  `main`'s writer uses one fixed temporary name and `main`'s keeper opens with `w` on a first start,
+  so all three shapes may stand in `main`;
+  the author is asked to show it.
+  Second run queued at 23:01:02.
+  The settle wait of the binary controls (`7b8eb40e99`,
+  test support and tests alone):
+  two reproduced,
+  a record that moves between folders behind two empty readings,
+  and the earlier name of the data folder never listed when both exist.
+  Second run queued at 23:01:02;
+  the branch goes into a pass of test support once pass 57 is in,
+  at whichever tip a review has read.
+- **`0.6.1-alpha.44` is published and installed (23:05:15,
+  lock commit `0f07c4f0ee`).**
+  The publish run was 43801228548;
+  the sample commit took 4,401 ms (one sample;
+  `0.6.1-alpha.43`'s took 1,674 ms,
+  and no spread was measured for either,
+  so the difference says nothing by itself).
+  The fuzz sidecar's type check on `main` ended with status 0.
+  The container gate runs on `0f07c4f0ee` (unit `gpc-gate-wrapper-next-alpha-on-0f07c4f0ee-20261115T230531-0500`).
+- **The abbreviated options are measured,
+  and this session's reading was right.**
+  The drawn-shadow-tree author's tenth run (`b92347ebd3`) ran both wrappers:
+  `git commit --amen -- a.txt` and `git commit --no-only --amen` end with status 0 on `main` and are refused at `3882e11ddf` ("the commit Git built is not the one this command asked for"),
+  the branch unmoved and the edit kept;
+  the same for abbreviated `--fixup`.
+  That is the case the owner settled with "Merge anyway;
+  the fix follows",
+  so pass 57,
+  which is going at `3882e11ddf`,
+  got a note saying so.
+  The author's fix reads the form with the crate's own port of Git's option table;
+  its review is queued (23 code files),
+  fourth in the queue.
 - **Four runs read (22:59 to 23:02):**
-  the branch that keeps a Pi run out of the main checkout (`b3c4479719`, 16 of 16 files): a scope cannot be started from inside the generated unit ("Argument list too long", reproduced, cause not isolated), which would stop a run from running almost anything;
-  a run that is read-only in the main checkout can still move `main` with `update-ref`; a manager probe that fails once lets the install run unconfined; three `realpath` calls with no bound; a path with a newline refused. Seventh run queued at 23:06:57, fifth in the queue, the scope first.
-  That review also measured the scratch root against its brief: `du` of `~/temp/agent` gave 385,064,849,408 bytes (about 359 GiB).
-  Copy owner and transaction owner (`b029539d9b`, 7 of 7 files): a tag in capitals keeps a lock from a boot that has ended; a stale record with a birth spelled another way is alive, silently, for as long as another process holds its number; the current namespace's number with a leading zero is refused as foreign after two minutes.
-  Second run queued at 23:06:57; what becomes of a record whose holder can be shown neither alive nor gone is not decided, and the author is asked to build the state and its words and to put the rest as a question.
-  Issue 6293 (`149568cbe6`): its five by-reading findings each produced by a control and answered, per its report; a narrow review of that delta is queued. It still waits for the no-manager branch.
-- **The gate on `0.6.1-alpha.44` failed 6 of 9,173** (`0f07c4f0ee`, ended about 23:17; the gate on `0.6.1-alpha.43` failed 3 of 9,148). The standing three are still there (`owed_push`, `repository_naming_commit`, `service_no_manager`).
-  Three are new to every kept list: two of `service_stop_ends_its_gits` (the service prints "stopped: 2 pieces of work were still unfinished after 24 seconds, so the service ends now" and then does not end until the test's alarm, signal 14 where 15 is expected)
-  and `worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes` (the merge hands the removal to the service and returns; the control looks for the worktree to be gone at once).
-  Pass 56 ran the same suite once on this machine outside the container and all three passed there. The failing lines are kept in `~/temp/agent/gate/keep/panics-of-the-failing-tests-of-the-gate-on-0f07c4f0ee-2026-11-15T230531.txt`.
-  Two fresh runs, one per cause, started at 23:30: each measures both releases' builds in the gate's container first. Not established: that pass 56's writer thread for diagnostic lines is the cause of the first pair; it is the one change to released code in the range and is named to the run as a place to look, no more.
-  The no-manager author's thirteenth run reports a like sight on its own branch after merging `main`: a service stopped by a signal "writes nothing" where `main` writes its exit line.
+  the branch that keeps a Pi run out of the main checkout (`b3c4479719`,
+  16 of 16 files):
+  a scope cannot be started from inside the generated unit ("Argument list too long",
+  reproduced,
+  cause not isolated),
+  which would stop a run from running almost anything;
+  a run that is read-only in the main checkout can still move `main` with `update-ref`;
+  a manager probe that fails once lets the install run unconfined;
+  three `realpath` calls with no bound;
+  a path with a newline refused.
+  Seventh run queued at 23:06:57,
+  fifth in the queue,
+  the scope first.
+  That review also measured the scratch root against its brief:
+  `du` of `~/temp/agent` gave 385,064,849,408 bytes (about 359 GiB).
+  Copy owner and transaction owner (`b029539d9b`,
+  7 of 7 files):
+  a tag in capitals keeps a lock from a boot that has ended;
+  a stale record with a birth spelled another way is alive,
+  silently,
+  for as long as another process holds its number;
+  the current namespace's number with a leading zero is refused as foreign after two minutes.
+  Second run queued at 23:06:57;
+  what becomes of a record whose holder can be shown neither alive nor gone is not decided,
+  and the author is asked to build the state and its words and to put the rest as a question.
+  Issue 6293 (`149568cbe6`):
+  its five by-reading findings each produced by a control and answered,
+  per its report;
+  a narrow review of that delta is queued.
+  It still waits for the no-manager branch.
+- **The gate on `0.6.1-alpha.44` failed 6 of 9,173** (`0f07c4f0ee`,
+  ended about 23:17;
+  the gate on `0.6.1-alpha.43` failed 3 of 9,148).
+  The standing three are still there (`owed_push`,
+  `repository_naming_commit`,
+  `service_no_manager`).
+  Three are new to every kept list:
+  two of `service_stop_ends_its_gits` (the service prints "stopped:
+  2 pieces of work were still unfinished after 24 seconds,
+  so the service ends now" and then does not end until the test's alarm,
+  signal 14 where 15 is expected)
+  and `worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes` (the merge hands the removal to the service and returns;
+  the control looks for the worktree to be gone at once).
+  Pass 56 ran the same suite once on this machine outside the container and all three passed there.
+  The failing lines are kept in `~/temp/agent/gate/keep/panics-of-the-failing-tests-of-the-gate-on-0f07c4f0ee-2026-11-15T230531.txt`.
+  Two fresh runs,
+  one per cause,
+  started at 23:30:
+  each measures both releases' builds in the gate's container first.
+  Not established:
+  that pass 56's writer thread for diagnostic lines is the cause of the first pair;
+  it is the one change to released code in the range and is named to the run as a place to look,
+  no more.
+  The no-manager author's thirteenth run reports a like sight on its own branch after merging `main`:
+  a service stopped by a signal "writes nothing" where `main` writes its exit line.
 - **Six more runs read (23:14 to 23:30):**
-  service logs of a control under a limit (`b0f446fe7b`): the memory-limit control now counts a commit that landed while its command failed as working (by reading), which loosens a control, so the branch goes into no pass; one invalid byte empties the log (reproduced). Second run queued.
-  Review brief says what the change is (`cc2e91e8d8`, 23 of 23 files): a statement quoted in a list item's fence is taken for the review's own; a record that is a named pipe makes the save wait for ever; an unreadable record ends the save for every review. Seventh run queued.
-  The no-manager branch's thirteenth run (`6252178bd3`): the five claims answered; four controls still fail (two of its fixture's, two new after its merge of `main`). Fourteenth run queued, sixth in the queue.
-  Cargo-shadow's recycled namespace number (`e6e6c21726`), cargo-shadow's two tests (`ae2b9de5ea`) and the gate-script unit test (`a2ab26a324`): each reports its answer; the first two change tests alone by the package's reading and wait for the brief writer for tests, the third has its review queued for Sonnet.
+  service logs of a control under a limit (`b0f446fe7b`):
+  the memory-limit control now counts a commit that landed while its command failed as working (by reading),
+  which loosens a control,
+  so the branch goes into no pass;
+  one invalid byte empties the log (reproduced).
+  Second run queued.
+  Review brief says what the change is (`cc2e91e8d8`,
+  23 of 23 files):
+  a statement quoted in a list item's fence is taken for the review's own;
+  a record that is a named pipe makes the save wait for ever;
+  an unreadable record ends the save for every review.
+  Seventh run queued.
+  The no-manager branch's thirteenth run (`6252178bd3`):
+  the five claims answered;
+  four controls still fail (two of its fixture's,
+  two new after its merge of `main`).
+  Fourteenth run queued,
+  sixth in the queue.
+  Cargo-shadow's recycled namespace number (`e6e6c21726`),
+  cargo-shadow's two tests (`ae2b9de5ea`) and the gate-script unit test (`a2ab26a324`):
+  each reports its answer;
+  the first two change tests alone by the package's reading and wait for the brief writer for tests,
+  the third has its review queued for Sonnet.
 - **The last three reviews on Kimi ended (23:36 to 23:40) and their authors are queued again:**
-  held-push holder (`86d00f412d`, 3 of 3 files, three reproduced: a padded birth tag reads a live holder as gone and gives its item to a second claimant; another spelling of the boot hides the proof that the holder is dead; a birth of whitespace strands a dead service holder), third run;
-  the renamed subvolume handed over (`855f96cc71`, three reproduced and one by reading: the budget of attempts is passed by callers at once and gone round by two requeues), fifth run;
-  the discarding guard (`9b4ab2ed6b`; the five findings before it no longer happen; three new, each through the built executable: `checkout-index --prefix` without a trailing slash checked at the wrong destination, a revision that is not UTF-8 read lossily, a hidden change of the executable bit alone reset), fifth run.
-  No review is on Kimi any more. The queue as a folder (`3ddf381a25`): its second run says itself that it is not done (its walk still leaves an entry with no home in one round, lint and unit tests fail, three test files deleted, no measurements); third run queued.
-- **The first start through the closed pool table works:** the main-checkout author's seventh run started at 23:38:12, twenty-six seconds after the merge, and was at its seventh turn at 23:45.
-  This session's round check called it gone for a minute: it looked for a unit named `pi-pi-run-…`, and a run whose own name starts with `pi-` keeps that name for its unit. The check is corrected.
-  The scratch starter builds the same doubled name when it asks whether an entry's run is already going, so for such a name it would not see a going run; noted, not yet changed, since an entry of a going run is not in the queue.
-- **The first review by Claude Sonnet is read and accepted as a review (23:38 to 23:46, about seven and a half minutes).** The SPEC's removal rule at `323260fa9c`: it states its range, read 2 of 2 listed files, built nothing and shows why (every changed Rust line is a comment, by a script), ran three scripts, and its transcript names `claude-sonnet-5-5` for 93 answers.
-  It is an independent review: the author is a Pi run on another vendor's model. What it found: the module's doc says the notice states the accepted gap and the notice does not; the sentence the owner's decision withdrew is still stated flat in a second file, four test names or messages, the README and two more comments;
-  and one thing in the code's behaviour, reproduced on the arithmetic alone (65 of 300 rounds): the age comparison reads a process that starts within about ten milliseconds after the folder is made as older than it, so the "Accept the gap" rule can reach a process that is younger than the worktree. By reading: the Git-directory exemption does nothing for a linked worktree, since both call sites pass a folder outside it.
-  The words go back to the SPEC's author (second run queued). The two things in the code are **not yet with any run**: they are in `worktree_process_inside.rs`, where the fresh run on an unreadable process table works, and two runs never edit one file at once; a fresh run for them is queued when that one has ended.
-  The review's worktree is removed. The second Sonnet review (two starts of one run name, `16166773fb`, 24 files) started at about 23:48; the third (issue 6293's five answers) is being prepared. The filling level is 17, leaving three places.
-- **Done on the owner's ticked answers:** the install folder of 0.5.34 (`~/.local/share/monochromatic-dev/toolchain/cargo/monochromatic-git-policy-cli/`, two programs of the old name, 18 MiB, no process inside) is deleted with the link that pointed at it;
+  held-push holder (`86d00f412d`,
+  3 of 3 files,
+  three reproduced:
+  a padded birth tag reads a live holder as gone and gives its item to a second claimant;
+  another spelling of the boot hides the proof that the holder is dead;
+  a birth of whitespace strands a dead service holder),
+  third run;
+  the renamed subvolume handed over (`855f96cc71`,
+  three reproduced and one by reading:
+  the budget of attempts is passed by callers at once and gone round by two requeues),
+  fifth run;
+  the discarding guard (`9b4ab2ed6b`;
+  the five findings before it no longer happen;
+  three new,
+  each through the built executable:
+  `checkout-index --prefix` without a trailing slash checked at the wrong destination,
+  a revision that is not UTF-8 read lossily,
+  a hidden change of the executable bit alone reset),
+  fifth run.
+  No review is on Kimi any more.
+  The queue as a folder (`3ddf381a25`):
+  its second run says itself that it is not done (its walk still leaves an entry with no home in one round,
+  lint and unit tests fail,
+  three test files deleted,
+  no measurements);
+  third run queued.
+- **The first start through the closed pool table works:**
+  the main-checkout author's seventh run started at 23:38:12,
+  twenty-six seconds after the merge,
+  and was at its seventh turn at 23:45.
+  This session's round check called it gone for a minute:
+  it looked for a unit named `pi-pi-run-…`,
+  and a run whose own name starts with `pi-` keeps that name for its unit.
+  The check is corrected.
+  The scratch starter builds the same doubled name when it asks whether an entry's run is already going,
+  so for such a name it would not see a going run;
+  noted,
+  not yet changed,
+  since an entry of a going run is not in the queue.
+- **The first review by Claude Sonnet is read and accepted as a review (23:38 to 23:46,
+  about seven and a half minutes).**
+  The SPEC's removal rule at `323260fa9c`:
+  it states its range,
+  read 2 of 2 listed files,
+  built nothing and shows why (every changed Rust line is a comment,
+  by a script),
+  ran three scripts,
+  and its transcript names `claude-sonnet-5-5` for 93 answers.
+  It is an independent review:
+  the author is a Pi run on another vendor's model.
+  What it found:
+  the module's doc says the notice states the accepted gap and the notice does not;
+  the sentence the owner's decision withdrew is still stated flat in a second file,
+  four test names or messages,
+  the README and two more comments;
+  and one thing in the code's behaviour,
+  reproduced on the arithmetic alone (65 of 300 rounds):
+  the age comparison reads a process that starts within about ten milliseconds after the folder is made as older than it,
+  so the "Accept the gap" rule can reach a process that is younger than the worktree.
+  By reading:
+  the Git-directory exemption does nothing for a linked worktree,
+  since both call sites pass a folder outside it.
+  The words go back to the SPEC's author (second run queued).
+  The two things in the code are **not yet with any run**:
+  they are in `worktree_process_inside.rs`,
+  where the fresh run on an unreadable process table works,
+  and two runs never edit one file at once;
+  a fresh run for them is queued when that one has ended.
+  The review's worktree is removed.
+  The second Sonnet review (two starts of one run name,
+  `16166773fb`,
+  24 files) started at about 23:48;
+  the third (issue 6293's five answers) is being prepared.
+  The filling level is 17,
+  leaving three places.
+- **Done on the owner's ticked answers:**
+  the install folder of 0.5.34 (`~/.local/share/monochromatic-dev/toolchain/cargo/monochromatic-git-policy-cli/`,
+  two programs of the old name,
+  18 MiB,
+  no process inside) is deleted with the link that pointed at it;
   three old-name launcher files of the global store that led into it are moved to the scratch folder that holds the checkout's;
-  no unit of the old name `cli-git@` exists in the user manager any more (all 68 wrapper units carry the new name), so there was none to remove.
-- **Queue of runs as a folder:** the author of `7f8d9e5abb` is queued with the decision, and the review of the lock version is taken out of the queue (kept in `keep/entry-taken-out-2026-11-15T2046-review-of-the-queue-claims-lock-version.json`).
-- A fresh, documents-only run is queued to bring the wrapper's `SPEC.md` in line with the decisions of the evening.
+  no unit of the old name `cli-git@` exists in the user manager any more (all 68 wrapper units carry the new name),
+  so there was none to remove.
+- **Queue of runs as a folder:**
+  the author of `7f8d9e5abb` is queued with the decision,
+  and the review of the lock version is taken out of the queue (kept in `keep/entry-taken-out-2026-11-15T2046-review-of-the-queue-claims-lock-version.json`).
+- A fresh,
+  documents-only run is queued to bring the wrapper's `SPEC.md` in line with the decisions of the evening.
 
 ##### The masking's fifth run ends and its review on the narrow line is queued first; a claim made to the owner about the wg branch is withdrawn (2026-11-15T20:43:37-05:00)
 
-Not final and not approved; written by the coordinating session. Reviews are by Kimi K3.1 Pro while the Qwen quota is dry.
+Not final and not approved;
+written by the coordinating session.
+Reviews are by Kimi K3.1 Pro while the Qwen quota is dry.
 
-- **A wrong statement of this session to the owner, withdrawn.**
+- **A wrong statement of this session to the owner,
+  withdrawn.**
   The question on the wg lifecycle branch (`cd83212379`) said the branch "carries fixes for a hook that stalls `up` or `down` for ten minutes and for a concurrent `up` destroying another tunnel".
   That came from branch names read by a preparing agent and was not checked.
-  The newest review of that very tip (round 274, 2026-11-12, `~/temp/agent/reviews/wg-lifecycle-branch-made-fit-to-merge/review.md`) reproduced six defects on it, among them exactly those two:
-  a second `up` of one interface fails and its rollback deletes the first tunnel's link, rules and kill switch, after which traffic leaves outside the tunnel (F2);
-  two `up` commands of two interfaces share one policy table (F3); the watcher's readiness bound fails a healthy start under load (F6);
-  a hook that backgrounds a child holds the lifecycle for ten minutes (F4); the operation lock has no deadline (F5); a signal during the last `up` step is ignored (F7).
-  No later commit answers them: `cd83212379` (2026-11-11T23:10:20-05:00) is the newest wg branch.
-  The question also called the five never-run tasks ones that "take the live tunnel down and up"; that is said of the deploy steps in the landing report, and the five tasks are tests that their task descriptions place in disposable namespaces:
-  `cli-quicker:test:integration:bypass`, `:block`, `:route`, and `cli-quicker-exempt:test:functional` and `:test:functional:protocols`.
-  The owner answered "You run them now. sudo passwordless." on those statements.
-  What is done on that answer: the five tests are run once a reading of their sources shows they stay inside their namespaces (an agent is reading them, nothing is run yet);
-  the merge is held, and the correction is put to the owner.
-- **Credential masking**, fifth run ended 20:35:41 at `2f303f1bc9`. Per its report: both points of the narrow line shown by controls
-  (every declared value printed as it is gets masked, in five arrangements of store and environment; the caller's session is refused by name and only one module can hand out a file to rewrite);
-  the rename window stated as a limit that no other run's file can lose content by; the continued `export` line kept and reported as beyond the line; limits in one section of the package's troubleshooting doc.
-  Review queued second in the queue at 20:42:46 (36 files), hand-written to the line: the plain case and no damage are answered by building and running, anything else is listed as a limit and does not hold the merge.
-  When that review shows both points: merge, canary start, names-only scan, then the list of names to the owner for the rotation.
-- **Killed-Git lock**, sixth run ended at `8c97544dfa`: the withdrawn sentence is gone and the record's answer is back (a lock with no PID file is left and reported, with the command that clears it);
-  the walk has both arms and four live foreign writers beside every row; per its report `main` has none of the five. Review queued (15 code files).
-- **Add never skips the Cargo repair**, twelfth run ended at `85a9f8523f`: one generated control over every seam, and every directory a filling may remove carries a claim file made with it.
-  Its report repeats, by reading, that `main` has the shapes of findings one to four. Review queued (14 code files).
-- **Push of a branch that is not checked out**, eleventh run ended at `986a82bbab`: the ninth review's four findings answered.
-  The state it leaves for the project is unchanged: a path at the old tip whose write another program's index lock refuses for the whole wait ends in the command being stopped.
-  Review queued (23 files), told that this choice is open and not a finding.
-- **Work record the service settles** (`7e4d5fa34f`, whole range, 5 of 5 files, eleven new tests run): two things reproduced, both in what a message says:
-  a last recovery is reported as work that will run again; a directory that could not be read is reported as a record somebody removed.
-  Author's second run queued at 20:43:31, thirteenth in the queue.
+  The newest review of that very tip (round 274,
+  2026-11-12,
+  `~/temp/agent/reviews/wg-lifecycle-branch-made-fit-to-merge/review.md`) reproduced six defects on it,
+  among them exactly those two:
+  a second `up` of one interface fails and its rollback deletes the first tunnel's link,
+  rules and kill switch,
+  after which traffic leaves outside the tunnel (F2);
+  two `up` commands of two interfaces share one policy table (F3);
+  the watcher's readiness bound fails a healthy start under load (F6);
+  a hook that backgrounds a child holds the lifecycle for ten minutes (F4);
+  the operation lock has no deadline (F5);
+  a signal during the last `up` step is ignored (F7).
+  No later commit answers them:
+  `cd83212379` (2026-11-11T23:10:20-05:00) is the newest wg branch.
+  The question also called the five never-run tasks ones that "take the live tunnel down and up";
+  that is said of the deploy steps in the landing report,
+  and the five tasks are tests that their task descriptions place in disposable namespaces:
+  `cli-quicker:test:integration:bypass`,
+  `:block`,
+  `:route`,
+  and `cli-quicker-exempt:test:functional` and `:test:functional:protocols`.
+  The owner answered "You run them now.
+  sudo passwordless."
+  on those statements.
+  What is done on that answer:
+  the five tests are run once a reading of their sources shows they stay inside their namespaces (an agent is reading them,
+  nothing is run yet);
+  the merge is held,
+  and the correction is put to the owner.
+- **Credential masking**,
+  fifth run ended 20:35:41 at `2f303f1bc9`.
+  Per its report:
+  both points of the narrow line shown by controls
+  (every declared value printed as it is gets masked,
+  in five arrangements of store and environment;
+  the caller's session is refused by name and only one module can hand out a file to rewrite);
+  the rename window stated as a limit that no other run's file can lose content by;
+  the continued `export` line kept and reported as beyond the line;
+  limits in one section of the package's troubleshooting doc.
+  Review queued second in the queue at 20:42:46 (36 files),
+  hand-written to the line:
+  the plain case and no damage are answered by building and running,
+  anything else is listed as a limit and does not hold the merge.
+  When that review shows both points:
+  merge,
+  canary start,
+  names-only scan,
+  then the list of names to the owner for the rotation.
+- **Killed-Git lock**,
+  sixth run ended at `8c97544dfa`:
+  the withdrawn sentence is gone and the record's answer is back (a lock with no PID file is left and reported,
+  with the command that clears it);
+  the walk has both arms and four live foreign writers beside every row;
+  per its report `main` has none of the five.
+  Review queued (15 code files).
+- **Add never skips the Cargo repair**,
+  twelfth run ended at `85a9f8523f`:
+  one generated control over every seam,
+  and every directory a filling may remove carries a claim file made with it.
+  Its report repeats,
+  by reading,
+  that `main` has the shapes of findings one to four.
+  Review queued (14 code files).
+- **Push of a branch that is not checked out**,
+  eleventh run ended at `986a82bbab`:
+  the ninth review's four findings answered.
+  The state it leaves for the project is unchanged:
+  a path at the old tip whose write another program's index lock refuses for the whole wait ends in the command being stopped.
+  Review queued (23 files),
+  told that this choice is open and not a finding.
+- **Work record the service settles** (`7e4d5fa34f`,
+  whole range,
+  5 of 5 files,
+  eleven new tests run):
+  two things reproduced,
+  both in what a message says:
+  a last recovery is reported as work that will run again;
+  a directory that could not be read is reported as a record somebody removed.
+  Author's second run queued at 20:43:31,
+  thirteenth in the queue.
 
 ##### Three reviews end with findings and their authors are queued again; the owner's mpm-shadow and cargo-shadow answers are in three waiting briefs (2026-11-15T20:20:57-05:00)
 
-Not final and not approved; written by the coordinating session. Reviews are by Kimi K3.1 Pro while the Qwen quota is dry.
+Not final and not approved;
+written by the coordinating session.
+Reviews are by Kimi K3.1 Pro while the Qwen quota is dry.
 
-- **Issue 6293** (`12a18711db`, narrow review of five fix commits, the merge's hand-made part and two commits after; 29 of 29 files).
-  The review built the package, ran eleven named modules and took each of the five fixes out to see its control fail; all held.
-  It lists five things, each by reading and none reproduced:
+- **Issue 6293** (`12a18711db`,
+  narrow review of five fix commits,
+  the merge's hand-made part and two commits after;
+  29 of 29 files).
+  The review built the package,
+  ran eleven named modules and took each of the five fixes out to see its control fail;
+  all held.
+  It lists five things,
+  each by reading and none reproduced:
   a service a manager started can be ended between the check that it is preparing and the act (`service_server_start_by_the_wrapper.rs` lines 227 to 234);
   the base start can answer `DidNotGreet` after a claim (lines 241 to 253);
   the note is removed before the after-commit writer has ended on the path where the worktree is gone (`service_main.rs` lines 401 to 405);
   `*.writing` names are left by a kill or a failed write;
   `same_place` calls `std::fs::canonicalize` twice with no bound (`service_session_of_the_runtime_directory.rs` lines 133 to 141).
-  Author's eighth run queued at 20:20:53, fourteenth in the queue: a control that produces each first, or the lines that rule it out; whether `main` has each.
-  The adopted order stands: the no-manager branch settles first, and this branch merges its tip only then.
-- **Scan for work a run left running** (`3fd0963ae7`, whole range, 12 of 12 files): three things, two reproduced with the real watch loop and the real record writer.
-  A send that resolves with `{ ending: "silence" }` lets an accepted wake end as `idle`; a record with no birth makes running work vanish from the scan;
+  Author's eighth run queued at 20:20:53,
+  fourteenth in the queue:
+  a control that produces each first,
+  or the lines that rule it out;
+  whether `main` has each.
+  The adopted order stands:
+  the no-manager branch settles first,
+  and this branch merges its tip only then.
+- **Scan for work a run left running** (`3fd0963ae7`,
+  whole range,
+  12 of 12 files):
+  three things,
+  two reproduced with the real watch loop and the real record writer.
+  A send that resolves with `{ ending: "silence" }` lets an accepted wake end as `idle`;
+  a record with no birth makes running work vanish from the scan;
   a process number reused before the feed line is written binds the old answer to the new process.
-  Author's third run queued at 20:19:58, twelfth in the queue. Its brief also carries the owner's answer to the question its own report left open
-  ("A shorter limit, then end as failed"): a run kept by a scan that cannot be read ends as failed after a stated, measured span, with its worktree kept.
-- **Renamed subvolume handed over** (`2e6fe78702`, whole range, 9 of 9 files): one thing, reproduced on a real disposable Btrfs fixture.
-  An attempt file is written before the delete is queued, so a kill between the two, once per remaining attempt, spends the whole budget;
-  the next command then queues nothing and reports attempts no service made. The review found no data loss and no commit made twice.
-  Author's fourth run queued at 20:19:58, tenth in the queue; it also says whether `main` has this.
+  Author's third run queued at 20:19:58,
+  twelfth in the queue.
+  Its brief also carries the owner's answer to the question its own report left open
+  ("A shorter limit,
+  then end as failed"):
+  a run kept by a scan that cannot be read ends as failed after a stated,
+  measured span,
+  with its worktree kept.
+- **Renamed subvolume handed over** (`2e6fe78702`,
+  whole range,
+  9 of 9 files):
+  one thing,
+  reproduced on a real disposable Btrfs fixture.
+  An attempt file is written before the delete is queued,
+  so a kill between the two,
+  once per remaining attempt,
+  spends the whole budget;
+  the next command then queues nothing and reports attempts no service made.
+  The review found no data loss and no commit made twice.
+  Author's fourth run queued at 20:19:58,
+  tenth in the queue;
+  it also says whether `main` has this.
 - The owner's mpm-shadow and cargo-shadow answers of the evening were appended at 20:12 to the briefs of three authors still waiting in the queue
-  (mpm-shadow removal of old versions, mpm-shadow install that removes no version, cargo-shadow removal of old toolchain folders);
+  (mpm-shadow removal of old versions,
+  mpm-shadow install that removes no version,
+  cargo-shadow removal of old toolchain folders);
   the appended texts are kept in `~/temp/agent/notes-to-send/` under names starting `decisions-of-2026-11-15-for-`.
-  Six decisions from those answers are in no run yet, each a task of its own:
-  the launcher refusing an unfinished version with words; a held good copy put back when its install is proven dead;
-  a control group where available with a named exception list; cargo-shadow's own non-zero status when it skipped tests;
-  images of containers exited for 24 hours removed; old-style build folders retired after seven idle days.
-- Round checks at 20:11:35: 20 Pi units going, none silent for twenty minutes, no launcher outlived a run, no process inside an ended run's worktree,
+  Six decisions from those answers are in no run yet,
+  each a task of its own:
+  the launcher refusing an unfinished version with words;
+  a held good copy put back when its install is proven dead;
+  a control group where available with a named exception list;
+  cargo-shadow's own non-zero status when it skipped tests;
+  images of containers exited for 24 hours removed;
+  old-style build folders retired after seven idle days.
+- Round checks at 20:11:35:
+  20 Pi units going,
+  none silent for twenty minutes,
+  no launcher outlived a run,
+  no process inside an ended run's worktree,
   six changed files in the main checkout.
-- A script kept for the next rounds: `~/temp/agent/runs-of-2026-11-12-ended-by-the-full-drive/queue-an-author-resume-after-checking-its-session-its-last-run-and-its-prompt.ts`.
+- A script kept for the next rounds:
+  `~/temp/agent/runs-of-2026-11-12-ended-by-the-full-drive/queue-an-author-resume-after-checking-its-session-its-last-run-and-its-prompt.ts`.
 - The agent preparing the last older questions for the owner has not reported.
 
 ##### Pass 56 is queued with the door for diagnostics; sixteen ended runs are read and routed; the firewall and three small removals are done (2026-11-15T20:04:22-05:00)
 
 Not final and not approved:
-what reviews and authors report, how the coordinating session weighed them, and what it did on the owner's answers of the evening.
+what reviews and authors report,
+how the coordinating session weighed them,
+and what it did on the owner's answers of the evening.
 
 **Integration pass 56 is queued first (20:02:01).**
-Brief: `~/temp/agent/pi-runs/integration-pass-56-with-the-door-for-diagnostics-and-six-branches-of-tests-and-comments-prompt.md`.
+Brief:
+`~/temp/agent/pi-runs/integration-pass-56-with-the-door-for-diagnostics-and-six-branches-of-tests-and-comments-prompt.md`.
 Seven branches at these tips:
 
-- `093e5d4aab`, the door for diagnostics, the one that changes code the wrapper is built from.
-  Its review (6 of 6 files, reproduced) found a command's own direct write to standard error still waiting for its reader;
+- `093e5d4aab`,
+  the door for diagnostics,
+  the one that changes code the wrapper is built from.
+  Its review (6 of 6 files,
+  reproduced) found a command's own direct write to standard error still waiting for its reader;
   the owner's answer of the evening ("Only where another command can be held") makes that the intended behaviour for a one-shot command.
   So the release that follows this pass is `0.6.1-alpha.44`.
-- `b193af3bdf`, the shared wait's fix: its review reproduced a false timeout when a command killed itself before a delayed wait. Test support.
-- `aee5c756a2`, `e031918c33`, `12942c99dd`: as recorded at 19:08:31.
-- `b8ad219841`, the wrapper under the gate container's Git: its review reproduced one query taking the seam another armed and holding it. Under `#[cfg(test)]`.
-- `ac8e10f27a`, the long-runtime-directory controls: one finding by reading, a stale cleanup entry removing a folder another run made at the same name. Test support.
+- `b193af3bdf`,
+  the shared wait's fix:
+  its review reproduced a false timeout when a command killed itself before a delayed wait.
+  Test support.
+- `aee5c756a2`,
+  `e031918c33`,
+  `12942c99dd`:
+  as recorded at 19:08:31.
+- `b8ad219841`,
+  the wrapper under the gate container's Git:
+  its review reproduced one query taking the seam another armed and holding it.
+  Under `#[cfg(test)]`.
+- `ac8e10f27a`,
+  the long-runtime-directory controls:
+  one finding by reading,
+  a stale cleanup entry removing a folder another run made at the same name.
+  Test support.
 
-The six others go in by the owner's "Yes, tests too"; the brief tells the pass to leave out any of them whose merge changes a file the wrapper is built from.
-Each open finding in tests still needs an owner; none has a run yet.
+The six others go in by the owner's "Yes,
+tests too";
+the brief tells the pass to leave out any of them whose merge changes a file the wrapper is built from.
+Each open finding in tests still needs an owner;
+none has a run yet.
 
-**Back with their authors, runs queued:**
+**Back with their authors,
+runs queued:**
 
-- The landing that never waits, `da9c767270`: its review (48 of 48 files, the wrapper built, six controls run) reproduced four:
+- The landing that never waits,
+  `da9c767270`:
+  its review (48 of 48 files,
+  the wrapper built,
+  six controls run) reproduced four:
   a staging name that only looks right lets a prewarm record delete an unrelated directory;
   a failure to list descendants is taken for an empty process tree;
   a cancelled queued slow job keeps the slow place;
-  the look for a landed record has no bound (4,096 records, deadline 1 ms, took 120 ms).
-  Seventh run queued fifth (20:03:50). Passes 29 and 34 keep waiting on it.
-- The held push's holder, `bc5f76067f`: two reproduced, pulling opposite ways:
-  a birth of blank space makes a live owner gone; a birth in another spelling makes a gone owner immortal.
-  Second run queued eighth (20:03:50), with a table of cases as its control and the `SPEC.md` sentence the owner said to correct.
+  the look for a landed record has no bound (4,096 records,
+  deadline 1 ms,
+  took 120 ms).
+  Seventh run queued fifth (20:03:50).
+  Passes 29 and 34 keep waiting on it.
+- The held push's holder,
+  `bc5f76067f`:
+  two reproduced,
+  pulling opposite ways:
+  a birth of blank space makes a live owner gone;
+  a birth in another spelling makes a gone owner immortal.
+  Second run queued eighth (20:03:50),
+  with a table of cases as its control and the `SPEC.md` sentence the owner said to correct.
 
-**Reviews queued for authors' new tips** (positions as the script printed them, counted from zero):
-the lock-holders folder `b0ea691cc1` (3), the landed removal `09fd2138d7` (3, before the former was put in), the checkout migration `28254ad188` (8),
-the owed-push control `ec33aef65b` (9), the resumed wake's folder `34514a502f` (12),
-the queue's claims `7f8d9e5abb` (14), the driver's suites under load `34f33041af` (16).
+**Reviews queued for authors' new tips** (positions as the script printed them,
+counted from zero):
+the lock-holders folder `b0ea691cc1` (3),
+the landed removal `09fd2138d7` (3,
+before the former was put in),
+the checkout migration `28254ad188` (8),
+the owed-push control `ec33aef65b` (9),
+the resumed wake's folder `34514a502f` (12),
+the queue's claims `7f8d9e5abb` (14),
+the driver's suites under load `34f33041af` (16).
 
 **Read and not yet routed:**
-cargo-shadow's two tests `f0c4ca0150` (two findings, both in test files: a helper that waits on an inherited pipe past its deadline, reproduced; a regression its control can miss);
-the review of the branch that keeps a Pi run out of the main checkout (`0aaf6a11d7`), not yet opened.
+cargo-shadow's two tests `f0c4ca0150` (two findings,
+both in test files:
+a helper that waits on an inherited pipe past its deadline,
+reproduced;
+a regression its control can miss);
+the review of the branch that keeps a Pi run out of the main checkout (`0aaf6a11d7`),
+not yet opened.
 
 **Done on the owner's answers of the evening:**
 
-- The firewall, per program.
-  Two rule files written as root, modelled on the owner's codex rule, each pattern ending in named programs:
-  `000-allow-monochromatic-built-tools.json` (`mpm-shadow`, `cargo-shadow`, `file-enforcer`, `monochromatic-browserslist` at `package/<their folder>/target/(debug|release)/<name>` in the checkout or a worktree, and the `mpm-shadow` and `cargo-shadow` launchers in `.cache/toolchain-bin` and `.cache/toolchain-launchers`, for the checkout's three paths)
-  and `000-allow-tool-managers-in-agent-throwaway-homes.json` (`pnpm`, `uv`, `cargo-binstall` under `installs/<name>/…`, and `rustup`, `cargo`, `cargo-binstall`, `go` under `bin/`, below the three agent scratch roots).
-  Thirty-eight per-program rules they replace (29 allow, 9 reject) were moved to `/etc/opensnitchd/rules.removed-2026-11-15/`.
+- The firewall,
+  per program.
+  Two rule files written as root,
+  modelled on the owner's codex rule,
+  each pattern ending in named programs:
+  `000-allow-monochromatic-built-tools.json` (`mpm-shadow`,
+  `cargo-shadow`,
+  `file-enforcer`,
+  `monochromatic-browserslist` at `package/<their folder>/target/(debug|release)/<name>` in the checkout or a worktree,
+  and the `mpm-shadow` and `cargo-shadow` launchers in `.cache/toolchain-bin` and `.cache/toolchain-launchers`,
+  for the checkout's three paths)
+  and `000-allow-tool-managers-in-agent-throwaway-homes.json` (`pnpm`,
+  `uv`,
+  `cargo-binstall` under `installs/<name>/…`,
+  and `rustup`,
+  `cargo`,
+  `cargo-binstall`,
+  `go` under `bin/`,
+  below the three agent scratch roots).
+  Thirty-eight per-program rules they replace (29 allow,
+  9 reject) were moved to `/etc/opensnitchd/rules.removed-2026-11-15/`.
   The daemon's log shows the ruleset reloaded for both files at 19:59:19.
-  What was written and moved: `~/temp/agent/firewall-per-program-allow-rules-written-2026-11-15/keep/what-was-written-and-moved.txt`.
-  Not written: a pattern for the build volume, because no built program was found there to take its shape from; and nothing for `pnpr`, which no package of that name builds.
-  The owner's own older rule still allows any name in the launcher folders at the checkout's two old paths; it was left as it is.
+  What was written and moved:
+  `~/temp/agent/firewall-per-program-allow-rules-written-2026-11-15/keep/what-was-written-and-moved.txt`.
+  Not written:
+  a pattern for the build volume,
+  because no built program was found there to take its shape from;
+  and nothing for `pnpr`,
+  which no package of that name builds.
+  The owner's own older rule still allows any name in the launcher folders at the checkout's two old paths;
+  it was left as it is.
 - The two root-owned folders under `/var/mnt/encrypted/cargo-build/toolchain/nightly-2026-11-11/` were looked at (empty folders and two small files) and removed with `sudo rm`.
-  Three more `wg-quicker-*` folders stand beside one of them, owned by this account.
+  Three more `wg-quicker-*` folders stand beside one of them,
+  owned by this account.
 - The three files of the old name `cli-git-native` were moved from the main checkout's `.cache` to
   `~/temp/agent/old-name-cli-git-native-launcher-files-moved-out-of-the-main-checkout-cache-2026-11-15/`.
-- The fuzz sidecar's type check on `main` with pass 55 in: exit 0
-  (`~/temp/agent/gate/keep/fuzz-sidecar-type-check-on-main-with-pass-55-in-2026-11-15T1959.txt`).
-- The string after `PNPR_SECRET=` that no tracked file holds: no commit on any ref adds or removes it;
-  it stands eighteen times in one Claude Code transcript last written 2026-09-17, beside `PNPR_PUBLIC_URL` and `RUST_LOG` on the same lines.
-  Compared in memory with the 45 values the repository's environment holds now: equal to none.
-  So by these three readings it is not the secret in use; the store's own `PNPR_SECRET` stays on the rotation list as before.
-- Test leftovers at the top of `~/temp/agent`: of 3,670 `rn-*-0` and `rt-*-0` folders, 1,830 older than a day with no process inside were deleted at about 20:05;
-  1,840 stay (changed within a day, or a process works inside). Lists: `~/temp/agent/test-leftover-runtime-folders-deleted-2026-11-15/keep/`.
-- The masking's author, whose fifth run is going, got a note at 20:05:49 with the narrow line and what it means for each of the four findings it is answering
-  (`~/temp/agent/notes-to-send/note-for-the-masking-author-the-line-at-which-masking-is-finished-2026-11-15T2010.md`; the file's name runs five minutes ahead of the clock it was written by).
-- Two more authors queued at 20:07:20: the branch that keeps a Pi run out of the main checkout (`0aaf6a11d7`, sixth run, seventh in the queue:
-  its review reproduced four: the wait for the dependency unit gives up after 30 seconds and Pi starts while the install runs; a failed install is printed and ignored;
-  a run based at a bare repository cannot commit; every successful file read leaves its timer alive)
-  and cargo-shadow's two tests (`f0c4ca0150`, second run, fifteenth).
+- The fuzz sidecar's type check on `main` with pass 55 in:
+  exit 0 (`~/temp/agent/gate/keep/fuzz-sidecar-type-check-on-main-with-pass-55-in-2026-11-15T1959.txt`).
+- The string after `PNPR_SECRET=` that no tracked file holds:
+  no commit on any ref adds or removes it;
+  it stands eighteen times in one Claude Code transcript last written 2026-09-17,
+  beside `PNPR_PUBLIC_URL` and `RUST_LOG` on the same lines.
+  Compared in memory with the 45 values the repository's environment holds now:
+  equal to none.
+  So by these three readings it is not the secret in use;
+  the store's own `PNPR_SECRET` stays on the rotation list as before.
+- Test leftovers at the top of `~/temp/agent`:
+  of 3,670 `rn-*-0` and `rt-*-0` folders,
+  1,830 older than a day with no process inside were deleted at about 20:05;
+  1,840 stay (changed within a day,
+  or a process works inside).
+  Lists:
+  `~/temp/agent/test-leftover-runtime-folders-deleted-2026-11-15/keep/`.
+- The masking's author,
+  whose fifth run is going,
+  got a note at 20:05:49 with the narrow line and what it means for each of the four findings it is answering
+  (`~/temp/agent/notes-to-send/note-for-the-masking-author-the-line-at-which-masking-is-finished-2026-11-15T2010.md`;
+  the file's name runs five minutes ahead of the clock it was written by).
+- Two more authors queued at 20:07:20:
+  the branch that keeps a Pi run out of the main checkout (`0aaf6a11d7`,
+  sixth run,
+  seventh in the queue:
+  its review reproduced four:
+  the wait for the dependency unit gives up after 30 seconds and Pi starts while the install runs;
+  a failed install is printed and ignored;
+  a run based at a bare repository cannot commit;
+  every successful file read leaves its timer alive)
+  and cargo-shadow's two tests (`f0c4ca0150`,
+  second run,
+  fifteenth).
 
-**Started from the owner's answers at 20:09:44** (fresh runs queued, positions counted from zero):
-the automatic push of a branch never pushed (10; `SPEC.md` lines 9204 and 9205 already say "pushed to `origin` with `--set-upstream`", so the question had been settled by the record and pass 53's sighting is a defect to find);
+**Started from the owner's answers at 20:09:44** (fresh runs queued,
+positions counted from zero):
+the automatic push of a branch never pushed (10;
+`SPEC.md` lines 9204 and 9205 already say "pushed to `origin` with `--set-upstream`",
+so the question had been settled by the record and pass 53's sighting is a defect to find);
 every build of the wrapper on the lock's dated nightly (12);
 `monochromatic-lint --fix` following oxlint's (20);
 `hall-monitor` to `package-paused` (22).
 The four retired rule codes are in the owner's `forbidden-strings.append.local.txt` as section `local-047`.
-Waiting for pass 56 to be in `main`, because they change the files it carries (`testing/runtime_directory_folders.rs`, `testing/test_support.rs`):
-the tests removing their own `rn-*-0` and `rt-*-0` folders, and the binary tests' private fixture root.
+Waiting for pass 56 to be in `main`,
+because they change the files it carries (`testing/runtime_directory_folders.rs`,
+`testing/test_support.rs`):
+the tests removing their own `rn-*-0` and `rt-*-0` folders,
+and the binary tests' private fixture root.
 
-**Owed from the owner's answers and not started** (each a run or an act of its own; the four named as started are no longer owed):
+**Owed from the owner's answers and not started** (each a run or an act of its own;
+the four named as started are no longer owed):
 the `rn-*-0` and `rt-*-0` folders older than a day deleted and the tests made to clean up;
 `monochromatic-lint --fix` following oxlint's;
 the IDE's wrap tests moved to the CSS rule;
@@ -1530,10 +2885,12 @@ images of containers exited for 24 hours removed by cargo-shadow's cleanup;
 every build on the lock's nightly (gate image and release workflow);
 the binary tests' fixture root made private;
 the four retired rule codes into the owner's local file;
-the mount unit's stop; the dead old-name units and the 0.5.34 folder;
+the mount unit's stop;
+the dead old-name units and the 0.5.34 folder;
 the tests of `wg-quicker-exempt` that leave root-owned files;
 the masking's line ("plain case and no damage") into its author's brief and its next review;
-the mpm-shadow, cargo-shadow and driver answers into their authors' briefs;
+the mpm-shadow,
+cargo-shadow and driver answers into their authors' briefs;
 the restart of a thin review on another model;
 and the remaining questions an agent is preparing.
 
@@ -1544,24 +2901,43 @@ what the pass reports and what the coordinating session did.
 
 Pass 55 reported fit at `ec1215f55f` and was merged as `e4a33a35e5` at 19:47:56.
 `git log ec1215f55f..main -- package/git-policy/ toolchain.lock.json Cargo.lock` was empty,
-and what the merge changed is thirteen files under `src/native/binary/`, test support and tests alone, so no release follows.
-It carries the shared wait of the binary controls (`e12b36fd81`, by the owner's "Merge now, fix after") and the three gate controls (`8182b750e7`).
+and what the merge changed is thirteen files under `src/native/binary/`,
+test support and tests alone,
+so no release follows.
+It carries the shared wait of the binary controls (`e12b36fd81`,
+by the owner's "Merge now,
+fix after") and the three gate controls (`8182b750e7`).
 
 From its report (`~/temp/agent/integration-pass-55-scratch/keep/`):
 
-- One repair of its own, `079ddfc8a5`: a control `main` gained after the branch's base asserted the old sentence of the shared wait; it now asserts its own intent. Test code.
-- Whole library suite once: 7,928 of 7,929 passed; the one failure,
+- One repair of its own,
+  `079ddfc8a5`:
+  a control `main` gained after the branch's base asserted the old sentence of the shared wait;
+  it now asserts its own intent.
+  Test code.
+- Whole library suite once:
+  7,928 of 7,929 passed;
+  the one failure,
   `invocation::started_as_git::tests::a_record_of_a_live_process_above_continues_the_chain_through_relays`,
-  passes alone and fails when an unrelated live process happens to have the number it assumes free. Nobody owns it yet.
-- Binary suite twice: four failed each time.
+  passes alone and fails when an unrelated live process happens to have the number it assumes free.
+  Nobody owns it yet.
+- Binary suite twice:
+  four failed each time.
   Two are the `cli-git-lock-holders` folder left (the gate's known two);
   one is the checkout migration control that fails only inside the suite;
-  one is the shared wait's own new control `a_command_that_never_ends_is_ended_at_its_bound`, the review's first finding reproduced
-  (the inner `timeout` won the race at an equal deadline). Its fix (`b193af3bdf`) has its review; a gate before that fix can be red at it.
+  one is the shared wait's own new control `a_command_that_never_ends_is_ended_at_its_bound`,
+  the review's first finding reproduced
+  (the inner `timeout` won the race at an equal deadline).
+  Its fix (`b193af3bdf`) has its review;
+  a gate before that fix can be red at it.
 
-Ended between 19:23 and 19:43 and still to be read, in the order they ended:
-the review of the shared wait's fix, the resumed wake's folder (author), the landed removal's seventeenth run (author),
-the checkout migration's third run (author), the review of the branch that keeps a Pi run out of the main checkout,
+Ended between 19:23 and 19:43 and still to be read,
+in the order they ended:
+the review of the shared wait's fix,
+the resumed wake's folder (author),
+the landed removal's seventeenth run (author),
+the checkout migration's third run (author),
+the review of the branch that keeps a Pi run out of the main checkout,
 the review of the long-runtime-directory controls.
 
 ##### Two fresh runs end: a diagnostic written to a pipe nobody reads held a commit and a `git add` for good on `main`'s code, and the guess in a settlement's line is gone (2026-11-15T19:19:21-05:00)
@@ -1569,85 +2945,160 @@ the review of the long-runtime-directory controls.
 Not final and not approved:
 what two authors report and what the coordinating session queued.
 
-**A write to a pipe its caller does not drain, tip `093e5d4aab`.**
-Report: `~/temp/agent/wrapper-write-to-a-pipe-its-caller-does-not-drain-2026-11-15/keep/report.md`.
-Reproduced by the author with the binary built before its change, a real commit service whose standard error is a named pipe filled to the kernel's capacity and read by nothing, three rounds, each bounded at ten seconds:
-`git commit` never returned (three of three), a `git add` beside it never returned (three of three), `.git/index.lock` was left,
+**A write to a pipe its caller does not drain,
+tip `093e5d4aab`.**
+Report:
+`~/temp/agent/wrapper-write-to-a-pipe-its-caller-does-not-drain-2026-11-15/keep/report.md`.
+Reproduced by the author with the binary built before its change,
+a real commit service whose standard error is a named pipe filled to the kernel's capacity and read by nothing,
+three rounds,
+each bounded at ten seconds:
+`git commit` never returned (three of three),
+a `git add` beside it never returned (three of three),
+`.git/index.lock` was left,
 and the commit had already landed.
-The line it stood in was a `[debug]` line of the shadow pool, printed with `index.lock` present.
+The line it stood in was a `[debug]` line of the shadow pool,
+printed with `index.lock` present.
 With a reader on the same pipe nothing waited.
-After the change: the commit took 353 to 448 ms and the `git add` 16 to 20 ms, no lock left.
+After the change:
+the commit took 353 to 448 ms and the `git add` 16 to 20 ms,
+no lock left.
 
-What it built: every `warn` and `debug` line goes through one door, a queue of 256 written by one thread;
+What it built:
+every `warn` and `debug` line goes through one door,
+a queue of 256 written by one thread;
 a caller waits for its own line at most 250 ms and only while the reader still takes lines;
 a line can be lost when the queue is full (counted and said on the stream when the reader returns) or when the process ends with lines queued.
-A source guard, `source_guard::diagnostic_door`, shown failing on a planted line.
+A source guard,
+`source_guard::diagnostic_door`,
+shown failing on a planted line.
 Cost inside the spread of one unchanged arm.
-Its whole suite run once: 7,940 run, 7,940 passed. Two binary controls fail, both on a `cli-git-lock-holders` folder, the same on a worktree at `main` without the change (two of the gate's three).
+Its whole suite run once:
+7,940 run,
+7,940 passed.
+Two binary controls fail,
+both on a `cli-git-lock-holders` folder,
+the same on a worktree at `main` without the change (two of the gate's three).
 
-The review is queued third (19:19:21): `git-policy-cli-write-to-a-pipe-the-caller-does-not-drain-the-door-and-its-guard`, six code files that are not tests.
+The review is queued third (19:19:21):
+`git-policy-cli-write-to-a-pipe-the-caller-does-not-drain-the-door-and-its-guard`,
+six code files that are not tests.
 
-Its four questions, as it put them, and what the session does with each:
+Its four questions,
+as it put them,
+and what the session does with each:
 
-- A dropped line also written to the timing log; the 250 ms ceiling; a durable line when a process stopped waiting for its reader.
-  The author's own defaults stand (no; keep; no), adopted by the session and open to veto: each only adds a record, and none changes what is lost.
-- Whether the hand-written writes to standard error and the commit's reports (about sixty files, its row six) go through the door next.
+- A dropped line also written to the timing log;
+  the 250 ms ceiling;
+  a durable line when a process stopped waiting for its reader.
+  The author's own defaults stand (no;
+  keep;
+  no),
+  adopted by the session and open to veto:
+  each only adds a record,
+  and none changes what is lost.
+- Whether the hand-written writes to standard error and the commit's reports (about sixty files,
+  its row six) go through the door next.
   **Kept for the owner**:
   that would make an error's own text and a command's last words lines that can be dropped after 250 ms,
-  which is a different trade from a `debug` line, and no record settles it.
+  which is a different trade from a `debug` line,
+  and no record settles it.
 
-**The stop of a stopped push (`944eacedc7`) no longer waits for a door to exist; it waits for this one to be in `main`.**
-The author of the door says of that branch: a caller that says what a stop returned after the stop has given its things back needs nothing else, since the saying can no longer wait for a reader.
-When the door's review finds no defect and a pass has carried it, the stop's author merges `main` and shows its review's case.
+**The stop of a stopped push (`944eacedc7`) no longer waits for a door to exist;
+it waits for this one to be in `main`.**
+The author of the door says of that branch:
+a caller that says what a stop returned after the stop has given its things back needs nothing else,
+since the saying can no longer wait for a reader.
+When the door's review finds no defect and a pass has carried it,
+the stop's author merges `main` and shows its review's case.
 
-**The work record a service settles, tip `7e4d5fa34f`.**
-Report: `~/temp/agent/work-record-service-settles-single-owner-scratch/keep/report.md`.
+**The work record a service settles,
+tip `7e4d5fa34f`.**
+Report:
+`~/temp/agent/work-record-service-settles-single-owner-scratch/keep/report.md`.
 The gate log's 106 lines ending "its lease probably ran out and another instance took the work over" were counted:
-105 in passing tests; in all 100 written by the built service the writing instance was younger than the lease it blamed
-(64 ms to 38 s of uptime against 120 s), so none could have been a takeover.
+105 in passing tests;
+in all 100 written by the built service the writing instance was younger than the lease it blamed
+(64 ms to 38 s of uptime against 120 s),
+so none could have been a takeover.
 One hundred were a repository or work directory removed under the service at a test's teardown.
 No occurrence shows a record with two owners the code should not allow.
-The change is the line: it now says what is read from the record's own directories and what became of the work.
-Eight controls committed first and all failing; 233 of 233 in the changed modules; the container gate not run.
-The review is queued twelfth (19:19:21), five code files that are not tests.
+The change is the line:
+it now says what is read from the record's own directories and what became of the work.
+Eight controls committed first and all failing;
+233 of 233 in the changed modules;
+the container gate not run.
+The review is queued twelfth (19:19:21),
+five code files that are not tests.
 
-Two runs measured the whole scratch root against their briefs and said so: 290 GiB by one at about 18:30, 235 GiB by this one.
+Two runs measured the whole scratch root against their briefs and said so:
+290 GiB by one at about 18:30,
+235 GiB by this one.
 
-Round checks at 19:19:25: twenty Pi units going, none silent for twenty minutes,
-no launcher that outlived a run, no process inside an ended run's worktree.
+Round checks at 19:19:25:
+twenty Pi units going,
+none silent for twenty minutes,
+no launcher that outlived a run,
+no process inside an ended run's worktree.
 
 ##### The owner answers three questions; the fix for the commit with the empty tree answers its six claims and has a review under the new merge rule (2026-11-15T19:16:58-05:00)
 
 Not final and not approved:
-what the owner decided, what one author reports, and what the coordinating session queued.
+what the owner decided,
+what one author reports,
+and what the coordinating session queued.
 
-**The owner's three answers** are quoted in "Owner decisions in force", "Answers of the evening":
+**The owner's three answers** are quoted in "Owner decisions in force",
+"Answers of the evening":
 a fix that narrows a data-loss window `main` has goes in once it is shown to narrow and its newest built-and-run review reproduced nothing new with the branch;
 the automatic removal's gap for a hidden process older than the worktree is accepted;
 the rule `DQK` is in `AGENTS.md` (`03a7878535`).
 The two questions they answer are gone from "Questions kept for the owner's return".
 
-**The drawn shadow tree, tip `3882e11ddf` (the fix for the commit that lands with the empty tree).**
+**The drawn shadow tree,
+tip `3882e11ddf` (the fix for the commit that lands with the empty tree).**
 The author's ninth run ended at 19:09:40.
-Its report: `keep/report-the-form-table-and-the-removal-that-keeps.md` in the run's scratch folder.
-It committed six controls first (`69277e4ebf`), then six fixes (`22fd58ed87`), merged `main` with `0.6.1-alpha.43` (`a55680a249`), and reports for each claim of the eighth review that its control failed at the tip and that `main` does not have it, the code being this branch's:
+Its report:
+`keep/report-the-form-table-and-the-removal-that-keeps.md` in the run's scratch folder.
+It committed six controls first (`69277e4ebf`),
+then six fixes (`22fd58ed87`),
+merged `main` with `0.6.1-alpha.43` (`a55680a249`),
+and reports for each claim of the eighth review that its control failed at the tip and that `main` does not have it,
+the code being this branch's:
 
-- `--fixup=amend:` with a path landed no files; answered by a table of commit forms, each with its own branch.
+- `--fixup=amend:` with a path landed no files;
+  answered by a table of commit forms,
+  each with its own branch.
   The pathless line the review named is refused by the wrapper's own policy before it reaches the guard.
-- A reftable store whose list names a missing table was called whole; whole is now the list and every table it names.
-- A sweep's claim was released while its removal ran; the claim now travels into the removal's thread.
-- A second attempt used a path whose removal was unfinished; the old tree is renamed aside in one step and the path answered only when free.
-- The two waits on a file system that does not answer: **not produced on this machine**, by the author's word; answered by shape (the question goes through a helper with a ceiling of 50 ms, and a tree nobody could ask about is kept).
+- A reftable store whose list names a missing table was called whole;
+  whole is now the list and every table it names.
+- A sweep's claim was released while its removal ran;
+  the claim now travels into the removal's thread.
+- A second attempt used a path whose removal was unfinished;
+  the old tree is renamed aside in one step and the path answered only when free.
+- The two waits on a file system that does not answer:
+  **not produced on this machine**,
+  by the author's word;
+  answered by shape (the question goes through a helper with a ceiling of 50 ms,
+  and a tree nobody could ask about is kept).
 
-Each fix taken out and put back with its failing output; cost against its own earlier tip inside the spread (ratio medians 1.010 and 1.019).
-One binary control fails at its tip, `repository_naming_commit::a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone`,
-and the author ran it on merged `main` too, where it fails the same way (it is one of the gate's three).
+Each fix taken out and put back with its failing output;
+cost against its own earlier tip inside the spread (ratio medians 1.010 and 1.019).
+One binary control fails at its tip,
+`repository_naming_commit::a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone`,
+and the author ran it on merged `main` too,
+where it fails the same way (it is one of the gate's three).
 
 Under the owner's rule this tip needs a review that builds and runs.
-Queued second (19:16:58): `review-git-policy-cli-drawn-shadow-tree-a-table-of-commit-forms-and-a-removal-that-keeps-its-claim`, nineteen files,
+Queued second (19:16:58):
+`review-git-policy-cli-drawn-shadow-tree-a-table-of-commit-forms-and-a-removal-that-keeps-its-claim`,
+nineteen files,
 with paragraphs asking for the branch's control run against a wrapper built from `main` and from the tip,
 and for each thing reproduced at the tip whether `main` has it too.
-When that review reproduces nothing new with the branch: a pass for this branch, a release, the gate.
+When that review reproduces nothing new with the branch:
+a pass for this branch,
+a release,
+the gate.
 
 **The accepted gap gets its words.**
 `doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md` has the amendment.
@@ -1659,40 +3110,66 @@ A fresh run to state the rule and the gap in `SPEC.md` and in the comments and m
 Not final and not approved:
 what two reviews (Kimi K3.1 Pro) report and how the coordinating session weighed them.
 
-**The runtime a build finished with is kept when the caller gave up, tip `e031918c33`: no defect found.**
-Review: `~/temp/agent/change-reviews/git-policy-cli-runtime-a-build-finished-with-is-kept-when-the-caller-gave-up-the-control-and-its-seam/review.md`
-(the one listed file and the test file read in full; the changed control run alone and inside its module of fifteen, all passed).
-The change to `foundation/lazy_runtime.rs` is under `#[cfg(test)]`; the two commits beyond `main` are test code.
+**The runtime a build finished with is kept when the caller gave up,
+tip `e031918c33`:
+no defect found.**
+Review:
+`~/temp/agent/change-reviews/git-policy-cli-runtime-a-build-finished-with-is-kept-when-the-caller-gave-up-the-control-and-its-seam/review.md`
+(the one listed file and the test file read in full;
+the changed control run alone and inside its module of fifteen,
+all passed).
+The change to `foundation/lazy_runtime.rs` is under `#[cfg(test)]`;
+the two commits beyond `main` are test code.
 Fit for the next pass.
 
-**A process holding a file open in a worktree, tip `12942c99dd`: one thing, and it is the question kept at 03:06:17.**
-Review: `~/temp/agent/change-reviews/git-policy-cli-process-holding-a-file-open-the-two-wordings-after-pass-54/review.md`
-(one of one listed file; reproduced with a stand-in process table).
-A process of this account older than the worktree, whose table of open files cannot be read, is taken to hold nothing there,
+**A process holding a file open in a worktree,
+tip `12942c99dd`:
+one thing,
+and it is the question kept at 03:06:17.**
+Review:
+`~/temp/agent/change-reviews/git-policy-cli-process-holding-a-file-open-the-two-wordings-after-pass-54/review.md`
+(one of one listed file;
+reproduced with a stand-in process table).
+A process of this account older than the worktree,
+whose table of open files cannot be read,
+is taken to hold nothing there,
 though it can have opened a file there after the worktree was made.
-The review of 09:20:57 found the same, and it was weighed then:
-`doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md`, lines 440 to 460, states the age rule and its cost,
+The review of 09:20:57 found the same,
+and it was weighed then:
+`doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md`,
+lines 440 to 460,
+states the age rule and its cost,
 the other answer refuses every removal on a desktop whose login services hide their tables,
-and which of the two holds is the owner's (kept in "Questions kept for the owner's return", 2026-11-15T03:06:17).
+and which of the two holds is the owner's (kept in "Questions kept for the owner's return",
+2026-11-15T03:06:17).
 `main` has the rule since pass 54.
 What this tip adds to `main` is one commit of comments in `worktree_process_inside.rs`
-(no changed line of that file is code, by a count of changed lines that do not begin a comment)
+(no changed line of that file is code,
+by a count of changed lines that do not begin a comment)
 and six lines of its tests.
-Fit for the next pass; the finding changes nothing until the owner answers.
+Fit for the next pass;
+the finding changes nothing until the owner answers.
 
-**Pass 56 waits for pass 55, with its reason.**
+**Pass 56 waits for pass 55,
+with its reason.**
 Three tips are fit and none changes code the released wrapper runs:
-`aee5c756a2` (address-space controls), `e031918c33` (kept runtime) and `12942c99dd` (file holder's comments).
+`aee5c756a2` (address-space controls),
+`e031918c33` (kept runtime) and `12942c99dd` (file holder's comments).
 Pass 55 is going and changes the same test target (the binary controls' support).
 A pass assembled now would be checked against a `main` that lacks pass 55,
-which is the failure recorded on 2026-11-13 (two breaks with no textual conflict, both in a test target alone),
+which is the failure recorded on 2026-11-13 (two breaks with no textual conflict,
+both in a test target alone),
 and it would run both whole suites a second time after the merge.
-So pass 56 is briefed when pass 55 is in `main`, and takes whichever further follow-ups have a review by then
+So pass 56 is briefed when pass 55 is in `main`,
+and takes whichever further follow-ups have a review by then
 (`ac8e10f27a` and `b8ad219841` are with their reviewers).
 It makes no release unless something in it changes code the wrapper runs.
 
-Round checks at 19:08:31: twenty Pi units going, none silent for twenty minutes,
-no launcher that outlived a run, no process inside an ended run's worktree.
+Round checks at 19:08:31:
+twenty Pi units going,
+none silent for twenty minutes,
+no launcher that outlived a run,
+no process inside an ended run's worktree.
 
 ##### Four reviews end with findings; two of them found what the coordinating session's own briefs had told the authors to build (2026-11-15T19:03:49-05:00)
 
@@ -1700,30 +3177,51 @@ Not final and not approved:
 what four reviews (Kimi K3.1 Pro) report and what the coordinating session queued.
 The four reviews ended between 18:50:25 and 18:56:33.
 
-**The session's doing, twice.**
+**The session's doing,
+twice.**
 Two of the briefs it wrote for the round before stated an idea of its own as the shape to build,
 and each review found that idea built as written.
-Both sentences are withdrawn in the new briefs, each named as the session's and not the project's.
+Both sentences are withdrawn in the new briefs,
+each named as the session's and not the project's.
 
 - The killed-Git lock's brief of the round before said the PID file "is never required" for a binding.
-  `package/git-policy/cli/SPEC.md` in `main`, under "The rule: a lock is removed only on a proof about its holder",
+  `package/git-policy/cli/SPEC.md` in `main`,
+  under "The rule:
+  a lock is removed only on a proof about its holder",
   had settled the opposite at lines 11081 to 11085 and 11148 to 11152:
-  a lock with no PID file is unproven, "a live foreign writer's lock cannot be told from it",
+  a lock with no PID file is unproven,
+  "a live foreign writer's lock cannot be told from it",
   and such a lock "is left and reported".
   The session had not read that section before it wrote the brief.
 - The add-never-skips brief of the round before offered "the descriptor of the directory it was made in" as proof of having made an entry.
   A descriptor of the parent says nothing about which entry stands under a name inside it.
 
-**The lock a killed Git left, tip `412fb03192`: five things, three reproduced, two by reading.**
-Review: `~/temp/agent/change-reviews/git-policy-cli-lock-a-killed-git-left-what-the-wrapper-saw-is-the-evidence/review.md`
-(14 of 14 files; three tests through the production binder and `clear_one` in a disposable copy).
+**The lock a killed Git left,
+tip `412fb03192`:
+five things,
+three reproduced,
+two by reading.**
+Review:
+`~/temp/agent/change-reviews/git-policy-cli-lock-a-killed-git-left-what-the-wrapper-saw-is-the-evidence/review.md`
+(14 of 14 files;
+three tests through the production binder and `clear_one` in a disposable copy).
 
-- A live foreign writer's lock, made while a watched child lives and with no PID file,
-  is bound to the child and unlinked once the child has gone. Reproduced. This is the withdrawn sentence built.
-- A kill before the binder's asynchronous write leaves a lock with equal birth times unprovable. Reproduced.
-- A clearance on the PID file's proof alone, killed after it unlinked the PID file, leaves a lock nothing can prove. Reproduced.
-- The resident service never switches the watch on. By reading.
-- Opening the watch walks the roots with no deadline before Git starts, on a runtime worker. By reading.
+- A live foreign writer's lock,
+  made while a watched child lives and with no PID file,
+  is bound to the child and unlinked once the child has gone.
+  Reproduced.
+  This is the withdrawn sentence built.
+- A kill before the binder's asynchronous write leaves a lock with equal birth times unprovable.
+  Reproduced.
+- A clearance on the PID file's proof alone,
+  killed after it unlinked the PID file,
+  leaves a lock nothing can prove.
+  Reproduced.
+- The resident service never switches the watch on.
+  By reading.
+- Opening the watch walks the roots with no deadline before Git starts,
+  on a runtime worker.
+  By reading.
 
 Read in `main` at 19:04 and not run:
 `main` holds `lock/abandoned_lock_proving.rs` and neither `lock_watch.rs` nor `lock_bindings.rs`,
@@ -1731,62 +3229,109 @@ and its `clear_one` unlinks the lock first (line 262) and the PID file after (li
 the other order from the branch's.
 So by that reading none of the five is in the installed release.
 The author's sixth run is queued fifth (19:02:07):
-the record's sentences quoted, a second arm for its walk (a live stranger's lock at every step still stands),
-a control first for the two read claims, and the blocking guard left to the run that already owns widening it.
+the record's sentences quoted,
+a second arm for its walk (a live stranger's lock at every step still stands),
+a control first for the two read claims,
+and the blocking guard left to the run that already owns widening it.
 
-**Add never skips the Cargo repair, tip `e0064f633d`: four things, each reproduced.**
-Review: `~/temp/agent/change-reviews/git-policy-cli-add-never-skips-the-cargo-repair-a-name-is-no-proof-of-having-made/review.md`
-(13 of 13 files and the whole diff; four tests that plant another command's entry at the seam between two real functions; each failed on the assertion that the entry still stands).
+**Add never skips the Cargo repair,
+tip `e0064f633d`:
+four things,
+each reproduced.**
+Review:
+`~/temp/agent/change-reviews/git-policy-cli-add-never-skips-the-cargo-repair-a-name-is-no-proof-of-having-made/review.md`
+(13 of 13 files and the whole diff;
+four tests that plant another command's entry at the seam between two real functions;
+each failed on the assertion that the entry still stands).
 
 - A failed clone removes a staging directory another command made after the marker was written.
 - A marker a killed filling left lets the next filling remove a replacement staging directory.
-- An old filling clones into a replacement worktree through absolute paths; the Cargo half of this is by reading.
+- An old filling clones into a replacement worktree through absolute paths;
+  the Cargo half of this is by reading.
 - Marker cleanup unlinks a file renamed over the marker after it was read.
 
-This is the fourth review in a row to find an entry removed on the strength of a name, each at a seam the one before had not looked at.
+This is the fourth review in a row to find an entry removed on the strength of a name,
+each at a seam the one before had not looked at.
 The author's twelfth run is queued sixth (19:02:07) with one generated control over every seam of a filling
-(another command's entry planted between every two steps and at every kill point, asserted to stand) before any fix.
+(another command's entry planted between every two steps and at every kill point,
+asserted to stand) before any fix.
 
 Read in `main`'s `repair/package_repair_prewarm_job.rs` between 18:55 and 19:01 and not run:
 `names_for` writes the marker and makes no directory (line 266);
 `fill_the_staging` clones to the absolute `names.staging` (line 810) and on a refusal calls `remove_dir_all` on that path (line 812);
 a marker a killed filling left makes the next one `remove_dir_all` both usual names (lines 258 and 259).
-So the first three shapes are, by reading, in `0.6.1-alpha.43` as installed here.
-What it takes: another command putting a directory at a worktree's staging name inside a window of one filling.
-The author is asked to show per finding whether `main` has it by its control, not by reading.
+So the first three shapes are,
+by reading,
+in `0.6.1-alpha.43` as installed here.
+What it takes:
+another command putting a directory at a worktree's staging name inside a window of one filling.
+The author is asked to show per finding whether `main` has it by its control,
+not by reading.
 
-**The discarding guard, tip `f2b308d075`: six things, each reproduced against the built executable; one is a decision, five stand.**
-Review: `~/temp/agent/change-reviews/git-policy-cli-discarding-guard-a-path-it-cannot-place-is-never-no-path/review.md` (45 of 45 files).
+**The discarding guard,
+tip `f2b308d075`:
+six things,
+each reproduced against the built executable;
+one is a decision,
+five stand.**
+Review:
+`~/temp/agent/change-reviews/git-policy-cli-discarding-guard-a-path-it-cannot-place-is-never-no-path/review.md` (45 of 45 files).
 
-- Shell aliases pass the guard: settled by the owner's "Forward them unguarded". Not a defect; the author is asked only to read the sentence that documents it as a person who lost an edit would.
-- `--ignore-skip-worktree-bits` lets `checkout-index`, `checkout` and `restore` overwrite an edit a `skip-worktree` mark hides.
-- The caller's global `--literal-pathspecs` empties two of the guard's own reads (`ls-files` for hidden edits; the index paths of `checkout-index --prefix`).
-- A forced `mv` onto a destination that is itself a link is checked at the link's target, where Git replaces the link.
+- Shell aliases pass the guard:
+  settled by the owner's "Forward them unguarded".
+  Not a defect;
+  the author is asked only to read the sentence that documents it as a person who lost an edit would.
+- `--ignore-skip-worktree-bits` lets `checkout-index`,
+  `checkout` and `restore` overwrite an edit a `skip-worktree` mark hides.
+- The caller's global `--literal-pathspecs` empties two of the guard's own reads (`ls-files` for hidden edits;
+  the index paths of `checkout-index --prefix`).
+- A forced `mv` onto a destination that is itself a link is checked at the link's target,
+  where Git replaces the link.
 - `checkout -f --recurse-submodules` discards an edit inside a submodule the outer status hides.
 
 The author's walk of 60 rows held each form's options fixed and treated every link as the file it reaches.
 Its fourth run is queued seventh (19:02:07) with three axes for the walk
-(options that widen what a form writes, the caller's global options reaching the guard's own reads, what a submodule holds)
-and the link row corrected, and is asked per finding whether `main` has it.
+(options that widen what a form writes,
+the caller's global options reaching the guard's own reads,
+what a submodule holds)
+and the link row corrected,
+and is asked per finding whether `main` has it.
 
-Deferred, with its reason:
+Deferred,
+with its reason:
 the owner's "Sweep on another trigger" for the `discarded/` folder goes to a fresh run of its own once this branch has settled,
-not into this resume (one agent, one thing)
-and not beside it (two runs in one helper at once is the failure recorded at 18:31:31).
+not into this resume (one agent,
+one thing) and not beside it (two runs in one helper at once is the failure recorded at 18:31:31).
 
-**Controls of a service under an address-space limit, tip `aee5c756a2`: two things, both in test support.**
-Review: `~/temp/agent/change-reviews/git-policy-cli-controls-of-a-service-under-an-address-space-limit-the-two-facts-kept-apart/review.md`
-(six of six listed files; four of the branch's controls run, all passed).
+**Controls of a service under an address-space limit,
+tip `aee5c756a2`:
+two things,
+both in test support.**
+Review:
+`~/temp/agent/change-reviews/git-policy-cli-controls-of-a-service-under-an-address-space-limit-the-two-facts-kept-apart/review.md`
+(six of six listed files;
+four of the branch's controls run,
+all passed).
 
-- The limited log and the recovery log are read while the copier thread may still hold bytes, so text can come out under the wrong label. Reproduced (4,096 bytes read at once, 8,192 once settled).
-- `settle_the_service_log(bound)` takes its bound once per caller ahead of it. By reading. A count shows the function in `main` too.
+- The limited log and the recovery log are read while the copier thread may still hold bytes,
+  so text can come out under the wrong label.
+  Reproduced (4,096 bytes read at once,
+  8,192 once settled).
+- `settle_the_service_log(bound)` takes its bound once per caller ahead of it.
+  By reading.
+  A count shows the function in `main` too.
 
 What the branch holds beyond `main` is two commits to `binary_fault_limits_tests.rs` and a merge.
-By the owner's "Yes, tests too" the tip is fit for the next pass as it stands.
-A fresh run for the two findings is queued thirteenth (19:03:49), starting at that tip.
+By the owner's "Yes,
+tests too" the tip is fit for the next pass as it stands.
+A fresh run for the two findings is queued thirteenth (19:03:49),
+starting at that tip.
 
-Round checks at 18:55:05: nineteen Pi units going, none silent for twenty minutes,
-no launcher that outlived a run, no process inside an ended run's worktree.
+Round checks at 18:55:05:
+nineteen Pi units going,
+none silent for twenty minutes,
+no launcher that outlived a run,
+no process inside an ended run's worktree.
 
 ##### The driver's scan for work a run left running answers its review: recorded work is told from a later process at its number (2026-11-15T18:45:24-05:00)
 
@@ -1807,7 +3352,9 @@ and its last message answers the three findings of the review of `8d7e5b4a5c`:
   A record with no start time counts as gone.
 - **A wake whose send failed.**
   The catch covers the read alone;
-  a failed send is a state of its own, sent once, with the run kept from ending idle until a reply settles.
+  a failed send is a state of its own,
+  sent once,
+  with the run kept from ending idle until a reply settles.
 - **A good read clears the note of a failed one**,
   so a failure after a good read is recorded again.
 
@@ -1817,11 +3364,13 @@ The review of `main...3fd0963ae7` is queued tenth
 (`pi-shared-subagent-driver-scan-for-work-recorded-work-is-told-from-a-later-process-at-its-number`,
 twelve code files that are not tests).
 
-What the author reports and left alone, each open:
+What the author reports and left alone,
+each open:
 
 - Six summaries under the runs folder carry the `ESRCH` failure and ended `idle`,
   where the brief expected two.
-- A run kept because its scan cannot finish ends on its wall clock, which can be hours.
+- A run kept because its scan cannot finish ends on its wall clock,
+  which can be hours.
   Whether it gets a shorter bound of its own is a cost decision nobody has made.
 - A helper in a `systemd-run --scope` of its own is seen by the scan while the run lives
   only when its working folder is inside the run's folders;
@@ -1830,10 +3379,15 @@ What the author reports and left alone, each open:
   and nothing was built to stop helpers.
 - The start time is read synchronously as the feed line is written,
   with one lint suppression recorded in `doc/lint/sync-read-of-one-process-line.md` of the package.
-  The review is asked nothing extra about it by this session; LN3 is the rule it is held against.
+  The review is asked nothing extra about it by this session;
+  LN3 is the rule it is held against.
 
-Round checks at 18:45:09: twenty Pi units going, none silent for twenty minutes,
-no launcher that outlived a run, no process inside an ended run's worktree, six changed files in the main checkout.
+Round checks at 18:45:09:
+twenty Pi units going,
+none silent for twenty minutes,
+no launcher that outlived a run,
+no process inside an ended run's worktree,
+six changed files in the main checkout.
 
 ##### A held push's holder spelled another way was taken for gone, and so was a claim's owner; four more readers in `main` have the shape by reading and get a run (2026-11-15T18:39:51-05:00)
 
@@ -1857,7 +3411,9 @@ what one author reports and what the coordinating session queued.
   the fix was taken out and its controls failed.
   Review queued tenth
   (3 code files that are not tests).
-- **Left alone by that run, with lines, and in `main`**:
+- **Left alone by that run,
+  with lines,
+  and in `main`**:
   the same shape,
   by reading,
   in the owner of a worktree copy
@@ -1929,7 +3485,8 @@ what three authors report and what the coordinating session queued.
   the claim's passage)
   and repaired those,
   saying it cannot tell which the failing runs met.
-- **Both changed `settle_service_work` in `binary_support_observation.rs`, each in its own way.**
+- **Both changed `settle_service_work` in `binary_support_observation.rs`,
+  each in its own way.**
   That is the coordinating session's doing:
   it gave the `quiet_runs_the_repair` sighting to one brief and the package-repair controls to another,
   so two runs owned one helper.
@@ -2077,7 +3634,8 @@ and what it queued.
     the fixture announced a process number with one `fs::write` and the test killed the writer before parsing it;
     the fixture now publishes by rename and the test reads before it kills.
   Review queued thirteenth.
-  **Left with no owner by that run, and said so**:
+  **Left with no owner by that run,
+    and said so**:
   `round_fourteen_tests::a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone` passes alone and failed in five of six whole-suite runs
   (the freed namespace number was not reused in eight attempts,
   the suite's other tests taking numbers from the same allocator).
@@ -2127,11 +3685,13 @@ open to veto.
   no two writers share a temporary file;
   two spellings of one path are one path);
   `main` merged.
-  Its report says the `main` it merged was "passes 44–46, 0.6.1-alpha.36";
+  Its report says the `main` it merged was "passes 44–46,
+  0.6.1-alpha.36";
   by Git the merge's second parent is `e39ea74e8a`,
   today's 16:33:36,
   which holds pass 53 and not pass 54.
-- **The two branches, measured**:
+- **The two branches,
+  measured**:
   issue 6293 was cut from the branch of the commit service the wrapper starts itself and both went on.
   Under `package/git-policy/` it holds 41 commits that branch lacks and lacks 38 of that branch's,
   and 72 of `main`'s.
@@ -2158,7 +3718,8 @@ open to veto.
   (a second pass by the same vendor's model,
   not an independent review),
   and the correction is its.
-- **The order, adopted and open to veto**:
+- **The order,
+  adopted and open to veto**:
   the commit service the wrapper starts itself settles first;
   issue 6293 then merges that tip and `main`,
   and what is left is its own subject
@@ -2214,7 +3775,8 @@ what one author reports and what the coordinating session queued.
     the doc says what the end covers,
     and **it withdraws its earlier report's claim** that the tree covers such a helper.
     Whether such a helper is to be ended is not in the project's record.
-  - **Left unrun, and said so**:
+  - **Left unrun,
+    and said so**:
     the window script against a wrapper built from `main`.
     `main` has the same sixteen-record window by its lines;
     that it loses a landed commit's answer there is read,
@@ -2285,7 +3847,8 @@ and what it queued.
   six controls that encoded `main`'s manager and timings),
   four stand open;
   the review's five scripts show no defect at its tip.
-  **On the manager, which settles what was kept for the owner**:
+  **On the manager,
+  which settles what was kept for the owner**:
   a manager is asked where there is one,
   as an enhancement,
   and the detached start follows with no message where there is none;
@@ -2424,7 +3987,8 @@ what one author reports and what the coordinating session queued.
 Not final and not approved:
 what one author reports and what the coordinating session measured and queued.
 
-- **The runtime a build finished with, kept when the caller gave up**
+- **The runtime a build finished with,
+  kept when the caller gave up**
   (`foundation::lazy_runtime::tests::a_build_that_finishes_while_the_caller_gives_up_is_kept`,
   a gate failure),
   fresh run ended 17:07:31 at `e031918c33`.
@@ -2443,7 +4007,8 @@ what one author reports and what the coordinating session measured and queued.
   Kept from its report:
   two sibling controls are still ordered by sleeps;
   a process that lost its runtime would spend the whole 60 s `RUNTIME_BUILD_PATIENCE` per task and end with status 4.
-- **A breach of the credential rule by that run, with no value shown**:
+- **A breach of the credential rule by that run,
+  with no value shown**:
   it ran `printenv CARGO_TARGET_DIR`,
   which every brief forbids for any name,
   and reports that it printed nothing.
@@ -2510,7 +4075,8 @@ and what it queued.
 - **The gate** runs on `145d6a1484`
   (unit `gpc-gate-wrapper-next-alpha-on-145d6a1484-20261115T170641-0500`),
   and the fuzz sidecar's type check beside it.
-- **The drawn shadow tree, the fix for the commit with the empty tree** (`7cf716d791`),
+- **The drawn shadow tree,
+  the fix for the commit with the empty tree** (`7cf716d791`),
   its eighth review,
   ended 17:03:45,
   18 of 18 files,
@@ -2540,7 +4106,8 @@ and what it queued.
   the file holder `12942c99dd`,
   the long runtime directory `ac8e10f27a`,
   the Git-version author `b8ad219841`).
-  **A premise of the section of 16:28:15 was wrong, and measured here**:
+  **A premise of the section of 16:28:15 was wrong,
+  and measured here**:
   with the pass merged,
   the range of each against `main` is not its follow-up alone.
   Each branch merged `main` after the tip the pass took,
@@ -2706,7 +4273,8 @@ and what it deferred with the reason.
   the manager fallback killing another command's service;
   a number reused between the identity check and `kill`;
   a two-second hand-over bound applied after the ten-second start).
-  **Deferred, and why**:
+  **Deferred,
+  and why**:
   the author's twelfth run is going;
   the five go to it as claims,
   a control first for each,
@@ -2755,12 +4323,15 @@ and what it deferred with the reason.
   the add that never skips `e0064f633d`,
   the renamed subvolume `2e6fe78702`,
   the brief writer for tests `58c53b167b`
-  (it built "one folder, one maker, no takeover"),
+  (it built "one folder,
+  one maker,
+  no takeover"),
   the brief writer for every kind `0b12de46fc`,
   the silent tool command `79ef7325d6`,
   the empty last answer `d525bcf531`,
   and mpm-shadow's stale launchers `0b83194a4a`.
-- **Deferred until pass 54 is in `main`, and why**:
+- **Deferred until pass 54 is in `main`,
+  and why**:
   four branches the pass carries have follow-up commits of doc sentences or test code after the tip it merged
   (the Git-version author `b8ad219841`,
   the file holder `12942c99dd`,
@@ -2776,8 +4347,8 @@ and what it deferred with the reason.
 - **Pass 55**,
   queued when pass 54 is merged:
   the shared wait of the binary controls at `e12b36fd81`
-  (the owner's "Merge now, fix after")
-  and the three gate controls at `8182b750e7`.
+  (the owner's "Merge now,
+  fix after") and the three gate controls at `8182b750e7`.
   Both change the binary suite's own support,
   so the whole binary suite decides.
 - Read at 16:28:
@@ -2792,7 +4363,8 @@ what happened while a question stood with the owner,
 what the coordinating session did on the answers,
 and what it still owes.
 
-- **A gap of this session's, said plainly.**
+- **A gap of this session's,
+  said plainly.**
   The question tool was called at about 14:01 and answered at about 16:15.
   In between the session did nothing:
   no run that ended was read,
@@ -2806,7 +4378,8 @@ and what it still owes.
 - **The owner's two answers** are under "Owner decisions in force",
   "Answers of the afternoon":
   the shared wait of the binary controls goes into a pass at `e12b36fd81` with its fix following
-  ("Merge now, fix after");
+  ("Merge now,
+  fix after");
   the folder of earlier saved copies keeps being swept,
   on another trigger
   ("Sweep on another trigger").
@@ -2817,10 +4390,12 @@ and what it still owes.
   its report is read against the answer and not against the brief's framing.
   The second goes to the discarding guard's author after the run it is in or has ended,
   as a thing of its own.
-- **Integration pass 54, second round**,
+- **Integration pass 54,
+  second round**,
   ended 15:15:26 at `fd4cdfa059`,
   which holds `main` at `2bb2c9b8ae` and which `origin` holds:
-  **fit to be released, by its own account.**
+  **fit to be released,
+  by its own account.**
   - The repair is one commit,
     `e80ef39149`,
     six files,
@@ -2905,7 +4480,8 @@ and what it queued.
   - the kill at the bound goes to the child's number after the waiter thread may have reaped it,
     so a process group that was given that number meanwhile is killed instead
     (by reading).
-- **Weighed, and an adoption open to veto**:
+- **Weighed,
+  and an adoption open to veto**:
   this branch is test support,
   and by the owner's answer of 2026-11-15 a finding in test code does not hold a wrapper branch.
   The second finding is held back all the same,
@@ -2991,7 +4567,8 @@ and one thing it deferred.
   48 and 49 MiB the count stayed at one and the service answered nothing;
   at 50,
   51 and 56 MiB the commit landed and the wrapper returned success.
-  **No commit landed while its wrapper failed, at any room tried.**
+  **No commit landed while its wrapper failed,
+  at any room tried.**
   The `outcome=landed` both earlier reviews read was the recovery's.
   What stands for the owner is the other half:
   below the boundary the wrapper ends on `SIGSEGV` (42 and 44),
@@ -3004,12 +4581,14 @@ and one thing it deferred.
   and labels the limited attempt's log apart from the recovery's.
   One test file;
   16 of 16 `fault_limits::` controls pass.
-  **Its review is deferred, and why**:
+  **Its review is deferred,
+  and why**:
   the range against `main` still holds the whole branch,
   which pass 54 brings in at `d2ff69077b`;
   once that is merged the same range is these two commits alone,
   and it is queued then.
-  Its report says its checks ran "on the budgeted, power-saver CPU";
+  Its report says its checks ran "on the budgeted,
+  power-saver CPU";
   neither was in force
   (the section of 13:45:24).
 - **The landing that never waits**,
@@ -3079,7 +4658,8 @@ and what it queued.
   ended 13:38:08 at `dc735adcc2`,
   which holds `main` at `6c352a0ca2` and which `origin` holds.
   Its own answer:
-  **not fit to be released as it stands, for one thing.**
+  **not fit to be released as it stands,
+  for one thing.**
   - The three branches went in at the named commits with no conflict.
     Build,
     both test compiles and Clippy are green after each merge;
@@ -3109,7 +4689,8 @@ and what it queued.
     eleven controls of the runtime-directory length pass with a home of ten bytes and fail with one of twelve;
     `bin/native-gate-main-tip.unit.test.ts` cannot pass where `git` is the wrapper and no user manager answers;
     the push trigger declined the pass's merge commits for a branch with no upstream.
-- **Weighed, and what was queued first in the queue**:
+- **Weighed,
+  and what was queued first in the queue**:
   no merge and no release from `dc735adcc2`.
   The pass goes on with its own agent,
   still as one thing,
@@ -3349,7 +4930,8 @@ and one thing it deferred.
   and its control asserts only the side.
   The review ran the package's check and every control of the four touched modules under a short home and a 200-byte one;
   all passed.
-- **Coverage, held against the range**:
+- **Coverage,
+  held against the range**:
   the range changes 14 files,
   all of them tests,
   test support,
@@ -3372,7 +4954,8 @@ and one thing it deferred.
   It is what answers six of the sixteen failures of the gate on `0.6.1-alpha.42`.
   The author's fourth run is queued thirteenth for the helper,
   and for an assertion of the made length in every helper that builds a path to a stated length.
-- **Deferred, and why**:
+- **Deferred,
+  and why**:
   integration pass 55 is not queued yet.
   Pass 54 is still going,
   and a pass is merged only when `main` holds nothing in the wrapper that its tip lacks;
@@ -3454,7 +5037,8 @@ how the coordinating session weighed them,
 what it queued,
 and one thing it deferred.
 
-- **The drawn shadow tree, which carries the fix for the commit with the empty tree** (`5db0fbc6e9`),
+- **The drawn shadow tree,
+  which carries the fix for the commit with the empty tree** (`5db0fbc6e9`),
   its seventh review,
   ended 12:50:22,
   17 of 17 files,
@@ -3514,7 +5098,8 @@ and one thing it deferred.
   and a repository put at a path the guard had already saved is deleted with no copy.
   The third rests on the saving aside that the owner's answer of 11:07 removes
   ("Delete and log").
-  **Deferred, and why**:
+  **Deferred,
+  and why**:
   the author's second run,
   for the owner's two decisions,
   is going
@@ -3672,7 +5257,8 @@ and one check of the queue this machine runs on.
   The five were appended as sightings to the brief of the queued fresh run that builds the claim before a start
   (it had not begun),
   with the review folder to read.
-- **Corrected 2026-11-15T12:49:19-05:00, after a second reader of this session's work asked what had been measured**.
+- **Corrected 2026-11-15T12:49:19-05:00,
+  after a second reader of this session's work asked what had been measured**.
   Two things in this section were written from an ancestry check and a guessed name,
   and one of them was wrong:
   - "The queue filling's branch adds them too" held for two of the three files.
@@ -3849,7 +5435,8 @@ what one review and one author report,
 how the coordinating session weighed it,
 and what it queued.
 
-- **The lock a killed Git left, for a reference lock** (`0fe1e01e9f`),
+- **The lock a killed Git left,
+  for a reference lock** (`0fe1e01e9f`),
   its fourth review,
   ended 12:12:41,
   14 of 14 files,
@@ -4141,7 +5728,9 @@ and what it queued.
   asked together with the locks before anything is deleted;
   a request type with no "no deadline" value;
   three answers
-  (these, none, could not tell)
+  (these,
+  none,
+  could not tell)
   wherever a removal rests on what reaches something;
   a writer that gave up a guard leaves its change for the next install and does not write.
   Queued:
@@ -4320,7 +5909,8 @@ and what it queued.
   its author's seventh run,
   ended 11:13:14 at `5db0fbc6e9`.
   Asked first whether `main` has the sixth review's first two findings:
-  - **The second, yes.**
+  - **The second,
+    yes.**
     The review's script against a wrapper built from `main`:
     with the commit's private index gone from its scratch at a pause,
     the commit landed with the empty tree,
@@ -4473,7 +6063,8 @@ and what it queued.
   221 and 143 named tests pass.
   It left the save and its refusal of a shell alias alone,
   and the owner decided both at 11:07
-  ("Answers on waking, third round"):
+  ("Answers on waking,
+  third round"):
   its second run is queued for them,
   and the review of `2f3e2785ed` is queued
   (42 code files).
@@ -4508,7 +6099,8 @@ what one author reports,
 and what the coordinating session queued.
 
 - **The owner's three answers of 10:59** are under "Owner decisions in force",
-  "Answers on waking, second round".
+  "Answers on waking,
+  second round".
   A shell alias is forwarded unguarded and an ignored repository is deleted as ignored:
   both go the other way from the landed removal's tip `5ca2149aea`.
   Its author's fifteenth run is queued second,
@@ -4572,12 +6164,14 @@ and what the coordinating session did.
   panics beside it):
   - one fails for the first time,
     `package_repair::quiet_runs_the_repair_and_says_nothing_about_success`
-    (`left: 0`, `right: 1` at `binary_package_repair_tests.rs:311`);
+    (`left: 0`,
+    `right: 1` at `binary_package_repair_tests.rs:311`);
     the fresh run queued for the package-repair controls that fail only in a suite owns it,
     and this sighting goes into its brief;
   - three of `service_provision_refusals_before_the_wait` are back
     (they failed in three of the four gates before and not in the last):
-    "the tag … does not fit 7 bytes, and a digest of it needs eight",
+    "the tag … does not fit 7 bytes,
+    and a digest of it needs eight",
     which depends on how long the gate run's own folder name is;
     the long runtime directory's author answers them on its branch;
   - `owed_push` did not fail this time;
@@ -4590,11 +6184,14 @@ and what the coordinating session did.
   under the owner's answer,
   with three branches at fixed commits:
   the wrapper under the gate container's Git at `7ff40e4876`
-  (open: three doc sentences in the tests' helper),
+  (open:
+  three doc sentences in the tests' helper),
   the process that holds a file open at `5c004e8d95`
-  (open: the review of what was added after `3c43b9142a`),
+  (open:
+  the review of what was added after `3c43b9142a`),
   and the address-space controls at `d2ff69077b`
-  (open: the review of one assertion's message).
+  (open:
+  the review of one assertion's message).
   Brief:
   `~/temp/agent/pi-runs/integration-pass-54-with-the-wrapper-under-the-gates-git-the-file-holder-and-the-address-space-controls-prompt.md`.
   Eight of the gate's sixteen failures are the subject of two of its branches
@@ -4741,7 +6338,8 @@ what two authors report and what the coordinating session queued.
   (`main...7a6504e5b6`,
   47 code files that are not tests).
   **Passes 29 and 34 wait on that review.**
-- **The lock a killed Git left, for a reference lock**,
+- **The lock a killed Git left,
+  for a reference lock**,
   its author's fourth run,
   ended 10:28:11 at `0fe1e01e9f`:
   the review's three controls failed at the old tip as the review reports,
@@ -5160,7 +6758,10 @@ and what it queued.
     only what the session remembered of `doc/decision/`.
   - What stands in its place:
     an alias whose command is one plain Git command line is judged as that command
-    (an inner `-C`, `--git-dir`, `--work-tree`, `--namespace` or `--attr-source` is refused as naming another repository);
+    (an inner `-C`,
+    `--git-dir`,
+    `--work-tree`,
+    `--namespace` or `--attr-source` is refused as naming another repository);
     **every other `!` alias is refused**,
     with its text and the opt-out,
     `!echo hello` among them.
@@ -5834,7 +7435,8 @@ and what it did.
   the branch's name is that a stop ends within its bound.
   The author is asked to fix the helper with one deadline and to list its other callers.
   Its third run is queued sixth.
-- **The lock a killed Git left, for a reference lock** (`6c2272132b`),
+- **The lock a killed Git left,
+  for a reference lock** (`6c2272132b`),
   its third review,
   ended 08:25:04,
   13 of 13 files,
@@ -6251,7 +7853,8 @@ and what it queued.
   marked as one,
   that the guard stand where the removal is asked for
   (the Git a shell alias reaches being the wrapper).
-  The third meets the owner's "Delete ignored, spare busy" of 2026-11-12,
+  The third meets the owner's "Delete ignored,
+  spare busy" of 2026-11-12,
   which was asked and answered about files Git ignores.
   **Adopted,
   open to veto,
@@ -6354,7 +7957,8 @@ and where it sent the measurement.
   the batch was formed at 14.428.
   The same span in the two starts before was 106 ms (47 records) and 40 ms (13 records).
 - **Read on `main`**
-  (`service/service_server.rs`, the lines before that log line):
+  (`service/service_server.rs`,
+  the lines before that log line):
   on the landing thread,
   before it reads the queue,
   the service restores its plan and watch,
@@ -6550,7 +8154,9 @@ and what it queued.
   - reproduced:
     a query that left with its own status is reported as ended at the bound,
     because the ending is taken from whether the signal could be sent
-    (`ending=AtTheBound code=Some(137)`, at a bound of one millisecond, on the thirty-first attempt);
+    (`ending=AtTheBound code=Some(137)`,
+    at a bound of one millisecond,
+    on the thirty-first attempt);
   - reproduced:
     a query that answered leaves the helper in a panic after five seconds when a detached descendant still holds its input;
   - by reading:
@@ -6722,7 +8328,8 @@ and what the coordinating session queued.
   Its review is queued ninth
   (`main...5879fd0613`,
   five code files that are not tests).
-- **From that author, a reading about `main`**:
+- **From that author,
+  a reading about `main`**:
   `landing/held_push_holder_and_verdict.rs` compares the held push's `boot/pid/birth` text the same way.
   Read by this session on `main`:
   `boot != current_boot_id()` answers "gone",
@@ -6769,7 +8376,8 @@ what one author reports and what the coordinating session queued.
   Its review is queued twelfth
   (`main...f50acb1bf3`,
   23 code files that are not tests).
-- **A run silent for twenty minutes, left alone**:
+- **A run silent for twenty minutes,
+  left alone**:
   the review of the long runtime directory sits in a command it started under `timeout 1800`,
   a build in a scope of four CPUs.
   It has a bound of its own,
@@ -6794,7 +8402,8 @@ what one author reports and what the coordinating session queued.
 Not final and not approved:
 what one author reports and what the coordinating session queued.
 
-- **The lock a killed Git left, for a reference lock**,
+- **The lock a killed Git left,
+  for a reference lock**,
   its author's third run,
   ended 06:56:30 at `6c2272132b`,
   `main` merged.
@@ -7163,7 +8772,8 @@ what one author reports and what the coordinating session decided.
 Not final and not approved:
 what one author reports and what the coordinating session queued.
 
-- **mpm-shadow, an install removes no version a lock names or a process runs**,
+- **mpm-shadow,
+  an install removes no version a lock names or a process runs**,
   the fresh run's fourth run,
   ended 06:28:15 at `3f4ac7efdf`,
   `main` merged.
@@ -7449,7 +9059,8 @@ what two reviews report,
 how the coordinating session weighed them,
 and what it queued.
 
-- **mpm-shadow, removal of old versions** (`e9af93e68a`),
+- **mpm-shadow,
+  removal of old versions** (`e9af93e68a`),
   its eighth review,
   ended 06:05:01,
   seven of seven files,
@@ -7791,7 +9402,8 @@ and what it queued.
   So the order the review faults is in the released code.
   And `main`'s proof keeps such a lock:
   `proved_gone_writer` in `lock/lock_holder_record_reads.rs` answers nothing when no record names the process number
-  ("no record at all is unknown, and keeps it"),
+  ("no record at all is unknown,
+  and keeps it"),
   so the next command meets the lock,
   waits its bounded wait and reports it.
   So by reading,
@@ -8083,7 +9695,8 @@ and what it queued.
   queued second).
   Integration passes 29 and 34 go on waiting.
   The review's compile took 7 m 44 s under the CPU budget.
-- **mpm-shadow, removal of old versions**,
+- **mpm-shadow,
+  removal of old versions**,
   its author's second run,
   ended 05:16:14 at `e9af93e68a`,
   `main` merged.
@@ -8138,7 +9751,8 @@ what three reviews and four authors report,
 how the coordinating session weighed them,
 and what it queued.
 
-- **The owner's words, about 04:51**:
+- **The owner's words,
+  about 04:51**:
   "I need to go to sleep for a few hours.
   Keep CPU temp lower than 80 degrees until I say I've finished sleeping for today."
   What was done and measured is in `doc/handover/claude-cpu-cap-and-thermal-watch.md`,
@@ -8876,7 +10490,9 @@ what one author reports and what the coordinating session queued.
 Not final and not approved:
 what one author reports and what the coordinating session queued.
 
-- **The landed removal never destroys a nested repository, a detached worktree, a late commit or a hidden edit**,
+- **The landed removal never destroys a nested repository,
+  a detached worktree,
+  a late commit or a hidden edit**,
   its author's twelfth run,
   ended 03:45:42 at `dfd6fab13e`,
   `main` merged.
@@ -8926,7 +10542,8 @@ what one author reports and what the coordinating session queued.
 Not final and not approved:
 what one author reports and what the coordinating session queued.
 
-- **mpm-shadow, stale launchers** (each removal proves the entry it removes),
+- **mpm-shadow,
+  stale launchers** (each removal proves the entry it removes),
   the fresh run that took the branch over,
   ended 03:38:34 at `c115e9ec4e`.
   Nine controls,
@@ -9032,7 +10649,8 @@ a measurement by the coordinating session and one deletion.
   add-never-skips 8,189 MiB,
   issue 6293's fifth review 3,839 MiB);
   each goes when its author's answer is in.
-- **The other large folders, looked at 03:39 and kept**,
+- **The other large folders,
+  looked at 03:39 and kept**,
   none with a process working inside:
   - `pkgrepair-repair-off-the-path` and `pkgrepair-verify`
     (last written 2026-11-13 and 2026-11-12)
@@ -9052,16 +10670,21 @@ a measurement by the coordinating session and one deletion.
     so they stay.
   - The record-of-another-boot scratch belongs to a run that is queued or going.
   A measurement with `btrfs filesystem du` of what these folders hold alone and what they share was started at 03:40 as its own unit at disk weight 1.
-- **That measurement, ended 03:45:05** (`btrfs filesystem du --summarize`;
+- **That measurement,
+  ended 03:45:05** (`btrfs filesystem du --summarize`;
   "exclusive" is what no other file shares,
   counted before compression):
-  - `pkgrepair-repair-off-the-path`: 63,408 MiB in all,
+  - `pkgrepair-repair-off-the-path`:
+    63,408 MiB in all,
     13,372 exclusive;
-  - `sonnet-audits`: 38,889 in all,
+  - `sonnet-audits`:
+    38,889 in all,
     1,929 exclusive;
-  - `kimi-trials`: 15,641 in all,
+  - `kimi-trials`:
+    15,641 in all,
     15,626 exclusive;
-  - `change-reviews` after the deletion: 27,445 in all,
+  - `change-reviews` after the deletion:
+    27,445 in all,
     25,991 exclusive.
   So these four folders hold about 57 GiB that a deletion could give back,
   against 1,996 GiB free:
@@ -9203,7 +10826,8 @@ what one author reports and what the coordinating session queued.
   `main` with `0.6.1-alpha.38` merged.
   It ran the review's scripts first and saw each finding at its old tip.
   Answered:
-  the decision "Delete ignored, spare busy" is cited where the deletion meets a reader;
+  the decision "Delete ignored,
+  spare busy" is cited where the deletion meets a reader;
   one reader of registrations serves the sweep,
   the guard,
   the nested question and the record,
@@ -9669,6 +11293,126 @@ and what the probe shows.
   whether it goes back up is the question already kept for the owner,
   and this is evidence for it
 # Git wrapper and shadows
+
+## Where the work stands at 2026-12-16T16:01:44-05:00
+
+This section holds what is open now.
+Rewrite it when the state changes,
+and move what lasts to its own document.
+
+### What the owner asked last
+
+- "make the wrapper don't blow up when running 2 merges at once,
+  even if conflicts."
+  (2026-12-16)
+- "Are we misunderstanding how zfs,
+  linux,
+  and whatever works?
+  Why are we conflicting with Steam and can we avoid such conflicts?"
+  (2026-12-16)
+- "I'm seeing lots of agent machines usage on Beam.
+  Are we sure they can't be done with containers or sandboxes?"
+  (2026-12-16)
+- The answers on generated files and line breaks are in
+  [the owner's answers of 2026-12-15](../decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md).
+
+### Rule until the next alpha is installed
+
+One merge at a time in the main checkout.
+The installed `0.6.1-alpha.108` does not have the mend of issue 6983,
+which stands on `main`.
+On 2026-12-16 at 15:53 two merge scripts of the coordinating session ran at once,
+against this rule.
+Both merges landed whole.
+The next merge met a conflict and stayed open in the main checkout,
+and the branches queued behind it were not merged.
+It was resolved by keeping both sides and committed.
+The scripts share one lock since then.
+
+### The release of `0.6.1-alpha.109`
+
+It carries issues 6983,
+6974,
+6988,
+6987,
+6445 and the move to aws-lc.
+Left,
+in this order:
+
+1.  Merge `fix/a-drawn-shadow-tree-is-not-swept-before-its-commit`.
+2.  Run the whole suite for `main` on one Beam machine and delete the machine.
+3.  Release,
+    install in the checkout and the account,
+    and close 6974,
+    6983,
+    6988,
+    6294 and 6445.
+4.  Put the setting `worktree-place` into `monochromatic-git-policy-cli.config.jsonc` as commit `c2318906be3` has it,
+    and close 6313.
+5.  Time ten worktree adds again.
+6.  Remove the half-made worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`.
+
+Until it is released,
+merge nothing the wrapper is built from between the start of the release and its bump on `main`.
+
+### Steam and the worktrees (issue 6992)
+
+The conflict comes from our own setting:
+the checkout's mount is private,
+so an unmount here does not reach the copies other programs hold.
+A trial showed that it reaches them under a shared parent
+([the decision and the trial](../decision/cli-git-zfs-forced-removal-authority-and-reach.md)).
+First the mount setting and the removal change,
+tried with a real pool in a virtual machine.
+Then comes the owner's pick for what is left:
+the worktree goes at once and its clone is deleted later.
+Until then finished worktrees wait while Steam runs.
+
+### Two merges at once
+
+Issue 6993.
+The brief covers every ending of two merges at once,
+with a conflict in one or in both.
+It also covers what an open merge in the main checkout stops today:
+every `git worktree add` is refused while one is open,
+and `git merge --abort` is refused when another writer edited any file since.
+The owner's answers of 2026-12-04T05:07:13-05:00 on a merge beside an open merge stand
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+
+### Branches that stay unmerged
+
+- `fix/unit-tests-run-against-what-was-just-built` waits for Pants,
+  by the owner's word of 2026-11-10.
+- `fix/the-ide-watches-and-draws-the-last-line-too`:
+  its Rust change was never compiled,
+  because AppArmor denies the container's `git` the cargo cache.
+
+### `file-enforcer`
+
+After `fix/file-enforcer-keeps-what-it-does-not-own` is merged,
+release the library and the command,
+install them,
+then merge `feat/file-enforcer-mit-text-per-package` and close 1645,
+and put the rule `package-publish-exports` back as commit `a8922f7bc25` has it.
+The installed release refuses a rule it does not know,
+so the order matters.
+
+### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00)
+
+`@monochromatic-dev/type-guard-core` is on `main` since 2026-12-16 and is not published.
+Public packages use it,
+`config-rolldown` and `watch-restart-cli` among them.
+Publish it before or with the next release of any of them:
+a published package depends only on published packages (`doc/decision/npm-publishing.md`).
+
+### Agents
+
+How many run at once and what bounds them is in
+[agents at once on this machine](agents-at-once-on-this-machine.md).
+Beam is under trial:
+whether its work runs in a sandbox or a container,
+and how an idle machine stops costing.
+Until the result a machine is rented only for the run before a wrapper release.
 
 ## Current workstation at 2026-12-15T13:59:02+00:00
 

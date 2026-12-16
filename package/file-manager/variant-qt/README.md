@@ -57,9 +57,19 @@ so `rust/require-rustdoc` exempts its `use` imports and trait-impl methods).
    the `#[cxx_qt::bridge]` root QObject exposed to QML.
 - `src/cxxqt_object_tests.rs`:
    tests for the Rust-owned state the bridge exposes.
+- `src/main_tests.rs` and `src/qt_log_tests.rs`:
+   startup,
+   log-filter,
+   dropped-line and fatal-message tests.
 - `src/qt_log.rs` and `src/qt_log.cpp`:
    the Qt-to-tracing logging bridge,
-   installing a `qInstallMessageHandler` shim that forwards Qt messages to the off-thread tracing sink.
+   installing a `qInstallMessageHandler` shim that forwards Qt messages to the off-thread tracing sink;
+   fatal Qt messages are written synchronously and marked `qt fatal`.
+- `src/qt_boot.cpp`:
+   a C++ shim reporting whether `QQmlApplicationEngine::rootObjects()` is non-empty after load,
+   so a failed QML load exits non-zero.
+- `src/bench_scroll_tests.rs`:
+   tests that the `bench/min1.qml` and `bench/min2.qml` repro scenes actually scroll offscreen.
 - `qml/main.qml`:
    the QtQuick UI;
    its module URI and version match `build.rs`.

@@ -43,6 +43,8 @@ const probe = {
 };
 const memberUnary = [1, 2, 3,].findIndex(probe.isBig,);
 const builtin = ['1', '2', '3',].map(Number,);
+declare const state: { readonly items: readonly number[]; };
+const memberReceiverUnary = state.items.findIndex(isBig,);
 
 void directUnary;
 void wrapped;
@@ -50,5 +52,6 @@ void binaryWrapped;
 void inline;
 void memberUnary;
 void builtin;
+void memberReceiverUnary;
 
 export {};

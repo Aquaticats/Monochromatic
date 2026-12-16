@@ -85,7 +85,7 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
 3. **Server**:
     h3 `H3` route registration plus h3 static serving for built client assets from `dist/client/`
 4. **Database**:
-    SQLite (@tursodatabase/database) with FTS5 full-text search,
+    SQLite (@tursodatabase/database) with Turso's native FTS index,
     initialized via side-effect import at startup
 5. **Client**:
     Vanilla TypeScript with custom elements;
@@ -94,7 +94,12 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
 
 ## Mount prefix
 
-This variant mirrors the canonical package's mount prefix contract: the proxy sends the stripped browser-visible prefix in `X-Forwarded-Prefix`, the server validates and embeds it, and every page link, client navigation, API request and bundle address is built through the one address builder.
+This variant mirrors the canonical package's mount prefix contract:
+the proxy sends the stripped browser-visible prefix in `X-Forwarded-Prefix`,
+the server validates and embeds it,
+and every page link,
+client navigation,
+API request and bundle address is built through the one address builder.
 
 ## Monorepo dependencies
 

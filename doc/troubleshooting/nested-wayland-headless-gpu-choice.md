@@ -90,7 +90,7 @@ and a software device with no render node
 Enumeration order is not node order,
 so a node must be matched by `DrmNode::dev_id`.
 
-The three behaviors above were measured on a built probe and on the real binary.
+The three behaviors in section `Root cause` were measured on a built probe and on the real binary.
 The Mesa source that implements them was not read,
 so this document states what the binaries do and not why Mesa does it.
 

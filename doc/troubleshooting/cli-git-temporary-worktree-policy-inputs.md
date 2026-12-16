@@ -151,7 +151,7 @@ answered with an explanation that changes nothing and exits `0`
 (`package/git-policy/cli/SPEC.md`,
 management commands),
 so the native wrapper needs no consent for either case,
-and the step below belongs to the retired TypeScript wrapper:
+and the step in section `Verified remedies` belongs to the retired TypeScript wrapper:
 
 ```sh
 # In the reviewed owned temporary worktree

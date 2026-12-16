@@ -110,27 +110,61 @@ type HOptions<TTag extends string,> = {
 };
 
 /**
+ Rejects options that provide more than one content mode.
+ 
+ `text`, `html`, and non-empty `children` are ways to describe an element's
+ body; supplying two is ambiguous and, in the DOM, one write overwrites the
+ other.
+ 
+ @param hasText - whether text content was supplied
+ 
+ @param hasHtml - whether raw inner HTML was supplied
+ 
+ @param hasChildren - whether non-empty children were supplied
+ 
+ @throws When more than one content mode is present
+ */
+function assertSingleContentMode(
+  {
+    hasText,
+    hasHtml,
+    hasChildren,
+  }: {
+    readonly hasText: boolean;
+    readonly hasHtml: boolean;
+    readonly hasChildren: boolean;
+  },
+): void {
+  if (hasText && hasHtml)
+    throw new Error('choose text or html, not both',);
+  if (hasText && hasChildren)
+    throw new Error('choose text or children, not both',);
+  if (hasHtml && hasChildren)
+    throw new Error('choose html or children, not both',);
+}
+
+/**
  Creates an HTML element with declarative options for tag, class, text, attributes, style, events, and children.
  
- @param options - Named parameters describing the element
+ @param tag - HTML tag name
  
- @param options.tag - HTML tag name
+ @param class - CSS class name(s)
  
- @param options.class - CSS class name(s)
+ @param text - text content
  
- @param options.text - text content
+ @param html - inner HTML (bypasses escaping)
  
- @param options.html - inner HTML (bypasses escaping)
+ @param attrs - HTML attributes as key-value pairs
  
- @param options.attrs - HTML attributes as key-value pairs
+ @param style - inline CSS styles as a declarations object
  
- @param options.style - inline CSS styles as a declarations object
+ @param on - event listeners keyed by event name
  
- @param options.on - event listeners keyed by event name
- 
- @param options.children - child nodes or strings to append
+ @param children - child nodes or strings to append
  
  @returns created HTML element matching the tag
+ 
+ @throws When more than one content mode is supplied
  
  @example
  ```ts
@@ -150,6 +184,12 @@ type HOptions<TTag extends string,> = {
     children,
   }: HOptions<TTag>,
 ): ElementFromTag<TTag> {
+  assertSingleContentMode({
+    hasText: text !== undefined,
+    hasHtml: html !== undefined,
+    hasChildren: (children !== undefined) && (children.length > 0),
+  },);
+
   /* oxlint-disable typescript/no-unsafe-type-assertion -- createElement returns HTMLElement, narrowed via tag generic */
   /**
    Narrows the created element so subsequent property writes are checked against the resolved tag mapping.

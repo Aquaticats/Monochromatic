@@ -3,7 +3,9 @@
 > References below this note that no longer resolve in the tree.
 > Each entry gives the value that identifier has now:
 > `package/cli/mutation-test/src/is-record.ts` is now
-> `package/mutation-test/cli/src/is-record.ts` (2026-10-29 `113633b259`).
+> `package/mutation-test/cli/src/is-record.ts` (2026-10-29 `113633b259`);
+> that module is deleted and the guard it held is
+> `package/type-guard/core/src/is-record.ts` (2026-12-16).
 > `package/pi-plugin/morph-compact/src/visible-context.ts` is now
 > `package-paused/pi-plugin/morph-compact/src/visible-context.ts` (2026-10-29 `64046360d2`).
 > `package/pi-plugin/auto-mode/src/visible-context.ts` is deleted (2026-10-19 `7ac15b19b4`)

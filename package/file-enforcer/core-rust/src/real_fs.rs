@@ -21,6 +21,9 @@ use sha2::{
 };
 /// Imports `fs` from `std`.
 use std::fs;
+/// Imports `OsStrExt` from `std::os::unix::ffi`,
+/// which exposes a path component's bytes.
+use std::os::unix::ffi::OsStrExt;
 /// Imports `PermissionsExt` from `std::os::unix::fs`.
 use std::os::unix::fs::PermissionsExt;
 /// Imports `Path`,
@@ -343,7 +346,25 @@ pub fn list_real(
                 return Err(Diagnostic::new("io-failure", &message).with_path(rel));
             }
         };
-        let name = entry.file_name().to_string_lossy().to_string();
+        // A name that is not valid UTF-8 cannot be named in a plan, so the listing fails and names the directory
+        // and the entry's bytes instead of substituting replacement characters that name no file on disk.
+        let name = match entry.file_name().into_string() {
+            Ok(name) => name,
+            Err(name) => {
+                let mut hex = String::new();
+                for byte in name.as_os_str().as_bytes() {
+                    if !hex.is_empty() {
+                        hex.push(' ');
+                    }
+                    hex.push_str(&format!("{byte:02x}"));
+                }
+                let shown = if rel.is_empty() { "." } else { rel };
+                let message = format!(
+                    "{shown} holds an entry whose name is not valid UTF-8 ({hex}); file-enforcer cannot name it in a plan"
+                );
+                return Err(Diagnostic::new("name-not-utf8", &message).with_path(rel));
+            }
+        };
         let kind = match fs::symlink_metadata(entry.path()) {
             Ok(metadata) => kind_of(&metadata),
             Err(_) => EntryKind::Other,

@@ -12,6 +12,54 @@ import { createBinaryReader, } from '../dist/final/node/index.mjs';
 const MULTI_BYTE_VARUINT = new Uint8Array([0x80, 0x01,],);
 
 /**
+ Magnitude of the first positive value whose zigzag encoding exceeds a uint32.
+ */
+const ZIGZAG_BEYOND_UINT32_MAGNITUDE = (2 ** 31) + 1;
+
+/**
+ Negative value whose zigzag encoding exceeds a uint32.
+ */
+const ZIGZAG_NEGATIVE_BEYOND_UINT32 = -ZIGZAG_BEYOND_UINT32_MAGNITUDE;
+
+/**
+ Positive value whose zigzag encoding exceeds a uint32.
+ */
+const ZIGZAG_POSITIVE_BEYOND_UINT32 = ZIGZAG_BEYOND_UINT32_MAGNITUDE;
+
+/**
+ Encodes a non-negative integer as unsigned LEB128.
+ 
+ @param value - Integer to encode.
+ 
+ @returns Encoded varuint bytes.
+ */
+function varUintBytes(value: number,): Uint8Array {
+  const bytes: number[] = [];
+  (function encode(): void {
+    let remaining = value;
+    do {
+      let byte = remaining % 128;
+      remaining = Math.floor(remaining / 128,);
+      if (remaining > 0)
+        byte |= 0x80;
+      bytes.push(byte,);
+    } while (remaining > 0);
+  })();
+  return new Uint8Array(bytes,);
+}
+
+/**
+ Encodes a signed integer with Kiwi's zigzag mapping.
+ 
+ @param value - Signed integer to encode.
+ 
+ @returns Unsigned zigzag value.
+ */
+function zigzagEncode(value: number,): number {
+  return value < 0 ? (((-value) * 2) - 1) : (value * 2);
+}
+
+/**
  Four-byte Kiwi varfloat encoding of 1.0: the IEEE 754 bits rotated left by 23.
  */
 const ONE_POINT_ZERO_VARFLOAT = new Uint8Array([0x7F, 0x00, 0x00, 0x00,],);
@@ -122,6 +170,24 @@ await describe({
           fn: async () => {
             const reader = createBinaryReader({ data: new Uint8Array([0x81, 0x01,],), },);
             expect(reader.readVarInt(),).toBe(-65,);
+          },
+        },),
+        it({
+          name: 'decodes a positive zigzag value above a uint32 without wrapping',
+          fn: async () => {
+            const reader = createBinaryReader({
+              data: varUintBytes(zigzagEncode(ZIGZAG_POSITIVE_BEYOND_UINT32,),),
+            },);
+            expect(reader.readVarInt(),).toBe(ZIGZAG_POSITIVE_BEYOND_UINT32,);
+          },
+        },),
+        it({
+          name: 'decodes a negative zigzag value above a uint32 without wrapping',
+          fn: async () => {
+            const reader = createBinaryReader({
+              data: varUintBytes(zigzagEncode(ZIGZAG_NEGATIVE_BEYOND_UINT32,),),
+            },);
+            expect(reader.readVarInt(),).toBe(ZIGZAG_NEGATIVE_BEYOND_UINT32,);
           },
         },),
       ],

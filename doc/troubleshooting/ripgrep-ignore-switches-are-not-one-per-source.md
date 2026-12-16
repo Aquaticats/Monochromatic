@@ -238,7 +238,7 @@ and derive the wide *parts* with the three conjunctions above.
 Tradeoff:
 the derived answer is only as right as its reading of the traversal,
 so it needs a measurement per part;
-this repository's answer is the 631-row table above,
+this repository's answer is the 631-row table in section `Model the traversal's own switches, not one per source`,
 and the part a row cannot observe (the `files` source when no rule file is named) is held by
 the source and by the row's own printed marks rather than by a mark of its own.
 

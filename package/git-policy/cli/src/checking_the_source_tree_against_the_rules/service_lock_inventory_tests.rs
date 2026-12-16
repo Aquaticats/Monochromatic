@@ -96,6 +96,9 @@ const COVERED_PREFIXES: &[&str] = &[
     //  its landing and the round that runs its push share, and which arrived here from the service program when those
     //  values left it for the message and the push record that waits for them.
     "push_record_",
+    // The claim a live process keeps on a tree's own directory, and the sweep that asks it before removing a tree,
+    //  which lives beside the scratch places and the shadow pool (`tree_held_by_a_live_process`).
+    "tree_held_by_a_live_process",
 ];
 
 /// The source files that ship nothing,
@@ -160,6 +163,11 @@ const INVENTORY: &[&str] = &[
     //  the draw's own thread records one and every connection's answer takes one,
     //  so two threads reach the list, and under it the list is changed and nothing else.
     "service_shadow_draw",
+    // The claim a live process keeps on one tree's own directory, shared by its holders and asked exclusively by a
+    //  sweep, taken without waiting and held through the removal, so no wall-clock step can make a live tree read as
+    //  abandoned and no holder can begin in a tree a removal is emptying. It covers one tree and nothing else, and the
+    //  kernel releases it when its holder ends.
+    "tree_held_by_a_live_process",
     // The programs and transport settings each queued push record still has, in memory only:
     //  a landing records them for the record its commit became and the round that runs that record takes them, so two
     //  threads reach the list, and under it one entry is looked up, replaced or removed while nothing of it touches a disk.

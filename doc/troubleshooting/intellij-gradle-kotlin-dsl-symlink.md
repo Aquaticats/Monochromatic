@@ -317,7 +317,7 @@ so opening the repo through `/home/user/Monochromatic` is a normal platform path
 It is surprising for that normal path spelling to make Gradle Kotlin DSL imports red while the Gradle CLI build
 succeeds.
 
-Do not post the draft below as-is from an automated session.
+Do not post the draft in section `Upstream filing decision` as-is from an automated session.
 It is a YouTrack draft,
 not a GitHub issue draft,
 because JetBrains has GitHub issues disabled for
@@ -446,8 +446,8 @@ and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
 
 ### Constraint check
 
-1.  **Is it really upstream's fault?
-    ** Yes.
+1.  **Is it really upstream's fault?**
+    Yes.
     Bazzite supplies the `/home -> /var/home` alias,
      and IDEA owns the project-open,
      VFS,
@@ -458,8 +458,8 @@ and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
      so the failure was IDE code insight state,
      not Gradle source.
 
-2.  **Can upstream fix it?
-    ** Yes.
+2.  **Can upstream fix it?**
+    Yes.
     Upstream controls `DefaultVcsSymlinkResolver`,
      `ProjectUtil.openOrImportAsync`,
      Gradle script model import,
@@ -467,16 +467,16 @@ and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
     A valid fix could ensure those systems use one project-root identity when a project is opened through a
     symlinked path.
 
-3.  **Are they supporting this use case?
-    ** Yes.
+3.  **Are they supporting this use case?**
+    Yes.
     IntelliJ IDEA supports Linux projects,
      Gradle Kotlin DSL,
      and VCS symlink resolution.
     The source already contains an explicit VCS symlink resolver and Gradle build-script classpath provider.
     A platform-normal home-directory symlink should not make valid Gradle imports red.
 
-4.  **Would the repo welcome our contribution?
-    ** Yes,
+4.  **Would the repo welcome our contribution?**
+    Yes,
      with JetBrains' process constraints.
     `CONTRIBUTING.md` says bug fixes are preferred,
      most accepted contributions are fixes for reproducible issues,
@@ -489,15 +489,15 @@ and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
      repository metadata,
     or the searched tracker results.
 
-5.  **Will they likely fix it?
-    ** Soft yes.
+5.  **Will they likely fix it?**
+    Soft yes.
     No matching duplicate or won't-fix signal was found.
     Related symlink path-identity issues exist,
      including open `IJPL-222918` and resolved `IJPL-80700`,
      which shows the general class is within JetBrains' tracker scope.
 
-6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** No.
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
+    No.
     Prototype attempt recorded:
      a fresh source clone was created at `/tmp/agent/intellij-symlink-prototype-FlHf0uP1`,
      with origin `https://github.com/JetBrains/intellij-community.git` and commit

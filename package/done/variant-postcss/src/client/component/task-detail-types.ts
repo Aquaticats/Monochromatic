@@ -5,6 +5,7 @@ import type {
   Task,
   TaskComplexity,
   TaskPriority,
+  TaskStatus,
 } from '../../lib/types.ts';
 
 /**
@@ -32,7 +33,7 @@ export type BlockerSummary = {
   /**
    Current status of the blocking task.
    */
-  readonly status: string;
+  readonly status: TaskStatus;
 };
 
 /**

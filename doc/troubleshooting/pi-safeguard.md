@@ -63,7 +63,7 @@ every resolved project path starts with `/var/...`,
 and `isSystemPath` returns `true` for all of them.
 
 The `isSystemPath` check is redundant once `isUnder` has returned:
-the `!isUnder` check on the line above already flags any path outside the project directory,
+the `!isUnder` check on the line in section `Root cause` already flags any path outside the project directory,
 including actual system paths like `/etc/passwd`.
 The `isSystemPath` check adds no value for paths confirmed under cwd,
 but it causes a false positive when the project itself lives under a `SYSTEM_PREFIXES` entry.
@@ -133,22 +133,22 @@ or install from a forked version.
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      the redundant check is the source.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      one-line removal in `pathSignals`.
-3.  **Are they supporting this use case?
-    ** Implicit yes;
+3.  **Are they supporting this use case?**
+    Implicit yes;
     pi-safeguard's promise is to block destructive actions,
     not to break on Fedora.
-4.  **Will they likely fix it?
-    ** Plausible;
+4.  **Will they likely fix it?**
+    Plausible;
      a small,
      targeted bug.
-5.  **Have we prototyped a minimal fix?
-    ** Yes;
+5.  **Have we prototyped a minimal fix?**
+    Yes;
      the patched dist runs cleanly on this workspace.
 
 Decision:
@@ -254,25 +254,25 @@ the cross-major candidates remain suitable.
 
 ### Why we would file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      The default is documented;
      users can override.
      But "latest-only" is an unfriendly default when the active model is already latest.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      default could be 0
     (consider all majors),
      or 2 (latest plus one back),
      or bias toward "latest with cheaper fallback".
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      the option exists.
-4.  **Will they likely fix it?
-    ** Possibly;
+4.  **Will they likely fix it?**
+    Possibly;
      depends on default philosophy.
-5.  **Have we prototyped a minimal fix?
-    ** No;
+5.  **Have we prototyped a minimal fix?**
+    No;
      just the user-side override.
 
 Decision:
@@ -456,23 +456,23 @@ The `majorVersions` setting is never evaluated.
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      pi-budget-model 1.0.1 was published against an older pi-coding-agent
     ModelRegistry shape and was not updated when the method was renamed.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      replace four call sites with `getApiKeyAndHeaders`,
      or add a `getApiKey` compatibility method to `ModelRegistry`.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      pi-budget-model is a documented pi-safeguard companion.
-4.  **Will they likely fix it?
-    ** Plausible;
+4.  **Will they likely fix it?**
+    Plausible;
      the fix is small
     and the failure mode is total (every flagged action broken).
-5.  **Have we prototyped a minimal fix?
-    ** Yes;
+5.  **Have we prototyped a minimal fix?**
+    Yes;
      both Option A
     and Option B run cleanly on this workspace.
 

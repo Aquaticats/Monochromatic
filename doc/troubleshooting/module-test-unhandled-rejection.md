@@ -3,7 +3,7 @@
 Investigation for [issue #483](https://github.com/Aquaticats/Monochromatic/issues/483),
 2026-09-06.
 Implementation and neutral-artifact subprocess verification completed in an isolated worktree.
-The later read-only assessment below found that ordinary Node imports still selected a stale artifact.
+The later read-only assessment in section `Node 26.8.1 terminates module-test files on detached promise rejection before a named verdict` found that ordinary Node imports still selected a stale artifact.
 The earlier claim of complete user-boundary verification is retracted.
 The user rejected activation that depends on an optional launcher or preload flag.
 The accepted reporting contract preserves body verdicts and adds a detailed,
@@ -470,7 +470,7 @@ this was not a stale-cache or excluded-file result.
 
 The guard was first committed in isolated checkpoint `e63cd0859`,
 which this repository does not hold and whose worktree path was not recorded,
-so the two temporary mutations below cannot be replayed from the current tree.
+so the two temporary mutations in section `Regression proofs and reproduction commands` cannot be replayed from the current tree.
 Removing only the `process.on('unhandledRejection', ...)` registration,
 rebuilding,
 and running `unhandled-rejection.unit.test.ts` failed the four escaped-work cases;
@@ -496,7 +496,7 @@ mise run //package/test-harness/core:lint:oxlint
 The tests launch plain Node child processes against the explicitly selected neutral artifact,
 with no preload or alternate runner.
 These commands and passing results did not verify the ordinary Node export;
-see the current assessment above.
+see the current assessment in section `Regression proofs and reproduction commands`.
 They override ambient `NODE_OPTIONS` and use disposable working directories.
 During the isolated verification,
 `TMPDIR` was set to the user's requested `~/temp/agent` scratch root.
@@ -738,7 +738,7 @@ sticky failure flag,
 and exit-time diagnostic fallback.
 They also do not cancel or join detached work.
 No upstream defect is asserted;
-the upstream filing decision below is unchanged.
+the upstream filing decision in section `Teaching verification: shared listener and context are different mechanisms` is unchanged.
 
 ### Teaching correction and proposed agent-guidance amendment
 

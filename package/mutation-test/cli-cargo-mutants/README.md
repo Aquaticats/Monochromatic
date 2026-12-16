@@ -150,6 +150,9 @@ Run the script without arguments for the same list with defaults.
 - `--setenv <NAME=value>`,
   repeatable,
   adds environment to every unit.
+  `TMPDIR`, `PATH` and `HOME` are refused because the launcher sets them for every unit
+  (`--tmp-dir` chooses `TMPDIR`);
+  a `--setenv` entry whose name is the `--tag-env` variable replaces the image tag in the unit.
 - `--timeout <seconds>` is the per-mutant test timeout forwarded to the task (default 900).
 - `--build-timeout <seconds>` is the per-mutant build timeout,
   cargo-mutants' own `--build-timeout` ("maximum run time

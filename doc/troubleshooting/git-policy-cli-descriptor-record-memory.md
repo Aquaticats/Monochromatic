@@ -234,7 +234,7 @@ A name that is not a path is therefore a descriptor of no file of a file system,
 and an inotify descriptor's name is `anon_inode:inotify` (no brackets,
 on this kernel).
 
-The reference line above replaced an earlier reading of this defect's neighborhood:
+The reference line in section `How the kind is known before the record is opened` replaced an earlier reading of this defect's neighborhood:
 that a short read of a record bounds it.
 It does not,
 for the reason in "The kernel builds a whole record".

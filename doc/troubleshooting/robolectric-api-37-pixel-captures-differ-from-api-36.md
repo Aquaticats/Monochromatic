@@ -240,7 +240,7 @@ so it is a direction and not a result.
 ## Upstream filing decision
 
 Nothing was filed,
-and the draft below is marked do not file as-is.
+and the draft in section `Upstream filing decision` is marked do not file as-is.
 
 - `.out-of-scope/` was read (`ls .out-of-scope/`,
   then `rg -il robolectric .out-of-scope/`),
@@ -295,7 +295,7 @@ the trust-system search and the repository's contribution policy read on the day
 Unapproved and non-final.
 The round that wrote this moved the app's Android stack and measured the two arms,
 and it did not establish the root cause:
-the mechanism above is marked as untested,
+the mechanism in section `Status` is marked as untested,
 one workaround is a direction rather than a result,
 and the upstream filing decision rests on constraints 1 and 6 being open.
 

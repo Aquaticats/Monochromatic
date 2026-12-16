@@ -245,6 +245,12 @@ await describe({
               },);
           },
         },),
+        it({
+          name: 'rejects an invalid Date instead of encoding zero words',
+          fn: async () => {
+            expect(() => dosDateTime(new Date(Number.NaN,),),).toThrow('invalid Date',);
+          },
+        },),
       ],
     },),
     describe({
@@ -283,6 +289,21 @@ await describe({
           fn: async () => {
             const zip = new ZipWriter();
             expect(() => zip.add('foo/../bar', 'x',)).toThrow('parent-directory',);
+          },
+        },),
+        it({
+          name: 'rejects path containing an unpaired surrogate',
+          fn: async () => {
+            const zip = new ZipWriter();
+            expect(() => zip.add('bad\uD800name.txt', 'x',),).toThrow('well-formed',);
+          },
+        },),
+        it({
+          name: 'accepts a path with a valid surrogate pair',
+          fn: async () => {
+            const zip = new ZipWriter();
+            zip.add('emoji-\u{1F30D}.txt', 'x',);
+            expect(zip.size,).toBe(1,);
           },
         },),
         it({
@@ -394,6 +415,18 @@ await describe({
                 .encode('retained.bin',)
                 .length;
             expect(zip.build()[contentOffset],).toBe(9,);
+          },
+        },),
+        it({
+          name: 'recomputes an entry CRC from the content present at build time',
+          fn: async () => {
+            const zip = new ZipWriter();
+            const data = new Uint8Array([1,],);
+            zip.add('retained.bin', data,);
+            data[0] = 9;
+            const bytes = zip.build();
+            const { stdout, } = await verifyZipIntegrity(bytes,);
+            expect(stdout,).toContain('No errors detected',);
           },
         },),
         it({

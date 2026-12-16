@@ -136,7 +136,7 @@ and the numbers behind them:
   number 8,
   which maps to an unnamed kind;
   the arm was added by this change
-  (see the next section).
+  (see section `What the code does now`).
 
 Everything else reaches the last arm.
 These numbers were measured to reach it,
@@ -379,15 +379,15 @@ and that record's section "What the tool does with the window now" states it.
 
 - The errno to kind mapping:
   a program of this toolchain's own that printed
-  `Error::from_raw_os_error(n).kind()` and its text for each number listed above.
+  `Error::from_raw_os_error(n).kind()` and its text for each number listed in section `What this record rests on`.
 - The `ENOEXEC` by-hand behaviour:
-  the three commands quoted above,
+  the three commands quoted in section `What this record rests on`,
   run in a throwaway folder on this machine on 2026-11-27.
 - The launcher arrangement:
   `src/toolchain/exposure.rs` (`exposed_target`),
   `src/toolchain/launcher/making_the_launcher.rs` (`ensure_launcher`),
   the `mpm-shadow` postinstall link in `toolchain.lock.json`,
-  and the run described above.
+  and the run described in section `What this record rests on`.
 - The message wording:
   the crate's tests,
   which pin each sentence this record quotes

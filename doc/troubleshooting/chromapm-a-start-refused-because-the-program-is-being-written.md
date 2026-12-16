@@ -102,7 +102,7 @@ an absolute timestamp on every line,
 with a prober starting the published path throughout) or read from the producer's source and not run.
 The date is 2026-11-27.
 
-In the quotes below the fixture's own root is written `<fixture>`,
+In the quotes in section `What this tool starts, and how each writer publishes` the fixture's own root is written `<fixture>`,
 its relative parts are kept,
 and the tracer's path decoding is left out where it only repeats the open's argument.
 
@@ -749,7 +749,7 @@ for paths no start through this tool resolves.
 
 ## What this record rests on
 
-Each figure above is derived from a trace line or a prober line,
+Each figure in section `What this record rests on` is derived from a trace line or a prober line,
 quoted beside it or kept in this record's measurements folder,
 and every quoted line comes from a run made in a throwaway root on this machine,
 2026-11-27.
@@ -811,7 +811,7 @@ and the installed 8.3.0 `meta-package-manager` wheel's `managers/uv.py`
 
 The kernel rule:
 `man 2 execve`,
-quoted above,
+quoted in section `What this record rests on`,
 and `man 2 renameat2` for the exchange that leaves the version's name in place.
 
 What was not run or read:
@@ -1019,7 +1019,7 @@ whose own last clause has no full stop to lend it:
 The advice to run the same command again is then read beside the wait that was already taken.
 In launcher mode nothing is said when a later try worked,
 because the process has been replaced by the program,
-and the message above is the only line its retry leaves.
+and the message in section `The lines a start that needed tries prints` is the only line its retry leaves.
 
 ### What holds the figures
 

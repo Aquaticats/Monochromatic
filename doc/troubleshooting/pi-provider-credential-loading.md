@@ -1,5 +1,17 @@
 # Pi provider probe credential loading
 
+Recorded exemption:
+this record lacks these sections:
+
+- Symptom
+- Root cause
+- Verification
+- Verified workarounds
+- What does not work
+
+Its single incident is the credential-source diagnosis under `## Ciphertext mistaken for an API key`,
+with the captured outcomes inside that section and the rejected change under `## Proposed guidance tightening`.
+
 ## Ciphertext mistaken for an API key
 
 On October 14,

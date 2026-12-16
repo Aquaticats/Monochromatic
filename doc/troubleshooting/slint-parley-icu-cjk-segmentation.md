@@ -239,7 +239,7 @@ so the flood never appears.
 
 Tradeoff:
 the fast-iteration `run-debug` path (and any `cargo run`/`target/debug`
-binary) still floods without the feature workaround above.
+binary) still floods without the feature workaround in section `Use a release build`.
 
 ### Turn the two ICU targets off in the filter, now that the facade is bridged (applied 2026-11-10)
 
