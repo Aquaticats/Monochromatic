@@ -82,8 +82,10 @@ Pick the lightest action that surfaces the problem at the right place.
    soft migration where you want builds green and accept incorrect-but-not-crashing runtime behavior.
   The stub is a callable Proxy whose property accesses,
    function calls,
-   and `new` invocations all return the stub itself.
-  `in` checks return `false`.
+   and `new` invocations all return the stub itself;
+  assignment returns `true` and stores nothing,
+   so a write is discarded and a later read still answers the stub;
+  `in` checks return `false` for every key except `prototype`.
 
 - **API-compatible shim** (create `package/pnpm-override/shim-<name>/`,
    wire via `pnpm-workspace.yaml` `overrides`):
