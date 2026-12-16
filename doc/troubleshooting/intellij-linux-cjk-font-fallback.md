@@ -630,6 +630,6 @@ and the duplicate searches found no thread that needs additional evidence.
 - Fontconfig `fonts-conf` reference:
   <https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-user>
 - Noto CJK deployment and regional-family guide:
-  <https://github.com/notofonts/noto-cjk/blob/main/Sans/README.md>
+  <https://github.com/notofonts/noto-cjk/blob/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/README.md>
 - Unicode CJK FAQ on regional glyph conventions:
   <https://unicode.org/faq/han_cjk.html>

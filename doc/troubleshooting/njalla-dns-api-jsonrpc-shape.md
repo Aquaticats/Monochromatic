@@ -366,7 +366,7 @@ and the content worth sending is the records-page omission list in "Root cause".
   which returns HTTP 404:
   <https://njal.la/docs/>
 - Third-party client showing the slashed endpoint constant and the `Authorization: Njalla <token>` header:
-  <https://github.com/dweee/libdns-njalla/blob/master/client.go>
+  <https://github.com/dweee/libdns-njalla/blob/734948f56364d43089a94cd1a37da8ac179db020/client.go>
 - Earlier third-party client whose default endpoint string lacks the trailing slash:
   <https://github.com/romualdr/node-njalla-dns>
 - RFC 8659 section 3,

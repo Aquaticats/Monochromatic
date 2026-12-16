@@ -207,4 +207,4 @@ surface that cannot express it.
 
 [ipc-renderer]: https://github.com/electron/electron/blob/b5c102b3f0f7e9c5be064ba337a3547a83cf7d09/docs/api/ipc-renderer.md
 [ipc-tutorial]: https://github.com/electron/electron/blob/b5c102b3f0f7e9c5be064ba337a3547a83cf7d09/docs/tutorial/ipc.md
-[electron-ai-policy]: https://github.com/electron/governance/blob/main/policy/ai.md
+[electron-ai-policy]: https://github.com/electron/governance/blob/669dd999027137a81d0be37e37381249b9cc56c8/policy/ai.md

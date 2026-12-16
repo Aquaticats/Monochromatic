@@ -88,7 +88,7 @@ in the same file at line 2597:
 The public botocore model carries both strings at the same line numbers,
 so the citation is reproducible outside this machine:
 `botocore/data/acm/2015-12-08/service-2.json:505` and `:2597`
-(<https://github.com/boto/botocore/blob/develop/botocore/data/acm/2015-12-08/service-2.json>).
+(<https://github.com/boto/botocore/blob/d8c99a3dc2110620bb841814c3a31bbed67ae42a/botocore/data/acm/2015-12-08/service-2.json>).
 
 The chain that produces the empty list:
 
@@ -399,7 +399,7 @@ the same call returning 0 and 2 depending only on `keyTypes`.
   <https://docs.aws.amazon.com/acm/latest/APIReference/API_Filters.html>
 - Bundled service model,
   cited by line in "Root cause":
-  <https://github.com/boto/botocore/blob/develop/botocore/data/acm/2015-12-08/service-2.json>
+  <https://github.com/boto/botocore/blob/d8c99a3dc2110620bb841814c3a31bbed67ae42a/botocore/data/acm/2015-12-08/service-2.json>
 - ACM ACME issuance,
   the source of the second,
   unrelated default that was ruled out:
