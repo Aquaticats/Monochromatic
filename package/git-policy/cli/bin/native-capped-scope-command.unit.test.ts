@@ -4,6 +4,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -64,6 +66,122 @@ const fixturePollMilliseconds = 20;
  Reads every call one stand-in recorded, so the assertions name what a scope was started and ended with.
  */
 type RecordedCalls = readonly (readonly string[])[];
+
+/**
+ A fixture process outside every scope, ended when its owning test leaves its block.
+ */
+type HeldOutsideProcess = AsyncDisposable & {
+  /**
+   The process number on this host.
+   */
+  readonly pid: number;
+};
+
+/**
+ Start a process outside every scope, so a test can check the runner never ends it.
+
+ @returns the process number and the disposal that ends it
+ */
+function heldOutsideProcess(): HeldOutsideProcess {
+  /**
+   The process, kept off the fixture's streams.
+   */
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000);'], { stdio: 'ignore', },);
+  /**
+   The process number, which a started process always has.
+   */
+  const startedPid = child.pid;
+  if (startedPid === undefined)
+    throw new Error('A spawned fixture process has no process number.');
+  /**
+   When the process has ended and its exit has been read.
+   */
+  const ended = Promise.withResolvers<void>();
+  child.once('exit', function outsideEnded() {
+    ended.resolve();
+  },);
+  return {
+    pid: startedPid,
+    async [Symbol.asyncDispose](): Promise<void> {
+      child.kill('SIGKILL',);
+      await ended.promise;
+    },
+  };
+}
+
+/**
+ Tells whether an error is the kernel's answer for a process not in the process table.
+
+ @param error - the caught value
+
+ @returns true for `ESRCH`
+ */
+function isProcessGone(error: unknown,): boolean {
+  /**
+   The code the kernel answered with, when the value carries one.
+   */
+  const code: unknown = ((typeof error) === 'object') && (error !== null)
+    ? Reflect.get(
+      error,
+      'code',
+    )
+    : undefined;
+  return code === 'ESRCH';
+}
+
+/**
+ Tells whether one process is still in the process table.
+
+ @param pid - the process number
+
+ @returns true while the kernel still knows the process
+ */
+function processIsAlive(pid: number,): boolean {
+  try {
+    process.kill(pid, 0,);
+    return true;
+  }
+  catch (error) {
+    if (isProcessGone(error,))
+      return false;
+    throw error;
+  }
+}
+
+/**
+ End a fixture's leftover child when its owning test leaves its block, so a red control leaves nothing running.
+
+ @returns the disposal that ends the child the file names
+ */
+function leftoverCleanupOf({
+  pidFile,
+}: {
+  readonly pidFile: string;
+},): AsyncDisposable {
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      if (!existsSync(pidFile,))
+        return;
+      /**
+       The number of the child the fixture check left.
+       */
+      const leftPid = Number(readFileSync(
+        pidFile,
+        'utf8',
+      ),);
+      try {
+        process.kill(
+          leftPid,
+          'SIGKILL',
+        );
+      }
+      catch (error) {
+        if (!isProcessGone(error,))
+          throw error;
+      }
+    },
+  };
+}
 
 /**
  The scope starts and stops of one fixture.
@@ -473,6 +591,93 @@ setTimeout(function loseParts() {
         // A command reports its directory as the filesystem names it, and the scratch parent is reached through one link.
         expect(outcome.stdout,).toBe(await realpath(standIn.directory),);
       },
+    }),
+    it({
+      name: 'ends a child the check left that ignores a terminate signal, names its program, keeps the verdict and ends nothing outside the scope',
+      fn: async () => {
+        await using standIn = await createScopeStandIn();
+        await using scratch = await createGateScratchDirectory({ prefix: 'check-scope-leftover-', });
+        /**
+         Where the fixture check writes the number of the child it left behind.
+         */
+        const pidFile = join(
+          scratch.path,
+          'child.pid',
+        );
+        /**
+         Where the child writes that it is ready, after it installed its SIGTERM handler.
+         */
+        const readyFile = join(
+          scratch.path,
+          'child.ready',
+        );
+        /**
+         A process outside the scope that must still be alive when the runner answers.
+         */
+        await using outside = heldOutsideProcess();
+        /**
+         The cleanup that ends the child the fixture check leaves, even when the control fails.
+         */
+        await using leftoverCleanup = leftoverCleanupOf({ pidFile, });
+        /**
+         The fixture check: it starts a child that ignores SIGTERM, proves the child survived a SIGTERM, records its
+         number and exits leaving the child in the scope.
+         */
+        const checkScript = `const fs = require('node:fs');
+const { spawn } = require('node:child_process');
+const child = spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); require('node:fs').writeFileSync(process.env.CHECK_TEST_CHILD_READY, 'ready'); setInterval(() => {}, 1000);"], { stdio: 'ignore', env: process.env });
+const cell = new Int32Array(new SharedArrayBuffer(4));
+const deadline = Date.now() + 5000;
+while ((!fs.existsSync(process.env.CHECK_TEST_CHILD_READY)) && (Date.now() < deadline))
+  Atomics.wait(cell, 0, 0, 10);
+if (!fs.existsSync(process.env.CHECK_TEST_CHILD_READY))
+  process.exit(8);
+process.kill(child.pid, 'SIGTERM');
+Atomics.wait(cell, 0, 0, 100);
+try {
+  process.kill(child.pid, 0);
+}
+catch {
+  process.exit(9);
+}
+fs.writeFileSync(process.env.CHECK_TEST_CHILD_PID, String(child.pid));
+process.stdout.write('the check ended, leaving its child\\n');
+process.exit(0);`;
+        /**
+         What the runner answered for the check that left a child.
+         */
+        const outcome = await runInCappedScope({
+          name: testScopeName,
+          caps: defaultCheckScopeCaps,
+          program: process.execPath,
+          args: ['-e', checkScript,],
+          deadlineMilliseconds: testDeadlineMilliseconds,
+          environment: {
+            ...standIn.environment,
+            CHECK_TEST_CHILD_PID: pidFile,
+            CHECK_TEST_CHILD_READY: readyFile,
+          },
+          scopeRoot: standIn.cgroupRoot,
+        });
+        expect(outcome.status,).toBe(0,);
+        expect(outcome.timedOut,).toBe(false,);
+        expect(outcome.stdout,).toContain('the check ended, leaving its child',);
+        // The check's own verdict stays zero, and the line names the process it left.
+        const leftover = outcome.leftoverProcesses;
+        expect(leftover,).toHaveLength(1,);
+        expect(leftover[0]?.program,).toBe('node -e',);
+        /**
+         The number of the child the fixture check left.
+         */
+        const leftPid = Number(readFileSync(pidFile, 'utf8'));
+        expect(leftPid,).toBeGreaterThan(0,);
+        expect(leftover[0]?.pid,).toBe(leftPid,);
+        // The child that ignored SIGTERM is gone once the runner answers.
+        expect(processIsAlive(leftPid,),).toBe(false,);
+        // A process outside the check's scope is not ended.
+        expect(processIsAlive(outside.pid,),).toBe(true,);
+      },
+      timeout: 60_000,
     }),
   ],
 });
