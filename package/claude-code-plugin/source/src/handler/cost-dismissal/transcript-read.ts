@@ -19,7 +19,10 @@ import { open, } from 'node:fs/promises';
 import type { TranscriptContentBlock, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
-import { NOT_PARSED, } from './jsonl.ts';
+import {
+  isRecord,
+  NOT_PARSED,
+} from './jsonl.ts';
 
 /**
  One parsed transcript row,
@@ -96,7 +99,15 @@ const parseTranscriptRow: OwnedFileParser<TranscriptRow> = makeOwnedFileParser<T
  */
 function parseRecord(line: string,): TranscriptRow | typeof NOT_PARSED {
   try {
-    return parseTranscriptRow(line,);
+    /**
+     Parsed value, which must be an object to count as a transcript row.
+     */
+    const parsed = parseTranscriptRow(line,);
+    if (!isRecord(parsed,)) {
+      loggerForRows.warn('skipping a transcript row that is not a JSON object',);
+      return NOT_PARSED;
+    }
+    return parsed;
   } catch (error) {
     loggerForRows.warn(`skipping an unparseable transcript row: ${String(error,)}`,);
     return NOT_PARSED;

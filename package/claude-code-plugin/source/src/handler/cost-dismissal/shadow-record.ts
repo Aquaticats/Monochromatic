@@ -30,7 +30,10 @@ import {
 
 import type { CostDismissalHit, } from './detect.ts';
 
-import { NOT_PARSED, } from './jsonl.ts';
+import {
+  isRecord,
+  NOT_PARSED,
+} from './jsonl.ts';
 import { withShadowLogLock, } from './log-lock.ts';
 import { trimShadowLogUnderLock, } from './shadow-log-trim.ts';
 
@@ -135,7 +138,15 @@ const parseShadowRecord: OwnedFileParser<CostDismissalRecord> = makeOwnedFilePar
  */
 function parseRecord(line: string,): CostDismissalRecord | typeof NOT_PARSED {
   try {
-    return parseShadowRecord(line,);
+    /**
+     Parsed value, which must be an object to count as a shadow record.
+     */
+    const parsed = parseShadowRecord(line,);
+    if (!isRecord(parsed,)) {
+      loggerForRecord.warn('skipping a shadow line that is not a JSON object',);
+      return NOT_PARSED;
+    }
+    return parsed;
   } catch (error) {
     loggerForRecord.warn(`skipping an unparseable shadow line: ${String(error,)}`,);
     return NOT_PARSED;
