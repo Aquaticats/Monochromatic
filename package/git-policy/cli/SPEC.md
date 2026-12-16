@@ -13371,6 +13371,60 @@ That pause doubles with each attempt whose job outlasted its ceiling,
 because such a job still holds a place of the blocking bound until the journal answers,
 while an attempt the pool gave no thread for promised that nothing ran and is made again at the same pause.
 
+#### One install in a worktree at a time
+
+Two `git merge` commands that arrive together in one checkout can both exit 0 and leave the index holding one
+merge's tree while `HEAD` names the other's (issue 6983).
+The step that does it is `git merge --ff-only <merge commit>` in `merge_isolation_apply.rs`:
+the merge reads `HEAD` before its update,
+writes the index and worktree for its own merge commit,
+and moves the branch last;
+when two such updates overlap,
+the second writes its stale tree after the first moved the branch,
+its ref update fails,
+and its next round treats the index difference as the person's staged deletion.
+The issue measured this in 4 of 10 rounds on 0.6.1-alpha.107 with two branches that each add eight files:
+`git write-tree` differed from `HEAD^{tree}` and `git status` showed the eight files as staged deletions.
+
+So one merge installs in a worktree at a time.
+The worktree's install has one mark,
+`<git-dir>/monochromatic-git-policy-cli-merges/.installing`,
+created with `O_EXCL`,
+and named by the same owner record an intent record carries
+(`src/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/merge_install_guard.rs`).
+A mark whose owner runs is never touched;
+a mark whose owner is gone holds nothing,
+and the next command clears it on the proof recovery acts on for a dead record,
+so a killed merge leaves nothing for a person to remove.
+The mark covers one worktree's install and nothing else:
+a worktree's records live in its own Git directory,
+so a merge in another worktree of the same repository installs beside this one.
+
+A merge that finds the mark waits for it,
+bounded by `MERGE_LOCK_CEILING`,
+the ceiling a merge already waits for a live `index.lock`,
+and the wait names the process that holds it and where the mark is.
+A merge that finds the mark gone computes its round again on the branch as it is then,
+so it merges into what the other merge left instead of into a branch that moved under it.
+At the bound the wait says so,
+and the merge saves itself the way a merge that met a live `index.lock` does:
+its commit on `refs/cli-git/kept/<number>`,
+a record that names that ref,
+exit 0,
+and the next command in the worktree finishes it;
+the record names no capture of the person's work,
+because nothing of that merge was in the checkout and their bytes are where they were,
+and it keeps the ref the person typed so the next command merges that branch again on the head
+the other merge made where it can.
+
+The mark orders merges and does not stop a commit.
+A commit of named paths that arrives while a merge installs moves the branch as a commit always does,
+and a merge whose branch moved is computed again on the branch as it is then.
+The commit lands,
+the merge lands on the head it made,
+and the index equals `HEAD`
+(`binary_merge_commit_during_install_tests.rs`).
+
 From lines 49427 to 49435 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
