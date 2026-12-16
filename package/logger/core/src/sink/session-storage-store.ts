@@ -40,37 +40,57 @@ type PriorEntry = ParsedLogKey & { readonly chars: number; };
 
 /**
  Parses a legacy flat sessionStorage log key (`monochromatic.log.{n}`), or
- reports it foreign by leaving the result undefined. Only the sessionStorage
+ reports it foreign by leaving `parsed` absent. Only the sessionStorage
  engine recognizes this shape, because earlier releases wrote it there;
  localStorage treats it as foreign host data.
  
  @param key - Candidate sessionStorage key.
  
- @returns Parsed identity of a legacy key, or undefined for any other key.
+ @returns Wrapper whose `parsed` property is present only for a legacy key.
  */
-function parseLegacyFlatKey(key: string,): ParsedLogKey | undefined {
+function parseLegacyFlatKey(key: string,): { readonly parsed?: ParsedLogKey; } {
   /**
    Prefix and its trailing dot every logger web storage key starts with.
    */
   const prefix = `${LOG_KEY_PREFIX}.`;
   if (!key.startsWith(prefix,))
-    return undefined;
+    return {};
   /**
    Candidate batch index after the prefix.
    */
   const rest = key.slice(prefix.length,);
   if (rest.length === 0)
-    return undefined;
+    return {};
   for (const character of rest) {
     if ((character < '0') || (character > '9'))
-      return undefined;
+      return {};
   }
   return {
-    key,
-    stamp: LEGACY_RUN_STAMP,
-    nonce: LEGACY_RUN_NONCE,
-    index: Math.trunc(Number(rest,),),
+    parsed: {
+      key,
+      stamp: LEGACY_RUN_STAMP,
+      nonce: LEGACY_RUN_NONCE,
+      index: Math.trunc(Number(rest,),),
+    },
   };
+}
+
+/**
+ Parses a sessionStorage log key into the identity eviction may adopt:
+ run-scoped keys first, then legacy flat keys from earlier releases.
+ 
+ @param key - Candidate sessionStorage key.
+ 
+ @returns Wrapper whose `parsed` property is present only for an adoptable key.
+ */
+function parseAdoptableKey(key: string,): { readonly parsed?: ParsedLogKey; } {
+  /**
+   Run-scoped identity of a current-shape key.
+   */
+  const runScoped = parseLogKey(key,);
+  if (runScoped.parsed !== undefined)
+    return runScoped;
+  return parseLegacyFlatKey(key,);
 }
 
 /**
@@ -216,8 +236,7 @@ export function createSessionStorageStore(): { readonly persist: (batch: string,
       /**
        Parsed identity: run-scoped first, then the legacy flat shape.
        */
-      const identity = parseLogKey(key,).parsed
-        ?? parseLegacyFlatKey(key,);
+      const { parsed: identity, } = parseAdoptableKey(key,);
       if (identity === undefined)
         continue;
       if ((identity.stamp === runIdentity.stamp) && (identity.nonce === runIdentity.nonce))

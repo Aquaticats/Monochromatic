@@ -294,8 +294,8 @@ await describe({
             catch (error: unknown) {
               caught = error;
             }
-            expect((caught as NodeJS.ErrnoException | undefined)?.code,)
-              .toBe('ENOTDIR',);
+            expect(caught,)
+              .toHaveProperty('code', 'ENOTDIR',);
           },
         },),
       ],

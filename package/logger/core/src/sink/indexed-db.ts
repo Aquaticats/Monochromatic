@@ -181,51 +181,54 @@ export function createIndexedDbSink(): Sink {
    @returns Whether IndexedDB logging is available.
    */
   async function verify(): Promise<boolean> {
-    /**
-     Opened connection until it is either kept for the sink or closed on failure.
-     */
-    let database: IDBDatabase | undefined;
     try {
       if ((typeof globalThis.indexedDB) === 'undefined')
         return false;
-      database = await openLogDatabase();
       /**
-       Probe transaction: add, read back, and remove one sentinel value.
+       Opened connection kept for the sink's lifetime once the probe passes,
+       and closed on every path that returns false after opening.
        */
-      const transaction = database.transaction(
-        BATCH_STORE,
-        'readwrite',
-      );
-      /**
-       Batch store within the probe transaction.
-       */
-      const store = transaction.objectStore(BATCH_STORE,);
-      /**
-       Timestamp-based probe value so concurrent verifications never read each other's writes.
-       */
-      const probeValue = `probe-${Date.now()}`;
-      /**
-       Key the store assigned to the probe, used to read it back and remove it.
-       */
-      const probeKey = await awaitRequest(store.add(probeValue,),);
-      /**
-       Probe value read back; equality proves the backend round-trips writes.
-       */
-      const readBack = await awaitRequest(store.get(probeKey,) as IDBRequest<unknown>,);
-      store.delete(probeKey,);
-      await awaitTransaction(transaction,);
+      const database = await openLogDatabase();
+      try {
+        /**
+         Probe transaction: add, read back, and remove one sentinel value.
+         */
+        const transaction = database.transaction(
+          BATCH_STORE,
+          'readwrite',
+        );
+        /**
+         Batch store within the probe transaction.
+         */
+        const store = transaction.objectStore(BATCH_STORE,);
+        /**
+         Timestamp-based probe value so concurrent verifications never read each other's writes.
+         */
+        const probeValue = `probe-${Date.now()}`;
+        /**
+         Key the store assigned to the probe, used to read it back and remove it.
+         */
+        const probeKey = await awaitRequest(store.add(probeValue,),);
+        /**
+         Probe value read back; equality proves the backend round-trips writes.
+         */
+        const readBack = await awaitRequest(store.get(probeKey,) as IDBRequest<unknown>,);
+        store.delete(probeKey,);
+        await awaitTransaction(transaction,);
 
-      if (readBack !== probeValue) {
-        database.close();
-        database = undefined;
-        return false;
+        if (readBack !== probeValue) {
+          database.close();
+          return false;
+        }
+        state.database = database;
+        return true;
       }
-      state.database = database;
-      database = undefined;
-      return true;
+      catch (error: unknown) {
+        database.close();
+        throw error;
+      }
     }
     catch (error: unknown) {
-      database?.close();
       if ('indexedDB' in globalThis)
         reportLoggerInternalError({
           context: 'IndexedDB sink verification failed',
