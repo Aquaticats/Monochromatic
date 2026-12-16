@@ -265,7 +265,7 @@ export async function selectTests(options: {
     .at(-1,)
     ?? options.sourceFile)
     .replace(
-    '.ts',
+    /\.ts$/u,
     '',
     );
   /**
