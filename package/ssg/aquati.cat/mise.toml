@@ -31,6 +31,7 @@ const { rmSync } = await import('node:fs')
 const { execFileSync } = await import('node:child_process')
 rmSync('.cache', { recursive: true, force: true })
 execFileSync('node', ['src/build.ts'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:search"]

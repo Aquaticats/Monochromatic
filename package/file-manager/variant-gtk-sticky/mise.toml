@@ -45,4 +45,5 @@ execFileSync('./target/debug/monochromatic-file-manager-gtk-sticky', [], {
   stdio: 'inherit',
   env: { ...process.env, GDK_BACKEND: 'wayland' },
 })
+{{vars.forwarded_arguments_marker}}
 """

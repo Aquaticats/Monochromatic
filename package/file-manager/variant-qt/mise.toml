@@ -46,4 +46,5 @@ execFileSync('./target/debug/monochromatic-file-manager-qt', [], {
   stdio: 'inherit',
   env: { ...process.env, QT_QPA_PLATFORM: 'wayland' },
 })
+{{vars.forwarded_arguments_marker}}
 """

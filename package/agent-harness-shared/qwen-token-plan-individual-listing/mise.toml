@@ -191,4 +191,5 @@ ${entryText}
 writeFileSync(new URL('./src/snapshot.ts', import.meta.url), snapshotText)
 console.log(`wrote src/snapshot.ts (fetchedAt ${fetchedAt}, ${listing.length} entries)`)
 console.log('review the drift lines above, then run lint:types and test:unit before committing')
+{{vars.forwarded_arguments_marker}}
 """

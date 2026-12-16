@@ -83,6 +83,7 @@ try {
   rmSync(scratch, { recursive: true, force: true, },)
 }
 console.log(`built ${config.output}`,)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.binary]
@@ -112,4 +113,5 @@ await installKeyHelper({
     )
   },
 })
+{{vars.forwarded_arguments_marker}}
 """

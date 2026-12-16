@@ -71,6 +71,7 @@ const declaredTypes = (template.match(/^MimeType=(.*)$/m)?.[1] ?? '').split(';')
 for (const type of declaredTypes) {
   execFileSync('gio', ['mime', type, desktopName], { stdio: ['ignore', 'ignore', 'inherit'] })
 }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.uninstall]
@@ -85,6 +86,7 @@ if (existsSync(dirname(desktopPath))) {
   refreshDesktopDatabase()
 }
 rmSync(binaryPath, { force: true })
+{{vars.forwarded_arguments_marker}}
 '''
 [env]
 # The picker uses stable markup and does not need the repository-wide experimental feature setting.

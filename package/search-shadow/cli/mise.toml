@@ -161,6 +161,7 @@ if (failures.length > 0) {
   console.error(`\\n${failures.length} container checks failed:\\n${failures.join('\\n')}`)
   process.exit(1)
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.release]

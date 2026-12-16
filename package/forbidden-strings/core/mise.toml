@@ -51,6 +51,7 @@ const rustToolchainBuildArgument = execFileSync('node', [process.getBuiltinModul
 // package/mutation-test/cli-cargo-mutants); podman build has no process or disk-weight option (package/container-limit/core).
 const { imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
 execFileSync('podman', ['build', ...imageBuildLimitArguments({ memory: '2g', cpus: 2 }), '--build-arg', rustToolchainBuildArgument, '--tag', 'forbidden-regex-mutants', '--file', 'mutants.Containerfile', '.'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:mutation:snapshot"]

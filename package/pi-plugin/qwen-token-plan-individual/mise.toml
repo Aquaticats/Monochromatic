@@ -74,6 +74,7 @@ const fixture = {
 }
 writeFileSync('./src/builtin-catalog.fixture.json', `${JSON.stringify(fixture, null, 1)}\\n`)
 console.log(`builtin catalog fixture regenerated: ${String(fixture.rowCount)} rows, pi-ai ${String(fixture.piAiVersion)}, catalog ${String(fixture.catalogGeneratedAt)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."verify:host"]
@@ -126,4 +127,5 @@ if (JSON.stringify(unrelatedBefore) !== JSON.stringify(unrelatedAfter)) {
   throw new GlobalInstallationError('Pi package installation changed unrelated package declarations; inspect the packages list before continuing.')
 }
 console.log('PASS global install: unrelated settings and other packages preserved')
+{{vars.forwarded_arguments_marker}}
 '''

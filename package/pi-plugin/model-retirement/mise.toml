@@ -55,6 +55,7 @@ const providers = new Set(decision.retirements.map(function onProvider(retiremen
 console.log(`catalog ${catalog.generatedAt}, schema ${String(catalog.schemaVersion)}`)
 console.log(`${String(entries.length)} chat models, ${String(decision.retirements.length)} retirements in ${String(providers.size)} providers`)
 console.log(`abstentions ${JSON.stringify(decision.abstentions)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."verify:host"]

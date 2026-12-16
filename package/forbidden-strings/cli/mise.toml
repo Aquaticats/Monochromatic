@@ -135,6 +135,7 @@ const child = spawn(
 )
 await once(child, 'exit')
 if (child.exitCode !== 0) throw new Error(`forbidden-strings exited ${String(child.exitCode)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Fuzzing lives in the sibling config root at package/forbidden-strings/cli.fuzz so a

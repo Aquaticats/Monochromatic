@@ -52,6 +52,7 @@ execFileSync('sudo', [
   '--test-threads=1',
   '--nocapture',
 ], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."test:functional"]
@@ -86,6 +87,7 @@ execFileSync('sudo', [
   '--test-threads=1',
   '--nocapture',
 ], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.buildAndTest]

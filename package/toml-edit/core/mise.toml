@@ -93,4 +93,5 @@ for (const version of ['1.0', '1.1']) {
     { stdio: 'inherit', env })
 }
 console.log('toml-test conformance: all decoder, encoder, and invalid cases passed for 1.0 and 1.1')
+{{vars.forwarded_arguments_marker}}
 """

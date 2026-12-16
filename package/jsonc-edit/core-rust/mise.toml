@@ -52,6 +52,7 @@ const canonicalDigest = await digest(canonical)
 const copyDigest = await digest(copy)
 if (canonicalDigest !== copyDigest) { throw new Error(`shared JSONC conformance fixture drift: ${canonicalDigest} != ${copyDigest}`) }
 console.log(`shared JSONC conformance fixture matches: ${canonicalDigest}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.release]

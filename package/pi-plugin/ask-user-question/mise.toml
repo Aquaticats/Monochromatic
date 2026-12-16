@@ -64,4 +64,5 @@ for (const answer of ['first\nsecond\n', '']) {
   }
   console.log(`Detached terminal verified: ${outcome.status}`)
 }
+{{vars.forwarded_arguments_marker}}
 '''

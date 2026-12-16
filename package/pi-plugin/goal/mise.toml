@@ -35,6 +35,7 @@ run = """
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."format:oxlint"]

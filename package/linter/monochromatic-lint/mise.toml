@@ -276,6 +276,7 @@ try {
 } finally {
   await rm(context, { recursive: true, force: true });
 }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."format:processors"]
@@ -305,6 +306,7 @@ try {
 } finally {
   podman(['rm', '--force', container]);
 }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."evidence:processors"]
@@ -353,6 +355,7 @@ const manifest = { sourceSha256, sources, image: imageId,
 await writeFile('target/verification/processors-manifest.json', JSON.stringify(manifest, null, 2) + '\n');
 console.log(JSON.stringify(manifest, null, 2));
 console.log('Handoff rendered to target/verification/processors-handover.html');
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."mutation:processors"]
@@ -373,6 +376,7 @@ import { exclusionArguments } from '@monochromatic-dev/mutation-test-cli-cargo-m
 const files = ['src/processors_projection.rs', 'src/processors_prepare.rs', 'src/processors_rewrite.rs'];
 const listed = spawnSync('cargo', ['mutants', '--list', '--no-config', ...exclusionArguments([]), ...files.flatMap((file) => ['--file', file])], { stdio: 'inherit' });
 process.exitCode = listed.status ?? 1;
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."lint:processors"]
@@ -395,6 +399,7 @@ const result = spawnSync('podman', [
 ], { stdio: 'inherit' });
 if (result.error) throw result.error;
 if (result.status !== 0) throw new Error('Processor snapshot Clippy failed: ' + result.status);
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.run]

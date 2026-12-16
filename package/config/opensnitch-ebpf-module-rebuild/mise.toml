@@ -66,4 +66,5 @@ const container = [
 const child = spawn('podman', container, { stdio: 'inherit', },);
 const [status,] = await once(child, 'exit',);
 if (status !== 0) throw new Error(`the control ended with ${String(status,)}`,);
+{{vars.forwarded_arguments_marker}}
 '''

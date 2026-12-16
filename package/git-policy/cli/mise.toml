@@ -180,6 +180,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 import { mkdirSync } from 'node:fs'
 mkdirSync('target/verification', { recursive: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."native:test:archive"]
@@ -348,6 +349,8 @@ flag "--limit <count>" help="Newest non-merge commits mined" default="4000"
 '''
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const args = [
@@ -358,6 +361,7 @@ const args = [
 const child = spawn('node', ['e2e/commit-shape-trace-generator.ts', ...args], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`commit-shape trace generator exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."test:e2e:concurrent:image"]

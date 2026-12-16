@@ -248,6 +248,7 @@ const main = async () => {
 // The exit code is set and the script ends, never process.exit(): an exit taken while captured output is still queued loses it.
 process.exitCode = await main()
 // mise appends extra task arguments to the end of this script, where they would be read as TypeScript, so this task takes no arguments.
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.package]
@@ -284,6 +285,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 import { mkdirSync } from 'node:fs'
 mkdirSync('target/verification', { recursive: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:archive"]
