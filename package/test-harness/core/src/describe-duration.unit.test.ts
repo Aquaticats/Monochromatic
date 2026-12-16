@@ -10,11 +10,10 @@ import {
   describe,
   expect,
   it,
+  type ItOptions,
 } from '@monochromatic-dev/test-harness-core';
-import type { ItOptions, } from '@monochromatic-dev/test-harness-core';
 
 await describe({
-  // oxlint-disable-next-line no-restricted-syntax/prefer-describe-function-ref-name -- harness self-test; the function under test IS the local binding, so `describe.name` is circular
   name: 'describe duration',
   children: [
     it({

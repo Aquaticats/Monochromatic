@@ -204,7 +204,12 @@ async function runDescribe(
    */
   const isSequential = effectiveConcurrency <= 1;
 
-  if ((!isSequential) && (!isUnbounded) && (!Number.isInteger(effectiveConcurrency,))) {
+  /**
+   Whether the effective concurrency names one dispatch mode the suite supports.
+   */
+  const hasAllowedConcurrency = isSequential || isUnbounded
+    || Number.isInteger(effectiveConcurrency,);
+  if (!hasAllowedConcurrency) {
     throw new TypeError(
       `Suite "${name || '(root)'}" received concurrency ${
         String(effectiveConcurrency,)

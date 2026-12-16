@@ -247,6 +247,7 @@ await describe({
           },);
           let caughtError: unknown;
           try {
+            // oxlint-disable-next-line no-await-in-loop -- each out-of-contract value must reject before the next case runs
             await rejection;
           }
           catch (error: unknown) {
