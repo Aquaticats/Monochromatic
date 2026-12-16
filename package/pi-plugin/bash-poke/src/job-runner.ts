@@ -175,6 +175,14 @@ type StartJobInput = {
    Clock, injectable so elapsed time is deterministic in tests.
    */
   readonly now?: () => number;
+
+  /**
+   Spool writer factory, injectable so tests can exercise a failing writer.
+   */
+  readonly openWriter?: (input: {
+    readonly tmp?: string;
+    readonly jobId: string;
+  }) => Promise<SpoolWriter>;
 };
 
 //endregion Types
@@ -247,6 +255,8 @@ function readClosePayload({ payload, }: { readonly payload: unknown; }, ): Close
  
  @param now - clock used for the start timestamp
  
+ @param openWriter - spool writer factory for a job
+ 
  @returns running job handles
  
  @example
@@ -273,6 +283,7 @@ async function startJob(
     tmp,
     onChunk,
     now = Date.now,
+    openWriter = openSpoolWriter,
   }: StartJobInput,
 ): Promise<RunningJob> {
   /**
@@ -309,7 +320,7 @@ async function startJob(
   /**
    Spool destination for complete output, discarding when it could not be opened.
    */
-  const writer: SpoolWriter = await openSpoolWriter(
+  const writer: SpoolWriter = await openWriter(
     tmp === undefined ? { jobId: id, } : {
       tmp,
       jobId: id,
@@ -473,6 +484,18 @@ async function startJob(
   }
 
   /**
+   Closes the spool writer, keeping a spool failure from deciding the job outcome.
+   */
+  async function closeSpool(): Promise<void> {
+    try {
+      await writer.close();
+    }
+    catch (error: unknown) {
+      l.warn(`spool close failed for job ${id}: ${caughtValueText(error, )}`, );
+    }
+  }
+
+  /**
    Waits for exit, closes the spool file, and reports the outcome.
    
    @returns how the job ended
@@ -492,7 +515,7 @@ async function startJob(
        */
       const reading = readClosePayload({ payload, }, );
       disarmForceKill();
-      await writer.close();
+      await closeSpool();
       l.debug(`job ${id} closed: ${JSON.stringify(reading)}`, );
       return {
         cancelled: cancellation.cancelled,
@@ -503,7 +526,7 @@ async function startJob(
       // `once` rejects with the child's error event, which is how a missing
       // shell or an unexecutable command reaches the user as a poke.
       disarmForceKill();
-      await writer.close();
+      await closeSpool();
       l.warn(`job ${id} failed: ${caughtValueText(error, )}`, );
       return {
         cancelled: cancellation.cancelled,

@@ -17,10 +17,12 @@ import {
 
 import {
   constants,
+  discardingSpoolWriter,
   readClosePayload,
   resolveShell,
   startJob,
   type ShellInvocation,
+  type SpoolWriter,
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -100,6 +102,25 @@ function processExists(pid: number, ): boolean {
   catch (error: unknown) {
     return !String(error, ).includes('ESRCH');
   }
+}
+
+/**
+ Builds a spool writer whose close rejects.
+ 
+ @returns writer that writes nowhere and fails when closed
+ 
+ @example
+ ```ts
+ const writer = failingSpoolWriter();
+ ```
+ */
+function failingSpoolWriter(): SpoolWriter {
+  return {
+    ...discardingSpoolWriter,
+    close(): Promise<void> {
+      return Promise.reject(new Error('spool flush failed', ), );
+    },
+  };
 }
 
 //endregion Fixtures
@@ -220,6 +241,48 @@ await describe({
             const outcome = await job.finished;
             expect(outcome.exitCode, ).toBeUndefined();
             expect(outcome.spawnError, ).toContain('ENOENT');
+          },
+        }, ),
+        it({
+          name: 'reports the exit outcome when the spool writer close rejects',
+          fn: async () => {
+            await using work = await createDisposableWorkDir();
+            const job = await startJob({
+              command: 'printf done',
+              cwd: work.path,
+              shell,
+              headChars: 100,
+              tailChars: 100,
+              killGraceMs: 500,
+              tmp: work.path,
+              openWriter(): Promise<SpoolWriter> {
+                return Promise.resolve(failingSpoolWriter(), );
+              },
+            }, );
+            const outcome = await job.finished;
+            expect(outcome.exitCode, ).toBe(0, );
+            expect(outcome.spawnError, ).toBeUndefined();
+          },
+        }, ),
+        it({
+          name: 'keeps the spawn failure when the spool writer close also rejects',
+          fn: async () => {
+            await using work = await createDisposableWorkDir();
+            const job = await startJob({
+              command: 'printf never',
+              cwd: work.path,
+              shell: { command: '/nonexistent-bash-poke-shell', args: ['-c', ], },
+              headChars: 100,
+              tailChars: 100,
+              killGraceMs: 500,
+              tmp: work.path,
+              openWriter(): Promise<SpoolWriter> {
+                return Promise.resolve(failingSpoolWriter(), );
+              },
+            }, );
+            const outcome = await job.finished;
+            expect(outcome.exitCode, ).toBeUndefined();
+            expect(outcome.spawnError, ).toContain('ENOENT', );
           },
         }, ),
         it({

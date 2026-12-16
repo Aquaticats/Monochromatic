@@ -3,6 +3,7 @@ import {
   mkdirSync,
   writeFileSync,
 } from 'node:fs';
+import { stat, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -23,6 +24,11 @@ import {
   envVar,
   tempDir,
 } from './test-support.ts';
+
+/**
+ Owner execute bit Git records for a tracked executable file.
+ */
+const GIT_EXECUTABLE_BIT = 0o100;
 
 await describe({
   name: '',
@@ -89,6 +95,16 @@ await describe({
     describe({
       name: autoSetupCli.name,
       children: [
+        it({
+          name: 'keeps the tracked source cli executable so setup cannot dirty the worktree',
+          fn: async function testSourceCliExecutable() {
+            /**
+             Mode bits of the tracked source entered in source-mode development.
+             */
+            const sourceCli = await stat(new URL('cli.ts', import.meta.url, ), );
+            expect((sourceCli.mode & GIT_EXECUTABLE_BIT) !== 0, ).toBe(true, );
+          },
+        },),
         it({
           name: 'symlinks source cli into user local bin when command is absent',
           fn: async function testAutoSetupCli() {
