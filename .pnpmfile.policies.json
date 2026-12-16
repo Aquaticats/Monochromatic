@@ -1,5 +1,5 @@
 {
-  "//": "Global dependency blocklist substitution policies. Data table for the readPackage hook in .pnpmfile.mjs. Companion to the overrides block in pnpm-workspace.yaml, which owns the removal cases. See docs/dependency-blocklist.md for the policy reference and the throw/silent/remove decision rule.",
+  "//": "Global dependency blocklist substitution policies. Data table for the readPackage hook in .pnpmfile.mjs. Companion to the overrides block in pnpm-workspace.yaml, which owns the removal cases. See doc/dependency-blocklist.md for the policy reference and the throw/silent/remove decision rule.",
   "//keys": "Each non-comment key is an npm package name; keys beginning with // are comments (npm names cannot start with /) and are ignored by the hook. Each policy is { action, reason, allowed? }.",
   "//action": "throw = substitute with @monochromatic-dev/pnpm-override-stub-throwing (loud, informative error at the import site). silent = substitute with @monochromatic-dev/pnpm-override-stub-silent (Proxy whose reads/calls/new return the stub; in checks return false). Removal is not an action here; add \"name\": \"-\" to the overrides block in pnpm-workspace.yaml instead.",
   "//reason": "reason is surfaced one-line in the install-time warning; cite the replacement, migration ticket, or rationale.",
@@ -55,7 +55,7 @@
   },
   "js-yaml": {
     "action": "throw",
-    "reason": "unused YAML source; workspace YAML uses the `yaml` package. Its only transitive consumer was cosmiconfig (stylelint, removed 2026-10-04), whose lazy loadYaml was never reached. See docs/troubleshooting/dependencies.md."
+    "reason": "unused YAML source; workspace YAML uses the `yaml` package. Its only transitive consumer was cosmiconfig (stylelint, removed 2026-10-04), whose lazy loadYaml was never reached. See doc/troubleshooting/dependencies.md."
   },
   "methods": {
     "action": "throw",
