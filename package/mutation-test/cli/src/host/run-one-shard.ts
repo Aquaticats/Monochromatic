@@ -10,6 +10,7 @@
 
 import {
   mkdtemp,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -77,6 +78,17 @@ export async function runOneShard(options: {
     await scratchParent(),
     'mutation-manifest-',
   ),);
+  await using _manifestCleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        manifestDir,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
   /**
    Host directory receiving this shard's report.
    */
@@ -84,6 +96,17 @@ export async function runOneShard(options: {
     await scratchParent(),
     'mutation-report-',
   ),);
+  await using _reportCleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        reportDir,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
   await writeFile(
     join(
       manifestDir,
