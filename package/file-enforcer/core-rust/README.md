@@ -211,6 +211,7 @@ and the warning says the rule's outputs are neither written nor checked.
   writes or checks the license texts each package's `LICENSES` directory needs according to the manifest's license
   expression and prunes only the texts the rule owns.
   An id under `texts` names one repository-wide source file,
+  a repo-relative path inside the worktree,
   which is copied into every package that needs it.
   An id under `packageTexts` names a path inside each package directory,
   a template whose `{{copyright}}` placeholder is replaced,

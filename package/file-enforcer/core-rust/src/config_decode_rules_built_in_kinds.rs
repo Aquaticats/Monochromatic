@@ -129,6 +129,12 @@ pub(crate) fn decode_package_licenses(
     let manifests = reader.text_list(object, "manifests", pointer);
     let directory = reader.text(object, "directory", pointer);
     let texts = reader.text_map(object, "texts", pointer);
+    for (license, path) in &texts {
+        if !is_repo_relative(path) {
+            let message = format!("{path:?} must be a relative path without empty, . or .. segments");
+            reader.error(&format!("{pointer}/texts/{}", pointer_segment(license)), &message);
+        }
+    }
     let package_texts = decode_package_texts(reader, object, pointer);
     if let Some(map) = &package_texts {
         check_package_text_paths(reader, &texts, map, &directory, pointer);
