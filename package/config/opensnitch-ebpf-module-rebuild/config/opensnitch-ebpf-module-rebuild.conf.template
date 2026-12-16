@@ -1,0 +1,4 @@
+# Installed by the runbook; the install step replaces the two placeholders with this machine's values.
+# The build runs as the ordinary user that owns the recipe folder, never as root.
+recipe_dir=@RECIPE_DIR@
+build_user=@BUILD_USER@
