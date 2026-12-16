@@ -22,8 +22,9 @@
 //!  leave it alone or make Git refuse the command itself first.
 //!  A skip-worktree entry is written only by the spellings that name it:
 //!  `checkout --ignore-skip-worktree-bits -- <path>`,
-//!  `restore --ignore-skip-worktree-bits -- <path>`
-//!  and `checkout-index --force --ignore-skip-worktree-bits`.
+//!  `restore --ignore-skip-worktree-bits -- <path>`,
+//!  `checkout-index --force --ignore-skip-worktree-bits`
+//!  and a forced `git rm`, whose `--sparse` spelling reaches the entry.
 //!  Every other form leaves the entry's file as the person wrote it.
 //!
 //! In TS you'd write (pseudocode):
@@ -130,12 +131,16 @@ pub(crate) fn marks_the_form_writes_over(
             assume_unchanged: true,
             skip_worktree: checkout_names_skip_worktree_entries(region),
         },
-        GuardedCommand::SwitchForce | GuardedCommand::Remove | GuardedCommand::Move => {
-            MarksTheFormWritesOver {
-                assume_unchanged: true,
-                skip_worktree: false,
-            }
-        }
+        GuardedCommand::SwitchForce | GuardedCommand::Move => MarksTheFormWritesOver {
+            assume_unchanged: true,
+            skip_worktree: false,
+        },
+        // A forced removal is asked about both marks: its `--sparse` spelling deletes a skip-worktree entry,
+        //  and one question for every forced removal keeps the rare state safe without telling spellings apart.
+        GuardedCommand::Remove => MarksTheFormWritesOver {
+            assume_unchanged: true,
+            skip_worktree: true,
+        },
         // A restore writes the paths it names, and Git writes a skip-worktree entry only when the
         //  region asks for it with its own long option.
         GuardedCommand::RestoreWorktree => MarksTheFormWritesOver {

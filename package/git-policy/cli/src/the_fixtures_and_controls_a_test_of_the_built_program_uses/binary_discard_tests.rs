@@ -4515,3 +4515,68 @@ fn a_recursive_form_never_replaces_a_submodules_own_tracked_edit() {
     );
     remove(&fixture);
 }
+
+/// What:
+///  Issue 6979's commands over an edit behind skip-worktree:
+///  `git rm -f --sparse s.txt` is refused with the mark and path named, and the edit stands.
+/// Why:
+///  The status lists nothing about the edit, so the guard used to let the command delete the only copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const observed = wrapped(['rm', '-f', '--sparse', 's.txt']);
+/// expect(observed.stderr).toContain('skip-worktree');
+/// expect(readFileSync(linked + '/s.txt')).toBe('MY EDIT\n');
+/// ```
+#[test]
+fn a_sparse_removal_of_an_edit_behind_skip_worktree_is_refused() {
+    let fixture: Fixture = fixture("sparse-rm-skip-worktree");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("s.txt"), b"committed content\n").expect("s.txt");
+    git(&fixture, repo.as_path(), &["add", "--", "s.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--skip-worktree", "--", "s.txt"],
+    );
+    std::fs::write(linked.join("s.txt"), b"MY EDIT\n").expect("the hidden edit");
+    assert_eq!(
+        porcelain(&fixture, linked.as_path()),
+        String::new(),
+        "the skip-worktree mark hides the edit from the status"
+    );
+    let observed: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["rm", "-f", "--sparse", "s.txt"],
+    );
+    // The bytes come first: without the fix this is the loss the control exists to show.
+    let kept: Vec<u8> = std::fs::read(linked.join("s.txt")).unwrap_or_default();
+    assert!(
+        kept == b"MY EDIT\n",
+        "the removal deleted the edit behind skip-worktree: {kept:?} ({})",
+        stderr_of(&observed)
+    );
+    assert!(
+        rejected_by_policy(&observed),
+        "the removal over the hidden edit was let through: {}",
+        stderr_of(&observed)
+    );
+    let said: String = stderr_of(&observed);
+    assert!(
+        said.contains("skip-worktree") && said.contains("s.txt"),
+        "the refusal names the mark and the path: {said}"
+    );
+    remove(&fixture);
+}
