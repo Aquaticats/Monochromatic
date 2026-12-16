@@ -1,10 +1,10 @@
 /**
  Tests for eviction notification semantics and the `evict` member.
  
- Upstream `quick-lru` 7.3.0 notifies `onEviction` on rollover pressure, TTL
- expiry, and manual `evict` calls, never on `delete` or `clear`. The
- rollover notification even fires for stale duplicate copies that leave the
- old map while their keys survive, which these tests pin.
+ Upstream `quick-lru` 8.0.0 notifies `onEviction` on rollover pressure, TTL
+ expiry, and manual `evict` calls, never on `delete` or `clear`, and skips
+ stale duplicate copies whose keys still sit in either map, which these
+ tests pin.
  
  The root suite runs sequentially (`concurrency: 1`) because the
  mixed-expiry case controls time through the fake clock.
@@ -112,7 +112,7 @@ await describe({
     },),
 
     it({
-      name: 'notifies stale duplicate copies at rollover while their keys survive, matching upstream',
+      name: 'does not notify stale duplicate copies at rollover while their keys survive',
       fn: async () => {
         /**
          Eviction log recorded by the callback below.
@@ -146,11 +146,7 @@ await describe({
           key: 'd',
           value: 'd',
         },);
-        expect(evicted,).toEqual([
-          'a=a',
-          'b=b',
-          'c=c',
-        ],);
+        expect(evicted,).toEqual(['c=c'],);
         expect(lru.get('a',),).toBe('a-new',);
         expect(lru.get('b',),).toBe('b-new',);
       },
@@ -449,8 +445,8 @@ await describe({
           value: 'd',
         },);
         expect([...lru.keys()],).toEqual([
-          'd',
           'c',
+          'd',
         ],);
         expect(lru.get('d',),).toBe('d',);
       },

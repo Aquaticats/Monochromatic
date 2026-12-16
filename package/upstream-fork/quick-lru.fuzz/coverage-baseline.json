@@ -1,9 +1,12 @@
 {
   "errors.ts": 3,
   "index.ts": 1,
+  "quick-lru-bounds.ts": 4,
   "quick-lru-item.ts": 2,
-  "quick-lru-iteration.ts": 8,
+  "quick-lru-iteration.ts": 9,
   "quick-lru-members.ts": 2,
   "quick-lru-options.ts": 4,
-  "quick-lru.ts": 26
+  "quick-lru-size.ts": 2,
+  "quick-lru-upsert.ts": 4,
+  "quick-lru.ts": 33
 }

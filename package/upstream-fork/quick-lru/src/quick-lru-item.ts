@@ -74,10 +74,9 @@ export type QuickLruItemEntry<Key, Value> = {
 /**
  Checks whether one item carries a usable expiry stamp.
  
- Keeps upstream's truthiness gate on the timestamp exactly: `undefined`,
- `0`, `-0`, and `NaN` all read as "never expires", so a zero-timestamp item
- stays readable through `get` while `has` still expires it, matching
- upstream's split between `#getItemValue` and `#deleteIfExpired`.
+ Keeps upstream `quick-lru` 8.0.0's gate on the timestamp exactly:
+ `undefined` and `NaN` read as "never expires", while zero and every other
+ number count as expiry stamps on every read path.
  
  @typeParam Value - cache value type
  
@@ -94,7 +93,8 @@ export type QuickLruItemEntry<Key, Value> = {
 export function hasExpiryStamp<Value>(
   item: QuickLruItem<Value>,
 ): item is QuickLruItem<Value> & { readonly expiry: number } {
-  return Boolean(item.expiry,);
+  return ((item.expiry !== undefined)
+    && (!Number.isNaN(item.expiry,)));
 }
 
 //endregion Expiry stamps

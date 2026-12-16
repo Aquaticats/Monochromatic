@@ -94,14 +94,14 @@ const ITEM_MAX_AGE_POOL: readonly number[] = [
 ];
 
 /**
- Global lifetimes, quirks included; `Number.POSITIVE_INFINITY` stands in
- for upstream's absent `maxAge`.
+ Global lifetimes accepted by upstream's constructor; `Number.POSITIVE_INFINITY`
+ stands in for upstream's absent `maxAge`. Invalid numeric lifetimes (`NaN`,
+ negative) are constructor-failure cases, covered by the junk-input property.
  */
 const GLOBAL_MAX_AGE_POOL: readonly number[] = [
   100,
   LONG_LIFETIME_MS,
   Number.POSITIVE_INFINITY,
-  Number.NaN,
 ];
 
 /**

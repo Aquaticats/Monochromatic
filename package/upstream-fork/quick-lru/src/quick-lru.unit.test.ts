@@ -2,7 +2,7 @@
  Tests for the core cache surface: storage, presence, deletion, and the
  string renderings.
  
- Every case here pins observable behavior of upstream `quick-lru` 7.3.0,
+ Every case here pins observable behavior of upstream `quick-lru` 8.0.0,
  including its duplicate-key accounting, so the fuzz sidecar's
  differential oracle can compare both implementations directly.
  
@@ -19,8 +19,13 @@ import {
   createQuickLru,
 } from '../dist/final/neutral/index.mjs';
 
+import {
+  installFakeClock,
+} from './test-support.ts';
+
 await describe({
   name: 'cache core',
+  concurrency: 1,
   children: [
     //region Storage
 
@@ -269,6 +274,54 @@ await describe({
     },),
 
     it({
+      name: 'getOrInsert stores a missing value and returns an existing live value',
+      fn: async () => {
+        const lru = createQuickLru<string, string>({
+          maxSize: 3,
+        },);
+        expect(lru.getOrInsert('a', 'alpha',),).toBe('alpha',);
+        expect(lru.get('a',),).toBe('alpha',);
+        expect(lru.getOrInsert('a', 'other',),).toBe('alpha',);
+        expect(lru.get('a',),).toBe('alpha',);
+      },
+    },),
+
+    it({
+      name: 'getOrInsertComputed computes only for a missing or expired key',
+      fn: async () => {
+        using clock = installFakeClock({
+          startMilliseconds: 1_700_000_000_000,
+        },);
+        const lru = createQuickLru<string, string>({
+          maxSize: 3,
+          maxAge: 100,
+        },);
+        /**
+         Keys passed to the computed-value callback, in call order.
+         */
+        const asked: string[] = [];
+        expect(lru.getOrInsertComputed('a', function compute(key: string,): string {
+          asked.push(key,);
+          return `value-${key}`;
+        },),).toBe('value-a',);
+        expect(lru.getOrInsertComputed('a', function computeAgain(key: string,): string {
+          asked.push(key,);
+          return `other-${key}`;
+        },),).toBe('value-a',);
+        expect(asked,).toEqual(['a'],);
+        clock.advance(150,);
+        expect(lru.getOrInsertComputed('a', function recompute(key: string,): string {
+          asked.push(key,);
+          return `fresh-${key}`;
+        },),).toBe('fresh-a',);
+        expect(asked,).toEqual([
+          'a',
+          'a',
+        ],);
+      },
+    },),
+
+    it({
       name: 'reports maxSize and maxAge from construction',
       fn: async () => {
         const lru = createQuickLru<string, number>({
@@ -369,7 +422,7 @@ await describe({
       name: 'reports size from the old map alone while the recent map is empty',
       fn: async () => {
         const lru = createQuickLru<string, number>({
-          maxSize: 1.5,
+          maxSize: 2,
         },);
         lru.set({
           key: 'a',
@@ -380,6 +433,11 @@ await describe({
           value: 2,
         },);
         expect(lru.size,).toBe(2,);
+        expect(lru.__oldCache.size,).toBe(2,);
+        expect([...lru.keys()],).toEqual([
+          'a',
+          'b',
+        ],);
       },
     },),
 

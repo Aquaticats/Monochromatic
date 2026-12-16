@@ -36,7 +36,7 @@ never another failure mode.
 
 #### Upstream differential oracle
 
-The same workloads drive upstream `quick-lru` 7.3.0
+The same workloads drive upstream `quick-lru` 8.0.0
 (the dependency this fork replaces) and the fork under one shared fake clock:
 per-operation results,
 eviction events,
