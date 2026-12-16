@@ -1,18 +1,27 @@
 # @monochromatic-dev/pnpm-override-shim-proper-lockfile
 
 API-compatible shim for [`proper-lockfile`](https://www.npmjs.com/package/proper-lockfile).
-Implements `lockSync(file, options)` and `lock(file, options)` by creating a sibling `.<basename>.lock` file atomically,
+Implements `lockSync(file, options)` and `lock(file, options)` by creating a lock file atomically
+at the path upstream `getLockFile` computes,
+`<file>.lock` or `options.lockfilePath`,
 holding in it a record of the process that took it.
 `release()` removes the lock only while that record still names the releasing process.
 
 `pnpm-workspace.yaml` substitutes the abandoned upstream
 with this shim via `overrides: { 'proper-lockfile': 'link:package/pnpm-override/shim-proper-lockfile' }`.
-The upstream is hard-imported by these files of `@earendil-works/pi-coding-agent@1.10.0`:
+The override reaches the library entry and its importers,
+the files of `@earendil-works/pi-coding-agent@1.10.0` that import `proper-lockfile` by name:
 `dist/core/auth-storage.js`,
 `dist/core/settings-manager.js`,
 `dist/core/trust-manager.js`,
 `dist/extensions/mcp/oauth.js`,
 and `dist/package-manager-cli.js`.
+The `pi` command runs `dist/bundle/cli.js`,
+whose chunk `dist/bundle/chunks/chunk-SZMATOSV.js` carries the upstream library inlined,
+so the override does not reach that copy.
+Both copies name the lock path the same way,
+`options.lockfilePath` when passed and `<file>.lock` otherwise,
+so one file is guarded by one lock path whichever entry opens it.
 `dist/core/auth-storage.js`,
 `dist/core/settings-manager.js`,
 and `dist/core/trust-manager.js` are reached from the package's `dist/index.js` barrel.
@@ -78,7 +87,7 @@ and the one command that clears it.
 That covers:
 
 - an empty lock directory,
-  which is the lock the shim before this one wrote,
+  which an earlier version of this shim or upstream proper-lockfile wrote,
   and which names no process;
 - a lock file whose record could not be read,
   which may still be a live holder's lock on a drive that stalled;
@@ -105,7 +114,7 @@ The shim never waits by itself and never guesses:
 an unjudgeable lock stays until a person removes it with the command the message names,
 which is the recovery `doc/decision/proper-lockfile-removal.md` records for what the shim cannot settle.
 
-The takeover record `.<basename>.lock.takeover` arbitrates between callers that find the same dead lock in the same
+The takeover record `<lock path>.takeover` arbitrates between callers that find the same dead lock in the same
 instant:
 creating it is atomic,
 so exactly one caller replaces the dead lock and the others are refused with `ELOCKED`.
@@ -150,11 +159,14 @@ so a later call retries rather than a live holder being told its lock is gone.
 - **No retry jitter.
   ** Upstream's `retries.randomize` option is ignored;
    backoff is strictly exponential by `factor` from `minTimeout` to `maxTimeout`.
-- **No `lockfilePath` option.
-  ** The lock path is always the `.<basename>.lock` sibling.
-  pi-coding-agent's trust store passes `lockfilePath`,
-  so its lock lands at the sibling of the trust directory rather than at the path it names;
-  both pi runs of one workspace still share that one lock.
+- **Same lock path as upstream, different shape.
+  ** The shim names the lock path exactly as upstream `getLockFile` does,
+  `<file>.lock` or `options.lockfilePath`,
+  so a process through Pi's bundled upstream (which does not see the override)
+  and one through this shim exclude each other on the same path.
+  Upstream makes that path a directory and the shim makes it a record file;
+  an upstream directory is refused as unjudgeable, with the command that clears it,
+  never taken over as this shim's own record.
 
 `lockSync` throws `ELOCKED` on first conflict after taking over a dead holder's lock;
 callers handle retries themselves.

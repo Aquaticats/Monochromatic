@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { mkdtemp, readFile, rm, } from 'node:fs/promises';
-import { basename, dirname, join, resolve, } from 'node:path';
+import { basename, join, resolve, } from 'node:path';
 import { setTimeout as sleep, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
@@ -217,7 +217,7 @@ type Holder = {
  */
 function lockPathFor(target: string,): string {
   const absolute = resolve(target,);
-  return resolve(dirname(absolute,), `.${basename(absolute,)}.lock`,);
+  return `${absolute}.lock`;
 }
 
 /**
@@ -701,7 +701,7 @@ await describe({
       name: 'lockSync',
       children: [
         it({
-          name: 'creates the .<basename>.lock file and its release removes it',
+          name: 'creates the <file>.lock file and its release removes it',
           fn: async () => {
             await using fixture = await makeTarget();
 
