@@ -191,7 +191,7 @@ export function createDshAdvisorTranscript(
   const snapshot = captureDshAdvisorTranscript(options,);
   return {
     ...dshAdvisorTranscriptSerialization,
-    buildContextEntries: function buildContextEntries() {
+    buildContextEntries: function buildContextEntries(): readonly AdvisorMessageSessionEntry[] {
       return snapshot.entries;
     },
   };
