@@ -43,15 +43,35 @@ export function textHandler(content: string,): string {
 }
 
 /**
+ Copies entries onto a null-prototype object, so inherited names such as
+ `constructor` and `toString` never read as registered keys.
+ 
+ @param entries - registered handlers keyed by attribute type
+ 
+ @returns the same entries on an object with no prototype
+ */
+function withoutPrototype<const TEntries extends Readonly<Record<string, AttributeTypeHandler>>,>(
+  entries: TEntries,
+): TEntries {
+  /**
+   Same entries on an object with no prototype.
+   */
+  const bareEntries: TEntries = {
+    __proto__: null,
+    ...entries,
+  };
+  return bareEntries;
+}
+
+/**
  Map of supported attribute type names to their handlers.
  To add a new type, add a handler function and register it here.
  
  Built with no prototype so a lookup of an inherited name such as `constructor` or
  `toString` answers nothing, exactly like a type no handler registers.
  */
-export const HANDLERS: Record<string, AttributeTypeHandler> = {
-  __proto__: null,
+export const HANDLERS: Record<string, AttributeTypeHandler> = withoutPrototype({
   text: textHandler,
-};
+},);
 
 //endregion Built-in handlers
