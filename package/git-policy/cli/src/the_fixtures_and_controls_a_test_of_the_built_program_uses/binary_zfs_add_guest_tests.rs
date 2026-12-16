@@ -2483,12 +2483,10 @@ impl Fixture {
         let wanted: String = slot.display().to_string();
         let started: Instant = Instant::now();
         loop {
-            if let Some(active) = child.as_mut() {
-                if let Ok(Some(_)) = active.try_wait() {
-                    panic!(
-                        "the holder ended before its mount namespace showed the clone at {wanted}"
-                    );
-                }
+            if let Some(active) = child.as_mut()
+                && let Ok(Some(_)) = active.try_wait()
+            {
+                panic!("the holder ended before its mount namespace showed the clone at {wanted}");
             }
             if started.elapsed() >= WAIT {
                 if let Some(mut active) = child.take() {
