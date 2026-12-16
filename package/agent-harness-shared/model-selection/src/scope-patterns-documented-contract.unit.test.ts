@@ -40,19 +40,19 @@ const SOURCE_FILE = join(import.meta.dirname, 'scope-patterns.ts',);
  */
 function docCommentBefore(source: string, declaration: string,): string {
   const declarationIndex = source.indexOf(declaration,);
-  if (declarationIndex === -1)
+  if (declarationIndex === (-1))
     throw new Error(`source does not declare ${declaration}`);
   const commentEnd = source.lastIndexOf('*/', declarationIndex,);
-  if (commentEnd === -1)
+  if (commentEnd === (-1))
     throw new Error(`${declaration} carries no TSDoc comment`);
   const commentStart = source.lastIndexOf('/**', commentEnd,);
-  if (commentStart === -1)
+  if (commentStart === (-1))
     throw new Error(`${declaration} carries no TSDoc comment`);
   return source.slice(commentStart, commentEnd + 2,);
 }
 
 await describe({
-  name: '',
+  name: 'scope-patterns documented contract',
   children: [
     it({
       name: 'documents appendUniqueMatches as returning a new array',
