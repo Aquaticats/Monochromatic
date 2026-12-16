@@ -32,6 +32,14 @@ appendFileSync(process.env.FIXTURE_EVENTS, 'test-ran\\n');
 `;
 
 /**
+ The repository's own exemption list, copied into each fixture root so the template reads the real declaration.
+ */
+const EXEMPTION_LIST = await readFile(
+  new URL('../../../../unit_test_exempt_packages.json', import.meta.url,),
+  'utf8',
+);
+
+/**
  One disposable run of the root test:unit template in a package.
 
  Contains the package, its files, the explicit invocation arguments, the exit status, both streams and the event trace.
@@ -73,6 +81,7 @@ async function runUnitTemplate({
   const eventsPath = join(root, 'events',);
   await writeFile(eventsPath, '',);
   await writeFile(join(root, 'mise.toml',), fixtureConfiguration() + extraConfiguration,);
+  await writeFile(join(root, 'unit_test_exempt_packages.json',), EXEMPTION_LIST,);
   const packageRoot = join(root, packagePath,);
   await mkdir(packageRoot, { recursive: true, },);
   await writeFile(
