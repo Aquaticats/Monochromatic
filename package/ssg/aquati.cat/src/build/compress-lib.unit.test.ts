@@ -12,6 +12,7 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
+import { availableParallelism, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
@@ -29,11 +30,6 @@ import {
   resolveWorkerCount,
   type Tally,
 } from '../../dist/final/node/index.mjs';
-
-/**
- Benchmark fixture size, from the doc example the worker heuristic carries.
- */
-const DOCUMENTED_FILE_COUNT = 412;
 
 /**
  Repeated byte that zstd shrinks far below its source size.
@@ -230,19 +226,35 @@ await describe({
       concurrency: 1,
       children: [
         it({
-          name: 'honours a ZSTD_WORKERS override',
+          name: 'honours a ZSTD_WORKERS override within the available parallelism',
           fn: async function honoursOverride(): Promise<void> {
-            using override = setWorkerOverride('3',);
+            /**
+             Host parallelism the override can request without being capped.
+             */
+            const available = availableParallelism();
+            using override = setWorkerOverride(String(available,),);
 
-            expect(await resolveWorkerCount({ fileCount: DOCUMENTED_FILE_COUNT, },),).toBe(3,);
+            expect(await resolveWorkerCount({ fileCount: available + 1, },),).toBe(available,);
+          },
+        },),
+        it({
+          name: 'caps the override at available parallelism',
+          fn: async function capsOverrideAtAvailableParallelism(): Promise<void> {
+            /**
+             Host parallelism the override must not exceed.
+             */
+            const available = availableParallelism();
+            using override = setWorkerOverride(String(available + 1,),);
+
+            expect(await resolveWorkerCount({ fileCount: available + 2, },),).toBe(available,);
           },
         },),
         it({
           name: 'caps the override at the file count',
           fn: async function capsOverrideAtFileCount(): Promise<void> {
-            using override = setWorkerOverride('8',);
+            using override = setWorkerOverride(String(availableParallelism() + 1,),);
 
-            expect(await resolveWorkerCount({ fileCount: 2, },),).toBe(2,);
+            expect(await resolveWorkerCount({ fileCount: 1, },),).toBe(1,);
           },
         },),
         it({
