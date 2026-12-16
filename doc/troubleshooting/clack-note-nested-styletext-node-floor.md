@@ -80,7 +80,7 @@ matching Clack's snapshot:
 ### Clack's declared runtime floor predates the Node fix
 
 Both published package manifests declare Node `>=20.12.0`.
-[`packages/prompts/package.json:49-52`][clack-manifest] contains:
+[`packages/prompts/package.json:50-52`][clack-manifest] contains:
 
 ```json
 "engines": {
@@ -319,7 +319,7 @@ If retaining Node 20 is required,
 the formatter contract or implementation needs a different compatibility strategy instead of snapshot updates.
 ~~~
 
-[clack-manifest]: https://github.com/bombshell-dev/clack/blob/dc5bce8/packages/prompts/package.json#L49-L52
+[clack-manifest]: https://github.com/bombshell-dev/clack/blob/dc5bce8/packages/prompts/package.json#L50-L52
 [clack-note-source]: https://github.com/bombshell-dev/clack/blob/dc5bce8/packages/prompts/src/note.ts#L24-L28
 [clack-note-test]: https://github.com/bombshell-dev/clack/blob/dc5bce8/packages/prompts/test/note.test.ts#L70-L87
 [node-nested-fix]: https://github.com/nodejs/node/pull/59098
