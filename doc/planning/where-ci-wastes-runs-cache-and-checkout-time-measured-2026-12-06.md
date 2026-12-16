@@ -1883,7 +1883,16 @@ It stood so since the plan was built (`55e347484d1`,
 2026-12-06).
 Mended in `b3bbad68485`,
 with a test that fails without the mend.
-Whether ten pushes with the mend start fewer jobs is being measured.
+Eleven pushes with the mend (22:46Z to 22:59Z) started hardly less,
+read 2026-12-16T18:02:43-05:00:
+the heavy Linux job and the two env-local-json jobs in all eleven,
+the filesystem identity and the semantic bridge in seven.
+The second cause is how far the plan looks back.
+It read 16 to 19 runs and found a pass for 11 to 16 of the 33 checks,
+because twenty runs are less than an hour on such a day,
+and a heavy job that waits is replaced by the next push before it can pass.
+A check without a known pass reads its whole tree,
+so it starts.
 
 ### `npm-release.yml`
 
