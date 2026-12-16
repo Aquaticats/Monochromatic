@@ -47,6 +47,7 @@ one walker driven by marker values:
    nearest ancestor whose `mise.toml` has a `[monorepo]` table header on its own line
    (CRLF endings,
    trailing spaces,
+   spaces or tabs around the key inside the brackets,
    and a trailing comment tolerated;
    a header quoted inside a value refused).
 - `GIT_REPOSITORY`:
