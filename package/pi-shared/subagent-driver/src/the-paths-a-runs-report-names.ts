@@ -27,7 +27,6 @@ import type { Stats, } from 'node:fs';
 import {
   lstat,
   mkdir,
-  readFile,
   rename,
 } from 'node:fs/promises';
 import {
@@ -37,53 +36,19 @@ import {
 } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import {
+  MISSING_PATH_CODE,
+  PATH_SEPARATOR,
+  pathsTheReportNames,
+  theReportOf,
+} from './reading-the-paths-a-runs-report-names.ts';
 
-//region Constants
+export {
+  REPORT_FILE_NAME,
+  pathsTheReportNames,
+} from './reading-the-paths-a-runs-report-names.ts';
 
-/**
- The file a run's report is read from, inside the folder that stays when the run ends.
- */
-export const REPORT_FILE_NAME = 'report.md';
 
-/**
- The code the operating system gives a path that is not there.
- */
-const MISSING_PATH_CODE = 'ENOENT';
-
-/**
- What a path in a report is written with: the separator between its folders and its file name.
- */
-const PATH_SEPARATOR = '/';
-
-/**
- The runs of text a report is broken into before one is read as a path: a path's own characters, and nothing that ends a path in a
- sentence, so a comma, a bracket, a quote or a backtick around a path stays out of it.
-
- The regex is anchored to one character class and one quantifier over it, so it is linear in the report's length and backtracks
- nowhere; a report is a file one run wrote, and the walk is over its own text.
- */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- one character class over the report's own text, linear, no backtracking.
-const PATH_WORDS = /[A-Za-z0-9._/-]+/gu;
-
-/**
- The segments that would name a place outside the folder the report sits in, which no path a clearing moves may hold.
- */
-const SEGMENTS_THAT_LEAVE_THE_FOLDER: ReadonlySet<string> = new Set<string>([
-  '',
-  '.',
-  '..',
-],);
-
-/**
- What a path may end with in a sentence and still name its file: a full stop, or the separator of a folder the sentence ends on.
-
- The regex is one character class with one quantifier and an end anchor, so it is linear in the run of path characters it is given
- and backtracks nowhere.
- */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- one character class anchored at the end of a path word, linear.
-const PUNCTUATION_AFTER_A_PATH = /[./]+$/u;
-
-//endregion Constants
 
 //region What one path the report names came to
 
