@@ -68,6 +68,29 @@ const MISE_NAMING_BUILD_IN_A_STRING = 'description = """\n[tasks.build]\n"""\n';
 const MISE_NOT_TOML = '[tasks.build\nextends = "build"\n';
 
 /**
+ Manifest whose entry points name built output under `dist/`.
+ */
+const MANIFEST_WITH_BUILT_ENTRIES = JSON.stringify({
+  name: '@monochromatic-dev/example-core',
+  version: '1.0.0',
+  exports: {
+    '.': {
+      types: './dist/final/node/index.d.mts',
+      default: './dist/final/node/index.mjs',
+    },
+  },
+},);
+
+/**
+ Manifest whose entry points name checked-in source rather than built output.
+ */
+const MANIFEST_WITH_SOURCE_ENTRY = JSON.stringify({
+  name: '@monochromatic-dev/example-core',
+  version: '1.0.0',
+  main: './src/index.ts',
+},);
+
+/**
  Disposable package directory; removed on scope exit.
  */
 type DisposablePackage = {
@@ -338,6 +361,41 @@ await describe({
             },);
             expect(caught instanceof MiseTomlParseError,).toBe(false,);
             expect(isJsonRecord(caught,) && caught.code,).toBe('EISDIR',);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a package whose manifest points at built files with no build task',
+      fn: async () => {
+        await withPackage({
+          files: { 'package.json': MANIFEST_WITH_BUILT_ENTRIES, },
+          body: async (packageDirectory,) => {
+            const caught = await caughtBy(async () => {
+              await planPackageBuild({
+                packageDirectory,
+                directory: DIRECTORY,
+              },);
+            },);
+            expect(caught instanceof Error,).toBe(true,);
+            if (!(caught instanceof Error))
+              throw new Error('rejection was not an Error',);
+            expect(caught.message,).toContain(`${DIRECTORY}/package.json`,);
+            expect(caught.message,).toContain(`${DIRECTORY}/task.ts`,);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'plans no build when a manifest without built files has no build task',
+      fn: async () => {
+        await withPackage({
+          files: { 'package.json': MANIFEST_WITH_SOURCE_ENTRY, },
+          body: async (packageDirectory,) => {
+            expect(await planPackageBuild({
+              packageDirectory,
+              directory: DIRECTORY,
+            },),).toEqual({ kind: 'none', },);
           },
         },);
       },
