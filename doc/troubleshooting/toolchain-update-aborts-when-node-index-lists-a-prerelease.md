@@ -8,6 +8,9 @@ these citations in this record name paths that no longer exist.
 its files were deleted over several commits,
 most of them on 2026-10-31 in `e7b5130459`.
 
+Note 2026-12-15T18:56:48-05:00:
+the task this record names as `toolchain:update` is now `chromapm:update` (renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 ## Symptom
 
 Observed 2026-10-29.

@@ -171,6 +171,10 @@ which `gh api repos/nodejs/node/git/ref/tags/v26.14.0` peels to commit `193c052e
 The system package `/usr/bin/node` (`v26.13.1`) behaves identically,
 so this is not one build.
 
+Note 2026-12-15T18:56:48-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json` (renamed on 2026-12-14 in `f6f0e0ef8b`),
+which records Node.js 26.15.0 now.
+
 Harness,
 run from a folder outside this repository,
 with `NODE_OPTIONS` removed for the clean arm:

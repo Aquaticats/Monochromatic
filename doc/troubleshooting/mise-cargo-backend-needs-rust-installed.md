@@ -6,7 +6,7 @@ failing a CI job that has Rust only from rustup
 >  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so this record is historical for the Mise-era toolchain it investigated.
->  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`
+>  Live provisioning runs `mise run chromapm:install` against `chromapm.lock.json`
 >  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 ## Symptom
@@ -105,7 +105,7 @@ which would change the repository's toolchain pin.
 ## Verified workarounds
 
 Current toolchain:
-`mise run toolchain:install` stages `bin`,
+`mise run chromapm:install` stages `bin`,
 `uv`,
 `mpm`,
 `rust`,

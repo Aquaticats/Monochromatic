@@ -599,7 +599,7 @@ after the file list for W2 and W3:
     Keep this handover current after every merged item.
 10. Merge gate for the wrapper:
     merge main first,
-    `mise run toolchain:install`,
+    `mise run chromapm:install`,
     the package lint (0 warnings),
     Clippy,
     one `native:test:container` unit;
@@ -652,8 +652,8 @@ the test passed alone and in the second full run,
 and no cause or rate was measured:
 an open flake for an owner.
 Then the releases (alphas for the crates changed,
-then `toolchain:update`,
-`toolchain:install`,
+then `chromapm:update`,
+`chromapm:install`,
 commit the lock;
 ask the coordinator first;
 the wrapper alpha.2 is the coordinator's).

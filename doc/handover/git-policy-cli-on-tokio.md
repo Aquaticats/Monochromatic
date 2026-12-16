@@ -1,5 +1,8 @@
 # Handover: moving the Git wrapper onto tokio
 
+Note 2026-12-15T18:56:48-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json` (renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 ## Current state
 
 - Written:

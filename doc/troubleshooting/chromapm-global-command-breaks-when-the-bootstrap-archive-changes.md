@@ -63,7 +63,7 @@ refresh the affected scope.
 
 ```sh
 # From the repository root with an existing global plan and lock
-mise run toolchain:install -- --global --frozen-lockfile
+mise run chromapm:install -- --global --frozen-lockfile
 ```
 
 This rebuilt the workstation's link through `current/mpm-shadow` and checked 60 unchanged global tools.

@@ -1034,6 +1034,9 @@ the last reading before it is of 2026-11-13T19:49:23-05:00.
 
 #### Levels 32 and 24 fail on the home drive, 2026-11-14T00:59:04-05:00 to 01:18:45-05:00
 
+Note 2026-12-15T18:56:48-05:00:
+`toolchain:update:daily` is now `chromapm:update:daily` (renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 Not final and not approved;
 measured by the coordinating session.
 The cause is not established and none is claimed.

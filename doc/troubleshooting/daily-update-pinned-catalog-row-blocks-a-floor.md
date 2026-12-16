@@ -1,5 +1,8 @@
 # The daily update lands nothing while a `pinned` catalog row refuses the floor it raised
 
+Note 2026-12-15T18:56:48-05:00:
+`mise run toolchain:update:daily` is now `mise run chromapm:update:daily` (renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 ## Symptom
 
 The daily update's one notification reports the dependency group failed,

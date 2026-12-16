@@ -1,5 +1,8 @@
 # jiff 1.0 renamed `Zoned` to `ZonedDateTime`, so a lock bump stops the wrapper compiling and an offline cache reports a download instead
 
+Note 2026-12-15T18:56:48-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json` (renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 Evidence date 2026-11-29,
 unapproved and non-final:
 the owner declares work complete.
