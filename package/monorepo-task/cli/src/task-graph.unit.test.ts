@@ -74,6 +74,22 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', ${line});`,
 }
 
 /**
+ Builds a unit test file that records its name as one JSONL event.
+
+ @param name - Event name the test records.
+
+ @returns Script source for the disposable package.
+ */
+function recordingTest(name: string,): string {
+  const encoded = JSON.stringify(name,);
+  const line = JSON.stringify(`${encoded}\n`,);
+  return `import { appendFileSync } from 'node:fs';
+if (!process.env.TASK_TEST_FIXTURE_ROOT) throw new Error('Missing fixture root');
+appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', ${line});
+`;
+}
+
+/**
  Runs the configured source consumer against isolated task files.
 
  @param tasks - Dependency graph under test.
@@ -82,13 +98,14 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', ${line});`,
  @returns Identities actually executed by the task CLI.
  */
 async function recordedExecutions(
-  { tasks, target, consumer = 'source', argv = [], taskSource, rootTarget = false, }: {
+  { tasks, target, consumer = 'source', argv = [], taskSource, rootTarget = false, packageFiles = {}, }: {
     readonly tasks: FixtureTasks;
     readonly target: string;
     readonly consumer?: 'source' | 'built';
     readonly argv?: readonly string[];
     readonly taskSource?: string;
     readonly rootTarget?: boolean;
+    readonly packageFiles?: Readonly<Record<string, string>>;
   },
 ): Promise<readonly unknown[]> {
   await using directory = await mkdtempDisposable(join(scratchRoot(), 'task-graph-',),);
@@ -103,6 +120,8 @@ async function recordedExecutions(
   await writeFile(join(fixturePackage, 'package.json',), '{"name":"fixture-subject","type":"module"}\n',);
   const serialized = JSON.stringify(JSON.stringify(tasks,),);
   await writeFile(join(fixturePackage, 'task.ts',), taskSource ?? `export default JSON.parse(${serialized});\n`,);
+  await Promise.all(Object.entries(packageFiles,)
+    .map(([name, content]) => writeFile(join(fixturePackage, name,), content,),),);
   const entry = consumer === 'source'
     ? join(cliSource, 'run.ts',)
     : join(repositoryRoot, 'package/monorepo-task/cli/dist/final/node/run.mjs',);
@@ -277,6 +296,54 @@ await appendFile(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({
         expect(String(caught.stderr,),).toContain('constructor',);
       },
     },),),
+    ...(['source', 'built',] as const).flatMap(consumer => [
+      it({
+        name: `${consumer} fails when a package test:unit pattern finds no file, naming the package and what to do`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          let caught: unknown;
+          try {
+            await recordedExecutions({ tasks, target: 'test:unit', consumer, },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          if ((!Error.isError(caught,)) || (!('stderr' in caught)))
+            throw new Error('Expected the test:unit template to refuse an empty package',);
+          const stderr = String(caught.stderr,);
+          expect(stderr,).toContain('package/fixture/subject',);
+          expect(stderr,).toContain('add a *.unit.test.ts file',);
+          expect(stderr,).toContain('remove',);
+        },
+      },),
+      it({
+        name: `${consumer} runs a matching unit test file`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          const actual = await recordedExecutions({
+            tasks,
+            target: 'test:unit',
+            consumer,
+            packageFiles: { 'covered.unit.test.ts': recordingTest('covered'), },
+          },);
+          expect(actual,).toEqual(['covered',],);
+        },
+      },),
+      it({
+        name: `${consumer} keeps a named file request's meaning when no file matches the pattern`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          const actual = await recordedExecutions({
+            tasks,
+            target: 'test:unit',
+            consumer,
+            argv: ['named.test.ts',],
+            packageFiles: { 'named.test.ts': recordingTest('named'), },
+          },);
+          expect(actual,).toEqual(['named',],);
+        },
+      },),
+    ],),
   ],
 },);
 
