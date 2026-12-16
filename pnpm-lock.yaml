@@ -3457,7 +3457,7 @@ importers:
         version: link:../../test-harness/core
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.6
+        version: 26.6.12
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
