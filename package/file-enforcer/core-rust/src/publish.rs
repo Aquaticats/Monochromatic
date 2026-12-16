@@ -49,8 +49,10 @@ use crate::view_types::{
 /// Imports `Ordering` from `std::cmp`.
 use std::cmp::Ordering;
 /// Imports `BTreeMap` from `std::collections`.
-///  `BTreeMap` is a sorted map from owned text to a value (TS:
-/// a `Map`, iterated in key order).
+///  `BTreeMap` is a sorted map from owned text to a value
+/// (TS:
+/// a `Map`,
+/// iterated in key order).
 use std::collections::BTreeMap;
 /// Imports `fs` from `std`.
 use std::fs;

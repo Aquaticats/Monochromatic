@@ -46,14 +46,16 @@ use crate::test_support::{
 use crate::watch_notification::WatchNotifier;
 /// Imports `Observed` from `crate::view_types`.
 use crate::view_types::Observed;
-/// Imports `cycle` from `super`.
-use super::cycle;
+/// Imports `cycle` from `crate::watch_round`.
+use crate::watch_round::cycle;
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 /// Imports `BTreeMap`,
 /// `BTreeSet` from `std::collections`.
-///  `BTreeMap` is a sorted map from owned text to a value (TS:
-/// a `Map`, iterated in key order).
+///  `BTreeMap` is a sorted map from owned text to a value
+/// (TS:
+/// a `Map`,
+/// iterated in key order).
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -99,7 +101,8 @@ struct CycleHarness {
     dir: TempDir,
     /// The in-process server state the cycle locks and runs against.
     shared: Shared,
-    /// The request every cycle copies, with the write or check mode replaced.
+    /// The request every cycle copies,
+    /// with the write or check mode replaced.
     base: RunRequest,
     /// The watched paths the last cycle read.
     paths: WatchPaths,

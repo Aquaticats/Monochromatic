@@ -63,8 +63,10 @@ use crate::run_finish::{
 /// Imports `Observed` from `crate::view_types`.
 use crate::view_types::Observed;
 /// Imports `BTreeMap` from `std::collections`.
-///  `BTreeMap` is a sorted map from owned text to a value (TS:
-/// a `Map`, iterated in key order).
+///  `BTreeMap` is a sorted map from owned text to a value
+/// (TS:
+/// a `Map`,
+/// iterated in key order).
 use std::collections::BTreeMap;
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.

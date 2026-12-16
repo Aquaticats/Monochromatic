@@ -438,12 +438,14 @@ it is the marker block in the source text that is observed.
 ### The watch's own write
 
 A round can hold both the watch's own write of a generated file and a change of its source:
-the write puts the generated path in the changed set, and the source change makes the file drift.
+the write puts the generated path in the changed set,
+and the source change makes the file drift.
 The watch remembers the content digest and mode its last successful write left at each changed path,
 and does not report `generated-file-edited` when the path on disk still holds that state.
 A hand edit right after the watch's write leaves another state and is reported and reverted;
 a hand edit beside a source change in one round is reported too.
-The comparison is by content and mode, not by a time window.
+The comparison is by content and mode,
+not by a time window.
 
 ### Cost at rest
 
