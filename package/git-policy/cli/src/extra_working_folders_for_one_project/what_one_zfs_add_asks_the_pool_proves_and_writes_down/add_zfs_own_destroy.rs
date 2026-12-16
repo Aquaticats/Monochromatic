@@ -1,0 +1,205 @@
+//! What:
+//!  Destroying the clone and origin snapshot one add made,
+//!  only after proving each is the object the record names.
+//! Why:
+//!  A proof refusal settles this attempt's clone and its origin snapshot
+//!  (`doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`),
+//!  and a name alone never proves which object is destroyed:
+//!  the record's GUID and `createtxg` must answer for the live object before any destroy is sent,
+//!  and the absence of the name or GUID is done rather than a failure.
+//!  The destroy requests carry no `defer` mark,
+//!  so the pool never marks a snapshot this add did not leave for later reaping.
+//!  The two `destroy` grants are the add's own because its failure path issues these requests.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! await device.destroyTheAddedClone(clone, guid, txg, origin);
+//! await device.destroyTheAddedSnapshot(snapshot, guid, txg, pool);
+//! ```
+
+use super::add_zfs::OpenedDevice;
+use super::add_zfs_pool_answers::{
+    ObjectIdentity,
+    guid_of,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+
+/// What:
+///  The live object at a name,
+///  or nothing when the pool answers `ENOENT`.
+/// Why:
+///  Both destroy steps must tell a name that is already gone,
+///  which is done,
+///  from a pool that refused the read,
+///  which proves nothing and stops the settle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identity = liveIdentity(device, name); // null: ENOENT
+/// ```
+fn live_identity(
+    device: &monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice,
+    name: &str,
+) -> Result<Option<ObjectIdentity>, String> {
+    return match device.objset_stats(name) {
+        Ok(identity) => {
+            let guid: DatasetGuid = guid_of(identity.stats.dds_guid, name)?;
+            Ok(Some(ObjectIdentity {
+                guid,
+                createtxg: identity.stats.dds_creation_txg,
+            }))
+        }
+        Err(error) if error.errno() == Some(libc::ENOENT) => Ok(None),
+        Err(error) => Err(format!(
+            "`{name}` cannot be read before its destroy ({error})"
+        )),
+    };
+}
+
+/// What:
+///  Why a live object is not the one the record names.
+/// Why:
+///  A name reused by another object must stop the destroy rather than destroy what this add did not make.
+fn refuse_another_object(
+    name: &str,
+    live: ObjectIdentity,
+    recorded_guid: DatasetGuid,
+    recorded_createtxg: u64,
+) -> Result<(), String> {
+    if live.guid == recorded_guid && live.createtxg == recorded_createtxg {
+        return Ok(());
+    }
+    return Err(format!(
+        "`{name}` answers GUID {} at transaction group {}, and the record names GUID {} at {}, so nothing destroys it",
+        live.guid.file_name(),
+        live.createtxg,
+        recorded_guid.file_name(),
+        recorded_createtxg
+    ));
+}
+
+/// What:
+///  Why a clone whose origin is not the recorded snapshot is not the clone this add made.
+/// Why:
+///  A clone of another snapshot at the same name is another object,
+///  and destroying it would destroy what this add did not make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// refuseAnotherOrigin(name, origin, recorded); // throws naming both origins
+/// ```
+fn refuse_another_origin(
+    name: &str,
+    origin: Option<&str>,
+    recorded: &str,
+) -> Result<(), String> {
+    if origin == Some(recorded) {
+        return Ok(());
+    }
+    return Err(format!(
+        "the clone `{name}` is made from `{}` and the record names `{recorded}`, so nothing destroys it",
+        origin.unwrap_or("nothing")
+    ));
+}
+
+impl OpenedDevice {
+    /// What:
+    ///  Destroy the clone this add recorded,
+    ///  after proving it is that clone and that it is made from the recorded snapshot,
+    ///  and prove the clone is gone.
+    /// Why:
+    ///  Only the clone this add made may be destroyed,
+    ///  so the identity and origin are read first;
+    ///  a name already absent is done,
+    ///  and a clone that still answers after the request is a failed settle.
+    ///
+    /// # Errors
+    /// The pool refused a read,
+    /// the name answers another object,
+    /// the clone answers another origin,
+    /// the destroy was refused,
+    /// or the clone still answers after it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// if (live && !matches) throw ...; await device.destroy(name, false); if (stillLive) throw ...;
+    /// ```
+    pub(crate) fn destroy_the_added_clone(
+        &self,
+        name: &str,
+        recorded_guid: DatasetGuid,
+        recorded_createtxg: u64,
+        origin_snapshot: &str,
+    ) -> Result<(), String> {
+        let Some(live): Option<ObjectIdentity> = live_identity(&self.device, name)? else {
+            return Ok(());
+        };
+        refuse_another_object(name, live, recorded_guid, recorded_createtxg)?;
+        let live_origin = self.device.objset_stats(name).map_err(|error| {
+            return format!("`{name}` cannot be read for its origin ({error})");
+        })?;
+        let origin_text: String = live_origin.stats.origin().to_string();
+        let origin: Option<&str> = match origin_text.is_empty() {
+            true => None,
+            false => Some(origin_text.as_str()),
+        };
+        refuse_another_origin(name, origin, origin_snapshot)?;
+        self.device.destroy(name, false).map_err(|error| {
+            return format!("the clone `{name}` was not destroyed ({error})");
+        })?;
+        return match live_identity(&self.device, name)? {
+            None => Ok(()),
+            Some(_still) => Err(format!(
+                "the clone `{name}` still answers after its destroy; the settle stops with it standing"
+            )),
+        };
+    }
+
+    /// What:
+    ///  Destroy the origin snapshot this add recorded,
+    ///  after proving it is that snapshot,
+    ///  and prove the snapshot is gone.
+    /// Why:
+    ///  A snapshot destroy names the pool and one snapshot and never carries a defer mark;
+    ///  the identity read refuses a name another snapshot took,
+    ///  and an absent snapshot is done.
+    ///
+    /// # Errors
+    /// The pool refused a read,
+    /// the name answers another object,
+    /// the destroy was refused,
+    /// or the snapshot still answers after it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// if (live && !matches) throw ...; await device.destroySnaps(pool, [name]); if (stillLive) throw ...;
+    /// ```
+    pub(crate) fn destroy_the_added_snapshot(
+        &self,
+        pool: &str,
+        snapshot: &str,
+        recorded_guid: DatasetGuid,
+        recorded_createtxg: u64,
+    ) -> Result<(), String> {
+        let Some(live): Option<ObjectIdentity> = live_identity(&self.device, snapshot)? else {
+            return Ok(());
+        };
+        refuse_another_object(snapshot, live, recorded_guid, recorded_createtxg)?;
+        self.device
+            .destroy_snaps(pool, &[snapshot])
+            .map_err(|error| {
+                return format!("the origin snapshot `{snapshot}` was not destroyed ({error})");
+            })?;
+        return match live_identity(&self.device, snapshot)? {
+            None => Ok(()),
+            Some(_still) => Err(format!(
+                "the origin snapshot `{snapshot}` still answers after its destroy; the settle stops with it standing"
+            )),
+        };
+    }
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_zfs_own_destroy_tests.rs"]
+mod tests;

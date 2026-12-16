@@ -19,7 +19,7 @@ import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-
 /**
  A test name and its binary finish each nextest result row.
  */
-const prefix = '        PASS [   0.006s] (10/10) monochromatic-git-policy-cli::native_binary zfs_add_guest::';
+const prefix = '        PASS [   0.006s] (12/12) monochromatic-git-policy-cli::native_binary zfs_add_guest::';
 
 /**
  A passing checkout run also explains which arms have to run separately.
@@ -27,6 +27,8 @@ const prefix = '        PASS [   0.006s] (10/10) monochromatic-git-policy-cli::n
 const checkout = [
   `${prefix}a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for`,
   `${prefix}a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration`,
+  `${prefix}a_write_between_the_capture_and_the_snapshot_still_makes_a_clone`,
+  `${prefix}a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason`,
   `${prefix}a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes`,
   `${prefix}grants::every_withheld_permission_refuses_or_warns_as_the_record_says`,
   `${prefix}grants::the_whole_delegation_prints_no_line`,

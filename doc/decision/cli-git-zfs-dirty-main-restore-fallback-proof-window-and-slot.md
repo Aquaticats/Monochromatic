@@ -374,3 +374,14 @@ and not accepting yet.
 
 The count above which the warning prints,
 which a measurement gives.
+
+## Note of 2026-12-15
+
+Issue 6974 adds one retry before this record's fallback.
+When only the frozen proof refused,
+the add settles the clone and origin snapshot it made and recorded at the same slot,
+takes a new capture,
+snapshot,
+clone and proof,
+and falls back as this record decided when that attempt refuses too.
+The words above are unchanged.

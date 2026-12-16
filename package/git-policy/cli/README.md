@@ -841,6 +841,24 @@ run the real Git unchanged.
   and so is an add whose commit is not the checkout's `HEAD`:
   the new worktree holds what Git's own checkout of that commit holds,
   plus the ignored files the snapshot carried.
+  When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
+  the add settles only the clone and origin snapshot it made and recorded,
+  resets the record at the same slot,
+  and takes a new capture,
+  snapshot,
+  clone and proof once more,
+  trying the proof twice in all.
+  Only a proof refusal retries;
+  a full pool,
+  a refused mount or a source the route declines keeps its answer.
+  The person sees each attempt,
+  its reason and which route finishes the worktree.
+  If both attempts are refused,
+  the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
+  naming that route,
+  the last refusal and what to do at that name,
+  including a new name such as `<slot>-2` for a later ZFS clone.
+  A kill during either settle leaves a marker the next add at the same name finishes.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.

@@ -66,7 +66,7 @@ pub fn prove_the_clone(
     let index: PathBuf = clone_root.join(".git").join("index");
     let bytes: Vec<u8> = read_regular_file(index.as_path(), capture.index.size.saturating_add(1)).map_err(|refusal| {
         return format!(
-            "the clone's copied index cannot be read ({refusal:?}), and the capture recorded {} bytes with SHA-256 {}. Ways forward: run the add again with nothing writing the main checkout, or make the worktree with Git's own checkout",
+            "the clone's copied index cannot be read ({refusal:?}), and the capture recorded {} bytes with SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
             capture.index.size,
             hexadecimal(capture.index.digest.as_slice())
         );
@@ -74,7 +74,7 @@ pub fn prove_the_clone(
     if bytes.len() as u64 != capture.index.size || sha256(bytes.as_slice()) != capture.index.digest
     {
         return Err(format!(
-            "the clone's copied index differs in its length and SHA-256: the clone holds {} bytes with SHA-256 {}, and the capture recorded {} bytes with SHA-256 {}. Ways forward: run the add again with nothing writing the main checkout, or make the worktree with Git's own checkout",
+            "the clone's copied index differs in its length and SHA-256: the clone holds {} bytes with SHA-256 {}, and the capture recorded {} bytes with SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
             bytes.len(),
             hexadecimal(sha256(bytes.as_slice()).as_slice()),
             capture.index.size,
@@ -128,7 +128,7 @@ fn compare_digest(
         return Ok(());
     }
     return Err(format!(
-        "{} differs in its content: the clone holds bytes with SHA-256 {}, and the capture recorded SHA-256 {}. Ways forward: run the add again with nothing writing the main checkout, or make the worktree with Git's own checkout",
+        "{} differs in its content: the clone holds bytes with SHA-256 {}, and the capture recorded SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
         String::from_utf8_lossy(entry.path.as_slice()),
         hexadecimal(digest.as_slice()),
         hexadecimal(captured.digest.as_slice())
@@ -169,7 +169,7 @@ fn compare_entry(
     let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
     let refused = |field: &str, got: String, wanted: String| -> String {
         return format!(
-            "{shown} differs in its {field}: the clone holds {got}, and the capture recorded {wanted}. Ways forward: run the add again with nothing writing the main checkout, or make the worktree with Git's own checkout"
+            "{shown} differs in its {field}: the clone holds {got}, and the capture recorded {wanted}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout"
         );
     };
     if found.kind.word() != entry.kind.word() {

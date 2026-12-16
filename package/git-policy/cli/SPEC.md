@@ -5358,7 +5358,8 @@ This is plan steps 10 and 11's route:
 the frozen proof of every add,
 the restore that makes the clone equal to a checkout of the commit the caller asked for,
 and the delegation split the owner chose on 2026-11-24.
-The fallback that finishes a failed add with Git's own checkout,
+The fallback that finishes a proof-refused add with Git's own checkout is built here;
+the settle for a failed restore that is not a proof refusal,
 the removal's own steps and the pending worktree's report are plan steps 11 and 14's and are stated as missing below.
 
 The route serves one `git worktree add`:
@@ -5695,6 +5696,58 @@ and every step reads the state a kill at the step before it leaves:
   a version 1 record holds none of these digests and is refused rather than read.
   A difference refuses and names the path and the field.
   The proof's phase marker is published once.
+  That refusal is the one refusal that earns another attempt (issue 6974),
+  and the add makes at most two attempts in all:
+  the first and one retry.
+  The incident of 2026-12-15 measured two adds finishing the clone route in 42 s each
+  while nine adds whose clone the proof refused took 268 s each and copied 308,351 ignored entries each,
+  so one retry costs a clone-sized wait and up to one extra clone to avoid a 268 s copy;
+  the bound is a count so a slow host cannot refuse the retry before it is made.
+  Every other step refusal keeps its records and its answer.
+  On a proof refusal with an attempt left,
+  the add first publishes the settle marker `<slot>.settle` under the records folder with the add's nonce,
+  `next=retry`,
+  the refused attempt and the refusal's words on one line,
+  then unmounts the clone through the handler and verifies its receipt and this command's mount view,
+  destroys the clone only after proving its live GUID and creation transaction group match the record
+  and its origin is the recorded snapshot,
+  clears the clone fields in the record and removes the clone inventory,
+  destroys the origin snapshot only after proving its live GUID and creation transaction group match the record,
+  resets the binding to `registered` with the origin fields cleared,
+  removes the origin inventory,
+  the capture and the settle marker,
+  and runs the capture,
+  snapshot,
+  clone,
+  mount and fill steps again at the same slot,
+  keeping the slot's folder,
+  its identity and its Git registration.
+  A person waiting sees a line naming the refused attempt,
+  its reason and the next attempt of the bound.
+  After the last attempt's proof refusal,
+  the add writes the binding at `settling` with reason `proof` and the settle marker with `next=fallback`,
+  unmounts the clone,
+  destroys the clone and the origin snapshot by the identities the record names,
+  writes the managed lock again when it is gone,
+  proves the recorded clone gone,
+  releases the managed lock,
+  proves the slot's identity,
+  binds the registration,
+  runs Git's own checkout at the same slot,
+  removes the proof marker,
+  the capture,
+  the settle marker,
+  the two inventories and the binding last,
+  and prints a line naming Git's own checkout as the route that made the worktree,
+  the spent bound and the last refusal,
+  with advice a person can follow at that same name:
+  nothing more is needed for this worktree,
+  and a later ZFS clone needs another worktree name such as `<slot>-2`.
+  A kill during either settle leaves its marker and a later add at the same slot,
+  after proving the same request and nonce,
+  finishes that settle before any step of a new attempt;
+  another add's marker is ignored.
+  A settle that cannot finish leaves its marker and records for the same name and tells the person to run the add again at that slot.
 - The leave-outs remove the copies of other worktrees' stubs and the copies of other adds' trash,
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
@@ -5788,7 +5841,9 @@ and a plan the add cannot read keeps its refusal and names no command.
 The record is `<common>/monochromatic-git-policy-cli/worktree-clones/v1/<slot>.binding`,
 one `key=value` line per field,
 flushed on every write,
-with the two inventories beside it and the capture under its own name.
+with the two inventories beside it,
+the capture under its own name,
+and the proof settle's `<slot>.settle` marker beside them while a settle is running.
 A record this release cannot read,
 a record of another add at this slot,
 and a record whose phase is ahead of the live facts all refuse and change nothing.
@@ -5832,27 +5887,23 @@ so the check refuses them too,
 naming the `zfs unallow -c` or `zfs unallow -s` command that clears the permission.
 A named set's members come from the kernel's own entry for the set,
 so a set the account can come to hold is expanded and its permission named rather than reported only as unreadable.
-The permissions the add's own steps use are the six the unprivileged lifecycle needs
+The permissions the add's own steps use are the eight the unprivileged lifecycle needs
 (`snapshot` on the checkout,
-`clone` on its descendants,
+`clone` and `destroy` on its descendants,
 `create` and `mount` on the clone container,
-`mount` and `userprop` on the container's descendants).
+`mount`,
+`userprop` and `destroy` on the container's descendants).
 The refusal prints that check's finding,
 which names each failing permission with the `zfs allow` or `zfs unallow` command that settles it,
 and the add writes nothing.
-Three decided permissions are not the add's,
-because no step of it destroys or mounts a checkout snapshot:
-`destroy` on the container's descendants,
-which a removal uses to destroy a clone,
-and `mount` and `destroy` on the checkout's descendants,
-which a removal uses to clear an origin snapshot.
-When one of those is missing the add prints one line naming the `zfs allow` command,
+The two `destroy` grants on the checkout's descendants and the container's descendants are the add's own,
+because its proof-refusal settle destroys the clone and origin snapshot it made and recorded.
+Only `mount` on the checkout's descendants is not the add's:
+a removal uses it to mount a snapshot while clearing an origin snapshot.
+When it is missing the add prints one line naming the `zfs allow` command,
 says the add will finish,
 and goes on,
 so a person does not run a root command and repeat the add for a permission no step of it uses.
-A failed add keeps the clone and the origin snapshot,
-so the settle that would use both `destroy` grants is not this release's,
-and the two `destroy` grants join the six at the step that gives the add's own failure path its destroy.
 The kernel's `ZFS_IOC_GET_FSACL` needs no privilege for this read:
 OpenZFS `zfs-2.4.4` registers it with `zfs_secpolicy_read`,
 which returns zero in the global zone
@@ -5877,7 +5928,7 @@ What this release does not yet do:
   or a reset a conversion driver or a full disk stops,
   is a failure of the filesystem or of a tool that no read of the source can rule out,
   and the settle below is its answer.
-- A failed proof or a failed restore does not finish the add with Git's own checkout,
+- A failed restore that is not the frozen proof's refusal does not finish the add with Git's own checkout,
   and nothing is destroyed or unmounted by it:
   the claim,
   the slot,
@@ -5885,10 +5936,11 @@ What this release does not yet do:
   the clone and the snapshot stay
   as they were,
   the add prints the failure and the next add at the slot resumes it.
-  The settle that destroys what the add made and finishes with Git's own
-  checkout needs the origin cleanup record's writer,
-  which is plan step 14's,
-  and is not built.
+  The frozen proof's refusal retries once and then finishes with Git's own checkout,
+  as the proof-refusal paragraph above states;
+  the settle for every other failed restore,
+  which needs the origin cleanup record's writer,
+  is plan step 14's and is not built.
 - Nothing prints the pending worktree's text or `doctor`'s line for it,
   because no step of this release leaves that state;
   the withdrawal of an unmount request,
@@ -5898,10 +5950,11 @@ What this release does not yet do:
   the count is measurement M4's,
   which has not been run,
   and a shipped bound cites a measurement (rule `LQM`).
-- A record that says an add is settling,
-  the lost-lock installer,
-  removal and the settling command are plan steps 11,
-  13 and 16.
+- The settling command,
+  a removal's own steps and the pending worktree's text are plan steps 11,
+  13 and 16;
+  this release writes the settling phase and the settle marker only for a proof refusal,
+  and the next add at the same slot finishes that settle.
 
 ### Unmounted, pruned and moved ZFS worktree clones
 

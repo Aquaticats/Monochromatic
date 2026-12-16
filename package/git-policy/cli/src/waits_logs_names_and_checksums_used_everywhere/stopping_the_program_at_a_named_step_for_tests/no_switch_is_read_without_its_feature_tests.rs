@@ -78,6 +78,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_
     reach_transaction_phase,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::{
+    HOLD_CONSUME_VARIABLE,
     HOLD_STEP_VARIABLE,
     HOLD_UNTIL_VARIABLE,
     STOP_AFTER_VARIABLE,
@@ -340,6 +341,7 @@ fn every_switch_a_control_arms(
             HOLD_UNTIL_VARIABLE,
             OsString::from("the-file-this-run-waits-for"),
         ),
+        (HOLD_CONSUME_VARIABLE, OsString::from("1")),
         (RUNTIME_PROBE_VARIABLE, OsString::from("1")),
         (PROBE_SWITCH_VARIABLE, OsString::from("disabled")),
         (KEEP_DESCRIPTOR_VARIABLE, OsString::from("1")),

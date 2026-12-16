@@ -195,18 +195,23 @@ fn the_code_of_a_file(text: &str) -> String {
 #[test]
 fn the_route_finishes_every_add_it_serves_after_the_fill() {
     let code: String = the_code_of_a_file(include_str!("add_route_run.rs"));
-    let filled: usize = code
-        .find("step_fill(")
-        .expect("the route fills the clone it mounted");
+    let attempts: String = the_code_of_a_file(include_str!("add_proof_attempts.rs"));
+    assert!(
+        attempts.contains("step_fill("),
+        "the attempt loop fills the clone it mounted"
+    );
+    let run: usize = code
+        .find("run_proof_attempts(")
+        .expect("the route runs the proof attempts after registration");
     let finished: usize = code
         .find("finish_the_add(")
         .expect("the route finishes the worktree it filled");
     assert!(
-        filled < finished,
+        run < finished,
         "the repair, the trash's hand-over and the line about the watches follow the fill, so a person reads them about the tree the clone left"
     );
     assert!(
-        !code.contains("synchronize_after("),
+        !code.contains("synchronize_after(") && !attempts.contains("synchronize_after("),
         "the route copies no ignored files, because the clone's tree carries the source's own"
     );
 }

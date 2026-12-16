@@ -88,7 +88,50 @@ use std::ffi::OsStr;
 /// the index could not be written or published,
 /// the exchange refused,
 /// or the result is not the worktree the record names.
-pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
+/// What:
+///  Why the fill stopped,
+///  and whether the frozen proof was what refused the clone.
+/// Why:
+///  Only a proof refusal settles the attempt and tries a new record and snapshot;
+///  every other refusal keeps today's answer and records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FillRefusal = { message: string; proof: boolean };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct FillRefusal {
+    /// The sentence a person reads for the refusal.
+    pub(crate) message: String,
+    /// Whether the frozen proof refused the clone.
+    pub(crate) proof: bool,
+}
+
+impl From<String> for FillRefusal {
+    /// A refusal that is not the proof's.
+    fn from(message: String) -> FillRefusal {
+        return FillRefusal {
+            message,
+            proof: false,
+        };
+    }
+}
+
+/// What:
+///  Fill the mounted clone and tell a proof refusal from any other.
+/// Why:
+///  The add route retries only what the frozen proof refused;
+///  all other fill errors keep their message and their records.
+///
+/// # Errors
+/// The proof refused,
+/// a leave-out refused,
+/// the index could not be written or published,
+/// the exchange refused,
+/// or the result is not the worktree the record names.
+pub(crate) fn fill_the_clone_telling_a_proof_refusal(
+    input: &FillInput<'_>
+) -> Result<Filled, FillRefusal> {
     let root: std::fs::File = open_root(input.clone_root).map_err(|error| {
         return format!(
             "the clone root {} cannot be opened without a link ({error})",
@@ -105,7 +148,10 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
         } else {
             end_step_with(
                 begin_step("zfsProof"),
-                prove_the_clone(input.capture, input.clone_root),
+                prove_the_clone(input.capture, input.clone_root).map_err(|message| FillRefusal {
+                    message,
+                    proof: true,
+                }),
             )?;
             input.stops.after("proof");
             publish_marker(
@@ -135,7 +181,7 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
         // The seed is the clone's copied index, which D1 just proved equal to the
         // capture: a fresh read of the source's index could hold a later write.
         let seed: Vec<u8> = read_regular_file(input.clone_root.join(".git").join("index").as_path(), input.capture.index.size.saturating_add(1)).map_err(|refusal| {
-            return format!("the clone's copied index cannot be read for the fill ({refusal:?}); Ways forward: run the add again with nothing writing the main checkout");
+            return format!("the clone's copied index cannot be read for the fill ({refusal:?}); Ways forward: run the add again at the same slot, which resumes this add, or make the worktree with Git's own checkout");
         })?;
         let bytes: Vec<u8> = end_step_with(
             begin_step("zfsPrivateIndex"),
@@ -189,6 +235,22 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
             quiet: input.quiet,
         }),
     });
+}
+
+/// What:
+///  Fill the mounted clone and report a refusal as its sentence.
+/// Why:
+///  The existing callers and controls read one string;
+///  the route that retries a proof refusal reads the same fill through the telling function above.
+///
+/// # Errors
+/// The proof refused,
+/// a leave-out refused,
+/// the index could not be written or published,
+/// the exchange refused,
+/// or the result is not the worktree the record names.
+pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
+    return fill_the_clone_telling_a_proof_refusal(input).map_err(|refusal| return refusal.message);
 }
 
 /// Controls stay out of the release executable.

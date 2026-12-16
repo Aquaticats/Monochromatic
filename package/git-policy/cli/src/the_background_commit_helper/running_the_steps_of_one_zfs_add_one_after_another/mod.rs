@@ -39,6 +39,22 @@
 //!   repairing the new worktree and handing its trash over.
 //! - `a_slot_that_already_has_a_root_record.rs`:
 //!   exclude a fresh clone that the recorded identities would prevent mounting.
+//! - `add_proof_objects.rs`:
+//!   unmounting and destroying the clone and origin snapshot an add itself recorded.
+//! - `add_proof_retry.rs`:
+//!   the proof attempt bound,
+//!   the settle marker and the retry's lines.
+//! - `add_proof_fallback.rs`:
+//!   the fallback that releases the lock,
+//!   runs Git's own checkout and removes the add's records.
+//! - `add_proof_settle.rs`:
+//!   settling this attempt's clone and snapshot for a retry or Git's own checkout.
+//! - `add_proof_attempts.rs`:
+//!   the snapshot,
+//!   clone,
+//!   mount and fill loop with its bounded proof retry.
+//! - `add_route_claim.rs`:
+//!   the slot's single-owner claim.
 //! - `add_route_run.rs`:
 //!   the entry point,
 //!   the claim and the phase machine.
@@ -67,8 +83,29 @@ pub mod add_fill_restore;
 /// A fresh add at a previously recorded slot can still use an ordinary checkout.
 pub mod a_slot_that_already_has_a_root_record;
 
+/// Unmounting and destroying the clone and snapshot an add itself recorded.
+pub(crate) mod add_proof_objects;
+
+/// The proof attempt bound,
+/// the settle marker and the retry's lines.
+pub(crate) mod add_proof_retry;
+
+/// The fallback that releases the lock and finishes with Git's own checkout.
+pub(crate) mod add_proof_fallback;
+
+/// Settling a refused clone and snapshot for a retry or Git's own checkout.
+pub(crate) mod add_proof_settle;
+
+/// The snapshot,
+/// clone,
+/// mount and fill loop with its bounded proof retry.
+pub(crate) mod add_proof_attempts;
+
 /// The progress and result of a route that can hand the add back to Git.
 mod add_route_report;
+
+/// The slot's single-owner claim.
+pub(crate) mod add_route_claim;
 
 /// The route's entry point and runner.
 pub mod add_route_run;

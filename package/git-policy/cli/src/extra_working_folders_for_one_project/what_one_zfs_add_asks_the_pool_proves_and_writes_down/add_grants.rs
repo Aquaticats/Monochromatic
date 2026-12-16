@@ -54,60 +54,46 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 ///  clones it,
 ///  names the clone in the container,
 ///  writes the mount request,
-///  and fills the mounted clone,
+///  fills the mounted clone,
+///  and settles the clone and the origin snapshot it made when the frozen proof refuses,
 ///  so a missing one of these is a step that cannot run at all
 ///  (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
-///  choice 3C).
-///  No `destroy` grant is here yet:
-///  a failed add keeps what it made,
-///  and the settle that destroys the clone and the origin snapshot is plan step 14's
-///  (`doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`,
-///  "Whether a failed add may finish with Git's own checkout by itself",
-///  whose fallback the build deferred;
-///  `crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_route_run`,
-///  "the fallback that finishes a failed add with Git's own checkout is step 11's,
-/// so this release refuses nothing it cannot resume";
-///  `super::add_source_the_restore_cannot_prove`,
-///  "the settle that destroys them is plan step 14's").
-///  Choice 3C moves the two `destroy` grants into this table at the step that
-///  makes the add's own failure path destroy,
-///  and `checking_the_source_tree_against_the_rules/add_route_issues_no_destroy_tests.rs` is the check that
-///  fails when that step names a destroy without moving them.
+///  choice 3C,
+///  and `doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`).
+///  The two `destroy` grants joined this table with the add's own proof-refusal settle
+///  (issue 6974).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_ADDS_OWN_STEPS = [['checkout', 'snapshot'], ..., ['container-descendants', 'userprop']];
+/// const THE_ADDS_OWN_STEPS = [['checkout', 'snapshot'], ..., ['checkout-descendants', 'destroy']];
 /// ```
 pub const THE_ADDS_OWN_STEPS: &[(GrantPlace, &str)] = &[
     (GrantPlace::Checkout, "snapshot"),
     (GrantPlace::CheckoutDescendants, "clone"),
+    (GrantPlace::CheckoutDescendants, "destroy"),
     (GrantPlace::Container, "create"),
     (GrantPlace::Container, "mount"),
     (GrantPlace::ContainerDescendants, "mount"),
     (GrantPlace::ContainerDescendants, "userprop"),
+    (GrantPlace::ContainerDescendants, "destroy"),
 ];
 
 /// The permissions only a removal's steps use,
 /// which the preflight warns about and never refuses for.
 /// Why:
-///  Removing a clone destroys the clone,
-///  and clearing an origin snapshot after a removal mounts a snapshot of the checkout and destroys it,
+///  Clearing an origin snapshot after a removal mounts a snapshot of the checkout and destroys it,
 ///  which no step of an add does,
 ///  so a missing one of these is the removal's command and not this add's
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Scoped delegation").
-///  The two `destroy` grants are the pair choice 3C keeps here until the add's own failure path destroys,
-///  whose settle is plan step 16's Git settle and no command of this release reaches it.
+///  The add's own failure path now destroys its clone and origin snapshot,
+///  so only the checkout-descendants `mount` stays here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_REMOVALS_STEPS = [['container-descendants', 'destroy'], ['checkout-descendants', 'mount'], ['checkout-descendants', 'destroy']];
+/// const A_REMOVALS_STEPS = [['checkout-descendants', 'mount']];
 /// ```
-pub const A_REMOVALS_STEPS: &[(GrantPlace, &str)] = &[
-    (GrantPlace::ContainerDescendants, "destroy"),
-    (GrantPlace::CheckoutDescendants, "mount"),
-    (GrantPlace::CheckoutDescendants, "destroy"),
-];
+pub const A_REMOVALS_STEPS: &[(GrantPlace, &str)] = &[(GrantPlace::CheckoutDescendants, "mount")];
 
 /// What:
 ///  Why one required permission is in the add's own set or the removal's.
