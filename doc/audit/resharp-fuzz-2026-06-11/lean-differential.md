@@ -14,6 +14,13 @@ the `Regex.MatchingAlgorithm` module),
 whose `llmatch` is the leftmost-longest first match,
 the same thing rust's `find_all(w)[0]` returns.
 
+Note added 2026-12-15T21:18:38-05:00:
+`~/Downloads/extended-regexes` was gone from the M1 by the 2026-06-19 campaign,
+which records in `doc/audit/resharp-fuzz-2026-06-19/lean-differential.md`
+that the project was recoverable from `~/.Trash/extended-regexes` (119 files)
+and that the 06-19 campaign rebuilt it at `~/resharp-fuzz-2026-06-19/oracle/extended-regexes` on the M1.
+The 06-19 record gives no date for the move.
+
 ## AST-first construction (removes parser-precedence risk)
 
 A random RE# AST is serialized to BOTH targets from the same tree:
