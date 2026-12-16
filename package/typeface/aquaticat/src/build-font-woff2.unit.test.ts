@@ -162,7 +162,7 @@ await describe({
              */
             const directory = await mkdtemp(join(
               scratchRoot(),
-              'aquaticat-woff2-"quoted"\\-',
+              String.raw`aquaticat-woff2-"quoted"\-`,
             ),);
             await using _guard = {
               [Symbol.asyncDispose]: async function removeDirectory(): Promise<void> {
