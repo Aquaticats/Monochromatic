@@ -28,6 +28,11 @@ import type { WatchSet } from './watch-paths.ts';
 export type PushRunner = (call: ProgramCall) => Promise<ProgramResult>;
 
 /**
+ Records the commit GitHub created, so the workflow can hand its object name to the publish job.
+ */
+export type CommitRecorder = (input: { readonly oid: string }) => Promise<void>;
+
+/**
  Name of the request file inside the scratch directory.
  */
 export const requestFileName = 'crate-release-commit-request.json';
@@ -190,6 +195,10 @@ type SendInput = {
   }) => Promise<void>;
   readonly print: (line: string) => void;
   /**
+   Records the created commit when a caller needs its object name, as the release workflow's publish job does.
+   */
+  readonly recordCommit?: CommitRecorder;
+  /**
    The subject of the release commit.
    */
   readonly headline: string;
@@ -246,6 +255,7 @@ async function sendCommit({
     run,
     writeText,
     print,
+    recordCommit,
     headline,
     files,
     base,
@@ -284,6 +294,10 @@ async function sendCommit({
    */
   const created = parseCommitResponse(result.stdout);
   if (created.found) {
+    await recordCommit?.({
+      oid: created.value
+        .oid,
+    });
     print(`PUSHED ${created.value
       .oid} ${created.value
         .url}`);
@@ -354,6 +368,8 @@ async function sendCommit({
 
  @param print - prints one line
 
+ @param recordCommit - records the created commit's object name when a caller needs it
+
  @returns zero when the commit was created, the failure status when GitHub refused it or the branch changed under it
 
  @throws CrateReleaseError when the head commit cannot be read, or the dependency closure cannot be recorded, or
@@ -370,6 +386,7 @@ export async function pushRelease({
   readBytes,
   writeText,
   print,
+  recordCommit,
 }: {
   readonly options: PushOptions;
   readonly run: PushRunner;
@@ -379,6 +396,7 @@ export async function pushRelease({
     readonly text: string
   }) => Promise<void>;
   readonly print: (line: string) => void;
+  readonly recordCommit?: CommitRecorder;
 }): Promise<number> {
   /**
    What the head commit is and changes.
@@ -421,6 +439,7 @@ export async function pushRelease({
       run,
       writeText,
       print,
+      ...(recordCommit === undefined ? {} : { recordCommit }),
       headline: head.headline,
       files,
       base: head.parent,

@@ -23,6 +23,11 @@ import {
 export type WatchRunner = (call: ProgramCall) => Promise<ProgramResult>;
 
 /**
+ What recording a crate's watch set needs from the options.
+ */
+type WatchOptions = Pick<PushOptions, 'root' | 'crateDirectory' | 'lockDirectories'>;
+
+/**
  Read the closure of one manifest from `cargo metadata`.
 
  @param options - validated push options
@@ -46,7 +51,7 @@ async function readClosure({
   run,
   manifestPath,
 }: {
-  readonly options: PushOptions;
+  readonly options: WatchOptions;
   readonly run: WatchRunner;
   readonly manifestPath: string;
 }): Promise<WatchSet> {
@@ -107,7 +112,7 @@ export async function collectWatchSet({
   run,
   commitPaths,
 }: {
-  readonly options: PushOptions;
+  readonly options: WatchOptions;
   readonly run: WatchRunner;
   readonly commitPaths: readonly string[];
 }): Promise<WatchSet> {

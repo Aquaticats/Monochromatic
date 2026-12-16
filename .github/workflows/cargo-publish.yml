@@ -29,6 +29,10 @@ on:
         description: 'Dry run (package + verify, no crates.io upload, no GH release, no attestation)'
         type: boolean
         default: true
+      release-commit:
+        description: 'Release commit the release workflow pushed; the publish refuses when a path the release depends on differs between it and this run''s commit'
+        type: string
+        required: false
   push:
     branches: ['main']
     paths:
@@ -160,7 +164,14 @@ jobs:
         install-dependencies: 'false'
         install-filter: '@monochromatic-dev/crate-release-cli...'
 
-    # A push publishes a crate whose manifest version it changed; a dispatch publishes the crate it names. The label
+    - name: Install the Rust toolchain chromapm.lock.json names
+      if: ${{ inputs.release-commit != '' }}
+      uses: ./.github/actions/rust-toolchain-setup
+
+    # A push publishes a crate whose manifest version it changed; a dispatch publishes the crate it names. A dispatch
+    # from the release workflow also hands the commit it checked and pushed as RELEASE_COMMIT, and the program refuses
+    # the run when a path the release depends on differs between that commit and this one; a main that moved only
+    # elsewhere is harmless and the publish goes on. The label
     # rule of the owner (doc/planning/crates-io-footprint.md: a plain number and -rc.N go to crates.io) is read from
     # the same module every reader of it uses. A push of a version crates.io already lists leaves the whole chain of
     # forbidden-strings idle, as its per-crate job did, and publishes every other crate, whose first version is
@@ -171,6 +182,9 @@ jobs:
         BEFORE_SHA: ${{ github.event.before }}
         EVENT_NAME: ${{ github.event_name }}
         INPUT_CRATE: ${{ github.event.inputs.crate }}
+        RELEASE_COMMIT: ${{ inputs.release-commit }}
+        # The comparison with the release commit asks GitHub through gh; reading is all this token may do.
+        GH_TOKEN: ${{ github.token }}
       run: node package/crate-release/cli/bin/detect-publish-state.ts
 
   # A crate whose state could not be computed stops that crate's chain and the run, never another crate's chain:

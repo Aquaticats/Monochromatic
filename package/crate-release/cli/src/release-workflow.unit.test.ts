@@ -17,7 +17,9 @@ import {
   lockFileName,
   manifestFileName,
   maximumShaLength,
+  publishReleaseCommitInput,
   registryFileName,
+  releaseCommitOutput,
   releaseHosts,
   releaseWorkflow,
   releaseWorkflowInputs,
@@ -787,13 +789,14 @@ await describe({
           fn: async () => {
             const pushAt = releaseLines.indexOf('    - name: Push the bump to main as a signed commit');
             expect(pushAt).toBeGreaterThan(-1);
-            expect(releaseLines[pushAt + 1]).toBe(`      if: \${{ !inputs.${releaseWorkflowInputs.dryRun} }}`);
+            expect(releaseLines[pushAt + 1]).toBe('      id: push');
+            expect(releaseLines[pushAt + 2]).toBe(`      if: \${{ !inputs.${releaseWorkflowInputs.dryRun} }}`);
             expect(releaseLines.slice(
               pushAt,
-              pushAt + 8
+              pushAt + 9
             )).toContain(`        CRATE: \${{ inputs.${releaseWorkflowInputs.crate} }}`);
             expect(releaseLines.join('\n')).toContain(
-              'run: node package/crate-release/cli/bin/push-release.ts --crate "$CRATE" --repo "$GITHUB_REPOSITORY" --branch main --scratch-dir "$RUNNER_TEMP"',
+              'run: node package/crate-release/cli/bin/push-release.ts --crate "$CRATE" --repo "$GITHUB_REPOSITORY" --branch main --scratch-dir "$RUNNER_TEMP" --commit-output "$GITHUB_OUTPUT"',
             );
             for (const script of runScripts(releaseLines))
               for (const line of script)
@@ -801,7 +804,23 @@ await describe({
           },
         }),
         it({
-          name: 'starts the publish workflow on main for the chosen crate with its dry-run input off, after the release job',
+          name: 'hands the release commit the push created from the release job to the publish job through its output',
+          fn: async () => {
+            const releaseAt = releaseLines.indexOf('  release:');
+            const publishAt = releaseLines.indexOf('  publish:');
+            expect(releaseAt).toBeGreaterThan(-1);
+            expect(publishAt).toBeGreaterThan(releaseAt);
+            expect(releaseLines.slice(
+              releaseAt,
+              publishAt
+            )).toContain(`      ${releaseCommitOutput}: \${{ steps.push.outputs.${releaseCommitOutput} }}`);
+            expect(releaseLines.slice(
+              publishAt
+            )).toContain(`        RELEASE_COMMIT: \${{ needs.release.outputs.${releaseCommitOutput} }}`);
+          },
+        }),
+        it({
+          name: 'starts the publish workflow on main for the chosen crate with its dry-run input off and the release commit, after the release job',
           fn: async () => {
             const publishAt = releaseLines.indexOf('  publish:');
             expect(publishAt).toBeGreaterThan(-1);
@@ -812,15 +831,43 @@ await describe({
             expect(releaseLines.map(function trimmed(line) {
               return line.trim();
             })).toContain(
-              `run: gh workflow run ${defaultWorkflow} --repo "$GITHUB_REPOSITORY" --ref main --raw-field "${releaseWorkflowInputs.crate}=$CRATE" --raw-field ${releaseWorkflowInputs.dryRun}=false`,
+              `run: gh workflow run ${defaultWorkflow} --repo "$GITHUB_REPOSITORY" --ref main --raw-field "${releaseWorkflowInputs.crate}=$CRATE" --raw-field ${releaseWorkflowInputs.dryRun}=false --raw-field "${publishReleaseCommitInput}=\${RELEASE_COMMIT:?the release job named no commit}"`,
             );
           },
         }),
         it({
-          name: 'targets a dry-run input and a crate input that the publish workflow declares',
+          name: 'guards the publish workflow against a changed path since the release commit, before it detects or builds anything',
+          fn: async () => {
+            expect(publishLines).toContain(`      ${publishReleaseCommitInput}:`);
+            const guardStepAt = publishLines.indexOf('    - name: Detect every crate\'s version bump and label');
+            expect(guardStepAt).toBeGreaterThan(-1);
+            const supported = publishLines.slice(
+              0,
+              guardStepAt
+            );
+            expect(supported).toContain(`      if: \${{ inputs.${publishReleaseCommitInput} != '' }}`);
+            expect(supported).toContain('      uses: ./.github/actions/rust-toolchain-setup');
+            expect(publishLines.slice(
+              guardStepAt,
+              guardStepAt + 12
+            )).toContain(`        RELEASE_COMMIT: \${{ inputs.${publishReleaseCommitInput} }}`);
+            // The comparison asks GitHub through `gh`, which answers nothing in a workflow step without a token.
+            expect(publishLines.slice(
+              guardStepAt,
+              guardStepAt + 12
+            )).toContain(`        GH_TOKEN: \${{ github.token }}`);
+            expect(publishLines.slice(
+              guardStepAt,
+              guardStepAt + 12
+            )).toContain('      run: node package/crate-release/cli/bin/detect-publish-state.ts');
+          },
+        }),
+        it({
+          name: 'targets a dry-run input, a crate input and a release commit input that the publish workflow declares',
           fn: async () => {
             expect(publishLines).toContain(`      ${releaseWorkflowInputs.dryRun}:`);
             expect(publishLines).toContain(`      ${releaseWorkflowInputs.crate}:`);
+            expect(publishLines).toContain(`      ${publishReleaseCommitInput}:`);
           },
         }),
       ],

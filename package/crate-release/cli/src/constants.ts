@@ -171,6 +171,11 @@ export const staleHeadMessage = 'Expected branch to point to';
 export const compareFileLimit = 300;
 
 /**
+ Name of the release job's output that carries the created commit's full object name to the publish job.
+ */
+export const releaseCommitOutput = 'release_commit';
+
+/**
  How a comparison of two commits stands, as the compare endpoint names it; only a head that is ahead of the base, or the
  base itself, is a branch that moved forward.
  */
@@ -325,6 +330,12 @@ export const detectionOutputFields = {
  Separator between the crate names in the `detection_errors` output.
  */
 export const detectionErrorSeparator = ', ';
+
+/**
+ Name of the publish workflow's input that names the release commit the release job pushed, which the commit the
+ publish run checks out must match on every path the release depends on.
+ */
+export const publishReleaseCommitInput = 'release-commit';
 
 /**
  Workflow event a manual dispatch reports, the arm that publishes the crate it names whatever changed.
