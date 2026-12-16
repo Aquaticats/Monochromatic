@@ -183,6 +183,13 @@ TypeScript users of `readable-stream` reach for `Readable`,
 etc. by name,
 which the namespace export provides.
 
+Corrected on 2026-12-15 (issue 1537):
+the declaration is `typeof import('node:stream').Readable & typeof import('node:stream')` now.
+The namespace type did cost a caller something.
+With it TypeScript took what `new` gives for the base `Stream`,
+refused `objectMode`,
+and knew no `read()`.
+
 ### `package/pnpm-override/shim-readable-stream/lib/_stream_writable.js`
 
 ```js
