@@ -1101,20 +1101,21 @@ fn handle_seek(
         // { const source = state.source; /* seek + read spec */ }
         // ```
         Some(source) => {
-            // What:     `let _ = source.seek(position_sec);`. Call the decoder's `seek`,
-            //           which returns `Result<(), PlayerError>`. `let _ =` BINDS the result
-            //           to the wildcard `_`, which DISCARDS it (and suppresses the
-            //           "unused Result" warning) without inspecting success or failure.
-            // Why:      Attempt the seek but tolerate a failure (we will rebuild output from
-            //           the current position regardless).
-            // Gotcha:   `let _ = expr;` intentionally throws the value away; here it also
-            //           silences Rust's must-use warning on the ignored `Result`.
+            // What:     `if let Err(error) = source.seek(position_sec) { ... }`. Call the
+            //           decoder's `seek`; a refused seek logs its cause and exits
+            //           `handle_seek` before any position or flag is changed.
+            // Why:      A rejected seek leaves the audio where it was, so publishing the
+            //           requested time or clearing `ended` would report a position the
+            //           audio never reached.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { source.seek(positionSec); } catch { /* ignore */ }
+            // if (!trySeek(source, positionSec)) return;
             // ```
-            let _ = source.seek(position_sec);
+            if let Err(error) = source.seek(position_sec) {
+                tracing::warn!(cause = %error, "seek rejected");
+                return;
+            }
             // What:     `let spec = source.spec();`. Read the decoder's `AudioSpec` (a COPY
             //           with `rate`/`channels`/`duration_secs`) AFTER seeking.
             // Why:      The seek may have re-derived the format; we need the current
@@ -1235,18 +1236,20 @@ fn handle_seek(
     // Atomics.store(control.framesPlayed, 0, 0);
     // ```
     control.frames_played.store(0, Ordering::Release);
-    // What:     `let _ = reconfigure_output(state, control, rate, channels);`. Rebuild the
-    //           ring + AAudio stream at the post-seek format. `reconfigure_output` returns
-    //           `Result<(), PlayerError>`; `let _ =` DISCARDS that result (and silences the
-    //           must-use warning) because a seek failure simply leaves playback where it was.
-    // Why:      Flush the ring and reopen output so post-seek audio plays; tolerate failure
-    //           without tearing the track down.
+    // What:     `if let Err(error) = reconfigure_output(state, control, rate, channels) { ... }`.
+    //           Rebuild the ring + AAudio stream at the post-seek format; on failure log
+    //           the cause and clear the source so the worker stops decoding into no output.
+    // Why:      The failed rebuild already dropped the old output and left `state.prod` None;
+    //           keeping the source would decode and discard samples silently.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { reconfigureOutput(state, control, rate, channels); } catch { /* ignore */ }
+    // if (!tryReconfigureOutput(state, control, rate, channels)) { state.source = null; }
     // ```
-    let _ = reconfigure_output(state, control, rate, channels);
+    if let Err(error) = reconfigure_output(state, control, rate, channels) {
+        tracing::warn!(cause = %error, "output rebuild failed after seek");
+        state.source = None;
+    }
 }
 
 /// What:
@@ -1327,15 +1330,6 @@ fn reconfigure_output(
     // const { prod, cons } = ring.split();
     // ```
     let (prod, mut cons) = ring.split();
-    // What:     `state.prod = Some(prod);`. Store the WRITE end in the field, wrapped in
-    //           `Some`. Moving it in transfers ownership to `state`.
-    // Why:      The pump pushes decoded samples through `state.prod`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.prod = prod;
-    // ```
-    state.prod = Some(prod);
     // What:     `let callback_control = Arc::clone(control);`. `Arc::clone(control)` makes
     //           ANOTHER refcounted handle to the SAME shared `Control` block (bumps the
     //           atomic reference count; does not copy the block). `control` is already a
@@ -1541,6 +1535,16 @@ fn reconfigure_output(
     // state.stream = stream;
     // ```
     state.stream = Some(stream);
+    // What:     `state.prod = Some(prod);`. Store the ring WRITE end only after the stream
+    //           opened and started; a failed builder, open, or start returns above and
+    //           leaves `state.prod` as `None` (no producer with no consumer).
+    // Why:      The pump only pushes samples once a live callback owns the read end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // state.prod = prod;
+    // ```
+    state.prod = Some(prod);
     // What:     `Ok(())`. Construct the success variant of `Result`, wrapping the empty
     //           unit value `()` (Rust's "nothing meaningful", like `void`). No trailing
     //           `;`, so this is the function's TAIL EXPRESSION and its return value.
