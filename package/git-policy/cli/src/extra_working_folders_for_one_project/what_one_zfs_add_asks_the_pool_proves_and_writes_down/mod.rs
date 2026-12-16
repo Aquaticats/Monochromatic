@@ -28,6 +28,9 @@
 //!   the device opened behind the gate,
 //!   and the snapshot,
 //!   the clone and the mount request it sends.
+//! - `add_zfs_own_destroy.rs`:
+//!   destroying the clone and the origin snapshot an add itself made,
+//!   after proving each is the object the record names.
 //! - `add_zfs_inventories.rs`:
 //!   the origin's and the clone's snapshots and bookmarks.
 //! - `add_plan_clone_presence.rs`:
@@ -77,6 +80,9 @@ pub mod add_route_steps_facts_and_refusal;
 
 /// The pool's calls.
 pub mod add_zfs;
+
+/// Destroying the clone and snapshot an add itself made.
+pub mod add_zfs_own_destroy;
 
 /// The origin's and the clone's snapshots and bookmarks.
 pub mod add_zfs_inventories;

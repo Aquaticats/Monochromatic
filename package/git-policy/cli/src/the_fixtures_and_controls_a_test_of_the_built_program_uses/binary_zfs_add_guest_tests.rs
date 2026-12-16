@@ -68,6 +68,17 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
     SweepState,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
+    MountOperation,
+    parse_mount_intent,
+};
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
+    CloneMountReceipt,
+    ReceiptOutcome,
+};
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::io::Write as _;
 use std::os::unix::fs::{
     MetadataExt as _,
@@ -703,14 +714,13 @@ impl Fixture {
     }
 
     /// While the add runs,
-    /// mount the clone at the slot as root when it answers.
+    /// serve the clone's mount and unmount requests at the slot as root,
+    /// and file the receipt the unmount request waits for.
     fn mount_when_the_clone_appears(
         &self,
         name: &str,
         child: &Child,
     ) {
-        let clone: String = self.clone(name);
-        let slot: PathBuf = self.slot(name);
         let started: Instant = Instant::now();
         while started.elapsed() < WAIT {
             // What: the poll asks whether the add ended, read without reaping it.
@@ -719,35 +729,90 @@ impl Fixture {
             if the_child_has_ended_without_reaping(child) {
                 return;
             }
-            if self.dataset_stands(clone.as_str())
-                && self.intent_says_mount(clone.as_str())
-                && slot.is_dir()
-                && !self.mounted_at(slot.as_path())
-            {
-                // What: the mount of the add's clone at its slot, built as the command the bounded wait takes.
-                // Why:  a `mount` the kernel holds answering would hold the guest run.
-                let mut mount: Command = Command::new("/usr/bin/mount");
-                mount.args([
-                    "-t",
-                    "zfs",
-                    "-o",
-                    "nosuid,nodev",
-                    clone.as_str(),
-                    slot.to_str().expect("a text path"),
-                ]);
-                let mounted: Output = output_of_within_bound(&mut mount, COMMAND_CEILING)
-                    .expect("the mount runs and answers within the arm's ceiling");
-                let _ = mounted;
-            }
+            self.serve_one_clone_step(name);
             std::thread::sleep(POLL);
         }
     }
 
-    /// Whether the add wrote the clone's durable mount request.
-    fn intent_says_mount(
+    /// What:
+    ///  Serve one poll of the clone's durable intent as the guest's own mount and receipt stand-in.
+    /// Why:
+    ///  The add's proof-retry settle asks the handler to unmount and waits for its receipt,
+    ///  while this fixture mounts the clone as root and runs no handler;
+    ///  this step answers each request with the kernel's own mount and the product's receipt.
+    ///  The receipt is the crate's own writer,
+    ///  so its grammar is proved by the same reader the add uses.
+    fn serve_one_clone_step(
+        &self,
+        name: &str,
+    ) {
+        let clone: String = self.clone(name);
+        let slot: PathBuf = self.slot(name);
+        if !self.dataset_stands(clone.as_str()) || !slot.is_dir() {
+            return;
+        }
+        let intent: String = self.intent_value(clone.as_str());
+        if intent.ends_with(":mount") && self.mounted_at(slot.as_path()) == false {
+            // What: the mount of the add's clone at its slot, built as the command the bounded wait takes.
+            // Why:  a `mount` the kernel holds answering would hold the guest run.
+            let mut mount: Command = Command::new("/usr/bin/mount");
+            mount.args([
+                "-t",
+                "zfs",
+                "-o",
+                "nosuid,nodev",
+                clone.as_str(),
+                slot.to_str().expect("a text path"),
+            ]);
+            let _mounted: Output = output_of_within_bound(&mut mount, COMMAND_CEILING)
+                .expect("the mount runs and answers within the arm's ceiling");
+            return;
+        }
+        if intent.ends_with(":unmount") {
+            if self.mounted_at(slot.as_path()) {
+                // What: the unmount of one slot's clone, built as the command the bounded wait takes.
+                // Why:  a `umount` the kernel holds answering would hold the guest run.
+                let mut unmount: Command = Command::new("/usr/bin/umount");
+                unmount.arg(slot.as_path());
+                let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+                    .expect("the unmount runs and answers within the arm's ceiling");
+                assert!(
+                    unmounted.status.success(),
+                    "the clone at {} cannot be unmounted: {}",
+                    slot.display(),
+                    String::from_utf8_lossy(unmounted.stderr.as_slice())
+                );
+            }
+            let parsed =
+                parse_mount_intent(intent.as_str()).expect("the unmount intent is the route's own");
+            assert_eq!(parsed.operation, MountOperation::Unmount);
+            let nonce: RequestNonce = parsed.nonce;
+            let dataset: DatasetGuid =
+                DatasetGuid::parse(self.dataset_guid(clone.as_str()).as_str())
+                    .expect("the clone's GUID is canonical");
+            let receipt: CloneMountReceipt = CloneMountReceipt {
+                dataset,
+                operation: MountOperation::Unmount,
+                nonce,
+                outcome: ReceiptOutcome::Done,
+                mount: None,
+                failed_step: None,
+                errno: None,
+                boot: this_boot(),
+                time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice(),
+            };
+            ReceiptsFolder::live()
+                .publish(&receipt)
+                .expect("the unmount receipt is filed");
+        }
+    }
+
+    /// The clone's durable mount or unmount request property,
+    /// trimmed.
+    fn intent_value(
         &self,
         clone: &str,
-    ) -> bool {
+    ) -> String {
         let output: Output = self.zfs(&[
             "get",
             "-H",
@@ -756,7 +821,9 @@ impl Fixture {
             "org.monochromatic:git-worktree-clone-mount-desired-state",
             clone,
         ]);
-        return String::from_utf8_lossy(output.stdout.as_slice()).contains(":mount");
+        return String::from_utf8_lossy(output.stdout.as_slice())
+            .trim()
+            .to_string();
     }
 
     /// Whether a mount stands at one path in this process's table.
@@ -1706,6 +1773,342 @@ fn a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for() {
 }
 
 //endregion The dirty checkout, restored to the commit the add asks for
+
+//region A write between the capture and the snapshot, on one attempt and on every attempt
+
+/// The release file the proof-retry control holds one add at and releases.
+const PROOF_RETRY_ONCE_RELEASE: &str = "/root/zfs-proof-retry-once-release";
+
+/// The release file the every-attempt control holds one add at and releases each attempt.
+const PROOF_RETRY_EVERY_RELEASE: &str = "/root/zfs-proof-retry-every-release";
+
+/// The tracked file the two proof-retry controls save and commit while the add is held at its capture.
+const PROOF_RETRY_FILE: &str = "plain.txt";
+
+/// The bytes the repository starts with,
+/// which the controls restore once done.
+const PROOF_RETRY_BASE: &[u8] = b"plain\n";
+
+/// What:
+///  The text the hold wrote to its waiting marker,
+///  or empty text when it has not written one.
+/// Why:
+///  The marker carries the time the hold began,
+///  and the stamp never repeats in one process,
+///  so a later text is a later hold of the same add.
+fn waiting_text(until: &Path) -> String {
+    return std::fs::read_to_string(until.with_extension("waiting")).unwrap_or_default();
+}
+
+/// What:
+///  Wait until the held add writes a waiting marker whose text differs from `previous`.
+/// Why:
+///  The add writes its marker inside the hold,
+///  so reading a changed marker is where a control safely saves and commits between capture and snapshot.
+fn wait_for_waiting_change(
+    child: &Child,
+    until: &Path,
+    previous: &str,
+) -> String {
+    let started: Instant = Instant::now();
+    loop {
+        let now: String = waiting_text(until);
+        if !now.is_empty() && now != previous {
+            return now;
+        }
+        assert!(
+            !the_child_has_ended_without_reaping(child),
+            "the add ended before it reached the hold at {}",
+            until.display()
+        );
+        assert!(
+            started.elapsed() < WAIT,
+            "the add did not write its waiting marker {} before the bound",
+            until.with_extension("waiting").display()
+        );
+        std::thread::sleep(POLL);
+    }
+}
+
+impl Fixture {
+    /// What:
+    ///  Save and commit `PROOF_RETRY_FILE` with `bytes` in the main checkout.
+    /// Why:
+    ///  Both proof-retry controls write between the capture and the snapshot through the person's own Git,
+    ///  which is the write issue 6974 met.
+    fn save_and_commit_the_proof_retry_file(
+        &self,
+        bytes: &[u8],
+        message: &str,
+    ) {
+        std::fs::write(self.root.join(PROOF_RETRY_FILE), bytes).expect("the saved file");
+        self.git(&["add", "--", PROOF_RETRY_FILE]);
+        self.git(&[
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "--quiet",
+            "-m",
+            message,
+        ]);
+    }
+
+    /// Put `PROOF_RETRY_FILE` back to the bytes every other arm expects,
+    /// and commit that.
+    fn restore_the_proof_retry_file(&self) {
+        self.save_and_commit_the_proof_retry_file(PROOF_RETRY_BASE, "restore plain");
+    }
+
+    /// What:
+    ///  Serve mounts and unmounts until the add writes a new waiting marker or ends.
+    /// Why:
+    ///  The first attempt's retry settle asks for an unmount receipt before the second attempt's hold,
+    ///  so this loop answers the same request the helper answers while waiting for the next attempt.
+    fn serve_until_the_next_hold_or_end(
+        &self,
+        name: &str,
+        child: &Child,
+        until: &Path,
+        previous: &str,
+    ) -> Option<String> {
+        let started: Instant = Instant::now();
+        loop {
+            self.serve_one_clone_step(name);
+            let now: String = waiting_text(until);
+            if !now.is_empty() && now != previous {
+                return Some(now);
+            }
+            if the_child_has_ended_without_reaping(child) {
+                return None;
+            }
+            assert!(
+                started.elapsed() < WAIT,
+                "the add did not reach its next hold or end before the bound"
+            );
+            std::thread::sleep(POLL);
+        }
+    }
+}
+
+/// What:
+///  T29,
+///  the issue 6974 control that proves a retry:
+///  one save and commit to the main checkout between a held capture and its snapshot refuses the first clone,
+///  the add settles only that clone and snapshot,
+///  takes a new record and snapshot at the same slot,
+///  and makes the worktree as a ZFS clone on the second attempt.
+/// Why:
+///  The issue's fair run wrote one file while eleven adds ran and nine fell to the ignored-file copy;
+///  this arm reproduces one such write deterministically at the capture hold,
+///  then requires the second attempt and a filled clone with the new record's identities checked against the pool.
+#[test]
+fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let release: PathBuf = PathBuf::from(PROOF_RETRY_ONCE_RELEASE);
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    fixture.clear_the_slot("proof-retry-once");
+    let mut command: Command = fixture.add_command("proof-retry-once", None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written once between capture and snapshot\n",
+        "write between capture and snapshot",
+    );
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.mount_when_the_clone_appears("proof-retry-once", &child);
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the add with one write between capture and snapshot failed: {said}"
+    );
+    assert!(
+        said.contains("the frozen proof refused attempt 1 of 2"),
+        "the add names the refused first attempt: {said}"
+    );
+    assert!(
+        said.contains("taking a new record and snapshot for attempt 2 of 2"),
+        "the add names the retry it takes: {said}"
+    );
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the second attempt makes the clone: {said}"
+    );
+    assert!(
+        !said.contains("with Git's own checkout"),
+        "the retry keeps the add off Git's own checkout: {said}"
+    );
+    let record: BindingRecord = fixture
+        .binding("proof-retry-once")
+        .expect("the add's binding");
+    fixture.check_the_pool_guid(&record);
+    assert_eq!(
+        record.phase,
+        Phase::Filled,
+        "the second attempt filled the clone"
+    );
+    assert!(
+        record.clone_guid.is_some(),
+        "the second clone's identity is recorded"
+    );
+    assert!(
+        record.origin_snapshot_guid.is_some(),
+        "the second snapshot's identity is recorded"
+    );
+    assert!(
+        fixture.mounted_at(fixture.slot("proof-retry-once").as_path()),
+        "the second attempt's clone is mounted at the slot"
+    );
+    assert_eq!(
+        fixture.porcelain("proof-retry-once"),
+        "",
+        "the filled worktree is clean"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fixture.slot("proof-retry-once").join(PROOF_RETRY_FILE))
+            .expect("the worktree's tracked file"),
+        "plain\n",
+        "the worktree holds the commit the add asked for, not the later save"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot("proof-retry-once");
+    fixture.restore_the_proof_retry_file();
+}
+
+/// What:
+///  T30,
+///  the issue 6974 control that spends the bound:
+///  a save and commit between capture and snapshot on every attempt refuses both clones,
+///  and the add settles them and finishes the worktree with Git's own checkout,
+///  saying which route made the worktree and why.
+/// Why:
+///  A retry that never stops would keep a writer's batch waiting forever;
+///  this arm requires the second refusal to fall back,
+///  leaves Git's own checkout at the same slot,
+///  and requires the last line to name the route,
+///  the bound and the last refusal.
+#[test]
+fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let release: PathBuf = PathBuf::from(PROOF_RETRY_EVERY_RELEASE);
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    fixture.clear_the_slot("proof-retry-every");
+    let mut command: Command = fixture.add_command("proof-retry-every", None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let first: String = wait_for_waiting_change(&child, release.as_path(), "");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written on the first attempt\n",
+        "write on attempt one",
+    );
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the first attempt");
+    let _second: String = fixture
+        .serve_until_the_next_hold_or_end(
+            "proof-retry-every",
+            &child,
+            release.as_path(),
+            first.as_str(),
+        )
+        .expect("the add reaches its second attempt's hold");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written on the second attempt\n",
+        "write on attempt two",
+    );
+    std::fs::write(release.as_path(), b"release\n")
+        .expect("the control releases the second attempt");
+    fixture.mount_when_the_clone_appears("proof-retry-every", &child);
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the add that fell back to Git's own checkout failed: {said}"
+    );
+    assert!(
+        said.contains("the frozen proof refused attempt 1 of 2"),
+        "the add names the refused first attempt: {said}"
+    );
+    assert!(
+        said.contains("taking a new record and snapshot for attempt 2 of 2"),
+        "the add names the retry it takes: {said}"
+    );
+    assert!(
+        said.contains("the frozen proof refused all 2 attempts"),
+        "the add names the spent bound: {said}"
+    );
+    assert!(
+        said.contains("made the worktree at") && said.contains("with Git's own checkout"),
+        "the add says which route made the worktree: {said}"
+    );
+    assert!(
+        said.contains("differs"),
+        "the add names the proof's last refusal: {said}"
+    );
+    assert!(
+        !said.contains("nothing writing the main checkout"),
+        "the add no longer gives advice a batch cannot follow: {said}"
+    );
+    let last: String = said
+        .lines()
+        .filter(|line| return !line.trim().is_empty())
+        .last()
+        .unwrap_or("")
+        .to_string();
+    assert!(
+        last.contains("made the worktree at") && last.contains("with Git's own checkout"),
+        "the last line says which route made the worktree: {last}"
+    );
+    let slot: PathBuf = fixture.slot("proof-retry-every");
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the fallback leaves no clone mounted at the slot"
+    );
+    assert!(
+        !fixture.dataset_stands(fixture.clone("proof-retry-every").as_str()),
+        "the fallback destroys the clone it made"
+    );
+    assert!(
+        slot.join(".git").is_file(),
+        "Git's own checkout writes the slot's pointer file"
+    );
+    assert_eq!(
+        fixture.porcelain("proof-retry-every"),
+        "",
+        "Git's own checkout leaves a clean worktree"
+    );
+    assert_eq!(
+        std::fs::read_to_string(slot.join(PROOF_RETRY_FILE)).expect("the worktree's tracked file"),
+        "plain\n",
+        "Git's own checkout holds the commit the add asked for"
+    );
+    assert!(
+        fixture.binding("proof-retry-every").is_none(),
+        "the fallback removes its binding"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot("proof-retry-every");
+    fixture.restore_the_proof_retry_file();
+}
+
+//endregion A write between the capture and the snapshot, on one attempt and on every attempt
 
 //region The two arms a boot and a power cut split in half
 

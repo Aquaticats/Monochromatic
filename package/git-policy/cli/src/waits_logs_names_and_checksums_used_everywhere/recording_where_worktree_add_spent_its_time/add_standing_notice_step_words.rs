@@ -53,6 +53,14 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
     ("zfsClone", "it is checking or creating the ZFS clone"),
     ("zfsMount", "it is checking or waiting for the clone mount"),
     (
+        "zfsProofRetrySettle",
+        "it is settling the clone and snapshot whose frozen proof refused, to take a new record and snapshot",
+    ),
+    (
+        "zfsProofFallback",
+        "it is settling the refused clone and finishing the worktree with Git's own checkout",
+    ),
+    (
         "zfsFill",
         "it is preparing the files and index in the mounted clone",
     ),

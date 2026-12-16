@@ -86,6 +86,8 @@ pub struct StepRefusal {
     pub message: String,
     /// The exit status this add ends with.
     pub code: i32,
+    /// Whether the frozen proof was what refused the clone.
+    pub proof: bool,
 }
 
 impl StepRefusal {
@@ -94,6 +96,17 @@ impl StepRefusal {
         return StepRefusal {
             message,
             code: REFUSED_EXIT_CODE,
+            proof: false,
+        };
+    }
+
+    /// A refusal the frozen proof made,
+    /// which the add settles and retries while attempts remain.
+    pub fn proof(message: String) -> StepRefusal {
+        return StepRefusal {
+            message,
+            code: REFUSED_EXIT_CODE,
+            proof: true,
         };
     }
 
@@ -103,6 +116,7 @@ impl StepRefusal {
         return StepRefusal {
             message: String::new(),
             code,
+            proof: false,
         };
     }
 }
