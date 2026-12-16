@@ -116,6 +116,15 @@ Removing the loader's validation calls and rebuilding made all 47 rejection case
 restoring the committed source and rebuilding made the suite pass.
 An initial malformed ablation edit failed to compile and was excluded from that evidence.
 
+At 2026-12-16T16:30:45-05:00 in commit `4e9a460c300`,
+the graph tests gained source and built controls for a valued flag followed by another flag,
+the clang resource directory choice,
+bounded template child fanout,
+and host probe failure diagnostics.
+Reverting the source changes and rebuilding made all ten new controls fail;
+restoring them and rebuilding made the package suite pass,
+and type checking and scoped lint reported no errors or warnings.
+
 The consumer suite exceeded an agent-command limit of 128 tasks:
 the cgroup peaked at 128 and recorded 16 denied process/thread creations.
 The unchanged suite passed with an agent-command limit of 512,
