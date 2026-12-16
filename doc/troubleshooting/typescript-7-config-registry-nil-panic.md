@@ -589,13 +589,42 @@ whatever status it reports.
 The tradeoff is that the reader has to inspect standard error,
 since no status encodes it.
 
-### Keeping the analyzer alive
+### Opening the nearest configured project directly
 
-Not verified,
-and not recommended from what is known:
-the crash needs a deleted config entry in the builder's dirty map,
-which a sequence of opens and closes such as the plugin's own can produce,
-and no consumer-side change to the plugin was measured to avoid it.
+Verified on 2026-12-16 in commit `de0455162b`.
+The bridge used to discover a source's project by sending it through TypeScript's
+open-file default-project search (`createSnapshot({ openFiles: [file] })`).
+Now `typescript-sync-adapter.ts` finds a source's nearest ancestor `tsconfig.json`
+through `nearestConfigFile` in `semantic-bridge-cache.ts` and opens that project
+directly with `openProjects`, checking that its program holds the source.
+A configured project that excludes the opened file is refused with
+`project-not-found`, and the snapshot is released with `closeProjects`.
+The same nearest-config rule already governed the bridge's project cache,
+so a source whose nearest tsconfig excludes it is no longer sent to an inferred
+project or to a farther ancestor first.
+
+Tradeoffs:
+
+- Project references and ancestor solution tsconfigs are not searched.
+  The repository declares no `references` in any tsconfig file, and a consumer
+  whose nearest configured project excludes a source receives `project-not-found`
+  instead of being assigned to an ancestor project.
+- A source outside its nearest project no longer passes through the inferred
+  project before refusal; it still fails closed with the same `project-not-found`
+  error.
+- A successful discovery takes one snapshot update where the old discovery and
+  follow-up update took two.
+
+Verification:
+
+- The new control in `src/typescript-sync-adapter.unit.test.ts`,
+  `refuses a source its nearest tsconfig excludes without killing the bridge`,
+  failed before the change with `expected 'api-unavailable' to equal
+  'project-not-found'` under the panic frames,
+  and passed with the whole package unit corpus afterwards.
+- Running the built wrapper with `task.ts` alone from
+  `package/pi-plugin/cost-dismissal` exited 1 on the panic before the change,
+  and exits 0 with only the `project-not-found` warning after it.
 
 ## What does not work
 
@@ -776,6 +805,46 @@ and made the bundle check the first step of this package's `lint`,
 so a run that dies here still reported what it was asked about.
 Each arm above is one run of that task,
 and the counts are the round's own measurement of the day.
+
+## What issue 6268's 2026-12-15 run added, and the bridge change that avoids the panic
+
+Recorded 2026-12-15T23:03:02-05:00.
+Issue 6268 was met again on 2026-12-15 over `package/pi-plugin/cost-dismissal`
+and several Claude Code plugins,
+and passed with `OXLINT_THREADS=1`.
+The trigger was measured through this repository's own bridge:
+
+- Opening `package/pi-plugin/cost-dismissal/task.ts` first through
+  `openSemanticFile`, then `src/index.ts`, printed the same frames
+  (`syncmap.go:128`, `configfileregistrybuilder.go:319`),
+  failed the first file with `api-unavailable`,
+  and retired the bridge so the second file also failed.
+- Opening `src/index.ts` first and `task.ts` afterwards did not panic:
+  the order in which the run meets the files decides whether it reaches the
+  trigger, so a run over the same package can pass or panic.
+- A standalone API probe repeated the panic with
+  `tsconfig.json` holding `{"compilerOptions":{"composite":true},"include":["src"]}`
+  and an excluded `x.ts` opened by `createSnapshot({ openFiles: ["x.ts"] })`.
+  The same probe without `composite` returned no default project without a panic,
+  and `createSnapshot({ openProjects: [config] })` returned the project with
+  `program.getSourceFile("x.ts")` absent and no panic.
+  So the panic is still upstream's unchecked nil return,
+  while the consumer trigger is asking the API's open-file search for a source
+  whose composite nearest project excludes it.
+
+This supersedes the 2026-12-04 sentence that no consumer-side shape keeps the
+server alive: opening the nearest configured project directly does,
+and the bridge now does so as recorded under "Opening the nearest configured
+project directly".
+
+On the same run, the Oxlint wrapper now reads the plugin's
+`semantic evidence unavailable for <file>: <reason>: ...` warnings from standard
+error and throws one `UnjudgedAnalysisError` naming every file whose evidence was
+lost,
+with the crash header included when a Go crash report accompanied it.
+Only `project-not-found` is treated as the known gap of a file outside every
+configured project; every other reason, including `api-unavailable`, is lost
+evidence and fails the run.
 
 ## Related records
 
