@@ -23,7 +23,7 @@ import type { WalkProcessTreeOptions, } from './types.ts';
  
  @param parseMapping - host-owned parser for mapping file contents
  
- @returns nearest parsed mapping, or {@link SESSION_NOT_FOUND}
+ @returns nearest parsed mapping, or {@link SESSION_NOT_FOUND}; a mapping attached to PID 1 is checked too
  
  @example
  ```ts
@@ -38,7 +38,7 @@ async function walkProcessTreeFrom<TMapping>(
     parseMapping,
   }: WalkProcessTreeOptions<TMapping>,
 ): Promise<TMapping | typeof SESSION_NOT_FOUND> {
-  for (let currentPid = pid; currentPid > 1;) {
+  for (let currentPid = pid; currentPid >= 1;) {
     /**
      Mapping directly attached to current process id.
      */
@@ -51,6 +51,8 @@ async function walkProcessTreeFrom<TMapping>(
     },);
     if (direct !== SESSION_NOT_FOUND)
       return direct;
+    if (currentPid === 1)
+      return SESSION_NOT_FOUND;
 
     /**
      Parent process id for next upward step.
