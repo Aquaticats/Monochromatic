@@ -27,15 +27,18 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
   ENTRIES_A_RUN_NEVER_WRITES,
   GitFolderAboveTheCheckoutError,
+  type CommandOutput,
   fileSystemOfARun,
   fileSystemPropertiesOf,
   foldersAToolMakesIn,
   gitFoldersOf,
-  gitRunnerOf,
   makeTheFoldersAToolMakesIn,
-  runCommandWithChildProcess,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -49,17 +52,80 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
- How this test asks git a question, which is how the package asks it: this repository's wrapper, from the folder asked about.
- */
-const git = gitRunnerOf({ run: runCommandWithChildProcess, },);
-
-/**
  The variables git is asked with, so a fixture never waits for a prompt.
  */
 const GIT_ENVIRONMENT: Readonly<Record<string, string>> = {
   GIT_ASKPASS: '',
   GIT_TERMINAL_PROMPT: '0',
 };
+
+/**
+ The Git runner this test hands the package: the standing Git with the shared fixture environment, answering every failure as a
+ command that ended, so no throwaway repository reaches this account's commit service.
+
+ @param request - the git words, the folder to run in, and any variables asked on top of the fixture's
+
+ @returns what git answered
+ */
+async function fixtureGit({
+  words,
+  folder,
+  environment = {},
+}: {
+  readonly words: readonly string[];
+  readonly folder: string;
+  readonly environment?: Readonly<Record<string, string>>;
+}): Promise<CommandOutput> {
+  try {
+    /**
+     What the command printed.
+     */
+    const done = await execFileAsync(
+      standingGitProgram,
+      [...words,],
+      {
+        cwd: folder,
+        env: {
+          ...fixtureGitEnvironment(),
+          ...GIT_ENVIRONMENT,
+          ...environment,
+        },
+        encoding: 'utf8',
+        timeout: 60_000,
+        killSignal: 'SIGKILL',
+      },
+    );
+    return {
+      status: 0,
+      stdout: done.stdout,
+      stderr: done.stderr,
+    };
+  }
+  catch (caught) {
+    /**
+     What the failed command carried, read field by field.
+     */
+    const failure = caught as {
+      readonly code?: unknown;
+      readonly stdout?: unknown;
+      readonly stderr?: unknown;
+      readonly message?: unknown;
+    };
+    return {
+      status: ((typeof failure.code) === 'number') ? failure.code : (-1),
+      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
+      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+      ...((typeof failure.code) === 'number'
+        ? {}
+        : { problem: ((typeof failure.message) === 'string') ? failure.message : String(caught,), }),
+    };
+  }
+}
+
+/**
+ How this test asks git a question: the standing Git with the shared fixture environment, from the folder asked about.
+ */
+const git = fixtureGit;
 
 /**
  A folder a test may write in, removed when the test ends.
@@ -156,10 +222,10 @@ async function gitIn({
   /**
    What git answered.
    */
-  const answered = await execFileAsync('git', [...words,], {
+  const answered = await execFileAsync(standingGitProgram, [...words,], {
     cwd: folder,
     env: {
-      ...process.env,
+      ...fixtureGitEnvironment(),
       ...GIT_ENVIRONMENT,
       ...environment,
     },
@@ -617,14 +683,10 @@ await describe({
             try {
               await fileSystemOfARun({
                 git: async function answeredByThisTest(request,) {
-                  return await runCommandWithChildProcess({
-                    command: 'git',
+                  return await fixtureGit({
                     words: request.words,
                     folder: request.folder,
-                    environment: {
-                      ...GIT_ENVIRONMENT,
-                      GIT_DIR: folder.path,
-                    },
+                    environment: { GIT_DIR: folder.path, },
                   },);
                 },
                 checkoutFolder: checkout,

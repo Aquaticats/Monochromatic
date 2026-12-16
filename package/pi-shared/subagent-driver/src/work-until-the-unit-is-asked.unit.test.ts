@@ -5,6 +5,7 @@
  @module
  */
 
+import { execFile, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
@@ -14,6 +15,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { promisify, } from 'node:util';
 import {
   describe,
   expect,
@@ -21,12 +23,82 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
+  type CommandOutput,
   GitFoldersUnreadableError,
   REFUSED_START_RECORD_NAME,
-  gitRunnerOf,
-  runCommandWithChildProcess,
   workUntilTheUnitIsAsked,
 } from '../dist/final/node/index.mjs';
+
+/**
+ `execFile` with a promise result, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Runs a program without a shell and waits for it to end.
+ */
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ The Git runner this test hands the package: the standing Git with the shared fixture environment, answering every failure as a
+ command that ended, so no throwaway repository reaches this account's commit service.
+
+ @param request - the git words and the folder to run in
+
+ @returns what git answered
+ */
+async function fixtureGit({
+  words,
+  folder,
+}: {
+  readonly words: readonly string[];
+  readonly folder: string;
+}): Promise<CommandOutput> {
+  try {
+    /**
+     What the command printed.
+     */
+    const done = await execFileAsync(
+      standingGitProgram,
+      [...words,],
+      {
+        cwd: folder,
+        env: fixtureGitEnvironment(),
+        encoding: 'utf8',
+        timeout: 60_000,
+        killSignal: 'SIGKILL',
+      },
+    );
+    return {
+      status: 0,
+      stdout: done.stdout,
+      stderr: done.stderr,
+    };
+  }
+  catch (caught) {
+    /**
+     What the failed command carried, read field by field.
+     */
+    const failure = caught as {
+      readonly code?: unknown;
+      readonly stdout?: unknown;
+      readonly stderr?: unknown;
+      readonly message?: unknown;
+    };
+    return {
+      status: ((typeof failure.code) === 'number') ? failure.code : (-1),
+      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
+      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+      ...((typeof failure.code) === 'number'
+        ? {}
+        : { problem: ((typeof failure.message) === 'string') ? failure.message : String(caught,), }),
+    };
+  }
+}
 
 /**
  A folder a test may write in, removed when the test ends.
@@ -97,7 +169,7 @@ await describe({
                   runFolder,
                   branch: 'fix/run-a',
                   readOnlyInMain: false,
-                  git: gitRunnerOf({ run: runCommandWithChildProcess, },),
+                  git: fixtureGit,
                 },);
               }
               catch (error) {
@@ -126,7 +198,11 @@ await describe({
             await using folder = await makeFolder();
             const checkout = join(folder.path, 'checkout',);
             await mkdir(checkout, { recursive: true, },);
-            await runCommandWithChildProcess({ command: 'git', words: ['init', '-q', '-b', 'main',], folder: checkout, environment: { GIT_CONFIG_GLOBAL: join(folder.path, 'gitconfig',), GIT_CONFIG_NOSYSTEM: '1', }, },);
+            /**
+             What initialising the fixture repository answered, which must be zero.
+             */
+            const initialized = await fixtureGit({ folder: checkout, words: ['init', '-q', '-b', 'main',], },);
+            expect(initialized.status,).toBe(0,);
             const worktree = join(checkout, 'run-a',);
             await mkdir(worktree, { recursive: true, },);
             await writeFile(join(worktree, '.git',), `gitdir: ${join(checkout, '.git',)}\n`,);
@@ -143,7 +219,7 @@ await describe({
               runFolder,
               branch: 'fix/run-a',
               readOnlyInMain: false,
-              git: gitRunnerOf({ run: runCommandWithChildProcess, },),
+              git: fixtureGit,
             },);
             expect(fileSystem.foldersAUnitCannotWrite,).toContain(checkout,);
             expect(fileSystem.foldersAUnitMustWrite,).toContain(worktree,);
