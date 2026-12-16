@@ -153,6 +153,21 @@ A package may list up to 10 trusted publishers
 (<https://docs.npmjs.com/trusted-publishers>),
 so moving a package back to the changesets flow only needs `npm trust github` with `--file npm-release.yml`.
 
+### No push starts `npm-release.yml` any more (recorded 2026-12-16T16:23:21-05:00)
+
+The setting that lets a workflow open a pull request is off in this repository
+(`can_approve_pull_request_reviews` was read as false on 2026-11-28 and on 2026-12-16).
+Each run with a changeset waiting therefore ended in
+"GitHub Actions is not permitted to create or approve pull requests",
+and each push that touched a package manifest started one.
+Releases go through `npm-publish.yml`,
+as the owner directed on 2026-10-29,
+so the `push` trigger is gone and `workflow_dispatch` stays.
+This is the coordinating session's reading of that direction,
+open to the owner's veto.
+To go back to the version pull request,
+turn the setting on and put the trigger back.
+
 ## Consequences
 
 - Public packages may depend on published workspace modules;
