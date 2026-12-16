@@ -4071,6 +4071,16 @@ that entry names,
 under the attributes Git would apply (`paths_whose_content_differs`),
 and a file that differs keeps the worktree with the file,
 the mark and the two ways forward named.
+A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
+is the state an add cut off before its checkout leaves:
+no marked entry can hide an edit there,
+so the reading answers no hidden edit and the removal goes on,
+and the branch stays.
+One file of any kind in that folder keeps the worktree,
+and the refusal names that file.
+A worktree whose add is still at work is kept:
+the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
+and a live owner there leaves the worktree untouched.
 Both questions are asked again in the moment the destroy is decided,
 after the proof of cleanliness and after the caller's own last look,
 because that proof starts Git and walks every tracked file:
