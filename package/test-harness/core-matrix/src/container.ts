@@ -176,10 +176,11 @@ export function buildContainerCommand({
     : [runtimeDependencies,];
 
   /**
-   Path to the test file inside the container (mounted at /workspace).
+   Path to the test file inside the container (mounted at /workspace). The root must end at a path separator so a
+   sibling folder whose name merely starts with the root path is not mistaken for a file inside it.
    */
   const relativePath = combination.file
-    .startsWith(monorepoRoot,)
+    .startsWith(`${monorepoRoot}/`,)
     ? combination.file
       .slice(monorepoRoot.length
         + 1,)
