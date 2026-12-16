@@ -71,6 +71,7 @@ export { beamSizes, } from './sizes.ts';
 export {
   beamFailureText,
   isCapacityRefusal,
+  locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';
 export {

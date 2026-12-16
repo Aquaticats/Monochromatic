@@ -28,6 +28,7 @@ import {
   discardBeamMachine,
   formatBeamHour,
   isCapacityRefusal,
+  locationRefusal,
   isRecord,
   machineFromCreateAnswer,
   machineOfRecord,
@@ -614,6 +615,7 @@ await describe({
           'Error: RESOURCE_EXHAUSTED',
           'Error: spot unavailable',
           'Error: insufficient capacity',
+          'Error: spot capacity is full',
         ]) {
           expect(isCapacityRefusal({
             status: 1,
@@ -626,6 +628,7 @@ await describe({
           'Error: unauthorized',
           'Error: invalid cpu_tier',
           'Error: a VM named mvm-dev already exists',
+          'Error: concurrency_limit_reached: cpu quota exceeded',
         ]) {
           expect(isCapacityRefusal({
             status: 1,
@@ -662,6 +665,12 @@ await describe({
           stdout: '',
           timedOut: false,
         },),).toContain('ended by a signal',);
+      },
+    },),
+    it({
+      name: 'refuses a location, because Beam places machines itself',
+      fn: async () => {
+        expect(locationRefusal({ location: 'bhs5', },),).toContain('drop --location "bhs5"',);
       },
     },),
     it({

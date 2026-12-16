@@ -564,6 +564,35 @@ await describe({
       },
     },),
     it({
+      name: 'refuses a location before any Beam call, because Beam places machines itself',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--location',
+            'bhs5',
+            'dev-located',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('drop --location "bhs5"',);
+        expect(await beamCalls({ state, },),).toEqual([],);
+      },
+    },),
+    it({
       name: 'refuses a guest with no network device and a named size before any Beam call',
       fn: async () => {
         await using sandbox = await createSandbox({},);
@@ -767,6 +796,41 @@ await describe({
             && (after[5] === '-c')
             && (after[6] === 'uname -a');
         },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'refuses an interactive shell, which would need SSH, before any Beam call',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         What this shell printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'shell',
+            'dev',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('interactive shell',);
+        expect(result.stderr,).toContain('--no-ssh',);
+        expect(await beamCalls({ state, },),).toEqual([],);
       },
     },),
     it({
@@ -1384,6 +1448,20 @@ await describe({
         },);
         expect(named.exitCode,).not.toBe(0,);
         expect(named.stderr,).toContain('Beam has no server types to name',);
+        /**
+         The location refusal.
+         */
+        const located = await runBeamCli({
+          args: [
+            'sizes',
+            '--location',
+            'bhs5',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(located.exitCode,).not.toBe(0,);
+        expect(located.stderr,).toContain('drop --location "bhs5"',);
         expect(await beamCalls({ state, },),).toEqual([],);
       },
     },),

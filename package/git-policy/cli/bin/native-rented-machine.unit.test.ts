@@ -18,6 +18,7 @@ import {
 
 import {
   ACTION_TIMEOUT_MS,
+  asTheAccount,
   main,
   makeTheMachineWhenNoneIsListed,
   rentedOptionsOf,
@@ -49,6 +50,7 @@ import {
   RENTED_REPOSITORY_DIR,
 } from './native-rented-machine-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
+import { GUEST_BACKENDS, } from './mvm-guest-backend.ts';
 import {
   NEXTEST_DOWNLOAD_URL,
   prepareScriptOf,
@@ -1985,5 +1987,42 @@ await describe({
     }),
 
     //endregion The sample names the pages show
+  ],
+},);
+
+await describe({
+  name: asTheAccount.name,
+  children: [
+    it({
+      name: 'keeps a root-command backend\'s launcher root and drops only the action to the account',
+      fn: async () => {
+        /** The Beam backend, whose mvm exec commands already run as root. */
+        const account = asTheAccount({ backend: GUEST_BACKENDS.beam, },);
+        expect(account.rootWords,).toEqual([],);
+        expect(account.actionWords,).toEqual([
+          'runuser',
+          '--user',
+          'ubuntu',
+          '--',
+        ],);
+      },
+    },),
+    it({
+      name: 'keeps the one root-word list for the other backends',
+      fn: async () => {
+        /** The OVHcloud backend, whose mvm exec commands need sudo to reach root. */
+        const account = asTheAccount({ backend: GUEST_BACKENDS.ovh, },);
+        expect(account.rootWords,).toEqual([
+          'sudo',
+          '--non-interactive',
+          '--',
+          'runuser',
+          '--user',
+          'ubuntu',
+          '--',
+        ],);
+        expect(account.actionWords,).toBeUndefined();
+      },
+    },),
   ],
 },);

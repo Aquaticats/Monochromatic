@@ -16,7 +16,10 @@ import type {
   SizesAnswer,
   SizesRequest,
 } from '../types.ts';
-import { namedSizeRefusal, } from './failure.ts';
+import {
+  locationRefusal,
+  namedSizeRefusal,
+} from './failure.ts';
 import {
   beamAllocation,
   beamSizesLines,
@@ -25,6 +28,9 @@ import {
 /**
  Prints what a create with the same arguments would allocate on Beam, tier by
  tier, without making anything.
+
+ @param location - location named by the caller, which Beam refuses because
+ Beam's own scheduling places every machine
 
  @param memoryGiB - least memory requested, in gibibytes, or omitted
 
@@ -45,6 +51,7 @@ import {
  ```
  */
 export function beamSizes({
+  location,
   memoryGiB,
   overrideFlag,
   serverType,
@@ -55,6 +62,9 @@ export function beamSizes({
       ...(overrideFlag === undefined ? {} : { overrideFlag, }),
       serverType,
     },),);
+  }
+  if ((location !== undefined) && (location !== '')) {
+    throw new Error(locationRefusal({ location, },),);
   }
   /**
    The floors this listing asks about, read exactly as a create reads them.

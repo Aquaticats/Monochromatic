@@ -70,6 +70,16 @@ export type GuestBackend = {
    folder is made once, owned by the account every push and pull runs as.
    */
   readonly makesTheSharedFolder?: readonly string[];
+  /**
+   Whether every guest command already starts as root, so dropping to the account is `runuser` alone and the launcher
+   and step file can stay root while only the action script drops.
+   */
+  readonly commandsRunAsRoot?: boolean;
+  /**
+   Words that run one command as the machine's account when they differ from the words that start the launcher and step
+   file, as they do on a backend whose commands already start as root; absent when `rootWords` serves both.
+   */
+  readonly actionWords?: readonly string[];
 };
 
 /**
@@ -149,6 +159,8 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       '0755',
       SHARED_FOLDER,
     ],
+    // `beam vm exec` starts every command as root, so the action script needs `runuser` while the launcher stays root.
+    commandsRunAsRoot: true,
   },
   ovh: {
     kind: 'ovh',

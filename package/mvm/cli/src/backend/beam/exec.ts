@@ -10,7 +10,6 @@
  */
 
 import { readFile, } from 'node:fs/promises';
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
@@ -29,19 +28,8 @@ import { isRecord, } from './records.ts';
 import {
   maskBeamText,
   runBeam,
-  runBeamAttached,
   type BeamAnswer,
 } from './runner.ts';
-
-/**
- Logger root for mvm after removing the package log shim.
-
- @example
- ```ts
- const rl = tagged({ tag: someFunction.name, l, });
- ```
- */
-const l = tagged({ tag: 'mvm', },);
 
 //region Constants
 
@@ -255,34 +243,11 @@ export async function beamExec({
  await beamShell({ name: 'dev-01' });
  ```
  */
-export async function beamShell({ name, }: { readonly name: string; },): Promise<void> {
+export function beamShell({ name, }: { readonly name: string; },): Promise<void> {
   validateBeamName(name,);
-  /**
-   Logger scoped to this session so connect messages are namespaced.
-   */
-  const rl = tagged({
-    tag: beamShell.name,
-    l,
-  },);
-  rl.info(`connecting to ${VM_PREFIX}${name} over beam vm exec (Ctrl+D or exit to disconnect)`,);
-  /**
-   Status the attached shell command ended with.
-   */
-  const status = await runBeamAttached({
-    args: [
-      'vm',
-      'exec',
-      '--cwd',
-      '/root',
-      `${VM_PREFIX}${name}`,
-      '--',
-      'bash',
-      '-i',
-    ],
-  },);
-  if (status !== 0) {
-    process.exitCode = status;
-  }
+  throw new Error(
+    `mvm cannot open an interactive shell on the beam backend: every Beam machine is made with --no-ssh so ssh-keygen never runs (this workstation's AppArmor profile refuses ssh-keygen below ~/.beam/ssh), and an interactive shell needs SSH; run a command with \`mvm --backend beam exec ${name} -- <command>\`, or push a script and run it the same way`,
+  );
 }
 
 /**

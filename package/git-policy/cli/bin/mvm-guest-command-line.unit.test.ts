@@ -421,6 +421,30 @@ await describe({
           },
         },),
         it({
+          name: 'keeps the launcher as root and drops only the action when the backend separates its action words',
+          fn: async () => {
+            const files = detachedScriptFiles({
+              name: GUEST,
+              script: 'echo one',
+              log: 'arm.log',
+              timeoutMilliseconds: 900_000,
+              nameCheck: 'launcher',
+              backend: {
+                ...GUEST_BACKENDS.beam,
+                actionWords: [
+                  'runuser',
+                  '--user',
+                  'ubuntu',
+                  '--',
+                ],
+              },
+            },);
+            expect(files.launch,).toContain('setsid nohup sh /mnt/shared/arm.log.step.sh',);
+            expect(files.launch,).not.toContain('runuser',);
+            expect(files.step,).toContain('runuser --user ubuntu -- timeout 840 sh -ec',);
+          },
+        },),
+        it({
           name: 'puts a check that refuses, and its status line, in the step when the launcher carries none',
           fn: async () => {
             const files = detachedScriptFiles({

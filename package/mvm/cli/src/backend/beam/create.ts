@@ -35,6 +35,7 @@ import {
 import {
   beamFailureText,
   isCapacityRefusal,
+  locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';
 import {
@@ -91,6 +92,9 @@ const MEBIBYTES_PER_GIBIBYTE = 1_024;
  @param image - registry image passed to Beam's own `--image`, or omitted for
  Beam's default Ubuntu 24.04
 
+ @param location - location named by the caller, which Beam refuses because
+ Beam's own scheduling places every machine
+
  @param memoryGiB - least memory requested, in gibibytes, or omitted
 
  @param name - VM name without the mvm- prefix
@@ -119,6 +123,7 @@ const MEBIBYTES_PER_GIBIBYTE = 1_024;
  */
 export async function beamCreate({
   image,
+  location,
   memoryGiB,
   name,
   network,
@@ -128,6 +133,7 @@ export async function beamCreate({
 }: {
   readonly name: string;
   readonly image?: string;
+  readonly location?: string;
   readonly memoryGiB?: number;
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
@@ -143,6 +149,9 @@ export async function beamCreate({
       ...(overrideFlag === undefined ? {} : { overrideFlag, }),
       serverType,
     },),);
+  }
+  if ((location !== undefined) && (location !== '')) {
+    throw new Error(locationRefusal({ location, },),);
   }
   validateBeamName(name,);
   /**
@@ -178,6 +187,11 @@ export async function beamCreate({
    Tiers to try, spot first then the tiers that cannot be interrupted.
    */
   const tiers = beamTiersToTry(allocation,);
+  /**
+   Image word passed to Beam, omitting the `ubuntu` shorthand so Beam's own
+   pinned Ubuntu 24.04 image is used.
+   */
+  const beamImage = ((image === undefined) || (image === 'ubuntu')) ? undefined : image;
   /**
    What this create has done so far.
    */
@@ -249,9 +263,9 @@ export async function beamCreate({
         '--no-ssh',
         '--ttl',
         String(beamTtlSeconds(),),
-        ...((image === undefined) ? [] : [
+        ...((beamImage === undefined) ? [] : [
           '--image',
-          image,
+          beamImage,
         ]),
         fullName,
       ],

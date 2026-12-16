@@ -86,6 +86,23 @@ export function isCapacityRefusal(answer: BeamAnswer,): boolean {
     if (text.includes(word,))
       return true;
   }
+  if (text.includes('spot',)) {
+    /**
+     Words that make a failure mentioning spot a capacity refusal.
+     */
+    const capacityWords = [
+      'capacity',
+      'unavailable',
+      'exhausted',
+      'no spare',
+      'sold out',
+      'out of stock',
+    ];
+    for (const word of capacityWords) {
+      if (text.includes(word,))
+        return true;
+    }
+  }
   return false;
 }
 
@@ -119,3 +136,20 @@ export function namedSizeRefusal({
 }
 
 //endregion Failure words
+
+/**
+ The message a create or listing throws when a caller names a location, which
+ Beam does not let mvm choose.
+
+ @param location - the location the caller gave
+
+ @returns the refusal
+
+ @example
+ ```ts
+ locationRefusal({ location: 'bhs5' });
+ ```
+ */
+export function locationRefusal({ location, }: { readonly location: string; },): string {
+  return `Beam has no locations for mvm to choose from: every machine is made where Beam's own scheduling places it, so drop --location "${location}"`;
+}
