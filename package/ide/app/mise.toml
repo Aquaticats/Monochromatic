@@ -48,6 +48,7 @@ const runCargo = (args, options = {}) => runBounded(['cargo', ...args], options)
 description = "Rebuild the bounded native IDE toolchain image"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
 console.error(containerLimits.summary)
@@ -55,12 +56,14 @@ const { execFileSync } = await import('node:child_process')
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
 containerImageBuild({ image: 'localhost/monochromatic/ide', containerfile: 'Containerfile', buildArguments: ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'cargo-about'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()], boundingFlags: containerLimits.imageBuildArguments, baseImages: ['localhost/monochromatic/terminal'], force: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."image:release"]
 description = "Rebuild the Ubuntu 24.04 release image that shipped IDE binaries are compiled in (FROM localhost/monochromatic/terminal-release, built by //package/terminal/app:image:release); the other tasks use it when IDE_RELEASE=1"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
 console.error(containerLimits.summary)
@@ -68,20 +71,24 @@ const { execFileSync } = await import('node:child_process')
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
 containerImageBuild({ image: 'localhost/monochromatic/ide-release', containerfile: 'Containerfile.release', buildArguments: ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'cargo-about'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()], boundingFlags: containerLimits.imageBuildArguments, baseImages: ['localhost/monochromatic/terminal-release'], force: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.fetch]
 description = "Fetch the selected Rust dependencies in the bounded build container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['fetch'], { network: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.runtime]
 description = "Prepare pinned Helix grammars, queries, and notices for the measured language inventory in bounded build-only storage"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 const { existsSync, mkdirSync, readFileSync, readdirSync } = await import('node:fs')
 const { dirname, join, resolve } = await import('node:path')
@@ -148,6 +155,7 @@ await withExclusiveLock({ lockFile: 'target/runtime.lock', work: () => {
     publishBytes({ output: join(destination, 'manifest.json'), bytes: Buffer.from(manifest) })
   }
 } })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.notices]
@@ -156,6 +164,7 @@ depends = ["fetch"]
 description = "Collect the license text of every Rust crate the executable is built from with cargo-about into target/crate-licenses.json"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 const { createHash } = await import('node:crypto')
 const { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } = await import('node:fs')
@@ -194,12 +203,14 @@ if (existsSync(output) && existsSync(stamp) && readFileSync(stamp, 'utf8').trim(
   writeFileSync(stamp, digest + String.fromCharCode(10))
   console.log('Wrote ' + output + ': ' + list.licenses.length + ' license texts for ' + new Set(list.licenses.flatMap(item => item.crates.map(used => used.name + ' ' + used.version))).size + ' crates')
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."linked-crates"]
 description = "List the crates linked into the application binary (no procedural-macro or build edges) in target/linked-crates.txt for the bundle checks"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 const { writeFileSync } = await import('node:fs')
 // cargo tree --edges normal,no-proc-macro follows what is compiled into the binary for its one target: the target the
@@ -211,12 +222,14 @@ const tree = runCargo(['tree', '--frozen', '--edges', 'normal,no-proc-macro', '-
 const crates = [...new Set(tree.split(String.fromCharCode(10)).filter(Boolean).map(line => line.replace(/ [(][*][)]$/, '').replace(/ [(].*[)]$/, '').replace(' v', ' ')))].sort()
 writeFileSync('target/linked-crates.txt', crates.join(String.fromCharCode(10)) + String.fromCharCode(10))
 console.log('Wrote target/linked-crates.txt: ' + crates.length + ' crates, the package itself included')
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:no-software-renderer"]
 description = "Fail when Slint's software renderer is linked into any build the package defines, and prove the check can see it by requesting that renderer explicitly"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 // The inverted tree of the CPU renderer over every edge kind that reaches a compiled binary, for one release target.
 // A package that is not in the build graph at all makes cargo print "nothing to print" to stderr and nothing to stdout.
@@ -247,6 +260,7 @@ for (const target of releaseTargets) {
   }
 }
 console.log('Slint software renderer is not linked into any build of this package for ' + releaseTargets.join(' and ') + '; --features slint/renderer-software and slint/mcp do reach it for each')
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:debug"]
@@ -254,8 +268,10 @@ depends = ["runtime", "notices"]
 description = "Build the debug IDE and its helper binaries in the bounded container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['build'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.build]
@@ -263,12 +279,14 @@ depends = ["runtime", "notices"]
 description = "Build the optimized application binary in the bounded container, as sibling applications name their release build"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 // Only the application binary: the runtime, inspection, and scripted-server helpers are build and test tools.
 // SLINT_EMIT_DEBUG_INFO keeps element ids, which the native tests need to find elements by name; sibling release builds do not set it.
 // The earlier fixed 2 GiB and 2 CPU bound was enough: measured on 2026-10-05, a build from an empty release directory
 // peaked at 1,116 MiB of anonymous memory with no out-of-memory kill and took 15 to 19 minutes on a loaded host.
 runBounded(['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'build', '--release', '--bin', 'monochromatic-ide'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.bundle]
@@ -276,6 +294,7 @@ depends = ["build"]
 description = "Copy the release binary to dist/monochromatic-ide: one executable that carries its language runtime and license texts"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { chmodSync, copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync } = await import('node:fs')
 const binary = 'target/release/monochromatic-ide'
 if (!existsSync(binary)) throw new Error('Missing ' + binary + '; run the build task')
@@ -291,6 +310,7 @@ chmodSync(staging, 0o755)
 rmSync(destination, { recursive: true, force: true })
 renameSync(staging, destination)
 console.log('Copied ' + destination + ' (' + statSync(destination).size + ' bytes)')
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.install]
@@ -328,27 +348,34 @@ description = "Run library and integration tests in the bounded container"
 usage = 'arg "[filter]" help="Optional nextest filter expression that selects or excludes tests, for example not test(/every_row_of_real_source/); default is every library and integration test"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.cargo}}
 // A filtered run keeps going after a failure so that every selected test reports, as the native task does.
 const filter = process.env.usage_filter ? ['--no-fail-fast', '--filter-expr', process.env.usage_filter] : []
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--tests', ...filter])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:wrap"]
 description = "Run the soft-wrap break rule unit tests and the wrapping integration tests in the bounded container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--lib', 'wrap::'])
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'wrap', '--test', 'wrap_rows', '--test', 'row_map', '--test', 'wrap_keys', '--test', 'vertical_motion'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:minimap"]
 description = "Run the minimap geometry and picture-scene tests in the bounded container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'minimap', '--test', 'minimap_scene'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:native"]
@@ -357,12 +384,15 @@ description = "Exercise native window events and fonts in process-isolated tests
 usage = 'arg "[filter]" help="Optional nextest filter expression, for example test(/sidebar/); default is every native test"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.cargo}}
 // Language navigation tests start the scripted language server from beside the test binary.
 runCargo(['build', '--bin', 'ide-scripted-lsp'])
 // A filtered run prints what its tests print, such as measured contrast ratios, and runs every selected test.
 const filter = process.env.usage_filter ? ['--no-capture', '--no-fail-fast', '--filter-expr', process.env.usage_filter] : []
 runBounded(['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', ...filter], { gpu: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:native:stress"]
@@ -382,24 +412,30 @@ run = "node bin/stress-native.ts --filter \"${usage_filter}\" --count \"${usage_
 description = "Exercise embedded font features and ligature selection through production geometry"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'font_features', '--test', 'inter_features', '--test', 'variable_fonts', '--no-capture'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:search"]
 description = "Check native ripgrep records and editord-compatible filename matching"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'search_protocol', '--test', 'search_worker', '--test', 'search_scope', '--test', 'search_input'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:reader-lifecycle"]
 description = "Exercise real disconnected reader channels without crashing worker threads"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--lib'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:open"]
@@ -407,8 +443,10 @@ depends = ["runtime"]
 description = "Verify latest-request source opening, project boundaries, cancellation, and syntax revisions"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_open'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:cli"]
@@ -416,8 +454,10 @@ depends = ["runtime", "notices"]
 description = "Verify native-path argument grammar and executable help without display startup"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--test', 'cli_args', '--test', 'cli_process'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:nextest-config"]
@@ -436,20 +476,24 @@ run = "node --test design/capture-shared.test.ts"
 description = "Run the gitignore matching unit tests, the tree and reader tests that carry its answers, and the rule file notification test"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::'])
 // The timing measurement behind the entry bound, ignored by default, prints its numbers.
 runCargo(['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::tests::measure', '--run-ignored', 'only', '--no-capture'])
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'file_tree_ignored', '--test', 'directory_worker', '--test', 'directory_worker_ignored'])
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'change_watch', 'an_ignore_rule_file'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:tree"]
 description = "Exercise lazy tree snapshots, native names, expansion, and invalid reply rejection"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'directory_worker'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:clippy"]
@@ -458,8 +502,10 @@ depends = ["runtime", "notices"]
 description = "Check all IDE targets with warnings denied"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['clippy', '--all-targets', '--', '--deny', 'warnings'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:release"]
@@ -467,17 +513,21 @@ depends = ["runtime", "notices"]
 description = "Check the application binary under the release profile with warnings denied, as the build task compiles it"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 // Code behind cfg(debug_assertions) is absent from release builds, so unused items there show only in this profile.
 runBounded(['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'clippy', '--release', '--bin', 'monochromatic-ide', '--', '--deny', 'warnings'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:search-runtime"]
 description = "Probe the actual ripgrep runtime available in the bounded IDE environment"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runBounded(['rg', '--version'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:listview-algorithm"]
@@ -485,6 +535,8 @@ description = "Run isolated scroll-algorithm controls against a supplied Slint r
 usage = 'arg "<source>" help="Path to Slint internal/core/model/repeater.rs"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { mkdtempSync, readFileSync, writeFileSync, copyFileSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
 const { join, resolve } = await import('node:path')
@@ -502,12 +554,14 @@ const args = ['run', '--rm', '--network=none', '--memory=' + containerLimits.mem
 console.log('Standalone algorithm controls: ' + directory)
 execFileSync('podman', [...args, 'rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'], { stdio: 'inherit' })
 execFileSync('podman', [...args, '/work/harness', '--nocapture'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:layout-constraints"]
 description = "Check accepted and rejected Slint sizing declarations using disposable markup"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { mkdtempSync, writeFileSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
 const { join } = await import('node:path')
@@ -532,22 +586,27 @@ for (const item of cases) {
 }
 writeFileSync(join(directory, 'results.json'), JSON.stringify(results, null, 2))
 console.log(JSON.stringify({ directory, results }, null, 2))
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:find"]
 description = "Check the plain in-file matcher, match navigation, worker identity, match painting, and pinned browser differences"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'find', '--test', 'find_navigation', '--test', 'find_worker', '--test', 'find_reference', '--test', 'find_paint', '--test', 'source_frame'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:annotations"]
 description = "Check the vertical row mapping, virtual-row rules, inlay-hint and diagnostic layout, painting, stale-snapshot rejection, and the measured placement probe"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'row_map', '--test', 'virtual_row', '--test', 'annotation', '--test', 'annotation_frame', '--test', 'annotation_layout', '--test', 'annotation_placement', '--test', 'wrap_annotations', '--test', 'source_frame', '--no-capture'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:annotations-native"]
@@ -555,16 +614,20 @@ depends = ["runtime", "notices"]
 description = "Exercise injected inlay hints and diagnostics through native window events in process-isolated tests that render on the GPU"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runBounded(['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', '--no-capture', '--filter-expr', 'test(/annotation/)'], { gpu: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:find-regex"]
 description = "Print the production plain matcher's per-case comparison against captured Chromium find cases"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'find_reference', '--no-capture'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:find-reference"]
@@ -692,15 +755,18 @@ run = "node bin/inspect-watch-scope.ts"
 description = "Count the inotify watches of confined language servers on large disposable Rust and TypeScript projects"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
 execFileSync('node', ['bin/inspect-server-watches.ts'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:search-accessibility"]
 description = "Verify accepted search landmarks and rejected dialog role declarations in disposable markup"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { mkdtempSync, writeFileSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
 const { join } = await import('node:path')
@@ -721,6 +787,7 @@ for (const role of ['search', 'region', 'dialog']) {
 const record = { directory, version: version.stdout.trim(), results }
 writeFileSync(join(directory, 'results.json'), JSON.stringify(record, null, 2))
 console.log(JSON.stringify(record, null, 2))
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:slint"]
@@ -733,8 +800,10 @@ run = ["slint-viewer --check ui/app.slint", "slint-viewer --check ui/tree.slint"
 description = "Check that application-owned Rust sources are formatted as cargo fmt writes them"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['fmt', '--check'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.lint]
@@ -748,8 +817,10 @@ run = ["mise run //package/ide/app:lint:clippy", "mise run //package/ide/app:lin
 description = "Format application-owned Rust sources"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['fmt'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:syntax"]
@@ -757,9 +828,12 @@ description = "Check syntax recognition, highlighting, injections, Markdown role
 usage = 'arg "[filter]" help="Optional test-name filter passed to the test harness"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.cargo}}
 const filter = process.env.usage_filter ? [process.env.usage_filter] : []
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'syntax', '--test', 'syntax_injection', '--test', 'syntax_inventory', '--test', 'syntax_markdown', '--test', 'syntax_markdown_faces', '--test', 'syntax_provisioning', '--test', 'syntax_shadowing', ...filter, ...(filter.length ? ['--', '--nocapture'] : [])])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:language"]
@@ -767,45 +841,56 @@ description = "Check the headless Language module: unit rules and scripted-serve
 usage = 'arg "[filter]" help="Optional test-name filter passed to the test harness"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.cargo}}
 const filter = process.env.usage_filter ? [process.env.usage_filter] : []
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'language', ...filter])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:language"]
 description = "Run the five Language feature paths, a reload, and the stale-reply case against real TypeScript and Rust servers on disposable projects"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
 execFileSync('node', ['bin/inspect-language.ts'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:language-lifecycle"]
 description = "Check on real confined servers that open, one request, close, and shutdown log no ERROR-level record or bare shutdown error, and that SIGKILL of the application leaves no server or sandbox process"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
 execFileSync('node', ['bin/inspect-language-lifecycle.ts'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:language-confinement"]
 description = "Run the write-confinement acceptance tests: real servers in bubblewrap on disposable projects, escape and delegation probes, fail-closed cases, and the unconfined guard control"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect', '--bin', 'ide-scripted-lsp'])
 execFileSync('node', ['bin/inspect-language-confinement.ts'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:language-toolchain"]
 description = "Run real servers found through the toolchain lookup of disposable worktrees: a Node and a binary server started confined, a failed lookup that falls back to PATH with its notice, a folder without the toolchain that keeps the PATH message, a hung entry point that is stopped, and project trees compared before and after"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo}}
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
 execFileSync('node', ['bin/inspect-language-toolchain.ts'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:language-guards"]
@@ -864,6 +949,8 @@ arg "[fixture]" default="basic" help="Source fixture: basic, scroll, syntax, or 
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.cargo}}
 const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
@@ -1019,6 +1106,7 @@ if (!/^[0-9]+([.][0-9]+)?$/.test(scale)) { throw new Error('IDE_NATIVE_SCALE mus
 // (roles, names, states, and screen bounds). It is on here for the agent that drives this session and off in the
 // measuring tasks, which run the application as shipped.
 execFileSync(compositor, ['--socket', socket, '--size', size, '--scale', scale, '--color-scheme', scheme, '--accessibility', '--', resolve('target/debug/monochromatic-ide'), project, '--file', sourceFile], { env, stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:cadence"]
@@ -1034,6 +1122,8 @@ arg "[steps]" default="120" help="Pointer events of the input, sent 16 ms apart"
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.cargo}}
 const profile = process.env.usage_profile ?? 'debug'
 if (profile !== 'debug' && profile !== 'release') { throw new Error('profile must be debug or release') }
@@ -1044,6 +1134,7 @@ if (profile === 'release') {
   runCargo(['build', '--bin', 'monochromatic-ide'])
 }
 execFileSync('node', ['bin/inspect-cadence.ts'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.run]

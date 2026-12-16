@@ -29,9 +29,11 @@ extends = "format:oxlint"
 description = "Auto-fix this package with Oxlint (type-aware)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:types"]

@@ -30,6 +30,7 @@ use crate::bounded_run::{
     RunError,
     output_within,
 };
+use crate::bounded_run_progress::output_within_until_no_sign_of_work;
 
 /// A bound with words the tests look for.
 fn bound(limit: Duration) -> Bound {
@@ -648,5 +649,86 @@ fn the_record_sync_is_given_to_the_kernel_after_the_write() {
     assert!(
         written < synced,
         "the record file was synchronized before it was written: {calls:?}"
+    );
+}
+
+/// What:
+/// `THE_QUIET_WINDOW_OF_A_WORKING_CHILD` is the quiet window the controls of work signs give a child they watch:
+/// 300 milliseconds.
+/// Why:
+/// It is short enough for a test and shorter than the child's work,
+/// so a wall clock of that length would stop it while the progress watcher waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_QUIET_WINDOW_OF_A_WORKING_CHILD = 300;
+/// ```
+const THE_QUIET_WINDOW_OF_A_WORKING_CHILD: Duration = Duration::from_millis(300);
+
+/// What:
+/// `a_working_child_outlives_its_quiet_window_and_answers` starts a shell that writes a byte to standard error every 100 ms for one second,
+/// and holds that the progress watcher waits for it and returns its answer.
+/// Why:
+/// A call that keeps showing work must not be ended by the quiet window (issue 6555).
+#[test]
+fn a_working_child_outlives_its_quiet_window_and_answers() {
+    let bound: Bound = bound(Duration::from_secs(10));
+    let started: Instant = Instant::now();
+    let result = output_within_until_no_sign_of_work(
+        Command::new("sh").args([
+            "-c",
+            "i=0; while [ $i -lt 10 ]; do printf x >&2; sleep 0.1; i=$((i+1)); done; printf done",
+        ]),
+        None,
+        &bound,
+        THE_QUIET_WINDOW_OF_A_WORKING_CHILD,
+    );
+    let output = result.expect("a working child is waited for");
+    assert!(
+        started.elapsed() > THE_QUIET_WINDOW_OF_A_WORKING_CHILD,
+        "the child answered before its quiet window, so this control proved nothing: {:?}",
+        started.elapsed()
+    );
+    assert_eq!(String::from_utf8_lossy(output.stdout.as_slice()), "done");
+}
+
+/// What:
+/// `a_working_child_stops_at_the_ceiling_and_says_so` starts a shell that writes a byte to standard error every 100 ms forever,
+/// under a one-second ceiling and a 300 ms quiet window,
+/// and holds that the ceiling stops it and the error names the work it was still doing.
+/// Why:
+/// A call that keeps working still ends at its ceiling,
+/// and a person reading that stop must be told it was not a hang.
+#[test]
+fn a_working_child_stops_at_the_ceiling_and_says_so() {
+    let ceiling: Duration = Duration::from_secs(1);
+    let bound: Bound = bound(ceiling);
+    let started: Instant = Instant::now();
+    let result = output_within_until_no_sign_of_work(
+        Command::new("sh").args([
+            "-c",
+            "i=0; while [ $i -lt 100 ]; do printf x >&2; sleep 0.1; i=$((i+1)); done",
+        ]),
+        None,
+        &bound,
+        THE_QUIET_WINDOW_OF_A_WORKING_CHILD,
+    );
+    let elapsed: Duration = started.elapsed();
+    assert!(
+        elapsed >= ceiling && elapsed < Duration::from_secs(4),
+        "the working child was not stopped at its ceiling of {ceiling:?}: {elapsed:?}"
+    );
+    let message: String = result
+        .expect_err("the ceiling ends a working child")
+        .to_string();
+    assert!(
+        message.contains("passed its 1s ceiling while still showing work"),
+        "the stop does not say it was still working at its ceiling: {message}"
+    );
+    assert!(
+        message.contains("moved ")
+            && message.contains("processor time")
+            && message.contains("last task state"),
+        "the stop does not name what work it had last seen: {message}"
     );
 }

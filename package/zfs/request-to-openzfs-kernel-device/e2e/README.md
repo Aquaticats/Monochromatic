@@ -209,7 +209,9 @@ read by a driver's `create` with no change of its own).
 `--guest-image <name>` names an image in a cloud backend's own catalogue,
 which `prepare` still installs and builds against;
 `--image <template>` is the libvirt custom template,
-which `prepare` only asserts.
+which `prepare` only asserts;
+`--vcpus <count>` and `--memory <gib>` are the two floors `mvm create` takes,
+forwarded for a backend that has no named catalogue size.
 `--kernel-release <release>` names the kernel the prepared guest must boot,
 and defaults to the release `libvirt`'s baked image carries,
 or to the release a cloud guest answers with,

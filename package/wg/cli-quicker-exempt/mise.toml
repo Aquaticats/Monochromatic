@@ -22,6 +22,7 @@ run = "cargo nextest run"
 description = "Run privileged disposable-cgroup protocol coverage without bpffs persistence"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync } from 'node:child_process'
 execFileSync('cargo', ['build'], { stdio: 'inherit' })
 /** Cargo JSON messages from test build. */
@@ -52,12 +53,14 @@ execFileSync('sudo', [
   '--test-threads=1',
   '--nocapture',
 ], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."test:functional"]
 description = "Run all privileged disposable-cgroup persistence and protocol coverage"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync } from 'node:child_process'
 execFileSync('cargo', ['build'], { stdio: 'inherit' })
 /** Cargo JSON messages from test build. */
@@ -86,6 +89,7 @@ execFileSync('sudo', [
   '--test-threads=1',
   '--nocapture',
 ], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.buildAndTest]

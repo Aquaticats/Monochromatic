@@ -284,6 +284,19 @@ use main_startup_helpers::{
 mod ui_font_scale;
 
 /// What:
+///      `mod ui_deck_labels;` loads the sibling `ui_deck_labels.rs`,
+///      which measures and middle-cuts the Shuffle label.
+/// Why:
+///       The label is measured in Slint's shared parley font context,
+///  so the split belongs beside the window wiring rather than in the pure library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as uiDeckLabels from "./ui_deck_labels";
+/// ```
+mod ui_deck_labels;
+
+/// What:
 ///      `use std::path::PathBuf;`.
 ///  The OWNED filesystem path type:
 ///  a heap- allocated,

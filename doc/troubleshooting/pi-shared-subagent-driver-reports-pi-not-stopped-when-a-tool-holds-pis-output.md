@@ -393,3 +393,24 @@ Walked through the six constraints:
 
 `.out-of-scope/` was not consulted,
 because no upstream filing is proposed.
+
+## What was done about issue 6651
+
+Unapproved and not final: the owner declares completion (rule `SGO`).
+On 2026-12-16 the driver kept the 5000 ms bound and took the smaller way in issue 6651.
+`connection-to-pi.ts` now reads the status the operating system gave the process as well as the exit its own fallback marked,
+asks once more after every stage of the ending,
+and only then reports whether Pi went.
+`end-reasons.ts` never turns a seen exit into `pi-not-stopped`,
+`what-a-run-leaves-behind-when-it-ends.ts` looks once more before writing `summary.json`,
+and the summary carries `piExit` and the reason the run earned.
+`doc/decision/` names no earlier decision on this bound.
+
+Open and not done:
+no measurement was taken under memory pressure (rule `NLG` forbids loading this host),
+no pidfd wait was added,
+and the summary does not read the run's unit control group,
+so it does not say whether that group still holds a process.
+The controls are `src/end-reasons.unit.test.ts`, `src/connection-to-pi.unit.test.ts` and the drive test
+in `src/drive-pi-subagent.unit.test.ts`,
+using the stand-in of `src/stand-in-pi-ending-with-output-held-fixture.ts`.

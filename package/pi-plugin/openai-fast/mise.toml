@@ -26,9 +26,11 @@ extends = "format:oxlint"
 description = "Apply standards fixes only to production sources, leaving concurrent test edits untouched"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', 'src/index.ts', 'src/catalog.ts', 'src/constants.ts', 'src/fast-model-error.ts', 'src/original-dispatch.ts', 'src/priority-provider.ts', 'src/virtual-registration.ts', 'src/priority-stream.ts', 'src/priority-payload.ts', 'src/priority-error.ts', 'src/catalog-credentials.ts', 'src/original-dispatch-types.ts', 'src/priority-target.ts', 'src/keyless-auth.ts'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:unit"]
@@ -42,6 +44,7 @@ run = "node src/mise.verify-extension.ts"
 description = "Inspect installed pi package-manager command help"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
@@ -53,12 +56,14 @@ for (const command of ['install', 'remove']) {
   process.stdout.write(result.stdout)
   process.stderr.write(result.stderr)
 }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."install:global"]
 description = "Replace the incumbent global fast package without changing defaults, scope, or other settings"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
@@ -106,6 +111,7 @@ if (JSON.stringify(unrelatedBefore) !== JSON.stringify(unrelatedAfter)) {
   throw new GlobalInstallationError('Pi package installation changed unrelated package declarations; inspect the settings diff before continuing.')
 }
 console.log('PASS global replacement: unrelated settings, defaults, model scope, and other packages preserved')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."verify:installed"]
@@ -116,6 +122,7 @@ run = "PI_OPENAI_FAST_VERIFY_INSTALLED=1 mise run //package/pi-plugin/openai-fas
 description = "Verify normal and priority requests in disposable pi state using only the existing Codex access token"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve, dirname, relative } from 'node:path'
@@ -221,4 +228,5 @@ export default function observe(pi) {
 } finally {
   await rm(root, { recursive: true, force: true })
 }
+{{vars.forwarded_arguments_marker}}
 '''

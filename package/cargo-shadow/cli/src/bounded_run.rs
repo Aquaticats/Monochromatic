@@ -169,6 +169,17 @@ use std::time::{
     Instant,
 };
 
+/// What:
+/// `use crate::bounded_run_progress::ProgressWait;` imports the watcher that reads the process tree's signs of work.
+/// Why:
+/// A call that ends only for a hang needs the quiet window's clock beside the child wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgressWait } from './bounded-run-progress.ts';
+/// ```
+use crate::bounded_run_progress::ProgressWait;
+
 /// The choice of a containment,
 /// re-exported for the controls that plan one by hand,
 /// and used by the fallback module's `run_bounded`.
@@ -413,7 +424,7 @@ pub fn output_within(
     input: Option<&[u8]>,
     bound: &Bound,
 ) -> Result<Output, RunError> {
-    return run_bounded(command, input, bound, false);
+    return run_bounded(command, input, bound, false, None);
 }
 
 /// What:
@@ -433,7 +444,7 @@ pub fn output_within_clean_environment(
     input: Option<&[u8]>,
     bound: &Bound,
 ) -> Result<Output, RunError> {
-    return run_bounded(command, input, bound, true);
+    return run_bounded(command, input, bound, true, None);
 }
 
 /// What:
@@ -499,13 +510,14 @@ pub(crate) struct OneAttempt {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runOnce(command: Command, input: Buffer | undefined, bound: Bound, cleanEnvironment: boolean, containment: Containment): OneAttempt  // throws RunError
+/// function runOnce(command: Command, input: Buffer | undefined, bound: Bound, cleanEnvironment: boolean, quietMs: number | undefined, containment: Containment): OneAttempt  // throws RunError
 /// ```
 pub(crate) fn run_once(
     command: &mut Command,
     input: Option<&[u8]>,
     bound: &Bound,
     clean_environment: bool,
+    quiet: Option<Duration>,
     containment: &Containment,
 ) -> Result<OneAttempt, RunError> {
     let scope: Option<Rc<ScopeState>> = current_scope();
@@ -537,6 +549,14 @@ pub(crate) fn run_once(
             return Err(error);
         }
     };
+    // What: `progress` is the watcher of the tree when the caller asked for a quiet window, and `None` for a wall-clock bound.
+    // Why: it starts under the PID of the program this run started, and reads that program and everything below it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const progress = quietMs === undefined ? undefined : new ProgressWait(child.pid, quietMs);
+    // ```
+    let mut progress: Option<ProgressWait> = ProgressWait::optional(child.id(), quiet);
     // A test decides here, after the program has started, whether the completion of the startup fails (certification group 2).
     #[cfg(test)]
     if let Some(hook) = STARTUP_HOOK.with(|slot| {
@@ -589,11 +609,24 @@ pub(crate) fn run_once(
                 ));
             }
         }
-        if Instant::now() >= deadline {
+        let now: Instant = Instant::now();
+        if let Some(watch) = progress.as_mut()
+            && let Some(timed_out) = watch.stop_error(now, deadline, bound)
+        {
+            return Err(fail_started(
+                containment,
+                &mut child,
+                &scope,
+                bound,
+                timed_out,
+            ));
+        }
+        if now >= deadline {
             let timed_out: RunError = RunError::TimedOut {
                 what: bound.what.clone(),
                 limit: bound.limit,
                 rerun: bound.rerun.clone(),
+                waited_for: None,
             };
             return Err(fail_started(
                 containment,
@@ -603,9 +636,13 @@ pub(crate) fn run_once(
                 timed_out,
             ));
         }
+        let wake: Instant = match progress.as_ref() {
+            Some(watch) => watch.next_wake(deadline),
+            None => deadline,
+        };
         wait_for_exit(
             exit_watch.as_ref(),
-            deadline.saturating_duration_since(Instant::now()),
+            wake.saturating_duration_since(Instant::now()),
         );
     };
     // A normal exit still stops what the child left behind, and the call returns only with the proof that nothing is left.

@@ -37,9 +37,10 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::Request;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::RequestForm;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    binding_path,
     claim_generation_of,
     home_folder,
 };
@@ -79,6 +80,33 @@ pub(crate) fn the_claims_generation(
     return Ok(newest);
 }
 
+/// What:
+///  Whether the current add asks for the same worktree as the record it found.
+/// Why:
+///  A first add that asked for a new branch made that branch before it stopped,
+///  and the add sent after it names the branch it made instead of passing `-b` again;
+///  the branch's argument is the same,
+///  so the second add continues the record.
+///  Any other pair of requests,
+///  or the same form with another argument,
+///  is another add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const same = a.equals(b) || (a.form === 'branch' && b.form === 'commit' && bytesEqual(a.argument, b.argument));
+/// ```
+fn the_same_request(
+    recorded: &Request,
+    current: &Request,
+) -> bool {
+    if recorded == current {
+        return true;
+    }
+    return recorded.form() == RequestForm::Branch
+        && current.form() == RequestForm::Commit
+        && recorded.argument() == current.argument();
+}
+
 /// Read a standing record and prove it is this add's continuation.
 pub(crate) fn resume_the_record(
     route: &RouteFacts,
@@ -106,13 +134,12 @@ pub(crate) fn resume_the_record(
         )));
     }
     let request = request_of(plan, arguments).map_err(StepRefusal::refused)?;
-    if record.request != request {
+    if !the_same_request(&record.request, &request) {
         return Err(StepRefusal::refused(format!(
-            "the record was written by an add given `{}` and this add was given `{}`; Ways forward: run the same add again, which continues that record, or remove the worktree with `git worktree remove {}` and then delete the binding record at {} yourself, because Git's removal leaves that record and no command of this release removes it",
+            "the record was written by an add given `{}` and this add was given `{}`; Ways forward: run the same add again, which continues that record, or remove the worktree with `git worktree remove {}`, which takes the clone, its snapshots and its records",
             record.request.encode(),
             request.encode(),
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes()),
-            binding_path(route.common_dir.as_path(), route.slot.as_str()).display()
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes())
         )));
     }
     record.claim = generation;

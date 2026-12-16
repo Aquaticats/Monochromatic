@@ -72,3 +72,20 @@ export declare const costDismissalProjection: {
 export declare function apply(
   ctx: unknown,
 ): void;
+
+/**
+ Bytes of the shared log's tail the seen set is seeded from.
+ */
+export declare const SEEN_LOG_BYTES: number;
+
+/**
+ Reads the shared log's last `SEEN_LOG_BYTES` bytes, dropping a partial
+ leading record.
+
+ @param logPath - shadow log to read
+
+ @returns the window's records, oldest first
+ */
+export declare function readShadowLogTail(
+  logPath: string,
+): Promise<readonly string[]>;

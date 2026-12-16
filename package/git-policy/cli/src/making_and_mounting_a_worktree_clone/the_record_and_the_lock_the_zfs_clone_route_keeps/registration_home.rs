@@ -132,15 +132,17 @@ pub fn binding_name(slot: &str) -> String {
 
 /// What:
 ///  The record's own file for one slot,
-///  under one Git common directory.
+///  under one Git common directory,
+///  for the controls that read or plant a binding.
 /// Why:
-///  The writer and every reader of one binding spell the same two names,
-///  so a sentence that names the file a person must delete and the reader that finds it cannot disagree.
+///  The writer and the controls spell the same two names,
+///  so a control that plants a record writes the file the reader finds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// bindingPath('/repo/.git', 'topic'); // '/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/topic.binding'
 /// ```
+#[cfg(test)]
 pub(crate) fn binding_path(
     common_dir: &Path,
     slot: &str,

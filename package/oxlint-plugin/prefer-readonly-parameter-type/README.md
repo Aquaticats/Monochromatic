@@ -503,6 +503,22 @@ If a parameter you expected to be offered is withheld for either reason,
 [the retained-closure guide](../../../doc/troubleshooting/oxlint-prefer-readonly-retained-closure.md)
 lists every way to recover the offer and which of them change what is true rather than what the rule sees.
 
+## Project discovery
+
+The bridge finds a source's configured project by opening the `tsconfig.json` its nearest ancestor declares,
+using `openProjects`,
+then checks that the project's program holds the source.
+It does not send the source through TypeScript's API open-file search (`openFiles`),
+because that search panics inside TypeScript 7.1.0-beta's native API server
+when a composite tsconfig excludes the opened file,
+which is the shape a package's `task.ts` has beside a tsconfig that includes only `src`.
+A file outside that project still fails closed with `project-not-found`,
+and a file with no tsconfig.json in any ancestor still reaches the inferred-project check.
+The tradeoff is that project-reference and ancestor solution configs are not searched;
+the repository declares no project references,
+and a consumer whose nearest tsconfig excludes a source is told `project-not-found`,
+instead of being assigned to an ancestor project.
+
 ## Self-hosting boundary
 
 The enabled preference rule does not lint its own package under its effect policy.

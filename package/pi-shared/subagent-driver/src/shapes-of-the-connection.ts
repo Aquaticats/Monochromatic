@@ -127,10 +127,14 @@ export type ShutDownOutcome =
  A running Pi.
  */
 export type ConnectionToPi = {
+  /**
+   Whether Pi has gone: the exit this channel marked, or the status the operating system gave the process, which a tool holding
+   Pi's output open does not hide.
+   */
   readonly hasExited: () => boolean;
 
   /**
-   How Pi ended, or nothing while it runs.
+   How Pi ended, or nothing while it runs: the exit this channel marked, or the status the operating system gave the process.
    */
   readonly exitDetails: () => PiExit;
 

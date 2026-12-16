@@ -15,9 +15,11 @@
  - the catalogue's `Ubuntu 26.04 LTS` booted `7.0.0-28-generic`, which answered an id to `NS_GET_ID` and answered
    `statmount(2)` with the mount's root and its own source.
 
- So a gate's machine is made from the catalogue's `Ubuntu 26.04`. The four everyday actions keep the recipe's default: a
- crate's build and its controls are what they run, and none of their controls reads the three calls, so moving their
- machine would change a measured preparation for no answer it lacks. The lines behind each image are in
+ So an OVHcloud gate's machine is made from the catalogue's `Ubuntu 26.04`. Beam and libvirt have no such catalogue
+ name: they boot their own default Ubuntu 24.04 image, and the call prints the kernel release the machine answers so a
+ reader knows what its containers ran on. The four everyday actions keep the recipe's default: a crate's build and its
+ controls are what they run, and none of their controls reads the three calls, so moving their machine would change a
+ measured preparation for no answer it lacks. The lines behind each image are in
  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`, "The whole gate runs on a rented machine".
 
  The word is the provider's own catalogue name, never a template: the recipe takes it as `--guest-image`, which names a
@@ -42,6 +44,9 @@ import {
 import {
   captureHostCommand,
 } from './mvm-guest-step-command.ts';
+import {
+  gateMachineSizeWords,
+} from './native-rented-gate-machine-size.ts';
 
 /**
  The image a rented gate's machine is made from: the provider's own catalogue name, whose kernel answered the three calls
@@ -50,22 +55,33 @@ import {
 export const RENTED_GATE_GUEST_IMAGE = 'Ubuntu 26.04';
 
 /**
- The words the guest recipe's `create` step is given so the machine it makes boots the gate's image.
+ The words the guest recipe's `create` step is given so the machine it makes boots the gate's image and is made at the
+ gate's size.
 
- The recipe reads `--guest-image` as a cloud backend's catalogue name, and its own default stays what a call that gives no
- word takes, so the four everyday actions are untouched by this choice.
+ OVHcloud's catalogue names the image, which the recipe reads as `--guest-image`; Beam and libvirt take their own
+ default Ubuntu 24.04 image, so no image word is given there, because a catalogue name is no registry image reference or
+ template either of them boots. The size words are the floors a backend without named sizes takes, which the recipe
+ forwards to `mvm create` beside the image word.
 
- @returns the flag and the catalogue name, in the order the recipe reads them
+ @param backend - the backend this call resolves, whose kind decides the image and size words
+
+ @returns the image and size words, in the order the recipe reads them
 
  @example
  ```ts
- gateMachineCreateWords(); // ['--guest-image', 'Ubuntu 26.04']
+ gateMachineCreateWords({ backend: GUEST_BACKENDS.ovh }); // ['--guest-image', 'Ubuntu 26.04']
+ gateMachineCreateWords({ backend: GUEST_BACKENDS.beam }); // ['--vcpus', '8', '--memory', '16']
  ```
  */
-export function gateMachineCreateWords(): readonly string[] {
+export function gateMachineCreateWords({ backend, }: { readonly backend: GuestBackend; },): readonly string[] {
   return [
-    '--guest-image',
-    RENTED_GATE_GUEST_IMAGE,
+    ...((backend.kind === 'ovh')
+      ? [
+        '--guest-image',
+        RENTED_GATE_GUEST_IMAGE,
+      ]
+      : []),
+    ...gateMachineSizeWords({ backend, },),
   ];
 }
 
@@ -76,17 +92,35 @@ export function gateMachineCreateWords(): readonly string[] {
  still a call whose containers run on that machine's kernel, so the choice is stated either way. The kernel the machine
  it meets actually boots is the other line {@link gateMachineKernelLineOf} prints.
 
+ OVHcloud's catalogue names the gate's image and its kernel answers the six controls' three calls; Beam and libvirt boot
+ their own default Ubuntu 24.04 image, and the kernel line printed after preparation says what their containers
+ actually run on.
+
  @param name - the machine this call drives
+
+ @param backend - the backend this call drives, whose kind decides which image the machine boots
 
  @returns the line, naming the image and what it was chosen for
 
  @example
  ```ts
- gateMachineImageLineOf({ name: 'zh-r1' });
+ gateMachineImageLineOf({ backend: GUEST_BACKENDS.ovh, name: 'zh-r1' });
  ```
  */
-export function gateMachineImageLineOf({ name, }: { readonly name: string; },): string {
-  return `git-policy rented gate: '${name}' is made from the catalogue's ${RENTED_GATE_GUEST_IMAGE}, the image whose kernel answers NS_GET_ID and statmount(2)'s source; its procfs rule still refuses a procfs of a namespace's own (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)`;
+export function gateMachineImageLineOf({
+  backend,
+  name,
+}: {
+  readonly backend: GuestBackend;
+  readonly name: string;
+},): string {
+  if (backend.kind === 'ovh') {
+    return `git-policy rented gate: '${name}' is made from the catalogue's ${RENTED_GATE_GUEST_IMAGE}, the image whose kernel answers NS_GET_ID and statmount(2)'s source; its procfs rule still refuses a procfs of a namespace's own (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)`;
+  }
+  if (backend.kind === 'beam') {
+    return `git-policy rented gate: '${name}' is made from Beam's own default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)`;
+  }
+  return `git-policy rented gate: '${name}' is made from the libvirt default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below`;
 }
 
 /**

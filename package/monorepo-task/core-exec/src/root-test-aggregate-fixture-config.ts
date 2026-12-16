@@ -98,6 +98,7 @@ task.disable_spec_from_run_scripts = true
 [vars]
 ${variableSection('mise_tasks_json_max_buffer',)}
 ${oneLineVariable('forwarded_arguments_marker',)}
+${variableSection('refuse_forwarded_words_without_usage',)}
 ${variableSection('parse_usage_args',)}
 ${variableSection('is_inactive_test',)}
 ${variableSection('run_test_files',)}
@@ -125,6 +126,14 @@ export type RootTestAggregateFixture = {
    One package suite failing must fail the aggregate and name that package.
    */
   readonly ownedTestFails?: boolean;
+  /**
+   The owned package's `mise.toml` text, when a case exercises a spelling other than the default table header.
+   */
+  readonly ownedMiseToml?: string;
+  /**
+   The root task to run, defaulting to the whole aggregate.
+   */
+  readonly task?: string;
 };
 
 /**

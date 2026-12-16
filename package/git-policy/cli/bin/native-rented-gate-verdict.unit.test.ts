@@ -36,6 +36,7 @@ import {
 } from './native-rented-gate-verdict.ts';
 import {
   gateStatusLineOf,
+  notRunControlLinesOf,
 } from './native-rented-gate-summary.ts';
 import {
   checkSourceNameOf,
@@ -243,6 +244,56 @@ await describe({
     //endregion What each check answered
 
     //region One whole gate's status
+
+    describe({
+      name: 'the controls a gate log names as not run',
+      children: [
+        it({
+          name: 'names each control as not run, leaves out the four that ran on the machine, and counts none as passed',
+          fn: async () => {
+            /**
+             A gate log holding one btrfs line, one zfs line, a repeated btrfs line, and one PID-namespace line that says
+             the control ran elsewhere.
+             */
+            const gateText = [
+              stamped({
+                line: '    BTRFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on ext4; the host task native:test:host:btrfs covers it)',
+                secondsAfterTheFirst: 1,
+              }),
+              stamped({
+                line: '    PID NAMESPACE CONTROL NOT RUN: a_module::tests::a_control (it ran at the machine itself)',
+                secondsAfterTheFirst: 2,
+              }),
+              stamped({
+                line: '    ZFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on ext4; the guest fixture runs it)',
+                secondsAfterTheFirst: 3,
+              }),
+              stamped({
+                line: '    BTRFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on ext4; the host task native:test:host:btrfs covers it)',
+                secondsAfterTheFirst: 4,
+              }),
+              '',
+            ].join('\n',);
+            expect(notRunControlLinesOf({ gateText, },),).toEqual([
+              'not run: BTRFS CONTROL NOT RUN: a_module::tests::a_control',
+              'not run: ZFS CONTROL NOT RUN: b_module::tests::b_control',
+              'not run: 2 controls this run\'s gate log names as not run, none of them counted as passed',
+            ],);
+          },
+        }),
+        it({
+          name: 'names no line when the log names no control as not run, so a gate that ran everything carries no not-run line',
+          fn: async () => {
+            expect(notRunControlLinesOf({
+              gateText: gateLogOf({
+                gateStatus: 0,
+                controlsRan: true,
+              },),
+            },),).toEqual([],);
+          },
+        }),
+      ],
+    },),
 
     describe({
       name: 'one whole gate\'s status',

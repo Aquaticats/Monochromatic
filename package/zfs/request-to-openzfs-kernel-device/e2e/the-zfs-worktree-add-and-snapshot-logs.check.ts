@@ -19,7 +19,7 @@ import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-
 /**
  A test name and its binary finish each nextest result row.
  */
-const prefix = '        PASS [   0.006s] (15/15) monochromatic-git-policy-cli::native_binary zfs_add_guest::';
+const prefix = '        PASS [   0.006s] (17/17) monochromatic-git-policy-cli::native_binary zfs_add_guest::';
 
 /**
  A passing checkout run also explains which arms have to run separately.
@@ -32,6 +32,8 @@ const checkout = [
   `${prefix}a_refused_settle_leaves_a_state_the_next_add_continues`,
   `${prefix}a_refused_settle_leaves_a_state_git_worktree_remove_clears`,
   `${prefix}a_person_write_into_a_half_filled_worktree_is_kept_and_named`,
+  `${prefix}a_holder_in_another_mount_namespace_still_leaves_a_right_worktree`,
+  `${prefix}adding_the_branch_a_stopped_add_made_continues_it`,
   `${prefix}a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes`,
   `${prefix}grants::every_withheld_permission_refuses_or_warns_as_the_record_says`,
   `${prefix}grants::the_whole_delegation_prints_no_line`,

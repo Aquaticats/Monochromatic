@@ -14,11 +14,20 @@ run = ["cargo clippy --all-targets -- --deny warnings", "desktop-file-validate s
 description = "Run browser selector tests through nextest"
 run = "cargo nextest run"
 
+[tasks."test:wayland"]
+description = "Drive the picker inside the nested Wayland compositor with a delayed color-scheme portal"
+run = [
+  "cargo build --release",
+  "mise run //package/nested-wayland-session/cli:build",
+  "cargo nextest run --release --test wayland_boundary --run-ignored ignored-only",
+]
+
 [tasks.install]
 description = "Install the picker and register its per-user desktop entry"
 depends = ["build"]
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.desktop_paths}}
 import { chmodSync, copyFileSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
@@ -71,12 +80,14 @@ const declaredTypes = (template.match(/^MimeType=(.*)$/m)?.[1] ?? '').split(';')
 for (const type of declaredTypes) {
   execFileSync('gio', ['mime', type, desktopName], { stdio: ['ignore', 'ignore', 'inherit'] })
 }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.uninstall]
 description = "Remove the picker and its per-user desktop entry"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.desktop_paths}}
 import { existsSync } from 'node:fs'
 
@@ -85,6 +96,7 @@ if (existsSync(dirname(desktopPath))) {
   refreshDesktopDatabase()
 }
 rmSync(binaryPath, { force: true })
+{{vars.forwarded_arguments_marker}}
 '''
 [env]
 # The picker uses stable markup and does not need the repository-wide experimental feature setting.

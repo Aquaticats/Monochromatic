@@ -60,6 +60,23 @@ await describe({
         },),
 
         it({
+          name: 'counted noun without declared plural throws instead of appending English s',
+          fn: async () => {
+            /** Catalan spec whose `cat` entry omits `plural`; `cosa` would become English `cosas`. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: caSubjects,
+              nouns: { ...caNouns, cat: { surface: 'cosa', }, },
+              verbs: caVerbs,
+            },);
+            expect(() =>
+              localSpec.renderNounPhrase({ kind: 'noun.counted', count: 2, noun: 'cat', },)
+            )
+              .toThrow("Catalan noun 'cat' has no declared plural",);
+          },
+        },),
+
+        it({
           name: 'definite noun uses masculine singular article el',
           fn: async () => {
             expect(ca.renderNounPhrase({ kind: 'noun.definite', noun: 'cat', },),).toBe(

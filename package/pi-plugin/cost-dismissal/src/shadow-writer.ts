@@ -5,6 +5,7 @@
  keeps the log to its newest whole records under a measured size bound,
  and takes the log's lock around both,
  so its appends serialize with each other and with the Claude Code handler's.
+ A section that cannot take the lock does not run.
 
  Kept apart from the extension so the extension file stays under the linter's
  line limit and the writer can be driven on its own

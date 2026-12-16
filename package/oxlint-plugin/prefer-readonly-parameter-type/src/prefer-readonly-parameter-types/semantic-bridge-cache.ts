@@ -80,7 +80,37 @@ function declaresProject(directory: string,): boolean {
   return present;
 }
 
-/* oxlint-disable no-restricted-syntax/no-nullish-union -- Map lookup requires undefined fallback sentinel. */
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- Ancestor and Map lookups model absence with an undefined sentinel. */
+/**
+ Finds the tsconfig.json a source's nearest ancestor directory declares.
+
+ The search stops at the first directory whose tsconfig.json exists, matching
+ {@link cachedProjectForFile}'s rule that a nearer configuration is never
+ skipped in favor of an ancestor. Opening that configuration directly avoids
+ TypeScript's API open-file default-project search, whose parallel config
+ registry builder panics on a composite config that excludes the opened file.
+
+ @param fileName - Canonical absolute source path.
+
+ @returns Path to the nearest declared tsconfig.json, or undefined when no ancestor declares one.
+
+ @example
+ ```ts
+ nearestConfigFile('/repo/package/example/src/index.ts');
+ // => '/repo/package/example/tsconfig.json'
+ ```
+ */
+export function nearestConfigFile(fileName: string,): string | undefined {
+  for (const directory of ancestorDirectories(dirname(fileName,),)) {
+    if (declaresProject(directory,))
+      return join(
+        directory,
+        'tsconfig.json',
+      );
+  }
+  return undefined;
+}
+
 /**
  Finds the discovered configured project nearest a source, refusing farther ones.
  

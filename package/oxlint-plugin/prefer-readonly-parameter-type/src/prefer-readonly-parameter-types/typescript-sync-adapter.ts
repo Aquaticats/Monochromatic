@@ -16,6 +16,7 @@ import type {
 
 import {
   cachedProjectForFile,
+  nearestConfigFile,
   type SemanticBridgeCacheStats,
 } from './semantic-bridge-cache.ts';
 import { SemanticBridgeError, } from './semantic-bridge-error.ts';
@@ -280,9 +281,15 @@ function openSemanticFileUnclassified({
         fileName: normalizedFileName,
       },));
   /**
-   Whether current source requires open-file project association.
+   Whether current source requires a project discovery pass.
    */
   const needsDiscovery = (knownProject === undefined) || (!sourcePreviouslyKnown);
+  /**
+   Configured project loaded directly for discovery, absent when no ancestor declares tsconfig.json.
+   */
+  const discoveryProject = needsDiscovery
+    ? (knownProject ?? nearestConfigFile(normalizedFileName,))
+    : undefined;
   /**
    Derives the next immutable snapshot from the chained one and keeps it as the new chain head.
    */
@@ -291,30 +298,65 @@ function openSemanticFileUnclassified({
     first: currentSnapshot,
   },);
   /**
-   Snapshot used for configured-project discovery on first encounter or created file.
+   File change notification announcement carried by discovery and the follow-up update.
    */
-  const discoverySnapshot = needsDiscovery
-    ? deriveSnapshot({
-      openFiles: [normalizedFileName,],
-      fileNotifications: {
-        created: serviceHoldsSource ? [] : [normalizedFileName,],
-        changed: serviceHoldsSource ? [normalizedFileName,] : [],
-        deleted: deletedFiles,
-      },
-    },)
-    : NO_SNAPSHOT;
+  const discoveryFileNotifications = {
+    created: serviceHoldsSource ? [] : [normalizedFileName,],
+    changed: serviceHoldsSource ? [normalizedFileName,] : [],
+    deleted: deletedFiles,
+  };
   /**
-   Config path discovered from temporary open-file association or prior cache.
+   Snapshot used for project discovery on first encounter or created file, and whether it
+   opened the configured project directly instead of through the API's open-file search.
+   */
+  const discovery = needsDiscovery
+    ? (discoveryProject === undefined
+      ? {
+        snapshot: deriveSnapshot({
+          openFiles: [normalizedFileName,],
+          fileNotifications: discoveryFileNotifications,
+        },),
+        openedProjectDirectly: false as const,
+      }
+      : {
+        snapshot: deriveSnapshot({
+          openProjects: [discoveryProject,],
+          fileNotifications: discoveryFileNotifications,
+        },),
+        openedProjectDirectly: true as const,
+        project: discoveryProject,
+      })
+    : undefined;
+  /**
+   Config path discovered from a direct project open, temporary open-file association, or prior cache.
    */
   const discoveredProject = {
     configFileName: sourcePreviouslyKnown ? knownProject : undefined,
   };
   if ((discoveredProject.configFileName === undefined)
-    && (discoverySnapshot !== NO_SNAPSHOT)) {
+    && (discovery !== undefined)) {
     bridgeState.projectDiscoveryCount += 1;
-    discoveredProject.configFileName = discoverySnapshot
-      .getDefaultProjectForFile(normalizedFileName,)
-      ?.configFileName;
+    if (discovery.openedProjectDirectly) {
+      /**
+       Project the directly opened configuration loaded for discovery.
+       */
+      const projectForDiscovery = discovery.snapshot
+        .getConfiguredProject(discovery.project,);
+      /**
+       Source tree the directly opened project loaded for discovery, when it holds the source.
+       */
+      const sourceForDiscovery = projectForDiscovery
+        ?.program
+        .getSourceFile(normalizedFileName,);
+      discoveredProject.configFileName = (sourceForDiscovery !== undefined)
+        ? discovery.project
+        : undefined;
+    }
+    else {
+      discoveredProject.configFileName = discovery.snapshot
+        .getDefaultProjectForFile(normalizedFileName,)
+        ?.configFileName;
+    }
   }
   /**
    Configured project identity after discovery narrowing.
@@ -330,17 +372,21 @@ function openSemanticFileUnclassified({
     bridgeState.overlays
       .delete(normalizedFileName,);
     /**
-     Snapshot closing temporary open-file association after failed discovery.
+     Snapshot closing temporary open-file association or direct project open after failed discovery.
      */
     const releaseSnapshot = deriveSnapshot({
-      closeFiles: [normalizedFileName,],
+      ...((discovery === undefined)
+        ? { closeFiles: [normalizedFileName,], }
+        : discovery.openedProjectDirectly
+          ? { closeProjects: [discovery.project,], }
+          : { closeFiles: [normalizedFileName,], }),
       fileNotifications: {
         changed: [normalizedFileName,],
         created: [],
         deleted: [],
       },
     },);
-    /* This failure advanced the service twice, and one of those updates may have reported the
+    /* This failure advanced the service, and one of those updates may have reported the
      * previously active source as deleted. Keeping the snapshot from before them would leave the
      * bridge describing a service that still holds a source the service has dropped, and the next
      * open of that path would announce it as changed, which creates nothing: the project then omits
@@ -351,8 +397,9 @@ function openSemanticFileUnclassified({
         .snapshot
         .dispose();
     bridgeState.snapshot = releaseSnapshot;
-    if (discoverySnapshot !== NO_SNAPSHOT)
-      discoverySnapshot.dispose();
+    if (discovery !== undefined)
+      discovery.snapshot
+        .dispose();
     bridgeState.activeFileName = NO_ACTIVE_FILE;
     throw new SemanticBridgeError({
       reason: 'project-not-found',
@@ -366,33 +413,33 @@ function openSemanticFileUnclassified({
     configFileName,
     );
 
-  /* This update follows the discovery one, so it describes a service that has already processed
-   * whatever discovery reported. The source is held by now either way: discovery announced it, or
-   * it was never absent. So it is changed here, never created, and the deletions discovery already
-   * carried are not replayed. Sampling the announcement once and sending it twice would describe
-   * the service as it was before the first update rather than as it is before this one. */
   /**
    New immutable project view reading current overlay outside LSP open-file cache.
+   The direct discovery snapshot already opened the configured project and applied this source's
+   notification, so a second update would only repeat the announcement.
    */
-  const nextSnapshot = deriveSnapshot({
-    ...needsDiscovery
-      ? {
-        openProjects: [configFileName,],
-        closeFiles: [normalizedFileName,],
-      }
-      : {},
-    fileNotifications: {
-      changed: [normalizedFileName,],
-      created: [],
-      deleted: needsDiscovery ? [] : deletedFiles,
-    },
-  },);
+  const nextSnapshot = ((discovery === undefined) || (!discovery.openedProjectDirectly))
+    ? deriveSnapshot({
+      ...needsDiscovery
+        ? {
+          openProjects: [configFileName,],
+          closeFiles: [normalizedFileName,],
+        }
+        : {},
+      fileNotifications: {
+        changed: [normalizedFileName,],
+        created: [],
+        deleted: needsDiscovery ? [] : deletedFiles,
+      },
+    },)
+    : discovery.snapshot;
+  if ((discovery !== undefined) && (!discovery.openedProjectDirectly))
+    discovery.snapshot
+      .dispose();
   if (bridgeState.snapshot !== NO_SNAPSHOT)
     bridgeState
       .snapshot
       .dispose();
-  if (discoverySnapshot !== NO_SNAPSHOT)
-    discoverySnapshot.dispose();
   bridgeState.snapshot = nextSnapshot;
 
   /**

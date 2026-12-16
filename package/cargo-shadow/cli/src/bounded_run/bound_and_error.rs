@@ -118,6 +118,9 @@ pub enum RunError {
         limit: Duration,
         /// The command to run again.
         rerun: String,
+        /// What the call was doing when it was stopped,
+        /// or `None` for a call judged only by the wall clock.
+        waited_for: Option<String>,
     },
     /// Something the child started could not be stopped or shown to be gone.
     NotQuiescent {
@@ -190,10 +193,17 @@ impl std::fmt::Display for RunError {
                 what,
                 limit,
                 rerun,
-            } => write!(
-                formatter,
-                "{what} did not finish within {limit:?}; it and every process it started were stopped. It may have changed files before it was stopped; this tool did not restore or remove anything because of that. Run {rerun} again when it can finish"
-            ),
+                waited_for,
+            } => match waited_for {
+                Some(detail) => write!(
+                    formatter,
+                    "{what} did not finish within {limit:?}: {detail}; it and every process it started were stopped. It may have changed files before it was stopped; this tool did not restore or remove anything because of that. Run {rerun} again when it can finish"
+                ),
+                None => write!(
+                    formatter,
+                    "{what} did not finish within {limit:?}; it and every process it started were stopped. It may have changed files before it was stopped; this tool did not restore or remove anything because of that. Run {rerun} again when it can finish"
+                ),
+            },
             RunError::NotQuiescent {
                 what,
                 shortfall,

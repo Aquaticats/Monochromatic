@@ -124,6 +124,18 @@ const WORKED: Scenario = {
   controls: { 'create-records-machine': 'yes', },
 };
 
+/**
+ The run whose create works with the two size floors a backend without named sizes takes, which must reach `mvm create`
+ after the image word and before the machine's name.
+ */
+const SIZED: Scenario = {
+  name: 'a create at the size its caller asked for',
+  backend: 'beam',
+  bounds: SHORT_BOUNDS,
+  controls: { 'create-records-machine': 'yes', },
+  sizeWords: ['--vcpus', '8', '--memory', '16',],
+};
+
 //endregion The scenarios
 
 //region A create the bound kills
@@ -287,6 +299,15 @@ hold({
 hold({
   claim: 'a create that works asks for the image word it was given',
   holds: workedCalls.includes('--backend ovh create --image Ubuntu 24.04 guest-a',),
+},);
+
+/**
+ What the sized run asked `mvm` for.
+ */
+const sizedRun = await runTheCreateStep({ scenario: SIZED, },);
+hold({
+  claim: 'a create forwards the size words its caller gave after the image word and before the name',
+  holds: sizedRun.calls.includes('--backend beam create --image Ubuntu 24.04 --vcpus 8 --memory 16 guest-a',),
 },);
 
 //endregion A create that works

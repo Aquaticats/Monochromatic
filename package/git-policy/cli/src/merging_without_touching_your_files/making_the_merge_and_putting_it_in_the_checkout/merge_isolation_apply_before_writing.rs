@@ -21,8 +21,8 @@
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
     GuardWait,
     install_guard_holder_pid,
-    wait_for_the_installing_merge,
 };
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_the_installing_merge;
 /// The save of a merge that met another live merge installing in this worktree.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_save_behind_an_installing_merge::save_behind_an_installing_merge;
 /// The record and the lock look the apply's first step answers.

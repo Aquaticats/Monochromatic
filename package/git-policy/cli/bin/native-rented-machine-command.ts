@@ -689,6 +689,25 @@ export function actionScriptOf({
 export const PAGE_END_MARKER = 'RENTED-MACHINE-PAGE-END';
 
 /**
+ Most lines one page of an action's log asks for.
+
+ The page travels through `mvm exec`, whose Beam backend returns its standard output inside one JSON and one gRPC message
+ capped at 16 MiB (`Error: rpc error: code = ResourceExhausted desc = grpc: received message larger than max (22663969
+ vs. 16777216)`), and a gate's suite log measured 170,135 lines and 21,208,084 bytes on 2026-12-16: a page asking for
+ everything from an early line was too large for that message and never advanced. Four thousand lines of nextest's
+ output stays far below the cap while still advancing a 170,000-line log in 43 pages.
+ */
+export const FOLLOW_PAGE_LINES = 4_000;
+
+/**
+ Most bytes one page of an action's log asks for, protecting the same message cap when a log's lines run long.
+
+ A page cut inside a line reports only its whole lines and asks again from the cut line's start, so no line is split
+ across two printed pages.
+ */
+export const FOLLOW_PAGE_BYTES = 8_000_000;
+
+/**
  The shell line one `mvm exec` reads the memory samples with, which the account that wrote them may read.
 
  The samples live under the machine's build folder in that account's own home, so the read needs no other right and
@@ -741,7 +760,7 @@ export function tailLineOf({
   readonly logPath: string;
   readonly fromLine: number;
 },): string {
-  return `tail --lines=+${String(fromLine,)} ${shellQuote(logPath,)} ; printf '%s' ${shellQuote(PAGE_END_MARKER,)}`;
+  return `tail --lines=+${String(fromLine,)} ${shellQuote(logPath,)} | head --lines=${String(FOLLOW_PAGE_LINES,)} | head --bytes=${String(FOLLOW_PAGE_BYTES,)} ; printf '%s' ${shellQuote(PAGE_END_MARKER,)}`;
 }
 
 /**
