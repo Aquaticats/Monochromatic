@@ -258,6 +258,14 @@ pub fn read_real_at_most(
             if metadata.len() > max_bytes {
                 return Err(too_large(rel, metadata.len(), max_bytes));
             }
+            // What: A test-only callback run after the metadata check and before the file is opened.
+            // Why: The race the read must close is a swap between that check and the open; a test plants the link here.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // beforeReadHook(root, rel);
+            // ```
+            #[cfg(test)]
+            before_read_hook(root, rel);
             let content = match fs::read(&full) {
                 Ok(content) => content,
                 Err(error) => {
@@ -278,6 +286,63 @@ pub fn read_real_at_most(
         EntryKind::Symlink => return Ok(RealState::Symlink),
         EntryKind::Other => return Ok(RealState::Other),
     }
+}
+
+// What:
+//  The test-only callback `read_real_at_most` runs between its metadata check and the file read.
+//  `RefCell<Option<Box<...>>>` is a per-thread mutable slot (TS:
+// a module-level `let beforeReadHook`), and `Box<dyn Fn(...)>` owns any callback the test gives it.
+// Why:
+//  It makes the race deterministic: the test replaces the checked file with a link at the exact window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let beforeReadHook: ((root: string, rel: string) => void) | undefined;
+// ```
+#[cfg(test)]
+thread_local! {
+    /// The installed callback for this test thread, if any.
+    static BEFORE_READ: std::cell::RefCell<Option<Box<dyn Fn(&Path, &str)>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// What:
+///  Install or clear the test-only callback that runs in the read window.
+/// Why:
+///  One test needs to plant a link between the metadata check and the read; no production path sets this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setBeforeReadHook(hook?: (root: string, rel: string) => void): void
+/// ```
+#[cfg(test)]
+pub(crate) fn set_before_read_hook(hook: Option<Box<dyn Fn(&Path, &str)>>) {
+    // Replace this thread's slot with the supplied callback or nothing.
+    BEFORE_READ.with(|slot| {
+        *slot.borrow_mut() = hook;
+    });
+}
+
+/// What:
+///  Run the installed test-only callback for this thread, if one is set.
+/// Why:
+///  The production build compiles no call; a test build runs it at the window it stands for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function beforeReadHook(root: string, rel: string): void {
+///   beforeReadHook?.(root, rel);
+/// }
+/// ```
+#[cfg(test)]
+fn before_read_hook(root: &Path, rel: &str) {
+    // Borrow the slot without holding the borrow while the callback runs.
+    BEFORE_READ.with(|slot| {
+        let borrowed = slot.borrow();
+        if let Some(hook) = borrowed.as_ref() {
+            hook(root, rel);
+        }
+    });
 }
 
 /// What:

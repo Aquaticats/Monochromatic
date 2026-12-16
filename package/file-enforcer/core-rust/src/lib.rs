@@ -768,6 +768,19 @@ pub mod client;
 mod test_support;
 
 /// What:
+///  `real_fs_tests` checks that reads of the real filesystem never follow a link.
+/// Why:
+///  A link planted between a metadata check and a read must not redirect bytes from outside the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './realFs.test';
+/// ```
+#[cfg(test)]
+#[path = "real_fs_tests.rs"]
+mod real_fs_tests;
+
+/// What:
 ///  `config_tests` checks config decoding and syntax errors.
 /// Why:
 ///  The decoder's messages are part of the tool's contract.
