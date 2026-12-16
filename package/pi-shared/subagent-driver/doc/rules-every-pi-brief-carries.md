@@ -480,8 +480,20 @@ Each rule is the project's own requirement.
   `cargo metadata` names a folder the build does not use;
   to learn where a build put its output,
   ask cargo with `--message-format=json`.
+- Count,
+  size or time a thing only when the brief asks for that number,
+  or when the number decides what you do next.
+  A report needs no count of files,
+  lines or errors to show that work is done:
+  the check that passes shows it.
+  `AGENTS.md` asks for a measurement behind a claim that holds a number,
+  so leave out the number nobody asked for,
+  and the measurement goes with it.
+  In the three days before 2026-12-16T18:15-05:00 two commands that asked for a folder's size
+  held their runs for twenty and twenty-four minutes.
 - Never walk `~/.cargo/build`,
-  the build directory every agent shares:
+  or a folder that holds it such as `~/.cargo`;
+  it is the build directory every agent shares:
   no `find`,
   `du`,
   `ls --recursive`,
