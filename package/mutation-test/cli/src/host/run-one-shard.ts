@@ -29,6 +29,9 @@ import type {
 } from '../shard-schema.ts';
 
 import { scratchParent, } from '../scratch-parent.ts';
+
+//region Shard setup
+
 /**
  Module logger for shard round trips.
  */
@@ -38,6 +41,10 @@ const l = tagged({ tag: 'mutation-test', },);
  Manifest file name mounted into containers (mirrors container/main.ts).
  */
 const MANIFEST_FILE_NAME = 'shard-manifest.json';
+
+//endregion Shard setup
+
+//region Shard round trip
 
 /**
  Runs one shard container, returning a synthetic all-unrun report when
@@ -171,3 +178,5 @@ export async function runOneShard(options: {
     };
   }
 }
+
+//endregion Shard round trip
