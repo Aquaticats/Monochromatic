@@ -28,6 +28,7 @@ import {
   press,
   tabTo,
 } from './press.ts';
+import type { Recorder, } from './recorder.ts';
 import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
 
@@ -179,6 +180,61 @@ function isFarForward(state: UiState,): boolean {
 }
 
 /**
+ Runs the four seek chord checks from the position each one observes before pressing, so a failed seek does not leave a
+ phantom target for the next one.
+
+ @param recorder - the run's recorder
+
+ @param session - the wide session, paused on a track
+
+ @example
+ ```ts
+ await checkSeekSteps({ recorder, session, },);
+ ```
+ */
+export async function checkSeekSteps(
+  {
+    recorder,
+    session,
+  }: {
+    readonly recorder: Pick<Recorder, 'check'>;
+    readonly session: Session;
+  },
+): Promise<void> {
+  for (const step of SEEK_STEPS)
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each seek starts where the previous one landed
+    await recorder.check({
+      id: step.id,
+      title: step.title,
+      body: async function seekLands(): Promise<string> {
+        /**
+         The position this seek should land on, derived from the position the app reports now.
+         */
+        const expected = (await session.last()).position + step.delta;
+
+        /**
+         The state once the seek landed.
+         */
+        const state = await press({
+          session,
+          act: chordKeys({
+            mods: step.mods,
+            key: step.key,
+          },),
+          until: positionNear({
+            expected,
+            tolerance: SEEK_TOLERANCE_S,
+          },),
+          what: `position near ${expected
+            .toFixed(1,)} s`,
+        },);
+        return `position ${state.position
+          .toFixed(2,)} s`;
+      },
+    },);
+}
+
+/**
  Records the seek checks of the wide session. It pauses first, so the position holds still between key presses.
  
  @param context - the run's context
@@ -252,38 +308,7 @@ export async function checkSeeking(
     },
   },);
 
-  /**
-   The position the next seek should land on, kept in a one-slot holder.
-   */
-  const target = { expected: (await session.last()).position, };
-  for (const step of SEEK_STEPS)
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each seek starts where the previous one landed
-    await recorder.check({
-      id: step.id,
-      title: step.title,
-      body: async function seekLands(): Promise<string> {
-        target.expected += step.delta;
-
-        /**
-         The state once the seek landed.
-         */
-        const state = await press({
-          session,
-          act: chordKeys({
-            mods: step.mods,
-            key: step.key,
-          },),
-          until: positionNear({
-            expected: target.expected,
-            tolerance: SEEK_TOLERANCE_S,
-          },),
-          what: `position near ${target.expected
-            .toFixed(1,)} s`,
-        },);
-        return `position ${state.position
-          .toFixed(2,)} s`;
-      },
-    },);
+  await checkSeekSteps({ recorder, session, },);
   await recorder.check({
     id: 'seek/alt-right-held',
     title: 'a held Alt+Right keeps seeking (key repeat)',
