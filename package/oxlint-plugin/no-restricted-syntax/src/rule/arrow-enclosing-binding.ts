@@ -87,8 +87,8 @@ function isEnclosingBindingRead(node: ReadonlyRecord,): boolean {
  but fails strict type-checking (TS2683) unless a `this` parameter is declared, and
  the enclosing `this` type cannot be named in general. Nested arrows are walked
  because they inherit too; nested non-arrow functions are skipped because they
- rebind. A class body is skipped except for computed member keys, which are evaluated in
- the enclosing scope.
+ rebind. A class body is skipped except for computed member keys and member
+ decorators, which are evaluated in the enclosing scope.
 
  @param arrow - arrow function AST node; inspected as untyped data at runtime
 
@@ -125,10 +125,16 @@ export function readsEnclosingBinding(arrow: unknown,): boolean {
       continue;
     }
     if (current.type === 'ClassBody') {
-      // Member values have their own `this`; only computed keys run in the enclosing scope.
+      // Member values have their own `this`; computed keys and member decorators run in the enclosing scope.
       for (const member of Array.isArray(current.body,) ? current.body : []) {
-        if (isRecord(member,) && (member.computed === true)) {
+        if (!isRecord(member,)) {
+          continue;
+        }
+        if (member.computed === true) {
           pending.push(member.key,);
+        }
+        if (Array.isArray(member.decorators)) {
+          pending.push(member.decorators,);
         }
       }
       continue;
