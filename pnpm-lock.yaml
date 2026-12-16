@@ -902,9 +902,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
-      '@monochromatic-dev/ownership-marker-foreign-borrowed':
+      '@monochromatic-dev/named-error-core':
         specifier: workspace:*
-        version: link:../../ownership-marker/foreign-borrowed
+        version: link:../../named-error/core
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
@@ -1279,6 +1279,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/named-error-core':
+        specifier: workspace:*
+        version: link:../../named-error/core
       '@monochromatic-dev/or-throw-core':
         specifier: workspace:*
         version: link:../../or-throw/core
@@ -1520,6 +1523,9 @@ importers:
       '@monochromatic-dev/fs-path-core':
         specifier: workspace:*
         version: link:../../fs-path/core
+      '@monochromatic-dev/named-error-core':
+        specifier: workspace:*
+        version: link:../../named-error/core
       '@optique/core':
         specifier: 'catalog:'
         version: 1.4.0
@@ -3403,6 +3409,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/named-error-core':
+        specifier: workspace:*
+        version: link:../../named-error/core
       '@monochromatic-dev/numeric-format-core':
         specifier: workspace:*
         version: link:../../numeric-format/core
@@ -3434,6 +3443,24 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+
+  package/named-error/core:
+    devDependencies:
+      '@monochromatic-dev/config-rolldown':
+        specifier: workspace:*
+        version: link:../../config/rolldown
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
 
   package/numeric-format/core:
     dependencies:
@@ -3492,6 +3519,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/named-error-core':
+        specifier: workspace:*
+        version: link:../../named-error/core
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
@@ -4945,6 +4975,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/named-error-core':
+        specifier: workspace:*
+        version: link:../../named-error/core
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
@@ -5624,6 +5657,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/named-error-core':
+        specifier: workspace:*
+        version: link:../../named-error/core
       ajv:
         specifier: 'catalog:'
         version: 8.20.0
