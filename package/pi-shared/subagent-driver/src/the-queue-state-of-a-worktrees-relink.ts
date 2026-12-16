@@ -37,6 +37,8 @@ export {
   type QueueState,
 } from './reading-the-relink-queue.ts';
 
+//region What the queue says about a worktree
+
 /**
  Which of the queue's states the relink of one worktree is in, or why this reader could not say it.
  */
@@ -68,6 +70,8 @@ export type RelinkQueueReading =
       readonly answer: 'could-not-read';
       readonly reason: string;
     };
+
+//endregion What the queue says about a worktree
 
 /**
  Reads which of the queue's four states the relink handed over for one worktree is in.
