@@ -73,8 +73,10 @@ export const DOT_ENV_PATH: string | typeof DOT_ENV_ABSENT = await locateDotEnv()
 
 /**
  Valibot schema validating OPML source URLs.
- Accepts `https?://` URLs with valid domain names and `file://` URLs
- (absolute paths always; relative paths only when {@link DOT_ENV_PATH} is set).
+ Accepts `https?://` URLs with valid domain names and `file:` URLs:
+ absolute `file:///` paths with a path component always, and explicit
+ `file://./` or `file://../` relative paths only when {@link DOT_ENV_PATH} is set.
+ Host-authority, bare-root, and non-file-scheme URLs are rejected.
  */
 export const OPMLS_SCHEMA: v.GenericSchema<string[], string[]> = v.array(
   v.union([
@@ -106,13 +108,14 @@ export const OPMLS_SCHEMA: v.GenericSchema<string[], string[]> = v.array(
            Parsed URL so the protocol check happens on a structured value, not a string match.
            */
           const u = new URL(s,);
-          if (!u.protocol
-            .includes('file',))
+          if (u.protocol !== 'file:')
             return false;
-          if (DOT_ENV_PATH !== DOT_ENV_ABSENT)
-            return s.length
-              > 0;
-          return s.startsWith('file:///',);
+          if (s.startsWith('file:///',))
+            return u.pathname !== '/';
+          if (DOT_ENV_PATH === DOT_ENV_ABSENT)
+            return false;
+          return s.startsWith('file://./',)
+            || s.startsWith('file://../',);
         },
         'Invalid file URL',
       ),
