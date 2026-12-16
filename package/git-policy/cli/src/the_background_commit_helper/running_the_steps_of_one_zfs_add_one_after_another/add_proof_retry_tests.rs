@@ -195,20 +195,16 @@ fn each_settle_names_its_work_and_checks_this_account_before_asking_the_handler(
         let entered: usize = source
             .find(quoted.as_str())
             .unwrap_or_else(|| panic!("{step} is entered by its settle"));
-        let scan: usize = source
+        let inside: &str = &source[entered..];
+        let scan: usize = inside
             .find("a_verified_mounted_clone_is_held(steps, record)")
             .unwrap_or_else(|| panic!("{step} asks whether this account holds the clone"));
-        let digest: usize = source
+        let digest: usize = inside
             .find("settle_marker_tree(")
             .unwrap_or_else(|| panic!("{step} computes the settle marker's tree digest"));
-        let fresh_fill: usize = source
+        let fresh_fill: usize = inside
             .find("keep_the_clone_whose_tree_was_just_recorded(")
             .unwrap_or_else(|| panic!("{step} finishes a held clone with its fresh digest"));
-        assert!(
-            entered < scan,
-            "{step} enters before it asks whether the clone is held"
-        );
-        assert!(entered < digest, "{step} enters before it digests the tree");
         assert!(
             scan < digest,
             "{step} asks about the holder before it digests the tree"
