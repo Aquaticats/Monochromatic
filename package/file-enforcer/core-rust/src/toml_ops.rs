@@ -190,8 +190,8 @@ pub fn set_key(
                 Item::Value(Value::InlineTable(_)) => Some("an inline table"),
                 _ => None,
             };
-            if let Some(shape) = shape {
-                return Err(key_not_a_value(manifest, path, shape));
+            if let Some(standing) = shape {
+                return Err(key_not_a_value(manifest, path, standing));
             }
             let Some(old_value) = old.as_value() else {
                 return Ok(false);
