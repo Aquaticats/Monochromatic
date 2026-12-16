@@ -1,6 +1,8 @@
 import { writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import type { WireguardConfig, } from './config.ts';
 import {
   run,
@@ -8,6 +10,33 @@ import {
 } from './runner.ts';
 import { makeTempDir, } from './tempdir.ts';
 import { isV6, } from './tunnel-util.ts';
+
+/**
+ Name of the kill-switch table of one interface.
+
+ The name carries `kill-` right after the program's prefix, and the traffic block's
+ carries `block-` in the same place, so no interface name can make one table's name
+ equal another's: `wgq` and `wgq-blocked` were enough to do that when the kill switch
+ was `wg-quicker-<interface>` and the block was `wg-quicker-<interface>-blocked`,
+ and the `down` of `wgq` then deleted the kill switch of the running `wgq-blocked`.
+
+ @param interfaceName - Tunnel interface.
+
+ @returns The table name.
+
+ @example
+ ```ts
+ killSwitchTable({ interfaceName: 'wg0' }); // 'wg-quicker-kill-wg0'
+ ```
+ */
+export function killSwitchTable({ interfaceName, }: { readonly interfaceName: string; },): string {
+  return `wg-quicker-kill-${interfaceName}`;
+}
+
+/**
+ Module logger for the firewall tables.
+ */
+const l = tagged({ tag: 'tunnel-firewall', },);
 
 /**
  Installs the nft kill-switch so non-tunnel packets to interface addresses drop.
@@ -37,7 +66,7 @@ export async function addKillSwitch(
   /**
    Name of the dedicated nft table for this interface.
    */
-  const nftable = `wg-quicker-${iface}`;
+  const nftable = killSwitchTable({ interfaceName: iface, },);
   /**
    nft statements built up and applied atomically via `nft -f`.
    */
@@ -117,7 +146,31 @@ export async function removeKillSwitch(
       'delete',
       'table',
       'inet',
-      `wg-quicker-${interfaceName}`,
+      killSwitchTable({ interfaceName, },),
+    ],
+  },);
+  // An earlier build named this table `wg-quicker-<interface>`, and a tunnel it left
+  // behind may still have it. For an interface whose name begins with `kill-` or
+  // `block-`, that old name is the new table of the interface after the prefix:
+  // `wg-quicker-block-<x>` is the traffic block of `<x>`, and `wg-quicker-kill-<x>`
+  // is its kill switch, so deleting it here would delete another tunnel's table.
+  /**
+   The earlier build's table name for this interface.
+   */
+  const legacyTable = `wg-quicker-${interfaceName}`;
+  if (interfaceName.startsWith('kill-',) || interfaceName.startsWith('block-',)) {
+    l.warn(
+      `${interfaceName}: the earlier build's kill-switch table name \`${legacyTable}\` is the name of another interface's table now, so it was left in place; if an earlier build of this interface left it, remove it with \`sudo nft delete table inet ${legacyTable}\``,
+    );
+    return;
+  }
+  await runAllowingFailure({
+    command: 'nft',
+    args: [
+      'delete',
+      'table',
+      'inet',
+      legacyTable,
     ],
   },);
 }
