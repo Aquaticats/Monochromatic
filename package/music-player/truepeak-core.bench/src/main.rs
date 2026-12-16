@@ -5,9 +5,11 @@
 //!  and ranks window policies by the decided objective using the shared truepeak-core math.
 //! Usage:
 //!  `truepeak-core-bench <tracks.jsonl>`,
-//!  optionally followed by side files and one of `--proportional`,
-//!  `--zoom` or `--buckets`.
+//!  optionally followed by side files and one of `--bones <out.jsonl>`,
+//!  `--proportional`, `--zoom` or `--buckets`.
 
+/// The FLAC byte-profile extractor the bucket report joins.
+mod bones_profiles;
 /// The bucket-first composite with the FLAC bones-guided probe.
 mod buckets;
 /// The classifier that routes risky long tracks to a full scan from probe features.
@@ -52,6 +54,11 @@ use std::env;
 /// Imports the borrowed path type for the corpus location.
 use std::path::Path;
 
+/// Imports the one writer of the FLAC byte profiles and the flag that selects it.
+use crate::bones_profiles::{
+    BONES_FLAG,
+    report_bones,
+};
 /// Imports the bucket-composite report.
 use crate::buckets::report_buckets;
 /// Imports the classifier search,
@@ -137,6 +144,12 @@ fn main() -> Result<()> {
     println!("corpus: {} tracks", tracks.len());
     println!("full decodable seconds: {full_secs}");
     println!("corrected target (/{TARGET_DIVISOR}): {target_secs}");
+
+    // The bones side file: `--bones <out.jsonl>` walks the corpus's loud long FLACs
+    // through the shared frame walk and writes the profile rows `--buckets` joins.
+    if args.iter().any(|arg| return arg == BONES_FLAG) {
+        return report_bones(&tracks, &args);
+    }
 
     // The superseded stage-two policy: `--proportional [metadata.jsonl]` evaluates it on the corpus and
     // prints the under-read distribution and the margin/clamp tradeoff, then returns.
