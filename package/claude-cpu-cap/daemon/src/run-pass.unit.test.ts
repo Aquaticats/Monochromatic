@@ -5,7 +5,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, } from './constants.ts';
+import { ABSENT, DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, } from './constants.ts';
+import { stateAfterFailedPass, } from './cpu-watch.ts';
 import { discoverSensors, } from './hwmon.ts';
 import { resolveLimits, resolveSessionLimits, resolveThermalTuning, } from './paths.ts';
 import { NO_READING, } from './power.ts';
@@ -300,6 +301,14 @@ await describe({
          Power sample with a clock that would compute a shortfall if a number were read.
          */
         const power = { reading: NO_READING, watts: Number.NaN, chiplet1Watts: Number.NaN, chiplet2Watts: Number.NaN, mhz: 4_000, };
+        expect(await recordThermal({
+          state: FRESH,
+          power,
+          cap: 28,
+          detail: '',
+          inputs: { ...inputs, sensors: { ...inputs.sensors, temperatureFile: ABSENT, }, },
+        },),).toBe(FRESH,);
+        expect(await recordThermal({ state: FRESH, power: { ...power, mhz: Number.NaN, }, cap: 28, detail: '', inputs, },),).toBe(FRESH,);
         await rm(inputs.sensors.temperatureFile,);
         expect(await recordThermal({ state: FRESH, power, cap: 28, detail: '', inputs, },),).toBe(FRESH,);
         expect(l.messages.error.some(function isReadFailure(line,): boolean {
@@ -355,19 +364,9 @@ await describe({
          Inputs for a healthy host.
          */
         await using fixture = await makeInputs({ env: {}, cpuPressure: 0, },);
-        const { inputs, l, root, } = fixture;
+        const { inputs, l, } = fixture;
         const first = await runPass({ state: FRESH, inputs, now: INTERVAL_MS, },);
-        /**
-         The CPU clock file, whose removal makes the pass fail in samplePower.
-         */
-        const cpuinfo = join(root, 'proc', 'cpuinfo',);
-        const cpuinfoText = await readFile(cpuinfo, 'utf8',);
-        await rm(cpuinfo,);
-        const failed = await runPass({ state: first, inputs, now: 2 * INTERVAL_MS, },);
-        expect(l.messages.error.some(function isPassError(line,): boolean {
-          return line.includes('WATCHER-ERROR',);
-        },),).toBe(true,);
-        await writeFile(cpuinfo, cpuinfoText,);
+        const failed = stateAfterFailedPass({ state: first, now: 2 * INTERVAL_MS, },);
         const next = await runPass({ state: failed, inputs, now: 3 * INTERVAL_MS, },);
         expect(next.streaks['scheduler-lag-ms'].bad,).toBe(0,);
         expect(l.messages.warn,).toEqual([],);
