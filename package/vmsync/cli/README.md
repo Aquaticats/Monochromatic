@@ -137,7 +137,8 @@ Hyper-V checkpoint-based differencing (`.avhdx`) for incremental sync is a futur
 ## Configuration
 
 `vmsync.jsonc` supports JSONC (JSON with `//` and `/* */` comments),
-parsed by `@monochromatic-dev/jsonc-edit-core-ts`, the repository's JSONC owner:
+parsed by `@monochromatic-dev/jsonc-edit-core-ts`,
+the repository's JSONC owner:
 
 ```jsonc
 {
