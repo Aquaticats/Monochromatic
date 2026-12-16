@@ -219,6 +219,20 @@ export async function checkMainLibrary(
     id: 'states/in-order-stops',
     title: 'In order plays the folder to its end, stops with the first track loaded, and Play starts it again',
     body: async function inOrderStops(): Promise<string> {
+      // Run alone, nothing plays: the app never starts playback by itself, so wait for the wide layout and start the
+      // folder playing. A track that already plays is left alone, because Space would pause it.
+      await session.waitState({
+        predicate: firstFolderShownWide,
+        what: 'the first folder shown in the wide layout',
+        timeoutMs: SESSION_READY_MS,
+      },);
+      if (!(await session.last()).playing)
+        await press({
+          session,
+          act: tapKey('space',),
+          until: isPlaying,
+          what: 'the folder playing',
+        },);
       /**
        The state with the second track playing.
        */
