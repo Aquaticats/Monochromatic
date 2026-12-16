@@ -53,8 +53,8 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
         );
     })?;
     remove_snapshot_placeholders(&root, input.source, input.plan, &mut hand_over)?;
-    let manifest: Option<TrashManifest> = hand_over.finish();
-    let manifest: Option<TrashManifest> = a_clones_trash(manifest);
+    let finished: Option<TrashManifest> = hand_over.finish();
+    let manifest: Option<TrashManifest> = a_clones_trash(finished);
     if let Some(written) = manifest.as_ref() {
         worktree_trash_own_manifest::write(input.clone_root, written)?;
     }

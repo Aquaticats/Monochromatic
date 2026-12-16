@@ -1187,7 +1187,7 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
     );
     let mut trashes: Vec<PathBuf> = std::fs::read_dir(trash.as_path())
         .expect("the trash place lists")
-        .filter_map(|listed| return listed.ok().map(|entry| return entry.path()))
+        .filter_map(|trash_entry| return trash_entry.ok().map(|entry| return entry.path()))
         .collect();
     trashes.sort();
     assert_eq!(trashes.len(), 1, "one add leaves one trash");

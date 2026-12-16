@@ -157,9 +157,9 @@ fn a_clones_leave_out_marks_its_trash_kept() {
         !manifest.kept,
         "a manifest written by the fixture itself is not marked kept"
     );
-    let marked: Option<TrashManifest> =
+    let marked_option: Option<TrashManifest> =
         super::super::add_fill_leave_outs::a_clones_trash(Some(manifest));
-    let mut marked: TrashManifest = marked.expect("one trash");
+    let mut marked: TrashManifest = marked_option.expect("one trash");
     assert!(marked.kept);
     marked.entries = vec![
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
