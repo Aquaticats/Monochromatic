@@ -5664,7 +5664,8 @@ and every step reads the state a kill at the step before it leaves:
   the first and one retry.
   The incident of 2026-12-15 measured two adds finishing the clone route in 42 s each
   while nine adds whose clone the proof refused took 268 s each and copied 308,351 ignored entries each,
-  so one retry costs a clone-sized wait of up to roughly 42 s per add to avoid a 268 s copy.
+  so one retry costs a clone-sized wait and up to one extra clone to avoid a 268 s copy;
+  the bound is a count so a slow host cannot refuse the retry before it is made.
   Every other step refusal keeps its records and its answer.
   On a proof refusal with an attempt left,
   the add first publishes the settle marker `<slot>.settle` under the records folder with the add's nonce,

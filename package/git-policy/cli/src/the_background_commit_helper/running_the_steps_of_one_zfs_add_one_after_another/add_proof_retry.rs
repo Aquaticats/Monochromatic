@@ -39,7 +39,7 @@ use std::path::{
 ///  The incident of 2026-12-15 measured two adds finishing the clone route in 42 s each,
 ///  while nine adds whose clone the proof refused took 268 s each and copied 308,351 ignored entries each
 ///  (issue 6974).
-///  One retry costs a clone-sized wait of up to roughly 42 s per add to avoid a 268 s ignored-file copy,
+///  One retry costs a clone-sized wait and up to one extra clone to avoid a 268 s ignored-file copy,
 ///  and a successful second snapshot also keeps the copied tree out of every later snapshot.
 ///
 /// In TS you'd write (pseudocode):

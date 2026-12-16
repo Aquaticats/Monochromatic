@@ -844,7 +844,8 @@ run the real Git unchanged.
   resets the record at the same slot,
   and takes a new capture,
   snapshot,
-  clone and proof once more.
+  clone and proof once more,
+  trying the proof twice in all.
   Only a proof refusal retries;
   a full pool,
   a refused mount or a source the route declines keeps its answer.
