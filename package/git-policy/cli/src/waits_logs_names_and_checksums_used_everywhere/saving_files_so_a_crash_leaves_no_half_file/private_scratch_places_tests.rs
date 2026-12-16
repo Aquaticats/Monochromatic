@@ -1417,3 +1417,116 @@ fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A commit tree a live command made is claimed, so a sweep that its age says may go leaves it.
+/// Why:
+///  A forward step of the wall clock makes a tree written moments ago look hours old,
+///  and the claim a maker takes as it makes the tree is the one answer no clock moves
+///  (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
+#[test]
+fn a_tree_a_maker_claimed_is_not_swept_for_its_age() {
+    let root: PathBuf = fixture("scratch-tree-claimed");
+    let common: PathBuf = root.join("repo/.git");
+    std::fs::create_dir_all(&common).expect("common directory");
+    let named: &str = "monochromatic-git-policy-cli-service-0a1b2c3d";
+    let (tree, claim): (
+        PathBuf,
+        Option<
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+        >,
+    ) = super::prepare_commit_scratch_holding(
+        common.as_path(),
+        common.as_path(),
+        named,
+        SCRATCH_REMOVAL_CEILING,
+        NAMES,
+    )
+    .expect("the scratch tree");
+    assert!(claim.is_some(), "the maker claims the tree it made");
+    age(
+        tree.as_path(),
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER
+            + Duration::from_secs(60),
+    );
+    let removed: usize = sweep_stale(
+        common.join(REPOSITORY_SCRATCH_NAME).as_path(),
+        SystemTime::now(),
+        SCRATCH_STALE_AFTER,
+        SCRATCH_REMOVAL_CEILING,
+        NAMES.commit_tree_prefix,
+    );
+    assert_eq!(removed, 0, "a claimed tree is not swept for its age");
+    assert!(tree.is_dir(), "and the tree is still there");
+    drop(claim);
+    let removed_later: usize = sweep_stale(
+        common.join(REPOSITORY_SCRATCH_NAME).as_path(),
+        SystemTime::now(),
+        SCRATCH_STALE_AFTER,
+        SCRATCH_REMOVAL_CEILING,
+        NAMES.commit_tree_prefix,
+    );
+    assert_eq!(
+        removed_later, 1,
+        "once the claim ends the tree goes by its age"
+    );
+    assert!(!tree.exists(), "and the tree is gone");
+    remove(root.as_path());
+}
+
+/// What:
+///  A maker whose tree a sweep took before its claim makes another tree instead of building in the one being emptied.
+/// Why:
+///  The instant between a tree's making and its claim is the one race a maker meets,
+///  and the answer of a sweep that owns the tree is one the maker must leave
+///  (`tree_held_by_a_live_process.rs`, `claim_a_made_tree`).
+#[test]
+fn a_maker_whose_tree_a_sweep_took_first_makes_another() {
+    let root: PathBuf = fixture("scratch-tree-taken-first");
+    let common: PathBuf = root.join("repo/.git");
+    std::fs::create_dir_all(&common).expect("common directory");
+    let named: &str = "monochromatic-git-policy-cli-service-0a1b2c3d";
+    let seen: std::sync::Arc<std::sync::Mutex<Option<PathBuf>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(None));
+    let recorded: std::sync::Arc<std::sync::Mutex<Option<PathBuf>>> = std::sync::Arc::clone(&seen);
+    let fired: std::sync::Arc<AtomicBool> = std::sync::Arc::new(AtomicBool::new(false));
+    test_targets::set_before_claim(move |tree: &Path| {
+        if fired.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        *recorded.lock().expect("the record") = Some(tree.to_path_buf());
+        let _removed: usize = sweep_stale(
+            tree.parent().expect("the scratch directory"),
+            SystemTime::now() + Duration::from_secs(2 * 24 * 60 * 60),
+            SCRATCH_STALE_AFTER,
+            SCRATCH_REMOVAL_CEILING,
+            NAMES.commit_tree_prefix,
+        );
+    });
+    let (made, claim): (
+        PathBuf,
+        Option<
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+        >,
+    ) = super::prepare_commit_scratch_holding(
+        common.as_path(),
+        common.as_path(),
+        named,
+        SCRATCH_REMOVAL_CEILING,
+        NAMES,
+    )
+    .expect("the scratch tree");
+    let first: PathBuf = seen
+        .lock()
+        .expect("the record")
+        .clone()
+        .expect("the first tree");
+    assert_ne!(
+        made, first,
+        "the maker leaves the tree a sweep owns and makes another"
+    );
+    assert!(made.is_dir(), "the tree it made is there");
+    assert!(claim.is_some(), "and it is claimed");
+    drop(claim);
+    remove(root.as_path());
+}

@@ -92,13 +92,13 @@ pub const DRAWN_ANSWER_DEADLINE: Duration = Duration::from_millis(250);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const tree = askForADrawnShadow(address, template, scratch);
+/// const [tree, answer] = askForADrawnShadow(address, template, scratch) ?? [];
 /// ```
 pub fn ask_for_a_drawn_shadow(
     address: &Bind,
     template: &ShadowTemplate,
     scratch: &Path,
-) -> Option<PathBuf> {
+) -> Option<(PathBuf, UnixStream)> {
     let socket: &Path = match address {
         Bind::Path(path) => path.as_path(),
         Bind::Abstract(_) | Bind::Inherited => return None,
@@ -144,7 +144,9 @@ pub fn ask_for_a_drawn_shadow(
         );
         return None;
     }
-    return Some(tree);
+    // The reader's stream is the connection the service holds the tree by, and the caller keeps it until it holds the tree.
+    let stream: UnixStream = reader.into_inner();
+    return Some((tree, stream));
 }
 
 /// What:
