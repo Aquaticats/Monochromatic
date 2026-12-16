@@ -139,8 +139,15 @@ export function setupZoomPointerHandlers(deps: PointerHandlerDeps,): void {
        */
       const longPressId = setTimeout(
         function fireLongPress(): void {
-          gestureState.longPressFired = true;
           gestureState.longPressTimer = { kind: 'idle', };
+          /**
+           The timer can outlive a tool switch; a long-press must zoom only while
+           the zoom tool is still the active one.
+           */
+          if (getToolMode()
+            !== 'zoom')
+            return;
+          gestureState.longPressFired = true;
           /**
            Captured so the discriminant check and coordinate reads use one event.
            */
@@ -215,8 +222,12 @@ export function setupZoomPointerHandlers(deps: PointerHandlerDeps,): void {
     'pointerup',
     function handleZoomPointerUp(event: PointerEvent,): void {
       if (getToolMode()
-        !== 'zoom')
+        !== 'zoom') {
+        clearLongPress();
+        endPan();
+        gestureState.downEvent = { kind: 'none', };
         return;
+      }
       clearLongPress();
       /**
        True when the gesture moved past the drag threshold; suppresses the tap-to-zoom action.
