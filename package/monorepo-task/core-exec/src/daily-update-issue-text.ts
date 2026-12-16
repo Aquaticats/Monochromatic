@@ -315,26 +315,53 @@ export function renderIssue({
    */
   const errorHeading = firstError.code === '' ? 'No error code' : `Code: \`${firstError.code}\``;
   /**
+   Originals a fuzz test package's fork is compared with that moved in this update, none for every other check.
+   */
+  const movedOriginals = check.originalPackages ?? [];
+  /**
+   Whether the check is a unit test suite the update ran because its original moved.
+   */
+  const isForkTest = movedOriginals.length > 0;
+  /**
+   The moved original packages as code spans.
+   */
+  const originals = movedOriginals.map(function backtick(name,) {
+    return `\`${name}\``;
+  },)
+    .join(', ',);
+  /**
    Words that name what stopped working: the check itself, or the build that runs before it.
    */
   const subject = buildFailed
     ? `the build that runs before the check \`${check.task}\` of \`${check.package}\``
     : `the check \`${check.task}\` of \`${check.package}\``;
   /**
+   What the body says about how the check came to fail.
+   */
+  const brokeLine = buildFailed
+    ? 'the build passed before the update and fails after it, so the check did not run.'
+    : isForkTest
+      ? `its ${movedOriginals.length === 1 ? 'original' : 'originals'} ${originals} moved in this update, and the unit test suite that compares the fork against ${movedOriginals.length === 1 ? 'it' : 'them'} fails now.`
+      : 'it passed before the update and fails after it.';
+  /**
+   Where the repository stood when the check passed, or before the update for a suite that had no earlier run.
+   */
+  const baselineLine = isForkTest
+    ? `- The repository was at \`${baselineCommit}\` before the update.`
+    : `- The repository was at \`${baselineCommit}\` when the check last passed, before the update.`;
+  /**
    Lines of the body.
    */
   const body = [
     `The daily toolchain and dependency update broke ${subject}:`,
-    buildFailed
-      ? 'the build passed before the update and fails after it, so the check did not run.'
-      : 'it passed before the update and fails after it.',
+    brokeLine,
     'The update is kept, and this issue is the fix-forward report',
     '(`doc/planning/toolchain-always-latest.md`, section "Checking every package after the update").',
     '',
     '## Update',
     '',
     `- Update commits: ${commits}.`,
-    `- The repository was at \`${baselineCommit}\` when the check last passed, before the update.`,
+    baselineLine,
     '',
     '## What moved',
     '',
@@ -376,7 +403,9 @@ export function renderIssue({
       : `The same check (\`${check.task}\`) broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`,
     '',
     `- Update commits: ${commits}.`,
-    `- The repository was at \`${baselineCommit}\` when the check last passed.`,
+    isForkTest
+      ? `- The repository was at \`${baselineCommit}\` before the update.`
+      : `- The repository was at \`${baselineCommit}\` when the check last passed.`,
     '',
     '```text',
     firstError.excerpt,

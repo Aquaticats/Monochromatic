@@ -103,6 +103,47 @@ export const RUST_CHECK_PARALLEL = 2;
 export const TYPESCRIPT_CHECK_PARALLEL = 4;
 
 /**
+ Minutes a unit test suite of a fuzz package whose original moved may run.
+
+ Measured 2026-12-16 in this worktree in scopes capped at `CPUQuota=200%` and `MemoryMax=8G`, one suite at a time:
+ `package/upstream-fork/make-asynchronous.fuzz` took 25.0 s wall including mise startup, `matcher.fuzz` 12.8 s,
+ `pify.fuzz` 12.0 s, `p-limit.fuzz` 7.5 s, `p-map.fuzz` 7.2 s, `p-memoize.fuzz` 4.3 s and `quick-lru.fuzz` 3.4 s.
+ With all seven running two at a time the slowest reported 33.2 s. Six times the longest isolated run, rounded to
+ three minutes, as the TypeScript check bound is six times its longest.
+ */
+const MOVED_ORIGINAL_TEST_MINUTES = 3;
+
+/**
+ Minutes the step that runs the unit tests of fuzz packages whose original moved may take before the rest are skipped.
+
+ The worst case today is seven suites each stopped at the three-minute bound, two at a time, which is 10.5 minutes;
+ fifteen minutes covers it and keeps the update's measured 21 minutes, two 90-minute check passes and this step inside
+ the service's four-hour start bound.
+ */
+const MOVED_ORIGINAL_TEST_PASS_MINUTES = 15;
+
+/**
+ Longest a unit test suite of a fuzz package whose original moved may run, in milliseconds.
+ */
+export const MOVED_ORIGINAL_TEST_TIMEOUT_MS: number = MOVED_ORIGINAL_TEST_MINUTES * MILLISECONDS_PER_MINUTE;
+
+/**
+ Longest the moved-original fuzz test step may take, in milliseconds.
+ */
+export const MOVED_ORIGINAL_TEST_PASS_DEADLINE_MS: number = MOVED_ORIGINAL_TEST_PASS_MINUTES * MILLISECONDS_PER_MINUTE;
+
+/**
+ Moved-original fuzz test suites that run side by side.
+
+ The suites are single-threaded Node processes, and the daily update service is capped at `CPUQuota=200%`, so two at
+ once use its two cores without competing: measured 2026-12-16 in a scope capped at 200% CPU on this worktree, all
+ seven suites took 50.1 s wall at two at once, each between 4.5 and 33.2 s. A real daily update that moved only
+ `quick-lru` ran its one suite in 3.8 s, and one that moved none of the originals spent 22.3 ms reading the
+ declarations and both locks.
+ */
+export const MOVED_ORIGINAL_TEST_PARALLEL = 2;
+
+/**
  Compile jobs Cargo may start for one Rust check.
  Two checks at once with two jobs each is four compiler processes, which is what the measured run used.
  */

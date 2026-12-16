@@ -79,6 +79,23 @@ function isRed(standing: CheckStanding,): boolean {
 }
 
 /**
+ Whether a check's result is red: it failed, its build failed, or it was stopped at its bound after printing an error.
+ A stop that printed no error says nothing about the package and is not red.
+
+ @param result - a result
+
+ @returns true when the result reports the package red
+
+ @example
+ ```ts
+ resultIsRed({ check, status: 'failed', seconds: 1, },); // true
+ ```
+ */
+export function resultIsRed(result: CheckResult,): boolean {
+  return isRed(standingOf(result,),);
+}
+
+/**
  The sentence that says how a check stood on both sides of the update.
 
  @param earlier - how it stood before

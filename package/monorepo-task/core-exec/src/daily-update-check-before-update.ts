@@ -5,10 +5,17 @@
  @module
  */
 
+import { join, } from 'node:path';
+
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
 import { CHECK_KINDS, runChecks, } from './daily-update-check-run.ts';
 import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
-import { checksFromTasks, } from './daily-update-package-check-discovery.ts';
+import { PNPM_LOCK_FILE, } from './daily-update-lock-moves.ts';
+import {
+  checksFromTasks,
+  packageDirectoriesWithTask,
+  UNIT_TEST_TASK,
+} from './daily-update-package-check-discovery.ts';
 import { checksWithBuilds, } from './daily-update-package-built-file.ts';
 import type {
   BeforeUpdate,
@@ -98,6 +105,47 @@ export async function readExternal({
 }
 
 /**
+ Text of one repository file, empty when it is not there or cannot be read.
+
+ @param effects - the outside world
+
+ @param path - repository-relative path
+
+ @returns the file's text, or the empty string
+
+ @example
+ ```ts
+ const lock = await repositoryFileText({ effects, path: 'pnpm-lock.yaml', },);
+ ```
+ */
+export async function repositoryFileText({
+  effects,
+  path,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly path: string;
+},): Promise<string> {
+  try {
+    /**
+     The file's text, or that nothing is at the path.
+     */
+    const text = await effects.readText(join(
+      effects.repository,
+      path,
+    ),);
+    if (text === FILE_NOT_THERE) {
+      effects.log(`a repository file is not there, so it counts as empty: ${path}`,);
+      return '';
+    }
+    return text;
+  }
+  catch (error) {
+    effects.log(`a repository file could not be read, so it counts as empty: ${path}: ${String(error,)}`,);
+    return '';
+  }
+}
+
+/**
  How many checks of each kind a pass found, as `46 rust and 219 typescript`, so the journal shows which kind each
  check was given.
 
@@ -148,19 +196,33 @@ export async function checkBeforeUpdate({
    Commit the repository is at before the update.
    */
   const headBefore = await effects.headCommit();
+  // The outside files and the pnpm lock do not depend on each other, so they are read side by side.
   /**
-   Files outside the repository, as they are before.
+   Files outside the repository, as they are before, and the pnpm lock before the update.
    */
-  const externalBefore = await readExternal({
-    effects,
-    paths: groups.flatMap(function outside(group,) {
-      return group.externalFiles;
+  const [externalBefore, pnpmLockBefore,] = await Promise.all([
+    readExternal({
+      effects,
+      paths: groups.flatMap(function outside(group,) {
+        return group.externalFiles;
+      },),
     },),
-  },);
+    repositoryFileText({
+      effects,
+      path: PNPM_LOCK_FILE,
+    },),
+  ],);
   /**
    Every task of every package, as the task listing answers it.
    */
   const tasks = await checkEffects.listTasks();
+  /**
+   Packages whose task listing declares a unit test suite, read after the update for forks with a moved original.
+   */
+  const unitTestPackages = packageDirectoriesWithTask({
+    tasks,
+    task: UNIT_TEST_TASK,
+  },);
   /**
    Checks of every package, each with the build that runs before it when its package's check reads a built file.
    */
@@ -174,6 +236,8 @@ export async function checkBeforeUpdate({
     headBefore,
     externalBefore,
     checks,
+    unitTestPackages,
+    pnpmLockBefore,
     results: await runChecks({
       effects: checkEffects,
       checks,
