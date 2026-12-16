@@ -106,6 +106,7 @@ impl RuleBuilder for BuiltinBuilder {
                 manifests,
                 directory,
                 texts,
+                package_texts,
                 requires,
             } => {
                 return Ok(Box::new(PackageLicensesRule {
@@ -113,6 +114,7 @@ impl RuleBuilder for BuiltinBuilder {
                     manifests: manifests.clone(),
                     directory: directory.clone(),
                     texts: texts.clone(),
+                    package_texts: package_texts.clone().unwrap_or_default(),
                     requires: requires.clone(),
                 }));
             }
