@@ -42,6 +42,7 @@ export default {
     description: 'Remove dist/ before rebuild so stale artifacts (e.g. logs or editor state accidentally written with cwd=dist) never get packaged by build:compress',
     run: 'rm -rf dist',
   },
+  'build:js': { extends: 'build:js', },
   'build:js:client': { extends: 'build:js:client', },
   'build:js:node': { extends: 'build:js:node', },
   'build:site': {
