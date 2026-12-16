@@ -86,7 +86,10 @@ export function execvp({ command, }: { readonly command: readonly string[]; },):
 
   proc.on(
     'exit',
-    function onExit(code, signal,) {
+    function onExit(
+      code,
+      signal,
+    ) {
       if (code !== null) {
         process.exitCode = code;
         return;

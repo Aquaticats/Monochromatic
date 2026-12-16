@@ -44,18 +44,18 @@ const TERMINAL_NAME = 'term';
  */
 const ESCAPED_DIRECTORIES = [
   {
-    name: 'a space written as \\s',
+    name: String.raw`a space written as \s`,
     actual: 'My Term',
     raw: String.raw`My\sTerm`,
   },
   {
-    name: 'a dollar written as \\\\$',
+    name: String.raw`a dollar written as \\$`,
     actual: 'My$Term',
     raw: String.raw`My\\$Term`,
   },
   {
     name: 'a backslash written as four backslashes',
-    actual: 'My\\Term',
+    actual: String.raw`My\Term`,
     raw: String.raw`My\\\\Term`,
   },
 ] as const;
@@ -139,17 +139,15 @@ async function runEscapedEntry({
 
 await describe({
   name: 'desktop entry Exec string escapes',
-  children: [
-    ...ESCAPED_DIRECTORIES.map(function checkEscapedDirectory(directory,) {
-      return it({
-        name: `resolves an executable path containing ${directory.name}`,
-        fn: async () => {
-          const result = await runEscapedEntry({ directory, },);
-          expect(result.status,).toBe(0,);
-          expect(result.stdout.trimEnd(),).toBe(ESCAPED_MARKER,);
-          expect(result.stderr,).toBe('',);
-        },
-      },);
-    },),
-  ],
+  children: ESCAPED_DIRECTORIES.map(function checkEscapedDirectory(directory,) {
+    return it({
+      name: `resolves an executable path containing ${directory.name}`,
+      fn: async () => {
+        const result = await runEscapedEntry({ directory, },);
+        expect(result.status,).toBe(0,);
+        expect(result.stdout.trimEnd(),).toBe(ESCAPED_MARKER,);
+        expect(result.stderr,).toBe('',);
+      },
+    },);
+  },),
 },);
