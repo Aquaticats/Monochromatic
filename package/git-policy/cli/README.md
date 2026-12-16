@@ -5118,6 +5118,8 @@ The rule is:
   A `skip-worktree` entry is written only by the spellings that name it,
    `--ignore-skip-worktree-bits` on `git checkout`,
   `git restore` and `git checkout-index`.
+  A forced `git rm` is asked about `skip-worktree` entries too,
+  because `--sparse` lets Git delete an edit the mark hides.
   The rejection names the paths and the mark,
    and `git ls-files -v` prints the mark of each entry.
 - A recursive form is rejected while a submodule's own worktree holds uncommitted tracked changes:
