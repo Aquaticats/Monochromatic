@@ -30,6 +30,15 @@ with `TemplateEditor.kt`,
 and their tests;
 `doc/planning/music-player-production-implementation.md` lists the template editor and Settings page as landed.
 
+Note of 2026-12-15T20:38:37-05:00:
+D143 decides the template editor has no monospace font.
+The template field,
+the help signature and the insert column take the app's own font on the desktop,
+and the Android editor takes its normal text font;
+the Licenses page keeps its monospace face.
+The sentence under `Baseline layout being built` that describes
+an outlined field in a monospace face stays as the study's own record and is superseded by D143.
+
 ## What is already settled
 
 - D81:

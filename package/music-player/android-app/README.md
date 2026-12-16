@@ -296,6 +296,7 @@ wrapped prose,
 preformatted lines;
 at most 40 lines each) on the default dispatcher,
 and a `LazyColumn` draws them.
+The preformatted lines keep a monospace face.
 The list is one keyboard stop:
 Up,
 Down,
@@ -939,6 +940,9 @@ falling back to the first two library tracks when fewer than two do,
 so a library with loose files at its root still fills every field (D138);
 the choice is `PlayerHostModel.templatePreviewTracksFor`,
 and it reaches the screen through `PlayerUiState.exampleTracks`.
+The template field,
+the help signature and the insert column of each field draw in the app's normal text font (D143),
+not a monospace face.
 
 A narrow cover header hides the Open action's label only when the folder title is cut beside the label
 and would show whole beside the icon alone (D139),

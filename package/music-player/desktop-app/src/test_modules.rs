@@ -61,6 +61,11 @@ mod ui_text_size_window_tests;
 #[path = "ui_licenses_window_tests.rs"]
 mod ui_licenses_window_tests;
 
+/// Window tests of the template editor's typeface and its fit at both ends of the text-size range.
+#[cfg(test)]
+#[path = "ui_template_editor_fit_window_tests.rs"]
+mod ui_template_editor_fit_window_tests;
+
 /// Window tests of the empty,
 /// reading and failure states.
 #[cfg(test)]
