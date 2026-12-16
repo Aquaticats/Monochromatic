@@ -321,6 +321,13 @@ pub(super) fn walk_frames(
             message: "flac: no frame at first-frame offset".to_owned(),
         });
     };
+    // A trailing ID3v1 tag (nonstandard but common) is not audio payload; the bench
+    // reference parser strips it the same way before walking.
+    let stream_end = if buf.len() >= 128 && &buf[buf.len() - 128..buf.len() - 125] == b"TAG" {
+        buf.len() - 128
+    } else {
+        buf.len()
+    };
     let blocking_strategy = first.blocking_strategy;
     // Fixed blocking: start sample = frame number times the constant first block size.
     let nominal_block_size = u64::from(first.block_size);
@@ -328,9 +335,12 @@ pub(super) fn walk_frames(
     let mut previous_offset = first_frame_offset;
     let mut previous = first;
     let mut search_from = first_frame_offset + MIN_FRAME_BYTES;
-    while search_from < buf.len() {
-        // Jump to the next 0xff sync candidate.
-        let Some(found) = buf[search_from..].iter().position(is_sync_byte) else {
+    while search_from < stream_end {
+        // Jump to the next 0xff sync candidate before the stream end.
+        let Some(found) = buf[search_from..stream_end]
+            .iter()
+            .position(is_sync_byte)
+        else {
             break;
         };
         let candidate = search_from + found;
@@ -364,7 +374,7 @@ pub(super) fn walk_frames(
     frames.push(WalkedFrame {
         start_sample: last_start,
         block_size: previous.block_size,
-        byte_count: buf.len() - previous_offset,
+        byte_count: stream_end - previous_offset,
     });
     let duration_secs =
         (last_start + u64::from(previous.block_size)) as f64 / f64::from(info.sample_rate);

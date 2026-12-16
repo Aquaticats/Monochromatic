@@ -270,6 +270,18 @@ impl TruePeakMeter {
         &mut self,
         chunk: &[f32],
     ) {
+        // What:     `if self.channels == 0 { return; }`. Guard a zero-channel meter,
+        //           treating its input as silence and leaving `peak` at 0.0.
+        // Why:      There is no channel to route samples to; returning keeps the public
+        //           constructor total instead of panicking on an empty window or `% 0`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.channels === 0) return;
+        // ```
+        if self.channels == 0 {
+            return;
+        }
         // What:     `for &sample in chunk { ... }`. Iterate the slice; the `&sample`
         //           pattern COPIES each `f32` out by value (deref in the pattern).
         // Why:      Each sample is routed to the channel named by the running cursor.

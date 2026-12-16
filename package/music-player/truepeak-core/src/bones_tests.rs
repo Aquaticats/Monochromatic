@@ -113,3 +113,18 @@ fn garbage_is_rejected() {
     let error = flac_bones_profile(&[0u8; 32]).expect_err("garbage must not parse");
     assert!(error.message.contains("fLaC"));
 }
+
+// A trailing ID3v1 tag is not audio payload, so the final frame's byte span ends at the tag.
+#[test]
+fn trailing_id3v1_tag_stays_out_of_the_last_frame() {
+    let mut buf = synthetic_flac(&[300, 3000, 300]);
+    buf.extend_from_slice(b"TAG");
+    buf.extend(std::iter::repeat_n(0x00, 125));
+    let (info, first_frame_offset) = parse_metadata(&buf).expect("metadata parses");
+    let (frames, _) = walk_frames(&buf, first_frame_offset, &info).expect("frames walk");
+    assert_eq!(frames.len(), 3);
+    assert_eq!(frames[2].byte_count, 306);
+    let profile = flac_bones_profile(&buf).expect("profile builds");
+    let mass: f64 = profile.iter().sum();
+    assert!((mass - (306.0 + 3006.0 + 306.0)).abs() < 1.0);
+}
