@@ -10,6 +10,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import {
   BypassStateError,
   isErrnoException,
@@ -18,6 +20,11 @@ import {
   bypassRuntimeDirectory,
   bypassStateKey,
 } from './tunnel-bypass-path.ts';
+
+/**
+ Module logger for the policy claim.
+ */
+const l = tagged({ tag: 'tunnel-policy-claim', },);
 
 /**
  Sentinel standing for an interface that has no claim.
@@ -259,6 +266,57 @@ export function parseClaimEntry(
 }
 
 /**
+ Moves a claim record that cannot be read as a claim beside it, and says why.
+
+ A record that is not JSON or not a claim names no table and no preference,
+ so allocating its table to another tunnel would be a guess and refusing every
+ start and teardown over it wedges the machine.
+ The record is kept under a name that says what it is, beside the original,
+ and the caller treats the claim as absent.
+
+ @param path - Path of the unreadable record.
+
+ @param reason - What the read said was wrong with it.
+
+ @example
+ ```ts
+ await quarantineDamagedClaim({ path: '/run/wg-quicker/tunnel-abc.policy.json', reason: 'not JSON' });
+ ```
+ */
+export async function quarantineDamagedClaim(
+  {
+    path,
+    reason,
+  }: {
+    readonly path: string;
+    readonly reason: string;
+  },
+): Promise<void> {
+  /**
+   Where the unreadable record is kept.
+   */
+  const kept = `${path}.unreadable-${String(Date.now(),)}`;
+  try {
+    await rename(
+      path,
+      kept,
+    );
+  }
+  catch (error) {
+    // Another reader moved the same record first; nothing is left to move.
+    if ((isErrnoException(error,)) && (error.code === 'ENOENT'))
+      return;
+    throw error;
+  }
+  l.warn(
+    `${path} could not be read as a policy claim (${reason}), so it was moved to ${kept} and is treated as absent; `
+      + "a tunnel that was started with it then has no recorded table or suppression preference, "
+      + 'so its teardown removes policy rules only by shape and a new start is not told which resources it held. '
+      + 'Check `sudo ip -4 rule show` and `sudo ip -6 rule show` for rules left by it before deleting the kept file',
+  );
+}
+
+/**
  Reads a claim file's text.
 
  @param path - Path of the record.
@@ -315,11 +373,22 @@ export async function readPolicyClaim(
   const text = await readClaimText({ path, },);
   if (text === POLICY_CLAIM_ABSENT)
     return POLICY_CLAIM_ABSENT;
-  return parseClaimEntry({
-    text,
-    path,
-    interfaceName,
-  },);
+  try {
+    return parseClaimEntry({
+      text,
+      path,
+      interfaceName,
+    },);
+  }
+  catch (error) {
+    if (!(error instanceof BypassStateError))
+      throw error;
+    await quarantineDamagedClaim({
+      path,
+      reason: error.message,
+    },);
+    return POLICY_CLAIM_ABSENT;
+  }
 }
 
 /**

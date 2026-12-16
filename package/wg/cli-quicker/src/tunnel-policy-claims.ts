@@ -3,8 +3,9 @@
 
  A claim is what keeps a table and a suppression preference out of another tunnel's
  reach between the moment they are chosen and the moment the kernel shows them,
- so the scan must see every record, and a record it cannot read is a refusal rather
- than a guess.
+ so the scan reads every record. A record it cannot read as a claim names no table
+ and no preference to reserve, so it is moved beside itself and treated as absent
+ instead of refusing every start and teardown over it.
 
  @module
  */
@@ -24,14 +25,30 @@ import {
   CLAIM_SUFFIX,
   parseClaimEntry,
   parseRecord,
+  quarantineDamagedClaim,
   type PolicyClaim,
 } from './tunnel-policy-claim.ts';
 
 /**
+ Sentinel standing for a claim record that could not be read as a claim and was moved aside.
+ */
+const CLAIM_UNREADABLE: unique symbol = Symbol(
+  'file beside the directory holding no table, preference or family, so it was moved aside',
+);
+
+/**
+ Sentinel standing for a claim file that went away before it could be read.
+ */
+const CLAIM_FILE_GONE: unique symbol = Symbol(
+  'entry that had already been renamed or removed between listing the directory and opening it',
+);
+
+/**
  Reads every claim in the runtime directory.
 
- A claim this program cannot read is reported, not guessed around:
- allocating its table to another tunnel is how one tunnel's `down` came to delete another's rules.
+ A record this program cannot read names no table to reserve and is moved beside
+ itself with a warning, so it neither blocks every other start nor lets its table
+ be allocated by a guess.
 
  @returns The claims.
 
@@ -51,12 +68,18 @@ export async function readAllPolicyClaims(): Promise<readonly PolicyClaim[]> {
    Names of the directory's entries.
    */
   const names = await claimNames({ directory, },);
-  return await Promise.all(names.map(function read(entry,): Promise<PolicyClaim> {
+  /**
+   What reading each claim record answered, unreadable records included.
+   */
+  const read = await Promise.all(names.map(function readOne(entry,): Promise<PolicyClaim | typeof CLAIM_UNREADABLE> {
     return readClaimEntry({
       directory,
       entry,
     },);
   },),);
+  return read.filter(function isClaim(claim,): claim is PolicyClaim {
+    return claim !== CLAIM_UNREADABLE;
+  },);
 }
 
 /**
@@ -102,7 +125,7 @@ async function readClaimEntry(
     readonly directory: string;
     readonly entry: string;
   },
-): Promise<PolicyClaim> {
+): Promise<PolicyClaim | typeof CLAIM_UNREADABLE> {
   /**
    Path of the record.
    */
@@ -111,24 +134,66 @@ async function readClaimEntry(
     entry,
   );
   /**
-   Record text.
+   Record text, or the sentinel for a record that went away before it was read.
    */
-  const text = await readFile(
-    path,
-    'utf8',
-  );
-  /**
-   Interface name the record claims to name, which the record itself checks.
-   */
-  const interfaceName = claimedInterfaceName({
-    text,
-    path,
-  },);
-  return parseClaimEntry({
-    text,
-    path,
-    interfaceName,
-  },);
+  const text = await readClaimTextOrGone({ path, },);
+  if (text === CLAIM_FILE_GONE) {
+    // A record another reader quarantined between the listing and this read is no longer a claim to scan.
+    return CLAIM_UNREADABLE;
+  }
+  try {
+    /**
+     Interface name the record claims to name, which the record itself checks.
+     */
+    const interfaceName = claimedInterfaceName({
+      text,
+      path,
+    },);
+    return parseClaimEntry({
+      text,
+      path,
+      interfaceName,
+    },);
+  }
+  catch (error) {
+    if (!(error instanceof BypassStateError))
+      throw error;
+    await quarantineDamagedClaim({
+      path,
+      reason: error.message,
+    },);
+    return CLAIM_UNREADABLE;
+  }
+}
+
+/**
+ Reads the text of one claim record, tolerating its absence.
+
+ @param path - Path of the record.
+
+ @returns The text, or the sentinel for a record that is gone.
+
+ @throws What the read threw, other than absence.
+
+ @example
+ ```ts
+ await readClaimTextOrGone({ path: '/run/wg-quicker/tunnel-abc.policy.json' });
+ ```
+ */
+async function readClaimTextOrGone(
+  { path, }: { readonly path: string; },
+): Promise<string | typeof CLAIM_FILE_GONE> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if ((isErrnoException(error,)) && (error.code === 'ENOENT'))
+      return CLAIM_FILE_GONE;
+    throw error;
+  }
 }
 
 /**
