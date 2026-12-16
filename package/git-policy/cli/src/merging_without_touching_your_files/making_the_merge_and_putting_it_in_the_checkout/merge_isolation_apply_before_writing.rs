@@ -78,6 +78,12 @@ pub(crate) fn another_installs_or_the_record(
         };
     match waited {
         GuardWait::Free | GuardWait::Released(_) => {
+            // Nothing of this merge is in the checkout and its round starts again: the capture its round kept
+            //  before the apply names no record, so its ref goes before the next round keeps its own.
+            if let Some(capture) = plan.carried {
+                let _dropped =
+                    drop_capture_ref(&session.context, plan.git_dir, plan.root, capture, None);
+            }
             return Err(Bail::Again(String::from(
                 "a merge finished its install in this worktree while this merge waited for it",
             )));
