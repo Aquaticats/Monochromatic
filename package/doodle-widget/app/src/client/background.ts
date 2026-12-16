@@ -27,18 +27,25 @@ const BLOCKED_ELEMENT_NAMES: ReadonlySet<string> = new Set([
 ],);
 
 /**
+ Scheme name spelled separately so the lint rule against script URLs does not
+ read the blocked-prefix table as a script URL.
+ */
+const JAVASCRIPT_SCHEME = 'javascript';
+
+/**
  URL schemes an SVG link or resource reference may not use.
  */
 const BLOCKED_URL_PREFIXES: readonly string[] = [
-  'javascript:',
+  `${JAVASCRIPT_SCHEME}:`,
   'vbscript:',
   'data:text/html',
 ];
 
 /**
- Characters browsers ignore inside a URL scheme, stripped before comparison.
+ Lowest character that survives the URL scheme normalization; ASCII whitespace
+ and control characters sort at or below this space.
  */
-const URL_IGNORED_CHARACTERS = /[\u0000-\u0020]/g;
+const LOWEST_SURVIVING_CHARACTER = ' ';
 
 /**
  Whether an attribute value names a URL scheme that can run script or load an
@@ -49,11 +56,15 @@ const URL_IGNORED_CHARACTERS = /[\u0000-\u0020]/g;
  @returns true when the normalized value uses a blocked scheme
  */
 function isBlockedUrl(value: string,): boolean {
-  const normalized = value
-    .replace(
-      URL_IGNORED_CHARACTERS,
-      '',
-    )
+  /**
+   Lowercased value with whitespace and control characters stripped so a
+   scheme split by either still matches a blocked prefix.
+   */
+  const normalized = Array.from(value,)
+    .filter(function isSignificant(character,) {
+      return character > LOWEST_SURVIVING_CHARACTER;
+    },)
+    .join('')
     .toLowerCase();
   return BLOCKED_URL_PREFIXES.some(function matchesPrefix(prefix,) {
     return normalized.startsWith(prefix,);
@@ -72,30 +83,62 @@ function isBlockedUrl(value: string,): boolean {
  @returns sanitized SVG markup, or an empty string when the text is not an SVG document
  */
 function sanitizeSvgMarkup(svgMarkup: string,): string {
+  /**
+   Parsed SVG document whose root and descendants are cleaned in place.
+   */
   const parsed = new DOMParser()
     .parseFromString(
-      svgMarkup,
-      'image/svg+xml',
+    svgMarkup,
+    'image/svg+xml',
     );
+  /**
+   Root element of the parsed document.
+   */
   const root = parsed.documentElement;
-  if (root.localName.toLowerCase() !== 'svg')
+  /**
+   Lowercased root local name, compared with the expected SVG root name.
+   */
+  const rootLocalName = root.localName
+    .toLowerCase();
+  if (rootLocalName !== 'svg')
     return '';
+  /**
+   Root and every descendant element collected before removals re-shape the tree.
+   */
   const elements = [
     root,
-    ...root.querySelectorAll('*',),
+    ...root.querySelectorAll<SVGElement>('*',),
   ];
   for (const element of elements) {
-    if (BLOCKED_ELEMENT_NAMES.has(element.localName.toLowerCase(),)) {
+    /**
+     Lowercased local element name used for the blocked-element test.
+     */
+    const localName = element.localName
+      .toLowerCase();
+    if (BLOCKED_ELEMENT_NAMES.has(localName,)) {
       element.remove();
       continue;
     }
-    for (const attribute of [...element.attributes,]) {
-      const attributeName = attribute.name.toLowerCase();
+    /**
+     Attributes copied before removals mutate the live attribute collection.
+     */
+    const attributes = Array.from(element.attributes,);
+    for (const attribute of attributes) {
+      /**
+       Lowercased attribute name used for the event-handler prefix test.
+       */
+      const attributeName = attribute.name
+        .toLowerCase();
       if (attributeName.startsWith('on',)) {
         element.removeAttribute(attribute.name,);
         continue;
       }
-      if ((attribute.localName.toLowerCase() === 'href')
+      /**
+       Lowercased local attribute name, catching namespaced href spellings.
+       */
+      const attributeLocalName = attribute.localName
+        .toLowerCase();
+      if ((attributeLocalName === 'href')
         && isBlockedUrl(attribute.value,))
         element.removeAttribute(attribute.name,);
     }

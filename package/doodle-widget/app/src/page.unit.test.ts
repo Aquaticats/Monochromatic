@@ -87,7 +87,11 @@ await describe({
           sourceUrl: 'https://example.com/doodle-widget',
         },);
 
-        expect(JSON.parse(backgroundsJsonText(html,),),).toEqual(backgrounds,);
+        /**
+         Parsed background list read from the generated script data block.
+         */
+        const parsedBackgrounds: unknown = JSON.parse(backgroundsJsonText(html,),);
+        expect(parsedBackgrounds,).toEqual(backgrounds,);
       },
     },),
   ],
