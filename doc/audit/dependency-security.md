@@ -6,6 +6,13 @@
 > `package/shim/ungap-structured-clone` is now `package/pnpm-override/shim-ungap-structured-clone`;
 > `package/dev-script/watch-restart` is now `package/watch-restart/cli`.
 
+> Note 2026-12-15T23:04:15-05:00:
+> `package/dev-script/watch-restart/src/filters/gitignore.ts` is now
+> `package/watch-restart/cli/src/filter/gitignore.ts`
+> (the package moved 2026-10-29 and the folder was singularized 2026-07-15 in `da4e6ecfb2`);
+> `package/desktop-daemon/editord` moved to `package-paused/desktop-daemon/editord` on 2026-05-25 (`e26035dbb2`);
+> `package/test-fixture/file-enforcer-perf` was retired on 2026-10-31 (`60ff5e26d5`).
+
 ## Socket CLI scan (2026-04-05)
 
 Scanned with Socket CLI v1.1.78 via `socket scan create --report`.

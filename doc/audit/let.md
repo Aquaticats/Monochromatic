@@ -17,6 +17,16 @@
 > `package/cli/forbidden-strings` is now `package/forbidden-strings/cli`;
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
+> Note 2026-12-15T23:05:25-05:00:
+> `package/webapp-forge` moved to `package-paused/webapp-forge` on 2026-05-25 (`e26035dbb2`);
+> `package/module/logger/src/sinks/console.ts` is now `package/logger/core/src/sink/console.ts`
+> (the folder was singularized 2026-07-15 in `7fbea806bc`);
+> `package/cli/forbidden-strings/src/mise.port-betterleaks.ts` is now
+> `package/forbidden-strings/cli/bin/port-betterleaks.ts`
+> (the script became a package bin on 2026-11-08 in `077679fa00`);
+> `package/module/es/src/path/fallbacks.ts` was extracted to `package/fs-path/core` on 2026-05-10 (`894c84a5d1`),
+> where no file of that name remains.
+
 Generated 2026-05-10 from a static survey of TypeScript sources under `package/`,
 excluding `dist`,
 `node_modules`,

@@ -38,6 +38,18 @@
 > `package/cli/terminal-exec` is now `package/terminal-exec/cli`;
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
+> Note 2026-12-15T23:04:15-05:00:
+> the document names below moved with the doc-family migrations:
+> `AUDIT.em-dash.md` is now `doc/audit/em-dash.md`,
+> `PLANNING.forbidden-strings-em-dash.md` is now `doc/planning/forbidden-strings-em-dash.md`,
+> `HANDOVER.em-dash-sweep-issue-55.md` is now `doc/handover/em-dash-sweep-issue-55.md`,
+> and `GLM_LIMITATIONS.md` is now `doc/limitation/glm.md`
+> (moved 2026-05-24 in `0a16d0fed4` and renamed to `doc/` 2026-07-15 in `bd19d57e20`);
+> `package/dev-script/task-util/src/tsgo-filter.ts` is now
+> `package/monorepo-task/core-exec/src/tsc-filter.ts` (renamed 2026-06-22 in `1ea23dd271`);
+> `package/dev-script/file-enforcer` is now `package/file-enforcer/core-rust` and `package/file-enforcer/cli`,
+> after `package/file-enforcer/core` moved there on 2026-10-31 (`e7b5130459`).
+
 Date:
 2026-05-10 (original audit),
 2026-05-14 (post-sweep counts)
