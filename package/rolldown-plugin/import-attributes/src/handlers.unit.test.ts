@@ -35,6 +35,13 @@ function parseModule(code: string,): void {
 /** Prefix every handler output starts with, the module's default export. */
 const DEFAULT_EXPORT_PREFIX = 'export default ';
 
+/** Own names on `Object.prototype` that a plain handler map would answer for. */
+const INHERITED_HANDLER_KEYS: readonly string[] = [
+  'constructor',
+  '__proto__',
+  'toString',
+];
+
 /**
  Reads the exported string back out of the module source the handler produced,
  as JSON rather than as JavaScript, so the case checks the content's meaning.
@@ -130,6 +137,14 @@ await describe({
           fn: async () => {
             expect(HANDLERS.unknown,).toBeUndefined();
           },
+        },),
+        ...INHERITED_HANDLER_KEYS.map(function mapInheritedKey(key,) {
+          return it({
+            name: `registers no handler for the inherited object key ${key}`,
+            fn: async () => {
+              expect(HANDLERS[key],).toBeUndefined();
+            },
+          },);
         },),
       ],
     },),
