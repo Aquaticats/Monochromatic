@@ -2,44 +2,36 @@
 // name ends in `_tests.rs`.
 
 use std::cell::Cell;
+use std::rc::Rc;
 
 use super::WindowSlot;
 
+struct FakeWindow {
+    presented: Rc<Cell<u32>>,
+}
+
+fn present_fake(window: &FakeWindow) {
+    window.presented.set(window.presented.get() + 1);
+}
+
 #[test]
 fn activation_reuses_the_open_window_and_close_drops_it() {
-    let slot: WindowSlot<u32> = WindowSlot::new();
-    let built = Cell::new(0u32);
-    let presented = Cell::new(0u32);
-    slot.activate(
-        || {
-            built.set(built.get() + 1);
-            return 7;
-        },
-        |_| {
-            presented.set(presented.get() + 1);
-        },
-    );
-    slot.activate(
-        || {
-            built.set(built.get() + 1);
-            return 8;
-        },
-        |_| {
-            presented.set(presented.get() + 1);
-        },
-    );
-    assert_eq!(built.get(), 1);
-    assert_eq!(presented.get(), 1);
+    let slot: WindowSlot<FakeWindow> = WindowSlot::new();
+    let count = Rc::new(Cell::new(0));
+    assert!(!slot.present_open(present_fake));
+    slot.store(FakeWindow {
+        presented: Rc::clone(&count),
+    });
+    assert!(slot.present_open(present_fake));
+    assert!(slot.present_open(present_fake));
+    assert_eq!(count.get(), 2);
     slot.close();
-    slot.activate(
-        || {
-            built.set(built.get() + 1);
-            return 9;
-        },
-        |_| {
-            presented.set(presented.get() + 1);
-        },
-    );
-    assert_eq!(built.get(), 2);
-    assert_eq!(presented.get(), 1);
+    assert!(!slot.present_open(present_fake));
+    assert_eq!(count.get(), 2);
+    let after_close = Rc::new(Cell::new(0));
+    slot.store(FakeWindow {
+        presented: Rc::clone(&after_close),
+    });
+    assert!(slot.present_open(present_fake));
+    assert_eq!(after_close.get(), 1);
 }

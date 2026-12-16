@@ -1,8 +1,8 @@
 //! One-window activation slot for the GTK application.
 //!
-//! Stores the open top-level window together with the strip controller that keeps its
-//! pane state and thumbnail worker alive, so a second activation presents that window
-//! instead of building another one, and closing the window drops the controller.
+//! Stores the open top-level window and the strip controller keeping its pane state alive.
+//! A second activation presents that window instead of building another one.
+//! Closing the window drops the controller.
 
 /// What:
 ///  imports the interior-mutability cell.
@@ -16,7 +16,7 @@ use std::cell::RefCell;
 ///  the GApplication activate signal can fire repeatedly;
 ///  reusing the open window avoids unreachable controllers and repeated window state.
 pub(crate) struct WindowSlot<T> {
-    /// The open window and its controller, if any.
+    /// The open window and its controller when present.
     current: RefCell<Option<T>>,
 }
 
@@ -38,22 +38,32 @@ impl<T> WindowSlot<T> {
     }
 
     /// What:
-    ///  present the open window when there is one,
-    ///  else build and store a new one.
+    ///  present the open window through `present`,
+    ///  returning whether one was open.
     /// Why:
     ///  a repeated activation must raise the existing window instead of minting a
     ///  second controller that is never removed.
-    pub(crate) fn activate(
+    pub(crate) fn present_open(
         &self,
-        build: impl FnOnce() -> T,
-        present: impl FnOnce(&T),
+        present: fn(&T),
+    ) -> bool {
+        let current = self.current.borrow();
+        let Some(existing) = current.as_ref() else {
+            return false;
+        };
+        present(existing);
+        return true;
+    }
+
+    /// What:
+    ///  store the newly built window and its controller.
+    /// Why:
+    ///  the window must own the controller so closing it drops the strip state.
+    pub(crate) fn store(
+        &self,
+        value: T,
     ) {
-        if let Some(existing) = self.current.borrow().as_ref() {
-            present(existing);
-            return;
-        }
-        let built = build();
-        let _ = self.current.borrow_mut().replace(built);
+        let _ = self.current.borrow_mut().replace(value);
     }
 
     /// What:
