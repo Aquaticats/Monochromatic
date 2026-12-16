@@ -153,20 +153,43 @@ A package may list up to 10 trusted publishers
 (<https://docs.npmjs.com/trusted-publishers>),
 so moving a package back to the changesets flow only needs `npm trust github` with `--file npm-release.yml`.
 
-### No push starts `npm-release.yml` any more (recorded 2026-12-16T16:23:21-05:00)
+### The version pull request opens by itself, and publishing stays by hand (recorded 2026-12-16T16:28:15-05:00)
 
-The setting that lets a workflow open a pull request is off in this repository
-(`can_approve_pull_request_reviews` was read as false on 2026-11-28 and on 2026-12-16).
-Each run with a changeset waiting therefore ended in
-"GitHub Actions is not permitted to create or approve pull requests",
-and each push that touched a package manifest started one.
-Releases go through `npm-publish.yml`,
-as the owner directed on 2026-10-29,
-so the `push` trigger is gone and `workflow_dispatch` stays.
-This is the coordinating session's reading of that direction,
-open to the owner's veto.
-To go back to the version pull request,
-turn the setting on and put the trigger back.
+The setting that lets a workflow open a pull request was off in this repository,
+so on 2026-12-16 every run of `npm-release.yml` with a changeset waiting ended in
+"GitHub Actions is not permitted to create or approve pull requests".
+The coordinating session took the `push` trigger away that day and asked.
+The owner first asked back whether GitHub can allow creating alone,
+and whether people complain that it cannot.
+
+GitHub has one setting for both
+([the documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository),
+read that day).
+A user asked for two options in [a discussion of November 2025](https://github.com/community/community/discussions/179107#discussioncomment-14951749),
+and GitHub answered:
+
+> I ❤️ this and its one of the settings targeted for prioritization over the next year.
+
+The owner then picked "Switch on,
+with a guard (Recommended)".
+The option's text,
+quoted:
+"I turn the setting on for this repository and bring back the automatic start of npm-release,
+but only its part that opens the pull request.
+A new check turns red if any other workflow ever asks for write access to pull requests."
+Publishing stays with `npm-publish.yml`,
+started by hand.
+
+What the setting allows here:
+a workflow also needs `pull-requests: write`,
+and `npm-release.yml` alone asks for it;
+an approval has no effect,
+because no rule on `main` requires one.
+Look at the setting again when a rule on `main` starts to require approvals.
+
+Not chosen:
+a GitHub App of the owner's own,
+and raising the versions by hand alone.
 
 ## Consequences
 
