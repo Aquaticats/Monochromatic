@@ -92,6 +92,9 @@ comments,
 ordering,
 and the file's quote style are preserved.
 Only the version token of each tightened entry changes.
+A value the line walk cannot address (a flow-style catalog mapping or a line-continued scalar)
+stops the run with an error naming the entries,
+instead of reporting a write that changed nothing.
 
 ## Usage
 
@@ -157,6 +160,9 @@ so for Cargo the lockfile is the resolved-version source.
 - Git pins and every named-catalog entry are `SKIP`ped:
    named catalogs hold bounded requirements by design.
 - The tool never writes lockfiles.
+- Both double-quoted and literal-quoted TOML requirements are rewritten;
+  a token the line walk cannot address stops the run with an error naming the entries,
+  instead of reporting a write that changed nothing.
    Run the recursive Cargo update first,
    so each crate's lockfile already holds the newest releases,
    then tighten,
