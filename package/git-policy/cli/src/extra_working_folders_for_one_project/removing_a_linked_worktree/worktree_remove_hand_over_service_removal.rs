@@ -56,6 +56,18 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
+/// Import the reference that marks a leftover folder lookup and its handler.
+/// Why:
+///  The same work kind carries a whole-worktree removal,
+/// a renamed subvolume's delete and this lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LEFTOVER_WORKTREE_REFERENCE } from './worktree_removal_leftover_records';
+/// import { deleteTheLeftoverFolderWith } from './worktree_removal_leftover_folder';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::LEFTOVER_WORKTREE_REFERENCE;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_folder::delete_the_leftover_folder_with;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::{
     compared_with_of,
     identity_standing_there,
@@ -114,9 +126,13 @@ pub(crate) fn delete_subvolume_of_with(
     item: &WorkItem,
     proc_root: &Path,
 ) -> Verdict {
-    // A record written for a whole worktree is Git's own removal, and one written for a renamed subvolume is the kernel's delete.
+    // A record written for a whole worktree is Git's own removal, one written for a renamed subvolume is the kernel's
+    // delete, and one written for a kept leftover folder compares it with main in the background.
     if item.branch_ref == WORKTREE_REMOVAL_REFERENCE {
         return remove_the_worktree_of(given, item, proc_root);
+    }
+    if item.branch_ref == LEFTOVER_WORKTREE_REFERENCE {
+        return delete_the_leftover_folder_with(given, item, proc_root);
     }
     return destroy_the_subvolume_of(item);
 }

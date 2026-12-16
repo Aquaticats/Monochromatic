@@ -1761,6 +1761,35 @@ If you run the command again after both are gone,
 Git can report `fatal: '<path>' is not a working tree`.
 That new command never saw a registered worktree there.
 
+A failed removal can leave the worktree folder standing after its `.git` pointer and its registration are gone.
+The next command in the repository names that folder once as it does today,
+and before taking the failed record writes a durable proof of the folder in the small folder `monochromatic-git-policy-cli/leftover-folders`.
+The work queue holds only the request to look at the folder,
+and a command whose repository has no proof there pays one failed open and reads no queue record.
+The command that writes the proof queues one background lookup for the commit service,
+so the command a person types never waits for the comparison.
+A later command queues another lookup only when `main` moved since the proof's last look,
+or when the entry that kept the folder changed or went.
+The service removes the folder when every path `main` holds equals `main`'s bytes at the same path and same entry kind,
+even when an ignore rule also covers that path,
+and every path `main` does not hold is ignored by `main`'s ignore rules;
+`main`'s ignore rules never judge a path `main` holds.
+Symlinks are compared by target and never followed,
+and ignored files are judged by `main`'s ignore rules and never by an ignore file inside the leftover folder.
+A mount point,
+subvolume or nested repository inside the folder,
+a process working inside it,
+a folder still registered as a worktree or holding a `.git` pointer,
+a folder the proof no longer matches,
+or any file that is neither ignored nor equal to `main` keeps the whole folder exactly as it stands.
+The removal follows no link,
+repeats the comparison immediately before unlinking,
+and compares the opened folder's identity with the proof's recorded identity before taking it,
+so a file that changes between the look and the removal is not lost and a replacement folder is not removed.
+The next command says once that the folder was removed.
+A kill at any instruction leaves the queue record for a later service round or the failed record that names the folder;
+a folder that no record on disk proves is never removed.
+
 The service proves every condition above again,
 in its own process,
 immediately before it destroys anything:

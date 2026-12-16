@@ -4296,6 +4296,39 @@ in the process that destroys,
 immediately before the destruction,
 and that a worktree it keeps is named rather than kept in silence.
 
+A failed removal whose worktree folder remains while the worktree's pointer and its registration are gone leaves the folder as a leftover of a landed worktree.
+The next command that reads such a failed record says the sentence it says today,
+and before taking the record writes a durable proof of the folder in the small folder `monochromatic-git-policy-cli/leftover-folders` that names the folder by path and by the device and inode of the folder itself.
+The work queue holds only the request to look at the folder,
+and a command whose repository has no proof in that small folder pays one failed open and reads no queue record.
+The command that writes the proof queues one lookup on the commit service's slow lane,
+so the command a person types never waits for the comparison.
+A later command queues another lookup only when `main` names another commit than the proof's last look compared with,
+or when the entry that kept the folder changed or went;
+a folder kept because one file differs is not walked again by commands that change neither.
+The commit service compares the folder with `main`:
+a path `main` holds is always compared with `main`'s bytes at the same path and same entry kind,
+even when an ignore rule also covers it,
+and `main`'s ignore rules judge only a path `main` does not hold.
+A symlink is compared by its target and never followed.
+`main`'s ignore rules are materialized from its `.gitignore` files in a private temporary work tree,
+never by an ignore file inside the leftover folder.
+The proof records `main`'s commit and the entry that kept the folder,
+and the whole folder stays exactly as it stands when any file is neither ignored nor equal to `main`,
+when the proof no longer matches the folder or the repository still registers a worktree there or a `.git` pointer stands in it,
+when a process works inside it,
+when a mount point,
+subvolume or nested repository lies inside or below it,
+or when the rules or bytes of `main` cannot be read.
+A folder whose files all pass is removed by the held-handle tree walk that follows no link,
+and the next command shows a notice once that the folder was removed.
+The comparison runs again immediately before anything is unlinked,
+and the removal compares the opened object's identity with the proof's recorded identity before taking it,
+so a file that changes between the first look and the removal keeps the folder and is not lost,
+and a folder that took the path after the second look is never removed as the compared one.
+A kill at any instruction leaves either the queue record for a later service round or the failed removal record that names the folder,
+and a folder that no record on disk proves is never removed.
+
 The remedy the refusal names depends on how far that conversion got:
 a copy whose journal is at or past the exchange is finished by the conversion itself (which resumes,
 rewrites the index,
