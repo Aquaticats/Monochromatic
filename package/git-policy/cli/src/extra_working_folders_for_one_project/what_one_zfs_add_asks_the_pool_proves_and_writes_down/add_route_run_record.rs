@@ -133,7 +133,7 @@ pub(crate) fn resume_the_record(
     let request = request_of(plan, arguments).map_err(StepRefusal::refused)?;
     if !the_same_request(&record.request, &request) {
         return Err(StepRefusal::refused(format!(
-            "the record was written by an add given `{}` and this add was given `{}`; Ways forward: run the same add again, which continues that record, or remove the worktree with `git worktree remove -- {}`, which takes the clone, its snapshots and its records",
+            "the record was written by an add given `{}` and this add was given `{}`; Ways forward: run the same add again, which continues that record, or remove the worktree with `git worktree remove {}`, which takes the clone, its snapshots and its records",
             record.request.encode(),
             request.encode(),
             monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes())
