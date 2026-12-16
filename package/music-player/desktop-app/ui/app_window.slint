@@ -142,9 +142,6 @@ export component AppWindow inherits Window {
     in property <string> deck-folder: "";
     in property <string> deck-subtitle: "";
     in property <string> shuffle-folder-label: "";
-    // The folder name without its last few characters, and those characters, for the Shuffle segment's middle ellipsis (D1).
-    in property <string> shuffle-folder-head: "";
-    in property <string> shuffle-folder-tail: "";
 
     // First run replaces the track area; 0 hides it.
     in property <int> first-run-state: 0;
@@ -448,8 +445,7 @@ export component AppWindow inherits Window {
             playing: root.playing;
             mode: root.playback-mode;
             shuffle-folder-label: root.shuffle-folder-label;
-            shuffle-folder-head: root.shuffle-folder-head;
-            shuffle-folder-tail: root.shuffle-folder-tail;
+            font-family: "Inter Variable";
             seek(s) => { root.seek(s); }
             previous => { root.prev(); }
             toggle-play => { root.toggle-play(); }
@@ -553,8 +549,7 @@ export component AppWindow inherits Window {
             playing: root.playing;
             mode: root.playback-mode;
             shuffle-folder-label: root.shuffle-folder-label;
-            shuffle-folder-head: root.shuffle-folder-head;
-            shuffle-folder-tail: root.shuffle-folder-tail;
+            font-family: "Inter Variable";
             seek(s) => { root.seek(s); }
             previous => { root.prev(); }
             toggle-play => { root.toggle-play(); }

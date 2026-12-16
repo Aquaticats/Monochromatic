@@ -161,28 +161,29 @@ fn attaches_to_previous(
 }
 
 /// What:
-///      `pub fn split_tail_clusters(text: &str, count: usize) -> (String, String)`.
-///  Splits `text` into everything before its last `count` clusters and those last clusters.
+///      `pub fn cluster_starts(text: &str) -> Vec<usize>`.
+///  Lists the byte offset where each cluster of `text` begins.
 /// Why:
-///       D1 shortens a long folder name in the Shuffle label with a middle ellipsis:
-/// the start,
-/// an ellipsis and the end.
-///  The deck draws the start with a trailing ellipsis and the end after it,
-/// and the end must begin on a cluster boundary.
-/// A text of `count` clusters or fewer has no start,
-/// so its whole text is the end.
+///       D1 shortens a long folder name in the Shuffle label with a middle ellipsis,
+/// and a cut may fall only between clusters:
+/// a letter stays with its accent,
+/// an emoji stays with its joiner sequence,
+/// and Hangul jamo stay in one syllable.
+/// Returning starts lets the deck measure every head and tail candidate on those boundaries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const splitTailClusters = (text: string, count: number): [string, string] => {
-///   const clusters = [...new Intl.Segmenter().segment(text)].map((part) => part.segment);
-///   return [clusters.slice(0, -count).join(""), clusters.slice(-count).join("")];
+/// const clusterStarts = (text: string): number[] => {
+///   const starts: number[] = [];
+///   let offset = 0;
+///   for (const part of new Intl.Segmenter().segment(text)) {
+///     starts.push(offset);
+///     offset += part.segment.length;
+///   }
+///   return starts;
 /// };
 /// ```
-pub fn split_tail_clusters(
-    text: &str,
-    count: usize,
-) -> (String, String) {
+pub fn cluster_starts(text: &str) -> Vec<usize> {
     let mut starts: Vec<usize> = Vec::new();
     let mut after_joiner = false;
     for (index, character) in text.char_indices() {
@@ -191,18 +192,7 @@ pub fn split_tail_clusters(
         }
         after_joiner = character == '\u{200D}';
     }
-    if count == 0 {
-        return (text.to_owned(), String::new());
-    }
-    let first_tail_position = match starts.len().checked_sub(count) {
-        Some(position) => starts.get(position),
-        None => None,
-    };
-    let Some(first_tail) = first_tail_position else {
-        return (String::new(), text.to_owned());
-    };
-    let (head, tail) = text.split_at(*first_tail);
-    return (head.to_owned(), tail.to_owned());
+    return starts;
 }
 
 /// Unit tests in `non_spacing_mark_tests.rs`,

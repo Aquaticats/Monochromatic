@@ -7,10 +7,6 @@ import { TransportDeck } from "deck.slint";
 export component DeckGeometryWindow inherits Window {
     // Folder name the Shuffle segment shows.
     in property <string> shuffle-folder-label;
-    // Beginning of that name, drawn before D1's middle ellipsis when the name is wider than the label room.
-    in property <string> shuffle-folder-head;
-    // End of that name, drawn after the ellipsis.
-    in property <string> shuffle-folder-tail;
     // Selected playback mode: 0 repeat, 1 in order, 2 shuffle folder, 3 shuffle all.
     in property <int> mode;
     // Multiplier for the deck's fonts; 2.0 reproduces the 200 percent capture, whose labels take four rows.
@@ -27,8 +23,6 @@ export component DeckGeometryWindow inherits Window {
         duration-seconds: 227;
         mode: root.mode;
         shuffle-folder-label: root.shuffle-folder-label;
-        shuffle-folder-head: root.shuffle-folder-head;
-        shuffle-folder-tail: root.shuffle-folder-tail;
         text-scale: root.text-scale;
         font-family: root.font-family;
     }

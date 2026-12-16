@@ -2,7 +2,7 @@
 // mode control. Ports the Android TransportDeck. The deck takes its content height, so the parent
 // lays it out at the bottom of a pane and never clips it.
 import { Theme } from "theme.slint";
-import { DeckLabels } from "deck_labels.slint";
+import { DeckLabels, ShuffleSplit } from "deck_labels.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 
@@ -16,6 +16,8 @@ component ModeSegment inherits Rectangle {
     // End of the visible text, drawn right after the label when the label is cut with an ellipsis, so the text reads
     // "start...end" (D1's middle ellipsis for the Shuffle segment's folder name); empty for no tail.
     in property <string> label-tail: "";
+    // True when the label carries D1's middle ellipsis, which draws an explicit ellipsis between the label and tail.
+    in property <bool> label-cut: false;
     // True to center the text inside its label width, which keeps a short name in the middle of the fixed-width Shuffle segment.
     in property <bool> center-label: false;
     // Width the label is laid out in, already capped for the shuffle folder name.
@@ -155,12 +157,14 @@ component ModeSegment inherits Rectangle {
 
     // Width of the tail, on a whole pixel; zero without a tail.
     property <length> tail-width: root.label-tail == "" ? 0px : ceil(tail-text.preferred-width / 1px) * 1px;
-    // Room for the label text before the tail.
-    property <length> label-room: max(0px, root.shown-width - root.tail-width);
+    // Width of the explicit middle ellipsis, on a whole pixel; zero when the label is whole.
+    property <length> ellipsis-width: root.label-cut ? ceil(ellipsis-text.preferred-width / 1px) * 1px : 0px;
+    // Room for the label text before the ellipsis and the tail.
+    property <length> label-room: max(0px, root.shown-width - root.tail-width - root.ellipsis-width);
     // Width the label text takes: its own width, or the room when it is cut.
     property <length> label-drawn: min(ceil(label-text.preferred-width / 1px) * 1px, root.label-room);
     // Left edge of the text: after the check slot, and moved to the middle of the label width when asked to center.
-    property <length> text-x: root.content-x + root.slot-w + (root.center-label ? max(0px, round((root.shown-width - root.label-drawn - root.tail-width) / 2 / 1px) * 1px) : 0px);
+    property <length> text-x: root.content-x + root.slot-w + (root.center-label ? max(0px, round((root.shown-width - root.label-drawn - root.ellipsis-width - root.tail-width) / 2 / 1px) * 1px) : 0px);
 
     // Visible label, placed after the check slot this segment shows. Long text elides at the end.
     label-text := Text {
@@ -178,10 +182,27 @@ component ModeSegment inherits Rectangle {
         overflow: elide;
         accessible-role: none;
     }
+    // D1's middle ellipsis, drawn between the label and tail only when the name was shortened.
+    ellipsis-text := Text {
+        visible: root.label-cut;
+        x: root.text-x + root.label-drawn;
+        width: root.ellipsis-width;
+        height: root.height;
+        text: "…";
+        font-size: root.label-size;
+        font-family: root.font-family;
+        font-weight: 500;
+        color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
+        horizontal-alignment: left;
+        vertical-alignment: center;
+        wrap: no-wrap;
+        accessible-role: none;
+    }
     // End of the text after the ellipsis (empty unless the label was shortened).
     tail-text := Text {
         visible: root.label-tail != "";
-        x: root.text-x + root.label-drawn;
+        x: root.text-x + root.label-drawn + root.ellipsis-width;
+        width: root.tail-width;
         height: root.height;
         text: root.label-tail;
         font-size: root.label-size;
@@ -246,10 +267,6 @@ export component TransportDeck inherits Rectangle {
     in property <int> mode;
     // Folder name shown after the shuffle prefix in the shuffle segment.
     in property <string> shuffle-folder-label;
-    // The folder name without its last few characters and those characters, which the Shuffle segment shows around a
-    // middle ellipsis when the whole name is wider than the cap (D1: the `Shuffle` prefix stays complete).
-    in property <string> shuffle-folder-head: "";
-    in property <string> shuffle-folder-tail: "";
     // Multiplier for every font size; 2.0 reproduces the 200 percent text capture.
     in property <float> text-scale: 1.0;
     // Typeface family for every text in the deck; an empty string selects the platform default.
@@ -977,21 +994,33 @@ export component TransportDeck inherits Rectangle {
         font-weight: 500;
         wrap: no-wrap;
     }
-    // Shuffle label at the reference folder name, which caps the folder text.
-    m-shuffle-cap := Text {
+    // Fixed prefix of the Shuffle segment; D1 keeps it complete and middle-ellipsizes only the folder name.
+    property <string> shuffle-prefix: "Shuffle ";
+    // Width of the complete Shuffle prefix, which the middle cut keeps whole.
+    m-shuffle-prefix := Text {
         opacity: 0;
         accessible-role: none;
-        text: "Shuffle Camellia";
+        text: root.shuffle-prefix;
         font-size: root.font-label;
         font-family: root.font-family;
         font-weight: 500;
         wrap: no-wrap;
     }
-    // Shuffle label with the real folder name, before the cap.
+    // Shuffle label at the reference folder name, which caps the folder text.
+    m-shuffle-cap := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: root.shuffle-prefix + "Camellia";
+        font-size: root.font-label;
+        font-family: root.font-family;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
+    // Shuffle label with the real folder name, for tests that compare a whole name with its drawn width.
     m-shuffle-folder := Text {
         opacity: 0;
         accessible-role: none;
-        text: "Shuffle " + root.shuffle-folder-label;
+        text: root.shuffle-prefix + root.shuffle-folder-label;
         font-size: root.font-label;
         font-family: root.font-family;
         font-weight: 500;
@@ -1000,8 +1029,6 @@ export component TransportDeck inherits Rectangle {
 
     // Width of D1's reference label `Shuffle Camellia`: the cap the one-row decision uses, whatever the folder is called.
     property <length> cap-label-w: root.round-up-px(m-shuffle-cap.preferred-width);
-    // Width of the Shuffle label with the real folder name, before the segment cuts it to the room it has.
-    property <length> folder-label-w: root.round-up-px(m-shuffle-folder.preferred-width);
     // Label widths per segment, in mode order, each rounded up to a whole pixel so segment and content positions stay on pixels.
     property <length> text-w-0: root.round-up-px(m-repeat.preferred-width);
     // Label width of the in-order segment.
@@ -1070,9 +1097,14 @@ export component TransportDeck inherits Rectangle {
     // Room the Shuffle label has: the segment less its padding and the reserved check slot, so no name is cut earlier than
     // it must be.
     property <length> shuffle-label-w: max(0px, root.shuffle-w - 2 * root.content-pad - root.check-slot);
-    // True when the whole label is wider than that room, so the segment shows the head, an ellipsis and the tail: D1's
-    // middle ellipsis on the name only.
-    property <bool> shuffle-truncated: root.folder-label-w > root.shuffle-label-w;
+    // Split of the folder name around D1's middle ellipsis. The pure callback measures with the same Slint font
+    // context that draws the label, so the cut happens only when the whole label misses the room and the drawn head
+    // and tail are balanced; the prefix stays whole and no width follows the folder name (D1, D18).
+    property <ShuffleSplit> shuffle-split: DeckLabels.split-shuffle-label(root.shuffle-folder-label, root.shuffle-prefix, root.shuffle-label-w, root.font-label, root.font-family);
+    // Folder name head drawn after the prefix; a preview with no callback wired shows the whole name.
+    property <string> shuffle-shown-head: root.shuffle-split.cut || root.shuffle-split.head != "" ? root.shuffle-split.head : root.shuffle-folder-label;
+    // Folder name tail drawn after the ellipsis; empty when the name fits.
+    property <string> shuffle-shown-tail: root.shuffle-split.cut ? root.shuffle-split.tail : "";
     // Height of one segment in whole pixels: the 48px target or the label height plus padding, whichever is taller.
     property <length> seg-h: root.round-up-px(max(root.target, m-repeat.preferred-height + 2 * root.seg-vpad));
     // Total height of the mode control for the chosen rows.
@@ -1164,8 +1196,9 @@ export component TransportDeck inherits Rectangle {
             selected: root.mode == 2;
             badge: Keys.badges.mode-shuffle-folder;
             tip: "Shuffle the folder (" + Keys.texts.mode-shuffle-folder + ")";
-            label: "Shuffle " + (root.shuffle-truncated ? root.shuffle-folder-head : root.shuffle-folder-label);
-            label-tail: root.shuffle-truncated ? root.shuffle-folder-tail : "";
+            label: root.shuffle-prefix + root.shuffle-shown-head;
+            label-tail: root.shuffle-shown-tail;
+            label-cut: root.shuffle-split.cut;
             center-label: true;
             label-width: root.rows == 1 ? root.shuffle-label-w : root.cell-label-w;
             label-size: root.font-label;

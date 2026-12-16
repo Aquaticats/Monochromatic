@@ -952,13 +952,27 @@ fn tail_widths(app: &AppWindow) -> Vec<f32> {
 }
 
 /// What:
-/// `drawn_shuffle_width` gives the width the Shuffle segment's label and tail take together,
+/// `ellipsis_widths` lists the widths of the middle ellipses drawn between a Shuffle label and its tail.
+/// Why:
+/// a whole name draws no ellipsis,
+/// and the element lookup lists visible elements only.
+fn ellipsis_widths(app: &AppWindow) -> Vec<f32> {
+    return elements(app, "ModeSegment::ellipsis-text")
+        .iter()
+        .map(|ellipsis| return box_of(ellipsis).2)
+        .collect();
+}
+
+/// What:
+/// `drawn_shuffle_width` gives the width the Shuffle segment's label,
+/// ellipsis and tail take together,
 /// left to right.
 fn drawn_shuffle_width(app: &AppWindow) -> f32 {
     // The deck on screen is the only one built visible, so its four segments are the four labels; the folder segment is third.
     let label = elements(app, "ModeSegment::label-text");
+    let ellipsis: f32 = ellipsis_widths(app).first().copied().unwrap_or(0.0);
     let tail: f32 = tail_widths(app).first().copied().unwrap_or(0.0);
-    return box_of(&label[2]).2 + tail;
+    return box_of(&label[2]).2 + ellipsis + tail;
 }
 
 #[test]
@@ -1008,9 +1022,11 @@ fn every_cut_shuffle_name_takes_the_same_width_and_a_short_one_less() {
     let first = build("ExtraordinarilyLongDirectory");
     let second = build("AnotherEquallyExtraordinaryDirectoryName");
     let short = build("Zed Zed");
+    // Cluster-aligned balancing can leave less than one cluster of a cut label unused,
+    // so two cut names stay within a small share of the cap instead of matching to the pixel.
     assert!(
-        (first - second).abs() <= 1.0,
-        "two cut names fill the same cap: {first} and {second}"
+        (first - second).abs() <= first.max(second) * 0.05,
+        "two cut names stay close to the same cap: {first} and {second}"
     );
     assert!(
         short < first,

@@ -3591,6 +3591,7 @@ dependencies = [
  "futures-util",
  "i-slint-backend-testing",
  "i-slint-backend-winit",
+ "i-slint-core",
  "icu_provider",
  "libc",
  "notify-debouncer-mini",
