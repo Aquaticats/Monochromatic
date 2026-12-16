@@ -59,12 +59,53 @@ export const SQL_SEARCH_FTS = `
   ORDER BY fts_score(title, description, tags, ?1) DESC, tasks.updated_at DESC`;
 
 /**
- SQL fallback search using LIKE matching on title and description.
+ Builds a bound LIKE pattern that matches the search query literally anywhere
+ in the text, escaping the LIKE metacharacters `%`, `_`, and `\` so they keep
+ their literal meaning.
+
+ @param searchQuery - Trimmed user-entered search string
+
+ @returns `%query%` pattern for use with `LIKE ? ESCAPE '\\'`
+
+ @example
+ ```ts
+ const pattern = escapeLikeSearchPattern('100%');
+ // '%100\%%'
+ ```
+ */
+export function escapeLikeSearchPattern(searchQuery: string,): string {
+  /**
+   Backslash that introduces an escaped literal in a LIKE pattern.
+   */
+  const LIKE_ESCAPE = '\\';
+  /**
+   Query text with every LIKE metacharacter escaped for `ESCAPE '\'`.
+   */
+  const escaped = searchQuery
+    .replaceAll(
+    LIKE_ESCAPE,
+    LIKE_ESCAPE + LIKE_ESCAPE,
+    )
+    .replaceAll(
+    '%',
+    `${LIKE_ESCAPE  }%`,
+    )
+    .replaceAll(
+    '_',
+    `${LIKE_ESCAPE  }_`,
+    );
+  return `%${escaped}%`;
+}
+
+/**
+ SQL fallback search using literal LIKE matching on title, description, and tags.
  */
 export const SQL_SEARCH_LIKE = `
   SELECT tasks.*, CASE WHEN blocked_by != '[]' THEN 1 ELSE 0 END AS is_blocked
   FROM tasks
-  WHERE tasks.title LIKE ? OR tasks.description LIKE ?
+  WHERE tasks.title LIKE ? ESCAPE '\\'
+    OR tasks.description LIKE ? ESCAPE '\\'
+    OR tasks.tags LIKE ? ESCAPE '\\'
   ORDER BY tasks.updated_at DESC`;
 
 /**

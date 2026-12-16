@@ -45,15 +45,34 @@ export {
 } from './lib/db/migrations.ts';
 
 /**
+ Database path resolution, exported for built-artifact verification that the
+ default path stays outside the package's tracked files.
+
+ @internal
+ */
+export {
+  DEFAULT_DATABASE_PATH,
+  resolveDatabasePath,
+} from './lib/database-path.ts';
+
+/**
  Search statements the migration test's FTS and LIKE paths assert on, exported
  for built-artifact verification.
 
  @internal
  */
 export {
+  escapeLikeSearchPattern,
   SQL_SEARCH_FTS,
   SQL_SEARCH_LIKE,
 } from './lib/db/task-sql.ts';
+
+/**
+ Editor metadata sentinel, exported for built-artifact autofill tests.
+
+ @internal
+ */
+export { METADATA_UNSET, } from './client/component/task-detail-types.ts';
 
 /**
  Drawer navigation and header builders, exported for built-artifact
