@@ -92,16 +92,31 @@ export const SQL_UPDATE_TASK = `
 export const SQL_DELETE_TASK = 'DELETE FROM tasks WHERE id = ?';
 
 /**
- SQL to start a timer on a task, setting status to in_progress.
+ SQL to remove a deleted task's id from every other row's `blocked_by` array.
  */
-export const SQL_START_TIMER =
-  "UPDATE tasks SET timer_started_at = ?, status = 'in_progress', updated_at = ? WHERE id = ?";
+export const SQL_REMOVE_BLOCKER_REFERENCES = `
+  UPDATE tasks
+  SET blocked_by = (
+    SELECT json_group_array(blocker.value)
+    FROM json_each(tasks.blocked_by) AS blocker
+    WHERE blocker.value != ?
+  )
+  WHERE id != ? AND EXISTS (
+    SELECT 1 FROM json_each(tasks.blocked_by) AS blocker
+    WHERE blocker.value = ?
+  )`;
 
 /**
- SQL to stop a timer, accumulating tracked time and resetting status to inbox.
+ SQL to start a timer on a task, setting status to in_progress while idle.
+ */
+export const SQL_START_TIMER =
+  "UPDATE tasks SET timer_started_at = ?, status = 'in_progress', updated_at = ? WHERE id = ? AND timer_started_at IS NULL";
+
+/**
+ SQL to stop a running timer, accumulating tracked time and resetting status to inbox.
  */
 export const SQL_STOP_TIMER =
-  "UPDATE tasks SET tracked_time = ?, timer_started_at = NULL, status = 'inbox', updated_at = ? WHERE id = ?";
+  "UPDATE tasks SET tracked_time = ?, timer_started_at = NULL, status = 'inbox', updated_at = ? WHERE id = ? AND timer_started_at IS NOT NULL";
 
 /**
  SQL to select active blockers for a task via JSON expansion.
