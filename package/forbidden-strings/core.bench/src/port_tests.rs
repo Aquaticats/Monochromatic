@@ -36,8 +36,9 @@ fn inline_case_flag_expands_as_the_scanner_expands_it() {
 #[test]
 fn unbalanced_open_group_keeps_every_character() {
     let (ours, bare) = port("(abc");
-    assert_eq!(ours, "(abc");
-    assert_eq!(bare, "(abc");
+    // The normalizer rewrites the capturing open to its non-capturing form; the last character stays.
+    assert_eq!(ours, "(?:abc");
+    assert_eq!(bare, "(?:abc");
 }
 
 /// An unmatched complement open does not panic the porter.

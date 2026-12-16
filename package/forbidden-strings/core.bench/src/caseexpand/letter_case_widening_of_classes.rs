@@ -10,6 +10,9 @@
 //!  The walker that decides when a class is under the flag lives in the parent `caseexpand.rs` module,
 //!  which also widens a single quantified letter to a two-case class.
 
+/// Imports the whole-character reader so a non-ASCII member is never split mid-character.
+use crate::port::next_char;
+
 /// Widens each letter range or single of a `[...]` class to cover both cases.
 ///
 /// What:
@@ -68,9 +71,15 @@ fn read_class_atom(
 ) -> (String, usize) {
     let bb = body.as_bytes();
     if bb[i] == b'\\' && i + 1 < bb.len() {
-        return (body[i..i + 2].to_string(), i + 2);
+        // What:    read a whole escaped character, not its first byte.
+        // Why:     slicing one byte out of a non-ASCII character panicked mid-character.
+        let (_, next) = next_char(body, i + 1);
+        return (body[i..next].to_string(), next);
     }
-    return (body[i..i + 1].to_string(), i + 1);
+    // What:    read one whole UTF-8 character.
+    // Why:     slicing one byte out of a non-ASCII member panicked mid-character.
+    let (_, next) = next_char(body, i);
+    return (body[i..next].to_string(), next);
 }
 
 /// Returns the opposite-case range for a same-case letter range absent from `body`,

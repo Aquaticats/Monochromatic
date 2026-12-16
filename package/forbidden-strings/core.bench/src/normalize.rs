@@ -8,8 +8,12 @@
 //!  the real ruleset is written in a richer dialect than this engine accepts,
 //!  so each rule is adapted before it is parsed.
 
-/// Imports the class-span helper shared with the porter.
-use crate::port::class_end;
+/// Imports the class-span helper shared with the porter,
+///  and the whole-character reader the byte walkers use.
+use crate::port::{
+    class_end,
+    next_char,
+};
 
 /// Upper bound substituted for an unbounded `*`,
 ///  `+`,
@@ -65,11 +69,17 @@ fn scan_rewrite(s: &str) -> String {
     while i < b.len() {
         let c = b[i];
         if c == b'\\' {
-            out.push(c as char);
+            // What:    copy the backslash and the whole character it escapes.
+            // Why:     a byte pushed as a char turned a non-ASCII escape into a Latin-1 mis-decode.
+            out.push('\\');
             if i + 1 < b.len() {
-                out.push(b[i + 1] as char);
+                let (escaped, next) = next_char(s, i + 1);
+                out.push(escaped);
+                i = next;
+            } else {
+                i += 1;
+                continue;
             }
-            i += 2;
             continue;
         }
         if c == b'[' {
@@ -114,9 +124,12 @@ fn rewrite_token(
             return i + 1;
         }
         b'{' => return rewrite_brace(s, b, i, out),
-        other => {
-            out.push(other as char);
-            return i + 1;
+        _ => {
+            // What:    copy one whole character at a time.
+            // Why:     pushing one byte as a char corrupted every non-ASCII character.
+            let (ch, next) = next_char(s, i);
+            out.push(ch);
+            return next;
         }
     }
 }

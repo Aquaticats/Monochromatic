@@ -9,8 +9,12 @@
 //!  classes sanitized in place.
 //! Split out of the `dialectport` bin to satisfy the max-lines budget.
 
-/// Imports the character-class span helper shared with the porter.
-use crate::port::class_end;
+/// Imports the character-class span helper shared with the porter,
+///  and the whole-character reader the byte walkers use.
+use crate::port::{
+    class_end,
+    next_char,
+};
 
 /// Reports whether `\x` is an escape the engine accepts in this position.
 ///
@@ -63,15 +67,21 @@ pub(crate) fn fix_escapes(s: &str) -> String {
             let n = b[i + 1];
             if n == b'z' {
                 out.push('$');
+                i += 2;
             } else if n == b'n' || n == b'r' {
                 // Dropped: CR and LF never occur inside a single scanned line.
+                i += 2;
             } else if is_allowed_escape(n, false) {
                 out.push('\\');
                 out.push(n as char);
+                i += 2;
             } else {
-                out.push(n as char);
+                // What:    drop the backslash and copy the whole escaped character.
+                // Why:     a byte pushed as a char turned a non-ASCII escape into a Latin-1 mis-decode.
+                let (escaped, next) = next_char(s, i + 1);
+                out.push(escaped);
+                i = next;
             }
-            i += 2;
         } else if c == b'[' {
             let end = class_end(b, i);
             out.push_str(&sanitize_class(&s[i..end]));
@@ -81,8 +91,11 @@ pub(crate) fn fix_escapes(s: &str) -> String {
             out.push(c as char);
             i += 1;
         } else {
-            out.push(c as char);
-            i += 1;
+            // What:    copy one whole character at a time.
+            // Why:     pushing one byte as a char corrupted every non-ASCII character.
+            let (ch, next) = next_char(s, i);
+            out.push(ch);
+            i = next;
         }
     }
     return out;
@@ -100,7 +113,14 @@ pub(crate) fn fix_escapes(s: &str) -> String {
 ///  and no class needs a non-metacharacter escaped.
 fn sanitize_class(class: &str) -> String {
     let b = class.as_bytes();
-    let end = b.len().saturating_sub(1);
+    // What:    only a class that really ends in `]` has a closing bracket to drop and put back.
+    // Why:     an unterminated class lost its last character and got an invented closing bracket.
+    let closed = b.last() == Some(&b']');
+    let end = if closed {
+        b.len().saturating_sub(1)
+    } else {
+        b.len()
+    };
     let mut out = String::from("[");
     let mut i = 1;
     while i < end {
@@ -109,19 +129,29 @@ fn sanitize_class(class: &str) -> String {
             let n = b[i + 1];
             if n == b'n' || n == b'r' {
                 // Dropped inside the class as well.
+                i += 2;
             } else if is_allowed_escape(n, true) {
                 out.push('\\');
                 out.push(n as char);
+                i += 2;
             } else {
-                out.push(n as char);
+                // What:    copy the whole escaped character without its backslash.
+                // Why:     a byte pushed as a char turned a non-ASCII escape into a Latin-1 mis-decode.
+                let (escaped, next) = next_char(class, i + 1);
+                out.push(escaped);
+                i = next;
             }
-            i += 2;
         } else {
-            out.push(c as char);
-            i += 1;
+            // What:    copy one whole class member character.
+            // Why:     pushing one byte as a char corrupted every non-ASCII character.
+            let (ch, next) = next_char(class, i);
+            out.push(ch);
+            i = next;
         }
     }
-    out.push(']');
+    if closed {
+        out.push(']');
+    }
     return out;
 }
 

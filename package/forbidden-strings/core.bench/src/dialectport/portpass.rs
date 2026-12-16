@@ -177,8 +177,28 @@ const CURL_CREDENTIAL_MARKER: &str = "(?:-u|--user)";
 /// Line-start or horizontal-whitespace boundary required before curl user options.
 const CURL_OPTION_BOUNDARY: &str = "(?:^|[ \\t])";
 
-/// Source-pattern prefix identifying the single mongodb connection-string builtin rule.
-const MONGODB_PREFIX: &str = "\\b(mongodb";
+/// Source-pattern prefix of the single mongodb connection-string builtin rule:
+///  the word boundary,
+///  the opening group,
+///  the scheme alternation,
+///  and the `://` delimiter.
+const MONGODB_PREFIX: &str = "\\b(mongodb(?:\\+srv)?://";
+
+/// Bounded user-information phase the connection-string rule carries and the reshaped core keeps.
+///
+/// What:
+///  the exact source text of that phase.
+///  Why:
+///  requiring it proves the pattern is the connection-string rule and not a look-alike sharing its first bytes.
+const MONGODB_USER_PHASE: &str = "[!-9;-~]{3,50}";
+
+/// Bounded password phase the connection-string rule carries and the reshaped core keeps.
+///
+/// What:
+///  the exact source text of that phase.
+///  Why:
+///  requiring it proves the pattern is the connection-string rule and not a look-alike sharing its first bytes.
+const MONGODB_PASSWORD_PHASE: &str = "[!-?A-~]{3,88}";
 
 /// Credential-bearing core the mongodb rule is reshaped to:
 ///  the scheme,
@@ -218,7 +238,12 @@ fn port_pattern(pattern: &str) -> (String, bool) {
         let credential_pattern = faithful_port(&pattern[idx..]);
         return (format!("{CURL_OPTION_BOUNDARY}{credential_pattern}"), true);
     }
-    if pattern.starts_with(MONGODB_PREFIX) {
+    // What:    reshape only a source pattern that carries the connection string's own phases.
+    // Why:     matching the first bytes of any `\b(mongodb` rule replaced unrelated rules with this core.
+    if pattern.starts_with(MONGODB_PREFIX)
+        && pattern.contains(MONGODB_USER_PHASE)
+        && pattern.contains(MONGODB_PASSWORD_PHASE)
+    {
         return (MONGODB_CORE.to_string(), true);
     }
     return (faithful_port(pattern), false);
@@ -337,7 +362,8 @@ pub(crate) struct Ported {
     pub(crate) flags: String,
     /// Inline case flag (`(?i)`,
     ///  `(?i:`,
-    ///  `(?-i:`) three-casing-expanded (approximately preserved).
+    ///  `(?-i:`,
+    ///  or bare `(?-i)`) three-casing-expanded (approximately preserved).
     pub(crate) case: bool,
     /// Unbounded quantifier bounded to the cap.
     pub(crate) quant: bool,
@@ -372,7 +398,10 @@ fn classify(
         source: pattern.to_string(),
         ported,
         flags: flags.to_string(),
-        case: pattern.contains("(?i)") || pattern.contains("(?i:") || pattern.contains("(?-i:"),
+        case: pattern.contains("(?i)")
+            || pattern.contains("(?i:")
+            || pattern.contains("(?-i:")
+            || pattern.contains("(?-i)"),
         // The mongodb reshape drops (does not bound) its unbounded repeats, so it leaves the
         // quantifier-bounding category even though its source carries `*`/`+`.
         quant: has_unbounded_quant(pattern) && !pattern.starts_with(MONGODB_PREFIX),

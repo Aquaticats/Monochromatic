@@ -65,6 +65,6 @@ fn unbalanced_parenthesis_ports_without_losing_the_last_character() {
 ///  the bogus closing index made the slice run backwards and panic.
 #[test]
 fn unmatched_complement_group_does_not_panic() {
-    let (output, _rules) = port_source("/a~(2/".replace("~(2", "~(").as_str());
-    assert_eq!(output, "/a~(2/");
+    let (output, _rules) = port_source("/a~(/");
+    assert_eq!(output, "/a~(/");
 }
