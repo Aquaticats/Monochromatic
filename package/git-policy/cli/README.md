@@ -6398,7 +6398,7 @@ A commit of named paths that arrives while a merge installs moves the branch as 
 and a merge whose branch moved is computed again on the branch as it is then.
 Both commands exit 0,
 both sets of content are on the branch,
-and the index equals the branch afterwards,
+and the index holds every path the branch holds,
 whichever of the two landed first.
 
 #### The lock files a killed command left

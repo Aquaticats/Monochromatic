@@ -13422,7 +13422,7 @@ A commit of named paths that arrives while a merge installs moves the branch as 
 and a merge whose branch moved is computed again on the branch as it is then.
 The commit lands,
 the merge lands on the head it made,
-and the index equals `HEAD`
+and the index holds every path the branch holds
 (`binary_merge_commit_during_install_tests.rs`).
 
 From lines 49427 to 49435 of the old handover
