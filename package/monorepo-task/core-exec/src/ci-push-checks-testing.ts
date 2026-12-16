@@ -53,11 +53,13 @@ export {
   pathsOfListing,
   TYPESCRIPT_PATHSPECS,
   type OxlintFindings,
+} from './ci-push-checks-oxlint-packages.ts';
+export {
   type OxlintProgramAnswer,
   type OxlintProgramRunner,
   type OxlintTaskLookup,
   type OxlintTaskRunner,
-} from './ci-push-checks-oxlint-packages.ts';
+} from './ci-push-checks-oxlint-program.ts';
 export {
   KNOWN_RED_OXLINT_PACKAGES,
   knownRedOxlintPackageOf,

@@ -15,8 +15,33 @@
  */
 
 import { oxlintChangedPackages, } from './ci-push-checks-oxlint-packages.ts';
-import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
-import { runProgram, runStep, StepExitError } from './github-actions-step-support.ts';
+import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
+import {
+  runProgram,
+  runStep,
+  StepExitError,
+} from './github-actions-step-support.ts';
+
+/**
+ Builds the Oxlint config once before the changed packages are linted.
+
+ @param cwd - the checkout root
+ */
+async function buildOxlintConfig({ cwd, }: {
+  readonly cwd: string;
+},): Promise<void> {
+  /**
+   What building the config ended with.
+   */
+  const outcome = await runProgram({
+    file: 'task-run',
+    args: ['//package/config/oxlint:build:js:node',],
+    cwd,
+  },);
+  if (outcome.status !== 0) {
+    throw new Error(`building the Oxlint config ended with status ${String(outcome.status,)}`,);
+  }
+}
 
 /**
  Runs the Oxlint package check for this step.
@@ -30,25 +55,23 @@ import { runProgram, runStep, StepExitError } from './github-actions-step-suppor
  */
 async function runOxlintCheck(): Promise<void> {
   /**
+   The environment of this step.
+   */
+  const {
+    SINCE,
+  } = process.env;
+  /**
    The plan's own range value for this check, which it always writes.
    */
-  const since = process.env['SINCE'] ?? WHOLE_TREE_START;
+  const since = SINCE
+    ?? WHOLE_TREE_START;
   /**
    The status the check ended with.
    */
   const status = await oxlintChangedPackages({
     since,
     cwd: process.cwd(),
-    prepare: async function buildOxlintConfig({ cwd, },): Promise<void> {
-      const outcome = await runProgram({
-        file: 'task-run',
-        args: ['//package/config/oxlint:build:js:node',],
-        cwd,
-      },);
-      if (outcome.status !== 0) {
-        throw new Error(`building the Oxlint config ended with status ${String(outcome.status,)}`,);
-      }
-    },
+    prepare: buildOxlintConfig,
   },);
   if (status !== 0) throw new StepExitError(status,);
 }

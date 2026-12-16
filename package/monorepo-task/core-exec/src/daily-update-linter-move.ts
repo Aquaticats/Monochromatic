@@ -36,6 +36,7 @@ import type {
   CheckEffects,
   CheckResult,
   LockMove,
+  MoveSource,
   PackageCheck,
 } from './daily-update-package-check-types.ts';
 import type {
@@ -65,7 +66,9 @@ const ROOT_IMPORTER = '.';
  ```
  */
 function isLinterName(name: string,): boolean {
-  return (name === 'oxlint') || name.startsWith('oxlint-',) || name.startsWith('@oxlint/',);
+  return (name === 'oxlint')
+    || name.startsWith('oxlint-',)
+    || name.startsWith('@oxlint/',);
 }
 
 /**
@@ -101,6 +104,50 @@ export function linterMovesOf({
 }
 
 /**
+ The root importer's linter moves as a move source for a `lint:oxlint` check's failure after the update.
+
+ @param check - the package check that may have failed
+
+ @param checkEffects - the outside world the checks read
+
+ @param commits - the update's commits before and after
+
+ @returns one move source for a `lint:oxlint` check, else no source
+
+ @example
+ ```ts
+ const sources = await linterMoveSourceFor({ check, checkEffects, commits, },);
+ ```
+ */
+export async function linterMoveSourceFor({
+  check,
+  checkEffects,
+  commits,
+}: {
+  readonly check: PackageCheck;
+  readonly checkEffects: CheckEffects;
+  readonly commits: {
+    readonly before: string;
+    readonly after: string;
+  };
+},): Promise<readonly MoveSource[]> {
+  if (check.task !== OXLINT_TASK) return [];
+  return [{
+    source: `${PNPM_LOCK_FILE} root importer`,
+    moves: linterMovesOf({
+      before: await checkEffects.fileAt({
+        commit: commits.before,
+        path: PNPM_LOCK_FILE,
+      },),
+      after: await checkEffects.fileAt({
+        commit: commits.after,
+        path: PNPM_LOCK_FILE,
+      },),
+    },),
+  },];
+}
+
+/**
  The `lint:oxlint` checks for every package that declares that task.
 
  @param packages - repository-relative package directories that declare `lint:oxlint`
@@ -121,7 +168,10 @@ export function linterMoveChecks({
   readonly packages: readonly string[];
   readonly timeoutMs?: number;
 }): readonly PackageCheck[] {
-  return [...packages,].toSorted(function byPath(left: string, right: string,): number {
+  return [...packages,].toSorted(function byPath(
+    left: string,
+    right: string,
+  ): number {
     return left.localeCompare(right,);
   },)
     .map(function checkOf(packageDirectory,): PackageCheck {
@@ -159,7 +209,8 @@ export function linterMoveComparison(run: {
     result,
   } = run;
   if (resultIsRed(result,)) {
-    if (knownRedOxlintPackageOf(check.package,) !== undefined) {
+    if (knownRedOxlintPackageOf(check.package,)
+      .present) {
       return verdictOf({
         after: result,
         verdict: 'already-red',
@@ -272,7 +323,8 @@ async function runLinterMoveChecks({
    Whether this update committed a pnpm lock, which is the only lock whose move can move the linter.
    */
   const pnpmLockCommitted = reports.some(function committedLock(report,) {
-    return report.committed.includes(PNPM_LOCK_FILE,);
+    return report.committed
+      .includes(PNPM_LOCK_FILE,);
   },);
   if (!pnpmLockCommitted) return [];
   /**

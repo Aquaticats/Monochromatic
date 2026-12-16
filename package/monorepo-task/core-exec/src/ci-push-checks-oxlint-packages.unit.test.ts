@@ -353,7 +353,7 @@ await describe({
           name: 'reads the last summary line with either plural or singular nouns',
           fn: async () => {
             expect(parseOxlintFindings({
-              output: `${oxlintOutput({ warnings: 2, errors: 1, },)}`,
+              output: oxlintOutput({ warnings: 2, errors: 1, },),
             },),).toStrictEqual({
               present: true,
               value: { warnings: 2, errors: 1, },
@@ -670,6 +670,126 @@ await describe({
             },),).toBe(0,);
             expect(asked,).toStrictEqual(['package/b/core',],);
             expect(prepared,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'builds a changed package that declares a build task before linting it, and leaves the lint out when its build fails',
+          fn: async () => {
+            const { run: runGit } = recordingGit({
+              listing: 'package/a/core/src/x.ts\0package/b/core/src/y.ts\0',
+            },);
+            /**
+             The events in the order the check made them.
+             */
+            const events: string[] = [];
+            const { runTask } = recordingTasks({
+              answers: new Map([
+                ['package/a/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+                ['package/b/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+              ],),
+            },);
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              runTask: async function recordLint(request,) {
+                events.push(`lint ${request.folder}`,);
+                return await runTask(request,);
+              },
+              hasTask: async function everyTask() {
+                return true;
+              },
+              hasBuild: async function onlyA(request,) {
+                return request.folder === 'package/a/core';
+              },
+              runBuild: async function buildA(request,) {
+                events.push(`build ${request.folder}`,);
+                if (request.folder === 'package/a/core') {
+                  return { status: OK_STATUS, stdout: '', };
+                }
+                throw new Error('the package without a build task was built',);
+              },
+              prepare: async function prepare() {
+                events.push('prepare',);
+              },
+              print: function ignore() {
+                // The lines are not asserted in this case.
+              },
+              printError: function ignoreError() {
+                // No error is expected.
+              },
+            },),).toBe(0,);
+            expect(events,).toStrictEqual([
+              'prepare',
+              'build package/a/core',
+              'lint package/a/core',
+              'lint package/b/core',
+            ],);
+            const { run: failedGit } = recordingGit({
+              listing: 'package/a/core/src/x.ts\0',
+            },);
+            const failedErrors: string[] = [];
+            const failedPrinted: string[] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit: failedGit,
+              runTask: async function unexpected() {
+                throw new Error('lint must not run after its build failed',);
+              },
+              hasTask: async function everyTask() {
+                return true;
+              },
+              hasBuild: async function everyBuild() {
+                return true;
+              },
+              runBuild: async function failingBuild() {
+                return { status: FAILED_STATUS, stdout: 'build broke\n', };
+              },
+              print: function keep(line,) {
+                failedPrinted.push(line,);
+              },
+              printError: function keepError(line,) {
+                failedErrors.push(line,);
+              },
+            },),).toBe(1,);
+            expect(failedErrors.join('\n',),).toContain('::error::package/a/core failed its build before lint:oxlint with exit status 1',);
+            expect(failedPrinted.join('\n',),).toContain('build broke',);
+          },
+        },),
+        it({
+          name: 'leaves a listed package out when its build fails',
+          fn: async () => {
+            const [firstRed,] = KNOWN_RED_OXLINT_PACKAGES;
+            if (firstRed === undefined) return;
+            const { run: runGit } = recordingGit({
+              listing: `${firstRed.package}/src/x.ts\0`,
+            },);
+            const printed: string[] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              runTask: async function unexpected() {
+                throw new Error('lint must not run after its build failed',);
+              },
+              hasTask: async function everyTask() {
+                return true;
+              },
+              hasBuild: async function everyBuild() {
+                return true;
+              },
+              runBuild: async function failingBuild() {
+                return { status: FAILED_STATUS, stdout: '', };
+              },
+              print: function keep(line,) {
+                printed.push(line,);
+              },
+              printError: function ignoreError() {
+                // A listed package that cannot build still fails nothing new.
+              },
+            },),).toBe(0,);
+            expect(printed.join('\n',),).toContain(`Left out ${firstRed.package}: its build exited with status 1 before lint:oxlint`,);
           },
         },),
         it({

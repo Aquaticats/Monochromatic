@@ -947,7 +947,7 @@ await describe({
             expect(oxlintAt,).toBeGreaterThan(prepareAt,);
             expect(steps[oxlintAt]?.fields.get('run',),).toContain('ci-push-checks-oxlint-changed.ts',);
             expect((steps[oxlintAt]?.lines ?? []).join('\n',),)
-              .toContain('SINCE: ${{ steps.plan.outputs.check-oxlint-packages-since }}',);
+              .toContain(`SINCE: \${{ steps.plan.outputs.check-oxlint-packages-since }}`,);
           },
         },),
       ],

@@ -1302,6 +1302,12 @@ A range that changes TypeScript files in packages without `lint:oxlint` runs no 
 For every package with the task it runs Oxlint once,
 through `oxlint-wrapper` with the package folder as its working directory,
 after building the Oxlint config once with `task-run //package/config/oxlint:build:js:node`.
+A package whose `mise.toml` declares `build:js` is first built with `task-run //<folder>:build:js`,
+and another package without a `Cargo.toml` with `task-run //<folder>:build`,
+because a fresh checkout has no `dist` for its tests to import;
+a `Cargo.toml` package with no JavaScript build task runs no build in this check;
+a failed build fails the check without linting stale output,
+and a listed package whose build fails is left out.
 The package's `task.ts` needs no new entry,
 because CI runs mise-free (`doc/decision/mise-free-ci.md`)
 and only the wrapper body the root `lint:oxlint` template runs is invoked.
@@ -1322,6 +1328,7 @@ section "Linting every package when the linter moves".
 `src/ci-push-checks-oxlint-packages.unit.test.ts` controls the selection,
 the summary reading,
 the known-red verdict,
+the build-before-lint order,
 and the preparation order.
 
 ### The family this check stops counting
