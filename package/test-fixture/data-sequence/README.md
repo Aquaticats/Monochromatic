@@ -6,8 +6,10 @@ and generator behavior validation.
 
 ## Exports
 
-The package's `exports` map exposes `./*` as `./src/*` and has no bare package entry,
-so each module is imported by its source file name with the `.ts` extension
+The package's `exports` map exposes `.` and `./ts` as `./src/index.ts` (the barrel),
+and `./ts/*` and `./*` as `./src/*`.
+A consumer can import the barrel by the bare package name or the `/ts` subpath,
+and each module by its source file name with the `.ts` extension
 (for example `@monochromatic-dev/test-fixture-data-sequence/array.0to999.ts`).
 `src/index.ts` re-exports the array,
 generator,
