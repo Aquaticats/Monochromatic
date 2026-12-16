@@ -94,7 +94,8 @@ function isMonorepoHeaderLine(line: string,): boolean {
   const tableName = bare.slice(
     TABLE_HEADER_OPEN.length,
     closingIndex,
-  ).trim();
+  )
+    .trim();
   if (tableName !== MONOREPO_TABLE_NAME)
     return false;
   /**
