@@ -1,5 +1,14 @@
 # monochromatic-git-policy-cli policy platform implementation specification
 
+Note added 2026-12-16T16:27:09-05:00:
+the ZFS removal unmounts the clone at its slot through the descriptor on `.claude/worktrees`,
+without the staging move,
+and the checkout's mount is ensured shared rather than private.
+Where the sections below still name the private checkout, the staging bind or the move to staging,
+they describe the earlier design;
+the proposal and its real-pool trial are in
+`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`.
+
 ## Status and authority
 
 This file is the canonical implementation interface for `doc/decision/cli-git-policies-platform.md`

@@ -16,6 +16,15 @@ The library inside the crate is named `git_policy_cli`.
 
 How the owner wants this package designed and judged is in [DESIGN.md](DESIGN.md).
 
+Note added 2026-12-16T16:27:09-05:00:
+a removal now unmounts the clone at its slot through the descriptor on `.claude/worktrees`,
+without moving it to a staging folder,
+and the checkout's mount is left shared so that the unmount reaches the copies other mount
+namespaces hold.
+Sections that describe the private checkout, the staging bind or the move to staging describe the
+earlier design and the proposal at
+`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`.
+
 ## Names before the rename of 2026-11-04T22:23:58-05:00
 
 The owner renamed the program,
