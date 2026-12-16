@@ -37,6 +37,8 @@ import {
   join,
 } from 'node:path';
 
+import { isErrnoException, } from '@monochromatic-dev/or-throw-core/ts';
+
 import type {
   NormalizedOutputOptions,
   OutputBundle,
@@ -215,22 +217,6 @@ type DirectoryContents = {
   readonly files: string[];
   readonly directories: string[];
 };
-
-/**
- Whether a caught value is a Node error carrying a system error code.
-
- @param error - Caught value (anything; `try` lifts to `unknown`)
-
- @returns Whether `error` is an Error with a `code` property
-
- @example
- ```ts
- isErrnoException(Object.assign(new Error('x'), { code: 'ENOTEMPTY' })); // true
- ```
- */
-function isErrnoException(error: unknown,): error is NodeJS.ErrnoException {
-  return (Error.isError(error,)) && ('code' in error);
-}
 
 /**
  Whether a caught value is what a `rmdir` of the shared staging directory reports.

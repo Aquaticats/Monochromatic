@@ -53,6 +53,10 @@ function isFailure(meta: Readonly<Record<string, unknown>>,): meta is FailureArt
 /**
  * Type guard narrowing an unknown caught value to `NodeJS.ErrnoException`.
  *
+ * Paused-tree exemption: `package-paused/` is outside the workspace roots
+ * (`mise.toml`), so this archived copy keeps its own guard; active packages
+ * import `isErrnoException` from `@monochromatic-dev/or-throw-core/ts`.
+ *
  * @param error - caught error value
  *
  * @returns true when error is an Error with a `code` property

@@ -1427,6 +1427,9 @@ importers:
 
   package/config/rolldown:
     dependencies:
+      '@monochromatic-dev/or-throw-core':
+        specifier: workspace:*
+        version: link:../../or-throw/core
       browserslist:
         specifier: 'catalog:'
         version: 4.29.6
@@ -1455,6 +1458,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/or-throw-core':
+        specifier: workspace:*
+        version: link:../../or-throw/core
       '@monochromatic-dev/wg-core-allowedips':
         specifier: workspace:*
         version: link:../../wg/core-allowedips
@@ -2610,6 +2616,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/or-throw-core':
+        specifier: workspace:*
+        version: link:../../or-throw/core
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
@@ -6358,6 +6367,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/or-throw-core':
+        specifier: workspace:*
+        version: link:../../or-throw/core
       cidr-tools:
         specifier: 'catalog:'
         version: 13.0.4
