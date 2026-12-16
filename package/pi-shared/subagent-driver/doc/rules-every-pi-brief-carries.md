@@ -756,3 +756,8 @@ Desktop notifications are the exception and are wanted:
 never disable,
 silence or work around the Pi plugin that sends one when an agent settles
 (`package/pi-plugin/agent-settled-notification`).
+- Never search with `git grep` and a pattern that holds `.*`.
+  Some tracked pages hold one line of twenty million characters,
+  and on 2026-12-15 such a search over `doc` and `package` ran fifteen minutes before it was ended.
+  Use `rg`,
+  or `git grep --fixed-strings` when the search reads a revision.

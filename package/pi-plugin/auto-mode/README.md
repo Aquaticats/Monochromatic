@@ -216,3 +216,6 @@ Use package tasks through `mise run //package/pi-plugin/auto-mode:<task>`.
 The `build` task builds the placeholder entry.
 The `lint:types` and `lint:oxlint` tasks cover the package;
 no native verification task exists.
+No `test:unit` task is declared:
+the placeholder entry exports nothing to test,
+and the shared template fails when a package declares it without a `*.unit.test.ts` file.

@@ -4,6 +4,14 @@ Status:
 proposal,
 awaiting decision.
 
+Note 2026-12-15T19:25:04-05:00:
+the recommendation is no longer open.
+Variant A landed in `332f003ad6` (2026-07-27),
+with `matchTableSection` in `resolve-document.ts` and `matchTables` gone;
+the adjacent cheap wins landed in `b7899bed4f` the same day,
+with both comment inserters importing `segmentsEqual` from `path-prefix.ts`;
+and the residual dismissals landed in `24b7e57d1f`.
+
 Slopo cluster 385 (hash `482b1cf964fb`,
 score 0.92-0.95) flags four units:
 

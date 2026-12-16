@@ -849,7 +849,7 @@ fn a_lock_whose_file_system_records_no_birth_time_is_kept_and_named() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const name of EVERY_LOCK) { plantLock(repo, name, dead); expect(clear(name)).toBe('cleared'); }
+/// for (const name of EVERY_LOCK) { plantLock(repo, name, dead); expect(clearWithUpdateIndex(name)).toBe('cleared'); }
 /// ```
 #[test]
 fn every_lock_file_a_killed_command_can_leave_is_cleared_on_the_same_proof() {
@@ -866,7 +866,7 @@ fn every_lock_file_a_killed_command_can_leave_is_cleared_on_the_same_proof() {
         let (after, elapsed) = after_running(
             &fixture,
             repo.as_path(),
-            &["status", "--porcelain=v1"],
+            &["update-index", "--refresh"],
             name,
         );
         assert!(
@@ -894,7 +894,7 @@ fn every_lock_file_a_killed_command_can_leave_is_cleared_on_the_same_proof() {
 }
 
 /// The same dead process can explain the numbers beside a saved file and a Git lock.
-/// A status must clear the reference lock and preserve both saved files byte for byte.
+/// A command that takes a lock must clear the reference lock and preserve both saved files byte for byte.
 #[test]
 fn a_dead_holder_only_clears_the_reference_lock_beside_a_saved_pair() {
     use git_policy_cli::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
@@ -910,7 +910,7 @@ fn a_dead_holder_only_clears_the_reference_lock_beside_a_saved_pair() {
     let sidecar = pid_file_of(&copy);
     let copy_bytes = std::fs::read(&copy).expect("a saved file");
     let sidecar_bytes = std::fs::read(&sidecar).expect("a saved file named like a PID file");
-    let (after, _) = after_running(&fixture, &repo, &["status", "--short"], &reference);
+    let (after, _) = after_running(&fixture, &repo, &["update-index", "--refresh"], &reference);
     assert_eq!(after.code, Some(0), "{}", after.said);
     assert!(
         !after.lock_stands,
@@ -1001,7 +1001,7 @@ fn a_lock_whose_record_names_a_live_process_is_kept() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (let n = 0; n < 8; n++) expect(runWrapped(['status']).code).toBe(0);
+/// for (let n = 0; n < 8; n++) expect(runWrapped(['update-index', '--refresh']).code).toBe(0);
 /// expect(countRecords(repo)).toBeLessThanOrEqual(1);
 /// ```
 #[test]
@@ -1011,7 +1011,7 @@ fn a_forwarded_commands_own_record_is_swept_so_the_folder_does_not_grow() {
         git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(repo.join(".git").as_path());
     for _ in 0..8 {
         let observed: Observed =
-            run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+            run_wrapped(&fixture, repo.as_path(), &["update-index", "--refresh"]);
         assert_eq!(
             observed.code,
             Some(0),
@@ -1168,7 +1168,7 @@ fn a_fifo_at_a_pid_file_name_does_not_hold_the_command() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// plantDeepRefLock(deadHolder); expect(runWrapped(['status']).code).toBe(0);
+/// plantDeepRefLock(deadHolder); expect(runWrapped(['update-index', '--refresh']).code).toBe(0);
 /// expect(records(repo)).not.toInclude('record-deep-lock'); expect(deepLock).toExist();
 /// ```
 #[test]
@@ -1188,7 +1188,7 @@ fn a_lock_below_the_walks_depth_stays_and_the_record_of_its_gone_holder_is_swept
         &[("child", pid, identity)],
         "record-deep-lock",
     );
-    let observed: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let observed: Observed = run_wrapped(&fixture, repo.as_path(), &["update-index", "--refresh"]);
     assert_eq!(
         observed.code,
         Some(0),

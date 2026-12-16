@@ -43,6 +43,7 @@ export type WidgetDeps = {
   readonly sizeSlider: HTMLInputElement;
   readonly clearBtn: HTMLButtonElement;
   readonly exportBtn: HTMLButtonElement;
+  readonly exportError: HTMLDivElement;
   readonly formatSelect: HTMLSelectElement;
   readonly uploadBtn: HTMLButtonElement;
   readonly uploadInput: HTMLInputElement;
@@ -83,6 +84,7 @@ export function setupWidget(deps: WidgetDeps,): void {
     sizeSlider,
     clearBtn,
     exportBtn,
+    exportError,
     formatSelect,
     uploadBtn,
     uploadInput,
@@ -148,6 +150,7 @@ export function setupWidget(deps: WidgetDeps,): void {
     sizeSlider,
     clearBtn,
     exportBtn,
+    exportError,
     formatSelect,
     uploadBtn,
     uploadInput,

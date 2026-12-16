@@ -146,6 +146,19 @@ const NO_FILLER_RECORDS: usize = 0;
 ///  and this many keeps the listings of `.git/rr-cache` from being one call's rounding.
 const RERERE_ENTRIES: usize = 256;
 
+/// How many reference files the small shape of the status arms holds.
+///  The large shape holds more, so a status start whose opens grow with references is told from one that does not.
+const SMALL_REFERENCES: usize = 8;
+
+/// How many reference files the large shape of the status arms holds.
+const LARGE_REFERENCES: usize = 64;
+
+/// How many linked-worktree administrative folders the small shape of the status arms holds.
+const SMALL_WORKTREES: usize = 2;
+
+/// How many linked-worktree administrative folders the large shape of the status arms holds.
+const LARGE_WORKTREES: usize = 8;
+
 /// How many times each arm of the measurement runs,
 ///  taken in turn,
 ///  so both arms meet the same host load and a median is a median of seven.
@@ -168,7 +181,7 @@ const TRACED_CEILING: Duration = Duration::from_secs(300);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Counts = { recordFolderListings: number; rerereListings: number; recordOpens: number; folderOpens: number; recordReads: number; recordWrites: number; gitOpens: number; locksCreated: number };
+/// type Counts = { recordFolderListings: number; rerereListings: number; refsListings: number; worktreesListings: number; recordOpens: number; folderOpens: number; recordReads: number; recordWrites: number; refsOpens: number; worktreesOpens: number; gitOpens: number; locksCreated: number };
 /// ```
 #[derive(Debug, Default, Eq, PartialEq)]
 struct Counts {
@@ -176,6 +189,10 @@ struct Counts {
     record_folder_listings: usize,
     /// How many `getdents64` calls read any directory of the rerere cache or the cache itself.
     rerere_listings: usize,
+    /// How many `getdents64` calls read `refs` or a directory below it.
+    refs_listings: usize,
+    /// How many `getdents64` calls read `worktrees` or a directory below it.
+    worktrees_listings: usize,
     /// How many opens named a path inside the record folder,
     ///  which holds the folder's own open,
     ///  every record a reader read and every record a writer wrote.
@@ -195,6 +212,10 @@ struct Counts {
     ///  It is the figure no reading of the folder decides,
     ///  and the one the four reds of 2026-12-08 moved by one.
     record_writes: usize,
+    /// How many opens named a path inside `refs` or below it.
+    refs_opens: usize,
+    /// How many opens named a path inside `worktrees` or below it.
+    worktrees_opens: usize,
     /// How many opens named a path inside the Git directory,
     ///  which includes the record folder's own and is printed with a failure to show the whole of it.
     git_opens: usize,
@@ -302,6 +323,17 @@ fn counted(
         .to_str()
         .expect("a UTF-8 path")
         .to_owned();
+    // The references' own path, below the Git directory.
+    let refs_path: PathBuf = git_dir.join("refs");
+    // The references' own path as text, which is what a listing's decoded descriptor is compared with.
+    let refs_text: String = refs_path.to_str().expect("a UTF-8 fixture path").to_owned();
+    // The linked worktrees' folder, below the Git directory.
+    let worktrees_path: PathBuf = git_dir.join("worktrees");
+    // The linked worktrees' folder as text, compared with a decoded listing descriptor.
+    let worktrees_text: String = worktrees_path
+        .to_str()
+        .expect("a UTF-8 fixture path")
+        .to_owned();
     // The figures this trace shows.
     let mut counts: Counts = Counts::default();
     // `for line in trace.lines()` walks every traced call; a line that is not a call is skipped by the prefixes below.
@@ -322,6 +354,12 @@ fn counted(
             }
             if read == rerere_text || read.starts_with(format!("{rerere_text}/").as_str()) {
                 counts.rerere_listings += 1;
+            }
+            if read == refs_text || read.starts_with(format!("{refs_text}/").as_str()) {
+                counts.refs_listings += 1;
+            }
+            if read == worktrees_text || read.starts_with(format!("{worktrees_text}/").as_str()) {
+                counts.worktrees_listings += 1;
             }
             continue;
         }
@@ -351,6 +389,12 @@ fn counted(
             } else {
                 counts.record_reads += 1;
             }
+        }
+        if path.starts_with(refs_path.as_path()) {
+            counts.refs_opens += 1;
+        }
+        if path.starts_with(worktrees_path.as_path()) {
+            counts.worktrees_opens += 1;
         }
         if path.starts_with(git_dir) {
             counts.git_opens += 1;
@@ -454,6 +498,43 @@ fn fixture_holding_records_and_a_rerere_cache(
         std::fs::write(directory.join("postimage"), b"two\n").expect("the conflict's resolution");
     }
     return (fixture, repo);
+}
+
+/// What:
+///  Plant `references` reference files under `.git/refs/heads/walked` and `worktrees` administrative folders
+///  under `.git/worktrees`, all of which a full lock walk descends.
+/// Why:
+///  A status start must open no more of the Git directory when a repository holds many references and worktree
+///  registrations than when it holds few;
+///  planting them makes the old walk's growth countable and the new start's equal count visible.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantReferencesAndWorktrees(repo, 64, 8);
+/// ```
+fn plant_references_and_worktrees(
+    repo: &Path,
+    references: usize,
+    worktrees: usize,
+) {
+    // The one branch folder below refs that holds the planted reference files.
+    let branch_folder: PathBuf = repo.join(".git/refs/heads/walked");
+    std::fs::create_dir_all(branch_folder.as_path()).expect("the planted branch folder");
+    for number in 0..references {
+        // The file one reference takes, holding a syntactically valid object name.
+        let reference: PathBuf = branch_folder.join(format!("reference-{number}"));
+        std::fs::write(reference, b"0000000000000000000000000000000000000000\n")
+            .expect("a planted reference");
+    }
+    for number in 0..worktrees {
+        // One linked worktree's administrative folder, with the HEAD file a registration holds.
+        let admin: PathBuf = repo
+            .join(".git/worktrees")
+            .join(format!("worktree-{number}"));
+        std::fs::create_dir_all(admin.as_path()).expect("a planted worktree folder");
+        std::fs::write(admin.join("HEAD"), b"ref: refs/heads/main\n")
+            .expect("a planted worktree HEAD");
+    }
 }
 
 /// What:
@@ -618,9 +699,27 @@ fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
         enabled.locks_created > 0,
         "the ordinary status must actually take a lock"
     );
-    assert!(
-        enabled.record_folder_listings > 0,
-        "ordinary status still meets locks"
+    // Ordinary status meets only its own optional index lock: it writes its own record, lists no record folder or
+    //  rerere cache and walks no references or worktrees, while the lock it takes is still created.
+    assert_eq!(
+        enabled.record_folder_listings, 0,
+        "ordinary status must list no record folder: it judges only its own index lock"
+    );
+    assert_eq!(
+        enabled.record_reads, 0,
+        "ordinary status with no index lock must read no record"
+    );
+    assert_eq!(
+        enabled.rerere_listings, 0,
+        "ordinary status must list nothing under the rerere cache"
+    );
+    assert_eq!(
+        enabled.worktrees_listings, 0,
+        "ordinary status must list nothing under worktrees"
+    );
+    assert_eq!(
+        enabled.record_writes, 1,
+        "ordinary status writes its own one record so a killed status's lock can still be proved gone"
     );
     // The fixture goes, and its records with it.
     remove_settled(&fixture);
@@ -714,6 +813,223 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
     assert!(
         counts.locks_created > 0,
         "the add itself must take the index lock, or the trace cannot show a lock being taken at all"
+    );
+    // The fixture goes, and its records with it.
+    remove_settled(&fixture);
+}
+
+/// What:
+///  `#[test] fn a_status_start_does_not_grow_with_references_worktrees_or_records` runs ordinary `status` under the
+///  trace against a small and a large fixture and requires the same opens of the Git directory,
+///  no listing of refs or worktrees and no read of a record.
+/// Why:
+///  Ordinary status asks only for Git's optional index lock, so it needs no walk of the Git directory and no record
+///  window when no index lock stands.
+///  The small fixture holds `SMALL_REFERENCES` references, `SMALL_WORKTREES` worktree registrations and
+///  `RECORDS_OF_THE_SMALL_FOLDER` records;
+///  the large one holds `LARGE_REFERENCES`, `LARGE_WORKTREES` and `RECORDS`.
+///  A walk that descends references, worktrees or the record folder moves the opens and listings between the two,
+///  and the printed line shows what one start opened at each size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const small = tracedCounts(smallFixture, smallRepo, ['status', '--short'], undefined);
+/// const large = tracedCounts(largeFixture, largeRepo, ['status', '--short'], undefined);
+/// expect(large.git_opens).toBe(small.git_opens);
+/// ```
+#[test]
+fn a_status_start_does_not_grow_with_references_worktrees_or_records() {
+    // The label a run without `strace` is known by, which names this control's own meaning.
+    let label: &str = "a_status_start_does_not_grow_with_references_worktrees_or_records";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The two fixtures: a small repository and one five times larger in records and larger in refs and worktrees.
+    let (small_fixture, small_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(
+            "status-small-shape",
+            RECORDS_OF_THE_SMALL_FOLDER,
+        );
+    plant_references_and_worktrees(small_repo.as_path(), SMALL_REFERENCES, SMALL_WORKTREES);
+    let (large_fixture, large_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, RECORDS);
+    plant_references_and_worktrees(large_repo.as_path(), LARGE_REFERENCES, LARGE_WORKTREES);
+    // One ordinary status in each fixture, traced the way every arm of this file is.
+    let status: &[&str] = &["status", "--short"];
+    let small: Counts = traced_counts(&small_fixture, small_repo.as_path(), status, None);
+    let large: Counts = traced_counts(&large_fixture, large_repo.as_path(), status, None);
+    eprintln!(
+        "ordinary status: at {} references, {} worktrees and {} records the start opened {} paths inside the Git \
+         directory ({} under refs, {} under worktrees), listed refs {} and worktrees {} times, listed the record \
+         folder {} times and read {} records; at {} references, {} worktrees and {} records it opened {} paths \
+         inside the Git directory ({} under refs, {} under worktrees), listed refs {} and worktrees {} times, listed \
+         the record folder {} times and read {} records",
+        SMALL_REFERENCES,
+        SMALL_WORKTREES,
+        RECORDS_OF_THE_SMALL_FOLDER,
+        small.git_opens,
+        small.refs_opens,
+        small.worktrees_opens,
+        small.refs_listings,
+        small.worktrees_listings,
+        small.record_folder_listings,
+        small.record_reads,
+        LARGE_REFERENCES,
+        LARGE_WORKTREES,
+        RECORDS,
+        large.git_opens,
+        large.refs_opens,
+        large.worktrees_opens,
+        large.refs_listings,
+        large.worktrees_listings,
+        large.record_folder_listings,
+        large.record_reads,
+    );
+    for (name, counts) in [("small", &small), ("large", &large)] {
+        // What: the figures no ordinary status may move at either fixture size.
+        // Why:  each one is a read a full lock walk makes, and this start must make none of them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(counts.recordFolderListings).toBe(0);
+        // ```
+        assert_eq!(
+            counts.record_folder_listings, 0,
+            "{name}: no record folder listing"
+        );
+        assert_eq!(counts.record_reads, 0, "{name}: no record read");
+        assert_eq!(counts.rerere_listings, 0, "{name}: no rerere listing");
+        assert_eq!(counts.worktrees_listings, 0, "{name}: no worktrees listing");
+        assert_eq!(
+            counts.worktrees_opens, 0,
+            "{name}: no worktree registration open"
+        );
+        assert!(
+            counts.record_writes > 0,
+            "{name}: the start writes its own record"
+        );
+        assert!(
+            counts.locks_created > 0,
+            "{name}: ordinary status takes its optional index lock"
+        );
+    }
+    assert_eq!(
+        large.git_opens, small.git_opens,
+        "a status start opens the same number of paths inside the Git directory at the large shape as at the small one"
+    );
+    assert_eq!(
+        large.refs_opens, small.refs_opens,
+        "a status start opens the same number of paths under refs at both shapes"
+    );
+    assert_eq!(
+        large.refs_listings, small.refs_listings,
+        "a status start lists refs the same number of times at both shapes"
+    );
+    assert_eq!(
+        large.worktrees_opens, small.worktrees_opens,
+        "a status start opens the same number of worktree registrations at both shapes"
+    );
+    // Both fixtures go, and their records with them.
+    remove_settled(&small_fixture);
+    remove_settled(&large_fixture);
+}
+
+/// What:
+///  `#[test] fn a_status_clears_its_own_abandoned_index_lock_and_leaves_other_locks_to_a_full_pass` plants a dead
+///  holder's `index.lock` and another abandoned lock, runs ordinary `status`,
+///  and requires status to clear only the index lock and name it,
+///  while a later `git add` clears the other lock.
+/// Why:
+///  Ordinary status meets only its own optional index lock, so that lock is still found by the command it would meet.
+///  A lock of another name belongs to a command that must take a lock, and its full pass still finds and clears it.
+///  The control therefore holds both requirements together: the optional pass repairs what status meets,
+///  and the full pass is not skipped for the command it would stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantLock(repo, 'index.lock', dead); plantLock(repo, 'packed-refs.lock', dead);
+/// const statusRun = runWrapped(['status', '--short']);
+/// expect(indexLock).not.toExist(); expect(otherLock).toExist();
+/// const addRun = runWrapped(['add', 'a.txt']); expect(otherLock).not.toExist();
+/// ```
+#[test]
+fn a_status_clears_its_own_abandoned_index_lock_and_leaves_other_locks_to_a_full_pass() {
+    // The label a run without `strace` is known by.
+    let label: &str =
+        "a_status_clears_its_own_abandoned_index_lock_and_leaves_other_locks_to_a_full_pass";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The fixture holds no filler record, so one reading of the folder holds the two records planted below.
+    let (fixture, repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, NO_FILLER_RECORDS);
+    // A command that was killed while it held the index, read while it still ran so its birth was readable.
+    let (pid, identity): (i64, String) = a_dead_holder();
+    // Both locks the dead holder could leave; status meets only the index lock.
+    plant_lock(
+        repo.as_path(),
+        "index.lock",
+        pid,
+        Some(&identity),
+        "0-status-dead-index",
+    );
+    plant_lock(
+        repo.as_path(),
+        "packed-refs.lock",
+        pid,
+        Some(&identity),
+        "1-status-dead-other",
+    );
+    // Ordinary status meets and clears its own optional index lock and prints the line naming it.
+    let mut status: Command = wrapped(&fixture);
+    status
+        .current_dir(repo.as_path())
+        .args(["status", "--short"]);
+    let status_run: Output =
+        output_of_within_bound(&mut status, TRACED_CEILING).expect("status starts");
+    assert_eq!(
+        status_run.status.code(),
+        Some(0),
+        "status goes on after clearing an abandoned index lock: {}",
+        String::from_utf8_lossy(status_run.stderr.as_slice())
+    );
+    assert!(
+        !repo.join(".git/index.lock").exists(),
+        "status must clear the optional index lock whose holder is gone"
+    );
+    let said: String = String::from_utf8_lossy(status_run.stderr.as_slice()).into_owned();
+    assert!(
+        said.contains("index.lock"),
+        "status's own line must name the lock it cleared, and it said {said:?}"
+    );
+    assert!(
+        repo.join(".git/packed-refs.lock").exists(),
+        "status must leave a lock of another name to the command that would stop on it"
+    );
+    assert!(
+        repo.join(".git/cli-git-lock-holders/1-status-dead-other")
+            .exists(),
+        "status must not sweep the record that can explain the other standing lock"
+    );
+    // A lock-taking command still runs the full pass and clears the lock status left.
+    std::fs::write(repo.join("a.txt"), b"a change to stage\n").expect("a change to stage");
+    let mut add: Command = wrapped(&fixture);
+    add.current_dir(repo.as_path()).args(["add", "a.txt"]);
+    let add_run: Output = output_of_within_bound(&mut add, TRACED_CEILING).expect("the add starts");
+    assert_eq!(
+        add_run.status.code(),
+        Some(0),
+        "the add goes on after clearing the other abandoned lock: {}",
+        String::from_utf8_lossy(add_run.stderr.as_slice())
+    );
+    assert!(
+        !repo.join(".git/packed-refs.lock").exists(),
+        "the full pass of a lock-taking command must clear the abandoned lock status left"
+    );
+    let add_said: String = String::from_utf8_lossy(add_run.stderr.as_slice()).into_owned();
+    assert!(
+        add_said.contains("packed-refs.lock"),
+        "the add's own line must name the lock it cleared, and it said {add_said:?}"
     );
     // The fixture goes, and its records with it.
     remove_settled(&fixture);

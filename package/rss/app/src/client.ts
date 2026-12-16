@@ -7,7 +7,11 @@ import {
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import * as v from 'valibot';
+
+import {
+  FALLBACK_FEED_LINK,
+  normalizeFeedLink,
+} from './link.ts';
 
 //region Logging
 
@@ -202,19 +206,21 @@ async function ignoreScrolledOutElement(element: HTMLElement,): Promise<void> {
     );
 
     /**
-     Request body shape varies by whether the href is a valid URL.
+     Rendered href attribute whose normalized value agrees with server filtering.
      */
-    const body: Record<string, string> = v
-      .safeParse(
-      v.pipe(
-        v.string(),
-        v.url(),
-      ),
-      anchor.href,
-      )
-      .success
-      ? { link: anchor.href, }
-      : { metadataOuterHtml: metadata.outerHTML, };
+    const href = anchor.getAttribute('href',);
+    /**
+     Normalized link, or the fallback for an item without a safe navigation target.
+     */
+    const link = href === null
+      ? FALLBACK_FEED_LINK
+      : normalizeFeedLink(href,);
+    /**
+     Request body shape varies by whether the normalized link exists.
+     */
+    const body = link === FALLBACK_FEED_LINK
+      ? { metadataOuterHtml: metadata.outerHTML, }
+      : { link, };
 
     /**
      Ignore-API response held so the ok check and text read share one Response.

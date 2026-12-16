@@ -325,6 +325,73 @@ fn sequencer_state_is_what_the_head_files_say() {
     remove(directory.as_path());
 }
 
+/// What:
+///  A commit no branch, tag or remote-tracking branch reaches answers true,
+///  while a commit one of them reaches and a revision Git cannot resolve answer false.
+/// Why:
+///  The branch-worktree rule lets a plain `git branch <name> <start-point>` through only when the start
+///  point is stranded, and an unresolvable name or a refused query must keep the branch creation refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(facts.noBranchOrTagReachesCommit(stranded)).toBe(true);
+/// expect(facts.noBranchOrTagReachesCommit('main')).toBe(false);
+/// expect(facts.noBranchOrTagReachesCommit('no-such-revision')).toBe(false);
+/// ```
+#[test]
+fn no_branch_or_tag_reaches_a_commit_only_when_it_is_stranded() {
+    let directory: PathBuf = fixture("facts-stranded-commit");
+    let root: PathBuf = repository(directory.as_path(), "repository");
+    git(root.as_path(), &["checkout", "--quiet", "--detach"]);
+    git(
+        root.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=stranded"],
+    );
+    let stranded: String = String::from_utf8(git(root.as_path(), &["rev-parse", "HEAD"]).stdout)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
+    git(root.as_path(), &["checkout", "--quiet", "main"]);
+    let mut facts: GitFacts = facts_in(&[root.as_path()]);
+    assert_eq!(
+        facts.no_branch_or_tag_reaches_commit(OsStr::new(stranded.as_str())),
+        Ok(true),
+        "no branch, tag or remote-tracking branch reaches the stranded commit"
+    );
+    assert_eq!(
+        facts.no_branch_or_tag_reaches_commit(OsStr::new("main")),
+        Ok(false),
+        "the main branch reaches the commit main names"
+    );
+    assert_eq!(
+        facts.no_branch_or_tag_reaches_commit(OsStr::new("no-such-revision")),
+        Ok(false),
+        "a revision Git cannot resolve answers false, so the branch is refused"
+    );
+    let tag: String = format!("refs/tags/kept-{}", &stranded[..12]);
+    git(
+        root.as_path(),
+        &["update-ref", tag.as_str(), stranded.as_str()],
+    );
+    assert_eq!(
+        facts.no_branch_or_tag_reaches_commit(OsStr::new(stranded.as_str())),
+        Ok(false),
+        "a tag reaching the commit makes it no longer stranded"
+    );
+    git(root.as_path(), &["update-ref", "-d", tag.as_str()]);
+    let remote_tracking: String = format!("refs/remotes/origin/kept-{}", &stranded[..12]);
+    git(
+        root.as_path(),
+        &["update-ref", remote_tracking.as_str(), stranded.as_str()],
+    );
+    assert_eq!(
+        facts.no_branch_or_tag_reaches_commit(OsStr::new(stranded.as_str())),
+        Ok(false),
+        "a remote-tracking branch reaching the commit makes it no longer stranded"
+    );
+    remove(directory.as_path());
+}
+
 /// The remote guess is answered from one listing of the selected repository.
 #[test]
 fn remote_guess_is_what_the_refs_say() {

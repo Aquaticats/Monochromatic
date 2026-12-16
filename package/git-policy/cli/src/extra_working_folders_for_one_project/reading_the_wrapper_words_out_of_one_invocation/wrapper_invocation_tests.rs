@@ -25,6 +25,7 @@ use super::{
     command_word,
     strip_wrapper_controls,
     the_answer_takes_no_lock,
+    the_answer_takes_only_an_optional_lock,
 };
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
@@ -817,6 +818,76 @@ fn keeps_the_pass_for_every_answer_that_may_take_a_lock() {
             words
         );
     }
+}
+
+/// What:
+///  `#[test] fn only_ordinary_status_asks_only_for_the_optional_index_lock` requires ordinary `status` to be the one
+///  invocation that asks only for Git's optional `index.lock`,
+///  with the global option or a disabling environment value making it ask for no lock at all,
+///  and every command that must take a lock staying outside that answer.
+/// Why:
+///  A status with optional locks enabled goes on when it cannot take `index.lock`,
+///  so its start may judge only its own index lock,
+///  while an option or environment value that disables the optional lock takes no lock at all,
+///  and every other command keeps the full pass that finds the lock it would stop on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theAnswerTakesOnlyAnOptionalLock(['status', '--short'], [])).toBe(true);
+/// expect(theAnswerTakesOnlyAnOptionalLock(['--no-optional-locks', 'status'], [])).toBe(false);
+/// expect(theAnswerTakesOnlyAnOptionalLock(['add', 'a.txt'], [])).toBe(false);
+/// ```
+#[test]
+fn only_ordinary_status_asks_only_for_the_optional_index_lock() {
+    // Ordinary status in every spelling whose global options leave its optional index lock enabled.
+    for words in [
+        &["status"][..],
+        &["status", "--short", "--untracked-files=no"],
+        &["-C", "repo", "status"],
+        &["--no-enforce-worktree", "status", "--short"],
+        &["-c", "key.name=--no-optional-locks", "status"],
+        &["--git-dir", "--no-optional-locks", "status"],
+        &["status", "--", "--no-optional-locks"],
+        &["-C", "--no-optional-locks", "-C", "..", "status"],
+    ] {
+        assert!(
+            the_answer_takes_only_an_optional_lock(os_arguments(words).as_slice(), &[]),
+            "{words:?} asks only for Git's optional index lock"
+        );
+    }
+    // Invocations whose answer takes no lock or must take one never ask only for the optional index lock.
+    for words in [
+        &["--no-optional-locks", "status", "--short"][..],
+        &["add", "a.txt"],
+        &["--no-optional-locks", "add", "a.txt"],
+        &["rev-parse", "HEAD"],
+        &["--version"],
+        &["commit", "--message", "x"],
+        &["-C"],
+    ] {
+        assert!(
+            !the_answer_takes_only_an_optional_lock(os_arguments(words).as_slice(), &[]),
+            "{words:?} does not ask only for Git's optional index lock"
+        );
+    }
+    // The environment disables status's optional index lock only for one recognized false value.
+    let key = OsString::from("GIT_OPTIONAL_LOCKS");
+    let status = os_arguments(&["status", "--short"]);
+    assert!(the_answer_takes_only_an_optional_lock(
+        &status,
+        &[(key.clone(), OsString::from("1"))]
+    ));
+    assert!(!the_answer_takes_only_an_optional_lock(
+        &status,
+        &[(key.clone(), OsString::from("0"))]
+    ));
+    assert!(the_answer_takes_only_an_optional_lock(
+        &status,
+        &[
+            (key.clone(), OsString::from("?")),
+            (key, OsString::from("1"))
+        ]
+    ));
 }
 
 /// What:
