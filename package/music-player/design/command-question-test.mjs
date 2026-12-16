@@ -98,6 +98,7 @@ const preselectCases = [
   ['a checked radio after another input', '<input type="text"><input type="radio" checked>', true],
   ['a tag whose attribute value closes it early', '<input data-probe=">" type="radio" checked>', false],
   ['a checked name that only contains the word', '<input type="radio" data-checked="no">', true],
+  ['a type attribute overlapping the input name', '<inputype="radio" name="x" checked>', false],
   ['an uppercase input tag', '<INPUT type="radio" checked>', false],
   ['a radio without its closing bracket', '<input type="radio" checked', true],
   ['markup without an input', '<fieldset><legend>Placement</legend></fieldset>', false],

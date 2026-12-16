@@ -106,7 +106,8 @@ const CHECKED_ATTRIBUTE = 'checked';
 /**
  * Rejects a page whose radio input arrives already checked.
  * A tag ends at its next `>`, so both attributes have to sit inside that one tag
- * and in that order, which is exactly what the withdrawn pattern required.
+ * and in that order, and the type attribute starts after the `<input` opening
+ * literal, which is what the withdrawn pattern required.
  */
 export function hasPreselectedRadio(text) {
   let cursor = 0;
@@ -115,7 +116,7 @@ export function hasPreselectedRadio(text) {
     if (openAt === -1) return false;
     const closeAt = text.indexOf('>', openAt);
     const tag = text.slice(openAt, closeAt === -1 ? text.length : closeAt);
-    const typeAt = tag.indexOf(RADIO_TYPE_ATTRIBUTE);
+    const typeAt = tag.indexOf(RADIO_TYPE_ATTRIBUTE, INPUT_TAG_OPEN.length);
     if (typeAt !== -1 && tag.indexOf(CHECKED_ATTRIBUTE, typeAt + RADIO_TYPE_ATTRIBUTE.length) !== -1) return true;
     cursor = openAt + INPUT_TAG_OPEN.length;
   }

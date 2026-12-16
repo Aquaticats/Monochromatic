@@ -149,11 +149,7 @@ export function ruleNameAt({
     source,
     index: index + 1
   });
-  if (!asciiEqualsAt({
-    text: source,
-    index,
-    literal: RULE_FIELD
-  })) return '';
+  if (!source.startsWith(RULE_FIELD, index)) return '';
   index = skipWhitespace({
     source,
     index: index + RULE_FIELD.length

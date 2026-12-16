@@ -49,6 +49,12 @@ test('skips a use of the name that is not a rule call', () => {
   assert.deepEqual([...needRuleNames({ source: "needsIt({ rule: 'a'," })], []);
 });
 
+test('skips a rule field whose name differs in case', () => {
+  // The withdrawn pattern matched the lower-case field only, so a different property name is not the rule field.
+  assert.deepEqual([...needRuleNames({ source: "need({ RULE: 'a-b'," })], []);
+  assert.deepEqual([...needRuleNames({ source: "need({ Rule: 'a-b'," })], []);
+});
+
 test('reads a rule name whose detail holds template text with brackets', () => {
   const source = "  need({\n    rule: 'label-clearance-pixels',\n    holds: clearanceMatchesPixels(capture),\n"
     + '    detail: `${capture.file}: stated label clearance differs from the embedded pixels`\n  });';
