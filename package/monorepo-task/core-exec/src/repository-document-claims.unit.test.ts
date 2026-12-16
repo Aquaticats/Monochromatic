@@ -223,5 +223,15 @@ await describe({
         expect(violations,).toEqual([],);
       },
     },),
+    it({
+      name: 'the troubleshooting index lists the ripgrep quirk only under the record that documents it',
+      fn: async () => {
+        const readme = await repositoryText('doc/troubleshooting/README.md',);
+        const bashSection = sectionUnder({ text: readme, heading: '### [Bash and CLI](bash.md)', },);
+        expect(bashSection,).not.toContain('rg `--glob`',);
+        const quickLinks = sectionUnder({ text: readme, heading: '## Quick Links', },);
+        expect(quickLinks,).toContain('(rg.md',);
+      },
+    },),
   ],
 },);
