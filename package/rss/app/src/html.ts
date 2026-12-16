@@ -83,7 +83,9 @@ export async function getIndexHtmlBody(
   /**
    Raw JSONL content read once so parse runs over a stable snapshot.
    */
-  const ignoreContent = await getIgnoreContent({ directory, },);
+  const ignoreContent = await getIgnoreContent({
+    ...((directory === undefined) ? {} : { directory, }),
+  },);
   /**
    Link and identity sets used as the membership predicate for filtering.
    */
