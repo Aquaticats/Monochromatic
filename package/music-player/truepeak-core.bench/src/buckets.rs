@@ -77,14 +77,39 @@ struct TagRow {
     has_purl: bool,
 }
 
+/// Seconds covered by one profile slot when the row predates the width field.
+const DEFAULT_SLOT_SECONDS: f64 = 1.0 / 10.0;
+/// Fraction of a slot added to its start to read its centre time.
+const SLOT_CENTER_FRACTION: f64 = 1.0 / 2.0;
+
+/// The profile slot width for rows that predate the `slotSecs` field.
+fn default_slot_seconds() -> f64 {
+    return DEFAULT_SLOT_SECONDS;
+}
+
 /// One row of the FLAC frame-size profile file (analysis/flac-bones.mjs output).
 #[derive(Deserialize)]
 struct ProfileRow {
     /// Track path,
     ///  the join key against the corpus.
     path: String,
-    /// Compressed bytes per 0.1 s slot from the CRC-verified frame walk.
+    /// Seconds covered by each profile slot;
+    ///  defaults to the collector slot width for rows that predate the field.
+    #[serde(rename = "slotSecs", default = "default_slot_seconds")]
+    slot_secs: f64,
+    /// Compressed bytes per slot from the CRC-verified frame walk.
     bytes: Vec<u64>,
+}
+
+/// The hottest profile slots for one track,
+///  with the width each slot covers.
+#[derive(Clone, Debug)]
+pub struct BonesProfile {
+    /// Seconds covered by one slot in the profile.
+    slot_secs: f64,
+    /// The hottest slot indices,
+    ///  in descending byte order.
+    slots: Vec<usize>,
 }
 
 /// The provenance bucket a track probes under.
@@ -181,14 +206,15 @@ fn bucket_from_extension(path: &str) -> Bucket {
 /// Read the FLAC frame-size profiles into a per-path top-slot list.
 ///
 /// What:
-///  keeps only each profile's `top` largest byte slots (the policy's `bones_top_slots`).
+///  keeps only each profile's `top` largest byte slots (the policy's `bones_top_slots`),
+///  carrying the slot width the row declares.
 ///  Why:
-///  the probe needs the slot indices,
+///  the probe needs the slot indices and their width to convert them to corpus bins,
 ///  not the raw profile.
 pub fn load_bones(
     path: &Path,
     top: usize,
-) -> Result<HashMap<String, Vec<usize>>> {
+) -> Result<HashMap<String, BonesProfile>> {
     // Stream rows, sort slot indices by byte count, keep the top few.
     let file = File::open(path)?;
     let reader = BufReader::new(file);
@@ -202,7 +228,13 @@ pub fn load_bones(
         let mut order: Vec<usize> = (0..row.bytes.len()).collect();
         order.sort_by(|&a, &b| return row.bytes[b].cmp(&row.bytes[a]));
         order.truncate(top);
-        map.insert(row.path, order);
+        map.insert(
+            row.path,
+            BonesProfile {
+                slot_secs: row.slot_secs,
+                slots: order,
+            },
+        );
     }
     return Ok(map);
 }
@@ -215,7 +247,8 @@ pub fn load_bones(
 ///
 /// What:
 ///  the shipped selection,
-///  seeded by byte-rate hot spots when a profile exists and otherwise climbing from the even pass alone.
+///  seeded by byte-rate hot spots converted from profile slots to corpus bins when a profile exists
+///  and otherwise climbing from the even pass alone.
 /// Why:
 ///  for lossless codecs the byte profile points at loud passages,
 ///  so the climb starts on the right hills at a fraction of the coverage,
@@ -224,15 +257,27 @@ fn hybrid_probe(
     track: &Track,
     coverage: f64,
     even_coverage: f64,
-    bones: Option<&Vec<usize>>,
+    bones: Option<&BonesProfile>,
 ) -> (f64, f64) {
     let bins = &track.bin_peaks;
+    // Convert each profile slot to the corpus bin covering the slot's own centre time.
+    let hot_bins: Option<Vec<usize>> = bones.map(|profile| {
+        return profile
+            .slots
+            .iter()
+            .map(|&slot| {
+                return (((slot as f64 + SLOT_CENTER_FRACTION) * profile.slot_secs)
+                    / track.bin_seconds)
+                    .floor() as usize;
+            })
+            .collect();
+    });
     let selection = select_over_bin_peaks(
         ProbeGrid {
             bin_count: bins.len(),
             coverage_fraction: coverage,
             even_coverage_fraction: even_coverage,
-            bones_hot_bins: bones.map(|slots| return slots.as_slice()),
+            bones_hot_bins: hot_bins.as_deref(),
         },
         bins,
     );
@@ -359,7 +404,7 @@ pub fn evaluate_buckets(
     tracks: &[Track],
     policy: &Policy,
     buckets: &HashMap<String, Bucket>,
-    bones: &HashMap<String, Vec<usize>>,
+    bones: &HashMap<String, BonesProfile>,
 ) -> (f64, Vec<BucketRow>) {
     // Fold each track into the decoded total and its measured row.
     let mut decoded: f64 = tracks

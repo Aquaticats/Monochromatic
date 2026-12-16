@@ -17,8 +17,14 @@ use std::io::{
 /// Imports the borrowed path type for the corpus location.
 use std::path::Path;
 
-/// Imports `anyhow`'s application-level result alias.
-use anyhow::Result;
+/// Imports `anyhow`'s application-level result alias,
+///  context helper,
+///  and early error return.
+use anyhow::{
+    Context,
+    Result,
+    bail,
+};
 /// Imports serde's derive so the record parses straight from each JSON line.
 use serde::Deserialize;
 
@@ -57,27 +63,68 @@ fn one_second() -> f64 {
     return 1.0;
 }
 
+/// Reject a track whose fields would break the corpus consumers' invariants.
+///
+/// What:
+///  requires a finite positive bin width,
+///  a positive sample rate,
+///  and at least one bin peak.
+///  Why:
+///  a zero width divides the scoring math,
+///  a zero rate enters frame-time conversion,
+///  and an empty bin list leaves the probe slicing nothing to read.
+fn validate_track(track: &Track) -> Result<()> {
+    if !track.bin_seconds.is_finite() || track.bin_seconds <= 0.0 {
+        bail!(
+            "bin_seconds must be finite and positive, got {}",
+            track.bin_seconds
+        );
+    }
+    if track.rate == 0 {
+        bail!("rate must be positive");
+    }
+    if track.bin_peaks.is_empty() {
+        bail!("bin_peaks must not be empty");
+    }
+    return Ok(());
+}
+
 /// Read a JSONL corpus file into one `Track` per non-empty line.
 ///
 /// What:
 ///  opens the file,
 ///  streams lines,
-///  and parses each into a `Track`.
+///  parses each into a `Track`,
+///  and validates its invariants,
+///  naming the file and line on any failure.
 ///  Why:
 ///  the search needs every track in memory once,
 ///  but the file is too large to read as one string.
 pub fn load_tracks(path: &Path) -> Result<Vec<Track>> {
     // Open the corpus file; a missing file is a hard error the caller surfaces.
-    let file = File::open(path)?;
+    let file = File::open(path)
+        .with_context(|| return format!("open corpus {}", path.display()))?;
     let reader = BufReader::new(file);
     // Parse each non-empty line into a Track, collecting failures into the error channel.
     let mut tracks = Vec::new();
-    for line in reader.lines() {
-        let text = line?;
+    for (index, line) in reader.lines().enumerate() {
+        let line_number = index + 1;
+        let text = line.with_context(|| {
+            return format!("read corpus {} line {line_number}", path.display());
+        })?;
         if text.trim().is_empty() {
             continue;
         }
-        let track: Track = serde_json::from_str(&text)?;
+        let track: Track = serde_json::from_str(&text).with_context(|| {
+            return format!("parse corpus {} line {line_number}", path.display());
+        })?;
+        validate_track(&track).with_context(|| {
+            return format!(
+                "invalid track {} in corpus {} line {line_number}",
+                track.path,
+                path.display()
+            );
+        })?;
         tracks.push(track);
     }
     return Ok(tracks);
@@ -123,3 +170,14 @@ pub fn load_safe_paths(path: &Path) -> Result<HashSet<String>> {
     }
     return Ok(safe);
 }
+
+/// What:
+///  `#[cfg(test)] #[path = "corpus_tests.rs"] mod tests;`.
+///  Test-only submodule in the sibling file,
+///  gated to test builds.
+/// Why:
+///  keep this file to production code;
+///  sibling `*_tests.rs` is max-lines exempt.
+#[cfg(test)]
+#[path = "corpus_tests.rs"]
+mod tests;
