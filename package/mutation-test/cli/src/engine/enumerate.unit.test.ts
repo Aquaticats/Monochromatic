@@ -201,6 +201,38 @@ await describe({
           },
         },),
         it({
+          name: 'method swaps skip inherited Object names and keep controls',
+          fn: async () => {
+            /**
+             Enumeration with a mapped method, an unmapped method, and
+             inherited Object prototype names called as methods.
+             */
+            const result = enumerateMutants({
+              file: 'src/snippet.ts',
+              source: "export const a = s.startsWith('x');\nexport const b = s.unmappedMethod();\nexport const c = s.toString();\nexport const d = s.constructor();\nexport const e = s.hasOwnProperty('x');\n",
+            },);
+            /**
+             Method mutants, which must hold only the mapped swap.
+             */
+            const methodMutants = result.mutants
+              .filter(function method(mutant,): boolean {
+                return mutant.operator === 'method';
+              },);
+            expect(methodMutants
+              .map(function toText(mutant,): string {
+                return mutant.replacement;
+              },),).toEqual(['endsWith',],);
+            /**
+             Serialized mutant records, as the native report stores them.
+             */
+            const serialized = JSON.parse(JSON.stringify(result.mutants,),) as readonly Readonly<Record<string, unknown>>[];
+            expect(serialized
+              .every(function hasReplacement(record,): boolean {
+                return (typeof record.replacement) === 'string';
+              },),).toBe(true,);
+          },
+        },),
+        it({
           name: 'block empties non-empty blocks and arrow forces undefined',
           fn: async () => {
             expect(familyReplacements({
