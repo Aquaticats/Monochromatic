@@ -117,66 +117,126 @@ function matchesSelectorPart(
    */
   const selector = part.trim();
 
-  if (selector.startsWith('.',)) {
-    return element.className
-      .split(' ',)
-      .includes(selector.slice(1,),);
+  /**
+   Offset currently being parsed.
+   */
+  let index = 0;
+
+  if (/^[a-z]/iu.test(selector,)) {
+    /**
+     End of the leading tag name.
+     */
+    let end = index;
+
+    while ((end < selector.length) && /[a-z0-9-]/iu.test(selector.charAt(end,),))
+      end += 1;
+
+    if (element.tagName.toLowerCase() !== selector.slice(
+      0,
+      end,
+    ).toLowerCase())
+      return false;
+
+    index = end;
   }
 
-  if (selector.startsWith('[',) && selector.endsWith(']',)) {
+  while (index < selector.length) {
     /**
-     Attribute selector body without its brackets.
+     Current selector character.
      */
-    const body = selector.slice(
-      1,
-      -1,
-    );
+    const marker = selector.charAt(index,);
 
-    /**
-     Offset of the value separator, or -1 for a presence selector.
-     */
-    const equals = body.indexOf('=',);
+    if (marker === '.') {
+      /**
+       End of the class name.
+       */
+      let end = index + 1;
 
-    if (equals === -1)
-      return element.attributes
-        .has(body.trim(),);
+      while ((end < selector.length) && /[a-z0-9-]/iu.test(selector.charAt(end,),))
+        end += 1;
 
-    /**
-     Attribute name being compared.
-     */
-    const name = body
-      .slice(
-        0,
-        equals,
-      )
-      .trim();
+      if (!element.className
+        .split(' ',)
+        .includes(selector.slice(
+          index + 1,
+          end,
+        ),))
+        return false;
 
-    /**
-     Raw attribute value text with optional quotes removed.
-     */
-    const rawValue = body
-      .slice(equals + 1,)
-      .trim();
+      index = end;
+      continue;
+    }
 
-    /**
-     Attribute value the selector asks for.
-     */
-    const value = ((rawValue.startsWith('"',) && rawValue.endsWith('"',))
-      || (rawValue.startsWith('\'',) && rawValue.endsWith('\'',)))
-      ? rawValue.slice(
-        1,
-        -1,
-      )
-      : rawValue;
+    if (marker === '[') {
+      /**
+       Offset of the closing bracket.
+       */
+      const closeBracket = selector.indexOf(']', index,);
 
-    return element.attributes
-      .get(name,)
-      === value;
+      if (closeBracket === -1)
+        return false;
+
+      /**
+       Attribute selector body without its brackets.
+       */
+      const body = selector.slice(
+        index + 1,
+        closeBracket,
+      );
+
+      /**
+       Offset of the value separator, or -1 for a presence selector.
+       */
+      const equals = body.indexOf('=',);
+
+      if (equals === -1) {
+        if (!element.attributes
+          .has(body.trim(),))
+          return false;
+      }
+      else {
+        /**
+         Attribute name being compared.
+         */
+        const name = body
+          .slice(
+            0,
+            equals,
+          )
+          .trim();
+
+        /**
+         Raw attribute value text with optional quotes removed.
+         */
+        const rawValue = body
+          .slice(equals + 1,)
+          .trim();
+
+        /**
+         Attribute value the selector asks for.
+         */
+        const value = ((rawValue.startsWith('"',) && rawValue.endsWith('"',))
+          || (rawValue.startsWith('\'',) && rawValue.endsWith('\'',)))
+          ? rawValue.slice(
+            1,
+            -1,
+          )
+          : rawValue;
+
+        if (element.attributes
+          .get(name,)
+          !== value)
+          return false;
+      }
+
+      index = closeBracket + 1;
+      continue;
+    }
+
+    return false;
   }
 
-  return element.tagName
-    .toLowerCase()
-    === selector.toLowerCase();
+  return true;
 }
 
 /**
