@@ -245,6 +245,25 @@ fn two_package_texts_never_name_one_path() {
     assert!(joined.contains("both name"), "{joined}");
 }
 
+#[test]
+fn an_integer_above_signed_64_bit_keeps_its_exact_value() {
+    // The first unsigned 64-bit integer that no signed 64-bit integer can hold.
+    let above_signed = u64::try_from(i64::MAX).expect("i64::MAX fits in u64") + 1;
+    let text = format!(
+        r#"{{"rules": [{{"kind": "split-lines", "id": "s", "source": "a.txt", "directory": "out",
+            "prefix": "p-", "suffix": ".md", "skipBytes": {above_signed}, "maxBytes": 100}}]}}"#
+    );
+    let config = decode_text(&text).expect("a u64-range integer decodes exactly");
+    let RuleConfig::SplitLines {
+        skip_bytes,
+        ..
+    } = &config.rules[0]
+    else {
+        panic!("the rule is a split-lines rule");
+    };
+    assert_eq!(*skip_bytes, Some(above_signed));
+}
+
 /// What:
 ///  Every decode message of a config the decoder must refuse,
 ///  joined by newlines.
