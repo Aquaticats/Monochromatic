@@ -332,7 +332,7 @@ export type CacheAdapter = {
  
  @example
  ```ts
- renderPair('a', 'b'); // => 'a=b'
+ renderPair({ key: 'a', value: 'b', },); // => 'a=b'
  ```
  */
 export function renderPair({
@@ -364,7 +364,7 @@ export function renderPair({
  
  @example
  ```ts
- renderItem('a', 'b', undefined,); // => 'a=b@none'
+ renderItem({ key: 'a', value: 'b', expiry: 'undefined', },); // => 'a=b@none'
  ```
  */
 export function renderItem({
@@ -464,7 +464,7 @@ export function labelFor(op: CacheOp,): string {
  
  @example
  ```ts
- applyOp(adapter, { kind: 'clear', }, clock,); // => 'void'
+ applyOp({ adapter, op: { kind: 'clear', }, clock, },); // => 'void'
  ```
  */
 export function applyOp({
