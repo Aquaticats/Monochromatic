@@ -1827,6 +1827,11 @@ The backend is named the way every guest task of this package names it:
 `--backend <kind>` after the action,
 or `MVM_BACKEND` in the environment,
 and a call that names neither is refused before anything reaches a provider.
+The kinds are `beam`, `libvirt` and `ovh`;
+`beam` makes the machine through the `beam` command with the default floors of
+4 vCPUs and 8 GiB, asks for spot first, and its kernel has no btrfs support,
+so the preparation prints that the btrfs fixture root is a plain directory and
+the controls that need btrfs report the filesystem they found.
 The size is the one the decision fixes,
 which is `c3-16-flex`:
 its eight vCPUs built one driver's tests in 267 to 311 seconds,

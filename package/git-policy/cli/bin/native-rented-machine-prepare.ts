@@ -428,16 +428,24 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `mkdir --parents ${RENTED_MACHINE_ROOT}`,
     `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_MACHINE_ROOT}`,
     // The crate's fixture root: a btrfs filesystem of the machine's own, because the subvolume controls make real
-    // subvolumes and snapshots and refuse a root that is not btrfs.
-    `if ! mountpoint --quiet ${RENTED_BTRFS_ROOT}; then`,
-    `  mkdir --parents ${RENTED_BTRFS_ROOT}`,
-    `  if test ! -f ${RENTED_BTRFS_IMAGE}; then`,
-    `    truncate --size=${RENTED_BTRFS_IMAGE_SIZE} ${RENTED_BTRFS_IMAGE}`,
-    `    mkfs.btrfs --quiet ${RENTED_BTRFS_IMAGE}`,
-    '  fi',
+    // subvolumes and snapshots and refuse a root that is not btrfs. A machine kernel can come without btrfs support:
+    // Beam's Ubuntu 24.04 guest kernel 6.18.64 has CONFIG_BTRFS_FS unset and no module directory (measured
+    // 2026-12-16), so the mount is made only where the kernel or its modules can provide btrfs; the check and clippy
+    // actions compile only, and the controls that need btrfs report the filesystem they found instead.
+    `if grep --quiet --word-regexp btrfs /proc/filesystems || test -d /lib/modules/$(uname -r)/kernel/fs/btrfs; then`,
+    `  if ! mountpoint --quiet ${RENTED_BTRFS_ROOT}; then`,
+    `    mkdir --parents ${RENTED_BTRFS_ROOT}`,
+    `    if test ! -f ${RENTED_BTRFS_IMAGE}; then`,
+    `      truncate --size=${RENTED_BTRFS_IMAGE_SIZE} ${RENTED_BTRFS_IMAGE}`,
+    `      mkfs.btrfs --quiet ${RENTED_BTRFS_IMAGE}`,
+    '    fi',
     // `user_subvol_rm_allowed` is the option the crate's own message names: without it a control's subvolume destroy
     // answers EPERM, and measured on 2026-11-30 ten controls failed on that alone.
-    `  mount --options=loop,user_subvol_rm_allowed ${RENTED_BTRFS_IMAGE} ${RENTED_BTRFS_ROOT}`,
+    `    mount --options=loop,user_subvol_rm_allowed ${RENTED_BTRFS_IMAGE} ${RENTED_BTRFS_ROOT}`,
+    '  fi',
+    'else',
+    `  mkdir --parents ${RENTED_BTRFS_ROOT}`,
+    `  echo "RENTED-MACHINE: this kernel has no btrfs support, so ${RENTED_BTRFS_ROOT} is a plain directory and the controls that need btrfs will report it"`,
     'fi',
     `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_BTRFS_ROOT}`,
     // `sh` is bash on the distribution the container gate runs, and four of this crate's controls start a holder

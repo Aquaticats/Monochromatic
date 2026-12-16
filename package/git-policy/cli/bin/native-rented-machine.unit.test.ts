@@ -1116,6 +1116,7 @@ await describe({
              The preparation's whole text.
              */
             const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain('grep --quiet --word-regexp btrfs /proc/filesystems',);
             expect(script,).toContain(`if ! mountpoint --quiet ${RENTED_BTRFS_ROOT}; then`,);
             expect(script,).toContain(`truncate --size=${RENTED_BTRFS_IMAGE_SIZE} ${RENTED_BTRFS_IMAGE}`,);
             expect(script,).toContain(`mkfs.btrfs --quiet ${RENTED_BTRFS_IMAGE}`,);
