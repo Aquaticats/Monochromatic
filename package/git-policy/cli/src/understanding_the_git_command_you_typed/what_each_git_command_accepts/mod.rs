@@ -71,6 +71,10 @@
 //!   The pathspec-mode options of a global prefix:
 //!   which of them the caller wrote,
 //!   and what the prefix.
+//! - `worktree_add_option_table.rs`:
+//!   the option table of `git worktree add` and the rules that read it.
+//! - `worktree_add_arguments.rs`:
+//!   the global prefix and the `git worktree add` region read into a start directory and operands.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -183,3 +187,9 @@ pub mod global_arguments_pathspec_modes;
 
 /// The names of the commands built into Git 2.56.0.
 pub mod git_builtins;
+
+/// The option table of `git worktree add` and the rules that read it.
+pub(crate) mod worktree_add_option_table;
+
+/// The global prefix and the `git worktree add` region read into a start directory and operands.
+pub(crate) mod worktree_add_arguments;

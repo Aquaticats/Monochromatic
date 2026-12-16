@@ -339,7 +339,7 @@ fn unknown_selected_policy_is_reported_on_stdout() {
             exit(
                 2,
                 format!(
-                    "{{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"config-invalid\",\"message\":\"Unknown policy ID: {id}. Shipped policies: require-root, linked-worktree-only, branch-worktree-only, name-description, add-explicit, final-newline, markdown/autofix, mono/forbidden-root-context, mono/dependent-version-bump, mono/catalog-specifiers, security/forbidden-strings.\",\"hint\":\"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs.\"}}\n"
+                    "{{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"config-invalid\",\"message\":\"Unknown policy ID: {id}. Shipped policies: require-root, linked-worktree-only, branch-worktree-only, name-description, worktree-place, add-explicit, final-newline, markdown/autofix, mono/forbidden-root-context, mono/dependent-version-bump, mono/catalog-specifiers, security/forbidden-strings.\",\"hint\":\"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs.\"}}\n"
                 )
                 .as_str(),
                 ""
@@ -1431,6 +1431,7 @@ fn the_doctors_host_section_carries_the_link_line_only_with_an_identity_file() {
             home: Some(home.as_path()),
             git_dir: root.as_path(),
             common_dir: root.as_path(),
+            worktree_place: None,
         };
     assert_eq!(
         filesystem_section_with_link_line(&nowhere),
@@ -1551,6 +1552,7 @@ fn the_doctors_host_section_ends_with_the_group_drop_report() {
             home: Some(home.as_path()),
             git_dir: root.as_path(),
             common_dir: root.as_path(),
+            worktree_place: None,
         };
     let without_a_report: String = host_section_with(&viewpoint, &String::new, true);
     assert!(
@@ -1601,6 +1603,7 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
             home: None,
             git_dir: root.as_path(),
             common_dir: root.as_path(),
+            worktree_place: None,
         };
     let report: String = String::from(
         "account companion: this host skips the account companion's group drop: open /proc/self/setgroups answered EACCES (errno 13)\n",
@@ -1621,5 +1624,107 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
         format!("{elsewhere}{report}"),
         "a checkout the route serves still ends with the report"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  The doctor's worktree-place section names a registered worktree outside the place,
+///  names the place and the move and remove commands,
+///  moves nothing,
+///  and stays empty when the repository does not list the policy.
+/// Why:
+///  Existing worktrees outside the place are reported and never touched,
+///  and a repository that does not list the policy prints nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const section = hostWorktreePlaceSection(viewpoint); // contains outside path
+/// expect(hostWorktreePlaceSection({ ...viewpoint, worktreePlace: undefined })).toBe('');
+/// ```
+#[test]
+fn the_doctors_worktree_place_section_names_a_worktree_outside_and_moves_nothing() {
+    use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint;
+    use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::checkout_layout::CheckoutLayout;
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_worktree_place_section;
+    let root: PathBuf = fixture("doctor-worktree-place")
+        .canonicalize()
+        .expect("root");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let outside_parent: PathBuf = root.join("outside");
+    std::fs::create_dir(outside_parent.as_path()).expect("outside parent");
+    let outside: PathBuf = outside_parent.join("topic");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "outside-topic",
+            outside.to_str().expect("path"),
+        ],
+    );
+    let place: PathBuf = repo.join(".claude/worktrees");
+    let common: PathBuf = repo.join(".git");
+    let listed: CheckoutViewpoint<'_> = CheckoutViewpoint {
+        checkout: Some(repo.as_path()),
+        layout: CheckoutLayout::Main,
+        home: None,
+        git_dir: common.as_path(),
+        common_dir: common.as_path(),
+        worktree_place: Some(".claude/worktrees"),
+    };
+    let section: String = host_worktree_place_section(&listed);
+    assert!(
+        section.contains(outside.display().to_string().as_str()),
+        "the outside worktree is named: {section}"
+    );
+    assert!(
+        section.contains(place.display().to_string().as_str()),
+        "the place is named: {section}"
+    );
+    assert!(
+        section.contains(format!("git worktree move -- {}", outside.display()).as_str()),
+        "the move command is named: {section}"
+    );
+    assert!(
+        section.contains(format!("git worktree remove -- {}", outside.display()).as_str()),
+        "the remove command is named: {section}"
+    );
+    assert!(
+        outside.join(".git").exists(),
+        "the report moved the worktree"
+    );
+    std::fs::create_dir_all(place.as_path()).expect("place");
+    let inside: PathBuf = place.join("inside-topic");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "inside-topic",
+            inside.to_str().expect("path"),
+        ],
+    );
+    let with_both: String = host_worktree_place_section(&listed);
+    assert!(
+        with_both.contains(outside.display().to_string().as_str()),
+        "{with_both}"
+    );
+    assert!(
+        !with_both.contains(inside.display().to_string().as_str()),
+        "a worktree under the place is not named: {with_both}"
+    );
+    let unlisted: CheckoutViewpoint<'_> = CheckoutViewpoint {
+        checkout: Some(repo.as_path()),
+        layout: CheckoutLayout::Main,
+        home: None,
+        git_dir: common.as_path(),
+        common_dir: common.as_path(),
+        worktree_place: None,
+    };
+    assert_eq!(host_worktree_place_section(&unlisted), String::new());
     remove(root.as_path());
 }
