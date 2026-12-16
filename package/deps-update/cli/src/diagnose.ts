@@ -28,6 +28,7 @@ import {
 } from './pnpm.ts';
 import {
   DependentsListError,
+  firstDiagnosticLine,
   parseDependentsOutput,
   parseProjectListOutput,
   ProjectListError,
@@ -42,6 +43,7 @@ import type { PackageSpec, } from './spec.ts';
 
 export {
   DependentsListError,
+  firstDiagnosticLine,
   ProjectListError,
 } from './pnpm-output.ts';
 
@@ -128,38 +130,6 @@ async function runLooseResolution({
     l.debug(`loose resolution failed; reading recorded picks anyway`,);
     return error;
   }
-}
-
-/**
- Finds pnpm's first `ERR_PNPM_*` diagnostic line.
-
- @param output - pnpm output
-
- @returns trimmed diagnostic line, or pnpm's last nonblank line when it printed no code
-
- @example
- ```ts
- firstDiagnosticLine('x\n[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies\n');
- // '[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies'
- ```
- */
-export function firstDiagnosticLine(output: string,): string {
-  /**
-   Nonblank output lines.
-   */
-  const lines = output
-    .split('\n',)
-    .map(function trimLine(line,): string {
-      return line.trim();
-    },)
-    .filter(function isNonblank(line,): boolean {
-      return line !== '';
-    },);
-  return lines.find(function isDiagnostic(line,): boolean {
-    return line.includes('ERR_PNPM_',);
-  },)
-    ?? lines.at(-1,)
-    ?? 'pnpm printed no output';
 }
 
 /**
@@ -370,7 +340,8 @@ async function dependentsOf({
 
  @param fetchImpl - `fetch` used for registry publish times
 
- @returns blocked picks with publish times and dependents
+ @returns blocked picks with publish times and dependents, each failed lookup marked unknown with its reason instead
+ of discarding every pick
 
  @example
  ```ts
@@ -475,13 +446,13 @@ export async function diagnoseImmaturePicks({
   if ('followUp' in followUp)
     dl.warn(`loose resolution also failed after recording picks: ${followUp.followUp}`,);
   /**
-   Each pick with its publish time and direct dependents.
+   Each pick with its publish time and direct dependents; one failed lookup marks only its own fact unknown.
    */
   const picks = await Promise.all(specs.map(async function describePick(spec,): Promise<ImmaturePick> {
     /**
-     Registry and dependents fetched concurrently.
+     Registry and dependents fetched concurrently, each settled so a failure keeps the other and every other pick.
      */
-    const [publishedAt, dependents,] = await Promise.all([
+    const [published, dependents,] = await Promise.allSettled([
       (async function lookupTime(): Promise<Date> {
         return fetchPublishTime({
           registry: await registryFor({
@@ -499,12 +470,34 @@ export async function diagnoseImmaturePicks({
         runPnpm,
       },),
     ],);
-    return {
-      name: spec.name,
-      version: spec.version,
-      publishedAt,
-      dependents,
-    };
+    if (published.status === 'fulfilled') {
+      return dependents.status === 'fulfilled'
+        ? {
+          name: spec.name,
+          version: spec.version,
+          publishedAt: published.value,
+          dependents: dependents.value,
+        }
+        : {
+          name: spec.name,
+          version: spec.version,
+          publishedAt: published.value,
+          dependentsFailure: String(dependents.reason,),
+        };
+    }
+    return dependents.status === 'fulfilled'
+      ? {
+        name: spec.name,
+        version: spec.version,
+        publishTimeFailure: String(published.reason,),
+        dependents: dependents.value,
+      }
+      : {
+        name: spec.name,
+        version: spec.version,
+        publishTimeFailure: String(published.reason,),
+        dependentsFailure: String(dependents.reason,),
+      };
   },),);
   return {
     picks,

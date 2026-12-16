@@ -155,3 +155,39 @@ export function parseDependentsOutput({
 }
 
 //endregion Parsing
+
+//region Diagnosing
+
+/**
+ Finds pnpm's first `ERR_PNPM_*` diagnostic line.
+
+ @param output - pnpm output
+
+ @returns trimmed diagnostic line, or pnpm's last nonblank line when it printed no code
+
+ @example
+ ```ts
+ firstDiagnosticLine('x\n[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies\n');
+ // '[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies'
+ ```
+ */
+export function firstDiagnosticLine(output: string,): string {
+  /**
+   Nonblank output lines.
+   */
+  const lines = output
+    .split('\n',)
+    .map(function trimLine(line,): string {
+      return line.trim();
+    },)
+    .filter(function isNonblank(line,): boolean {
+      return line !== '';
+    },);
+  return lines.find(function isDiagnostic(line,): boolean {
+    return line.includes('ERR_PNPM_',);
+  },)
+    ?? lines.at(-1,)
+    ?? 'pnpm printed no output';
+}
+
+//endregion Diagnosing

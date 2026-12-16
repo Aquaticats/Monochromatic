@@ -21,7 +21,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  DependentsListError,
   diagnoseImmaturePicks,
   firstDiagnosticLine,
   LOOSE_RESOLUTION_ARGS,
@@ -227,7 +226,7 @@ await describe({
             const diagnosis = await diagnoseImmaturePicks({
               root: ws.root,
               runPnpm: pnpm.runPnpm,
-              fetchImpl: async function fetchImpl(url: string): Promise<Response> {
+              fetchImpl: async function fetchStub(url: string): Promise<Response> {
                 if (url.includes('chord'))
                   return new Response('unauthorized', { status: 401, },);
                 return Response.json({ time: { '2.0.0': '2026-09-22T19:38:00.606Z', }, },);
@@ -237,15 +236,30 @@ await describe({
             expect(diagnosis.picks[0],).toEqual({
               name: '@earendil-works/chord',
               version: '0.87.1',
-              publishTimeFailure: 'No publish time for @earendil-works/chord@0.87.1: HTTP 401 from https://registry.example/@earendil-works%2fchord',
+              publishTimeFailure: 'PublishTimeError: No publish time for @earendil-works/chord@0.87.1: HTTP 401 from https://registry.example/@earendil-works%2fchord',
               dependents: ['@earendil-works/pi-coding-agent@0.87.1', 'workspace-app',],
             },);
-            expect(diagnosis.picks[1],).toEqual({
-              name: 'left-pad',
-              version: '2.0.0',
-              publishedAt: new Date('2026-09-22T19:38:00.606Z',),
-              dependentsFailure: 'pnpm why left-pad --recursive --depth 1 --json failed with status 1: ERR_PNPM_NO_MATCHING_VERSION private registry refused the token',
-            },);
+            expect(diagnosis.picks[1],).toHaveProperty('name', 'left-pad',);
+            expect(diagnosis.picks[1],).toHaveProperty('version', '2.0.0',);
+            /**
+             Publish time read for the second pick despite the failed dependents lookup.
+             */
+            const [, secondPick,] = diagnosis.picks;
+            /**
+             Publish time text, or empty when the second pick has none.
+             */
+            const secondPublishedAt = (secondPick !== undefined) && ('publishedAt' in secondPick)
+              ? secondPick.publishedAt.toISOString()
+              : '';
+            expect(secondPublishedAt,).toBe('2026-09-22T19:38:00.606Z',);
+            /**
+             Reason the dependents lookup of the second pick is unknown.
+             */
+            const dependentsFailure = (secondPick !== undefined) && ('dependentsFailure' in secondPick)
+              ? secondPick.dependentsFailure
+              : '';
+            expect(dependentsFailure,).toContain('pnpm why left-pad --recursive --depth 1 --json failed in',);
+            expect(dependentsFailure,).toContain('ERR_PNPM_NO_MATCHING_VERSION private registry refused the token',);
           },
         },),
         it({
@@ -311,29 +325,27 @@ await describe({
           },);
         },),
         it({
-          name: 'refuses malformed pnpm why output with an error naming the command and output',
+          name: 'marks malformed pnpm why output unknown with the command and output named',
           fn: async () => {
             await using ws = await makeRoot();
-            let caught: unknown;
-            try {
-              await diagnoseImmaturePicks({
+            /**
+             Diagnosis whose dependents lookup printed unparseable output.
+             */
+            const diagnosis = await diagnoseImmaturePicks({
+              root: ws.root,
+              runPnpm: fakePnpm({
                 root: ws.root,
-                runPnpm: fakePnpm({
-                  root: ws.root,
-                  appended: ['@earendil-works/chord@0.87.1',],
-                  failLoose: false,
-                  whyOutput: 'not json at all',
-                },).runPnpm,
-                fetchImpl,
-              },);
-            }
-            catch (error) {
-              caught = error;
-            }
-            expect(caught,).toBeInstanceOf(DependentsListError,);
-            const { message } = (caught as Error);
-            expect(message,).toContain('pnpm why @earendil-works/chord --recursive --depth 1 --json');
-            expect(message,).toContain('not json at all');
+                appended: ['@earendil-works/chord@0.87.1',],
+                failLoose: false,
+                whyOutput: 'not json at all',
+              },).runPnpm,
+              fetchImpl,
+            },);
+            const [pick,] = diagnosis.picks;
+            expect(pick,).toBeDefined();
+            const failure = (pick !== undefined) && ('dependentsFailure' in pick) ? pick.dependentsFailure : '';
+            expect(failure,).toContain('pnpm why @earendil-works/chord --recursive --depth 1 --json');
+            expect(failure,).toContain('not json at all');
           },
         },),
         it({

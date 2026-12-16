@@ -25,22 +25,22 @@ const ONE_DAY_MINUTES = 1_440;
 /**
  Pick pulled in transitively.
  */
-const CHORD: ImmaturePick = {
+const CHORD = {
   name: '@earendil-works/chord',
   version: '0.87.1',
   publishedAt: new Date('2026-09-22T19:38:00.606Z',),
   dependents: ['@earendil-works/pi-coding-agent@0.87.1',],
-};
+} satisfies ImmaturePick;
 
 /**
  Pick declared directly by a workspace package, published later.
  */
-const DIRECT: ImmaturePick = {
+const DIRECT = {
   name: 'left-pad',
   version: '2.0.0',
   publishedAt: new Date('2026-09-22T21:00:00.000Z',),
   dependents: [],
-};
+} satisfies ImmaturePick;
 
 await describe({
   name: '',
