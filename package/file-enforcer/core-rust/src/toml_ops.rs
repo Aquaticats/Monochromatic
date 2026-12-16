@@ -118,9 +118,11 @@ fn to_toml_value(wanted: &Evaluated) -> Value {
 ///  Set `path` to `wanted` when the guard path exists and the value differs;
 /// return whether anything changed.
 ///  Intermediate tables must already exist;
-/// the last key is inserted or replaced in its parent table.
+/// the last key is inserted or replaced in its parent table,
+/// and a last key that already holds a table or array of tables is left alone.
 /// Why:
-///  The tool owns a key only where the crate already opted in with the guard.
+///  The tool owns a key only where the crate already opted in with the guard,
+/// and replacing a table would delete the keys and comments inside it that the tool does not own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,10 +155,16 @@ pub fn set_key(
     let new_value = to_toml_value(wanted);
     if let Some(table) = current.as_table_like_mut() {
         if let Some(old) = table.get_mut(last.as_str()) {
-            let mut replacement = new_value;
-            if let Some(old_value) = old.as_value() {
-                *replacement.decor_mut() = old_value.decor().clone();
+            let Some(old_value) = old.as_value() else {
+                // A table or array of tables holds keys and comments the tool does not own; keep it.
+                return false;
+            };
+            if matches!(old_value, Value::InlineTable(_)) {
+                // An inline table holds keys the tool does not own too; keep it.
+                return false;
             }
+            let mut replacement = new_value;
+            *replacement.decor_mut() = old_value.decor().clone();
             *old = Item::Value(replacement);
         } else {
             table.insert(last.as_str(), Item::Value(new_value));

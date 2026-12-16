@@ -237,6 +237,9 @@ and the warning says the rule's outputs are neither written nor checked.
   through `toml_edit`,
   so comments,
   order and unowned keys survive and a conforming file is not rewritten.
+  A path whose last key already holds a table,
+  an array of tables or an inline table is left alone,
+  because replacing it would delete the keys and comments inside it.
 - `json-keys`:
   guarded member assignments in JSON manifests,
   through the bytes of the one member an edit owns,
