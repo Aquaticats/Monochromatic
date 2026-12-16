@@ -1914,6 +1914,12 @@ each keep the worktree too,
 because neither can be paired with Git's own answer.
 A commit nothing else reaches is what `git gc --prune=now` would take,
 which is why it keeps the worktree.
+The refusal prints a `git branch -- <name> <commit>` command for a person to give that commit a surviving name,
+and chooses no name for them.
+The `branch-worktree-only` policy allows that command when no branch,
+tag or remote-tracking branch reaches the commit,
+so the command runs as printed after the person chooses its name,
+and the removal succeeds afterwards.
 The same holds for an edit to a tracked file that a mark hides from Git:
 `git update-index --assume-unchanged` and `--skip-worktree` tell every command of Git to believe the index entry
 rather than the file,
