@@ -699,6 +699,15 @@ fn a_lockfile_read_that_keeps_working_is_waited_for_past_its_quiet_window() {
 /// so 5 seconds leaves the answer room and is still far below the 60 seconds the shipped bound is.
 const THE_BOUND_THAT_LETS_A_STAND_INS_CALL_ANSWER: Duration = Duration::from_secs(5);
 
+/// What:
+/// The quiet window a control gives a stand-in `git check-ignore` that writes for 800 ms before it answers:
+/// 300 milliseconds.
+/// Why:
+/// The stand-in's work is longer than the window,
+/// so a wall clock of that length would stop it while the progress watcher waits,
+/// and the window is shorter than the stand-in's work for the same reason.
+const THE_QUIET_WINDOW_OF_A_STAND_INS_READ: Duration = Duration::from_millis(300);
+
 /// Issue 6555:
 /// a lockfile the verification base could not be read for was read as an absent one there,
 /// so every version in it counted as new since the base,
@@ -1576,5 +1585,37 @@ fn a_check_ignore_that_passes_its_bound_says_what_was_stopped_and_for_which_path
             "The crate is treated as not ignored, so every version locked in it is checked against the catalog policy"
         ),
         "the line does not say what the command did instead: {heard}"
+    );
+}
+
+/// What:
+/// A `git check-ignore` that keeps showing work past its quiet window is waited for and its exit status is the answer,
+/// and a stand-in program that answers thus is not a capture of any program.
+/// Why:
+/// The `check-ignore` call shares the Git quiet window (issue 6555),
+/// and a wall clock of 300 ms would end a program that wrote for 800 ms before it answered 0.
+#[test]
+fn a_check_ignore_that_keeps_working_is_waited_for_past_its_quiet_window() {
+    let root = scratch();
+    let program: PathBuf = root.path().join("working-git");
+    std::fs::write(
+        &program,
+        "#!/bin/sh\ni=0\nwhile [ \"$i\" -lt 8 ]; do\n  printf x >&2\n  sleep 0.1\n  i=$((i+1))\ndone\nexit 0\n",
+    )
+    .expect("stand-in");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("executable");
+    let ignored: bool = crate::git_base::is_git_ignored_with(
+        root.path(),
+        "crate-dir",
+        &program,
+        THE_QUIET_WINDOW_OF_A_STAND_INS_READ,
+    );
+    assert!(
+        ignored,
+        "a check-ignore that kept showing work was not waited for past its quiet window"
     );
 }
