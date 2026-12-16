@@ -36,6 +36,7 @@ import {
   join,
   resolve
 } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 //region Arguments and paths
@@ -70,7 +71,7 @@ if ((options.product !== 'android') && (options['android-libraries'] || options[
   throw new Error('--android-libraries and --android-library-notices apply only to --product android');
 }
 const crateDirectory = resolve(options.crate);
-const scriptDirectory = dirname(new URL(import.meta.url).pathname);
+const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const musicPlayer = resolve(
   scriptDirectory,
   '..',
