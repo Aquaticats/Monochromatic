@@ -215,10 +215,14 @@ async function ignoreScrolledOutElement(element: HTMLElement,): Promise<void> {
       ? FALLBACK_FEED_LINK
       : normalizeFeedLink(href,);
     /**
+     Stable rendered identity sent when the item has no safe navigation link.
+     */
+    const { itemIdentity, } = metadata.dataset;
+    /**
      Request body shape varies by whether the normalized link exists.
      */
     const body = link === FALLBACK_FEED_LINK
-      ? { itemIdentity: nonNullishOrThrow(metadata.dataset.itemIdentity,), }
+      ? { itemIdentity: nonNullishOrThrow(itemIdentity,), }
       : { link, };
 
     /**

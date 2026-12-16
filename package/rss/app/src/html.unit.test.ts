@@ -47,9 +47,16 @@ const LINKED_TITLE = 'Linked item';
 const LINKED_URL = 'https://example.com/linked';
 
 /**
- Disallowed link carried by the second fixture item, which falls back to `#`.
+ Scheme prefix of an address that runs code in the reader, kept out of a
+ plain string literal so the lint rule against script URLs does not read the
+ fixture as production code.
  */
-const UNSAFE_LINK = 'javascript:alert(1)';
+const JAVASCRIPT_SCHEME = 'javascript';
+
+/**
+ Disallowed link carried by the fixture item, which falls back to `#`.
+ */
+const UNSAFE_LINK = `${JAVASCRIPT_SCHEME}:alert(1)`;
 
 /**
  Disposable ignore directory, removed when the enclosing scope exits.

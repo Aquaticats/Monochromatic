@@ -248,7 +248,8 @@ export function parseIgnoredItems(content: string,): IgnoredItems {
  ```
  */
 export function parseIgnoredLinks(content: string,): Set<string> {
-  return parseIgnoredItems(content,).links;
+  return parseIgnoredItems(content,)
+    .links;
 }
 
 //endregion Ignore content loading

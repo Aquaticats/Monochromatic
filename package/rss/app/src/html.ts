@@ -83,13 +83,16 @@ export async function getIndexHtmlBody(
   /**
    Raw JSONL content read once so parse runs over a stable snapshot.
    */
-  const ignoreContent = await getIgnoreContent({
-    ...((directory === undefined) ? {} : { directory, }),
-  },);
+  const ignoreContent = await getIgnoreContent(
+    directory === undefined ? {} : { directory, },
+  );
   /**
    Link and identity sets used as the membership predicate for filtering.
    */
-  const ignored = parseIgnoredItems(ignoreContent,);
+  const {
+    links: ignoredLinks,
+    identities: ignoredIdentities,
+  } = parseIgnoredItems(ignoreContent,);
   /**
    Items remaining after the ignore filter, before the page limit slice.
    */
@@ -106,9 +109,9 @@ export async function getIndexHtmlBody(
        */
       const link = normalizeFeedLink(rawLink,);
       if (link !== FALLBACK_FEED_LINK)
-        return !ignored.links.has(link,);
+        return !ignoredLinks.has(link,);
     }
-    return !ignored.identities.has(getItemIdentity(item,),);
+    return !ignoredIdentities.has(getItemIdentity(item,),);
   },);
 
   innerL.debug(
