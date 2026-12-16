@@ -112,7 +112,8 @@ pub(crate) enum RetrySettleEnd {
 /// type ResumedSettle = { kind: 'nothing' } | { kind: 'filled'; trash?: PendingTrash } | { kind: 'fell-back'; lines: string[] };
 /// ```
 pub(crate) enum ResumedSettle {
-    /// No proof settle stood, or the worktree was already whole.
+    /// No proof settle stood,
+    /// or the worktree was already whole.
     Nothing,
     /// The kept clone's fill finished and the route finishes the add.
     Filled(Option<PendingTrash>),

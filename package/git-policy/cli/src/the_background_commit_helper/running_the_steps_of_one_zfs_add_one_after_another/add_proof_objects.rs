@@ -176,7 +176,8 @@ fn write_the_mount_request_back(record: &BindingRecord) -> Result<(), String> {
 pub(crate) enum AddedCloneUnmount {
     /// The clone is absent from its slot and may be destroyed.
     Unmounted,
-    /// Another mount namespace keeps a mount of the clone, so the handler refused the unmount.
+    /// Another mount namespace keeps a mount of the clone,
+    /// so the handler refused the unmount.
     HeldByAnotherNamespace,
 }
 

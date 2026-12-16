@@ -347,7 +347,8 @@ fn a_standing_plan_stops_the_record_with_the_commands_that_end_and_cancel_it() {
 ///  and its sentence names the removal that takes the records too.
 /// Why:
 ///  A record written for another branch or commit is not this add's to continue,
-///  and the removal takes the clone, its snapshots and its records without a hand deleting a file.
+///  and the removal takes the clone,
+///  its snapshots and its records without a hand deleting a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

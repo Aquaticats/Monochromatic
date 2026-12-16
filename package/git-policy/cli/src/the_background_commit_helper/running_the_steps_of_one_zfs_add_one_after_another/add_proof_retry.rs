@@ -70,7 +70,8 @@ pub(crate) enum SettleNext {
     Retry,
     /// Destroy what the add made and finish with Git's own checkout.
     Fallback,
-    /// Another mount namespace holds the clone, so the add keeps it mounted and fills it in place.
+    /// Another mount namespace holds the clone,
+    /// so the add keeps it mounted and fills it in place.
     Fill,
 }
 

@@ -168,6 +168,36 @@ pub fn run_a_zfs_add(
 }
 
 /// What:
+///  Add lines a served add printed, release its claim after the worktree is whole, and answer them.
+/// Why:
+///  Both a finished fallback and a resumed settle answer a person the same way after the claim is released.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claim.release(); return { served: [...printed] };
+/// ```
+fn served_lines_after_the_claim(
+    claim: &mut crate::converting_the_main_checkout::single_owner_claim::OwnerClaim,
+    steps: &Steps<'_>,
+    lines: Vec<String>,
+    slot: &str,
+) -> Result<Answered<Vec<String>>, StepRefusal> {
+    {
+        let mut out = steps.out.borrow_mut();
+        for line in lines {
+            out.push(line);
+        }
+    }
+    claim.release().map_err(|error| {
+        return StepRefusal::refused(format!(
+            "the claim on {slot} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on"
+        ));
+    })?;
+    let said: Vec<String> = steps.out.borrow().clone();
+    return Ok(Answered::Served(said));
+}
+
+/// What:
 ///  Keep the managed registration's lock exclusive to the clone route.
 /// Why:
 ///  Only an add that will create or resume a clone needs this lock.
@@ -316,18 +346,7 @@ fn run_the_route(
         ResumedSettle::Nothing => {}
         ResumedSettle::Filled(trash) => resumed_trash = Some(trash),
         ResumedSettle::FellBack(lines) => {
-            {
-                let mut out = steps.out.borrow_mut();
-                for line in lines {
-                    out.push(line);
-                }
-            }
-            claim.release().map_err(|error| return StepRefusal::refused(format!(
-                "the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on",
-                route.slot
-            )))?;
-            let said: Vec<String> = steps.out.borrow().clone();
-            return Ok(Answered::Served(said));
+            return served_lines_after_the_claim(&mut claim, &steps, lines, route.slot.as_str());
         }
     }
     if resumed_trash.is_none() {
@@ -390,18 +409,12 @@ fn run_the_route(
         None => match run_proof_attempts(&steps, &mut record)? {
             AttemptEnd::Filled(trash) => trash,
             AttemptEnd::FellBack(lines) => {
-                {
-                    let mut out = steps.out.borrow_mut();
-                    for line in lines {
-                        out.push(line);
-                    }
-                }
-                claim.release().map_err(|error| return StepRefusal::refused(format!(
-                    "the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on",
-                    route.slot
-                )))?;
-                let said: Vec<String> = steps.out.borrow().clone();
-                return Ok(Answered::Served(said));
+                return served_lines_after_the_claim(
+                    &mut claim,
+                    &steps,
+                    lines,
+                    route.slot.as_str(),
+                );
             }
         },
     };

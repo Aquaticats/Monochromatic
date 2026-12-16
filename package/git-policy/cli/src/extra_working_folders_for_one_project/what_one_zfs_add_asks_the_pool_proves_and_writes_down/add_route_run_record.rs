@@ -85,8 +85,11 @@ pub(crate) fn the_claims_generation(
 /// Why:
 ///  A first add that asked for a new branch made that branch before it stopped,
 ///  and the add sent after it names the branch it made instead of passing `-b` again;
-///  the branch's argument is the same, so the second add continues the record.
-///  Any other pair of requests, or the same form with another argument, is another add.
+///  the branch's argument is the same,
+///  so the second add continues the record.
+///  Any other pair of requests,
+///  or the same form with another argument,
+///  is another add.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

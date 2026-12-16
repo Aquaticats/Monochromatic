@@ -15,7 +15,8 @@
 //! Gotcha:
 //!  The tree digest is checked before the fill starts,
 //!  so a person's write into the half-made worktree is kept and named;
-//!  once the fill starts, its own work is what writes the tree and its resume trusts the fill's marker.
+//!  once the fill starts,
+//!  its own work is what writes the tree and its resume trusts the fill's marker.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,7 +58,8 @@ use std::io::Write as _;
 pub(crate) enum KeptCloneFill {
     /// The fill finished or resumed and left its trash for the add's end.
     Filled(Box<Option<PendingTrash>>),
-    /// The worktree was already whole, and its settle marker has just been removed.
+    /// The worktree was already whole,
+    /// and its settle marker has just been removed.
     AlreadyFilled,
 }
 
@@ -112,7 +114,8 @@ fn fill_the_kept_clone(
 ///  Keep this attempt's clone mounted and finish the worktree from it with Git's own checkout.
 /// Why:
 ///  The handler refused the unmount because another mount namespace holds the clone;
-///  the clone is not put away, and the fill's restore makes and proves the right worktree inside it.
+///  the clone is not put away,
+///  and the fill's restore makes and proves the right worktree inside it.
 ///  The settle marker names `next=fill` before the fill writes anything,
 ///  so a kill leaves a state a later add resumes from the fill.
 ///
