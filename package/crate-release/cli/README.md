@@ -508,6 +508,8 @@ Each step is printed as `== <step>` and a `$ ...` line that can be pasted into a
 
 ### What the edits accept
 
+- A crate or pin manifest that cannot be read is refused as bad input with its path named (exit status 2),
+  never as an uncaught file error.
 - The crate version is the `version` key of the `[package]` table only.
   A `rust-version` key,
   a `version` key in any other table and a dependency's version are never touched.
@@ -863,6 +865,13 @@ Otherwise the report ends with `PUBLISH CHECK FAILED: ...` naming each reason,
 and exits 1.
 A failed or unfinished run does not skip the checks,
 so the report shows everything that is and is not in place.
+A crates.io check that did not happen (a failed `curl`,
+or an answer that is neither the version shape nor the API's error answer)
+is reported as `crates.io <version>: could not be checked: <reason>`
+and `could not check crates.io for <version>: <reason>`,
+never as an unpublished version;
+only the API's own error answer reads as `not found`,
+with its detail in the failure list.
 When no run appears it prints the bound that was waited,
 for example `within 15 minutes`,
 and the last answer it got.

@@ -28,7 +28,10 @@ See `doc/troubleshooting/pnpm-update-no-save-strict-release-age.md`.
 2.  On success,
      exits 0.
 3.  On any failure other than `ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE`,
-     exits with pnpm's output already shown.
+     exits with pnpm's output already shown and a message naming pnpm's exit status,
+     the signal that ended it, or the spawn error when pnpm could not start at all
+     (with the check to install pnpm or put it on the search path);
+     it points at pnpm's output only when pnpm actually ran.
 4.  On that refusal,
      copies the resolution inputs
      (root `package.json`,
@@ -75,9 +78,14 @@ since the real update will stop on it next.
 - Publish times come from the registry packument,
    using `@scope:registry` or `registry` from pnpm config.
    Registry authentication is not sent,
-   so private registries needing a token fail the lookup.
+   so private registries needing a token fail that pick's publish-time lookup.
+   A failed publish-time or dependents lookup marks only that fact unknown with its reason;
+   the pick and every other pick are still reported with the remediation choices,
+   and no retry time is claimed while a publish time is unknown.
 - `pnpm view <name>@<version> time` is not used:
    on pnpm 12.4.2 it returned a `time` map missing recent versions.
+- pnpm output that is not valid JSON is refused with an error naming the pnpm command that printed it
+   and an excerpt of the output, never a bare parser error.
 
 ## Development
 
