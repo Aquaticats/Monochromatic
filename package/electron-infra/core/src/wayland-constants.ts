@@ -7,7 +7,6 @@
  ```
  */
 
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   join,
   resolve,
@@ -79,16 +78,6 @@ export function defaultNestedWaylandBinary(
     'monochromatic-nested-wayland-session',
   );
 }
-
-/**
- Temp directory for per-run boundary-test fixtures.
- 
- @example
- ```ts
- console.log(boundaryFixtureRootParent);
- ```
- */
-export const boundaryFixtureRootParent: string = scratchRoot();
 
 /**
  Nested test screen size.

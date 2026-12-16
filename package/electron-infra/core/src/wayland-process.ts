@@ -19,8 +19,8 @@ import {
   type ChildProcess,
 } from 'node:child_process';
 
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
-  boundaryFixtureRootParent,
   nestedScreenSize,
   shutdownDeadlineMs,
   type WaylandBoundaryFixture,
@@ -108,7 +108,7 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
    */
   const root = await mkdtemp(
     join(
-      boundaryFixtureRootParent,
+      scratchRoot(),
       'electron-wayland-',
     ),
   );
