@@ -1,6 +1,6 @@
 /**
  Reading why a `beam` command failed, in the masked words mvm may repeat, and
- telling a capacity refusal from any other.
+ telling a capacity refusal, a shared-tier size refusal and any other apart.
 
  `beam` prints a failed VM command as one error line, so a capacity refusal is
  recognised by the words Beam's own client uses for it. The fragments are taken
@@ -8,6 +8,12 @@
  and `beta9/abstractions/base/capacity.py`, `NoCapacityError`, `no_spare_capacity`)
  plus the plain words a gateway uses for the same state; a stand-in's words in a
  test are the stand-in's own and rest on no claim about the real provider.
+
+ The shared tier's ceiling is not written in mvm: Beam's gateway answers
+ `the shared tier supports at most 8 vCPU and 16 GiB RAM` for a machine that
+ tier cannot hold (captured on 2026-12-16 from a real `beam --no-input --json vm
+ new` with `--cpu-tier shared`, recorded in
+ `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`).
 
  @module
  */
@@ -104,6 +110,31 @@ export function isCapacityRefusal(answer: BeamAnswer,): boolean {
     }
   }
   return false;
+}
+
+/**
+ Whether a failed `beam vm new` refused the machine's size on the shared tier
+ rather than for capacity, a missing credential, a network failure or a wrong
+ image.
+
+ Only the non-numeric words of Beam's refusal are matched, so a ceiling that
+ moves needs no change here. A gateway answer of another kind never matches.
+
+ @param answer - what the failed create answered
+
+ @returns whether the shared tier refused the machine's size
+
+ @example
+ ```ts
+ isSharedSizeRefusal({ status: 1, stderr: 'Error: the shared tier supports at most 8 vCPU and 16 GiB RAM', stdout: '', timedOut: false }); // true
+ ```
+ */
+export function isSharedSizeRefusal(answer: BeamAnswer,): boolean {
+  /**
+   Both streams lower-cased, read only here and never quoted.
+   */
+  const text = `${answer.stderr}${answer.stdout}`.toLowerCase();
+  return text.includes('shared tier',) && text.includes('supports at most',);
 }
 
 /**
