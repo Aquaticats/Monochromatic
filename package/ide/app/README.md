@@ -5480,6 +5480,8 @@ and the pattern of the whole recording (`X` changed,
 `.` identical,
 brackets around the window).
 The line starting `CADENCE` repeats the numbers as JSON.
+When the recording holds no frame the script fails before printing any report line or CADENCE record,
+and names the compositor log to read.
 The frames are deleted after hashing;
 `IDE_CADENCE_KEEP_FRAMES=1` keeps them.
 The recording,

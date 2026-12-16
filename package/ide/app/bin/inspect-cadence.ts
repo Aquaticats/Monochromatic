@@ -17,7 +17,7 @@ import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { SESSION_END_PATIENCE_MS, compositor, demandCurrentCompositor, endedWithin } from './nested-compositor.ts';
-import { analyzeCadence, formatCadence, frameHash, inputWindow, recordFps } from './cadence.ts';
+import { analyzeCadence, formatCadenceReport, frameHash, inputWindow, recordFps } from './cadence.ts';
 
 // region arguments
 // The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.
@@ -155,11 +155,15 @@ const window = inputWindow({ offsetMs: run.offsetMs, inputMs: run.inputMs });
 const cadence = analyzeCadence({ hashes, window });
 if (!process.env.IDE_CADENCE_KEEP_FRAMES) rmSync(framesDirectory, { recursive: true, force: true });
 writeFileSync(join(artifact, 'hashes.json'), JSON.stringify(hashes));
-console.log('scenario ' + scenario + ', ' + profile + ' build, window ' + size + ', file ' + sourceFile);
-console.log('command: ' + run.command + ' -> ' + run.commandReply + ' (' + String(run.inputMs) + ' ms)');
-console.log('record: ' + run.record + '; stop: ' + run.recordStop);
-for (const line of formatCadence(cadence)) console.log(line);
-console.log('artifact: ' + artifact);
-console.log('CADENCE ' + JSON.stringify({ scenario, profile, ...cadence, pattern: undefined, command: run.command, inputMs: run.inputMs, recordStop: run.recordStop }));
-if (hashes.length === 0) throw new Error('The recording holds no frame; read ' + join(artifact, 'run.log'));
+const report = formatCadenceReport({
+  hashes,
+  cadence,
+  run: {
+    scenario, profile, size, sourceFile,
+    command: run.command, commandReply: run.commandReply, inputMs: run.inputMs,
+    record: run.record, recordStop: run.recordStop,
+    artifact, failureLog: join(artifact, 'run.log'),
+  },
+});
+for (const line of report) console.log(line);
 // endregion
