@@ -631,37 +631,79 @@ fn mirror_reports_a_source_entry_whose_name_is_not_valid_utf8() {
 }
 
 #[test]
-fn toml_keys_leaves_a_table_valued_key_alone() {
-    let dir = scratch_dir();
-    let manifest = concat!(
-        "[package]\n",
-        "name = \"a\"\n",
-        "edition = \"2024\"\n",
-        "inline = { kept = true }\n",
-        "\n",
-        "[lints.clippy]\n",
-        "implicit_return = \"deny\" # hand-written comment\n",
-        "\n",
-        "[[bin]]\n",
-        "name = \"a\"\n",
-    );
-    write_files(dir.path(), &[("package/x/y/Cargo.toml", manifest)]);
-    let config = r#"{"rules": [{"kind": "toml-keys", "id": "cargo", "manifests": ["package/*/*/Cargo.toml"],
-        "edits": [
-          {"guard": ["package"], "path": ["lints"], "value": "deny"},
-          {"guard": ["package"], "path": ["bin"], "value": ["a"]},
-          {"guard": ["package"], "path": ["package", "inline"], "value": "scalar"}
-        ],
-        "blocks": []}]}"#;
-    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
-    assert_eq!(code1, 0, "{events1:?}");
-    assert_eq!(
-        read_text(dir.path(), "package/x/y/Cargo.toml"),
-        manifest,
-        "a path that already holds a table, an array of tables or an inline table is left alone"
-    );
-    let (code2, events2) = run_config(dir.path(), config, check());
-    assert_eq!(code2, 0, "{events2:?}");
+fn toml_keys_reports_a_table_valued_key_as_a_finding_and_writes_nothing() {
+    let cases = [
+        (
+            "package/x/y/Cargo.toml",
+            concat!(
+                "[package]\n",
+                "name = \"a\"\n",
+                "edition = \"2024\"\n",
+                "\n",
+                "[lints.clippy]\n",
+                "implicit_return = \"deny\" # hand-written comment\n",
+            ),
+            r#"{"guard": ["package"], "path": ["lints"], "value": "deny"}"#,
+            "lints",
+            "a table",
+        ),
+        (
+            "package/x/z/Cargo.toml",
+            concat!(
+                "[package]\n",
+                "name = \"z\"\n",
+                "\n",
+                "[[bin]]\n",
+                "name = \"z\"\n",
+            ),
+            r#"{"guard": ["package"], "path": ["bin"], "value": ["z"]}"#,
+            "bin",
+            "an array of tables",
+        ),
+        (
+            "package/x/i/Cargo.toml",
+            concat!(
+                "[package]\n",
+                "name = \"i\"\n",
+                "inline = { kept = true }\n",
+            ),
+            r#"{"guard": ["package"], "path": ["package", "inline"], "value": "scalar"}"#,
+            "package.inline",
+            "an inline table",
+        ),
+    ];
+    for (manifest, text, edit, key, shape) in cases {
+        let dir = scratch_dir();
+        write_files(dir.path(), &[(manifest, text)]);
+        let config = format!(
+            r#"{{"rules": [{{"kind": "toml-keys", "id": "cargo", "manifests": ["package/*/*/Cargo.toml"], "edits": [{edit}], "blocks": []}}]}}"#
+        );
+        for mode in [check(), RunMode::Write] {
+            let (code, events) = run_config(dir.path(), &config, mode);
+            assert_eq!(code, 1, "{key}: {events:?}");
+            assert_eq!(count_code(&events, "toml-key-shape"), 1, "{key}: {events:?}");
+            let finding = events
+                .iter()
+                .find(|event| return event.code == "toml-key-shape")
+                .expect("the finding");
+            assert_eq!(finding.fields["path"], manifest, "{key}: {events:?}");
+            assert_eq!(finding.fields["rule"], "cargo", "{key}: {events:?}");
+            assert!(finding.message.contains(manifest), "{key}: {}", finding.message);
+            assert!(finding.message.contains(key), "{key}: {}", finding.message);
+            assert!(finding.message.contains(shape), "{key}: {}", finding.message);
+            assert!(
+                finding.hint.as_deref().is_some_and(|hint| return hint
+                    .contains("name the keys inside the table in the configuration, or take the key out")),
+                "{key}: {:?}",
+                finding.hint
+            );
+        }
+        assert_eq!(
+            read_text(dir.path(), manifest),
+            text,
+            "{key}: a failing write leaves the manifest byte for byte as it was"
+        );
+    }
 }
 
 #[test]
