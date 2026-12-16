@@ -2208,8 +2208,7 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
             item: &WorkItem,
         ) -> Verdict {
             let _sent: Result<(), _> = self.arrived.send(());
-            let _released = self
-                .release
+            self.release
                 .lock()
                 .expect("the release channel")
                 .recv_timeout(std::time::Duration::from_secs(30))
