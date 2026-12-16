@@ -335,6 +335,7 @@ await describe({
             expect(report.totals,).toEqual({
               killed: 1,
               survived: 1,
+              untested: 0,
               timeout: 0,
               compileError: 0,
               runtimeError: 0,
@@ -349,6 +350,91 @@ await describe({
             expect(summary,).toContain('Killed: 1',);
             expect(summary,).toContain('Shards: 4',);
             expect(summary,).not.toContain('unconfirmed',);
+          },
+        },),
+        it({
+          name: 'keeps untested files apart from survivors in totals, records, and summary',
+          fn: async () => {
+            /**
+             Outcome with one test gap and two mutants from a file no test selects.
+             */
+            const outcome: RunOutcome = {
+              results: [
+                {
+                  mutant: fixtureMutant({
+                    id: 'gap1',
+                    file: 'src/tested.ts',
+                  },),
+                  status: 'survived',
+                  position: 1,
+                  rerunCount: 1,
+                  confirmed: true,
+                  detail: 'swapped + with -',
+                },
+                {
+                  mutant: fixtureMutant({
+                    id: 'none1',
+                    file: 'src/no-tests.ts',
+                  },),
+                  status: 'untested',
+                  position: 1,
+                  rerunCount: 0,
+                  confirmed: true,
+                  detail: 'no tests select this file; mutant trivially survives',
+                },
+                {
+                  mutant: fixtureMutant({
+                    id: 'none2',
+                    file: 'src/no-tests.ts',
+                  },),
+                  status: 'untested',
+                  position: 1,
+                  rerunCount: 0,
+                  confirmed: true,
+                  detail: 'no tests select this file; mutant trivially survives',
+                },
+              ],
+              ignored: [],
+              infraErrors: [],
+              shardCount: 2,
+            };
+            /**
+             Report generated from the fixture outcome.
+             */
+            const report = buildRunReport({
+              outcome,
+              packagePath: 'package/fs-path/core',
+            },);
+            expect(report.totals,).toEqual({
+              killed: 0,
+              survived: 1,
+              untested: 2,
+              timeout: 0,
+              compileError: 0,
+              runtimeError: 0,
+              ignored: 0,
+            },);
+            expect(report.mutants.map(function status(record,): string {
+              return record.status;
+            },),).toEqual([
+              'survived',
+              'untested',
+              'untested',
+            ],);
+            expect(report.mutants[0]?.detail,).toBe('swapped + with -',);
+            expect(report.mutants[1]?.detail,).toBe(
+              'no tests select this file; mutant trivially survives',
+            );
+
+            /**
+             Terminal rendering of the fixture report.
+             */
+            const summary = formatTerminalSummary(report,);
+            expect(summary,).toContain('Survived: src/tested.ts:1:0 arithmetic',);
+            expect(summary,).toContain('No test selected: src/no-tests.ts (2 mutants)',);
+            expect(summary,).toContain('Survived: 1',);
+            expect(summary,).toContain('Untested: 2',);
+            expect(summary,).not.toContain('Survived: src/no-tests.ts',);
           },
         },),
       ],
