@@ -21,6 +21,7 @@ import {
   DEFAULT_CPUS,
   DEFAULT_MEMORY,
   isVmNameChar,
+  pathExists,
   validateName,
   vmDir,
   writeConfig,
@@ -236,6 +237,27 @@ export async function importImage(
    Directory where managed images are stored.
    */
   const dir = vmDir(vmName,);
+  if (await pathExists(dir,)) {
+    throw new Error(
+      `VM "${vmName}" already exists at ${dir}; choose another --name or remove the existing VM first`,
+    );
+  }
+
+  /**
+   Image metadata from qemu-img.
+   */
+  const info = await imageInfo(absPath,);
+  rl.info(
+    `detected format: ${info.format}, virtual size: ${
+      String(info['virtual-size'],)
+    } bytes`,
+  );
+
+  await validateUefi({
+    imagePath: absPath,
+    format: info.format,
+  },);
+
   await mkdir(
     DATA_DIR,
     { recursive: true },
@@ -254,21 +276,6 @@ export async function importImage(
     }
     throw error;
   }
-
-  /**
-   Image metadata from qemu-img.
-   */
-  const info = await imageInfo(absPath,);
-  rl.info(
-    `detected format: ${info.format}, virtual size: ${
-      String(info['virtual-size'],)
-    } bytes`,
-  );
-
-  await validateUefi({
-    imagePath: absPath,
-    format: info.format,
-  },);
 
   /**
    Target path for the KVM format.

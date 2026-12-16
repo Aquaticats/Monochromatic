@@ -16,6 +16,7 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -269,6 +270,26 @@ await describe({
         expect(
           nonNullishOrThrow(after[3],).equals(nonNullishOrThrow(before[3],),),
         ).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'import of a missing source leaves no VM directory behind',
+      fn: async () => {
+        await using fixture = await mkdtempDisposable(join(scratchRoot(), 'vmsync-import-missing-source-',),);
+        const home = join(fixture.path, 'home',);
+        await mkdir(home, { recursive: true, },);
+        const sourcePath = join(fixture.path, 'missing.qcow2',);
+
+        const result = await runVmsync({
+          args: ['import', sourcePath, '--name', 'absent',],
+          home,
+          path: process.env.PATH ?? '',
+        },);
+
+        expect(result.exitCode,).not.toBe(0,);
+        const dir = join(home, '.local', 'share', 'vmsync', 'absent',);
+        expect(await stat(dir, { throwIfNoEntry: false, },),).toBeUndefined();
       },
     },),
 
