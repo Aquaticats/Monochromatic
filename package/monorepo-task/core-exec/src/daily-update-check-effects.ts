@@ -398,7 +398,7 @@ export function realCheckEffects(repository: string,): CheckEffects {
         directory,
       },);
     },
-    readDeclaration: function readDeclarationEffect(directory,) {
+    readDeclaration: function readDeclarationEffect(directory,): Promise<string> {
       return readPackageDeclaration({
         repository,
         directory,

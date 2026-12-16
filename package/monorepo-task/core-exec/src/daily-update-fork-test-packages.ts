@@ -182,6 +182,9 @@ export async function forkTestPackages({
     };
   },),);
   return declared.filter(function hasOriginals(entry,) {
+    /**
+     The originals this package's declaration names.
+     */
     const { originals, } = entry;
     return originals.length > 0;
   },);

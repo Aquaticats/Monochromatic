@@ -468,11 +468,21 @@ export function packageCheckEffects({
         directory,
       },),);
     },
-    readDeclaration: function readDeclarationEffect(directory,) {
+    readDeclaration: function readDeclarationEffect(directory,): Promise<string> {
       /**
-       The package's declaration, or the empty string when the world holds none.
+       Path of the package's declaration in the world.
        */
-      const declaration = world.files.get(`${FIXTURE_REPOSITORY}/${directory}/package.json`,) ?? '';
+      const path = `${FIXTURE_REPOSITORY}/${directory}/package.json`;
+      /**
+       Every file of the world, by absolute path.
+       */
+      const files = world.files;
+      /**
+       The package's declaration, or nothing when the world holds none.
+       */
+      const declaration = files.get(path,);
+      if (declaration === undefined)
+        return Promise.resolve('',);
       return Promise.resolve(declaration,);
     },
     fileAt: function fileAt({
