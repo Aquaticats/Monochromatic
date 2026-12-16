@@ -31,7 +31,7 @@ import {
   type Box,
   type Color,
   colorAt,
-  countColor,
+  countChangedColor,
   diffBoxWithin,
   differencesWithin,
   type Image,
@@ -236,7 +236,7 @@ async function ringOff(
  checkRingOnly({ plain, ringed, primary: [69, 84, 129], what: 'the Play circle', },);
  ```
  */
-function checkRingOnly(
+export function checkRingOnly(
   {
     area,
     plain,
@@ -311,10 +311,12 @@ function checkRingOnly(
   },);
 
   /**
-   How many pixels of the ring are exactly the primary role.
+   How many pixels the ring changed are exactly the primary role. Pixels inside the ring that focus did not change are
+   not part of the ring, so a filled element such as the Play circle cannot satisfy this count on its own.
    */
-  const primaryPixels = countColor({
-    image: ringed,
+  const primaryPixels = countChangedColor({
+    a: plain,
+    b: ringed,
     box,
     color: primary,
   },);
