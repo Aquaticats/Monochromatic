@@ -1,5 +1,19 @@
 # Replace readable-stream with workspace shim
 
+> Note 2026-12-15T22:56:32-05:00:
+> the graph and package paths below are the evidence of this record's own date,
+> before `@monochromatic-dev/mcp-nvim` moved to `package-deprecated/mcp/nvim`
+> on 2026-05-19 (`0c279114ff`) and `webapp-forge` moved to
+> `package-paused/webapp-forge` on 2026-05-25 (`e26035dbb2`).
+> `pnpm-lock.yaml` at this note holds no `readable-stream@3.6.2` or
+> `readable-stream@4.7.0` entry,
+> and no winston edge,
+> no winston-transport edge,
+> no isomorphic-git edge,
+> no neovim edge,
+> no fetch-blob edge and no node-fetch edge;
+> the shim is dormant defense in depth.
+
 ## Context
 
 Two versions of `readable-stream` are present in the workspace lockfile:
@@ -358,6 +372,12 @@ Place the new line adjacent to the existing `'node-domexception': 'link:package/
 in alphabetical position (after `'node-domexception'`).
 
 ## Verification plan
+
+> Note 2026-12-15T22:56:32-05:00:
+> steps 1,
+> 3 to 5 and 7 describe consumers that left the workspace with the moves above;
+> those consumer exercises closed when those packages moved.
+> Step 2 names the shim package's own tasks and still resolves.
 
 After wiring (`pnpm-workspace.yaml` override added,
 shim package created,
