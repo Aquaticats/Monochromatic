@@ -1,5 +1,9 @@
 # The live entries of the owner's questions file grouped into batches (2026-12-15)
 
+Note 2026-12-15T19:44:05-05:00:
+`package/hall-monitor/daemon` is now `package-paused/hall-monitor/daemon`
+(paused 2026-11-16).
+
 This file groups the live entries of the seven sorted files for the questions file at commit `d49a2ab2e6`.
 It is unapproved and non-final:
 a Pi run on the project's writer wrote it,

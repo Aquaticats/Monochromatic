@@ -2637,12 +2637,6 @@ Each record is cited so the context is one read away.
   a copy still staging records no destination,
   so it is not detected until the record written before Git is on `main`;
   and the snapshot and clone routes can still carry a half-filled set from a busy source.
-- `package/hall-monitor/daemon` fails its own `lint:oxlint` on `test-import(require-eventual-artifact)`,
-  two findings before and four now that it has the tests issue 1297 asked for.
-  The rule needs an import from a built artifact,
-  and that package has none.
-  Should it gain a `dist` build,
-  or an exemption?
 - `mpm-shadow` launcher records named a folder carrying the version,
   so any newer install left them dangling (299 of 1051 records at 2026-11-08T18:17:00-05:00).
   The fix on `fix/mpm-shadow-launcher-records-and-lock-warning` records a path that names no version.
@@ -3037,6 +3031,303 @@ Write "push it" here to overrule this.
 
 The same fact raises a question that does need you,
 `What should the next push do with a commit its checks blocked?`.
+
+### Should forced checkouts and resets refuse when they would replace an ignored file?
+
+The discarding-commands branch hands a `switch` over an ignored file to Git,
+which refuses.
+Force overrides that:
+the agent measured that `git checkout -f --no-overwrite-ignore other` still replaced `.env`,
+and `git reset --hard` has no such option.
+In a clean linked worktree those forms can still replace an ignored file the target tree carries.
+
+The session will build option A unless you say otherwise,
+because you wrote "never discard user data":
+read the target tree and the ignored paths,
+refuse naming the paths they share.
+The agent estimates that adds 40 to 120 ms,
+only for these forms and only in a linked worktree.
+Option B is to accept it and document it.
+Option C,
+refusing whenever any ignored file exists,
+would refuse every worktree with `node_modules`.
+Ranking:
+A > B > C,
+because A protects the file at a small cost on a rare form,
+B leaves the loss in place,
+and C blocks routine work.
+
+### Should `add-explicit` judge a pathspec by its spelling or by what it selects?
+
+The session picked the audit's recommendation,
+extending the fixed list,
+because it starts no process and is non-destructive.
+A fix agent is queued for it.
+Write "ask Git" here to change that.
+
+The policy exists so `git add` names the paths it stages
+(`package/git-policy/cli/src/native/command/rule_add_explicit.rs:1-20`).
+It reads the arguments alone and compares each positional pathspec with four
+byte strings,
+`.`,
+`./`,
+`*` and `:/`
+(`package/git-policy/cli/src/native/command/command_add.rs:113`).
+Five spellings that Git resolves to the whole tree pass that list and staged
+every file in a reproduction:
+`:/*`,
+`:/**`,
+`:(top)`,
+`**` and
+`:(glob)**`
+(`doc/planning/cli-git-policy-and-candidate-route-findings-on-main.md`,
+finding 2).
+`:(top)` is the one a person writes expecting a scope rather than a sweep.
+A sixth,
+`:(top)/*`,
+fails inside Git 2.56.0 (`fatal: oops in prep_exclude`) and is reported as
+`content-unavailable`,
+which is Git's own failure and not this choice.
+
+Recommended:
+extend the list with those five and name them in the rejection text,
+because the decision stays argument-only and starts no process before Git
+does,
+and the accidents this policy is about are the common spellings.
+The alternative asks Git what the pathspec selects,
+which catches every form including ones added to Git later,
+at the cost of one Git start per `git add`
+and a decision that no longer follows from the arguments.
+
+### May a moved-path note be added to records in `doc/decision/`?
+
+Rule `WR6` says a historical record keeps a moved identifier's original text and gains an in-place note with the current value and the move date.
+Agents may not edit `doc/decision/` without your approval,
+so these open issues are stuck on that alone:
+4365,
+5929,
+6201,
+3279,
+5926,
+5788,
+3191,
+3275,
+5765,
+5766,
+6101 and 4357.
+The note would add a line beside each stale path and change no decision.
+
+Recommended:
+yes,
+for notes of that one kind only,
+because the original words stay and the records stop pointing nowhere.
+The alternative is to leave those issues open,
+and each stays a dead reference.
+
+### Should 30 packages declare a license? (issue 2994)
+
+30 `package/*/*/package.json` files have no `license` field,
+so no license text is due for them and none ships.
+This is a legal choice about your code,
+and nothing about it can be measured.
+Name a license,
+or say these packages stay undeclared.
+
+### Who owns the repository links in `package.json`? (issue 1124)
+
+221 `package.json` files still link to `github.com/Aquaticat/Monochromatic`,
+and 3 link to the current organization.
+No rule owns those fields since the TypeScript tool went away,
+so they drift.
+
+Recommended:
+add a file-enforcer rule for `repository` and `homepage`,
+matching what it already does for `Cargo.toml`,
+so one run corrects them all and they stay correct.
+The alternative is a single rewrite with nothing to keep it true.
+
+### Are the three findings left on the stat-data landing worth another round?
+
+The landing that keeps stat data went through six rounds of cross-vendor review and is on main.
+The sixth review (`${HOME}/temp/agent/reviews/landing-stat-data-round-6-sol.txt`) named three more cases,
+and the coordinator landed it with them open because each needs something unusual:
+
+- Another process swaps two directories by rename in the instant between opening one and reading its `.gitattributes`.
+- Another process holds `.gitattributes` in a shared memory mapping and changes it during the read,
+  which moves no timestamp.
+- A FUSE filesystem leaves a read of a regular file unanswered.
+  That one is the open question about a stalled regular-file read in this file,
+  which also covers every other read of a regular file.
+
+In the first two,
+a file can be recorded as clean when its contents differ.
+Each is reachable only by another process acting in a window of microseconds.
+Say if any of them should get another round.
+
+### Conversion: is a late change of mode or owner a defect or accepted risk?
+
+An audit (`doc/planning/cli-git-subvolume-and-conversion-route-findings-on-main.md`) found that a `chmod` made in a conversion's last window is lost,
+because the comparison that decides the old tree can be deleted does not look at mode,
+owner or extended attributes.
+The coordinator read this as a defect and queued a fix,
+since that comparison exists to catch a late change.
+Say if you would rather accept the risk than pay for the wider comparison.
+
+## Open: decisions a read-only audit of all recorded work found, recorded 2026-11-08T16:05:49-05:00
+
+None of these has been asked yet,
+and none is holding up running work.
+Each record is cited so the context is one read away.
+
+- Pi agents started through the driver no longer inherit a credential-named variable (`9ae27d221e`).
+  Three choices follow from it.
+  Should interactive Pi sessions get the same rule as a plugin?
+  Should mise get its own GitHub token home (`github.credential_command` or `mise token github`),
+  since a subagent's `mise` now runs anonymously at 60 requests an hour instead of 4,875?
+  Should `SSH_AUTH_SOCK` be allowed through for `ssh m1` probes?
+  Nothing has proved it necessary.
+- Should `AGENTS.md` gain this rule?
+  "A control's verdict comes from the order of events:
+  release its fixture from the wait's own line,
+  never from a sleep whose passing only the host's speed decides."
+  The same defect was fixed twice in the wrapper's index-lock tests (`2b33c7bd32` and `35cd5ae7e5`).
+  The code the proposing agent suggested,
+  `TSX`,
+  reads as the file extension,
+  so the rule needs a different one.
+- May `cargo-shadow lean` remove a run record that a process of another user could be holding,
+  when that process cannot be inspected?
+  Refusing stops the sweep on this host.
+  Do the `container-`,
+  `windows-` and `test-` record prefixes belong in its list?
+  And what should happen to the eighteen logs redirected by hand,
+  and the one renamed 17.9 MB record,
+  in the linter's verification folder?
+- Fuzzing the wrapper:
+  is a cheap native control over the checked-in seeds wanted,
+  and may the artifact reference stand without a landed evidence file?
+- The unmerged copy-in-service branch:
+  the audit in `doc/planning/cli-git-copy-route-findings-on-main.md` ranks B over C over A.
+  The coordinator picked option B,
+  with the veto open:
+  port three narrow fixes into `main` and leave the branch as it is,
+  neither merged nor deleted.
+  The reason is that a kill during a worktree add on the copy route silently loses that worktree's ignored files,
+  and recovery can fill a registration the command did not create.
+  Two agents are building it.
+  A new `git worktree add` from a worktree still being filled now gets no ignored-state copy and one line saying so.
+  Two gaps stay open:
+  a copy still staging records no destination,
+  so it is not detected until the record written before Git is on `main`;
+  and the snapshot and clone routes can still carry a half-filled set from a busy source.
+- The `search-shadow` refusal of `rg` with a piped standard input and a named path is on `main` and not yet released.
+  It refuses on the kind of standard input alone,
+  so a program that starts `rg` through `PATH` with a pipe it never writes to is refused too,
+  and `SEARCH_SHADOW_ALLOW_WIDE=1` does not lift it.
+  Pi's `grep` tool and this repository's own callers are not affected:
+  they give `rg` an ignored or null standard input,
+  or pass `--files`.
+  Should that override apply to this refusal before the release?
+- Issue 3474 also asked whether an unbounded `rg` over a large tree that is not a repository,
+  such as `~/temp/agent`,
+  should be limited too:
+  by a cap on the shadow's own output,
+  or by treating known scratch roots like a repository root.
+  Neither is built.
+  Is either wanted?
+- `mpm-shadow` launcher records named a folder carrying the version,
+  so any newer install left them dangling (299 of 1051 records at 2026-11-08T18:17:00-05:00).
+  The fix on `fix/mpm-shadow-launcher-records-and-lock-warning` records a path that names no version.
+  The records already dangling heal on the launcher's next run,
+  which is the coordinator's pick with the veto open;
+  the alternative is an `mpm install` sweep over every worktree after the release.
+  The newest-installed launcher pick has no `doc/decision/` record yet.
+- The rule codes `MXR`,
+  `RDC`,
+  `GCW` and `WXG` are retired but not reserved.
+  Rule `CRN` puts them in `forbidden-strings.append.local.txt`,
+  which is gitignored and is the owner's file;
+  that reservation is the last unmet line of issue 1720.
+- The umbrella list (`225a3b6318`) has three open points left:
+  which of its disagreeing maintenance mutation records is right,
+  whether to relink the 16,177 dangling links it counted in 172 of 239 readable worktrees,
+  and whether its release-artifact gate also meant a check of the archive's own contents.
+  Its Windows and release-gate entries are split in
+  `doc/handover/cli-git-rust-implementation.md`,
+  where the gate's latency half is answered:
+  `native:perf`,
+  run against the installed binary,
+  measures what mpm installs from the release tarball,
+  its limits are its own task description,
+  and the release records of `doc/planning/one-release-each-batch-2026-11.md` hold its figures.
+  A search of `doc/` and `.github/` on 2026-11-08 for `release-artifact` and `release performance`
+  found only items forwarding to that list.
+- The questions that end `doc/planning/cli-git-shipped-limits-audit.md`,
+  which ask what each shipped limit should cite.
+- Does "never discard user data" cover the audit history?
+  The timing logs and the push trigger log keep one older generation,
+  so a rotation drops the one before it.
+- Should `package-paused/dev-script/inference-canary`,
+  `package-paused/webapp-edu/paper2vn` and the wrapper's own test runners get the container limits?
+- Should the mount unit's stop block guard its `luksClose`?
+  A stop with no mapper now fails where the old stop hid the failure
+  (`doc/handover/repository-move-dangling-link-items.md`).
+- May the stale detached worktrees under `.claude/worktrees/` be removed?
+- May the dead `cli-git@` units of the old name and the 0.5.34 install folder be removed?
+- May the root `vm-builder` run replace the existing VM?
+  `mise run //package/vm-builder/cli:run` overwrites `/var/lib/libvirt/images/monochromatic-dev.qcow2`,
+  dated 2026-03-31,
+  and force-stops and undefines any domain of that name.
+  Your authorization of `sudo` did not name that,
+  so only the build half (`image:build`) was run.
+
+Checked and not asked,
+because you have already answered them:
+deleting the merged branches with nondescript names (done with your approval),
+and bumping and publishing ("I'm authorizing you to bump and publish any updates this session.").
+The two library layout questions stay at your "Not yet.".
+
+## Answered in a message, recorded 2026-11-10T09:15:14-05:00
+
+### Container base stays CachyOS
+
+The owner wrote "If cachyos containers are much heavier than arch proper containers, switch to arch proper.",
+and after the sizes,
+"Okay, cachyOS is fine then. It's not as bad as I thought."
+`doc/decision/container-base-distro.md` stands unchanged.
+
+Compressed sizes in the registry from `skopeo inspect` on 2026-11-10:
+`cachyos-v4:latest` 406 MiB,
+`cachyos-v3:latest` 404 MiB,
+`cachyos:latest` 312 MiB,
+`archlinux:base` 128 MiB,
+`archlinux:base-devel` 295 MiB.
+A comparison of what each image installs was stopped when the owner decided,
+so installed sizes and start times were not measured.
+
+## Answered in the question tool, recorded 2026-11-10T10:03:43-05:00
+
+### Who reviews and who audits after the Kimi trial
+
+"Kimi alone" for reviews of a change,
+and "Both side by side (Recommended)" for long audits.
+The evidence and the ranking the owner read are in `doc/planning/kimi-as-auditor-and-reviewer-trial.md`.
+Rules `KRV` and `LHZ` in `AGENTS.md` carry them,
+and GPT stays only for small audits.
+
+## Answered in the question tool, recorded 2026-11-10T09:48:06-05:00
+
+### Build guard on unit tests that read built output (issue 1658)
+
+"Hold until Pants (Recommended)".
+Branch `fix/pnpr-open-issues` stays unmerged and ready to land,
+and issue 1658 stays open.
+
+### `main()` wrappers (issue 1382)
+
+"Sweep and add a rule (Recommended)".
+An agent removes the wrapper from the files that still end with `await main();`
+and adds `no-main-wrapper` to the repository's own `no-restricted-syntax` lint plugin.
 
 ### Picks made for the owner, veto open
 

@@ -1,5 +1,9 @@
 # The parked questions of batches 36 to 42 triaged (2026-12-15)
 
+Note 2026-12-15T19:44:05-05:00:
+`package/hall-monitor/daemon` is now `package-paused/hall-monitor/daemon`
+(paused 2026-11-16).
+
 Status:
 unapproved and non-final.
 A Pi run on the project's writer wrote this file,

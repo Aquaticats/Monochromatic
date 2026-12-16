@@ -1,5 +1,9 @@
 # Round 094 of 098: the documentation review issues read against the tree
 
+Note 2026-12-15T19:44:05-05:00:
+`package/hall-monitor/daemon` is now `package-paused/hall-monitor/daemon`
+(paused 2026-11-16).
+
 This file records the verdict,
 evidence,
 real-run status and user-cost class for the 20 `documentation` review issues of round 094 of 098,

@@ -88,6 +88,19 @@ Name it in the report instead of installing it.
 - `pi-plugin/morph-compact/`
 - `stylesheet/` (`monochromatic`)
 - `desktop-daemon/editord/`
+- `hall-monitor/` (`daemon`),
+  since 2026-11-16T04:25:31-05:00,
+  by the owner's word:
+  "Move hall-monitor to package-paused altogether."
+  Records under `doc/` that name `package/hall-monitor/` or `package/desktop-daemon/hall-monitor/` mean this folder.
+  Three things wait for it when it comes back.
+  `package/config/pnpr/src/generated-config-settings.ts` had `@monochromatic-dev/hall-monitor-daemon` in `PNPR_EXCLUDED_PACKAGES`,
+  an exclusion that names no workspace package throws,
+  so the entry returns and `package/config/pnpr/config.yaml` takes the package's name again from its `generate:config` task.
+  `.gitignore` ignores `/package-paused/hall-monitor/daemon/**/hall-monitor` and the autostart entry launches the paused path,
+  so both change back with the move.
+  The root `README.md` lists the package under `package-paused/` and no longer cites its compile task as a Bun island,
+  so both move back too.
 - `translation-repair/` (36 packages),
   since 2026-12-15T18:18:33-05:00,
   by the owner's word:
