@@ -102,7 +102,7 @@ function escapeXml(value: string,): string {
  @returns rendered feed item HTML
  */
 function renderFixtureItem(options: {
-  readonly title: string;
+  readonly title?: string;
   readonly link?: string;
   readonly description: string;
 }): string {
@@ -112,9 +112,10 @@ function renderFixtureItem(options: {
     description,
   } = options;
   const linkElement = link === undefined ? '' : `<link>${escapeXml(link,)}</link>`;
+  const titleElement = title === undefined ? '' : `<title>${escapeXml(title,)}</title>`;
   const rss = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>
 <title>issue-102 fixture</title>
-<item><title>${escapeXml(title,)}</title>${linkElement}<description>${
+<item>${titleElement}${linkElement}<description>${
     escapeXml(description,)
   }</description></item>
 </channel></rss>`;
@@ -176,6 +177,98 @@ function decodedDescription(html: string,): string {
     valueStart,
     valueEnd,
   ),);
+}
+
+/**
+ Reads every description iframe's title attribute from rendered item HTML.
+ 
+ @param html - rendered feed item markup
+ 
+ @returns decoded title attribute per iframe, in document order
+ 
+ @throws when an iframe tag is not closed
+ */
+function renderedIframeTitles(html: string,): string[] {
+  /**
+   Collected iframe title values in document order.
+   */
+  const results: string[] = [];
+  /**
+   Search cursor advancing past each iframe tag.
+   */
+  const state = { cursor: 0, };
+  while (state.cursor < html.length) {
+    /**
+     Start of the next iframe opening tag, or -1 when none remains.
+     */
+    const iframeIndex = html.indexOf(
+      '<iframe',
+      state.cursor,
+    );
+    if (iframeIndex === (-1))
+      break;
+    /**
+     End of the iframe opening tag.
+     */
+    const tagEnd = html.indexOf(
+      '>',
+      iframeIndex,
+    );
+    if (tagEnd === (-1))
+      throw new Error('rendered iframe has no closing tag end',);
+    /**
+     Opening tag markup whose title attribute is read.
+     */
+    const tag = html.slice(
+      iframeIndex,
+      tagEnd,
+    );
+    /**
+     Start of the title attribute value, or -1 when absent.
+     */
+    const titleMarkerIndex = tag.indexOf('title="',);
+    if (titleMarkerIndex === (-1))
+      throw new Error('rendered iframe has no title attribute',);
+    /**
+     Offset where the title value begins inside the tag.
+     */
+    const valueStart = titleMarkerIndex + 'title="'.length;
+    /**
+     Closing quote of the title value.
+     */
+    const valueEnd = tag.indexOf(
+      '"',
+      valueStart,
+    );
+    if (valueEnd === (-1))
+      throw new Error('rendered iframe title has no closing quote',);
+    /**
+     Raw title attribute text before entity decoding.
+     */
+    const rawTitle = tag.slice(
+      valueStart,
+      valueEnd,
+    );
+    results.push(decodeAttribute(rawTitle,),);
+    state.cursor = tagEnd + 1;
+  }
+  return results;
+}
+
+/**
+ Decodes the HTML entities the attribute renderer emits for a title value.
+ 
+ @param value - raw attribute text read from rendered HTML
+ 
+ @returns decoded attribute value
+ */
+function decodeAttribute(value: string,): string {
+  return value
+    .replaceAll('&quot;', '"',)
+    .replaceAll('&#39;', "'",)
+    .replaceAll('&lt;', '<',)
+    .replaceAll('&gt;', '>',)
+    .replaceAll('&amp;', '&',);
 }
 
 await describe({
@@ -335,6 +428,60 @@ await describe({
             expect(renderedHref(html,),).toBe(ALLOWED_HTTPS_LINK,);
             expect(decodedDescription(html,),).toContain(HARMLESS_ARTICLE,);
             expect(html,).toContain('sandbox=""',);
+          },
+        },),
+        it({
+          name: 'gives a description iframe a title naming the item and its feed',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'Named item',
+              description: '<p>Body</p>',
+            },);
+
+            expect(renderedIframeTitles(html,),).toEqual([
+              'Description of Named item from issue-102 fixture',
+            ],);
+          },
+        },),
+        it({
+          name: 'names an untitled item description iframe with a fallback',
+          fn: async () => {
+            const html = renderFixtureItem({
+              description: '<p>Body</p>',
+            },);
+
+            expect(renderedIframeTitles(html,),).toEqual([
+              'Description of an untitled item from issue-102 fixture',
+            ],);
+          },
+        },),
+        it({
+          name: 'gives distinct titles to each description iframe in a multi-item feed',
+          fn: async () => {
+            const rss = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>
+<title>Multi feed</title>
+<item><title>First item</title><description>First body</description></item>
+<item><title>Second item</title><description>Second body</description></item>
+</channel></rss>`;
+            const items = getSortedItems([{
+              feed: parseRssFeed(rss,),
+              outline: {
+                type: 'rss',
+                text: 'Multi feed',
+              },
+            },],);
+            const rendered = items.map(function renderAt(itemWDate, index,) {
+              return itemToFeed({
+                itemWDate,
+                index,
+              },);
+            },)
+              .join('',);
+
+            expect(renderedIframeTitles(rendered,),).toEqual([
+              'Description of First item from Multi feed',
+              'Description of Second item from Multi feed',
+            ],);
           },
         },),
       ],
