@@ -80,6 +80,11 @@ Both suites consume the hand-written root `mise.toml` rather than a bundled Type
 the configuration is the artifact under test.
 Relative imports supply test-only fixture helpers.
 
+`src/dprint-toml-inline-table.unit.test.ts` runs the shared dprint configuration
+through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
+single-line inline table with a trailing comma,
+and keeps a doubled-comma case as the rejected control.
+
 ```sh
 # Repository root
 mise run buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit.test.ts
