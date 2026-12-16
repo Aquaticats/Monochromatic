@@ -863,6 +863,13 @@ Otherwise the report ends with `PUBLISH CHECK FAILED: ...` naming each reason,
 and exits 1.
 A failed or unfinished run does not skip the checks,
 so the report shows everything that is and is not in place.
+A crates.io check that did not happen (a failed `curl`,
+or an answer that is neither the version shape nor the API's error answer)
+is reported as `crates.io <version>: could not be checked: <reason>`
+and `could not check crates.io for <version>: <reason>`,
+never as an unpublished version;
+only the API's own error answer reads as `not found`,
+with its detail in the failure list.
 When no run appears it prints the bound that was waited,
 for example `within 15 minutes`,
 and the last answer it got.

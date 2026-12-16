@@ -1160,6 +1160,22 @@ await describe({
           },
         }),
         it({
+          name: 'exits 1 and says crates.io could not be checked when curl fails',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await fixture.script({
+              key: 'gh.run-list',
+              stdout: JSON.stringify([{ databaseId: 77, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]),
+            });
+            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
+            await fixture.script({ key: 'curl', status: 7 });
+            const child = runWait({ fixture, extra: ['abcdef0', '0.4.10'] });
+            expect(child.status).toBe(failureExitCode);
+            expect(child.stdout).toContain('crates.io 0.4.10: could not be checked: curl exited with status 7');
+            expect(child.stdout).not.toContain('not on crates.io');
+          },
+        }),
+        it({
           name: 'refuses a hash that is a query fragment before starting any program',
           fn: async () => {
             await using fixture = await createStubFixture();

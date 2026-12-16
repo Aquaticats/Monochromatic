@@ -149,9 +149,9 @@ async function record({
     run: async function run(call) {
       calls.push(call);
       if (call.program === 'curl') {
-        if (typeof script.crates === 'string' || script.crates === undefined)
-          return { status: 0, stdout: script.crates ?? publishedVersion, stderr: '' };
-        return script.crates;
+        if ((typeof script.crates) === 'string')
+          return { status: 0, stdout: script.crates, stderr: '' };
+        return script.crates ?? { status: 0, stdout: publishedVersion, stderr: '' };
       }
       if ((call.args[0] === 'run') && (call.args[1] === 'list')) {
         const next = listings.length > 1 ? listings.shift() : listings[0];
@@ -370,9 +370,9 @@ await describe({
             });
             expect(result.status).toBe(failureExitCode);
             expect(result.printed).toContain(
-              "crates.io 0.4.10: could not check: curl: (7) Failed to connect to crates.io port 443: Couldn't connect to server",
+              "crates.io 0.4.10: could not be checked: curl: (7) Failed to connect to crates.io port 443: Couldn't connect to server",
             );
-            expect(result.printed.at(-1)).toContain('could not be checked on crates.io');
+            expect(result.printed.at(-1)).toContain('could not check crates.io for 0.4.10');
             expect(result.printed.at(-1)).not.toContain('not on crates.io');
           },
         }),

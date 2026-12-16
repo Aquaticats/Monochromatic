@@ -11,11 +11,12 @@ import {
 } from './lookup.ts';
 import { cratesIoRoute } from './crates-io-version-label.ts';
 import {
+  type CratesIoCheck,
   describeDuration,
   expandTemplate,
   formatPublishResult,
   parseAssetNames,
-  parseCratesIoCreatedAt,
+  parseCratesIoCheck,
   selectRunId,
 } from './publish-results.ts';
 import type {
@@ -414,10 +415,10 @@ export async function checkPublishedRun({
    */
   const route = cratesIoRoute(options.version);
   /**
-   Answer of crates.io, which is not asked for a version that never goes there.
+   How the crates.io check stands; a version that never goes there is skipped without asking.
    */
-  const crates = route.goes
-    ? await run({
+  const cratesIo: CratesIoCheck = route.goes
+    ? parseCratesIoCheck(await run({
       program: curlProgram,
       args: buildCratesIoArguments({
         crateName: options.crateName,
@@ -426,11 +427,10 @@ export async function checkPublishedRun({
         maxTimeSeconds: options.maxTimeSeconds,
       }),
       cwd: options.root,
-    })
+    }))
     : {
-      status: 0,
-      stdout: '',
-      stderr: ''
+      state: 'skipped',
+      reason: route.reason
     };
   /**
    Tag of the release.
@@ -461,8 +461,7 @@ export async function checkPublishedRun({
     runId,
     outcome,
     version: options.version,
-    createdAt: parseCratesIoCreatedAt(crates.stdout),
-    ...(route.goes ? {} : { skippedCratesIoReason: route.reason }),
+    cratesIo,
     tag,
     expectedAssets: options.assetTemplates
       .map(function expandAsset(template) {
