@@ -26,7 +26,7 @@ const MOST_PSS_MEGABYTES = 70;
 /**
  The driver's supervising module, which the built driver entry imports.
  */
-const SUPERVISING_MODULE = new URL('./supervise-pi-run.ts', import.meta.url,).href;
+const SUPERVISING_MODULE = new URL('supervise-pi-run.ts', import.meta.url,).href;
 
 /**
  The program the child runs: imports the module, then prints its own Pss in megabytes from `/proc/self/smaps_rollup`.

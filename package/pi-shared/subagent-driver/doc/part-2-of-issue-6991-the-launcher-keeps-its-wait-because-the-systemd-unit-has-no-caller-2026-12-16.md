@@ -2,24 +2,29 @@
 
 Issue 6991 asked for three parts in order.
 Parts 1 and 3 landed.
-Part 2 was written down first, as the issue asked, and not built: one promise the launcher keeps cannot be kept by a unit
-that systemd starts when the run ends.
+Part 2 was written down first, as the issue asked, and not built:
+one promise the launcher keeps cannot be kept by a unit that systemd starts when the run ends.
 
 ## What the launcher does after the start
 
 `start-pi-run-in-a-worktree` makes the worktree, starts the run's unit, and then, in `src/follow-the-unit-to-its-end.ts`
 and `src/finish-a-run.ts`, does these things for the whole life of the run:
 
-1. Waits for the unit to end, prints the launcher's ending line with the unit's state now, and ends with the unit's status
+1. Waits for the unit to end,
+   prints the launcher's ending line with the unit's state now,
+   and ends with the unit's status
    (`followTheUnitToItsEnd`, `launcherEndedLineOf`).
-2. When the unit failed, reports the start that ended without a run from `start-ended-without-a-run.txt` in the run folder,
+2. When the unit failed,
+   reports the start that ended without a run from `start-ended-without-a-run.txt` in the run folder,
    and prints the last of what Pi wrote to `stderr.log` and Pi's own reason (`reportAStartThatEndedWithoutARun`,
    `lastOfPiStandardError`, in `finishTheRun`).
 3. When the run ended `idle` in a worktree, waits for the run's own work that outlived its turn, at most the grace of
    `OWN_WORK_GRACE_SECONDS` (300 s, never longer than the run's wall clock), polling every 30 s
-   (`wakeIfItsOwnWorkOutlivesItsTurn`). It resumes the session with a wake prompt, a record of the processes woken about,
-   and a new launcher run with `PI_RUN_WAKES` one higher (`resumeTheSession`), and waits for that resumed run to end and
-   hands its status back.
+   (`wakeIfItsOwnWorkOutlivesItsTurn`).
+   It resumes the session with a wake prompt,
+   a record of the processes woken about,
+   and a new launcher run with `PI_RUN_WAKES` one higher (`resumeTheSession`),
+   and waits for that resumed run to end and hands its status back.
 4. Clears the run's scratch folder beside its `keep/` when the unit ended and no work the run started still runs
    (`clearScratchFolderOfARun`).
 5. Decides what becomes of the worktree: keeps it for a run that did not finish its turn, for uncommitted work, for a
@@ -29,8 +34,8 @@ and `src/finish-a-run.ts`, does these things for the whole life of the run:
 
 ## What would do each point when the launcher is gone
 
-A unit that systemd starts when the run ends can do most of these from state the launcher writes to disk before it starts
-the run:
+A unit that systemd starts when the run ends can do most of these from state the launcher writes to disk before it starts the
+run:
 
 - The wait for the unit's end and its status come from systemd. An `OnSuccess=` handler and a separate `OnFailure=`
   handler each get `MONITOR_SERVICE_RESULT`, `MONITOR_EXIT_CODE`, `MONITOR_EXIT_STATUS` and `MONITOR_UNIT` from

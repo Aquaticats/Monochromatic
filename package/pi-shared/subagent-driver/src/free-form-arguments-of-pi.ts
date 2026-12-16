@@ -46,6 +46,25 @@ const WORDS_THAT_RESUME: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ The Pi flags that resume a session without taking a value.
+ */
+const FLAGS_THAT_RESUME_WITHOUT_A_VALUE: ReadonlySet<string> = new Set([
+  '--continue',
+  '-c',
+  '--resume',
+  '-r',
+]);
+
+/**
+ The Pi flags that resume a session and take the word after them as their value.
+ */
+const FLAGS_THAT_RESUME_WITH_A_VALUE: ReadonlySet<string> = new Set([
+  '--session',
+  '--session-id',
+  '--fork',
+]);
+
+/**
  The Pi options that always take the word after them as their value, even when that word begins with a dash.
  */
 const OPTIONS_THAT_TAKE_THE_NEXT_WORD: ReadonlySet<string> = new Set([
@@ -137,19 +156,40 @@ function consumesNextWord({
     return !next.startsWith('-',);
   }
   if ((word === '--print') || (word === '-p')) {
-    return !next.startsWith('@',) && (!next.startsWith('-',) || next.startsWith('---',));
+    if (next.startsWith('@',)) {
+      return false;
+    }
+    if (!next.startsWith('-',)) {
+      return true;
+    }
+    return next.startsWith('---',);
   }
   if (word === '--use-theme') {
     return !next.startsWith('-',);
   }
   if (word === '--list-models') {
-    return !next.startsWith('-',) && !next.startsWith('@',);
+    if (next.startsWith('-',)) {
+      return false;
+    }
+    return !next.startsWith('@',);
   }
   if (word === '--tui-mode') {
-    return (next === 'regular') || (next === 'fullscreen') || !next.startsWith('-',);
+    if (next === 'regular') {
+      return true;
+    }
+    if (next === 'fullscreen') {
+      return true;
+    }
+    return !next.startsWith('-',);
   }
   if (word.startsWith('--',)) {
-    return !word.includes('=',) && !next.startsWith('-',) && !next.startsWith('@',);
+    if (word.includes('=',)) {
+      return false;
+    }
+    if (next.startsWith('-',)) {
+      return false;
+    }
+    return !next.startsWith('@',);
   }
   return false;
 }
@@ -168,13 +208,12 @@ function consumesNextWord({
  */
 function readFreeFormWords(words: readonly string[],): FreeFormReading {
   /**
-   Whether any word names or resumes a session.
+   What this reading has found so far.
    */
-  let resumes = false;
-  /**
-   Whether any word tells Pi to keep no session.
-   */
-  let noSession = false;
+  const reading = {
+    resumes: false,
+    noSession: false,
+  };
   for (let index = 0; index < words.length; index += 1) {
     /**
      The word being read.
@@ -186,17 +225,23 @@ function readFreeFormWords(words: readonly string[],): FreeFormReading {
     if (word === '--') {
       break;
     }
-    if ((word === '--continue') || (word === '-c') || (word === '--resume') || (word === '-r')) {
-      resumes = true;
+    if (FLAGS_THAT_RESUME_WITHOUT_A_VALUE.has(word,)) {
+      reading.resumes = true;
       continue;
     }
     if (word === '--no-session') {
-      noSession = true;
+      reading.noSession = true;
       continue;
     }
-    if (((word === '--session') || (word === '--session-id') || (word === '--fork')) && (index + 1 < words.length)) {
-      resumes = true;
-      index += 1;
+    if (FLAGS_THAT_RESUME_WITH_A_VALUE.has(word,)) {
+      /**
+       The place of the value word this option takes.
+       */
+      const nextIndex = index + 1;
+      if (nextIndex < words.length) {
+        reading.resumes = true;
+        index = nextIndex;
+      }
       continue;
     }
     if (consumesNextWord({
@@ -207,10 +252,7 @@ function readFreeFormWords(words: readonly string[],): FreeFormReading {
       index += 1;
     }
   }
-  return {
-    resumes,
-    noSession,
-  };
+  return reading;
 }
 
 /**
@@ -262,7 +304,11 @@ export function refusedFreeFormWords({ words, }: { readonly words: readonly stri
  ```
  */
 export function keepsNoSession({ words, }: { readonly words: readonly string[] },): boolean {
-  return readFreeFormWords(words,).noSession;
+  /**
+   What Pi's reader makes of the words.
+   */
+  const reading = readFreeFormWords(words,);
+  return reading.noSession;
 }
 
 //endregion Reading them
