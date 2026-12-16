@@ -314,6 +314,31 @@ fn reports_path_dependencies_without_a_versioned_target() {
     assert!(found[1].starts_with("dependencies.m: path"));
 }
 
+/// A path dependency that resolves to the declaring crate itself is reported, not version-stamped.
+#[test]
+fn reports_path_dependencies_that_point_at_the_crate_itself() {
+    let found: Vec<String> = problems(
+        &["[catalog]"],
+        &[krate(
+            "package/cli/a",
+            &[
+                "[dependencies]",
+                "self-empty = { path = \"\" }",
+                "self-dot = { path = \".\" }",
+                "self-up = { path = \"../a\" }",
+            ],
+        )],
+    );
+    assert_eq!(
+        found,
+        vec![
+            "dependencies.self-empty: path \"\" points at the crate itself",
+            "dependencies.self-dot: path \".\" points at the crate itself",
+            "dependencies.self-up: path \"../a\" points at the crate itself",
+        ]
+    );
+}
+
 /// Default features of path sites do not count toward the generated entry's choice.
 #[test]
 fn ignores_path_sites_when_choosing_default_features() {

@@ -121,6 +121,15 @@ fn resolve_path_site(
     issues: &mut Vec<SyncIssue>,
 ) {
     let target_dir: String = join_normalized(&info.crate_dir, &site.path);
+    if target_dir == info.crate_dir {
+        issues.push(SyncIssue {
+            file: info.manifest.path.clone(),
+            location: site.location(),
+            problem: format!("path {} points at the crate itself", quote(&site.path)),
+            remedy: "point `path` at another first-party crate under package/, or remove the dependency".to_string(),
+        });
+        return;
+    }
     let target: Option<&&CrateInfo> = internal.get(&target_dir);
     match target {
         Some(found) if !found.package_version.is_empty() => edits.push(PendingEdit::PathVersion {
