@@ -30,7 +30,6 @@ import {
 import { join, } from 'node:path';
 import { claimFileOfHeldFile, } from './the-path-of-a-held-files-claim.ts';
 
-export { claimFileOfHeldFile, } from './the-path-of-a-held-files-claim.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { isDigitsOnly, } from './text-of-an-option.ts';
 import { textOfAFile, } from './text-of-a-file.ts';
@@ -42,6 +41,7 @@ import {
   claimUnreadableLineOf,
 } from './the-lines-a-pass-prints-for-a-claimed-held-file.ts';
 
+export { claimFileOfHeldFile, } from './the-path-of-a-held-files-claim.ts';
 export {
   type ClaimHolder,
   claimHolderUnreadableLineOf,
