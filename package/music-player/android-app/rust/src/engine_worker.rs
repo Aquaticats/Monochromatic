@@ -2158,3 +2158,18 @@ fn audio_error<E: std::fmt::Debug>(error: E) -> PlayerError {
     // ```
     return PlayerError::Audio(format!("{error:?}"));
 }
+
+/// What:
+///      `#[cfg(test)] #[path = "engine_worker_tests.rs"] mod tests;`.
+///  Test-only submodule for the worker's failure paths.
+/// Why:
+///      The rejection and failed-output guards live beside the worker code
+///      without inflating this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // engine_worker_tests.rs, run only by the test runner
+/// ```
+#[cfg(test)]
+#[path = "engine_worker_tests.rs"]
+mod tests;
