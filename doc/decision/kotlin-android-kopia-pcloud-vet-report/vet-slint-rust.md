@@ -173,8 +173,8 @@ fuzzed upstream).
    stable/low-churn).
    Healthy.
 - **cargo-apk (rust-mobile):
-   the weak link.
-  ** 201★;
+   the weak link.**
+  201★;
    crates.
   io newest **0.10.0 published 2023-11-30** (>2 years stale);
    recent merged PRs in-repo are dependabot-only (2023);

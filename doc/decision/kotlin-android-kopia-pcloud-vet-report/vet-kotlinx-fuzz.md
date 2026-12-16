@@ -13,8 +13,8 @@ Date of vetting:
 Do not adopt.
 **kotlinx.
 fuzz is disqualified:
-it cannot be installed or built today.
-** Its sole artifact repository (`plan-maven.apal-research.com`) no longer resolves in public DNS (NXDOMAIN),
+it cannot be installed or built today.**
+Its sole artifact repository (`plan-maven.apal-research.com`) no longer resolves in public DNS (NXDOMAIN),
 and nothing is mirrored to Maven Central or the Gradle Plugin Portal.
 Following the project README in a clean environment fails at plugin resolution,
 and building from source fails at the same dead host.
