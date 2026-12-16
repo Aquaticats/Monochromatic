@@ -447,6 +447,10 @@ fn the_optional_index_lock_pass_clears_only_its_own_dead_lock() {
         pid_file_beside(other_lock.as_path()).exists(),
         "and leaves that lock's PID file too"
     );
+    assert!(
+        record.exists(),
+        "the record that can explain the other standing lock is not swept by a pass that saw only index.lock"
+    );
     remove(root.as_path());
 }
 

@@ -1006,6 +1006,11 @@ fn a_status_clears_its_own_abandoned_index_lock_and_leaves_other_locks_to_a_full
         repo.join(".git/packed-refs.lock").exists(),
         "status must leave a lock of another name to the command that would stop on it"
     );
+    assert!(
+        repo.join(".git/cli-git-lock-holders/1-status-dead-other")
+            .exists(),
+        "status must not sweep the record that can explain the other standing lock"
+    );
     // A lock-taking command still runs the full pass and clears the lock status left.
     std::fs::write(repo.join("a.txt"), b"a change to stage\n").expect("a change to stage");
     let mut add: Command = wrapped(&fixture);
