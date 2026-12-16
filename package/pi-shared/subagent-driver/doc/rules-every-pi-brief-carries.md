@@ -656,7 +656,8 @@ while a command that only reads the checkout stays allowed
 `package/pi-shared/subagent-driver/README.md`,
 "A shell command that writes the main checkout").
 What that reading still lets through is named there,
-so a run keeps to the worktree by its own discipline beside the guard.
+and the unit's read-only checkout refuses those writes by the operating system anyway;
+a run keeps to the worktree by its own discipline beside both.
 Where a brief says a file is on `main`,
 read the worktree's copy:
 the worktree was made from `main`,

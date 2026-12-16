@@ -981,6 +981,12 @@ named so a reader does not trust it further than it goes:
 - a `bash` call in a Pi the driver did not start as a run in a worktree,
   which loads no guard at all.
 
+These are the routes the guard's own reading does not judge, and for a run the launcher started in a worktree they are refused
+anyway by the second layer: the unit's checkout is held read-only by systemd's path properties ("The unit is started with the
+checkout read-only" under `start-pi-run-in-a-worktree` below), so the operating system refuses a write there whatever words the
+shell wrote. What that layer leaves writable is its own list: the repository configuration, the refs of the shared Git directory, the
+checkout's `.cache`, a transient unit the manager starts, and a container the run's own `podman` hands to that manager.
+
 The refusal is one sentence,
 shared with the `edit` and `write` refusal
 (`src/the-words-of-a-refusal-of-a-write-to-the-main-checkout.ts`),
