@@ -47,11 +47,15 @@ Arguments are coerced via `JSON.parse` with a fallback to raw string:
 
 ## Resolution order
 
-Specifiers are resolved in this order:
+Specifiers are resolved with Node's ESM resolver,
+so a package's `import` exports condition is chosen
+and an ESM-only package resolves from its `node_modules` directory:
 
 1. CWD `node_modules`
 2. Monorepo root `node_modules` (walks up from CWD looking for a `mise.toml` with a `[monorepo]` table header)
-3. Global `node_modules` locations that contain the marker file currently used by the resolver
+3. Global package locations: the npm and Bun global roots that carry a non-empty `.package-lock.json`,
+   and pnpm's global folders (`$PNPM_HOME/global`, or `<data-home>/pnpm/global`),
+   where each globally installed package has a `node_modules` folder of its own
 
 ## Error handling
 
@@ -60,4 +64,4 @@ Specifiers are resolved in this order:
 - Non-function export with arguments:
    throws an error explaining the type mismatch
 - Unresolvable specifier:
-   lists all directories that were searched
+   lists every location that was searched
