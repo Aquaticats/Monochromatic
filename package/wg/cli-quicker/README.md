@@ -121,6 +121,9 @@ for source trace and verification.
 and lifecycle hooks.
 It forwards WireGuard-native interface and peer lines to `wg addconf` through a private temporary file.
 This keeps existing expanded `AllowedIPs` lines usable without Bash's superlinear trimming path.
+The temporary file lives under `node_modules/.monochromatic/wg-quicker` when the working directory is
+inside a project, and otherwise under `$XDG_CACHE_HOME/monochromatic-dev/wg-quicker`, falling back to
+`~/.cache/monochromatic-dev/wg-quicker` when `XDG_CACHE_HOME` is unset, empty or not an absolute path.
 
 ## Automatic routing
 
@@ -135,6 +138,8 @@ while WireGuard's marked outer UDP packets skip it and retain the physical main-
 This prevents a peer endpoint covered by its own `AllowedIPs` from routing recursively into the tunnel.
 Automatic partial routes now use the same source-mark validation and nft ingress protection as automatic default
 routes.
+A route already present on the interface is not added again: for `0.0.0.0/0` and `::/0` the duplicate check also
+recognises the `default` form iproute2 prints for them.
 
 Separate automatic tunnels use separate policy tables.
 The choice of a free table and of the preference pair its two rules take is written down in a claim
