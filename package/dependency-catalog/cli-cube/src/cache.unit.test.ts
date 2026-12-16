@@ -158,6 +158,38 @@ await describe({
     },),
 
     it({
+      name: 'concurrent writes of sibling fields keep every field',
+      fn: async () => {
+        await using temp = await tempCacheRoot();
+        const cache = createCache({ rootDir: temp.rootDir, },);
+        const fields = [
+          'languages',
+          'pushed_at',
+          'commits:packages/a',
+          'transitive',
+          'downloads',
+          'registry',
+        ] as const;
+        await Promise.all(fields.map(function writeField(field,) {
+          return cache.write({
+            name: 'preact',
+            version: '10.0.0',
+            field,
+            value: { field, },
+          },);
+        },),);
+        for (const field of fields) {
+          const stored = await cache.read({
+            name: 'preact',
+            version: '10.0.0',
+            field,
+          },);
+          expect(stored,).toEqual({ field, },);
+        }
+      },
+    },),
+
+    it({
       name: 'rootDir is exposed for diagnostics',
       fn: async () => {
         await using temp = await tempCacheRoot();
