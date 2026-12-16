@@ -78,7 +78,7 @@ export async function missingMarkerObjects({
   async function hasMarker(name: string,): Promise<boolean> {
     try {
       /**
-       The bytes this step holds.
+       The object file's bytes.
        */
       const bytes = await readFile(`${objectDir}/${name}`,);
       return bytes.includes(marker,);
@@ -89,7 +89,7 @@ export async function missingMarkerObjects({
     }
   }
   /**
-   The checks this step holds.
+   Whether each object exists and carries the marker.
    */
   const checks = await Promise.all(names.map(hasMarker,),);
   return names.filter(function isMissing(
@@ -122,7 +122,7 @@ export async function installedBuiltFor({
   release: string;
 }>): Promise<boolean> {
   /**
-   The missing this step holds.
+   The names of objects that do not carry the marker.
    */
   const missing = await missingMarkerObjects({
     objectDir,
@@ -155,7 +155,7 @@ export async function verifiedHeadersTree({
   modulesDir: string;
 }>): Promise<string> {
   /**
-   The paths this step holds.
+   The tree, Makefile and release file paths.
    */
   const paths = headersTreePaths({
     release,
@@ -193,7 +193,7 @@ export async function verifiedHeadersTree({
     }
   }
   /**
-   The releaseText this step holds.
+   The release name read from the tree's own file.
    */
   const releaseText = await readsRelease();
   if (releaseText.trim() !== release) {

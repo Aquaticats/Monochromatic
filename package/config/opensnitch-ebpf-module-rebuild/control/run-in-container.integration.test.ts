@@ -624,10 +624,30 @@ async function upgradeAndFailures(): Promise<void> {
       && await objectsName('7.4.0-1-cachyos',),
     detail: `output has rebuilt sentence: ${String(upgraded.includes('rebuilt against the headers',))}; objects name 7.4.0-1-cachyos: ${String(await objectsName('7.4.0-1-cachyos',))}; pacman output:\n${upgraded}`,
   },);
+  /**
+   The package file the first build produced in the recipe folder.
+   */
+  const recipeEntries = await readdir(RECIPE_DIR,);
+  const builtPackage = recipeEntries.find(function isBuiltPackage(name: string,) {
+    return name.endsWith('.pkg.tar.zst',);
+  },);
+  /**
+   Whether the package file exists and is owned by the build account.
+   */
+  const packageOwner = builtPackage === undefined
+    ? -1
+    : (await stat(join(RECIPE_DIR, builtPackage,),)).uid;
+  /**
+   The owner of the build counter the recipe wrote.
+   */
+  const counterOwner = (await stat(BUILD_COUNT,)).uid;
   report({
     name: 'GREEN: the build ran as the recipe owner, never root, and produced a builder-owned package',
-    held: await buildCount() === 1,
-    detail: `successful builds: ${String(await buildCount())}; recipe owner uid: ${String((await stat(RECIPE_DIR,)).uid)}`,
+    held: (await buildCount() === 1)
+      && ((await stat(RECIPE_DIR,)).uid === 12_345)
+      && (packageOwner === 12_345)
+      && (counterOwner === 12_345),
+    detail: `successful builds: ${String(await buildCount())}; recipe owner uid: ${String((await stat(RECIPE_DIR,)).uid)}; package owner uid: ${String(packageOwner)}; build counter owner uid: ${String(counterOwner)}`,
   },);
   report({
     name: 'GREEN: pacman still owns every replaced object, and its full file check reports each one modified',
@@ -749,6 +769,22 @@ async function twoKernels(): Promise<void> {
     detail: `objects name 7.7.0-1-cachyos: ${String(await objectsName('7.7.0-1-cachyos',))}; successful builds: ${String(await buildCount())}`,
   },);
   /**
+   A manual run for the release the installed objects already name.
+   */
+  const manualRepeat = await run([
+    process.execPath,
+    PROGRAM_PATH,
+    '--release',
+    '7.7.0-1-cachyos',
+  ],);
+  report({
+    name: 'GREEN: a manual --release run with nothing new builds nothing and exits zero',
+    held: manualRepeat.ok
+      && manualRepeat.text.includes('OpenSnitch kernel program is already built for kernel 7.7.0-1-cachyos; nothing was built.',),
+    detail: `exit ok: ${String(manualRepeat.ok)}; output: ${manualRepeat.text.trim()}`,
+  },);
+
+  /**
    The first of two default headers packages installed in one transaction.
    */
   const secondDefault = await makeHeaders({
@@ -791,6 +827,21 @@ async function main(): Promise<number> {
   },);
   await upgradeAndFailures();
   await twoKernels();
+  /**
+   A manual run naming a headers release that does not exist.
+   */
+  const manualMissing = await run([
+    process.execPath,
+    PROGRAM_PATH,
+    '--release',
+    '9.9.9-1-cachyos',
+  ],);
+  report({
+    name: 'GREEN: a manual --release run that cannot build exits non-zero and prints the plain failure',
+    held: (!manualMissing.ok)
+      && manualMissing.text.includes('OpenSnitch kernel program was not rebuilt for kernel 9.9.9-1-cachyos.',),
+    detail: `exit ok: ${String(manualMissing.ok)}; output: ${manualMissing.text.trim().replaceAll('\n', ' | ',)}`,
+  },);
   return process.exitCode === 1 ? 1 : 0;
 }
 

@@ -81,23 +81,23 @@ function padTwoDigits(value: number,): string {
  */
 export function localTimestamp(): string {
   /**
-   The date this step holds.
+   The current date and time.
    */
   const date = new Date();
   /**
-   The offsetMinutes this step holds.
+   The local UTC offset in minutes, positive east of UTC.
    */
   const offsetMinutes = -date.getTimezoneOffset();
   /**
-   The sign this step holds.
+   The sign of the UTC offset.
    */
   const sign = offsetMinutes >= 0 ? '+' : '-';
   /**
-   The absolute this step holds.
+   The absolute UTC offset in minutes.
    */
   const absolute = Math.abs(offsetMinutes,);
   /**
-   The hours this step holds.
+   The offset's hours, two digits.
    */
   const hours = String(Math.floor(absolute / MINUTES_PER_HOUR,),)
     .padStart(
@@ -105,7 +105,7 @@ export function localTimestamp(): string {
     '0',
     );
   /**
-   The minutes this step holds.
+   The offset's minutes, two digits.
    */
   const minutes = String(absolute % MINUTES_PER_HOUR,)
     .padStart(
@@ -153,7 +153,7 @@ export async function appendLog({
     },
   );
   /**
-   The textLines this step holds.
+   The lines of one log entry, headline first.
    */
   const textLines = [
     `${timestamp} ${PROGRAM_NAME}: ${headline}`,
@@ -254,14 +254,14 @@ export function missingBcInOutput({
   output: string;
 }>): boolean {
   /**
-   The lines this step holds.
+   The trimmed lines of the command output.
    */
   const lines = output.split('\n',)
     .map(function trims(line: string,): string {
       return line.trim();
     },);
   /**
-   The marker this step holds.
+   Where the missing-dependency list begins.
    */
   const marker = lines.findIndex(function namesMissing(line: string,): boolean {
     return (line === 'Missing dependencies:') || (line === '==> Missing dependencies:');
@@ -271,7 +271,7 @@ export function missingBcInOutput({
     .some(function namesBc(line: string,): boolean {
       if (!line.startsWith('->',)) return false;
       /**
-       The dependency this step holds.
+       The dependency name after the arrow.
        */
       const dependency = line.slice(2,)
         .trim();

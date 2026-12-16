@@ -69,23 +69,23 @@ export const RECIPE_PKGBUILD = 'PKGBUILD';
  */
 export const RUNUSER = '/usr/bin/runuser';
 /**
- The ENV this step holds.
+ The `env` program used to set the build account's environment.
  */
 export const ENV = '/usr/bin/env';
 /**
- The MAKEPKG this step holds.
+ The `makepkg` program that builds the local recipe.
  */
 export const MAKEPKG = '/usr/bin/makepkg';
 /**
- The BSDTAR this step holds.
+ The `bsdtar` program that extracts the built package.
  */
 export const BSDTAR = '/usr/bin/bsdtar';
 /**
- The UNAME this step holds.
+ The `uname` program the shim delegates to for flags other than `-r`.
  */
 export const UNAME = '/usr/bin/uname';
 /**
- The SH this step holds.
+ The shell the `uname` shim runs under.
  */
 export const SH = '/bin/sh';
 
@@ -143,11 +143,11 @@ export const STANDARD_PATH = '/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:
  */
 export const SHIM_DIRECTORY_MODE = 0o755;
 /**
- The SHIM FILE MODE this step holds.
+ Mode of the `uname` shim file, executable by the build account.
  */
 export const SHIM_FILE_MODE = 0o755;
 /**
- The OBJECT FILE MODE this step holds.
+ Mode of each installed kernel program, readable by OpenSnitch's daemon.
  */
 export const OBJECT_FILE_MODE = 0o644;
 

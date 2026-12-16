@@ -86,7 +86,7 @@ export async function createUnameShim({
   temporaryRoot?: string;
 }>): Promise<string> {
   /**
-   The directory this step holds.
+   The short-lived directory holding the `uname` shim.
    */
   const directory = await mkdtemp(join(
     temporaryRoot,
@@ -97,7 +97,7 @@ export async function createUnameShim({
     SHIM_DIRECTORY_MODE,
   );
   /**
-   The shimPath this step holds.
+   The path of the `uname` shim inside that directory.
    */
   const shimPath = join(
     directory,
@@ -280,7 +280,7 @@ export function packageFileFromListing({
 }>): Found<string> {
   for (const rawLine of output.split('\n',)) {
     /**
-     The line this step holds.
+     The trimmed package-file path from the listing.
      */
     const line = rawLine.trim();
     if (line === '') continue;

@@ -146,7 +146,7 @@ export async function installStagedObjects({
   objectDir?: string;
 }>): Promise<void> {
   /**
-   The stagedDir this step holds.
+   The folder inside the extracted package holding the objects.
    */
   const stagedDir = stagedObjectDirectory({
     stageDir,
@@ -178,7 +178,7 @@ export async function installStagedObjects({
   try {
     await Promise.all(OBJECT_NAMES.map(async function stages(name: string,) {
       /**
-       The temporaryPath this step holds.
+       The temporary replacement path beside the installed object.
        */
       const temporaryPath = replacementPath({
         objectDir,

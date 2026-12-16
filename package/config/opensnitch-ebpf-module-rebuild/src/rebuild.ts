@@ -42,7 +42,7 @@ export type RebuildOptions = Readonly<{
   targets?: string;
   manual?: boolean;
   /**
-   The value this step holds.
+   The paths this call reads and writes.
    */
   paths?: Paths;
   run?: RunCommand;
