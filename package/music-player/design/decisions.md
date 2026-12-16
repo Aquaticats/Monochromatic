@@ -4747,3 +4747,25 @@ The hero's `<picture>` needs `markdown/lfs-image-url` and `markdown/autofix` to 
 which they do since `78673d8bf3`.
 Each image's window shape,
 setup and shown width are in `readme-gallery/doc/captures.md`.
+
+### D143. The template editor draws in the app's own font, with no monospace face (2026-12-15)
+
+Asked which font draws the code in the music player's template editor (issue 5205),
+the human asked back:
+"Should we really use monospace font for the template editor?"
+The session answered no and asked again,
+and the human chose "Inter,
+no monospace (Recommended)".
+So the template field,
+the help line and the insert column take the app's own font on the desktop,
+Inter Variable,
+and the Android editor takes its normal text font.
+The editor holds one template that wraps and has no columns to keep straight,
+what is typed looks like the row it makes,
+and nothing more has to be shipped.
+The monospace face came from the plan of the editor's study,
+which the owner accepted as a whole on 2026-10-06;
+no record shows the font chosen by itself.
+The Licenses page keeps its monospace face,
+because a license's tables need it,
+and this decision does not reach it.
