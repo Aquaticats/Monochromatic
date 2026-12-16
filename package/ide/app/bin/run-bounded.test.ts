@@ -89,3 +89,12 @@ test('the listview algorithm task runs its controls through the shared bounded r
     assert.ok(!text.includes('--pids-limit=128'), `${file} keeps the hand-written 128 process cap`);
   }
 });
+
+test('both task declarations get the bounded runner from bin/run-bounded.ts', () => {
+  for (const file of taskFiles) {
+    const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
+    assert.ok(text.includes('createRunBounded'), `${file} does not import createRunBounded`);
+    assert.ok(!text.includes('const runBounded ='), `${file} re-declares runBounded`);
+    assert.ok(!text.includes('const runCargo ='), `${file} re-declares runCargo`);
+  }
+});
