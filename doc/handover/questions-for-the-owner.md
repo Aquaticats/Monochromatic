@@ -42,6 +42,49 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+## Open: what checks that a committed plugin bundle matches its source (issue 6265, recorded 2026-12-15T22:42:29-05:00)
+
+Each Claude Code plugin here is installed from a built file that is committed beside its source.
+Nothing checks that the two match,
+so a change to the source can be committed while every session goes on running the old build.
+It happened with the refusal text of `guardrail` in November,
+and on 2026-12-15 a run that rebuilt the plugins found the file of `bash-output-filter` out of date again.
+You were asked on 2026-11-07 and answered "Open a gh issue.
+Do not address it in this session as we need to focus on our git wrapper."
+So the choice is still yours:
+
+- A.
+  A check in the push checks builds each bundle again and compares it with the committed file.
+  For:
+  nobody waits for it,
+  and a stale file turns the check red within minutes of the push.
+  Against:
+  it sees the fault after the push,
+  and somebody still has to rebuild.
+- B.
+  `file-enforcer` runs the build and owns the file,
+  as it owns other generated files.
+  For:
+  `mise run sync:files` repairs the file as well as finding it.
+  Against:
+  every run of `sync:files` pays for the builds,
+  which nobody has measured.
+- C.
+  The Git wrapper refuses a commit that changes the source while the bundle is stale.
+  For:
+  a stale file never reaches `main`.
+  Against:
+  the catalog and the lock file are sources of every bundle too,
+  so many commits would wait for a build.
+
+Ranking:
+A > B > C,
+because A costs no person any waiting where B makes each `sync:files` slower,
+and B costs only those who run it where C makes ordinary commits wait.
+The session ranked B first in November,
+for the rule that the tool which already owns generated files takes new ones;
+the waiting weighs more now that many agents commit at once.
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
@@ -3194,9 +3237,12 @@ The two library layout questions stay at your "Not yet.".
 
 ### Container base stays CachyOS
 
-The owner wrote "If cachyos containers are much heavier than arch proper containers, switch to arch proper.",
+The owner wrote "If cachyos containers are much heavier than arch proper containers,
+switch to arch proper.",
 and after the sizes,
-"Okay, cachyOS is fine then. It's not as bad as I thought."
+"Okay,
+cachyOS is fine then.
+It's not as bad as I thought."
 `doc/decision/container-base-distro.md` stands unchanged.
 
 Compressed sizes in the registry from `skopeo inspect` on 2026-11-10:
