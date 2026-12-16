@@ -90,16 +90,14 @@ pub(crate) fn another_installs_or_the_record(
         }
         GuardWait::StillHeld(_) => {
             let holder_pid: i64 = install_guard_holder_pid(plan.git_dir).unwrap_or(first_holder);
-            match save_behind_an_installing_merge(
+            let saved = save_behind_an_installing_merge(
                 session,
                 plan,
                 &recorded.intent,
                 reference,
                 holder_pid,
-            ) {
-                Ok(saved) => return Err(Bail::Done(saved)),
-                Err(bail) => return Err(bail),
-            }
+            )?;
+            return Err(Bail::Done(saved));
         }
     }
 }
