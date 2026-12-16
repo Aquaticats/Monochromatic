@@ -129,11 +129,11 @@ const REGEX_PREDECESSOR_TOKENS: ReadonlySet<string> = new Set([
  Whether a character can start or continue a JavaScript identifier.
  */
 function isIdentifierCharacter({ character, }: { readonly character: string; },): boolean {
-  return (character >= 'a' && character <= 'z')
-    || (character >= 'A' && character <= 'Z')
-    || (character >= '0' && character <= '9')
-    || character === '_'
-    || character === '$';
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= 'A') && (character <= 'Z'))
+    || ((character >= '0') && (character <= '9'))
+    || (character === '_')
+    || (character === '$');
 }
 
 /**
@@ -169,7 +169,13 @@ type ScanState = {
 /**
  Records one significant token, shifting the previous ones.
  */
-function noteToken({ state, token, }: { readonly state: ScanState; readonly token: string; },): void {
+function noteToken({
+  state,
+  token,
+}: {
+  readonly state: ScanState;
+  readonly token: string
+},): void {
   state.tokenBeforeLast = state.lastToken;
   state.lastToken = token;
 }
@@ -187,7 +193,8 @@ function noteString({
   if ((state.lastToken === 'from')
     || (state.lastToken === 'import')
     || ((state.lastToken === '(') && (state.tokenBeforeLast === 'import'))) {
-    state.specifiers.push(text,);
+    state.specifiers
+      .push(text,);
   }
   noteToken({
     state,
@@ -199,7 +206,9 @@ function noteString({
  The string or template literal text from a quote, advancing the cursor past its closing quote.
 
  @param text - the whole file text
+ 
  @param start - index of the opening quote
+ 
  @param quote - the quote character or a backtick
 
  @returns the literal text and the index after the closing quote
@@ -212,7 +221,10 @@ function literalTextAt({
   readonly text: string;
   readonly start: number;
   readonly quote: string;
-},): { readonly value: string; readonly next: number } {
+},): {
+  readonly value: string;
+  readonly next: number
+} {
   /**
    Characters collected before any escape, raw because specifiers carry no escapes worth decoding.
    */
@@ -245,11 +257,18 @@ function literalTextAt({
  Skips a regular expression literal, returning the index after its closing slash.
 
  @param text - the whole file text
+ 
  @param start - index of the opening slash
 
  @returns the index after the closing slash and its flags
  */
-function regexEndAt({ text, start, }: { readonly text: string; readonly start: number; },): number {
+function regexEndAt({
+  text,
+  start,
+}: {
+  readonly text: string;
+  readonly start: number
+},): number {
   /**
    Whether the scan is inside a character class, where `/` does not close the pattern.
    */
@@ -321,7 +340,8 @@ export function importSpecifiersOf({ text, }: { readonly text: string; },): read
         continue;
       }
       if ((character === '$') && (text[index + 1] === '{')) {
-        state.templateReturnDepths.push(state.braceDepth,);
+        state.templateReturnDepths
+          .push(state.braceDepth,);
         state.braceDepth += 1;
         state.inTemplate = false;
         index += 2;
@@ -340,7 +360,10 @@ export function importSpecifiersOf({ text, }: { readonly text: string; },): read
       while ((end < text.length) && isIdentifierCharacter({ character: text[end] ?? '', },)) end += 1;
       noteToken({
         state,
-        token: text.slice(index, end,),
+        token: text.slice(
+          index,
+          end,
+        ),
       },);
       index = end;
       continue;
@@ -349,7 +372,10 @@ export function importSpecifiersOf({ text, }: { readonly text: string; },): read
       /**
        End of the line comment, or of the file.
        */
-      const lineEnd = text.indexOf('\n', index + 2,);
+      const lineEnd = text.indexOf(
+        '\n',
+        index + 2,
+      );
       index = lineEnd === (-1) ? text.length : lineEnd + 1;
       continue;
     }
@@ -357,13 +383,16 @@ export function importSpecifiersOf({ text, }: { readonly text: string; },): read
       /**
        End of the block comment, or of the file.
        */
-      const blockEnd = text.indexOf('*/', index + 2,);
+      const blockEnd = text.indexOf(
+        '*/',
+        index + 2,
+      );
       index = blockEnd === (-1) ? text.length : blockEnd + 2;
       continue;
     }
-    if (character === '\''
-      || character === '"')
-    {
+    if ((character === '\'')
+      || (character === '"'))
+      {
       /**
        The literal read from this quote and the cursor after its closing quote.
        */
@@ -386,7 +415,7 @@ export function importSpecifiersOf({ text, }: { readonly text: string; },): read
     }
     if ((character === '/')
       && REGEX_PREDECESSOR_TOKENS.has(state.lastToken,))
-    {
+      {
       index = regexEndAt({
         text,
         start: index,
@@ -412,8 +441,11 @@ export function importSpecifiersOf({ text, }: { readonly text: string; },): read
         state,
         token: '}',
       },);
-      if (state.templateReturnDepths.at(-1,) === state.braceDepth) {
-        state.templateReturnDepths.pop();
+      if (state.templateReturnDepths
+        .at(-1,)
+        === state.braceDepth) {
+        state.templateReturnDepths
+          .pop();
         state.inTemplate = true;
       }
       index += 1;
@@ -431,7 +463,7 @@ export function importSpecifiersOf({ text, }: { readonly text: string; },): read
       || (character === '\t')
       || (character === '\n')
       || (character === '\r'))
-    {
+      {
       index += 1;
       continue;
     }
@@ -489,7 +521,10 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
  */
 async function folderEntriesOf({ path, }: { readonly path: string; },): Promise<readonly Dirent[]> {
   try {
-    return await readdir(path, { withFileTypes: true, },);
+    return await readdir(
+      path,
+      { withFileTypes: true, },
+    );
   }
   catch (error) {
     if (!Error.isError(error,)) throw error;
@@ -506,7 +541,10 @@ async function folderEntriesOf({ path, }: { readonly path: string; },): Promise<
  */
 async function textIfPresent({ path, }: { readonly path: string; },): Promise<string> {
   try {
-    return await readFile(path, 'utf8',);
+    return await readFile(
+      path,
+      'utf8',
+    );
   }
   catch (error) {
     if (!Error.isError(error,)) throw error;
@@ -578,7 +616,7 @@ async function workspacePackagesOf({ cwd, }: { readonly cwd: string; },): Promis
       /**
        The name the manifest declares, when it declares one.
        */
-      const name = manifest.name;
+      const {name} = manifest;
       if ((typeof name) !== 'string') continue;
       packages.push({
         name,
@@ -587,8 +625,12 @@ async function workspacePackagesOf({ cwd, }: { readonly cwd: string; },): Promis
       },);
     }
   }
-  packages.sort(function byFolder(left, right) {
-    return left.folder.localeCompare(right.folder,);
+  packages.sort(function byFolder(
+    left,
+    right
+  ) {
+    return left.folder
+      .localeCompare(right.folder,);
   },);
   workspaceCache.set(
     cwd,
@@ -624,6 +666,7 @@ function preferredTargetsOf(value: unknown,): readonly string[] {
  The export targets a manifest publishes for one import subpath, preferring its type targets.
 
  @param manifest - the dependency's parsed manifest
+ 
  @param subpath - `.` for the package root, or `./...`
 
  @returns each target path, empty when the manifest publishes nothing for the subpath
@@ -638,7 +681,7 @@ function exportTargetsOf({
   /**
    The manifest's `exports` field, absent on packages that publish with `main` or `types` only.
    */
-  const exportsField = manifest['exports'];
+  const exportsField = manifest.exports;
   if ((typeof exportsField) === 'string') {
     return subpath === '.' ? [exportsField,] : [];
   }
@@ -663,9 +706,9 @@ function exportTargetsOf({
     return subpath === '.' ? preferredTargetsOf(exportsField,) : [];
   }
   if (subpath !== '.') return [];
-  if (manifest['types'] !== undefined) return preferredTargetsOf(manifest['types'],);
-  if (manifest['main'] !== undefined) return preferredTargetsOf(manifest['main'],);
-  if (manifest['module'] !== undefined) return preferredTargetsOf(manifest['module'],);
+  if (manifest.types !== undefined) return preferredTargetsOf(manifest.types,);
+  if (manifest.main !== undefined) return preferredTargetsOf(manifest.main,);
+  if (manifest.module !== undefined) return preferredTargetsOf(manifest.module,);
   return [];
 }
 
@@ -678,7 +721,10 @@ function isBuiltTarget({ target, }: { readonly target: string; },): boolean {
   /**
    The target with separators normalized for the test.
    */
-  const normalized = target.replaceAll('\\', '/',);
+  const normalized = target.replaceAll(
+    '\\',
+    '/',
+  );
   return normalized.startsWith('./dist/',)
     || normalized.startsWith('dist/',)
     || normalized.includes('/dist/',);
@@ -717,13 +763,27 @@ async function moduleExists({ path, }: { readonly path: string; },): Promise<boo
    The TypeScript source candidates for an emitted JavaScript extension, which TypeScript ESM imports spell with `.js`.
    */
   const emittedExtensionSource = path.endsWith('.js',)
-    ? ['.ts', '.tsx', '.mts', '.cts',].map(function sourceForJs(extension,) {
-      return `${path.slice(0, -'.js'.length)}${extension}`;
+    ? [
+      '.ts',
+      '.tsx',
+      '.mts',
+      '.cts',
+    ].map(function sourceForJs(extension,) {
+      return `${path.slice(
+        0,
+        -'.js'.length
+      )}${extension}`;
     },)
     : path.endsWith('.mjs',)
-      ? [`${path.slice(0, -'.mjs'.length)}.mts`,]
+      ? [`${path.slice(
+        0,
+        -'.mjs'.length
+      )}.mts`,]
       : path.endsWith('.cjs',)
-        ? [`${path.slice(0, -'.cjs'.length)}.cts`,]
+        ? [`${path.slice(
+          0,
+          -'.cjs'.length
+        )}.cts`,]
         : [];
   /**
    The candidates a TypeScript import resolves to.
@@ -796,7 +856,7 @@ async function noteRelativeImport({
   if ((fromPackage !== '..')
     && (!fromPackage.startsWith(`..${sep}`,)))
     {
-    if (fromPackage === 'dist' || fromPackage.startsWith(`dist${sep}`,)) {
+    if ((fromPackage === 'dist') || fromPackage.startsWith(`dist${sep}`,)) {
       need.ownOutput = true;
       return;
     }
@@ -819,9 +879,12 @@ async function noteRelativeImport({
     /**
      The target path from that dependency's folder.
      */
-    const fromDependency = repositoryRelative.slice(workspacePackage.folder.length + 1,);
-    if (fromDependency === 'dist' || fromDependency.startsWith('dist/',)) {
-      need.dependencyFolders.add(workspacePackage.folder,);
+    const fromDependency = repositoryRelative.slice(workspacePackage.folder
+      .length
+      + 1,);
+    if ((fromDependency === 'dist') || fromDependency.startsWith('dist/',)) {
+      need.dependencyFolders
+        .add(workspacePackage.folder,);
     }
     break;
   }
@@ -900,7 +963,8 @@ function noteBareImport({
     need.ownOutput = true;
     return;
   }
-  need.dependencyFolders.add(dependency.folder,);
+  need.dependencyFolders
+    .add(dependency.folder,);
 }
 
 //endregion Resolving one import specifier
@@ -945,7 +1009,8 @@ async function typescriptFilesOf({ folderAbs, }: { readonly folderAbs: string; }
       }
       if (!entry.isFile()) continue;
       if (!TYPESCRIPT_EXTENSIONS.some(function isTypeScript(extension,) {
-        return entry.name.endsWith(extension,);
+        return entry.name
+          .endsWith(extension,);
       },)) continue;
       files.push(join(
         current,
@@ -953,7 +1018,10 @@ async function typescriptFilesOf({ folderAbs, }: { readonly folderAbs: string; }
       ),);
     }
   }
-  files.sort(function byPath(left, right) {
+  files.sort(function byPath(
+    left,
+    right
+  ) {
     return left.localeCompare(right,);
   },);
   return files;
@@ -1032,7 +1100,10 @@ export async function oxlintBuildNeeds({
   return {
     ownOutput: need.ownOutput,
     generatedSource: need.generatedSource,
-    dependencyFolders: [...need.dependencyFolders,].toSorted(function byFolder(left, right) {
+    dependencyFolders: [...need.dependencyFolders,].toSorted(function byFolder(
+      left,
+      right
+    ) {
       return left.localeCompare(right,);
     },),
   };

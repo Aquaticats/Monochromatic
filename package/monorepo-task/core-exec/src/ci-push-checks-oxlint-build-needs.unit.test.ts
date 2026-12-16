@@ -76,8 +76,8 @@ async function createFixture(): Promise<Fixture> {
  Writes one package manifest with the export map a workspace package carries.
 
  @param fixture - the fixture checkout
- * @param folder - repository-relative package folder
- * @param name - package name
+ @param folder - repository-relative package folder
+ @param name - package name
  */
 async function writePackage({
   fixture,
@@ -124,7 +124,7 @@ await describe({
               "/* from './comment-block.ts' */",
               "const text = \"import x from './string.ts'\";",
               "const template = `import x from './template.ts'`;",
-              "const pattern = /from '\\.\\/regex.ts'/u;",
+              String.raw`const pattern = /from '\.\/regex.ts'/u;`,
               "const expression = `${await import('./inside-template.ts')}`;",
               "function load() { return import('./d.ts'); }",
             ].join('\n',);

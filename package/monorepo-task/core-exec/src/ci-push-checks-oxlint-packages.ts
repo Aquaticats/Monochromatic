@@ -580,7 +580,10 @@ export async function oxlintChangedPackages({
   /**
    Packages whose build the check could not do on this mise-free runner, reported as not looked at.
    */
-  const notLookedAt: { readonly folder: string; readonly reason: string }[] = [];
+  const notLookedAt: {
+    readonly folder: string;
+    readonly reason: string
+  }[] = [];
   /**
    Build results already seen in this run, so a package built as a dependency is not built again for its own lint.
    */
@@ -627,7 +630,7 @@ export async function oxlintChangedPackages({
         break;
       }
       if (built.status !== 0) {
-        if (listed.present && buildFolder === folder) {
+        if (listed.present && (buildFolder === folder)) {
           print(`Left out ${folder}: its build exited with status ${String(built.status,)} before lint:oxlint; listed with ${findingsTextOf({ counts: listed.value, },)}`,);
         }
         else {
