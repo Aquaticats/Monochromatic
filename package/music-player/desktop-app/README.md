@@ -309,6 +309,11 @@ and visible duration timing does not improve because the duration stage still op
 A file-specific `strace` of one track recorded two successful `openat` calls on a cold run
 and none on the warm-cache control.
 
+Unapproved and non-final:
+an agent round wrote this note for issue 6941,
+no code changed,
+and the owner has not reviewed the measurements.
+
 ## Layout
 
 The crate is a library plus a thin binary so the pure logic is unit-testable without audio or a GUI.
