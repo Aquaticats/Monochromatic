@@ -18,6 +18,7 @@ import {
   readFileSync,
 } from 'node:fs';
 import {
+  mkdir,
   mkdtemp,
   readdir,
   readFile,
@@ -92,6 +93,11 @@ const replacementValue = { ready: false, };
  The exact file text the writer must produce for `replacementValue`.
  */
 const replacementValueFileText = '{\n  "ready": false\n}\n';
+
+/**
+ Timestamp held constant so two writes in one process share one millisecond.
+ */
+const sameMillisecondTimestamp = 1_800_000_000_000;
 
 /**
  The Electron main processes that write the boundary-test state file, each with
@@ -267,6 +273,7 @@ async function makeDestinationFixture(): Promise<DestinationFixture> {
 
 await describe({
   name: writeJsonFileAtomically.name,
+  concurrency: 1,
   children: [
     it({
       name: 'writes two-space JSON with one trailing newline',
@@ -315,6 +322,72 @@ await describe({
           value: fixtureValue,
         },);
 
+        expect(await readdir(fixture.directory,),).toEqual(['state.json',],);
+      },
+    },),
+    it({
+      name: 'removes its temporary file when renaming over the destination fails',
+      fn: async () => {
+        await using fixture = await makeDestinationFixture();
+        await mkdir(
+          fixture.filePath,
+          { recursive: true, },
+        );
+
+        /**
+         Error raised by the failed rename.
+         */
+        let caught: unknown;
+        try {
+          await writeJsonFileAtomically({
+            filePath: fixture.filePath,
+            value: fixtureValue,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect(await readdir(fixture.directory,),).toEqual(['state.json',],);
+      },
+    },),
+    it({
+      name: 'gives two writes of one destination in the same millisecond distinct temporary files',
+      fn: async ({ sinon, },) => {
+        sinon.useFakeTimers({
+          now: sameMillisecondTimestamp,
+          toFake: ['Date',],
+        },);
+        await using fixture = await makeDestinationFixture();
+
+        /**
+         Settled outcomes of both writes.
+         */
+        const outcomes = await Promise.allSettled([
+          writeJsonFileAtomically({
+            filePath: fixture.filePath,
+            value: fixtureValue,
+          },),
+          writeJsonFileAtomically({
+            filePath: fixture.filePath,
+            value: replacementValue,
+          },),
+        ],);
+
+        expect(outcomes.map(function outcomeStatus(outcome,) {
+          return outcome.status;
+        },),).toEqual([
+          'fulfilled',
+          'fulfilled',
+        ],);
+        expect([
+          fixtureValueFileText,
+          replacementValueFileText,
+        ],).toContain(await readFile(
+          fixture.filePath,
+          'utf8',
+        ),);
         expect(await readdir(fixture.directory,),).toEqual(['state.json',],);
       },
     },),

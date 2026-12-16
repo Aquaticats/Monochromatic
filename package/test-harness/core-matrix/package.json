@@ -26,6 +26,7 @@
     "@monochromatic-dev/container-limit-core": "workspace:*",
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/shell-argument-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "nano-spawn": "catalog:"
   },

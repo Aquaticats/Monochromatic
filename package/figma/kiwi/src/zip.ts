@@ -10,6 +10,12 @@
 import { promisify, } from 'node:util';
 import { inflateRaw, } from 'node:zlib';
 
+import { ensureZipRange, } from './zip-archive-reads.ts';
+import {
+  parseCentralDirectoryLocation,
+  resolveCentralEntryValues,
+} from './zip64-metadata.ts';
+
 /**
  End of central directory signature.
  */
@@ -29,16 +35,6 @@ const LOCAL_FILE_SIGNATURE = 0x04_03_4B_50;
  Minimum EOCD record byte length.
  */
 const EOCD_MIN_LENGTH = 22;
-
-/**
- EOCD offset for central directory entry count.
- */
-const EOCD_ENTRY_COUNT_OFFSET = 10;
-
-/**
- EOCD offset for central directory start.
- */
-const EOCD_CENTRAL_DIRECTORY_OFFSET = 16;
 
 /**
  Central directory fixed header byte length.
@@ -166,25 +162,19 @@ export async function extractZipEntries(buffer: Uint8Array,): Promise<Map<string
     bufferLength: buffer.length,
   },);
   /**
-   Central directory start offset.
+   Central directory location from EOCD or ZIP64 metadata.
    */
-  const centralDirectoryOffset = view.getUint32(
-    eocdOffset + EOCD_CENTRAL_DIRECTORY_OFFSET,
-    true,
-  );
-  /**
-   Number of central directory entries.
-   */
-  const centralDirectoryEntries = view.getUint16(
-    eocdOffset + EOCD_ENTRY_COUNT_OFFSET,
-    true,
-  );
+  const location = parseCentralDirectoryLocation({
+    bufferLength: buffer.length,
+    eocdOffset,
+    view,
+  },);
 
   return new Map(await parseCentralDirectory({
     buffer,
     view,
-    centralDirectoryOffset,
-    centralDirectoryEntries,
+    centralDirectoryOffset: location.centralDirectoryOffset,
+    centralDirectoryEntries: location.centralDirectoryEntries,
   },),);
 }
 
@@ -299,6 +289,12 @@ function parseCentralEntry(
     readonly view: DataView;
   },
 ): ParsedZipEntry {
+  ensureZipRange({
+    bufferLength: buffer.length,
+    length: CENTRAL_DIRECTORY_HEADER_LENGTH,
+    offset,
+    what: 'central directory entry',
+  },);
   if (view.getUint32(
     offset,
     true,
@@ -313,16 +309,16 @@ function parseCentralEntry(
     true,
   );
   /**
-   Compressed byte length.
+   Compressed byte length, or a ZIP64 sentinel.
    */
-  const compressedSize = view.getUint32(
+  const compressedSizeField = view.getUint32(
     offset + CENTRAL_COMPRESSED_SIZE_OFFSET,
     true,
   );
   /**
-   Expected uncompressed byte length.
+   Expected uncompressed byte length, or a ZIP64 sentinel.
    */
-  const uncompressedSize = view.getUint32(
+  const uncompressedSizeField = view.getUint32(
     offset + CENTRAL_UNCOMPRESSED_SIZE_OFFSET,
     true,
   );
@@ -348,20 +344,49 @@ function parseCentralEntry(
     true,
   );
   /**
-   Local file header offset.
+   Local file header offset, or a ZIP64 sentinel.
    */
-  const localHeaderOffset = view.getUint32(
+  const localHeaderOffsetField = view.getUint32(
     offset + CENTRAL_LOCAL_HEADER_OFFSET,
     true,
   );
+  ensureZipRange({
+    bufferLength: buffer.length,
+    length: CENTRAL_DIRECTORY_HEADER_LENGTH
+      + fileNameLength
+      + extraLength
+      + commentLength,
+    offset,
+    what: 'central directory entry',
+  },);
+  /**
+   Start offset of the central entry filename.
+   */
+  const fileNameStart = offset + CENTRAL_DIRECTORY_HEADER_LENGTH;
   /**
    Decoded filename.
    */
   const fileName = new TextDecoder('ascii',).decode(buffer.subarray(
-    offset + CENTRAL_DIRECTORY_HEADER_LENGTH,
-    offset + CENTRAL_DIRECTORY_HEADER_LENGTH
-      + fileNameLength,
+    fileNameStart,
+    fileNameStart + fileNameLength,
   ),);
+  /**
+   Entry sizes and local header offset after resolving ZIP64 sentinels.
+   */
+  const {
+    compressedSize,
+    localHeaderOffset,
+    uncompressedSize,
+  } = resolveCentralEntryValues({
+    centralOffset: offset,
+    compressedSize: compressedSizeField,
+    extraLength,
+    extraOffset: fileNameStart + fileNameLength,
+    fileName,
+    localHeaderOffset: localHeaderOffsetField,
+    uncompressedSize: uncompressedSizeField,
+    view,
+  },);
   /**
    Decompressed entry content.
    */
@@ -447,6 +472,12 @@ async function readEntryContent(
     readonly view: DataView;
   },
 ): Promise<Uint8Array> {
+  ensureZipRange({
+    bufferLength: buffer.length,
+    length: LOCAL_HEADER_LENGTH,
+    offset: localHeaderOffset,
+    what: 'local file header',
+  },);
   if (view.getUint32(
     localHeaderOffset,
     true,
@@ -454,18 +485,40 @@ async function readEntryContent(
     throw new Error(`Invalid local file header at offset ${localHeaderOffset}`);
 
   /**
+   Local filename byte length.
+   */
+  const localFileNameLength = view.getUint16(
+    localHeaderOffset + LOCAL_FILE_NAME_LENGTH_OFFSET,
+    true,
+  );
+  /**
+   Local extra field byte length.
+   */
+  const localExtraLength = view.getUint16(
+    localHeaderOffset + LOCAL_EXTRA_LENGTH_OFFSET,
+    true,
+  );
+  ensureZipRange({
+    bufferLength: buffer.length,
+    length: LOCAL_HEADER_LENGTH
+      + localFileNameLength
+      + localExtraLength,
+    offset: localHeaderOffset,
+    what: 'local file header',
+  },);
+  /**
    Entry compressed data offset.
    */
   const dataOffset = localHeaderOffset
     + LOCAL_HEADER_LENGTH
-    + view.getUint16(
-      localHeaderOffset + LOCAL_FILE_NAME_LENGTH_OFFSET,
-      true,
-    )
-    + view.getUint16(
-      localHeaderOffset + LOCAL_EXTRA_LENGTH_OFFSET,
-      true,
-    );
+    + localFileNameLength
+    + localExtraLength;
+  ensureZipRange({
+    bufferLength: buffer.length,
+    length: compressedSize,
+    offset: dataOffset,
+    what: `compressed data for "${fileName}"`,
+  },);
   /**
    Compressed entry data.
    */

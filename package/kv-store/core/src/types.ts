@@ -41,7 +41,8 @@ export type LruEvictionPolicy = {
    */
   readonly policy: 'lru';
   /**
-   Maximum entries before the oldest is evicted.
+   Maximum entries before the oldest is evicted; must be a positive integer.
+   Store construction throws `InvalidLruMaxSizeError` otherwise.
    */
   readonly maxSize: number;
 };

@@ -54,6 +54,17 @@ const STDOUT_ONLY_SCRIPT = [
 ].join('\n',);
 
 /**
+ Script of a fixture run that writes one line on each stream and then exits nonzero, so a test can check what a failed
+ run carries out of the backend.
+ */
+const FAILING_BOTH_STREAMS_SCRIPT = [
+  "process.stdout.write('matrix fixture stdout',);",
+  "process.stderr.write('matrix fixture stderr',);",
+  'process.exitCode = 3;',
+  '',
+].join('\n',);
+
+/**
  Disposable scratch directory that cleans itself up via `Symbol.asyncDispose`.
  */
 type ScratchDir = {
@@ -263,6 +274,107 @@ await describe({
 
         expect(output.trim(),).toBe('matrix fixture stdout',);
         expect(messages,).toEqual(['[warn] [runHost] matrix fixture stderr',],);
+      },
+    },),
+
+    it({
+      name: 'runContainer puts a failed run\'s stdout and stderr in the thrown error',
+      fn: async () => {
+        await using dir = await createScratchDir('container-failure',);
+        /**
+         Stand-in for the real program, found on `PATH` before it; this one fails after writing both streams.
+         */
+        const standInPath = join(
+          dir.path,
+          'podman',
+        );
+
+        await writeFile(
+          standInPath,
+          `#!/usr/bin/env node\n${FAILING_BOTH_STREAMS_SCRIPT}`,
+          'utf8',
+        );
+        await chmod(standInPath, 0o755,);
+
+        /**
+         What the logger recorded during the failed run; recording keeps the fixture quiet.
+         */
+        const messages: string[] = [];
+        /**
+         The rejection the failed run produced.
+         */
+        let caught: unknown;
+        try {
+          await withDirectoryFirstOnPath({
+            directory: dir.path,
+            probe: async function runFailedContainer(): Promise<string> {
+              return await runContainer({
+                combination: {
+                  file: '/workspace/test.unit.matrix.test.ts',
+                  os: 'container:ubuntu',
+                  user: 'root',
+                  runtime: 'node',
+                },
+                monorepoRoot: dir.path,
+                l: recordingLogger(messages,),
+              },);
+            },
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('matrix fixture stdout',);
+        expect((caught as Error).message,).toContain('matrix fixture stderr',);
+      },
+    },),
+
+    it({
+      name: 'runHost puts a failed run\'s stdout and stderr in the thrown error',
+      fn: async () => {
+        await using dir = await createScratchDir('host-failure',);
+        /**
+         Script of a run that fails after writing both streams.
+         */
+        const scriptPath = join(
+          dir.path,
+          'fails-with-both-streams.ts',
+        );
+
+        await writeFile(
+          scriptPath,
+          FAILING_BOTH_STREAMS_SCRIPT,
+          'utf8',
+        );
+
+        /**
+         What the logger recorded during the failed run; recording keeps the fixture quiet.
+         */
+        const messages: string[] = [];
+        /**
+         The rejection the failed run produced.
+         */
+        let caught: unknown;
+        try {
+          await runHost({
+            combination: {
+              file: scriptPath,
+              os: 'host:',
+              user: 'root',
+              runtime: 'node',
+            },
+            l: recordingLogger(messages,),
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('matrix fixture stdout',);
+        expect((caught as Error).message,).toContain('matrix fixture stderr',);
       },
     },),
 

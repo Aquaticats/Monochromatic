@@ -151,11 +151,40 @@ export async function sendControlCommand(
    */
   const client = createConnection(socketPath,);
   client.setEncoding('utf8',);
+  client.on(
+    'error',
+    function handleLateSocketError(): void {
+      client.destroy();
+    },
+  );
 
   /**
    Abort signal bounding connect and response waits.
    */
   const signal = AbortSignal.timeout(controlResponseDeadlineMs,);
+  /**
+   Destroys the client when the control response deadline elapses.
+   */
+  function destroyClientOnDeadline(): void {
+    client.destroy(new Error('Control response deadline elapsed.',),);
+  }
+  signal.addEventListener(
+    'abort',
+    destroyClientOnDeadline,
+    { once: true, },
+  );
+  /**
+   Cleanup guard releasing the deadline listener when the request settles.
+   */
+  await using _deadlineGuard = {
+    [Symbol.asyncDispose](): Promise<void> {
+      signal.removeEventListener(
+        'abort',
+        destroyClientOnDeadline,
+      );
+      return Promise.resolve();
+    },
+  };
 
   try {
     await once(
@@ -166,15 +195,18 @@ export async function sendControlCommand(
     client.write(`${command}\n`,);
 
     /**
-     Event payload from the line-oriented control protocol.
+     Accumulated bytes of the line-oriented control protocol response.
      */
-    const responseEvent = await once(
-      client,
-      'data',
-      { signal, },
-    );
-    client.end();
-    return parseSocketResponse({ value: responseEvent[0], },);
+    const response = { text: '', };
+    for await (const chunk of client.iterator({ destroyOnReturn: false, },)) {
+      response.text += String(chunk,);
+      if (response.text
+        .includes('\n',)) {
+        client.end();
+        return parseSocketResponse({ value: response.text, },);
+      }
+    }
+    throw new Error('Control socket closed before sending a response line.',);
   }
   catch (error: unknown) {
     client.destroy();

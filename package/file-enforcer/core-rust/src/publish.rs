@@ -236,9 +236,12 @@ fn longest_path_first(
 
 /// What:
 ///  Remove abandoned staging files left beside the paths this run will touch.
+///  A staging file is `.{target}{STAGING_MARKER}{pid}` for one of this plan's drifted targets,
+///  with a decimal process id.
 /// Why:
 ///  A run killed between write and rename leaves a hidden file;
-/// the next run cleans it.
+/// the next run cleans it,
+/// and any other hidden file beside the outputs is not the tool's to delete.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,9 +267,26 @@ fn clean_staging(
         let Ok(reader) = fs::read_dir(&full) else {
             continue;
         };
+        let mut prefixes: Vec<String> = Vec::new();
+        for drift in drifts {
+            if parent_directory(&drift.path) != directory {
+                continue;
+            }
+            let name = match drift.path.rsplit_once('/') {
+                Some((_, name)) => name,
+                None => drift.path.as_str(),
+            };
+            prefixes.push(format!(".{name}{STAGING_MARKER}"));
+        }
         for entry in reader.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
-            if name.starts_with('.') && name.contains(STAGING_MARKER) {
+            let Some(pid) = prefixes
+                .iter()
+                .find_map(|prefix| return name.strip_prefix(prefix.as_str()))
+            else {
+                continue;
+            };
+            if !pid.is_empty() && pid.chars().all(|character| return character.is_ascii_digit()) {
                 let _ = fs::remove_file(entry.path());
             }
         }

@@ -10,18 +10,18 @@ export default {
   },
   "build:js": {
     "description": "Write the listing core's generated Pi facts, then bundle this package",
-    "run": [
-      "mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate",
-      "mise run build:js:node"
-    ]
+    "depends": [
+      "//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"
+    ],
+    "extends": "build:js"
   },
   "build:js:node": {
     "extends": "build:js:node"
   },
   "lint:types": {
     "description": "Type check the package, which reads the listing core's generated Pi facts",
-    "run": [
-      "mise run lint:types:check"
+    "depends": [
+      "lint:types:check"
     ]
   },
   "lint:types:check": {

@@ -2,6 +2,7 @@ import {
   cssCalc,
   cssClamp,
   cssCompounded,
+  cssCubicBezier,
   type CssDeclarations,
   cssInt,
   cssMax,
@@ -613,5 +614,79 @@ await describe({
       },
     },),
     //endregion
+  ],
+},);
+
+
+await describe({
+  name: 'CSS composition constructor arity',
+  children: [
+    it({
+      name: 'cssCubicBezier emits four coordinates',
+      fn: async () => {
+        expect(cssCubicBezier([0.4, 0, 0.2, 1,],),)
+          .toBe('cubic-bezier(0.4, 0, 0.2, 1)',);
+      },
+    },),
+    it({
+      name: 'cssCubicBezier rejects fewer than four coordinates',
+      fn: async () => {
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssCubicBezier([0.1,],),).toThrow('exactly four',);
+      },
+    },),
+    it({
+      name: 'cssCubicBezier rejects more than four coordinates',
+      fn: async () => {
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssCubicBezier([0, 0, 1, 1, 1,],),).toThrow('exactly four',);
+      },
+    },),
+    it({
+      name: 'cssMin rejects fewer than two values',
+      fn: async () => {
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssMin([],),).toThrow('at least two',);
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssMin([cssRem(1,),],),).toThrow('at least two',);
+      },
+    },),
+    it({
+      name: 'cssMax rejects fewer than two values',
+      fn: async () => {
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssMax([],),).toThrow('at least two',);
+        // @ts-expect-error -- runtime guard for callers that bypass TypeScript
+        expect(() => cssMax([cssRem(1,),],),).toThrow('at least two',);
+      },
+    },),
+    it({
+      name: 'cssMin and cssMax accept more than two values',
+      fn: async () => {
+        expect(cssMin([cssRem(1,), cssRem(2,), cssRem(3,),],),)
+          .toBe('min(1rem, 2rem, 3rem)',);
+        expect(cssMax([cssRem(1,), cssRem(2,), cssRem(3,),],),)
+          .toBe('max(1rem, 2rem, 3rem)',);
+      },
+    },),
+    it({
+      name: 'cssCubicBezier rejects a three-coordinate tuple at the type level',
+      fn: async () => {
+        // @ts-expect-error -- a cubic-bezier needs four coordinates
+        const incomplete: Parameters<typeof cssCubicBezier>[0] = [0, 0, 1,];
+        expect(incomplete,).toHaveLength(3,);
+      },
+    },),
+    it({
+      name: 'cssMin and cssMax reject an empty tuple at the type level',
+      fn: async () => {
+        // @ts-expect-error -- min() needs at least two values
+        const emptyMin: Parameters<typeof cssMin>[0] = [];
+        // @ts-expect-error -- max() needs at least two values
+        const emptyMax: Parameters<typeof cssMax>[0] = [];
+        expect(emptyMin,).toHaveLength(0,);
+        expect(emptyMax,).toHaveLength(0,);
+      },
+    },),
   ],
 },);

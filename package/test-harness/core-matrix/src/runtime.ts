@@ -5,6 +5,7 @@
  and a command pattern for executing test files.
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { Runtime, } from './types.ts';
 
 //region Runtime install scripts
@@ -83,17 +84,19 @@ export function runtimeInstallCommand(runtime: Runtime,): string {
 
  @param runtime - Runtime to use
 
- @param filePath - Absolute path to the file inside the container
+ @param filePath - Absolute path to the file inside the container; quoted as one shell word
 
  @returns shell command string
+
+ @throws ShellArgumentError when filePath holds a NUL character, which no shell argument can carry
 
  @example
  ```ts
  runtimeExecCommand({ runtime: 'bun', filePath: '/workspace/test.ts' });
- // '$HOME/.bun/bin/bun run /workspace/test.ts'
+ // "$HOME/.bun/bin/bun run '/workspace/test.ts'"
 
  runtimeExecCommand({ runtime: 'node', filePath: '/workspace/test.ts' });
- // '$HOME/node/bin/node /workspace/test.ts'
+ // "$HOME/node/bin/node '/workspace/test.ts'"
  ```
  */
 export function runtimeExecCommand({
@@ -107,14 +110,18 @@ export function runtimeExecCommand({
    Absolute runtime binary inside the container.
    */
   const bin = RUNTIME_BIN[runtime];
+  /**
+   File path quoted as one shell word, so spaces, quotes, expansions and separators stay part of the path.
+   */
+  const quotedFilePath = shellQuote(filePath,);
 
   if (runtime === 'node')
-    return `${bin} ${filePath}`;
+    return `${bin} ${quotedFilePath}`;
 
   if (runtime === 'deno')
-    return `${bin} run --allow-all ${filePath}`;
+    return `${bin} run --allow-all ${quotedFilePath}`;
 
-  return `${bin} run ${filePath}`;
+  return `${bin} run ${quotedFilePath}`;
 }
 
 //endregion Runtime install scripts

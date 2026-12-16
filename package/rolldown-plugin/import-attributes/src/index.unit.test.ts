@@ -144,7 +144,15 @@ const RESOLVE_OPTIONS: ResolveIdExtraOptions = {
   kind: 'import-statement',
   importerRawId: undefined,
   importerAttributes: {},
+  importerPhase: 'evaluation',
 };
+
+/** Own names on `Object.prototype` that a plain handler map would answer for. */
+const INHERITED_HANDLER_KEYS: readonly string[] = [
+  'constructor',
+  '__proto__',
+  'toString',
+];
 
 /**
  Resolves one specifier through the plugin's hook with the given context.
@@ -216,6 +224,7 @@ async function callLoad({
     {
       rawId: id,
       attributes: {},
+      phase: 'evaluation',
     },
   );
 }
@@ -303,6 +312,32 @@ await describe({
       },
     },),
     it({
+      name: 'leaves a resolution the resolver marked external external with its untagged id',
+      fn: async () => {
+        /**
+         Descriptor a bare external package resolves to; the hook must not tag or bundle it.
+         */
+        const external: ResolvedId = {
+          id: 'external-package-with-attributes',
+          external: true,
+          attributes: {},
+          moduleSideEffects: true,
+          meta: {},
+        };
+        const resolved = await callResolveId({
+          plugin: importAttributesPlugin(),
+          context: contextResolvingTo(external,),
+          importer: '/project/entry.ts',
+          source: `external-package-with-attributes?${ATTR_QUERY_KEY}=text`,
+        },);
+
+        expect(resolved,).toEqual({
+          id: 'external-package-with-attributes',
+          external: true,
+        },);
+      },
+    },),
+    it({
       name: 'reports nothing for an untagged specifier with no importer to scan',
       fn: async () => {
         const resolved = await callResolveId({
@@ -334,6 +369,17 @@ await describe({
           id: `/project/schema.sql?${ATTR_QUERY_KEY}=unknown`,
         },),).toBeNull();
       },
+    },),
+    ...INHERITED_HANDLER_KEYS.map(function mapInheritedKey(key,) {
+      return it({
+        name: `leaves a marked ID whose type is the inherited object key ${key} to other loaders`,
+        fn: async () => {
+          expect(await callLoad({
+            plugin: importAttributesPlugin(),
+            id: `/project/schema.sql?${ATTR_QUERY_KEY}=${key}`,
+          },),).toBeNull();
+        },
+      },);
     },),
 
     //endregion load

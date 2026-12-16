@@ -53,15 +53,21 @@ so the entire cache-management surface has a test-only blast radius.
 
 ## Phase 1: injective encoder, kept internal
 
-- [ ] Rewrite `buildCacheKey` to a length-prefixed form:
-       `` `${String(argKey.length)}:${argKey}${salt}` ``.
-- [ ] Confirm injectivity:
-       the prefix is decimal digits then a colon,
-       so the first colon always marks the `argKey` boundary and `argKey` is recovered by its declared length,
-       leaving the remainder as `salt`.
+- [x] Rewrite `buildCacheKey` to a length-prefixed, colon-free form:
+       `` `${String(argKey.length)}x${encodePart(argKey)}${encodePart(salt)}` ``,
+       where `encodePart` replaces `%` with `%25` and `:` with `%3A`.
+      A colon separator was rejected after this plan was written:
+       every stored key of the former `argKey:salt` join contains a colon,
+       so a colon length prefix could equal another pair's old key
+       and read its value as the new pair's result.
+- [x] Confirm injectivity:
+       the prefix is decimal digits then `x`,
+       so the boundary marks the end of the declared length and the remainder as `salt`,
+       with `encodePart` injective on its escaped alphabet.
       The split is unambiguous even when `argKey` or `salt` contains colons,
        newlines,
-       or leading digits.
+       or leading digits,
+       and no produced key matches a former colon-joined key.
 - [ ] Keep it regex-free and a single linear construction;
        never export it.
 - [ ] Note:

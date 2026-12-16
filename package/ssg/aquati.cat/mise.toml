@@ -13,6 +13,9 @@ run = [
 description = "Remove dist/ before rebuild so stale artifacts (e.g. logs or editor state accidentally written with cwd=dist) never get packaged by build:compress"
 run = "rm -rf dist"
 
+[tasks."build:js"]
+extends = "build:js"
+
 [tasks."build:js:client"]
 extends = "build:js:client"
 

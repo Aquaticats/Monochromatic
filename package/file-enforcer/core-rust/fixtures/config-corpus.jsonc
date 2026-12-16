@@ -421,6 +421,21 @@
         ],
       },
     },
+    "shared text path has a parent segment": {
+      "reason": "JSON Schema cannot say a string is a relative path inside the worktree",
+      "config": {
+        "rules": [
+          {
+            "kind": "package-licenses",
+            "id": "p",
+            "manifests": [],
+            "directory": "L",
+            "texts": { "MIT": "../MIT.txt" },
+            "requires": [],
+          },
+        ],
+      },
+    },
     "package text path is absolute": {
       "reason": "JSON Schema cannot say a string is a relative path inside each package directory",
       "config": {

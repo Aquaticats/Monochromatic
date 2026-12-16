@@ -64,8 +64,16 @@ export type MatrixOptions = {
   /**
    Maximum number of combinations to run concurrently within one file's suite.
    Defaults to `4`. Set to `1` to run each file's combinations sequentially.
+   Must be a positive integer when set.
    */
   readonly concurrency?: number;
+
+  /**
+   Maximum number of milliseconds one combination's process may run before it is killed.
+   Absent means no time bound. Must be a positive integer when set. A cell that outlives the bound is killed with
+   SIGKILL and fails the matrix with an error naming the bound.
+   */
+  readonly timeout?: number;
 };
 
 /**

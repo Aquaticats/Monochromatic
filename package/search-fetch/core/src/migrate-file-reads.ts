@@ -8,6 +8,7 @@ import {
   readFile,
   stat,
 } from 'node:fs/promises';
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 //region Constants
 
@@ -102,19 +103,6 @@ export class MigrationReadError extends Error {
 
 //endregion Types
 
-
-/**
- Return whether value is a non-null object record.
- 
- @param value - unknown value
- 
- @returns whether value is a record
- */
-function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return (value !== null)
-    && ((typeof value) === 'object')
-    && (!Array.isArray(value,));
-}
 
 /**
  Return whether a filesystem error is a missing-file error.

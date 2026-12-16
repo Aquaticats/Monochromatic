@@ -325,6 +325,46 @@ export function measureTwoSizeRatio<Input>({
 //region Assertion
 
 /**
+ Conservative growth figure the verdict compares:
+ doubled best time over base worst time,
+ so noise in the base arm can only make the verdict more forgiving
+ and a failure stands above the measured spread.
+
+ @param measurement - Two-size measurement to judge
+
+ @returns Conservative ratio printed in the failure and compared against the bound
+ */
+function conservativeRatio(measurement: TwoSizeMeasurement,): number {
+  /**
+   Destructured sizes and timings,
+   each read once for the conservative figure below.
+   */
+  const {
+    base,
+    doubled,
+  } = measurement;
+  /**
+   Base worst time,
+   the denominator before the clock-floor minimum is applied.
+   */
+  const baseWorstMs = base.worstMs;
+  /**
+   Doubled best time,
+   the numerator of the conservative figure.
+   */
+  const doubledBestMs = doubled.bestMs;
+  /**
+   Floor for the denominator,
+   so a clock-floor base timing cannot fabricate growth.
+   */
+  const denominatorFloor = Math.max(
+    baseWorstMs,
+    MIN_BASE_MS,
+  );
+  return doubledBestMs / denominatorFloor;
+}
+
+/**
  Thrown when measured growth outruns the allowed doubling ratio.
  */
 export class TwoSizeRatioError extends Error {
@@ -360,7 +400,6 @@ export class TwoSizeRatioError extends Error {
     const {
       base,
       doubled,
-      ratio,
     } = measurement;
     /**
      Base input size,
@@ -373,10 +412,11 @@ export class TwoSizeRatioError extends Error {
      */
     const doubledSize = doubled.size;
     /**
-     Measured ratio,
+     Conservative growth figure the verdict actually compared,
      named for the printed figure.
      */
-    const ratioText = ratio.toFixed(RATIO_DECIMALS,);
+    const ratioText = conservativeRatio(measurement,)
+      .toFixed(RATIO_DECIMALS,);
     /**
      Base best time,
      named for the printed figure.
@@ -413,7 +453,7 @@ export class TwoSizeRatioError extends Error {
      Doubled worst figure in milliseconds.
      */
     const doubledWorstText = doubledWorstMs.toFixed(MS_DECIMALS,);
-    super(`Time growth from ${baseSize} to ${doubledSize} inputs is ${ratioText}x per doubling, above the ${maxRatio}x bound: base best ${baseBestText} ms (worst ${baseWorstText} ms), doubled best ${doubledBestText} ms (worst ${doubledWorstText} ms). Author an input whose shape reaches the suspected path (a positive control), prove the path is exercised, and land the one-pass rewrite this bound demands.`);
+    super(`Time growth from ${baseSize} to ${doubledSize} inputs is ${ratioText}x per doubling on the conservative criterion (doubled best over base worst), above the ${maxRatio}x bound: base best ${baseBestText} ms (worst ${baseWorstText} ms), doubled best ${doubledBestText} ms (worst ${doubledWorstText} ms). Author an input whose shape reaches the suspected path (a positive control), prove the path is exercised, and land the one-pass rewrite this bound demands.`);
     this.name = 'TwoSizeRatioError';
     this.measurement = measurement;
     this.maxRatio = maxRatio;
@@ -467,6 +507,12 @@ export function expectLinearTimeGrowth<Input>({
   repeats?: number;
   maxRatio?: number;
 },): TwoSizeMeasurement {
+  if (maxRatio <= 0) {
+    throw new TwoSizeRatioInputError(`maxRatio must be positive, since a non-positive bound rejects everything; got ${String(maxRatio)}.`,);
+  }
+  if (!Number.isFinite(maxRatio)) {
+    throw new TwoSizeRatioInputError(`maxRatio must be finite, since a NaN comparison is false and would pass anything; got ${String(maxRatio)}.`,);
+  }
   /**
    Measurement of the two sizes under the bound.
    */
@@ -476,46 +522,7 @@ export function expectLinearTimeGrowth<Input>({
     size,
     repeats,
   },);
-  if (maxRatio <= 0) {
-    throw new TwoSizeRatioInputError(`maxRatio must be positive, since a non-positive bound rejects everything; got ${String(maxRatio)}.`,);
-  }
-  if (!Number.isFinite(maxRatio)) {
-    throw new TwoSizeRatioInputError(`maxRatio must be finite, since a NaN comparison is false and would pass anything; got ${String(maxRatio)}.`,);
-  }
-  /**
-   Destructured sizes and timings,
-   each read once for the verdict below.
-   */
-  const {
-    base,
-    doubled,
-  } = measurement;
-  /**
-   Doubled best time,
-   the numerator of the conservative figure.
-   */
-  const doubledBestMs = doubled.bestMs;
-  /**
-   Base worst time,
-   the denominator of the conservative figure.
-   */
-  const baseWorstMs = base.worstMs;
-  /**
-   Floor for the denominator,
-   so a clock-floor base timing cannot fabricate growth.
-   */
-  const denominatorFloor = Math.max(
-    baseWorstMs,
-    MIN_BASE_MS,
-  );
-  /**
-   Conservative growth figure:
-   doubled best time over base worst time,
-   so noise in the base arm can only make the verdict more forgiving
-   and a failure stands above the measured spread.
-   */
-  const conservativeRatio = doubledBestMs / denominatorFloor;
-  if (conservativeRatio > maxRatio) {
+  if (conservativeRatio(measurement,) > maxRatio) {
     throw new TwoSizeRatioError({
       measurement,
       maxRatio,

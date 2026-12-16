@@ -420,10 +420,18 @@ fn spawn_from(
     } else {
         PaneLocation::Preview(entry.path.clone())
     };
-    let spawned = inner
+    let Some(spawned) = inner
         .state
         .borrow_mut()
-        .spawn_child(source, location, force_duplicate);
+        .spawn_child(source, location, force_duplicate)
+    else {
+        tracing::warn!(
+            source = source.0,
+            entry = %entry.path.display(),
+            "skipping spawn from a closed parent pane"
+        );
+        return;
+    };
     if let Some(column) = column_of(&inner.state.borrow(), spawned) {
         inner.layout.set_focused_column(column);
     }

@@ -19,12 +19,16 @@ export {
 } from './value-difference.ts';
 
 export {
-  describeSide,
   enumerableKeys,
   renderValue,
+} from './value-representation.ts';
+export {
+  describeSide,
+} from './value-side-summary.ts';
+export {
   valueKind,
   valueRole,
-} from './value-representation.ts';
+} from './value-kind.ts';
 
 export {
   entryDifference,
