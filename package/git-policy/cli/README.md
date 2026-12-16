@@ -10173,6 +10173,19 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   and a check still running then has its scope ended by name and is reported as stopped at its deadline
   rather than waited on:
   killing the `systemd-run` client alone would leave the command running in the scope.
+  A check's command ending is the client's own exit,
+  not its streams closing:
+  a descendant that inherits standard output or standard error and outlives the check no longer holds the runner until
+  the deadline.
+  When the check's command ends,
+  the runner reads the processes still in the scope (`bin/native-check-scope-leftover-processes.ts`),
+  ends the scope by its name when any process remains,
+  waits bounded until the scope's control group is empty,
+  and names each program it ended beside the check's result.
+  The check's own exit status stays its verdict:
+  a passing check that left a process still passes,
+  and its line says what the runner ended.
+  Nothing outside the scope is signalled.
   The deadline is refused when it is 0,
   because a step started with no bound could wait forever,
   and when it is longer than 2147483 seconds,
@@ -10245,6 +10258,14 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   The exit status is 0 when every check passed and 2 when one failed or ran past its deadline,
   so a coordinator can branch on it;
   a command line or a cap that is refused exits 1 and prints the reason.
+- A commit service with no client ends by itself after three hours with nothing to do
+  (`IDLE_EXIT` in the Rust service),
+  and while it runs it asks once a minute whether its worktree is gone and ends when it is.
+  On a session with a user manager the wrapper starts a service in a transient scope of its own,
+  so that service is outside any check's scope;
+  a fixture that starts a service directly without a manager places it in the cgroup of whatever started it,
+  including a check's scope,
+  and the runner ends that scope when the check's command ends.
 - `native:install <version>` moves the installed wrapper to a released version and takes one real commit sample with
   it (`bin/native-install.ts`,
   whose steps and texts live in `bin/native-install-steps.ts`):
