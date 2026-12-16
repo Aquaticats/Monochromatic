@@ -776,9 +776,11 @@ export async function getPostDates(
         slug: githubSlug,
         repoRelPath,
       },);
-      l.info(
-        `shallow clone: resolved published date for ${filePath} via gh api`,
-      );
+      if (ghIso !== ABSENT) {
+        l.info(
+          `shallow clone: resolved published date for ${filePath} via gh api`,
+        );
+      }
       return ghIso;
     })();
 
