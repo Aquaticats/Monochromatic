@@ -18,9 +18,12 @@ use std::{
 };
 
 /// What:
-///  a QML probe that loads one bench window, inspects its ListViews, and prints max offsets.
+///  a QML probe that loads one bench window,
+///  inspects its ListViews,
+///  and prints max offsets.
 /// Why:
-///  the bench files are crash repros, so the test observes scrolling without relying on exit status.
+///  the bench files are crash repros,
+///  so the test observes scrolling without relying on exit status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,7 +93,8 @@ Item {
 /// What:
 ///  locate the Qt6 qml runtime beside qmake's host executables directory.
 /// Why:
-///  the host's `/usr/bin/qml` may be Qt5, while build.rs uses qmake6's Qt6 installation.
+///  the host's `/usr/bin/qml` may be Qt5,
+///  while build.rs uses qmake6's Qt6 installation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
