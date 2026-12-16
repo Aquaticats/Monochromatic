@@ -479,7 +479,8 @@ impl Engine {
     /// What:
     ///      `pub(crate) fn spawn_with_cache_and_audio<F, A>(on_update: F, cache: CacheHandle, audio_setup: A) -> Engine`
     ///      starts the worker around an injected cache handle and an injected audio setup step.
-    ///  `A` is the callable type; the WHERE clause requires it to run once (`FnOnce`),
+    ///  `A` is the callable type;
+    ///  the WHERE clause requires it to run once (`FnOnce`),
     ///  move to another thread (`Send`),
     ///  and own no short-lived borrows (`'static`).
     /// Why:
@@ -727,16 +728,16 @@ fn run(
     cache: CacheHandle,
     setup_audio: AudioSetup,
 ) {
-    // What:     `let mut setup_audio: Option<AudioSetup> = Some(setup_audio);`. Keep the audio
-    //           setup callable for the first loop pass; `Some` is the present case of `Option`
-    //           (its sibling `None` means no setup is left).
+    // What:     `let mut pending_audio_setup: Option<AudioSetup> = Some(setup_audio);`. Keep the
+    //           audio setup callable for the first loop pass; `Some` is the present case of
+    //           `Option` (its sibling `None` means no setup is left).
     // Why:      A launch's queued commands must be handled before audio startup runs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let setupAudio: AudioSetup | null = setupAudio;
+    // let pendingAudioSetup: AudioSetup | null = setupAudio;
     // ```
-    let mut setup_audio: Option<AudioSetup> = Some(setup_audio);
+    let mut pending_audio_setup: Option<AudioSetup> = Some(setup_audio);
 
     // What:     `let mut controller = Controller::new(on_update, None, cache);`. Build the
     //           mutable controller state without an output yet, around the injected cache
@@ -908,7 +909,7 @@ fn run(
             break;
         }
 
-        // What:     `if let Some(setup) = setup_audio.take() { ... }`. Start audio once, after
+        // What:     `if let Some(setup) = pending_audio_setup.take() { ... }`. Start audio once, after
         //           the commands already queued at startup have been handled. `take()` moves the
         //           callable out so later loop passes skip this block.
         // Why:      A listener gets the first queue without waiting for rtkit or the audio
@@ -916,10 +917,10 @@ fn run(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const setup = setupAudio; setupAudio = null;
+        // const setup = pendingAudioSetup; pendingAudioSetup = null;
         // if (setup) { try { controller.installOutput(setup(currentWorkerRef)); } catch (e) { warn(e); controller.emit(audioUnavailable(e)); } }
         // ```
-        if let Some(setup) = setup_audio.take() {
+        if let Some(setup) = pending_audio_setup.take() {
             // What:     `match setup(thread::current()) { ... }`. Run the audio setup with the
             //           handle of THIS worker thread; the setup returns an output or the
             //           backend's error.

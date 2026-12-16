@@ -253,7 +253,8 @@ trait QuietEvents {
     /// What:
     ///      `fn next(&mut self) -> Result<Change, mpsc::RecvTimeoutError>`.
     ///  Block until the next change arrives,
-    ///  or answer `Disconnected` (the error case of `Result`, sibling of `Ok`) when the sender closed.
+    ///  or answer `Disconnected` (the error case of `Result`,
+    ///  sibling of `Ok`) when the sender closed.
     /// Why:
     ///       The debounce loop needs the first change of a burst before it can start its quiet window.
     ///
@@ -519,7 +520,8 @@ fn debounce_loop_with<E: QuietEvents, F: Fn(Change)>(
 /// after a change it waits for `DEBOUNCE_MS` without another (at most `MAX_DEBOUNCE_MS`),
 ///  then calls `on_change` once with the union of what it saw.
 /// Why:
-///       Production uses the real channel; the loop itself lives in `debounce_loop_with`.
+///       Production uses the real channel;
+///  the loop itself lives in `debounce_loop_with`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
