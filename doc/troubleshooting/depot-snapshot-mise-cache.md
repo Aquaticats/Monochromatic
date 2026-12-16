@@ -1,6 +1,11 @@
 # A Depot CI snapshot consumer waits on an additional mise cache restore
 
-## Mise 2026.10.9 offline snapshot controls need the runner's home context
+Note 2026-12-15T21:40:56-05:00:
+this file is a campaign log of four Depot snapshot incidents,
+the H2 sections named Incident 1 to Incident 4,
+with one consolidated `## Upstream filing decision` section.
+
+## Incident 1: Mise 2026.10.9 offline snapshot controls need the runner's home context
 
 ### Symptom and source boundary
 
@@ -51,7 +56,7 @@ avoiding an additional setup-action cache restore.
 The image's tool manifest and frozen source/lock/policy hashes are checked before actual consumers run.
 Changing the checkout does not update the prepared tools automatically.
 
-## Depot native snapshot tags and block metadata are separate boundaries
+## Incident 2: Depot native snapshot tags and block metadata are separate boundaries
 
 ### Symptom and deciding-source limit
 
@@ -101,7 +106,7 @@ while the resolved manifest is `sha256:fb197837831d438592d9455b3a31d808a20ad8bdc
 Use the manifest when binding a fresh-image consumer.
 Neither the helper's `max-age: 6h` input nor a successful push proves registry deletion after that interval.
 
-### Research verification and upstream filing decision
+### Research verification and filing record
 
 The [reuse campaign](../planning/depot-reuse-strategy-research.md)
 and [digest-bound receipts](../audit/depot-reuse-strategy-2026-10-18.evidence.json) retain the exact workflows,
@@ -128,7 +133,7 @@ Those narrow searches are not exhaustive duplicate checks.
 There is no justified upstream filing to add.
 No external issue or comment was sent.
 
-## Symptom
+### Symptom
 
 In trial run `qrjbnf2gbv` on 2026-10-15,
 the prepared-image consumer logged `Restoring mise cache` at `22:04:47.258Z`
@@ -141,7 +146,7 @@ and unit tests subsequently passed.
 The image already contained the installed Node tools and workspace dependencies.
 The additional Actions cache was unnecessary for the intended image-reuse experiment.
 
-## Root cause boundary
+### Root cause boundary
 
 The [mise action source](https://github.com/jdx/mise-action),
 revision `c2a87611a18de5b3828c5652fe268e992400cb5c`,
@@ -163,7 +168,7 @@ The observed wait falls within that operation.
 The underlying service delay and retry behavior were not traced;
 do not attribute it to snapshot boot time or conclude that every cache miss has this cost.
 
-## Verification and workaround
+### Verification and workaround
 
 `action.yml:51` defines `cache` with default `true` and documents disabling cache reads and writes.
 Run `jp9w8gw62r` reused the existing snapshot tag and passed the same logger checks with:
@@ -187,14 +192,14 @@ The tested consumer obtains its tools from the prepared Depot image instead.
 Changing a source checkout does not refresh tools baked into an existing image tag;
 image invalidation must remain explicit.
 
-## What does not establish a fix
+### What does not establish a fix
 
 A successful eventual cache miss does not explain the delay.
 No retry-policy change,
 cache service fix,
 or production workflow modification was made.
 
-## Upstream filing decision
+### Filing record
 
 No matching exemption appeared in `.out-of-scope/`.
 `gh search issues 'cache slow' --repo jdx/mise-action` returned no results;
@@ -212,7 +217,7 @@ this is not an exhaustive duplicate search.
 There is no actionable upstream filing to add.
 No external report was sent.
 
-## Systemd 255.4 rejects direct user-manager startup in a fresh Depot snapshot
+## Incident 3: Systemd 255.4 rejects direct user-manager startup in a fresh Depot snapshot
 
 ### Symptom and source boundary
 
@@ -304,7 +309,7 @@ then version `255.4-1ubuntu8.18` arrived at `01:44:19.666Z`.
 The immediate-query failure therefore did not prove a failed boot.
 Fabricating `/run/systemd/system` to bypass the guard was not attempted and is not a verified workaround.
 
-### Upstream filing decision for the runtime boundary
+### Filing record for the runtime boundary
 
 The `.out-of-scope/` search found no exclusion for Depot or systemd startup.
 The repository already tracks the missing-session boundary in
@@ -348,7 +353,7 @@ This path belongs to the tested preparation action configuration;
 a different installation location must update the activation path as well.
 No upstream defect or upstream patch is established.
 
-## Depot CLI 2.102.22 local patches collide with files retained by snapshot checkout
+## Incident 4: Depot CLI 2.102.22 local patches collide with files retained by snapshot checkout
 
 ### Symptom
 
@@ -455,7 +460,7 @@ Those commands ran after package verification passed;
 installed files do not establish a running user manager or audio service.
 This probe did not attempt to create a replacement session manager.
 
-### Upstream filing decision for the patch interaction
+### Filing record for the patch interaction
 
 No `.out-of-scope/` entry names Depot.
 Issue and pull-request searches for `"snapshot" "patch"` in `depot/cli` returned no matches.
@@ -475,3 +480,9 @@ not a claim that no related report exists.
 
 There is no upstream filing artifact to add at this stage.
 No external report was sent.
+
+## Upstream filing decision
+
+No external issue,
+comment or merge request was sent for any of the four incidents;
+each incident's filing record subsection gives its search limits and reasons.
