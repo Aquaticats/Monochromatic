@@ -38,17 +38,39 @@ open class MusicPlayerApplication : Application() {
         Thread({ warmUp() }, WARM_UP_THREAD).apply { isDaemon = true }.start()
     }
 
-    /** Loads the native library and reads the preference files, logging how long each took. */
+    /** Loads the native library and reads the preference files, logging each step's outcome and time. */
     private fun warmUp() {
         /** Start of the native library load. */
         val nativeStart: Long = System.nanoTime()
-        Class.forName(NativeBridge::class.java.name)
-        Log.i(WARM_UP_TAG, "native library loaded ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}")
+        try {
+            Class.forName(NativeBridge::class.java.name)
+            Log.i(WARM_UP_TAG, "native library loaded ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}")
+        } catch (failure: Throwable) {
+            Log.e(
+                WARM_UP_TAG,
+                "native library load failed ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}",
+                failure,
+            )
+        }
         /** Start of the preference reads. */
         val prefsStart: Long = System.nanoTime()
-        LibraryRoot.warmUp(this)
-        SessionStore.warmUp(this)
-        Log.i(WARM_UP_TAG, "preferences read ms=${(System.nanoTime() - prefsStart) / NANOS_PER_MILLI}")
+        /** Whether either preference file could not be read. */
+        var preferencesFailed: Boolean = false
+        try {
+            LibraryRoot.warmUp(this)
+        } catch (failure: Throwable) {
+            preferencesFailed = true
+            Log.e(WARM_UP_TAG, "library preferences read failed", failure)
+        }
+        try {
+            SessionStore.warmUp(this)
+        } catch (failure: Throwable) {
+            preferencesFailed = true
+            Log.e(WARM_UP_TAG, "session preferences read failed", failure)
+        }
+        if (!preferencesFailed) {
+            Log.i(WARM_UP_TAG, "preferences read ms=${(System.nanoTime() - prefsStart) / NANOS_PER_MILLI}")
+        }
     }
 
     /** Constants of the warm-up. */
