@@ -9,10 +9,10 @@ import {
   quantile
 } from './corpus.mjs';
 
+// These four mirror truepeak_core::default_policy; tests/analysis_final_view.rs pins them.
 const SHORT_MAX = 90;
 const CEILING_DB = -1;
 const TOO_LOUD = 0.5;
-const BUDGET = 229_215.18996182326;
 const PASS1_COVERAGE = 0.1;
 
 const tracks = await loadTracks(new URL(
@@ -39,6 +39,7 @@ const longSecs = longTracks.reduce(
   ) => s + t.dur,
   0
 );
+const BUDGET = (shortSecs + longSecs) / 4;
 const cTotal = ((BUDGET - shortSecs) / longSecs) - 0.0001;
 
 function evenIndices(
