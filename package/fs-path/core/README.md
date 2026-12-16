@@ -30,21 +30,24 @@ one walker driven by marker values:
 
 - `findRoot({ marker, cwd?, fs? })`:
    nearest ancestor of `cwd` (itself included) that `marker` accepts,
-   spelled as the caller spelled `cwd`.
-   `cwd` defaults to the process working directory,
-   or `/` where no process exists;
+   returned as an absolute POSIX path that preserves the caller's logical spelling.
+   A relative `cwd` resolves against the process working directory
+   (or `/` where no process exists) before the walk,
+   so it climbs past its own directory.
+   `cwd` defaults to that working directory;
    `fs` defaults to the runtime adapter.
    Rejects with `RootNotFoundError`,
    which carries `marker` (the marker name) and `startDir`.
 - `findRootCached({ marker, cwd? })`:
    memoised variant over the runtime adapter,
-   keyed by marker name and start directory resolved at call time.
+   keyed by marker name and the absolute start directory resolved at call time.
    Concurrent first callers share one walk;
    a rejection stays memoised for its key.
 - `MISE_MONOREPO`:
    nearest ancestor whose `mise.toml` has a `[monorepo]` table header on its own line
    (CRLF endings,
    trailing spaces,
+   spaces or tabs around the key inside the brackets,
    and a trailing comment tolerated;
    a header quoted inside a value refused).
 - `GIT_REPOSITORY`:
