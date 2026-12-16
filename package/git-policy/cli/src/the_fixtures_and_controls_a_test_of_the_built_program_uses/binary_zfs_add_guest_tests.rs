@@ -2164,7 +2164,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
     let last: String = said
         .lines()
         .filter(|line| return !line.trim().is_empty())
-        .last()
+        .next_back()
         .unwrap_or("")
         .to_string();
     assert!(
@@ -2292,7 +2292,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     let last: String = said
         .lines()
         .filter(|line| return !line.trim().is_empty())
-        .last()
+        .next_back()
         .unwrap_or("")
         .to_string();
     assert!(
