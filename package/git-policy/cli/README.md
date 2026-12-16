@@ -1785,7 +1785,8 @@ or any file that is neither ignored nor equal to `main` keeps the whole folder e
 The removal follows no link,
 repeats the comparison immediately before unlinking,
 and compares the opened folder's identity with the proof's recorded identity before taking it,
-so a file that changes between the look and the removal is not lost and a replacement folder is not removed.
+so a file that changes between the two looks is not lost and a replacement folder is not removed.
+A file written into the folder after the second look has passed its place goes with the folder.
 The next command says once that the folder was removed.
 A kill at any instruction leaves the queue record for a later service round or the failed record that names the folder;
 a folder that no record on disk proves is never removed.

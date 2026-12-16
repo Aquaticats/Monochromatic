@@ -4324,8 +4324,11 @@ A folder whose files all pass is removed by the held-handle tree walk that follo
 and the next command shows a notice once that the folder was removed.
 The comparison runs again immediately before anything is unlinked,
 and the removal compares the opened object's identity with the proof's recorded identity before taking it,
-so a file that changes between the first look and the removal keeps the folder and is not lost,
+so a file that changes between the two looks keeps the folder and is not lost,
 and a folder that took the path after the second look is never removed as the compared one.
+A file written into the folder after the second look has passed its place goes with the folder:
+no run has met that,
+and a process working inside the folder keeps it.
 A kill at any instruction leaves either the queue record for a later service round or the failed removal record that names the folder,
 and a folder that no record on disk proves is never removed.
 
