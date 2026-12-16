@@ -34,6 +34,81 @@ const CENTRAL_SIGNATURE = 0x02_01_4B_50;
 const EOCD_SIGNATURE = 0x06_05_4B_50;
 
 /**
+ ZIP64 end of central directory signature.
+ */
+const ZIP64_EOCD_SIGNATURE = 0x06_06_4B_50;
+
+/**
+ ZIP64 end of central directory locator signature.
+ */
+const ZIP64_LOCATOR_SIGNATURE = 0x07_06_4B_50;
+
+/**
+ Extra field identifier carrying ZIP64 sizes and offsets.
+ */
+const ZIP64_EXTRA_FIELD_ID = 0x00_01;
+
+/**
+ Extra field identifier for an unrelated field a writer may place first.
+ */
+const UNRELATED_EXTRA_FIELD_ID = 0xCA_FE;
+
+/**
+ Sentinel a 16-bit ZIP field uses when its value lives in ZIP64 metadata.
+ */
+const ZIP64_SENTINEL_16 = 0xFF_FF;
+
+/**
+ Sentinel a 32-bit ZIP field uses when its value lives in ZIP64 metadata.
+ */
+const ZIP64_SENTINEL_32 = 0xFF_FF_FF_FF;
+
+/**
+ Byte length of an extra field header before its data.
+ */
+const EXTRA_FIELD_HEADER_LENGTH = 4;
+
+/**
+ Byte length of an unsigned 64-bit field.
+ */
+const UINT64_BYTE_LENGTH = 8;
+
+/**
+ Number of values a small 2^32 step adds to the high word of a uint64.
+ */
+const UINT32_RANGE = 2 ** 32;
+
+/**
+ Byte length of one uint32.
+ */
+const UINT32_BYTE_LENGTH = 4;
+
+/**
+ Version needed for ZIP64 features.
+ */
+const ZIP64_VERSION = 45;
+
+/**
+ Byte length of the fixed ZIP64 end of central directory record.
+ */
+const ZIP64_EOCD_LENGTH = 56;
+
+/**
+ Declared byte length after the first 12 bytes of the ZIP64 end of central directory record.
+ */
+const ZIP64_EOCD_REMAINDER_LENGTH = 44;
+
+/**
+ Byte length of the ZIP64 end of central directory locator.
+ */
+const ZIP64_LOCATOR_LENGTH = 20;
+
+/**
+ Byte length of the unrelated extra field placed before the ZIP64 field.
+ */
+const UNRELATED_EXTRA_FIELD_DATA_LENGTH = 2;
+
+/**
  Byte length of a ZIP local file header before the entry name.
  */
 const LOCAL_HEADER_LENGTH = 30;
@@ -92,6 +167,7 @@ type ZipEntryFixture = {
   readonly method?: number;
   readonly name: string;
   readonly uncompressedSizeOverride?: number;
+  readonly zip64?: boolean;
 };
 
 /**
@@ -101,7 +177,59 @@ type ZipLayout = {
   readonly archive: Uint8Array;
   readonly centralOffsets: readonly number[];
   readonly localOffsets: readonly number[];
+  readonly zip64EocdOffset?: number;
 };
+
+/**
+ Writes an unsigned 64-bit little-endian value into a view.
+ 
+ @param view - Destination view.
+ 
+ @param offset - Byte offset of the field.
+ 
+ @param value - Value the fixture stores.
+ */
+function writeUint64LE(view: DataView, offset: number, value: number,): void {
+  view.setUint32(offset, value % UINT32_RANGE, true,);
+  view.setUint32(offset + UINT32_BYTE_LENGTH, Math.floor(value / UINT32_RANGE,), true,);
+}
+
+/**
+ Builds a central-directory ZIP64 extra field carrying all three values.
+ 
+ @param uncompressedSize - Entry uncompressed byte length.
+ 
+ @param compressedSize - Entry compressed byte length.
+ 
+ @param localOffset - Byte offset of the local header.
+ 
+ @returns Extra field bytes, preceded by an unrelated field.
+ */
+function zip64ExtraField(
+  {
+    compressedSize,
+    localOffset,
+    uncompressedSize,
+  }: {
+    readonly compressedSize: number;
+    readonly localOffset: number;
+    readonly uncompressedSize: number;
+  },
+): Uint8Array {
+  const dataLength = 3 * UINT64_BYTE_LENGTH;
+  const unrelatedLength = EXTRA_FIELD_HEADER_LENGTH + UNRELATED_EXTRA_FIELD_DATA_LENGTH;
+  const field = new Uint8Array(unrelatedLength + EXTRA_FIELD_HEADER_LENGTH + dataLength,);
+  const view = new DataView(field.buffer,);
+  view.setUint16(0, UNRELATED_EXTRA_FIELD_ID, true,);
+  view.setUint16(2, UNRELATED_EXTRA_FIELD_DATA_LENGTH, true,);
+  view.setUint16(unrelatedLength, ZIP64_EXTRA_FIELD_ID, true,);
+  view.setUint16(unrelatedLength + 2, dataLength, true,);
+  const valuesOffset = unrelatedLength + EXTRA_FIELD_HEADER_LENGTH;
+  writeUint64LE(view, valuesOffset, uncompressedSize,);
+  writeUint64LE(view, valuesOffset + UINT64_BYTE_LENGTH, compressedSize,);
+  writeUint64LE(view, valuesOffset + (2 * UINT64_BYTE_LENGTH), localOffset,);
+  return field;
+}
 
 /**
  Builds one ZIP local file record.
@@ -163,16 +291,29 @@ function centralRecord(
     readonly nameBytes: Uint8Array;
   },
 ): Uint8Array {
-  const record = new Uint8Array(CENTRAL_HEADER_LENGTH + nameBytes.length,);
+  const uncompressedSize = entry.uncompressedSizeOverride ?? entry.content.length;
+  const zip64Extra = entry.zip64 === true
+    ? zip64ExtraField({ compressedSize, localOffset, uncompressedSize, },)
+    : new Uint8Array();
+  const record = new Uint8Array(CENTRAL_HEADER_LENGTH + nameBytes.length + zip64Extra.length,);
   const view = new DataView(record.buffer,);
   view.setUint32(0, CENTRAL_SIGNATURE, true,);
   view.setUint16(10, entry.method ?? METHOD_STORED, true,);
   view.setUint32(16, crc32(entry.content,), true,);
-  view.setUint32(20, compressedSize, true,);
-  view.setUint32(24, entry.uncompressedSizeOverride ?? entry.content.length, true,);
+  if (entry.zip64 === true) {
+    view.setUint32(20, ZIP64_SENTINEL_32, true,);
+    view.setUint32(24, ZIP64_SENTINEL_32, true,);
+    view.setUint32(42, ZIP64_SENTINEL_32, true,);
+  }
+  else {
+    view.setUint32(20, compressedSize, true,);
+    view.setUint32(24, uncompressedSize, true,);
+    view.setUint32(42, localOffset, true,);
+  }
   view.setUint16(28, nameBytes.length, true,);
-  view.setUint32(42, localOffset, true,);
+  view.setUint16(30, zip64Extra.length, true,);
   record.set(nameBytes, CENTRAL_HEADER_LENGTH,);
+  record.set(zip64Extra, CENTRAL_HEADER_LENGTH + nameBytes.length,);
   return record;
 }
 
@@ -183,7 +324,15 @@ function centralRecord(
  
  @returns Archive bytes and the offsets of the records a test may corrupt.
  */
-function zipArchive({ entries, }: { readonly entries: readonly ZipEntryFixture[]; },): ZipLayout {
+function zipArchive(
+  {
+    entries,
+    zip64 = false,
+  }: {
+    readonly entries: readonly ZipEntryFixture[];
+    readonly zip64?: boolean;
+  },
+): ZipLayout {
   const nameBytes = entries.map(entry => new TextEncoder().encode(entry.name,),);
   const compressed = entries.map((entry,) => entry.method === METHOD_DEFLATE
     ? new Uint8Array(deflateRawSync(entry.content,),)
@@ -206,13 +355,41 @@ function zipArchive({ entries, }: { readonly entries: readonly ZipEntryFixture[]
   const eocd = new Uint8Array(EOCD_LENGTH,);
   const eocdView = new DataView(eocd.buffer,);
   eocdView.setUint32(0, EOCD_SIGNATURE, true,);
-  eocdView.setUint16(10, entries.length, true,);
-  eocdView.setUint32(12, centralBytes.length, true,);
-  eocdView.setUint32(16, localBytes.length, true,);
+  if (!zip64) {
+    eocdView.setUint16(10, entries.length, true,);
+    eocdView.setUint32(12, centralBytes.length, true,);
+    eocdView.setUint32(16, localBytes.length, true,);
+    return {
+      archive: concat([localBytes, centralBytes, eocd,],),
+      centralOffsets,
+      localOffsets,
+    };
+  }
+
+  const zip64EocdOffset = localBytes.length + centralBytes.length;
+  const zip64Eocd = new Uint8Array(ZIP64_EOCD_LENGTH,);
+  const zip64View = new DataView(zip64Eocd.buffer,);
+  zip64View.setUint32(0, ZIP64_EOCD_SIGNATURE, true,);
+  writeUint64LE(zip64View, 4, ZIP64_EOCD_REMAINDER_LENGTH,);
+  zip64View.setUint16(12, ZIP64_VERSION, true,);
+  zip64View.setUint16(14, ZIP64_VERSION, true,);
+  writeUint64LE(zip64View, 24, entries.length,);
+  writeUint64LE(zip64View, 32, entries.length,);
+  writeUint64LE(zip64View, 40, centralBytes.length,);
+  writeUint64LE(zip64View, 48, localBytes.length,);
+  const locator = new Uint8Array(ZIP64_LOCATOR_LENGTH,);
+  const locatorView = new DataView(locator.buffer,);
+  locatorView.setUint32(0, ZIP64_LOCATOR_SIGNATURE, true,);
+  writeUint64LE(locatorView, 8, zip64EocdOffset,);
+  locatorView.setUint32(16, 1, true,);
+  eocdView.setUint16(10, ZIP64_SENTINEL_16, true,);
+  eocdView.setUint32(12, ZIP64_SENTINEL_32, true,);
+  eocdView.setUint32(16, ZIP64_SENTINEL_32, true,);
   return {
-    archive: concat([localBytes, centralBytes, eocd,],),
+    archive: concat([localBytes, centralBytes, zip64Eocd, locator, eocd,],),
     centralOffsets,
     localOffsets,
+    zip64EocdOffset,
   };
 }
 
@@ -279,6 +456,26 @@ function canvasFigBytes(): Uint8Array {
  */
 function utf8(text: string,): Uint8Array {
   return new TextEncoder().encode(text,);
+}
+
+/**
+ Awaits a ZIP extraction refusal and asserts it is a domain error rather than a
+ native DataView RangeError.
+ 
+ @param act - Extraction expected to refuse the archive.
+ 
+ @returns Thrown error.
+ */
+async function zipRefusal(act: () => Promise<unknown>,): Promise<Error> {
+  try {
+    await act();
+  }
+  catch (error) {
+    expect(error,).toBeInstanceOf(Error,);
+    expect(error,).not.toBeInstanceOf(RangeError,);
+    return error as Error;
+  }
+  throw new Error('Expected the archive to be refused',);
 }
 
 await describe({
@@ -373,6 +570,156 @@ await describe({
             await expect(extractZipEntries(corrupted,),).rejects.toThrow(
               `Invalid local file header at offset ${localOffsets[0]}`,
             );
+          },
+        },),
+        it({
+          name: 'throws a domain error when the central directory offset lies past the archive',
+          fn: async () => {
+            const malformed = new Uint8Array(EOCD_LENGTH,);
+            const view = new DataView(malformed.buffer,);
+            view.setUint32(0, EOCD_SIGNATURE, true,);
+            view.setUint16(10, 1, true,);
+            view.setUint32(16, ZIP64_SENTINEL_32, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(malformed,),);
+            expect(refusal.message,).toContain('Malformed ZIP archive',);
+            expect(refusal.message,).toContain(
+              `central directory entry at offset ${ZIP64_SENTINEL_32}`,
+            );
+          },
+        },),
+        it({
+          name: 'throws a domain error when a local header offset lies past the archive',
+          fn: async () => {
+            const { archive, centralOffsets, } = zipArchive({
+              entries: [{ content: utf8('x',), name: 'a.txt', },],
+            },);
+            const corrupted = new Uint8Array(archive,);
+            const badOffset = archive.length + 100;
+            new DataView(corrupted.buffer,).setUint32((centralOffsets[0] as number) + 42, badOffset, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain(`local file header at offset ${badOffset}`,);
+          },
+        },),
+        it({
+          name: 'throws a domain error when a ZIP64 sentinel has no matching extra field',
+          fn: async () => {
+            const { archive, centralOffsets, } = zipArchive({
+              entries: [{ content: utf8('x',), name: 'a.txt', },],
+            },);
+            const corrupted = new Uint8Array(archive,);
+            const centralOffset = centralOffsets[0] as number;
+            new DataView(corrupted.buffer,).setUint32(centralOffset + 42, ZIP64_SENTINEL_32, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain(`central directory entry "a.txt" at offset ${centralOffset}`,);
+            expect(refusal.message,).toContain('no ZIP64 extra field',);
+          },
+        },),
+        it({
+          name: 'throws a domain error when a central directory filename runs past the archive',
+          fn: async () => {
+            const { archive, centralOffsets, } = zipArchive({
+              entries: [{ content: utf8('x',), name: 'a.txt', },],
+            },);
+            const corrupted = new Uint8Array(archive,);
+            const centralOffset = centralOffsets[0] as number;
+            new DataView(corrupted.buffer,).setUint16(centralOffset + 28, ZIP64_SENTINEL_16, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain(`central directory entry at offset ${centralOffset}`,);
+            expect(refusal.message,).toContain(`needs ${CENTRAL_HEADER_LENGTH + ZIP64_SENTINEL_16}`,);
+          },
+        },),
+        it({
+          name: 'extracts an entry whose ZIP64 extra field carries its sizes and local offset',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [{ content: utf8('zip64 payload',), name: 'a.txt', zip64: true, },],
+            },);
+            const entries = await extractZipEntries(archive,);
+            expect(
+              new TextDecoder().decode(entries.get('a.txt',),),
+            ).toBe('zip64 payload',);
+          },
+        },),
+        it({
+          name: 'extracts an archive whose directory location is in the ZIP64 end of central directory record',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [
+                { content: utf8('first',), name: 'a.txt', },
+                { content: utf8('second',), name: 'b.txt', },
+              ],
+              zip64: true,
+            },);
+            const entries = await extractZipEntries(archive,);
+            expect(
+              new TextDecoder().decode(entries.get('a.txt',),),
+            ).toBe('first',);
+            expect(
+              new TextDecoder().decode(entries.get('b.txt',),),
+            ).toBe('second',);
+          },
+        },),
+        it({
+          name: 'throws a domain error for an invalid ZIP64 end of central directory signature',
+          fn: async () => {
+            const { archive, zip64EocdOffset, } = zipArchive({
+              entries: [{ content: utf8('x',), name: 'a.txt', },],
+              zip64: true,
+            },);
+            const corrupted = new Uint8Array(archive,);
+            new DataView(corrupted.buffer,).setUint32(zip64EocdOffset as number, LOCAL_SIGNATURE, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain(
+              `invalid ZIP64 end of central directory signature at offset ${zip64EocdOffset}`,
+            );
+          },
+        },),
+        it({
+          name: 'throws a domain error when a ZIP64 end of central directory offset exceeds exact integers',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [{ content: utf8('x',), name: 'a.txt', },],
+              zip64: true,
+            },);
+            const corrupted = new Uint8Array(archive,);
+            const locatorOffset = archive.length - EOCD_LENGTH - ZIP64_LOCATOR_LENGTH;
+            const view = new DataView(corrupted.buffer,);
+            view.setUint32(locatorOffset + 8, 0, true,);
+            view.setUint32(locatorOffset + 12, ZIP64_SENTINEL_32, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain('ZIP64 end of central directory offset',);
+            expect(refusal.message,).toContain('exceeds the largest exact JavaScript integer',);
+          },
+        },),
+        it({
+          name: 'throws a domain error when a ZIP64 extra field is missing a sentinel value',
+          fn: async () => {
+            const { archive, centralOffsets, } = zipArchive({
+              entries: [{ content: utf8('x',), name: 'a.txt', zip64: true, },],
+            },);
+            const corrupted = new Uint8Array(archive,);
+            const centralOffset = centralOffsets[0] as number;
+            const zip64ExtraOffset = centralOffset + CENTRAL_HEADER_LENGTH + 'a.txt'.length
+              + EXTRA_FIELD_HEADER_LENGTH + UNRELATED_EXTRA_FIELD_DATA_LENGTH;
+            new DataView(corrupted.buffer,).setUint16(zip64ExtraOffset + 2, UINT64_BYTE_LENGTH, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain('is missing compressed size',);
+          },
+        },),
+        it({
+          name: 'throws a domain error when an extra field claims more bytes than remain',
+          fn: async () => {
+            const { archive, centralOffsets, } = zipArchive({
+              entries: [{ content: utf8('x',), name: 'a.txt', zip64: true, },],
+            },);
+            const corrupted = new Uint8Array(archive,);
+            const centralOffset = centralOffsets[0] as number;
+            const zip64ExtraOffset = centralOffset + CENTRAL_HEADER_LENGTH + 'a.txt'.length
+              + EXTRA_FIELD_HEADER_LENGTH + UNRELATED_EXTRA_FIELD_DATA_LENGTH;
+            new DataView(corrupted.buffer,).setUint16(zip64ExtraOffset + 2, ZIP64_SENTINEL_16, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain('extra field for "a.txt"',);
+            expect(refusal.message,).toContain(`needs ${ZIP64_SENTINEL_16} bytes`,);
           },
         },),
       ],

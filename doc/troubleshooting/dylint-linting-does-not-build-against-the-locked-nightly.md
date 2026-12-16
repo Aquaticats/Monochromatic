@@ -89,10 +89,9 @@ in a scope with `MemoryMax=8G`,
 mise run lint:monochromatic-lint -- package/pnpm-shadow/cli/src/shadow_identity/arrival_marker.rs
 ```
 
-- Without `RUSTUP_TOOLCHAIN` in the environment the run fails as quoted above.
+- Without `RUSTUP_TOOLCHAIN` in the environment the run fails as quoted in section `Verification`.
   The linter's own warm step said so in its own words:
-  `lint:monochromatic-lint: the Dylint driver warm step exited 1; the lint run continues,
-  and the closure rule reports the gap it meets beside its findings`.
+  `lint:monochromatic-lint: the Dylint driver warm step exited 1; the lint run continues, and the closure rule reports the gap it meets beside its findings`.
 - The same failure holds when the run is given `RUSTUP_TOOLCHAIN=nightly-2026-11-30` directly,
   which is the value `toolchain.lock.json:512` declares,
   so it is not a missing variable that a person could set.
@@ -170,7 +169,7 @@ the PR search answered 2203.
 
 Its selection link (`https://github.com/trailofbits/dylint/pull/2203`) was not opened in a browser:
 this round had no browser tool,
-the local installed source above is what the root cause rests on,
+the local installed source in section `Upstream filing decision` is what the root cause rests on,
 and the PR is named for the next reader to check.
 
 ## The same failure on `nightly-2026-12-08`
@@ -223,7 +222,7 @@ error: could not compile `dylint_linting` (lib) due to 1 previous error
 ```
 
 So the type is once more not reachable at the path `6.4.0`'s line 794 names.
-The path the compiler's own help suggests is the one the 2026-11-30 reading above found it in.
+The path the compiler's own help suggests is the one the 2026-11-30 reading in section `The same failure on nightly-2026-12-08` found it in.
 The help line is the one E0603 carries,
 the error for a private item,
 which the run of 2026-11-30 printed with its header:
@@ -243,7 +242,7 @@ so it is no file's change that causes it;
 the same control on a `*_tests.rs` file exits 0,
 because the repository configuration turns `rust/avoidable-closure` off for those
 (block `rust-exemptions` of `monochromatic-lint.config.jsonc`).
-No workaround above was applied:
+No workaround in section `The same failure on nightly-2026-12-08` was applied:
 none of them is a round's to apply,
 for the reason this page gives.
 

@@ -248,6 +248,41 @@ fn staging_files_left_by_a_killed_run_are_cleaned_and_modes_are_set_before_renam
     assert!(leftovers.is_empty(), "{leftovers:?}");
 }
 
+#[test]
+fn publish_keeps_hidden_files_that_only_resemble_a_staging_file() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            (".notes.fe-staging-old", "mine"),
+            (".notes.fe-staging-123", "mine too"),
+            (".out.txt.fe-staging-", "empty pid"),
+            (".out.txt.fe-staging-old", "not a pid"),
+            (".out.txt.fe-staging-999998", "abandoned"),
+        ],
+    );
+    let config = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": ["x"]}]}"#;
+    let (code, events) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    assert_eq!(read_text(dir.path(), "out.txt"), "x");
+    assert!(
+        !dir.path().join(".out.txt.fe-staging-999998").exists(),
+        "an abandoned staging file for a path this run touches is cleaned"
+    );
+    for (kept, expected) in [
+        (".notes.fe-staging-old", "mine"),
+        (".notes.fe-staging-123", "mine too"),
+        (".out.txt.fe-staging-", "empty pid"),
+        (".out.txt.fe-staging-old", "not a pid"),
+    ] {
+        assert!(
+            dir.path().join(kept).exists(),
+            "{kept} is not a staging file of this run and must survive"
+        );
+        assert_eq!(read_text(dir.path(), kept), expected);
+    }
+}
+
 /// What:
 ///  A rule that reads a file once,
 /// then changes it,

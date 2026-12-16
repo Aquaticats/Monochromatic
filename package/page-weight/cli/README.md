@@ -25,23 +25,52 @@ This matches file servers that serve precompressed variants when the client adve
 ## Asset discovery
 
 - **HTML**:
-   `<link href>`,
+   `<link href>` when its `rel` loads a resource for the page
+   (`stylesheet`,
+   `icon`,
+   `shortcut` icon,
+   `apple-touch-icon`,
+   `mask-icon`,
+   `manifest`,
+   `preload`,
+   `modulepreload`;
+   navigation relations such as `canonical`,
+   `alternate`,
+   `author`,
+   `license` and `shortlink` are
+   skipped),
    `<script src>`,
    `<img src/srcset>`,
    `<iframe src>`,
-  `<embed src>`,
+   `<embed src>`,
    `<object data>`,
    `<audio src>`,
    `<video src>`,
    `<use href>` / `<use xlink:href>`
 - **`<picture>` / `<video>` / `<audio>`**:
-   the first child `<source>` is treated
-  as the canonical pick (browsers stop at the first matching `<source>`)
-- **`<img srcset>`**:
+   a `<video>` or `<audio>` element's own `src` wins over its `<source>`
+   children;
+   otherwise the first `<source>` whose `media` is absent or `all`/`screen`
+   and whose `type` is absent or a browser-renderable media type is picked,
+   and the `<picture>` `<img>` child or element `src` is the fallback
+- **`<img srcset>` and `<source srcset>`**:
    first candidate URL
+- **`<base href>`**:
+   the first `<base href>` sets the directory the page's relative references
+   resolve against;
+   an external base keeps only root-absolute references
 - **CSS**:
    `url(...)` references in linked stylesheets **and** inline `<style>` blocks,
   with `@import` chains followed recursively
+
+Media conditions other than `all` and `screen` are not evaluated,
+and a `<source>` `type` is checked against a fixed list of browser-renderable media
+types,
+so a conditional source is skipped in favour of the first unconditional
+source or the element's fallback.
+
+The HTML parser converts its tree recursively and can overflow the stack on a
+very deeply nested document before the asset walker runs.
 
 ## Skipped
 

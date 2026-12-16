@@ -36,7 +36,7 @@ what that does to how a session waits is in
 
 Claude Code is distributed as a native executable with its JavaScript bundled,
 not as open source,
-so the trace below reads the installed bundle,
+so the trace in section `Root cause` reads the installed bundle,
 `~/.local/share/claude/versions/2.1.332`,
 with `rg --text --byte-offset --only-matching`.
 Names are minified,

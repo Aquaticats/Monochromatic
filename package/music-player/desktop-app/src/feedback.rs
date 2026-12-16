@@ -35,6 +35,19 @@ pub const FEEDBACK_ERROR_DURATION_MS: i64 = 4_000;
 pub const FEEDBACK_UNDO_DURATION_MS: i64 = 4_000;
 
 /// What:
+///      `pub const FEEDBACK_NOTICE_DURATION_MS` is the default visible time of a notice,
+///  in milliseconds.
+/// Why:
+///      a notice reports a neutral confirmation or status with no action,
+///  and uses the same Short duration as an error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FEEDBACK_NOTICE_DURATION_MS = 4000;
+/// ```
+pub const FEEDBACK_NOTICE_DURATION_MS: i64 = 4_000;
+
+/// What:
 ///      `pub const FEEDBACK_MAX_DURATION_MS` bounds any caller-supplied visible time,
 ///  in milliseconds.
 /// Why:
@@ -48,7 +61,7 @@ pub const FEEDBACK_UNDO_DURATION_MS: i64 = 4_000;
 pub const FEEDBACK_MAX_DURATION_MS: i64 = 60_000;
 
 /// What:
-///      `pub enum FeedbackKind` declares the two closed kinds of transient feedback.
+///      `pub enum FeedbackKind` declares the three closed kinds of transient feedback.
 /// Why:
 ///      Replacement,
 ///  ordering,
@@ -56,7 +69,7 @@ pub const FEEDBACK_MAX_DURATION_MS: i64 = 60_000;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FeedbackKind = "ERROR" | "UNDO";
+/// type FeedbackKind = "ERROR" | "UNDO" | "NOTICE";
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FeedbackKind {
@@ -65,6 +78,9 @@ pub enum FeedbackKind {
     Error,
     /// A successful reversible operation that offers an Undo action.
     Undo,
+    /// A neutral confirmation or status with no action.
+    ///  Never replaces an Undo message.
+    Notice,
 }
 
 /// Methods of `FeedbackKind`.
@@ -82,6 +98,7 @@ impl FeedbackKind {
         return match self {
             Self::Error => FEEDBACK_ERROR_DURATION_MS,
             Self::Undo => FEEDBACK_UNDO_DURATION_MS,
+            Self::Notice => FEEDBACK_NOTICE_DURATION_MS,
         };
     }
 }
@@ -647,16 +664,18 @@ fn entry_display_rank(entry: &&FeedbackEntry) -> u8 {
 ///  where a lower rank is drawn higher.
 /// Why:
 ///      Decision D29 places the Undo message above the error message,
+///  and a neutral notice sits between them,
 ///  whatever order they were shown in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FEEDBACK_DISPLAY_ORDER: FeedbackKind[] = ["UNDO", "ERROR"];
+/// const FEEDBACK_DISPLAY_ORDER: FeedbackKind[] = ["UNDO", "NOTICE", "ERROR"];
 /// ```
 fn display_rank(kind: FeedbackKind) -> u8 {
     return match kind {
         FeedbackKind::Undo => 0,
-        FeedbackKind::Error => 1,
+        FeedbackKind::Notice => 1,
+        FeedbackKind::Error => 2,
     };
 }
 

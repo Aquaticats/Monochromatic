@@ -1,6 +1,8 @@
 /**
- The worktree as a rented machine receives it: the names this crate and its path crates are listed by, the archive made
- from the worktree itself, and its push into the machine's shared folder.
+ The worktree as a rented machine receives it when its remote cannot be fetched: the names this crate and its path
+ crates are listed by, the archive made from the worktree itself, and its push into the machine's shared folder. The
+ normal route checks out the pushed commit from its anonymous public remote on the machine and never makes this archive;
+ this archive is the fallback, kept as it was.
 
  The list is the container gate's own (`bin/native-wrapper-snapshot.ts`), so a crate this one links reaches a rented
  machine exactly as it reaches the gate, and a linked crate the list misses fails that module's control rather than

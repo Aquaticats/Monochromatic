@@ -20,7 +20,7 @@ Note 2026-12-15T17:54:59-05:00:
 The project now resolves `androidx.compose.material3:material3` 1.5.0 from Compose BOM `2026.12.00`;
 `package/music-player/android-app/app/build.gradle.kts` records that the earlier `1.5.0-beta01` pin and its reason are gone.
 The installed 1.5.0 API jar exposes the same row-only scopes and unconditional segment weight;
-the excerpts below stay from the AndroidX source commit named here.
+the excerpts in section `Root cause` stay from the AndroidX source commit named here.
 
 AndroidX source commit `4e931c638cc2fca0f2326b9806a09e9f9d511175` defines the
 single-choice segmented element only as an extension on a row scope.

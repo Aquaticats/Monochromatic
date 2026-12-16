@@ -11,7 +11,7 @@ Note 2026-10-31:
 with the static environment moved to `.config/mise/conf.d/20-env.toml`.
 The regeneration step described in the resolution is historical:
 `mise.toml` is hand-written today,
-and every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve.
+and every `mise.no-env.toml` citation in section `Resolution` keeps the text of its time and its line numbers no longer resolve.
 
 The root task now builds without invoking `try`,
 retains errors from each phase,

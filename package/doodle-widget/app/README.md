@@ -52,6 +52,37 @@ is shown to the person in the `#export-error` alert prefixed with `Export failed
 and is rethrown by `exportAsPdf`;
 a successful export clears the alert and downloads `doodle.pdf`.
 
+## Background upload failure
+
+An uploaded SVG background is read and cleaned before the current drawing and annotations
+are cleared.
+If reading the file or cleaning it fails,
+the drawing,
+its pixels,
+the previous background
+and its undo history stay as they were,
+the alert shows `Upload failed:` followed by the
+original error,
+and the file input clears its value so the same filename can be selected
+again.
+
+## Stroke gestures
+
+A click with no movement leaves no stroke,
+no undo snapshot and no exported geometry.
+Incremental drawing uses the color and width captured when the stroke began,
+matching the stored stroke and every later redraw or export.
+A zoom long-press or pan gesture cancelled by a tool switch clears its timer and pan state,
+so no zoom fires later and no stale hover pans the view.
+
+## Download trigger
+
+PNG,
+SVG and PDF downloads attach the anchor to the document before clicking it and remove
+the anchor and revoke the object URL in a later task,
+so Firefox can start the blob fetch
+before the URL is revoked.
+
 ## Build
 
 ```sh
@@ -65,7 +96,8 @@ The build also writes `dist/final/node/index.mjs`,
 which re-exports the DOM-free stroke state,
 drawing configuration,
 eraser,
-SVG, PNG and PDF export,
+SVG,
+PNG and PDF export,
 percentage position parsing,
 page-state,
 and toolbar-handler modules of `src/index.ts`.

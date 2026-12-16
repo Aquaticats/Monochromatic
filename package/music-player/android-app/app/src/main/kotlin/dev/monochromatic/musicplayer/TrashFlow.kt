@@ -352,7 +352,7 @@ internal data class TrashDocument(
 // ```ts
 // function queryDocument(resolver, uri): TrashDocument | null { ... }
 // ```
-/** Returns the document facts, or null when the provider gives no row or no name or size. */
+/** Returns the document facts, or null when the provider gives no row, no name or size, or fails the query. */
 internal fun queryDocument(context: Context, uri: Uri): TrashDocument? {
     /** Content resolver the provider query runs through. */
     val resolver = context.contentResolver
@@ -362,17 +362,23 @@ internal fun queryDocument(context: Context, uri: Uri): TrashDocument? {
         Document.COLUMN_MIME_TYPE,
         Document.COLUMN_SIZE,
     )
-    /** Cursor over the document facts, or null when the provider returns none. */
-    val cursor = resolver.query(uri, columns, null, null, null) ?: return null
-    cursor.use { rows ->
-        if (!rows.moveToFirst() || rows.isNull(0) || rows.isNull(2)) {
-            return null
+    return try {
+        /** Cursor over the document facts, or null when the provider returns none. */
+        val cursor = resolver.query(uri, columns, null, null, null) ?: return null
+        cursor.use { rows ->
+            if (!rows.moveToFirst() || rows.isNull(0) || rows.isNull(2)) {
+                null
+            } else {
+                TrashDocument(
+                    name = rows.getString(0),
+                    mimeType = if (rows.isNull(1)) null else rows.getString(1),
+                    sizeBytes = rows.getLong(2),
+                )
+            }
         }
-        return TrashDocument(
-            name = rows.getString(0),
-            mimeType = if (rows.isNull(1)) null else rows.getString(1),
-            sizeBytes = rows.getLong(2),
-        )
+    } catch (expectedFailure: Exception) {
+        Log.w(LOG_TAG, "$TRASH_FLOW_TAG document facts query failed", expectedFailure)
+        null
     }
 }
 
@@ -406,28 +412,33 @@ internal fun documentExists(context: Context, uri: Uri): Boolean {
 internal fun parentIdOf(context: Context, treeUri: Uri, documentUri: Uri): String? {
     /** Content resolver the path and child queries run through. */
     val resolver = context.contentResolver
-    /** Path of ids the provider reports for the document, in whatever order it uses. */
-    val path: DocumentsContract.Path = DocumentsContract.findDocumentPath(resolver, documentUri) ?: return null
-    /** Document id of the file itself. */
-    val documentId: String = DocumentsContract.getDocumentId(documentUri)
-    /** Ancestor ids whose path text the document id starts with, so each one really contains the document. */
-    val ancestors: List<String> = path.path.filter { ancestor -> isDescendantDocumentId(ancestor, documentId) }
-    /** Nearest ancestor, which is the one with the longest id. */
-    val parent: String = ancestors.maxByOrNull { ancestor -> ancestor.length } ?: return null
-    /** Folder URI that the document is recreated under. */
-    val parentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parent)
-    if (!parentContainsDocument(
-            resolver = resolver,
-            parentUri = parentUri,
-            documentUri = documentUri,
-            parentId = parent,
-            documentId = documentId,
-        )
-    ) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG parent not confirmed by provider")
-        return null
+    return try {
+        /** Path of ids the provider reports for the document, in whatever order it uses. */
+        val path: DocumentsContract.Path = DocumentsContract.findDocumentPath(resolver, documentUri) ?: return null
+        /** Document id of the file itself. */
+        val documentId: String = DocumentsContract.getDocumentId(documentUri)
+        /** Ancestor ids whose path text the document id starts with, so each one really contains the document. */
+        val ancestors: List<String> = path.path.filter { ancestor -> isDescendantDocumentId(ancestor, documentId) }
+        /** Nearest ancestor, which is the one with the longest id. */
+        val parent: String = ancestors.maxByOrNull { ancestor -> ancestor.length } ?: return null
+        /** Folder URI that the document is recreated under. */
+        val parentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parent)
+        if (!parentContainsDocument(
+                resolver = resolver,
+                parentUri = parentUri,
+                documentUri = documentUri,
+                parentId = parent,
+                documentId = documentId,
+            )
+        ) {
+            Log.w(LOG_TAG, "$TRASH_FLOW_TAG parent not confirmed by provider")
+            return null
+        }
+        parent
+    } catch (expectedFailure: Exception) {
+        Log.w(LOG_TAG, "$TRASH_FLOW_TAG document path lookup failed", expectedFailure)
+        null
     }
-    return parent
 }
 
 // What:     `private fun parentContainsDocument(...)` asks whether a folder contains a document.

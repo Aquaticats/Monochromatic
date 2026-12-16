@@ -1,6 +1,7 @@
 // MCP server: immutable tool registry and JSON-RPC dispatch for spec revision 2026-07-28.
 
 import {
+  JSON_RPC_INTERNAL_ERROR,
   JSON_RPC_INVALID_PARAMS,
   JSON_RPC_METHOD_NOT_FOUND,
   type JsonRpcId,
@@ -43,6 +44,7 @@ import type {
   ToolEntry,
 } from './server-types.ts';
 import { requireProtocolVersion, } from './server-request-version.ts';
+import { ResourceNotFoundError, } from './server-resource-error.ts';
 import {
   MissingProtocolVersionError,
   UnsupportedProtocolVersionError,
@@ -167,7 +169,7 @@ export function createMcpServer(
    
    @param params - Raw request params whose `uri` selects the resource.
    
-   @returns JSON-RPC success, method-not-found, or invalid-params response.
+   @returns JSON-RPC success, method-not-found, invalid-params, or internal-error response.
    */
   async function respondResourcesRead(
     {
@@ -202,8 +204,8 @@ export function createMcpServer(
         message: 'resources/read requires a string "uri" parameter',
       },);
 
-    // Deliberate catch-and-return: a provider that cannot serve a URI reports a request
-    // error to the client rather than crashing the server process.
+    // Deliberate catch-and-return: a provider failure reaches the client as a JSON-RPC
+    // error rather than crashing the server process.
     try {
       /**
        Contents served by the provider for this URI.
@@ -225,10 +227,17 @@ export function createMcpServer(
         l: serverLogger,
       },)
         .error(`resource read failed for "${uri}": ${caughtValueText(error,)}`,);
+      if (error instanceof ResourceNotFoundError) {
+        return respondError({
+          id,
+          code: JSON_RPC_INVALID_PARAMS,
+          message: error.message,
+        },);
+      }
       return respondError({
         id,
-        code: JSON_RPC_INVALID_PARAMS,
-        message: `Resource not readable: ${uri}: ${caughtValueText(error,)}`,
+        code: JSON_RPC_INTERNAL_ERROR,
+        message: `Resource read failed: ${uri}: ${caughtValueText(error,)}`,
       },);
     }
   }

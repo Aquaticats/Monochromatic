@@ -160,7 +160,7 @@ and only a kernel that picks the agent itself loses the table.
   give it fewer jobs,
   a swap file,
   or more memory.
-  In the run above,
+  In the run in section `The fix, and what it cannot do`,
   two `rustc` processes at Cargo's default parallelism reached 5.15 GiB each in a guest of 8 GiB.
 - Any other end of the agent,
   a crash,

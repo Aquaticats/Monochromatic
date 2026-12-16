@@ -11,10 +11,11 @@
 import { readFile, } from 'node:fs/promises';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import type {
-  ResourceContents,
-  ResourceDescriptor,
-  ResourceProvider,
+import {
+  type ResourceContents,
+  type ResourceDescriptor,
+  ResourceNotFoundError,
+  type ResourceProvider,
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 //region Logger
@@ -87,7 +88,7 @@ export type ResponseStore = ResourceProvider & {
 };
 
 /**
- Error thrown when a resource URI is not recorded or its file cannot be read.
+ Error thrown when the file behind a recorded resource URI cannot be read.
  */
 export class ResourceReadError extends Error {
   /**
@@ -216,7 +217,9 @@ export function createResponseStore(
 
    @returns resource contents holding the full response text
 
-   @throws ResourceReadError when the URI is unknown or its file cannot be read
+   @throws ResourceNotFoundError when no response is recorded under the URI
+
+   @throws ResourceReadError when the recorded response file cannot be read
 
    @example
    ```ts
@@ -229,10 +232,7 @@ export function createResponseStore(
      */
     const recorded = responses.get(uri,);
     if (recorded === undefined)
-      throw new ResourceReadError(
-        uri,
-        'no response is recorded under that URI',
-      );
+      throw new ResourceNotFoundError(uri,);
 
     // Deliberate catch-and-rethrow: the read failure names the resource URI so hosts see
     // which recorded response is unreachable rather than a bare file-system error.

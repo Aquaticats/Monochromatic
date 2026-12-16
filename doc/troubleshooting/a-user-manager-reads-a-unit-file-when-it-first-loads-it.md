@@ -335,7 +335,7 @@ Nothing else in the manager's D-Bus surface answers that either:
 `FragmentPath`,
 `LoadState` and the description are what the manager holds,
 not what it read.
-That is a limit of `--check` (see below).
+That is a limit of `--check` (see section `NeedDaemonReload is not a question about the file's text`).
 
 ### What each command answers when there is nothing to act on
 
@@ -376,7 +376,7 @@ and what make it say the opposite when a manager keeps a copy.
 
 ## A manager that started with the unit enabled keeps it, and no reload-free step makes it read the new file
 
-Every measurement above was taken where the account's manager started **without** the path unit enabled,
+Every measurement in section `A manager that started with the unit enabled keeps it, and no reload-free step makes it read the new file` was taken where the account's manager started **without** the path unit enabled,
 and the install's `enable` came afterwards.
 The account this package serves is the other shape:
 its manager starts with the unit enabled,
@@ -430,7 +430,7 @@ names that mechanism first:
 > 3. The unit is currently in the
 >    failed
 >    state.
->    (But see below.)
+>    (But see section `The passage that explains it`.)
 
 The reference that matters here is the one `[Install] WantedBy=paths.target` writes:
 a manager that starts with the symlink in `paths.target.wants` reads that symlink as a `Wants=` dependency,
@@ -446,7 +446,7 @@ the symlink it removes is read by the manager only at a reload.
 
 ### What the container measured, 2026-12-08
 
-The harness is the same as the measurements above:
+The harness is the same as the measurements in section `What the container measured, 2026-12-08`:
 one rootless container per arm of `docker.io/cachyos/cachyos-v4:latest`
 (`systemd 262 (262.2-1-arch)`,
 the workstation's own version),
@@ -521,7 +521,7 @@ so the watch is running again and the older words are what it runs.
 
 The same steps against a manager that started with no unit file and was given
 `enable --no-reload --now pi-plugins-refresh.path` afterwards,
-which is the shape every measurement above used.
+which is the shape every measurement in section `Arm B, the control: the manager starts without the unit` used.
 `paths.target` answered this:
 
 ```text
@@ -616,7 +616,7 @@ So this route does not make this manager read the file either.
 
 The one step that does make it read is `systemctl --user daemon-reload`,
 which reloads every unit file of the manager
-(the passage above,
+(the passage in section `The reload-free routes, and what each one does`,
 "What a reload is"),
 and on this workstation that has the recorded failure:
 139770 ms,
@@ -640,7 +640,7 @@ so on such an account a logout and a login reads nothing,
 and only a boot or a reload a person runs makes it read the files again.
 This workstation's account is that shape:
 `loginctl show-user <account> --no-ask-password --property=Linger` answered `Linger=yes` on 2026-12-08,
-and the answer's page is the one the passages above come from
+and the answer's page is the one the passages in section `A lingering account reads no unit file at a login` come from
 (`systemd 262 (262.2-1-arch)`).
 An account that does not linger gets a manager at its first login and loses it when its last session ends,
 so there the next login after every session has ended reads the files as well.
@@ -808,7 +808,7 @@ and no longer wait ends it.
   is not used here.
 - The 2026-12-08 arms ran in one container each,
   and each container's user manager was started by hand inside it,
-  as the measurements above were.
+  as the measurements in section `The limits` were.
 - Nothing here measured a manager that started with the unit enabled and whose `paths.target` is
   stopped before it is started again,
   which is the one shape where a reload-free route could exist.

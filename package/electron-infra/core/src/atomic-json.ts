@@ -7,8 +7,10 @@
  ```
  */
 
+import { randomUUID, } from 'node:crypto';
 import {
   rename,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 
@@ -58,7 +60,19 @@ export async function writeJsonFileAtomically(
   /**
    Unique temporary path in destination directory.
    */
-  const temporaryPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
+
+  /**
+   Cleanup guard removing the temporary path after rename or a failed write.
+   */
+  await using temporaryFile = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        temporaryPath,
+        { force: true, },
+      );
+    },
+  };
 
   await writeFile(
     temporaryPath,
@@ -67,7 +81,10 @@ export async function writeJsonFileAtomically(
       null,
       2,
     )}\n`,
-    'utf8',
+    {
+      encoding: 'utf8',
+      flag: 'wx',
+    },
   );
   await rename(
     temporaryPath,

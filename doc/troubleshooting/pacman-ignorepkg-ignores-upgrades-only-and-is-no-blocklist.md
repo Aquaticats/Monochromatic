@@ -984,7 +984,7 @@ by variant:
 ### What rests on what
 
 - Measured by this round on 2026-11-29:
-  every quoted output above,
+  every quoted output in section `What rests on what`,
   the state of `/etc/pacman.conf` and of `nfs-utils` on this machine,
   the print-only comparison for the real `nfs-utils` target,
   and every source line quoted,
@@ -1027,7 +1027,7 @@ by variant:
   The same arms under `fakeroot` alone failed with
   `could not change the root directory (Operation not permitted)` before the hook's program ran,
   which is a limit of that route and not of `pacman`.
-- Nothing was run against the host's installed package set beyond the read-only print and query commands above.
+- Nothing was run against the host's installed package set beyond the read-only print and query commands in section `Probe limits`.
 - The `plymouth` runs of 2026-12-03 are print-only,
   against a copy of `/var/lib/pacman` taken at 2026-12-03T05:41-05:00
   whose `local` folder had the entries of `plymouth`,
@@ -1172,7 +1172,7 @@ not a dependency the resolver adds.
 ## What does not work
 
 - Treating `IgnorePkg` as a blocklist.
-  Measured above:
+  Measured in section `What does not work`:
   it lets an explicit install,
   a `-U` upgrade,
   a group pull and a reinstall through,
@@ -1183,12 +1183,12 @@ not a dependency the resolver adds.
   so the run shows the target either way;
   the session's own print-only check was right about the outcome and could not show the question that causes it.
 - `HoldPkg` as the blocklist.
-  Measured above:
+  Measured in section `What does not work`:
   it prompts on removal only,
   and its preset is no,
   so `--noconfirm` refuses a removal while an install is untouched.
 - `IgnorePkg` to keep a dependency out.
-  Measured above:
+  Measured in section `What does not work`:
   when no other package provides the name,
   the dependent package cannot be installed at all,
   which is a broken install rather than a held package;
@@ -1252,7 +1252,7 @@ and both were:
 
 - [Issue 23][issue-23] is the closest report:
   a package in `IgnorePkg` was refused as a dependency,
-  the install failed with the same three warnings measured above,
+  the install failed with the same three warnings measured in section `Duplicate search`,
   and the request is to print *why* the package is ignored.
   It does not ask for a blocklist.
 - [Issue 207][issue-207] is an open RFC about keeping groups synced,

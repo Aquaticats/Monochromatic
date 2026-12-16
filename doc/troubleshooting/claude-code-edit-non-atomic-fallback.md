@@ -28,8 +28,7 @@ grep -n 'proper-lockfile' pnpm-workspace.yaml  -> 4 matches (file mtime 20:17:53
 ```
 
 The same Claude Code session had also seen the file-modification guard fire on a prior
-Edit attempt with `<tool_use_error>File has been modified since read, either by the user
-or by a linter. Read it again before attempting to write it.</tool_use_error>`,
+Edit attempt with `<tool_use_error>File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.</tool_use_error>`,
 indicating that another process was concurrently writing the same file during the session.
 
 ## Verification
@@ -217,8 +216,8 @@ Behaviour summary:
 2.  If any step in (1) throws,
      the catch block logs `Failed to write file atomically: <err>`,
     then opens the target directly with `O_WRONLY | O_CREAT | O_TRUNC` and writes.
-    **`O_TRUNC` zeroes the existing file before the new content is written.
-    ** A concurrent reader during this window observes the file as empty.
+    **`O_TRUNC` zeroes the existing file before the new content is written.**
+    A concurrent reader during this window observes the file as empty.
 
 The fallback path is the bug.
 `O_TRUNC` is observably non-atomic from another process' perspective;
@@ -285,8 +284,7 @@ the log records the trigger,
 the process exits before the log flushes,
 and the trigger is unknown to the user.
 
-**To capture the trigger on the next occurrence:
-**
+**To capture the trigger on the next occurrence:**
 
 ```sh
 DEBUG=1 claude  # or: claude --debug
@@ -390,9 +388,8 @@ but compounded the difficulty of pinning it on the day of the incident:
   and their tool results but does not include the `E()` log lines from `PRH`.
   Those go to `~/.claude/debug/` only.
 - The user's `~/.claude/debug/` directory contained no log files for the affected session,
-   consistent with the async-queue flush behavior described above.
-- A separate `<tool_use_error>File has been modified since read, either by the
-  user or by a linter</tool_use_error>` had fired earlier in the same session,
+   consistent with the async-queue flush behavior described in section `Independent factors that made this particular incident harder to diagnose`.
+- A separate `<tool_use_error>File has been modified since read, either by the user or by a linter</tool_use_error>` had fired earlier in the same session,
   indicating that another process was concurrently writing `pnpm-workspace.yaml`.
   Without the `Failed to write file atomically` log line,
    the writer's identity is unknown.
@@ -407,34 +404,34 @@ so no upstream report is filed from this repository.
 
 Walking the six constraints anyway:
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      the fallback path uses `O_TRUNC` rather than the temp-and-rename pattern used by the primary path.
-2.  **Can upstream fix it?
-    ** Yes;
-     two concrete patches in the draft below (retry atomic on transient errors;
+2.  **Can upstream fix it?**
+    Yes;
+     two concrete patches in the draft in section `Upstream filing decision` (retry atomic on transient errors;
      second atomic temp with different suffix).
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      cross-process readers (watchers,
      LSPs,
      build tools) are the normal environment Claude Code is used in.
-4.  **Would the repo welcome our contribution?
-    ** Not evaluated;
-     the `.out-of-scope` exemption above forbids filing,
+4.  **Would the repo welcome our contribution?**
+    Not evaluated;
+     the `.out-of-scope` exemption in section `Upstream filing decision` forbids filing,
      and the upstream contribution policy was not read.
-5.  **Will they likely fix it?
-    ** Not evaluated;
+5.  **Will they likely fix it?**
+    Not evaluated;
      the exemption records upstream as unresponsive to issue reports.
-6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** No;
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
+    No;
      the draft holds architectural sketches only,
      with no tested patch against a baseline.
 
 Constraint 6 does not hold,
 and the exemption forbids an upstream report,
 so no recommendation to file is made.
-The draft below is kept as reference only and is not fileable as it stands.
+The draft in section `Upstream filing decision` is kept as reference only and is not fileable as it stands.
 
 Filing upstream would put the poster's account in front of strangers:
 maintainers can close or lock reports from unvouched users,

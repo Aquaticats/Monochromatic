@@ -6,6 +6,8 @@
 
 /* oxlint-disable no-restricted-syntax/no-regex -- this file tests `.toMatch` and `.toThrow` with regex inputs; every test that exercises the regex branch must construct a regex literal. The regex sites here ARE the test fixtures. */
 
+import { spy, } from 'sinon';
+
 import {
   describe,
   it,
@@ -197,6 +199,21 @@ await describe({
       },
     },),
 
+    it({
+      name: 'toBeCloseTo fails exactly on the tolerance boundary like Vitest',
+      fails: true,
+      fn: async () => {
+        expect(1.5,).toBeCloseTo(1, 0,);
+      },
+    },),
+
+    it({
+      name: 'toBeCloseTo passes just inside the tolerance boundary',
+      fn: async () => {
+        expect(1.4,).toBeCloseTo(1, 0,);
+      },
+    },),
+
     //endregion Numeric comparisons
 
     //region Type checks
@@ -301,6 +318,21 @@ await describe({
     },),
 
     it({
+      name: 'toHaveProperty fails when an explicit undefined value meets a present value',
+      fails: true,
+      fn: async () => {
+        expect({ a: 1, },).toHaveProperty('a', undefined,);
+      },
+    },),
+
+    it({
+      name: 'toHaveProperty passes when an explicit undefined value matches an undefined property',
+      fn: async () => {
+        expect({ a: undefined, },).toHaveProperty('a', undefined,);
+      },
+    },),
+
+    it({
       name: 'toMatch works with regex',
       fn: async () => {
         expect('hello world',).toMatch(/world/u,);
@@ -322,6 +354,41 @@ await describe({
     },),
 
     //endregion Collection matchers
+
+    //region sinon matchers
+
+    it({
+      name: 'toHaveBeenCalledWith fails when the call has extra trailing arguments',
+      fails: true,
+      fn: async () => {
+        const spyFn = spy();
+        spyFn(1, 2,);
+        expect(spyFn,).toHaveBeenCalledWith(1,);
+      },
+    },),
+
+    it({
+      name: 'toHaveBeenCalledWith passes when the call arguments match exactly',
+      fn: async () => {
+        const spyFn = spy();
+        spyFn(1, 2,);
+        expect(spyFn,).toHaveBeenCalledWith(1, 2,);
+      },
+    },),
+
+    it({
+      name: 'toHaveBeenCalledWith keeps asymmetric matcher support with exact arity',
+      fn: async () => {
+        const spyFn = spy();
+        spyFn('hello world', { id: 1, },);
+        expect(spyFn,).toHaveBeenCalledWith(
+          expect.stringContaining('hello',),
+          expect.objectContaining({ id: 1, },),
+        );
+      },
+    },),
+
+    //endregion sinon matchers
 
     //region not (negation)
 
@@ -457,6 +524,36 @@ await describe({
       name: 'resolves.toContain works for substrings',
       fn: async () => {
         await expect(Promise.resolve('hello world',),).resolves.toContain('world',);
+      },
+    },),
+
+    it({
+      name: 'resolves refuses a non-promise instead of asserting on the raw value',
+      fn: async () => {
+        let thrown: unknown;
+        try {
+          await expect(5,).resolves.toBe(5,);
+        }
+        catch (error) {
+          thrown = error;
+        }
+        expect(thrown,).toBeInstanceOf(TypeError,);
+        expect((thrown as Error).message,).toContain('requires a promise',);
+      },
+    },),
+
+    it({
+      name: 'rejects refuses a non-promise instead of reporting a resolved promise',
+      fn: async () => {
+        let thrown: unknown;
+        try {
+          await expect(5,).rejects.toBe(5,);
+        }
+        catch (error) {
+          thrown = error;
+        }
+        expect(thrown,).toBeInstanceOf(TypeError,);
+        expect((thrown as Error).message,).toContain('requires a promise',);
       },
     },),
     //endregion resolves

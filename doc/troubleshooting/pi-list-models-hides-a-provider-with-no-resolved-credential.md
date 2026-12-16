@@ -52,7 +52,7 @@ async getAvailable(providerId, options) {
 ```
 
 A provider with no resolvable credential contributes no available model,
-so the snapshot is empty and the message above is the whole output.
+so the snapshot is empty and the message in section `Root cause` is the whole output.
 
 Model **resolution** does not depend on availability:
 `dist/core/model-resolver.js:314` builds its pool from every registered model.
@@ -113,7 +113,7 @@ pi --no-extensions --extension <fixture>/extension.ts --list-models
 
 Measured 2026-11-30T14:52Z:
 the first run printed `stand-in  fifth-model  4.1K  1.0K  no  no`,
-and the second printed the `No models available` lines above,
+and the second printed the `No models available` lines in section `Verification`,
 so the credential name alone decides it.
 
 ## Verified workarounds

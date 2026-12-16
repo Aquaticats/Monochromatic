@@ -218,7 +218,7 @@ is the pair the failure and the fix were read from:
 - A developer machine needs nothing extra:
   `mise run chromapm:install` already applies the same row.
   A hand-installed toolchain without it fails the same way,
-  with the message quoted above.
+  with the message quoted in section `Verified workarounds`.
 
 ## What does not work
 

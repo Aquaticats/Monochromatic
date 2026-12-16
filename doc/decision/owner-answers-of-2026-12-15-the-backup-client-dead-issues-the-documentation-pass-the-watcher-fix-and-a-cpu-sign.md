@@ -653,7 +653,8 @@ the owner picked "Keep running it",
 against the recommendation to refuse it.
 The option's text,
 quoted:
-"nothing changes; the command runs and Claude Code shows a warning that the hook gave no usable answer."
+"nothing changes;
+the command runs and Claude Code shows a warning that the hook gave no usable answer."
 What it gives up,
 as the question said:
 when the computer is overloaded or the plugin is broken,

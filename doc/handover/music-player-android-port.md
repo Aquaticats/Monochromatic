@@ -416,7 +416,7 @@ is complete and verified at the user boundary:
    is DONE and verified on device.
    `MediaStoreSource.query` reads the device audio collection filtered to `IS_MUSIC != 0` (SDK-branched collection URI;
    `RELATIVE_PATH` projection guarded behind API 29,
-   `DATA` fallback below;
+   `DATA` fallback;
    codepoint-sorted by display path via the core's `compareByCodePoint`).
   A new `Track(uri, displayPath)` splits the playback `content://` URI from the display path:
    the display paths feed

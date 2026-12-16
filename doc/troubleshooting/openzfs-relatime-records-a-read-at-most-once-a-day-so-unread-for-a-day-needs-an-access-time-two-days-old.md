@@ -1069,7 +1069,7 @@ the relatime arm on one of nine kinds after the file existed.
   Measured:
   the call stamps a change time of now,
   so the next read is recorded,
-  which is the third report above.
+  which is the third report in section `What does not work`.
   The test learns the modify-time clause and never the day.
 - **A time namespace to reach the day.**
   Measured:
@@ -1198,7 +1198,7 @@ and the constraints are walked for that.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Yes,
     for the wording:
-    the diff below is two lines in `man/man7/zfsprops.7`,
+    the diff in section `The six constraints, one by one` is two lines in `man/man7/zfsprops.7`,
     it renders in the right paragraph under `groff -mandoc -Tutf8`,
     and it changes no code.
 
@@ -1370,7 +1370,7 @@ and the items that did not run say so.
 5.  **Re-run the duplicate,
     work-in-progress and trust searches on the day.**
     Done for 2026-11-29,
-    with the queries recorded above.
+    with the queries recorded in section `Readiness check`.
     They were not re-run for a later day because nothing is posted.
 6.  **Run the draft's reproduction exactly as written.**
     There is no reproduction:

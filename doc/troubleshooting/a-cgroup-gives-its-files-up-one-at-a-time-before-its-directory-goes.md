@@ -6,7 +6,7 @@ A reader that reads a control group's files while the group is being removed mee
 2026-11-27),
 so `native:ts-checks` printed no line about the task bound the scope had refused forks at,
 which is what issue 6605 added those counters for.
-The next section is the kernel's order,
+section `A cgroup gives its files up one at a time before its directory goes` is the kernel's order,
 which is what the reading met;
 the last sections are what was measured here and what the reader does about it.
 

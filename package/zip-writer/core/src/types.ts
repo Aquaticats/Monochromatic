@@ -21,7 +21,8 @@ export type ZipEntry = {
   readonly content: Uint8Array;
 
   /**
-   CRC-32 of `content`, precomputed at add time.
+   CRC-32 of `content`; recomputed from the stored bytes when the archive
+   is built so a caller mutation after add cannot leave a stale value.
    */
   readonly crc: number;
 

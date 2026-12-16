@@ -47,8 +47,7 @@ It shows `/usr/bin/passt.avx2` because `/usr/bin/pasta` is a link to `passt` (on
 which behaves as `pasta`
 when called by that name) and `/usr/bin/pasta.avx2` a link to `passt.avx2`,
 the build for AVX2 CPUs;
-the prompt shows the executable `passt.avx2` running with the command line `/usr/bin/pasta ...` (`ls -l /usr/bin/pasta*
-/usr/bin/passt*`,
+the prompt shows the executable `passt.avx2` running with the command line `/usr/bin/pasta ...` (`ls -l /usr/bin/pasta* /usr/bin/passt*`,
 2026-11-18).
 
 Who else runs `pasta` here,
@@ -116,8 +115,7 @@ which it was is not established.
 No rule file under `/etc/opensnitchd/rules/` other than `allow-passt.json` names `passt`.
 
 Checked afterwards:
-`podman run --rm --network pasta docker.io/cachyos/cachyos-v4:latest curl --head
-https://geo.mirror.pkgbuild.com/` printed `http 200` and exited 0,
+`podman run --rm --network pasta docker.io/cachyos/cachyos-v4:latest curl --head https://geo.mirror.pkgbuild.com/` printed `http 200` and exited 0,
 with no prompt.
 
 The same switch for this repository's VM tool is issue 6312 ("mvm:

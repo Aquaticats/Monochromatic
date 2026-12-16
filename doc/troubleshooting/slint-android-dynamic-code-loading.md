@@ -378,7 +378,7 @@ a new issue would be the first report.
     and verify on a DCL-restricted target).
 
 Because constraint 6 is unmet,
-the draft below is kept as an auditable record and is marked **do not file as-is**.
+the draft in section `Upstream filing decision (6-constraint check)` is kept as an auditable record and is marked **do not file as-is**.
 File only after the minimal fix is prototyped and its result recorded.
 
 ### Draft issue (do not file as-is: fix prototype deferred)

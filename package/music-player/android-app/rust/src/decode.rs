@@ -1570,8 +1570,8 @@ impl SymphoniaSource {
                     // ```
                     return Ok(out);
                 }
-                // What:     `Err(Error::DecodeError(_)) => continue`. Skip one bad packet (the
-                //           `_` ignores the message).
+                // What:     `Err(Error::DecodeError(_)) => continue`. Skip one malformed
+                //           packet (the `_` ignores the message).
                 // Why:      One corrupt packet should not kill playback.
                 //
                 // In TS you'd write (pseudocode):
@@ -1579,18 +1579,11 @@ impl SymphoniaSource {
                 // if (e.kind === "DecodeError") continue;
                 // ```
                 Err(Error::DecodeError(_)) => continue,
-                // What:     `Err(Error::IoError(_)) => continue`. A packet that failed to decode
-                //           due to an I/O error is skipped (per the 0.6 decode-loop guidance);
-                //           true EOF now arrives as `Ok(None)`.
-                // Why:      Robustness against partial packets.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (e.kind === "IoError") continue;
-                // ```
-                Err(Error::IoError(_)) => continue,
-                // What:     `Err(e) => return Err(e.into())`. Fatal: convert+propagate.
-                // Why:      Surface genuine decoder failures.
+                // What:     `Err(e) => return Err(e.into())`. Every other decoder error,
+                //           including `IoError`, propagates as a `PlayerError`.
+                // Why:      A persistent I/O failure must end the decode loop instead of
+                //           being skipped as if it were one bad packet; pump then marks
+                //           the track done and the failure reaches the UI.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -1743,3 +1736,17 @@ impl Source for SymphoniaSource {
         return Ok(());
     }
 }
+
+/// What:
+///      `#[cfg(test)] #[path = "decode_tests.rs"] mod tests;`.
+///  Test-only submodule for the decode loop's failure handling.
+/// Why:
+///      Keeps decode production code free of test-only format and decoder stand-ins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // decode_tests.rs, run only by the test runner
+/// ```
+#[cfg(test)]
+#[path = "decode_tests.rs"]
+mod tests;

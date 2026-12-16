@@ -85,8 +85,7 @@ follows the line `stream quotas: completed, elapsed 232ms ... 420 raw chars` of 
 a body the old reader parsed,
 and it reads `synthetic=wet syntheticWeekly=34.31539395918367%`.
 No further `METERS` or `stream quotas` line appears before line 12620,
-the `stream quotas: completed,
-elapsed 221ms ... 285 raw chars` read that ended at 22:21:58.963 UTC and was refused (the warning is line 12621).
+the `stream quotas: completed, elapsed 221ms ... 285 raw chars` read that ended at 22:21:58.963 UTC and was refused (the warning is line 12621).
 The refused read began at 22:21:58.742 UTC,
 about 66 seconds after the wet one began (22:20:52.877 UTC),
 which the 60-second cache permits.
@@ -224,8 +223,7 @@ Bodies that read cleanly:
   carries no `nextRegenAt`,
   the meter prints `syntheticWeeklyReturn=unreadable` for a spent block,
   and one warning names both blocks and the field
-  (`Synthetic /quotas weeklyTokenLimit and planWeeklyLimit agree on percentRemaining and differ in nextRegenAt;
-  the return reads unreadable`),
+  (`Synthetic /quotas weeklyTokenLimit and planWeeklyLimit agree on percentRemaining and differ in nextRegenAt; the return reads unreadable`),
   never a value,
 - a block whose `nextRegenAt` is missing,
   not a string,
@@ -240,8 +238,7 @@ Bodies that read cleanly:
   the meter prints `syntheticWeeklyReturn=unreadable`,
   and one warning names the block and the field,
   never the value
-  (`Synthetic /quotas planWeeklyLimit.nextRegenAt is missing or no ISO-8601 instant as the logger writes one;
-  the return reads unreadable`).
+  (`Synthetic /quotas planWeeklyLimit.nextRegenAt is missing or no ISO-8601 instant as the logger writes one; the return reads unreadable`).
 
 Bodies that are refused,
 each naming the field and the block's own keys and never a value:

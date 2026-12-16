@@ -1,5 +1,11 @@
 # Separate readonly replacement evidence from unresolved effect auditing
 
+Note of 2026-12-16T15:05:00-05:00:
+the GitHub repository moved from `Aquaticat/Monochromatic` to `Aquaticats/Monochromatic` on 2026-10-15;
+links below that keep `Aquaticat/Monochromatic` name the owner of their time,
+and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
+
+
 Status:
 proposal from the investigation of [issue #422](https://github.com/Aquaticat/Monochromatic/issues/422).
 

@@ -75,10 +75,11 @@ export async function convertToWoff2({
     'Aquaticat-Regular.woff2',
   );
   /**
-   Python one-liner for fonttools WOFF2 conversion.
+   Python one-liner for fonttools WOFF2 conversion; both paths arrive as
+   `sys.argv` entries so their spelling never crosses into Python source.
    */
   const woff2Script =
-    `from fontTools.ttLib import TTFont; f = TTFont("${otfPath}"); f.flavor = "woff2"; f.save("${woff2Path}")`;
+    "import sys; from fontTools.ttLib import TTFont; f = TTFont(sys.argv[1]); f.flavor = 'woff2'; f.save(sys.argv[2])";
   try {
     await spawn(
       'uv',
@@ -91,6 +92,8 @@ export async function convertToWoff2({
         'python3',
         '-c',
         woff2Script,
+        otfPath,
+        woff2Path,
       ],
     );
     /**

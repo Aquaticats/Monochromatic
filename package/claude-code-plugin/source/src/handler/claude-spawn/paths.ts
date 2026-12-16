@@ -12,6 +12,7 @@
  @module
  */
 
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
@@ -23,6 +24,29 @@ import {
  Environment lookup object accepted by path helpers.
  */
 type Environment = Readonly<NodeJS.ProcessEnv>;
+
+/**
+ Resolves the user's home directory from an injected environment or the runtime
+ homedir when `HOME` is absent or empty.
+ 
+ @param env - environment values to inspect
+ 
+ @returns home directory for the current user
+ 
+ @example
+ ```ts
+ userHomeDirectory({ HOME: '/home/me' });
+ ```
+ */
+function userHomeDirectory(env: Environment = process.env,): string {
+  /**
+   HOME value the environment carries, undefined when unset.
+   */
+  const home = env.HOME;
+  return ((home === undefined) || (home === ''))
+    ? homedir()
+    : home;
+}
 
 /**
  Resolves root directory for all spawn coordination files.
@@ -38,8 +62,7 @@ type Environment = Readonly<NodeJS.ProcessEnv>;
  */
 function spawnResultsDir(env: Environment = process.env,): string {
   return join(
-    env.HOME
-      ?? '/tmp',
+    userHomeDirectory(env,),
     '.claude',
     'spawn-results',
   );
@@ -159,6 +182,7 @@ export {
   SPAWN_RESULTS_DIR,
   spawnsDir,
   SPAWNS_DIR,
+  userHomeDirectory,
 };
 
 export type {

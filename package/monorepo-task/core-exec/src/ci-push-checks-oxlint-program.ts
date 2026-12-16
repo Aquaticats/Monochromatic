@@ -26,6 +26,10 @@ import {
   present,
   type Absence,
 } from './ci-push-checks-types.ts';
+import {
+  oxlintBuildNeeds,
+  packageNeedsOwnBuild,
+} from './ci-push-checks-oxlint-build-needs.ts';
 
 //region The task declarations and answer shapes
 
@@ -67,6 +71,10 @@ export type OxlintProgramAnswer = {
    Standard output the program wrote.
    */
   readonly stdout: string;
+  /**
+   Why the program could not be started at all, when the package cannot be built on a mise-free runner.
+   */
+  readonly unavailable?: string;
 };
 
 /**
@@ -90,6 +98,7 @@ export type OxlintProgramRunner = (request: {
 export type OxlintTaskRunner = (request: {
   readonly folder: string;
   readonly cwd: string;
+  readonly useFullBuild?: boolean;
 }) => Promise<OxlintProgramAnswer>;
 
 /**
@@ -334,25 +343,31 @@ function pathWithPackageBins({
 }
 
 /**
- The build task one package needs before its tests can import built output, or nothing when its Oxlint check needs no
- built JavaScript output.
+ The build task one package needs before its lint can read its built output, or nothing when its Oxlint check needs
+ no own build.
 
  A package that declares `build:js` runs that JavaScript-only fanout so unrelated native builds are not started in the
- quick job; another package runs its `build` task, unless it declares a `Cargo.toml` and no JavaScript build task.
+ quick job; another package runs its `build` task, unless it declares a `Cargo.toml` and no JavaScript build task. A
+ package whose lint imports a generated source module the checkout does not hold runs its full `build` task, because
+ that task runs the generating steps before the bundle.
 
  @param folder - repository-relative package directory
 
  @param cwd - the checkout root
 
+ @param useFullBuild - whether the package's lint needs generated source, which forces the full build task when declared
+
  @returns the task name, or nothing
  */
-async function buildTaskNameOf({
+export async function buildTaskNameOf({
   folder,
   cwd,
+  useFullBuild,
 }: {
   readonly folder: string;
   readonly cwd: string;
-}): Promise<Absence<string>> {
+  readonly useFullBuild?: boolean;
+},): Promise<Absence<string>> {
   /**
    The package's task declarations, empty when it has no `mise.toml`.
    */
@@ -368,12 +383,29 @@ async function buildTaskNameOf({
     .map(function trimmedLine(rawLine: string,): string {
       return rawLine.trim();
     },);
-  if (headings.some(function isJsBuild(line: string,): boolean {
+  /**
+   Whether the package declares the JavaScript-only build task.
+   */
+  const hasJsBuild = headings.some(function isJsBuild(line: string,): boolean {
     return JS_BUILD_TASK_HEADINGS.has(line,);
-  },)) return present('build:js',);
-  if (!headings.some(function isBuild(line: string,): boolean {
+  },);
+  /**
+   Whether the package declares the full build task.
+   */
+  const hasFullBuild = headings.some(function isBuild(line: string,): boolean {
     return BUILD_TASK_HEADINGS.has(line,);
-  },)) return NOTHING_FOUND;
+  },);
+  if ((!hasJsBuild) && (!hasFullBuild)) return NOTHING_FOUND;
+  /**
+   Whether the lint needs a generated source module before the bundle can run.
+   */
+  const needsGeneratedSource = useFullBuild
+    ?? (await oxlintBuildNeeds({
+      folder,
+      cwd,
+    },)).generatedSource;
+  if (needsGeneratedSource && hasFullBuild) return present('build',);
+  if (hasJsBuild) return present('build:js',);
   /**
    The package's Cargo manifest, empty when it has none.
    */
@@ -387,13 +419,62 @@ async function buildTaskNameOf({
 }
 
 /**
+ Whether the package's `task.ts` declares one task name, which the mise-free `task-run` loads its tasks from.
+
+ @param folder - repository-relative package directory
+
+ @param cwd - the checkout root
+
+ @param taskName - the task the check wants to run
+
+ @returns why the task cannot run there, or nothing when it is declared
+ */
+async function missingTaskFileReasonOf({
+  folder,
+  cwd,
+  taskName,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly taskName: string;
+},): Promise<string | undefined> {
+  /**
+   The package's CI task file, empty when it is missing.
+   */
+  const text = await readTextIfPresent(join(
+    cwd,
+    folder,
+    'task.ts',
+  ),);
+  if (text === '') {
+    return `it needs a build and has no task.ts, which CI's mise-free task-run loads tasks from`;
+  }
+  /**
+   The quoted spellings a task key can take in the task file.
+   */
+  const quoted = [
+    `'${taskName}'`,
+    `"${taskName}"`,
+    `\`${taskName}\``,
+  ];
+  if (!quoted.some(function isDeclared(spelling: string,): boolean {
+    return text.includes(spelling,);
+  },)) {
+    return `it needs a build and its task.ts declares no ${taskName} task for CI's mise-free task-run`;
+  }
+  return undefined;
+}
+
+/**
  Runs one package's build task through the `task-run` the workflow's setup put on `PATH`.
 
  @param folder - repository-relative package directory
 
  @param cwd - the checkout root
 
- @returns the build's status and captured standard output
+ @param useFullBuild - whether the package's lint needs generated source, forcing the full build task when declared
+
+ @returns the build's status and captured standard output, or an unavailable reason when no mise-free task can run
 
  @example
  ```ts
@@ -403,21 +484,40 @@ async function buildTaskNameOf({
 export async function runBuildTask({
   folder,
   cwd,
+  useFullBuild,
 }: {
   readonly folder: string;
   readonly cwd: string;
-}): Promise<OxlintProgramAnswer> {
+  readonly useFullBuild?: boolean;
+},): Promise<OxlintProgramAnswer> {
   /**
    The build task this package needs, or nothing when it needs none.
    */
   const taskName = await buildTaskNameOf({
     folder,
     cwd,
+    ...(useFullBuild === undefined ? {} : { useFullBuild, }),
   },);
   if (!taskName.present) {
     return {
-      status: 0,
+      status: 1,
       stdout: '',
+      unavailable: 'it needs a build and declares no build or build:js task to run on this machine',
+    };
+  }
+  /**
+   Why the task cannot run through CI's mise-free task-run, if it cannot.
+   */
+  const missingReason = await missingTaskFileReasonOf({
+    folder,
+    cwd,
+    taskName: taskName.value,
+  },);
+  if (missingReason !== undefined) {
+    return {
+      status: 1,
+      stdout: '',
+      unavailable: missingReason,
     };
   }
   return await capturedProgram({
@@ -428,13 +528,13 @@ export async function runBuildTask({
 }
 
 /**
- Whether one package folder needs a build task before its Oxlint run.
+ Whether one package's lint needs its own build output or generated source before its Oxlint run.
 
  @param folder - repository-relative package directory
 
  @param cwd - the checkout root
 
- @returns whether the package has a build task its Oxlint run needs
+ @returns whether the package needs its own build
 
  @example
  ```ts
@@ -447,11 +547,38 @@ export async function hasBuildTask({
 }: {
   readonly folder: string;
   readonly cwd: string;
-}): Promise<boolean> {
-  return (await buildTaskNameOf({
+},): Promise<boolean> {
+  return await packageNeedsOwnBuild({
     folder,
     cwd,
-  },)).present;
+  },);
+}
+
+/**
+ The workspace package folders whose built output one package's linted imports read.
+
+ @param folder - repository-relative package directory
+
+ @param cwd - the checkout root
+
+ @returns the dependency folders, ordered
+
+ @example
+ ```ts
+ await buildDependencyFolders({ folder: 'package/kwin/key-helper', cwd: process.cwd() });
+ ```
+ */
+export async function buildDependencyFolders({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<readonly string[]> {
+  return (await oxlintBuildNeeds({
+    folder,
+    cwd,
+  },)).dependencyFolders;
 }
 
 /**
@@ -474,7 +601,7 @@ export async function hasOxlintTask({
 }: {
   readonly folder: string;
   readonly cwd: string;
-}): Promise<boolean> {
+},): Promise<boolean> {
   /**
    The package's task declarations, empty when it has no `mise.toml`.
    */

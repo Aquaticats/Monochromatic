@@ -117,20 +117,20 @@ Use only when all files of an extension are the same module type.
 Already represented by rolldown/rolldown#2758.
 5 constraints:
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      the scanner stops short of applying the parsed `type` attribute.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      thread the attribute through to `asserted_module_type`.
-3.  **Are they supporting this use case?
-    ** Documented goal.
-4.  **Will they likely fix it?
-    ** The 2026 Q3 roadmap names import attributes as a Vite 8 migration blocker;
+3.  **Are they supporting this use case?**
+    Documented goal.
+4.  **Will they likely fix it?**
+    The 2026 Q3 roadmap names import attributes as a Vite 8 migration blocker;
      `@shulaoda` is assigned,
      but the documented searches did not find a complete implementation PR.
-5.  **Have we prototyped a minimal fix?
-    ** External plugin is the prototype.
+5.  **Have we prototyped a minimal fix?**
+    External plugin is the prototype.
 
 Decision:
 no new upstream report;
@@ -323,20 +323,20 @@ tsdown:
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline;
+1.  **Is it really upstream's fault?**
+    Borderline;
      the neutral default is documented but the silent externalisation is a UX wart.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      emit a stronger warning,
     or default `mainFields` to a sensible value.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      `neutral` is documented.
-4.  **Will they likely fix it?
-    ** Worth proposing as a UX improvement.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+4.  **Will they likely fix it?**
+    Worth proposing as a UX improvement.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report from us yet.

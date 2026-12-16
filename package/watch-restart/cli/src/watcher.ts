@@ -119,6 +119,17 @@ export class Watcher {
         ?? defaultLogger,
     },);
 
+    // Node clears `fs.watch`'s filename for a path its permission model does not grant read to, including audit
+    // mode (`FSEventWrap::OnEvent` in src/fs_event_wrap.cc). Under that model chokidar 6's native per-directory
+    // backend receives nameless invalidations, re-lists the directory without re-statting tracked files, and misses
+    // a write to an existing file. Polling compares file stats and reports the change.
+    /**
+     Whether Node's permission model is active, in audit or enforcing mode; it can clear `fs.watch` filenames.
+     */
+    const pollingRequired = Object.hasOwn(
+      process,
+      'permission',
+    );
     this.#fsw = chokidarWatch(
       [...this.#resolvedRoots,],
       {
@@ -141,15 +152,13 @@ export class Watcher {
         // `depth` absent leaves chokidar's default (unlimited) intact.
         ...(options.depth
           === undefined ? {} : { depth: options.depth, }),
-        // Polling: only enable when an explicit interval is given; both
-        // `usePolling` and `interval` are spread together so the keys move
-        // as one unit rather than leaving a stray `usePolling: false`.
-        ...(options.poll
-          === undefined
+        // Polling when asked for, or when Node's permission model strips `fs.watch` filenames; `backend` and
+        // `pollingInterval` move as one unit so no stray backend or absent interval remains.
+        ...((options.poll === undefined) && (!pollingRequired)
           ? {}
           : {
-            usePolling: true,
-            interval: options.poll,
+            backend: 'polling',
+            ...(options.poll === undefined ? {} : { pollingInterval: options.poll, }),
           }),
       },
     );

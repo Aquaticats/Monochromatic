@@ -764,7 +764,7 @@ because the retry pushes the branch's tip whatever commit its record names and t
 No count,
 no last try and no stop record was added.
 
-The refusal of `2026-11-27T17:43:56-05:00` recorded above would have been tried again 10,
+The refusal of `2026-11-27T17:43:56-05:00` recorded in section `What the commit service does with this refusal since 2026-11-29T20:58:46-05:00` would have been tried again 10,
 30,
 70 and 150 seconds after it,
 at 17:44:06,

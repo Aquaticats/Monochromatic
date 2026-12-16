@@ -270,6 +270,9 @@ async function makeBareFolder({
    The process folder, holding no process at all.
    */
   const processes = join(path, 'proc',);
+  // The stand-in git names the folder's own `.git`, which is where a real checkout keeps its Git directory, so the launcher's
+  // canonical reading of these folders finds it.
+  await mkdir(join(path, '.git',),);
   await mkdir(bins,);
   await mkdir(runs,);
   await mkdir(processes,);
@@ -408,6 +411,7 @@ async function writeStandIns({
     name: 'systemctl',
     body: [
       'case "$*" in',
+      `  *--property=Version*) printf '%s\\n' '255' ;;`,
       `  *--property=ExecStart*) ${execStartFails ? String.raw`printf '%s\n' 'No such unit' >&2; exit 1` : `printf '%s\\n' "${execStart}"`} ;;`,
       `  *list-units*) printf '%s' "${units}" ;;`,
       '  *) exit 0 ;;',
@@ -422,8 +426,10 @@ async function writeStandIns({
       // The policy namespace help is what the launcher asks for before it starts a session, and only the wrapper answers it.
       `  *'monochromatic-git-policy-cli --help'*) printf '%s\\n' 'Usage: git monochromatic-git-policy-cli <command> [options]' ;;`,
       `  *'rev-parse --show-toplevel'*) printf '%s\\n' "$FAKE_CHECKOUT" ;;`,
+      `  *'rev-parse --path-format=absolute --absolute-git-dir'*) printf '%s\\n' "$FAKE_CHECKOUT/.git" ;;`,
+      `  *'rev-parse --path-format=absolute --git-common-dir'*) printf '%s\\n' "$FAKE_CHECKOUT/.git" ;;`,
       `  *'rev-parse --verify'*) exit 0 ;;`,
-      `  *'worktree add'*) mkdir --parents "$FAKE_CHECKOUT/.claude/worktrees/pi-copy-route" ;;`,
+      `  *'worktree add'*) for word in "$@"; do case "$word" in "$FAKE_CHECKOUT"/*) mkdir --parents "$word" ;; esac; done ;;`,
       `  *'symbolic-ref'*) printf 'refs/heads/feat/a\\n' ;;`,
       `  *'status --porcelain'*) exit 0 ;;`,
       '  *) exit 0 ;;',
@@ -867,10 +873,10 @@ await describe({
          */
         const asked = await programsAsked(folder,);
         /**
-         The unit command the launcher ran.
+         The driver's unit command the launcher ran.
          */
         const unit = asked.find(function isTheUnit(line,) {
-          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',);
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',) && line.includes('--unit=pi-copy-route.service',);
         },);
         expect(unit,).toContain('--unit=pi-copy-route.service',);
         expect(unit,).toContain(`--run-folder=${join(folder.runs, 'copy-route-2',)}`,);
@@ -885,6 +891,15 @@ await describe({
         expect(asked.some(function installedDependencies(line,) {
           return line.startsWith('mise ') && line.includes('pnpm install',);
         },),).toBe(false,);
+        /**
+         The worktree the launcher made for this run, which is what a unit may write.
+         */
+        const worktree = join(folder.path, '.claude', 'worktrees', 'pi-copy-route',);
+        // The join between the launcher and the confinement, which the unit builder holds and the launcher must not lose: the run's
+        // own unit names the checkout read-only and the worktree writable. A launcher that handed its unit an empty file system
+        // would pass every test of the builder and confine nothing.
+        expect({ what: 'the run unit', readOnly: unit?.includes(`--property=ReadOnlyPaths="${folder.path}"`), },).toEqual({ what: 'the run unit', readOnly: true, },);
+        expect({ what: 'the run unit', writable: unit?.includes(`--property=ReadWritePaths="${worktree}"`), },).toEqual({ what: 'the run unit', writable: true, },);
       },
     },),
     it({

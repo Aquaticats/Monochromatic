@@ -290,6 +290,12 @@ impl StickyLayout {
         builder: &impl PaneWidgetBuilder,
     ) {
         self.placements.replace(placements.clone());
+        let mut column_count = 0usize;
+        for placement in &placements {
+            column_count = column_count.max(placement.column + 1);
+        }
+        self.focused_column
+            .set(self.focused_column.get().min(column_count.saturating_sub(1)));
         let mut live: Vec<PaneId> = Vec::new();
         for placement in &placements {
             live.push(placement.id);

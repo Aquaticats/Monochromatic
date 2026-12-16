@@ -104,7 +104,7 @@ mise run //package/wg/cli-quicker:lint:oxlint
 Before repair the output contains `logger internal error: log retention could not stamp ...`;
 after repair it does not.
 Scope:
-the `find` probe above reports zero root-owned entries in any other package's `node_modules/.monochromatic`,
+the `find` probe in section `Verification` reports zero root-owned entries in any other package's `node_modules/.monochromatic`,
 so this debris set was confined to `package/wg/cli-quicker`.
 
 ### Patterns that fail

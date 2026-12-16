@@ -356,8 +356,7 @@ not mise or the network.
 ### What fails
 
 - 2026.10.19 with the lock from `148f47c951`:
-  `failed to resolve cmake for linux-arm64: error converting Lua table to
-  PreInstall (no version returned from vfox plugin)`.
+  `failed to resolve cmake for linux-arm64: error converting Lua table to PreInstall (no version returned from vfox plugin)`.
 - 2026.10.19 with the cmake backend migrated to aqua:
   `failed to resolve conda:bubblewrap for macos-arm64: failed to solve bubblewrap for macos-arm64`.
 - 2026.10.14 with the same declarations:

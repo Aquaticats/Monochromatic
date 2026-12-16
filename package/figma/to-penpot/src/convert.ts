@@ -28,15 +28,20 @@ const FIGMA_EXTENSIONS: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Swap a known Figma export extension for `.penpot`, leaving other paths as-is.
+ Derive the `.penpot` output path beside an input export.
+ 
+ A known Figma export extension is replaced regardless of case; any other path
+ keeps its name and gains `.penpot`, so the derived path never names the input.
  
  @param path - input file path
  
- @returns path with a known Figma extension replaced by `.penpot`
+ @returns sibling path whose name ends in `.penpot`
  
  @example
  ```ts
  swapToPenpotExtension('a.fig'); // "a.penpot"
+ swapToPenpotExtension('a.FIG'); // "a.penpot"
+ swapToPenpotExtension('a.fig.bak'); // "a.fig.bak.penpot"
  ```
  */
 function swapToPenpotExtension(path: string,): string {
@@ -44,18 +49,19 @@ function swapToPenpotExtension(path: string,): string {
    Index of the final `.` in the path, or -1 when the path has no extension.
    */
   const dot = path.lastIndexOf('.',);
-  if (dot === (-1))
-    return path;
-  /**
-   Extension text after the final `.`.
-   */
-  const ext = path.slice(dot + 1,);
-  return FIGMA_EXTENSIONS.has(ext,)
-    ? `${path.slice(
-      0,
-      dot,
-    )}.penpot`
-    : path;
+  if (dot !== (-1)) {
+    /**
+     Lowercased extension text after the final `.`.
+     */
+    const ext = path.slice(dot + 1,)
+      .toLowerCase();
+    if (FIGMA_EXTENSIONS.has(ext,))
+      return `${path.slice(
+        0,
+        dot,
+      )}.penpot`;
+  }
+  return `${path}.penpot`;
 }
 
 /**

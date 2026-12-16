@@ -169,7 +169,7 @@ keyTypes=RSA_2048,EC_prime256v1          2
 
 The third line is the positive control.
 A probe that can only return zero proves nothing,
-so the catalog below is only meaningful because the same call shape returns two certificates when the key type matches.
+so the catalog in section `Verification` is only meaningful because the same call shape returns two certificates when the key type matches.
 
 ### Catalog: calls that silently return nothing
 

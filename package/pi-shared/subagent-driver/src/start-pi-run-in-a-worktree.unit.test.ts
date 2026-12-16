@@ -586,7 +586,7 @@ async function standInsThatReachTheUnit({
   await writeProgram({
     folder: launcherBin,
     name: 'git',
-    body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}${workingTreeCase}${worktreeCases}esac\nexit 1\n`,
+    body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}${workingTreeCase}${worktreeCases}esac\nexit 1\n`,
   },);
   /**
    The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
@@ -624,7 +624,7 @@ async function standInsThatReachTheUnit({
   await writeProgram({
     folder: launcherBin,
     name: 'systemd-run',
-    body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n    --setenv=HOME=*)\n      unitHome="\${word#--setenv=HOME=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' "$@" > '${unitWords}'\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nif [ -d "\${unitHome}/temp/agent/${runName}${SCRATCH_FOLDER_NAME_END}" ]; then\n  printf '%s\\n' 'there' > '${scratchThereWhenTheUnitStarted}'\nfi\nprintf '%s\\n' '${theUnitWritesThisSummary}' > "$runFolder/summary.json"\nprintf '%s\\n' 'Pi left before it took the prompt' > "$runFolder/stderr.log"\nexit ${String(
+    body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nfor word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n    --setenv=HOME=*)\n      unitHome="\${word#--setenv=HOME=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' "$@" > '${unitWords}'\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nif [ -d "\${unitHome}/temp/agent/${runName}${SCRATCH_FOLDER_NAME_END}" ]; then\n  printf '%s\\n' 'there' > '${scratchThereWhenTheUnitStarted}'\nfi\nprintf '%s\\n' '${theUnitWritesThisSummary}' > "$runFolder/summary.json"\nprintf '%s\\n' 'Pi left before it took the prompt' > "$runFolder/stderr.log"\nexit ${String(
       theUnitEndsWithStatus,
     )}\n`,
   },);
@@ -1172,6 +1172,73 @@ async function launchThroughTheStandIns({
   };
 }
 
+/**
+ What a stand-in `systemd-run` recorded, or nothing when it recorded nothing because nothing asked it.
+
+ @param marker - the file the stand-in records every call in
+
+ @returns what it recorded, and nothing when the file is not there
+
+ @example
+ ```ts
+ const asked = await askOfTheManager({ marker: unitMarker, });
+ ```
+ */
+async function askOfTheManager({ marker }: { readonly marker: string },): Promise<{ readonly asked?: string }> {
+  try {
+    return { asked: await readFile(marker, 'utf8',), };
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+    return {};
+  }
+}
+
+/**
+ Says that a refused start asked for no unit of the run's own name, while the question about the manager, which is a unit of its
+ own, may have been asked.
+
+ Why not "no unit at all": the question a start asks the manager is itself a unit, and a test that demanded silence there would fail
+ for the right reason on the wrong subject.
+
+ @param marker - the file the stand-in `systemd-run` records every call in
+
+ @param runName - the run's name, which names the unit a start must not ask for
+
+ @example
+ ```ts
+ await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', });
+ ```
+ */
+async function expectNoUnitOfTheRun({
+  marker,
+  runName,
+}: {
+  readonly marker: string;
+  readonly runName: string;
+},): Promise<void> {
+  /**
+   What the launcher asked the manager for, which is nothing when the file is not there.
+   */
+  const { asked, } = await askOfTheManager({ marker, },);
+  if (asked === undefined) {
+    return;
+  }
+  /**
+   The calls that name a unit.
+   */
+  const units = asked.split('\n',)
+    .filter(function namesAUnit(line,) {
+      return line.includes('--unit=',);
+    },);
+  for (const line of units) {
+    expect(line,).toContain('-manager-check',);
+  }
+  expect(asked,).not.toContain(`--unit=${runName}.service`,);
+}
+
 await describe({
   name: 'start-pi-run-in-a-worktree',
   children: [
@@ -1251,7 +1318,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'git',
-          body: `printf '%s\\n' "$*" >> '${launcherGitLog}'\ncase "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\nesac\nexit 1\n`,
+          body: `printf '%s\\n' "$*" >> '${launcherGitLog}'\ncase "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The mise the launcher itself uses, which answers the session's PATH, and would record a question about dependencies if
@@ -1268,7 +1335,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `printf '%s\\n' "$*" > '${unitMarker}'\nexit 0\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nprintf '%s\\n' "$*" > '${unitMarker}'\nexit 0\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it.
@@ -1311,7 +1378,7 @@ await describe({
         expect(await logIn(launcherGitLog,),).not.toContain('rev-parse --verify',);
         expect(ended.stdout,).not.toContain('dependencies:',);
         expect((await logIn(miseLog,)).trim(),).toBe('exec -- printenv PATH',);
-        await expect(readFile(unitMarker,),).rejects.toThrow('ENOENT',);
+        await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         await expect(readdir(runs,),).resolves.toEqual([],);
       },
     },),
@@ -1390,7 +1457,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'git',
-          body: `printf '%s\\n' "$*" >> '${launcherGitLog}'\ncase "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\nesac\nprintf '%s\\n' 'fatal: Needed a single revision' >&2\nexit 1\n`,
+          body: `printf '%s\\n' "$*" >> '${launcherGitLog}'\ncase "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\nesac\nprintf '%s\\n' 'fatal: Needed a single revision' >&2\nexit 1\n`,
         },);
         /**
          The mise the launcher itself uses, which answers the session's PATH.
@@ -1406,7 +1473,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `printf '%s\\n' "$*" > '${unitMarker}'\nexit 0\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nprintf '%s\\n' "$*" > '${unitMarker}'\nexit 0\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it.
@@ -1453,7 +1520,7 @@ await describe({
         expect(ended.stderr,).toContain('the base main names no commit',);
         expect(await logIn(sessionGitLog,),).toContain(`${WRAPPER_COMMAND} --help`,);
         expect(await logIn(launcherGitLog,),).toContain('rev-parse --verify --quiet main^{commit}',);
-        await expect(readFile(unitMarker,),).rejects.toThrow('ENOENT',);
+        await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         await expect(readdir(runs,),).resolves.toEqual([],);
       },
     },),
@@ -1536,7 +1603,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'git',
-          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
+          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The mise the launcher itself uses, which answers the session's PATH.
@@ -1552,7 +1619,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `printf '%s\\n' "$*" > '${unitMarker}'\nexit 0\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nprintf '%s\\n' "$*" > '${unitMarker}'\nexit 0\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it.
@@ -1597,7 +1664,7 @@ await describe({
         expect(ended.stderr,).toContain(SUMMARY_FILE_NAME,);
         expect(ended.stderr,).toContain('--run=<number>',);
         expect(ended.stdout,).not.toContain('dependencies:',);
-        await expect(readFile(unitMarker,),).rejects.toThrow('ENOENT',);
+        await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         expect(await readdir(runFolder,),).toEqual([SUMMARY_FILE_NAME,],);
         expect(await readFile(
           join(
@@ -1687,7 +1754,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'git',
-          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
+          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The mise the launcher itself uses, which answers the session's PATH.
@@ -1703,7 +1770,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `printf '%s\\n' "$*" > '${unitMarker}'\nexit 0\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nprintf '%s\\n' "$*" > '${unitMarker}'\nexit 0\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it.
@@ -1747,7 +1814,7 @@ await describe({
         expect(ended.stderr,).toContain(runFolder,);
         expect(ended.stderr,).toContain('stderr.log',);
         expect(ended.stdout,).not.toContain('dependencies:',);
-        await expect(readFile(unitMarker,),).rejects.toThrow('ENOENT',);
+        await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         expect(await readdir(runFolder,),).toEqual(['stderr.log',],);
         expect(await readFile(
           join(
@@ -1812,7 +1879,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'git',
-          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
+          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The mise the launcher itself uses, which answers the session's PATH and the node the unit runs.
@@ -1839,7 +1906,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' '{"endReason":"pi-exited","piExit":{"code":1}}' > "$runFolder/summary.json"\nprintf '%s\\n' '${EXTENSION_ERROR}' '    at loadOne (file:///repo/a.ts:12:9)' '${PI_ADVICE}' > "$runFolder/stderr.log"\nprintf '%s\\n' 'Finished with result: exit-code' 'Memory peak: 12.0M'\nexit 1\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nfor word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' '{"endReason":"pi-exited","piExit":{"code":1}}' > "$runFolder/summary.json"\nprintf '%s\\n' '${EXTENSION_ERROR}' '    at loadOne (file:///repo/a.ts:12:9)' '${PI_ADVICE}' > "$runFolder/stderr.log"\nprintf '%s\\n' 'Finished with result: exit-code' 'Memory peak: 12.0M'\nexit 1\n`,
         },);
         /**
          The git the session would find, which answers the policy namespace help as the wrapper does.
@@ -2594,7 +2661,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'git',
-          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
+          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
         },);
         /**
          The mise the launcher itself uses, which records every question beside the folder it was asked in and answers the
@@ -2622,7 +2689,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nfor word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
         },);
         /**
          The git the session would find, which answers the policy namespace help as the wrapper does.
@@ -2863,7 +2930,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'git',
-          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  'rev-parse --git-common-dir')\n    if [ -z "$FIXTURE_COMMON_DIRECTORY" ]; then\n      printf '%s\\n' 'git: the common directory cannot be read' >&2\n      exit 1\n    fi\n    printf '%s\\n' "$FIXTURE_COMMON_DIRECTORY"\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
+          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  'rev-parse --git-common-dir')\n    if [ -z "$FIXTURE_COMMON_DIRECTORY" ]; then\n      printf '%s\\n' 'git: the common directory cannot be read' >&2\n      exit 1\n    fi\n    printf '%s\\n' "$FIXTURE_COMMON_DIRECTORY"\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
         },);
         /**
          The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
@@ -2888,7 +2955,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nfor word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
         },);
         /**
          The git the session would find, which answers the policy namespace help as the wrapper does.
@@ -3171,7 +3238,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'git',
-          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    if [ -n "$HOLD_THE_WORKTREE_ADD_UNTIL" ]; then\n      printf '%s\\n' 'waiting' > "$HOLD_THE_WORKTREE_ADD_UNTIL"\n      seen=0\n      while [ ! -f "$RELEASE_THE_WORKTREE_ADD" ] && [ "$seen" -lt 1200 ]; do\n        sleep 0.05\n        seen=$((seen + 1))\n      done\n      if [ ! -f "$RELEASE_THE_WORKTREE_ADD" ]; then\n        printf '%s\\n' 'the worktree add was never released' >&2\n        exit 1\n      fi\n    fi\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
+          body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    if [ -n "$HOLD_THE_WORKTREE_ADD_UNTIL" ]; then\n      printf '%s\\n' 'waiting' > "$HOLD_THE_WORKTREE_ADD_UNTIL"\n      seen=0\n      while [ ! -f "$RELEASE_THE_WORKTREE_ADD" ] && [ "$seen" -lt 1200 ]; do\n        sleep 0.05\n        seen=$((seen + 1))\n      done\n      if [ ! -f "$RELEASE_THE_WORKTREE_ADD" ]; then\n        printf '%s\\n' 'the worktree add was never released' >&2\n        exit 1\n      fi\n    fi\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
         },);
         /**
          The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
@@ -3197,7 +3264,7 @@ await describe({
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `for word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nfor word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
         },);
         /**
          The git the session would find, which answers the policy namespace help as the wrapper does.

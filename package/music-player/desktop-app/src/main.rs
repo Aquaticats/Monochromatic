@@ -1076,44 +1076,24 @@ fn main() -> Result<()> {
     // if (cli.path) { ... } else { ... }
     // ```
     match cli.path {
-        // What:     `Some(path) => { ... }`. A CLI path: a directory becomes the Source
-        //           Root with nothing selected; a file becomes its parent path as the
-        //           root with that file preselected. `path.is_dir()` tests the filesystem.
-        // Why:      Exactly one directory Source Root; a single file is cued inside its
-        //           folder.
+        // What:     `Some(path) => { ... }`. A CLI path: `open_target` turns a directory into
+        //           the Source Root with nothing selected, and a file into its parent folder as
+        //           the Source Root with the path the walk queues preselected.
+        // Why:      Exactly one directory Source Root, and a bare relative filename opens the
+        //           working folder rather than the empty path `""`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (isDir(path)) engine.send(OpenRoot({ root: path, select: null, play }));
-        // else engine.send(OpenRoot({ root: path.parent() ?? ".", select: path, play }));
+        // const [root, select] = openTarget(path);
+        // engine.send(OpenRoot({ root, select, play: cli.start_playing }));
         // ```
         Some(path) => {
-            if path.is_dir() {
-                engine.send(Command::OpenRoot {
-                    root: path,
-                    select: None,
-                    play: cli.start_playing,
-                });
-            } else {
-                // What:     `let root = match path.parent() { Some(parent) => parent.to_path_buf(), None =>
-                //           PathBuf::from(".") };` is `path.parent()`, or `.` only when `parent()` returns
-                //           `None`; a bare filename's parent is `Some("")`, so `root` is the empty path.
-                // Why:      The parent folder is the Source Root for a single-file launch.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const root = path.parent() ?? ".";
-                // ```
-                let root = match path.parent() {
-                    Some(parent) => parent.to_path_buf(),
-                    None => PathBuf::from("."),
-                };
-                engine.send(Command::OpenRoot {
-                    root,
-                    select: Some(path),
-                    play: cli.start_playing,
-                });
-            }
+            let (root, select): (PathBuf, Option<PathBuf>) = music_player::cli::open_target(&path);
+            engine.send(Command::OpenRoot {
+                root,
+                select,
+                play: cli.start_playing,
+            });
         }
         // What:     `None => { ... }`. No CLI path: restore the saved session, falling back
         //           to the music directory.

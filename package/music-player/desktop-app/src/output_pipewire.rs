@@ -341,6 +341,46 @@ const F32_BYTES: usize = size_of::<f32>();
 pub const FILL_FRAMES_FLOOR: usize = 2_048;
 
 /// What:
+/// `scratch_for` allocates the callback's reusable scratch for the whole ring-buffer capacity.
+/// Why:
+/// the realtime callback must never allocate,
+/// so its buffer is allocated here on the engine thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scratchFor = (capacityFrames: number, channels: number) => new Float32Array(capacityFrames * channels);
+/// ```
+fn scratch_for(
+    capacity_frames: usize,
+    channels: usize,
+) -> Vec<f32> {
+    return vec![0.0; capacity_frames * channels];
+}
+
+/// What:
+/// `fill_frames_for` chooses how many frames one callback fills,
+/// bounded by the preallocated scratch.
+/// Why:
+/// PipeWire may raise its quantum after the first callback,
+/// and a larger request must not resize the scratch on the realtime thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fillFramesFor = (availFrames: number, requestedFrames: bigint, scratchFrames: number) => Math.min(availFrames, Math.max(Number(requestedFrames), FILL_FRAMES_FLOOR), scratchFrames);
+/// ```
+fn fill_frames_for(
+    avail_frames: usize,
+    requested_frames: u64,
+    scratch_frames: usize,
+) -> usize {
+    let wanted_frames: usize = match usize::try_from(requested_frames) {
+        Ok(requested) => requested.max(FILL_FRAMES_FLOOR),
+        Err(_error) => FILL_FRAMES_FLOOR,
+    };
+    return avail_frames.min(wanted_frames).min(scratch_frames);
+}
+
+/// What:
 /// `AtStep` adds the failing PipeWire step to an error.
 /// Why:
 /// every setup call can fail for its own reason,
@@ -422,7 +462,9 @@ struct ProcessData {
     ///      `scratch: Vec<f32>`.
     ///  A reusable buffer the callback pops into before converting to little-endian bytes.
     /// Why:
-    ///       Avoid allocating inside the realtime callback (grows at most once when the buffer size first stabilises).
+    ///       Avoid allocating inside the realtime callback,
+    ///       because this buffer is allocated in `reconfigure` for the ring's capacity,
+    ///       and it is never resized.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -805,9 +847,10 @@ impl Output {
         // ```
         let (producer, consumer) = rb.split();
 
-        // What:     `let process_data = ProcessData { consumer, channels: channels_usize, scratch: Vec::new(), playing: Arc::clone(&self.playing), worker: self.worker.clone(), meter: Arc::clone(&self.meter), draining: Arc::clone(&self.draining) }`.
-        //           Bundle the callback's state. `Vec::new()` is an empty buffer (grows on
-        //           first use). `Arc::clone(&self.playing)` makes another handle to the SAME
+        // What:     `let process_data = ProcessData { consumer, channels: channels_usize,
+        //           scratch: scratch_for(capacity_frames, channels_usize), ... }`.
+        //           Bundle the callback's state with a scratch already sized for the ring's
+        //           capacity. `Arc::clone(&self.playing)` makes another handle to the SAME
         //           shared flag (bumps the reference count, does not copy the bool);
         //           `&self.playing` lends the field to clone from. `self.worker.clone()`
         //           clones the worker handle (a refcount bump, not a new thread).
@@ -817,16 +860,17 @@ impl Output {
         //           cloned flag lets the callback see pause/play decisions made by the
         //           engine on the other thread, the cloned worker lets it `unpark()` on
         //           drain, and the cloned meter and draining flag let it record underruns
-        //           and suppress end-of-track short counts.
+        //           and suppress end-of-track short counts. The preallocated scratch keeps
+        //           every later callback free of allocation.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const processData = { consumer, channels, scratch: new Float32Array(0), playing, worker, meter, draining };
+        // const processData = { consumer, channels, scratch: scratchFor(capacityFrames, channelsUsize), playing, worker, meter, draining };
         // ```
         let process_data = ProcessData {
             consumer,
             channels: channels_usize,
-            scratch: Vec::new(),
+            scratch: scratch_for(capacity_frames, channels_usize),
             playing: Arc::clone(&self.playing),
             worker: self.worker.clone(),
             meter: Arc::clone(&self.meter),
@@ -1341,11 +1385,10 @@ fn process_stream_buffer(
                     // ```
                     let avail_frames = slice.len() / stride;
 
-                    // What:     `let wanted_frames = match usize::try_from(requested_frames) { Ok(requested) =>
-                    //           requested.max(FILL_FRAMES_FLOOR), Err(_error) => FILL_FRAMES_FLOOR };` then `let
-                    //           fill_frames = avail_frames.min(wanted_frames);`. Fill what the graph asks for this
-                    //           cycle, but at least `FILL_FRAMES_FLOOR` frames, and never more than fits in the
-                    //           buffer.
+                    // What:     `let fill_frames = fill_frames_for(avail_frames, requested_frames,
+                    //           pd.scratch.len() / pd.channels);`. Fill what the graph asks for this
+                    //           cycle, but at least `FILL_FRAMES_FLOOR` frames, never more than fits in the
+                    //           buffer, and never more than the preallocated scratch holds.
                     // Why:      The buffer PipeWire hands over holds about a quarter of a second.
                     //           Filling all of it moved that much audio out of the ring in one
                     //           callback, so the audible position trailed what was taken from
@@ -1354,16 +1397,18 @@ fn process_stream_buffer(
                     //           Filling only one graph cycle would make every missed deadline of
                     //           this thread an audible skip; the floor keeps tens of milliseconds
                     //           of margin while the position error stays below the floor.
+                    //           The scratch bound keeps a graph quantum change from reallocating
+                    //           on the realtime thread.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // const fillFrames = Math.min(availFrames, Math.max(requestedFrames, FILL_FRAMES_FLOOR));
+                    // const fillFrames = fillFramesFor(availFrames, requestedFrames, pd.scratch.length / pd.channels);
                     // ```
-                    let wanted_frames = match usize::try_from(requested_frames) {
-                        Ok(requested) => requested.max(FILL_FRAMES_FLOOR),
-                        Err(_error) => FILL_FRAMES_FLOOR,
-                    };
-                    let fill_frames = avail_frames.min(wanted_frames);
+                    let fill_frames = fill_frames_for(
+                        avail_frames,
+                        requested_frames,
+                        pd.scratch.len() / pd.channels,
+                    );
 
                     // What:     `let want = fill_frames * pd.channels;`.
                     //           Interleaved sample count to produce.
@@ -1385,20 +1430,6 @@ fn process_stream_buffer(
                     // meter.recordBuffer(requestedFrames, fillFrames);
                     // ```
                     pd.meter.record_buffer(requested_frames, fill_frames as u64);
-
-                    // What:     `if pd.scratch.len() < want { pd.scratch.resize(want, 0.0); }`.
-                    //           Grow the scratch buffer if needed, filling new
-                    //           slots with `0.0`.
-                    // Why:      Have room to pop `want` samples (grows at most
-                    //           once after sizes stabilise).
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (pd.scratch.length < want) pd.scratch = new Float32Array(want);
-                    // ```
-                    if pd.scratch.len() < want {
-                        pd.scratch.resize(want, 0.0);
-                    }
 
                     // What:     `let playing = pd.playing.load(Ordering::Relaxed);`.
                     //           Read the shared pause/play flag. `.load(...)` is
@@ -1603,3 +1634,11 @@ fn process_stream_buffer(
         }
     }
 }
+
+/// Unit tests of the realtime scratch sizing,
+/// in the sidecar file `output_pipewire_tests.rs`.
+/// Role of the module:
+/// the callback's scratch is allocated before the callback and never grown on the audio thread.
+#[cfg(test)]
+#[path = "output_pipewire_tests.rs"]
+mod tests;

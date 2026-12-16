@@ -63,8 +63,7 @@ env = "MISE_SOPS_STRICT"
 
 This repo does not override `sops.strict`,
 so containers inherit the fail-hard default.
-The env directive reaches the decrypt through `src/config/env_directive/file.rs:63` (`sops::decrypt::<_,
-JsonFileFormat>` when the parsed file carries sops metadata).
+The env directive reaches the decrypt through `src/config/env_directive/file.rs:63` (`sops::decrypt::<_, JsonFileFormat>` when the parsed file carries sops metadata).
 
 Earlier wrong hypothesis,
 recorded so it is not re-derived:
@@ -120,7 +119,7 @@ host invocations where the age identity is available.
 - Exclude `.env.local.json` (and `mise.local.toml`) from the container build context:
    `package/mutation-test/cli/runtime/containerignore`,
   passed via `podman build --ignorefile` and hashed into the image tag.
-  Verified by the working harness above and by the subsequent green mutation runs.
+  Verified by the working harness in section `Verified workarounds` and by the subsequent green mutation runs.
    Tradeoff:
    no secrets exist in-container,
    so anything running there must not need them;
@@ -130,7 +129,7 @@ host invocations where the age identity is available.
 ## Documented alternative, not used here
 
 - `MISE_SOPS_STRICT=false` in the container environment takes the
-  `src/sops.rs:130` skip branch (setting definition quoted above).
+  `src/sops.rs:130` skip branch (setting definition quoted in section `Documented alternative, not used here`).
    Not exercised in this repo because it would still ship the encrypted secrets file into the image layer;
    exclusion dominates.
    Tradeoff if used:

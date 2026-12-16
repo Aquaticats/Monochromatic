@@ -2,11 +2,13 @@ import {
   mkdir,
   mkdtemp,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { spawnSync, } from 'node:child_process';
 import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
 
 import {
   describe,
@@ -33,6 +35,33 @@ const HOUR_MS = 3_600_000;
  ANSI reset sequence.
  */
 const RESET = '\u001B[0m';
+
+/**
+ Built command under test, resolved against this file so child runs invoke the
+ same artifact a Claude Code session runs.
+ */
+const STATUSLINE_COMMAND = fileURLToPath(new URL('../dist/final/node/statusline.mjs', import.meta.url,),);
+
+/**
+ Inputs that cannot carry a statusline payload: the empty stream, malformed
+ JSON, and a JSON value that is not an object.
+ */
+const UNREADABLE_STDIN_INPUTS: readonly { readonly name: string; readonly input: string }[] = [
+  { name: 'empty stdin', input: '', },
+  { name: 'malformed JSON', input: '{"model":', },
+  { name: 'a JSON null payload', input: 'null', },
+];
+
+/**
+ Effort-level values inherited from `Object.prototype`, which must never be
+ rendered as an effort indicator.
+ */
+const INHERITED_EFFORT_KEYS: readonly string[] = [
+  'constructor',
+  'toString',
+  '__proto__',
+  'hasOwnProperty',
+];
 
 /**
  ANSI red sequence.
@@ -303,6 +332,114 @@ await describe({
             expect(result.stdout,).toBe('Sonnet\n',);
             expect(result.stderr,).toBe('',);
           },
+        },),
+        it({
+          name: 'runs main when the command is invoked through a symlink',
+          fn: async function testSymlinkCli(): Promise<void> {
+            await using workspace = await makeWorkspace();
+            await writeSettings({
+              home: workspace.path,
+              effortLevel: 'high',
+            },);
+            /**
+             Symlink through which the built command is invoked.
+             */
+            const symlinkPath = join(
+              workspace.path,
+              'claude-code-statusline',
+            );
+            await symlink(
+              STATUSLINE_COMMAND,
+              symlinkPath,
+            );
+
+            const result = spawnSync(
+              process.execPath,
+              [symlinkPath,],
+              {
+                cwd: workspace.path,
+                encoding: 'utf8',
+                env: {
+                  ...process.env,
+                  HOME: workspace.path,
+                },
+                input: JSON.stringify({
+                  model: {
+                    display_name: 'Sonnet 4.6 (200K context)',
+                  },
+                },),
+              },
+            );
+
+            expect(result.status,).toBe(0,);
+            expect(result.stdout,).toBe('Sonnet\n',);
+            expect(result.stderr,).toBe('',);
+          },
+        },),
+        ...INHERITED_EFFORT_KEYS.map(function inheritedEffortKey(effortLevel,) {
+          return it({
+            name: `renders no indicator for the inherited effort level ${effortLevel}`,
+            fn: async function testInheritedEffortKey(): Promise<void> {
+              await using workspace = await makeWorkspace();
+              await writeSettings({
+                home: workspace.path,
+                effortLevel,
+              },);
+
+              const result = spawnSync(
+                process.execPath,
+                [STATUSLINE_COMMAND,],
+                {
+                  cwd: workspace.path,
+                  encoding: 'utf8',
+                  env: {
+                    ...process.env,
+                    HOME: workspace.path,
+                  },
+                  input: JSON.stringify({
+                    model: {
+                      display_name: 'Sonnet 4.6 (200K context)',
+                    },
+                  },),
+                },
+              );
+
+              expect(result.status,).toBe(0,);
+              expect(result.stdout,).toBe('Sonnet\n',);
+              expect(result.stderr,).toBe('',);
+            },
+          },);
+        },),
+        ...UNREADABLE_STDIN_INPUTS.map(function unreadableStdin(testCase,) {
+          return it({
+            name: `exits cleanly with no output for ${testCase.name}`,
+            fn: async function testUnreadableStdin(): Promise<void> {
+              await using workspace = await makeWorkspace();
+              await writeSettings({
+                home: workspace.path,
+                effortLevel: 'high',
+              },);
+
+              const result = spawnSync(
+                process.execPath,
+                [STATUSLINE_COMMAND,],
+                {
+                  cwd: workspace.path,
+                  encoding: 'utf8',
+                  env: {
+                    ...process.env,
+                    HOME: workspace.path,
+                    MONOCHROMATIC_VERBOSE: 'false',
+                  },
+                  input: testCase.input,
+                },
+              );
+
+              expect(result.status,).toBe(0,);
+              expect(result.stdout,).toBe('',);
+              expect(result.stderr,).toBe('',);
+            },
+          },);
         },),
       ],
     },),

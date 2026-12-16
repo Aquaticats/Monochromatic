@@ -151,7 +151,7 @@ ln --symbolic --force --no-dereference \
 
 `pnpm install --offline --frozen-lockfile` in the worktree answered `Already up to date` and changed neither entry.
 `pnpm install --force` was not run here:
-its documented result above writes links into the current worktree,
+its documented result in section `A second override hits the same defect` writes links into the current worktree,
 which dangles once that worktree is removed,
 and it rewrites store directories other sessions resolve through.
 

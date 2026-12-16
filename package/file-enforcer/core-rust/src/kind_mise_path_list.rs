@@ -60,7 +60,8 @@ pub struct MisePathListRule {
 /// What:
 ///  Quote a path as a TOML basic string.
 /// Why:
-///  Paths with a quote or a backslash must not break the generated file.
+///  Paths with a quote, a backslash or any control character must not break the generated file;
+/// a TOML basic string forbids raw control characters other than tab.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,6 +74,14 @@ fn toml_string(text: &str) -> String {
             '"' => quoted.push_str("\\\""),
             '\\' => quoted.push_str("\\\\"),
             '\n' => quoted.push_str("\\n"),
+            '\r' => quoted.push_str("\\r"),
+            '\t' => quoted.push_str("\\t"),
+            '\u{8}' => quoted.push_str("\\b"),
+            '\u{c}' => quoted.push_str("\\f"),
+            // Other control characters become a \uXXXX escape, which TOML basic strings accept.
+            other if other.is_control() => {
+                quoted.push_str(&format!("\\u{:04X}", u32::from(other)));
+            }
             other => quoted.push(other),
         }
     }

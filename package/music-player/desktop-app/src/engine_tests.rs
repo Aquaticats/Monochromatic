@@ -203,6 +203,85 @@ fn idle_root_emits_no_extra_queue_updates() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+// What:     `#[test] fn a_command_send_to_a_panicked_worker_logs_and_tells_the_window_playback_stopped()`.
+//           Start the real worker with an audio setup that panics, join the dead worker, then send one command.
+// Why:      The channel is the window's only path to playback; a dead worker must not leave the window
+//           showing a playing state and must leave a log line.
+#[test]
+fn a_command_send_to_a_panicked_worker_logs_and_tells_the_window_playback_stopped() {
+    let (updates_tx, updates_rx) = mpsc::channel::<Update>();
+    let (setup_started_tx, setup_started_rx) = mpsc::channel::<()>();
+    let (release_setup_tx, release_setup_rx) = mpsc::channel::<()>();
+    let mut engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            let _ = updates_tx.send(update);
+        },
+        CacheHandle::open_degraded(),
+        move |_worker| {
+            let _ = setup_started_tx.send(());
+            let _ = release_setup_rx.recv_timeout(Duration::from_secs(5));
+            panic!("audio setup exploded in the test");
+        },
+    );
+    setup_started_rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the worker reaches the audio setup step");
+    let handle = engine
+        .handle
+        .take()
+        .expect("the engine holds the worker's join handle");
+    let _ = release_setup_tx.send(());
+    assert!(
+        handle.join().is_err(),
+        "the worker panicked during the audio setup step"
+    );
+    let records = crate::logging::log_capture::capture_records(None, || {
+        engine.send(Command::TogglePlay);
+    });
+    assert!(
+        records.contains("engine worker thread is gone"),
+        "the dropped command is logged; got {records:?}"
+    );
+    let update = updates_rx
+        .recv_timeout(Duration::from_secs(1))
+        .expect("the window was told playback stopped");
+    assert!(
+        matches!(update, Update::Playing(false)),
+        "the window receives Playing(false)"
+    );
+}
+
+// What:     `#[test] fn dropping_an_engine_whose_worker_panicked_logs_the_panic()`.
+// Why:      `JoinHandle::join` used to discard the panic, leaving no line that explained a dead worker.
+#[test]
+fn dropping_an_engine_whose_worker_panicked_logs_the_panic() {
+    let (setup_started_tx, setup_started_rx) = mpsc::channel::<()>();
+    let (release_setup_tx, release_setup_rx) = mpsc::channel::<()>();
+    let engine = Engine::spawn_with_cache_and_audio(
+        |_update| {},
+        CacheHandle::open_degraded(),
+        move |_worker| {
+            let _ = setup_started_tx.send(());
+            let _ = release_setup_rx.recv_timeout(Duration::from_secs(5));
+            panic!("audio setup exploded in the test");
+        },
+    );
+    setup_started_rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the worker reaches the audio setup step");
+    let _ = release_setup_tx.send(());
+    let records = crate::logging::log_capture::capture_records(None, || {
+        drop(engine);
+    });
+    assert!(
+        records.contains("engine worker thread panicked"),
+        "the join result is logged; got {records:?}"
+    );
+    assert!(
+        records.contains("audio setup exploded in the test"),
+        "the warning carries the panic payload; got {records:?}"
+    );
+}
 // What:     `#[test] fn watcher_drives_rescan_update_through_engine()`. Open a throwaway
 //           directory as the Source Root through a real `Engine`, then create a file in it
 //           and assert a `Queue` update reflecting the new file arrives.

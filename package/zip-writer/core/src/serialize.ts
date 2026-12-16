@@ -20,6 +20,7 @@ import {
   MAX_UINT16,
   MAX_UINT32,
 } from './constants.ts';
+import { crc32, } from './crc32.ts';
 import {
   writeCentralDirectory,
   writeLocalFileHeaders,
@@ -224,6 +225,21 @@ export function serializeEntries(entries: ReadonlyMap<string, ZipEntry>,): Uint8
   }
 
   /**
+   Copies of the entries with CRC-32 recomputed from the bytes stored now,
+   so mutating a supplied buffer after add cannot leave a stale header CRC.
+   */
+  const currentEntries = new Map<string, ZipEntry>();
+  for (const [path, entry,] of entries) {
+    currentEntries.set(
+      path,
+      {
+        ...entry,
+        crc: crc32(entry.content,),
+      },
+    );
+  }
+
+  /**
    Offsets and totals derived in one pass over the entries.
    */
   const {
@@ -231,7 +247,7 @@ export function serializeEntries(entries: ReadonlyMap<string, ZipEntry>,): Uint8
     cdStart,
     cdSize,
     totalSize,
-  } = computeOffsets(entries.values(),);
+  } = computeOffsets(currentEntries.values(),);
 
   /**
    Output byte buffer sized to the precomputed total.
@@ -265,7 +281,7 @@ export function serializeEntries(entries: ReadonlyMap<string, ZipEntry>,): Uint8
    */
   const eocdEnd = writeEndOfCentralDirectory({
     view,
-    entryCount: entries.size,
+    entryCount: currentEntries.size,
     cdSize,
     cdStart,
     startOffset: cdEnd,

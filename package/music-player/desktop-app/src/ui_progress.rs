@@ -203,9 +203,16 @@ fn should_surface_progress(
     elapsed: Duration,
     kind: ProgressUpdateKind,
 ) -> bool {
-    let mut debouncer = progress_debouncer
-        .lock()
-        .expect("progress debouncer lock should not be poisoned");
+    let mut debouncer = match progress_debouncer.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => {
+            tracing::warn!(
+                error = %poisoned,
+                "progress debouncer lock was poisoned; recovering its timing state"
+            );
+            poisoned.into_inner()
+        }
+    };
     return debouncer.should_surface(elapsed, kind);
 }
 
@@ -687,3 +694,11 @@ fn set_windows_taskbar_progress(
     });
 }
 //endregion
+
+/// Unit tests of `ui_progress`,
+/// in the sidecar file `ui_progress_tests.rs`.
+/// Role of the module:
+/// UI-side progress debounce bridge.
+#[cfg(test)]
+#[path = "ui_progress_tests.rs"]
+mod tests;

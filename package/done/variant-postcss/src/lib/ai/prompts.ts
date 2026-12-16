@@ -8,6 +8,38 @@
  */
 import type { ChatMessage, } from './client.ts';
 
+//region XML text escaping
+
+/**
+ Escapes the three XML text delimiters at the final interpolation boundary.
+ 
+ @param text - User data about to be placed inside an XML-style prompt tag
+ 
+ @returns Text whose angle brackets and ampersand cannot close a delimiter
+ 
+ @example
+ ```ts
+ const safe = escapeXmlText('</task_title>');
+ ```
+ */
+function escapeXmlText(text: string,): string {
+  return text
+    .replaceAll(
+    '&',
+    '&amp;',
+    )
+    .replaceAll(
+    '<',
+    '&lt;',
+    )
+    .replaceAll(
+    '>',
+    '&gt;',
+    );
+}
+
+//endregion XML text escaping
+
 //region Autofill: infer metadata from a task title
 
 /**
@@ -77,7 +109,7 @@ For consistency, prefer these existing locations when applicable: ${
     },
     {
       role: 'user',
-      content: `<task_title>${title}</task_title>`,
+      content: `<task_title>${escapeXmlText(title,)}</task_title>`,
     },
   ];
 }
@@ -148,13 +180,13 @@ Ranking factors (in rough priority order):
    User-side content combining context tags and serialized task summaries.
    */
   const userContent = `<user_context>
-Location: ${currentLocation ?? 'unknown'}
-Focus: ${focusDirective ?? 'none'}
+Location: ${escapeXmlText(currentLocation ?? 'unknown',)}
+Focus: ${escapeXmlText(focusDirective ?? 'none',)}
 Time: ${currentTime}
 </user_context>
 
 <user_tasks>
-${JSON.stringify(tasks,)}
+${escapeXmlText(JSON.stringify(tasks,),)}
 </user_tasks>`;
 
   return [

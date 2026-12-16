@@ -208,8 +208,7 @@ The control asserts the notice comes inside those two beats.
   `native:rented:test` filtered `service::service_reply::tests`:
   `10 tests run: 8 passed, 2 failed`,
   the control's own line being
-  `panicked at src/native/service/service_reply_tests.rs:567:13: the notice had not come 2s after the wait began,
-  though its read takes 1.25s and a turn of the pool is one beat`.
+  `panicked at src/native/service/service_reply_tests.rs:567:13: the notice had not come 2s after the wait began, though its read takes 1.25s and a turn of the pool is one beat`.
   A failed assertion,
   not a build.
 - Green after the mend in the same module,

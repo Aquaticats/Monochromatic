@@ -133,9 +133,9 @@ and the fix a publisher normally applies is a re-run of the cancelled job or the
   the `failed` line quoted in "Symptom",
   ending `toolchain update: 1 lookups failed; toolchain.lock.json was not written`.
 - `gh api repos/watchexec/watchexec/releases?per_page=100` on 2026-12-10:
-  the asset count per release quoted above.
+  the asset count per release quoted in section `Verification`.
 - `gh api repos/watchexec/watchexec/actions/runs/48280899149` and its `/jobs` on 2026-12-10:
-  the conclusions quoted above.
+  the conclusions quoted in section `Verification`.
 - Releases whose lookup works:
   `v2.8.0`,
   whose 132 assets include `watchexec-2.8.0-x86_64-unknown-linux-gnu.tar.xz` and the three other Linux tarballs
@@ -166,7 +166,7 @@ and every night that still meets the empty release ends `3` and files the hold.
 ### Pin the plan entry to the release that carries files
 
 This is no longer needed for an empty release:
-the resolver falls back on its own (see below).
+the resolver falls back on its own (see section `Pin the plan entry to the release that carries files`).
 It is still the way to put a version back after a fallback picked one a person does not want.
 
 Write the tag into the entry beside a comment saying why,

@@ -99,7 +99,12 @@ None belongs in `package/pi-shared/subagent-driver`:
   is the one-shot proof harness for issue 6969's fix in the Git wrapper.
   Its own first line calls it "The proof of issue 6969's fix".
   It reads one session's `the-rounds.json`,
-  hardcodes that session's CPU, memory, tasks, wall clock, provider, model and turn cap,
+  hardcodes that session's CPU,
+  memory,
+  tasks,
+  wall clock,
+  provider,
+  model and turn cap,
   parses one session's `launch/*.out`,
   and starts launchers directly without the pool gate.
   It is evidence for a closed wrapper issue,
@@ -115,7 +120,8 @@ None belongs in `package/pi-shared/subagent-driver`:
   names the round each line belongs to,
   and ends at its bound;
   `list-runs-that-ended-since` lists ended runs with their reasons.
-  The handled list, the round prefix and the session's `starter.log` are the session's own bookkeeping,
+  The handled list,
+  the round prefix and the session's `starter.log` are the session's own bookkeeping,
   and the caller expresses "nobody has handled it" by naming only the unhandled rounds as items.
 - `~/temp/agent/small-code-repairs-2026-12-15/wait-for-the-next-code-round.py`
   is the same wait over a hardcoded list of round keys,
@@ -150,16 +156,22 @@ So:
   to ending within their one-second bound while a stand-in git leaves a child of its own running,
   and checks that both process numbers it wrote are gone.
 - The controls of issue 6893,
-  the frames' controls, and the existing wait and hold controls remain as they were.
-  No command changes how a round that already runs is found, counted or ended:
+  the frames' controls,
+  and the existing wait and hold controls remain as they were.
+  No command changes how a round that already runs is found,
+  counted or ended:
   the diff touches no round counting,
   no unit naming and no end reason,
   and the new command runner is used only by the wait and the hold.
 
 ## What was run, and what it showed
 
-The package's own tasks, with their logs under this round's scratch `keep/` folder:
-`build`, `lint:types`, `lint:oxlint`, and `test:unit`.
+The package's own tasks,
+with their logs under this round's scratch `keep/` folder:
+`build`,
+`lint:types`,
+`lint:oxlint`,
+and `test:unit`.
 Each ended 0 on the final run;
 `lint:oxlint` printed `Found 0 warnings and 0 errors.`
 
@@ -192,11 +204,14 @@ Each run's log is kept under its own name in the scratch folder.
 
 ## What was left out, and what disagrees
 
-- No command was added for the three 2026-12-15 scripts; the heading "The three scratch scripts of 2026-12-15" gives the reason for each.
-- The issue's thread was not written to, because the brief forbids posting on GitHub;
+- No command was added for the three 2026-12-15 scripts;
+  the heading "The three scratch scripts of 2026-12-15" gives the reason for each.
+- The issue's thread was not written to,
+  because the brief forbids posting on GitHub;
   the stopping of the stopgap unit is recorded in the package's README and in the closing commit.
 - The session's two live wait scripts from 2026-12-15 were left untouched and running;
   the brief allowed changing nothing in their folders and gave their processes to the session.
 - The stopgap unit was not stopped by this round:
   it was already inactive and not installed when this round checked it,
-  and no unit of this round started, stopped or reloaded one.
+  and no unit of this round started,
+  stopped or reloaded one.

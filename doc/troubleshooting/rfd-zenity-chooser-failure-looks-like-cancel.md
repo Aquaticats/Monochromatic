@@ -211,7 +211,7 @@ pick_folder() = Some("/a/chosen/folder")
 ```
 
 A cancel is exit 1,
-and reads exactly like the failing case above:
+and reads exactly like the failing case in section `Patterns that work`:
 
 ```text
 $ PATH=/probe/fake-bin ./rfd-chooser-probe        # stub: exit 1
@@ -233,8 +233,7 @@ env -u DISPLAY -u WAYLAND_DISPLAY zenity --no-markup --file-selection --director
 
 - With `--timeout=2` it exited 5 with nothing on either stream.
 - In the compositor it wrote
-  `(zenity:3093362): Gtk-WARNING **: 01:19:13.484: Failed to measure available space: The specified location is not
-  supported`
+  `(zenity:3093362): Gtk-WARNING **: 01:19:13.484: Failed to measure available space: The specified location is not supported`
   and never exited;
   the compositor's screenshot of that moment is a black frame,
   so no dialog was mapped.
@@ -269,7 +268,7 @@ so a cancel that happened to write a GTK warning is not presented as a failure.
 Tradeoffs:
 the window cannot say whether the user cancelled;
 and a run that never exits stays invisible,
-because this call blocks in `Command::output` exactly as the library's did (see the next section).
+because this call blocks in `Command::output` exactly as the library's did (see section `Bridge the log facade and silence the ICU targets`).
 
 ### Bridge the `log` facade and silence the ICU targets
 
@@ -338,7 +337,7 @@ Nothing to file.
    but the trigger needs a `zenity` that fails,
    which is environment-specific.
 6. Would a maintainer reproduce it from the report alone?
-   Only with the harness above,
+   Only with the harness in section `Upstream filing decision`,
    which needs a session without a display.
 
 The application no longer depends on upstream for this diagnostic,

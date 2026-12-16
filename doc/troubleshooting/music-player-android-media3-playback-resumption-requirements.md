@@ -23,7 +23,7 @@ That fix reached the owner's Pixel 6 on 2026-12-03 and the media key still start
 which showed a third condition:
 the player media3 holds must contain at least one item,
 or the platform session reports `NONE` and the play acts on nothing.
-The device log of that run is cited under "The player must hold an item before the session reports anything" below,
+The device log of that run is cited under section `The player must hold an item before the session reports anything`,
 and the projection that now meets it is `PlayerController.snapshot`'s one-row answer for a resumed track the
 library does not list yet.
 
@@ -41,7 +41,7 @@ silently and with no state change.
 as recorded under "What the app does now".
 
 Nothing in this document was measured on a device by this branch:
-the sources below were read from the release artifact,
+the sources in section `Music player on Android: a media Play key started nothing after the system killed the process (media3 1.11.1)` were read from the release artifact,
 the device logs quoted were captured by the owner's runs,
 and the owner's run after this branch is merged is what confirms the behaviour.
 

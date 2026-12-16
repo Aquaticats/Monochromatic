@@ -10,7 +10,7 @@ import { appPath, } from '../lib/app-path.ts';
  Every entry leads to a route this app serves; a destination that exists only to
  move the scroll position would be an action that does nothing.
  
- @returns Navigation element with inbox, in-progress, and settings links
+ @returns Navigation element with inbox and in-progress links
  
  @example
  ```ts
@@ -31,11 +31,6 @@ export function buildNav(): HTMLElement {
         tag: 'a',
         attrs: { href: appPath('in-progress'), },
         text: 'In Progress',
-      },),
-      h({
-        tag: 'a',
-        attrs: { href: appPath('settings'), },
-        text: 'Settings',
       },),
     ],
   },);

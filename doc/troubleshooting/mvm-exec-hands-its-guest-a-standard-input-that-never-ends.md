@@ -104,7 +104,7 @@ so no input pipe is made for the command.
 The command inherits the agent's own standard input,
 which the distro's `qemu-guest-agent.service` leaves at `/dev/null`.
 An earlier reading of this round took the hang for a fault of the guest agent too.
-The source above says otherwise.
+The source in section `The guest agent path was never the one that hung` says otherwise.
 The libvirt path is therefore held by a refusal rather than by a repair.
 See "Verified workarounds".
 

@@ -1,14 +1,16 @@
 # A parameter is withheld because a closure carrying it was handed to something
 
-You expected `prefer-readonly-parameter-type` to offer `readonly` for a parameter,
-and instead it reported that the parameter is used by a call it cannot inspect,
-or said nothing at all about it.
-Somewhere in the function,
-a closure that reads that parameter was handed to a callee whose body this rule cannot read.
+Recorded exemption:
+this explanation lacks these sections:
 
-This page covers what decides that,
-what the rule is protecting against,
-and every way to get the offer back.
+- Symptom
+- Root cause
+- Verification
+- Verified workarounds
+- What does not work
+- Upstream filing decision
+
+It explains the rule's behaviour under the headings that follow rather than recording one incident.
 
 ## What the rule is protecting against
 
@@ -180,7 +182,7 @@ Changing the closure's own return **annotation** while its body still completes 
 The rule asks the body,
 not the annotation.
 That asymmetry is deliberate,
-and it is the same one that makes the `void` case above unsound to trust.
+and it is the same one that makes the `void` case in section `What will not help` unsound to trust.
 
 ## Related
 

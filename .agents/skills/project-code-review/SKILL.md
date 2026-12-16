@@ -1149,8 +1149,11 @@ check:
    `margin-block`,
    `border-radius`,
    `gap`)
-- `inset` is banned; write `inset-block` and `inset-inline` instead
-   (owner decision of 2026-12-15, issue 2249: "-block and -inline is more
+- `inset` is banned;
+   write `inset-block` and `inset-inline` instead
+   (owner decision of 2026-12-15,
+   issue 2249:
+   "-block and -inline is more
    predictable than setting all 4")
 - Colors via CSS custom properties;
    no `var()` fallbacks (exception:

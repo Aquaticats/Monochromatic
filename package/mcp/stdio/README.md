@@ -210,6 +210,7 @@ src/
   server.ts                  createMcpServer factory and JSON-RPC dispatch
   server-define-tool.ts      defineTool convenience helper
   server-protocol-error.ts   Error classes for the two version-validation failures
+  server-resource-error.ts   Error class for a resource URI the provider does not serve
   server-request-version.ts  Per-request revision validation
   server-response.ts         Response builders and the notification handler
   server-result.ts           Result builders that stamp the protocol envelope

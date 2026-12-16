@@ -153,6 +153,51 @@ A package may list up to 10 trusted publishers
 (<https://docs.npmjs.com/trusted-publishers>),
 so moving a package back to the changesets flow only needs `npm trust github` with `--file npm-release.yml`.
 
+### The version pull request opens by itself, and publishing stays by hand (recorded 2026-12-16T16:28:15-05:00)
+
+The setting that lets a workflow open a pull request was off in this repository,
+so on 2026-12-16 every run of `npm-release.yml` with a changeset waiting ended in
+"GitHub Actions is not permitted to create or approve pull requests".
+The coordinating session took the `push` trigger away that day and asked.
+The owner first asked back whether GitHub can allow creating alone,
+and whether people complain that it cannot.
+
+GitHub has one setting for both
+([the documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository),
+read that day).
+A user asked for two options in [a discussion of November 2025](https://github.com/community/community/discussions/179107#discussioncomment-14951749),
+and GitHub answered:
+
+> I ❤️ this and its one of the settings targeted for prioritization over the next year.
+
+The owner then picked "Switch on,
+with a guard (Recommended)".
+The option's text,
+quoted:
+"I turn the setting on for this repository and bring back the automatic start of npm-release,
+but only its part that opens the pull request.
+A new check turns red if any other workflow ever asks for write access to pull requests."
+Publishing stays with `npm-publish.yml`,
+started by hand.
+
+The organization had to allow it first:
+its own setting of the same name stood above the repository's and refused the change.
+The owner turned it on that day,
+and it switched the setting on in both repositories of the organization.
+It is on in this repository,
+and the coordinating session turned it off again in `aquati.cat-builds` (recorded 2026-12-16T16:30:07-05:00).
+
+What the setting allows here:
+a workflow also needs `pull-requests: write`,
+and `npm-release.yml` alone asks for it;
+an approval has no effect,
+because no rule on `main` requires one.
+Look at the setting again when a rule on `main` starts to require approvals.
+
+Not chosen:
+a GitHub App of the owner's own,
+and raising the versions by hand alone.
+
 ## Consequences
 
 - Public packages may depend on published workspace modules;

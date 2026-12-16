@@ -182,18 +182,14 @@ impl Controller {
         &self,
         files: Vec<PathBuf>,
     ) {
-        let fresh: Vec<PathBuf> = match self.reported_unplayable.lock() {
-            Ok(mut reported) => {
-                let mut newly_reported: Vec<PathBuf> = Vec::new();
-                for file in files {
-                    if reported.insert(file.clone()) {
-                        newly_reported.push(file);
-                    }
-                }
-                newly_reported
+        let mut reported =
+            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+        let mut fresh: Vec<PathBuf> = Vec::new();
+        for file in files {
+            if reported.insert(file.clone()) {
+                fresh.push(file);
             }
-            Err(_poisoned) => files,
-        };
+        }
         if fresh.is_empty() {
             tracing::debug!("every unplayable file was already reported");
             return;
@@ -216,11 +212,11 @@ impl Controller {
         &self,
         measures: &[(PathBuf, crate::track_measure::TrackMeasure)],
     ) {
-        if let Ok(mut reported) = self.reported_unplayable.lock() {
-            for (path, measure) in measures {
-                if measure.peak_dbtp.is_some() {
-                    reported.remove(path);
-                }
+        let mut reported =
+            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+        for (path, measure) in measures {
+            if measure.peak_dbtp.is_some() {
+                reported.remove(path);
             }
         }
     }

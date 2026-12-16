@@ -75,7 +75,7 @@ intersected with the parameter type".
 Version under test:
 TypeScript pinned in workspace `tsconfig.json`.
 Reproduce with the 84 test scenarios in `typeguard.behaviorTest.ts` (workspace path);
-the table below summarises the dominant findings.
+the table in section `Verification` summarises the dominant findings.
 
 Behaviour by guard signature and caller's input type:
 
@@ -147,8 +147,7 @@ less precise for callers with narrower-than-Schema types.
    `A & B & C` can be reduced to `A` during narrowing if the guard pattern discards the rest.
    The `&` operator does not guarantee preservation through narrowing.
 - Casting to "help" TypeScript:
-   `isGoodType(typed as unknown
-  as GoodType & typeof typed)` sometimes produces worse narrowing than direct usage.
+   `isGoodType(typed as unknown as GoodType & typeof typed)` sometimes produces worse narrowing than direct usage.
    The cast is for the trust boundary;
    do not sprinkle it speculatively.
 
@@ -222,19 +221,19 @@ Evidence:
 The behaviour is correct per the TypeScript specification.
 Walking the 5 constraints:
 
-1.  **Is it really upstream's fault?
-    ** No;
+1.  **Is it really upstream's fault?**
+    No;
      the narrowing rule is documented and consistent.
-2.  **Can upstream fix it?
-    ** Changing the narrowing rule to "intersect with the original input type" would break
+2.  **Can upstream fix it?**
+    Changing the narrowing rule to "intersect with the original input type" would break
     existing valid code and undermine the safety contract `unknown` provides.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      both the `unknown` pattern and the generic-extends pattern are documented.
-4.  **Will they likely fix it?
-    ** N/A.
-5.  **Have we prototyped a minimal fix?
-    ** N/A.
+4.  **Will they likely fix it?**
+    N/A.
+5.  **Have we prototyped a minimal fix?**
+    N/A.
 
 Decision:
 no upstream report.

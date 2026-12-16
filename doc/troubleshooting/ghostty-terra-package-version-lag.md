@@ -351,7 +351,7 @@ Two structural gates stand between Fedora and a zig `0.17.x`:
   (Bodhi carries fc45,
   fc46,
   and eln builds).
-  The measured samples above all had their LLVM major already in Fedora 44 or its predecessor at push time,
+  The measured samples in section `How long the wait may take` all had their LLVM major already in Fedora 44 or its predecessor at push time,
   so the 16 to 83 day window is optimistic for this bump.
 - Self-hosting bootstrap.
   The Fedora `zig` spec's non-bootstrap build requires `BuildRequires: (zig >= 0.16 with zig < 0.17)`,
@@ -401,8 +401,7 @@ The wait is therefore almost entirely the toolchain wait.
   `brew info --formula ghostty` reports no such formula).
 
 A separate transient incident occurred during the nightly `uupd.service` run at 2026-10-29 04:09:
-`error: Updating rpm-md repo 'terra': cannot update repo 'terra':
-repomd.xml GPG signature verification error: Bad PGP signature`,
+`error: Updating rpm-md repo 'terra': cannot update repo 'terra': repomd.xml GPG signature verification error: Bad PGP signature`,
 ending that run with `Updates finished with errors!`.
 The manual runs at 04:33 and 20:01 refreshed the same repository metadata successfully,
 so that failure neither caused nor masks the version lag.

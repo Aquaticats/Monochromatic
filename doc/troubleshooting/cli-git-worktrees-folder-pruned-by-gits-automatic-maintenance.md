@@ -361,7 +361,7 @@ never a silent pass.
   So nothing removed the fixture tree.
 - Waiting for the flake.
   The order can be forced,
-  which the commands above show.
+  which the commands in section `What does not work` show.
 
 ## Upstream filing decision
 

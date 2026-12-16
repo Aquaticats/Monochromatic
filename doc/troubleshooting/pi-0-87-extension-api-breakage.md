@@ -499,7 +499,7 @@ the class decision in [`deps-update-api-drift.md`](deps-update-api-drift.md) cov
 ### Symptom
 
 The daily update moved `@earendil-works/pi-coding-agent` from 1.6.0 to 1.7.0.
-The package's type check then failed with the error below,
+The package's type check then failed with the error in section `Symptom`,
 reproduced on this branch at `b7c3fd3320` for issue 6714:
 
 ```text

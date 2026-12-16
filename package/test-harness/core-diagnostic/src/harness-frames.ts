@@ -16,6 +16,67 @@
 //region Getter-safe property read
 
 /**
+ Outcome of reading one property defensively:
+ readable with its value, or unreadable after a throwing getter or proxy trap.
+ */
+export type PropertyReadOutcome = {
+  /**
+   Whether the property read completed without throwing.
+   */
+  readonly readable: boolean;
+  /**
+   Property value when readable,
+   `undefined` otherwise.
+   */
+  readonly value: unknown;
+};
+
+/**
+ Reads a property from an object and reports whether the read completed,
+ so callers can distinguish a missing or undefined field from a throwing getter.
+ 
+ @param source - object to read from
+
+ @param key - property key to read; symbols pass through since record
+   walks read symbol keys
+
+ @returns readable flag and value, with unreadable reads carrying `undefined`
+
+ @mutates source - `Reflect.get` may invoke caller-defined getters or proxy traps.
+
+ @example
+ ```ts
+ readPropertyOutcome({ source: new Error('boom'), key: 'message', })
+ // { readable: true, value: 'boom' }
+ ```
+ */
+export function readPropertyOutcome({
+  source,
+  key,
+}: {
+  readonly source: object;
+  readonly key: string | symbol;
+},): PropertyReadOutcome {
+  try {
+    return {
+      readable: true,
+      value: Reflect.get(
+        source,
+        key,
+      ),
+    };
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return {
+      readable: false,
+      value: undefined,
+    };
+  }
+}
+
+/**
  Reads a property from an error-like object, returning `undefined`
  when the key is absent or when accessing it throws. Error objects
  can carry a throwing getter (or a `Proxy` `get` trap) on `.message`,
@@ -47,17 +108,15 @@ export function readProperty({
   readonly source: object;
   readonly key: string | symbol;
 },): unknown {
-  try {
-    return Reflect.get(
-      source,
-      key,
-    );
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-    return undefined;
-  }
+  /**
+   Outcome of the defensive read,
+   carrying the value when the property was readable.
+   */
+  const outcome = readPropertyOutcome({
+    source,
+    key,
+  },);
+  return outcome.value;
 }
 
 //endregion Getter-safe property read

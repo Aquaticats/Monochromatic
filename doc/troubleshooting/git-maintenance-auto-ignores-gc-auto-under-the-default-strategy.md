@@ -35,7 +35,7 @@ With `--auto` each listed task runs only
 when its own condition holds.
 The `gc` task has `gc_condition`;
 the repack this strategy runs has `geometric_repack_auto_condition`,
-and the four probes above show that it follows `maintenance.geometric-repack.auto`
+and the four probes in section `Cause` show that it follows `maintenance.geometric-repack.auto`
 (default 6700 objects) and not `gc.auto`.
 The manual page of this Git still says "By default,
 only maintenance.gc.enabled is true",

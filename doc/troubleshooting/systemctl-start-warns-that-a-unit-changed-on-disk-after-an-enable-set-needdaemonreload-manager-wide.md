@@ -55,7 +55,7 @@ from the repository's own records (this round did not open a session file):
   stopped the first watcher,
   ran `systemctl --user enable --no-reload hardware-error-watch.service`
   and then `systemctl --user start hardware-error-watch.service`,
-  and `systemctl` printed the line above.
+  and `systemctl` printed the line in section `Symptom`.
 - The same runbook,
   in "The watcher restarted on its merged fixes,
   2026-11-29T17:22:59-05:00":
@@ -595,7 +595,7 @@ which read `systemctl list-units --all` and a marker file.
 ### The harness, whole
 
 Both scripts were the files that ran:
-each block below is byte for byte the script whose output the catalogue above quotes,
+each block in section `The harness, whole` is byte for byte the script whose output the catalogue in section `The harness, whole` quotes,
 checked by extracting the block and comparing it with the file.
 Their header comments name the record's working title,
 `systemctl-start-after-enable-no-reload-reports-the-unit-changed-on-disk.md`,
@@ -1071,7 +1071,7 @@ not measured here:
 `--no-reload` means "Don't reload daemon after en-/dis-abling unit files"
 ([src/systemctl/systemctl.c:593-594](https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/systemctl/systemctl.c#L593-L594)),
 so plain `enable` reloads the manager after the symlink work,
-which clears the flag and is the same step as the workaround above.
+which clears the flag and is the same step as the workaround in section `enable or disable without --no-reload`.
 
 Trade-off:
 the same session-wide reload,
@@ -1160,7 +1160,7 @@ while a unit-file operation has run since the last reload.
 
 Nothing was filed.
 Filing is the owner's decision,
-and the draft below is marked do not file as-is.
+and the draft in section `Upstream filing decision` is marked do not file as-is.
 
 ### Duplicate search
 
@@ -1198,7 +1198,7 @@ What each returned:
 - [issue 31752](https://github.com/systemd/systemd/issues/31752),
   closed,
   "Set `NeedDaemonReload` when override directory is created".
-  Its thread holds the collection answer quoted above,
+  Its thread holds the collection answer quoted in section `Duplicate search`,
   and a member's request to reproduce on 255 rather than 252,
   which the reporter did.
 - [pull 29347](https://github.com/systemd/systemd/pull/29347),
@@ -1280,7 +1280,7 @@ so the exemption path is empty and the check below decides.
 6.  Prototype:
     none,
     and none attempted.
-    The draft below proposes no code,
+    The draft in section `The six constraints` proposes no code,
     so there is no fix to prototype.
     If the owner wanted a per-unit `NeedDaemonReload`,
     the prototype would be a change to `unit_need_daemon_reload()` in a fork,
@@ -1372,7 +1372,7 @@ and the warning. So the sentence is right about staleness and wrong about whose 
 ## Provenance
 
 - Observed by this round:
-  every line of the container output quoted above,
+  every line of the container output quoted in section `Provenance`,
   the two probe runs of 2026-11-29T23:15:41 and 23:18:10 (-05:00),
   the reading of this machine's properties at 2026-11-29T23:19:47-05:00,
   the source lines (cloned at tag `v262.2`),

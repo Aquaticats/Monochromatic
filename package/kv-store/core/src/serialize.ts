@@ -1,5 +1,3 @@
-import decircular from 'decircular';
-
 import { logger as defaultLogger, } from '@monochromatic-dev/logger-core/ts';
 
 import { hasCycle, } from './has-cycle.ts';
@@ -37,6 +35,139 @@ export type SerializeOptions = {
    */
   readonly lossyForCircular: boolean;
 };
+
+/**
+ Copy a possibly cyclic value, replacing each back-edge with a `[Circular *path]` marker.
+ 
+ Map entries and Set members are copied into real Map and Set instances so serializers that
+ support both containers keep them; plain objects and arrays are copied as objects and arrays.
+ 
+ @param value - value being copied
+ 
+ @param seenObjects - objects on the current ancestor path, mapped to their path labels
+ 
+ @param path - labels from the root to the value being copied, for the marker text
+ 
+ @returns decycled copy of the value
+ */
+function decycleValue({
+  value,
+  seenObjects,
+  path,
+}: Readonly<{
+  value: unknown;
+  seenObjects: WeakMap<object, readonly string[]>;
+  path: readonly string[];
+}>,): unknown {
+  if (((typeof value) !== 'object') || (value === null))
+    return value;
+
+  /**
+   Path recorded for this object when it is already an ancestor of the value being copied.
+   */
+  const existingPath = seenObjects.get(value,);
+  if (existingPath !== undefined)
+    return `[Circular *${existingPath.join('.')}]`;
+
+  seenObjects.set(
+    value,
+    path,
+  );
+
+  /**
+   Copy of the value rebuilt without its back-edges.
+   */
+  let copy: unknown = undefined;
+  if (value instanceof Map) {
+    /**
+     Copy of the Map carrying decycled keys and values.
+     */
+    const mapCopy = new Map<unknown, unknown>();
+    for (const [key, entryValue,] of value) {
+      mapCopy.set(
+        decycleValue({
+          value: key,
+          seenObjects,
+          path: [
+            ...path,
+            `key:${String(key,)}`,
+          ],
+        },),
+        decycleValue({
+          value: entryValue,
+          seenObjects,
+          path: [
+            ...path,
+            String(key,),
+          ],
+        },),
+      );
+    }
+    copy = mapCopy;
+  }
+  else if (value instanceof Set) {
+    /**
+     Copy of the Set carrying decycled members.
+     */
+    const setCopy = new Set<unknown>();
+    /**
+     Position of the Set member being walked, used for its path label.
+     */
+    let index = 0;
+    for (const member of value) {
+      setCopy.add(
+        decycleValue({
+          value: member,
+          seenObjects,
+          path: [
+            ...path,
+            String(index,),
+          ],
+        },),
+      );
+      index += 1;
+    }
+    copy = setCopy;
+  }
+  else if (Array.isArray(value)) {
+    /**
+     Copy of the array carrying decycled elements.
+     */
+    const arrayCopy: unknown[] = [];
+    for (const [index, child,] of value.entries()) {
+      arrayCopy.push(
+        decycleValue({
+          value: child,
+          seenObjects,
+          path: [
+            ...path,
+            String(index,),
+          ],
+        },),
+      );
+    }
+    copy = arrayCopy;
+  }
+  else {
+    /**
+     Copy of the plain object carrying decycled properties.
+     */
+    const objectCopy: Record<string, unknown> = {};
+    for (const [key, child,] of Object.entries(value)) {
+      objectCopy[key] = decycleValue({
+        value: child,
+        seenObjects,
+        path: [
+          ...path,
+          key,
+        ],
+      },);
+    }
+    copy = objectCopy;
+  }
+  seenObjects.delete(value,);
+  return copy;
+}
 
 /**
  Serialize a value for storage, handling cyclic graphs based on configuration.
@@ -102,12 +233,14 @@ export function serializeValue(options: SerializeOptions,): string {
   } = options;
 
   if (hasCycle(value,)) {
-    /* oxlint-disable typescript/no-unsafe-type-assertion -- hasCycle verified value is an object with cycles */
     /**
      Cycle-stripped copy of value used so the serializer cannot blow the stack.
      */
-    const decycled = decircular(value as object,);
-    /* oxlint-enable typescript/no-unsafe-type-assertion */
+    const decycled = decycleValue({
+      value,
+      seenObjects: new WeakMap(),
+      path: [],
+    },);
     /**
      Serialised representation of the decycled value.
      */

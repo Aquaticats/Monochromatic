@@ -78,7 +78,7 @@ so the same match returns a Noto CJK face,
 Earlier reading that was wrong:
 "the Hangul glyph is split by the femtovg renderer".
 The software renderer draws the same split (`SLINT_BACKEND=software`,
-see below),
+see section `Root cause`),
 and so does `slint-viewer`,
 which has no renderer in common with the app's femtovg path.
 

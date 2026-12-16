@@ -51,6 +51,8 @@ The accepted design is [`doc/decision/file-enforcer-rust-rewrite.md`](../../../d
    write a hidden sibling named `.<name>.fe-staging-<pid>` with its final mode,
    `fsync`,
    rename.
+   Before writing it removes only abandoned staging files named for the drifted targets it is about to publish,
+   never any other hidden file.
    Atomicity is per file;
    a partial run reconverges on the next run.
    Symlinks are never followed,
@@ -209,6 +211,7 @@ and the warning says the rule's outputs are neither written nor checked.
   writes or checks the license texts each package's `LICENSES` directory needs according to the manifest's license
   expression and prunes only the texts the rule owns.
   An id under `texts` names one repository-wide source file,
+  a repo-relative path inside the worktree,
   which is copied into every package that needs it.
   An id under `packageTexts` names a path inside each package directory,
   a template whose `{{copyright}}` placeholder is replaced,
@@ -231,12 +234,18 @@ and the warning says the rule's outputs are neither written nor checked.
 - `mirror`:
   makes a directory an exact copy of another and owns the target outright.
   Source symlinks and special files are rejected;
-  target links are removed as links.
+  target links are removed as links,
+  and a target link at a path the source holds as a file is replaced by that file.
 - `toml-keys`:
   guarded key assignments and append-if-absent blocks in `Cargo.toml`,
   through `toml_edit`,
   so comments,
   order and unowned keys survive and a conforming file is not rewritten.
+  A path whose last key already holds a table,
+  an array of tables or an inline table is a `toml-key-shape` finding naming the file,
+  the key and what stands there: `check` fails and `write` writes nothing into that file,
+  with the hint to name the keys inside the table in the configuration or take the key out.
+  A block whose text is not valid TOML fails the run with `manifest-invalid` and writes nothing.
 - `json-keys`:
   guarded member assignments in JSON manifests,
   through the bytes of the one member an edit owns,
@@ -280,6 +289,8 @@ and the warning says the rule's outputs are neither written nor checked.
   a `publishConfig` that is not an object is a `manifest-shape` finding.
 - `mise-path-list`:
   a Mise config listing the existing non-empty directories matching the globs.
+  Each path is quoted as a TOML basic string,
+  with quotes, backslashes and control characters escaped.
 - `split-lines`:
   splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)
   into byte-bounded files `<directory>/<prefix><number><suffix>` whose total size including an optional `header`
@@ -323,6 +334,8 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   then the response carries `exitCode`.
   A connection lost before the response is reported and never replayed.
   `watch` streams events until the client leaves;
+  it always covers all outputs,
+  so a watch request carrying an `outputs` member is refused with `-32002` like any bad request;
   `shutdown` stops the server.
 - All runs execute one at a time under one lock.
 - The server exits after its idle time with no connection,
@@ -360,6 +373,9 @@ never `$XDG_RUNTIME_DIR`.
 
 ## Known limits
 
+- A directory entry whose name is not valid UTF-8 cannot be named in a plan:
+  listing its directory fails with `name-not-utf8` naming the directory and the entry's bytes,
+  instead of skipping the entry.
 - Columns count Unicode scalar values and only LF ends a line,
   the rule `monochromatic-jsonc-edit` documents for its spans.
 - `check` of `mise-path-list` depends on installed `node_modules`,

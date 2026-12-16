@@ -139,19 +139,19 @@ Versions under test:
 
 ### Why we would file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      advertised but silently dropped flags.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      forward the parsed flags to the watchexec invocation.
-3.  **Are they supporting this use case?
-    ** Implicitly;
+3.  **Are they supporting this use case?**
+    Implicitly;
      the flags appear in `--help`.
-4.  **Will they likely fix it?
-    ** Plausible.
-5.  **Have we prototyped a minimal fix?
-    ** Yes;
+4.  **Will they likely fix it?**
+    Plausible.
+5.  **Have we prototyped a minimal fix?**
+    Yes;
      patch + DEBUG output comparison below.
      Diff lives in [mise-watch.patch](mise-watch.patch).
 
@@ -379,11 +379,10 @@ which is the practical reason the filter existed.
 
 An earlier version used `-j @content-changed.jaq` on watchexec for the content-hash check.
 That layer was removed because watchexec hangs on SIGINT when `-j` is used;
-see "watchexec `-j` filter program hangs on SIGINT" below.
+see section `watchexec `-j` filter program hangs on SIGINT`.
 
 **Behavior,
-by event:
-**
+by event:**
 
 - `touch` (mtime only):
    suppressed by `--no-meta`.
@@ -439,21 +438,21 @@ no hash) for the editord-on-editord path it already covered.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** No;
+1.  **Is it really upstream's fault?**
+    No;
      the OS reports `Modify(Data(Any))` for "same bytes" writes because the
     kernel cannot tell them apart from "different bytes".
      The watcher behaves correctly.
-2.  **Can upstream fix it?
-    ** Not in watchexec;
+2.  **Can upstream fix it?**
+    Not in watchexec;
      the data is not there to filter on.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      the `-j` filter program exists for exactly this.
-4.  **Will they likely fix it?
-    ** N/A.
-5.  **Have we prototyped a minimal fix?
-    ** N/A.
+4.  **Will they likely fix it?**
+    N/A.
+5.  **Have we prototyped a minimal fix?**
+    N/A.
 
 Decision:
 no upstream report.
@@ -576,22 +575,22 @@ the mitigation principle (flat process tree) is preserved by tool choice rather 
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      The task shell does not propagate signals to child processes by default;
     mise inherits that behaviour.
      Both are documented.
-2.  **Can upstream fix it?
-    ** mise could opt to spawn child processes that forward signals;
+2.  **Can upstream fix it?**
+    mise could opt to spawn child processes that forward signals;
      the task shell could change its default.
      Both are large behaviour changes.
-3.  **Are they supporting this use case?
-    ** Yes for direct `bun` invocations;
+3.  **Are they supporting this use case?**
+    Yes for direct `bun` invocations;
      the deep-tree case is a side effect.
-4.  **Will they likely fix it?
-    ** No targeted fix expected.
-5.  **Have we prototyped a minimal fix?
-    ** Bypass at our boundary:
+4.  **Will they likely fix it?**
+    No targeted fix expected.
+5.  **Have we prototyped a minimal fix?**
+    Bypass at our boundary:
      flat process tree via direct watchexec/bun invocation.
 
 Decision:
@@ -776,7 +775,7 @@ so neither the SIGINT hang nor the deep- tree EADDRINUSE failure mode can recur 
 The watchexec bug remains real;
 the editord loop simply no longer touches the code path.
 
-The "mise watch drops --no-meta and -J" section above still stands as a general mise/watchexec interaction bug;
+The "mise watch drops --no-meta and -J" section still stands as a general mise/watchexec interaction bug;
 the editord task's escape from it was to call watchexec directly (stage 1) and then to leave watchexec
 behind (stage 2).
 
@@ -821,23 +820,23 @@ Earlier alternatives considered:
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      the Arc cycle keeping `FilterProgs`' channel sender alive past shutdown is the root cause.
-2.  **Can upstream fix it?
-    ** Yes;
-     two concrete patches sketched in the draft below (Weak capture in the action handler,
+2.  **Can upstream fix it?**
+    Yes;
+     two concrete patches sketched in the draft in section `Why we would file this upstream` (Weak capture in the action handler,
      or explicit Drop/Notify shutdown for FilterProgs).
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      `-j` is a first-class CLI feature.
-4.  **Will they likely fix it?
-    ** Plausible;
+4.  **Will they likely fix it?**
+    Plausible;
      watchexec is actively maintained.
-5.  **Have we prototyped a minimal fix?
-    ** Yes;
+5.  **Have we prototyped a minimal fix?**
+    Yes;
      the Weak-capture variant from the draft.
-     See "Verified prototype" below.
+     See section `Verified prototype`.
 
 Decision:
 worth filing.
@@ -876,8 +875,7 @@ Full patch text in `mise-watch.patch` (sibling file),
 section "Bug 5".
 Two hunks in `crates/cli/src/config.rs`:
 change `make_config`'s `let state = state.clone();` to `let state = Arc::downgrade(state);`,
-and rewrite the matching `let state = state.clone();` inside `on_action_async` to `let Some(state) =
-state.upgrade() else { debug!(...); return Box::new(async move { action }) };`.
+and rewrite the matching `let state = state.clone();` inside `on_action_async` to `let Some(state) = state.upgrade() else { debug!(...); return Box::new(async move { action }) };`.
 Comments inline name the cycle being broken and the upgrade-fails path.
 
 ### Draft upstream issue (kept as reference; revise before filing)

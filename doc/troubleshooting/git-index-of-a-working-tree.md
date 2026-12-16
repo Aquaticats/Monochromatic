@@ -21,7 +21,7 @@ tracked files the union existed to recover were never scanned and the run exited
 
 ## How Git decides
 
-The rules below are read from `setup.c` in `git/git` at tag `v2.56.0`
+The rules in section `How Git decides` are read from `setup.c` in `git/git` at tag `v2.56.0`
 (`read_gitfile_raw`,
 `read_gitfile_gently`,
 `is_git_directory`,
@@ -151,7 +151,7 @@ That line does not change the exit status,
 so a scan whose visible files are clean still exits `0`
 while saying its coverage is incomplete;
 treat the line as a failed gate.
-A directory with no `.git` entry above it prints no such line,
+A directory with no `.git` entry in section `What the scanner does when it cannot use the index` it prints no such line,
 because nothing there claims a working tree.
 
 ## Boundaries this reader does not cross

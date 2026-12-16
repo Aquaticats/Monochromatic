@@ -233,9 +233,9 @@ Subagent transcripts carry the same row kind:
 one of 2026-12-02 held two such rows among 343,
 read by kind on 2026-12-03.
 
-Fixed by the follow-up round named above,
+Fixed by the follow-up round named in section `The block of polls is merged and does not fire in a live session yet, measured at 2026-12-03T01:44:57-05:00`,
 which landed as `53d7fd56c3`;
-the section below records what it measured.
+section `The block of polls counts what an entry is, measured at 2026-12-03T03:20:24-05:00` records what it measured.
 
 ## The block of polls counts what an entry is, measured at 2026-12-03T03:20:24-05:00
 
@@ -388,7 +388,7 @@ and 66 distinct processes met it:
 2 `git` and one `monochromatic-git-policy-cli`.
 Every one of them was outside the `claude-code-bash` cgroup,
 and each was 0.0 to 0.3 seconds old when it was seen,
-which is the tens of milliseconds the section above measures hook runs at.
+which is the tens of milliseconds section `The alert line tells its three states apart and a live watch saw hook runs, recorded at 2026-12-03T22:43:02-05:00` measures hook runs at.
 A pass reads a program's name and nothing more of it,
 so what those 66 processes were doing is not recorded here.
 
@@ -599,7 +599,7 @@ is untouched.
 ## The Pi extension's seed reads the log's tail, and its whole read is measured, recorded at 2026-12-04T02:12:00-05:00
 
 The Pi extension of the same name (`package/pi-plugin/cost-dismissal`) seeded its seen set from the whole log too,
-and the reading above of what its loads cost was a gap this section closes.
+and the reading in section `The Pi extension's seed reads the log's tail, and its whole read is measured, recorded at 2026-12-04T02:12:00-05:00` of what its loads cost was a gap this section closes.
 Its seed now reads the log's last 512 KiB,
 and drops a partial leading record,
 which is `readShadowLogTail` in `package/pi-plugin/cost-dismissal/src/shadow-log-tail.ts`.

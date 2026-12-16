@@ -36,7 +36,8 @@ untested,
 timeout,
 compileError,
 runtimeError.
-A test process that could not start is reported as `runtimeError`, never `killed`:
+A test process that could not start is reported as `runtimeError`,
+never `killed`:
 the shard aborts its remainder,
 and the run carries the spawn diagnostic in its infrastructure errors.
 Mutants of a file no selected test reaches are reported as `untested`,

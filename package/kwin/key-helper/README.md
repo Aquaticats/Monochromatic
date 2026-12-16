@@ -49,7 +49,8 @@ The two halves talk over the session bus under `org.monochromatic.KeyHelper`.
    the Plasma JavaScript runtime cannot import TypeScript,
    so they are duplicated.
    Its `BROWSERS` block is generated from `src/browsers.ts` by the package build;
-   change the table and rebuild, never edit the block by hand.
+   change the table and rebuild,
+   never edit the block by hand.
 
 ## Requirements
 

@@ -5,10 +5,15 @@
  Loads the same global config the pi extension uses, wires the shared core to
  \@monochromatic-dev/mcp-stdio, and serves stdio transport when executed as a bin.
 
+ The server identity's version is read from this package's manifest at run time.
+
  @module
  */
 
-import { realpath, } from 'node:fs/promises';
+import {
+  readFile,
+  realpath,
+} from 'node:fs/promises';
 import {
   createSearchFetchClient,
   loadLinkupConfig,
@@ -47,6 +52,49 @@ const l = tagged({
 
 //endregion Logger
 
+//region Package manifest: version read from this package's manifest
+
+/**
+ Reads this package's version from `package.json` beside the built entry.
+
+ @returns version string from the package manifest
+
+ @throws Error when the manifest cannot be read or carries no string version
+
+ @example
+ ```ts
+ const version = await readPackageVersion();
+ ```
+ */
+async function readPackageVersion(): Promise<string> {
+  /**
+   Manifest location relative to the built entry under `dist/final/node`.
+   */
+  const manifestUrl = new URL(
+    '../../../package.json',
+    import.meta.url,
+  );
+  /**
+   Manifest text read from the package root.
+   */
+  const manifestText = await readFile(
+    manifestUrl,
+    'utf8',
+  );
+  /**
+   Parsed manifest value.
+   */
+  const manifest: unknown = JSON.parse(manifestText,);
+  if (((typeof manifest) !== 'object')
+    || (manifest === null)
+    || (!('version' in manifest))
+    || ((typeof manifest.version) !== 'string'))
+    throw new Error(`Package manifest at ${manifestUrl.pathname} has no string version`,);
+  return manifest.version;
+}
+
+//endregion Package manifest
+
 //region Constants
 
 /**
@@ -59,7 +107,7 @@ const RESPONSE_STORE_CAPACITY = 32;
  */
 const SERVER_IDENTITY = {
   name: 'search-fetch-mcp',
-  version: '0.1.0',
+  version: await readPackageVersion(),
   title: 'Search and fetch MCP server',
 } as const;
 

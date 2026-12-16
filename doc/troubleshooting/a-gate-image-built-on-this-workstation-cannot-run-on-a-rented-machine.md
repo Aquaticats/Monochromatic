@@ -89,8 +89,7 @@ as root in the crate's folder with `CARGO_HOME`,
   id `28deb78194e9001b51d5db7a316d22c46bc80acefe8c1927b206cc2f87b7f447`,
   the whole call 219 seconds;
 - a container of it with the reload proof's own words
-  (`--user=0 --cpus=2 --memory=8g --pids-limit=1024 --blkio-weight=10 --network=none --systemd=always
-  --security-opt=label=disable --mount=.../machine-id:/etc/machine-id:readonly --entrypoint=/usr/lib/systemd/systemd`)
+  (`--user=0 --cpus=2 --memory=8g --pids-limit=1024 --blkio-weight=10 --network=none --systemd=always --security-opt=label=disable --mount=.../machine-id:/etc/machine-id:readonly --entrypoint=/usr/lib/systemd/systemd`)
   stands,
   answers `degraded`,
   and prints the `RLIMIT_CORE` line.

@@ -131,3 +131,73 @@ fn decision_measure_of_the_playing_track_is_published() {
     controller.publish_decision_measure(Path::new("/music/a.flac"), &decision);
     assert_eq!(tags(&log), vec!["measures:1".to_string()]);
 }
+
+/// What:
+/// `poison` panics while holding `mutex`,
+/// leaving the lock poisoned for the test's recovery path.
+/// Why:
+/// a mutex only becomes poisoned after a real panic in a holder.
+fn poison<T>(mutex: &Mutex<T>) {
+    let poisoned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _guard = mutex.lock().expect("the fresh test mutex is not poisoned");
+        panic!("poison the test mutex");
+    }));
+    assert!(poisoned.is_err(), "the test poisoned the lock");
+}
+
+#[test]
+fn unplayable_reports_are_remembered_and_forgotten_under_a_poisoned_lock() {
+    let (controller, log) = recording_controller();
+    let path = PathBuf::from("/music/poisoned-unplayable.flac");
+    poison(&controller.reported_unplayable);
+    controller.report_unplayable_once(vec![path.clone()]);
+    controller.report_unplayable_once(vec![path.clone()]);
+    assert_eq!(
+        tags(&log),
+        vec!["other".to_string()],
+        "the reported path is remembered so the second report is not repeated"
+    );
+    let measure = crate::track_measure::TrackMeasure {
+        peak_dbtp: Some(0.0),
+        ..crate::track_measure::TrackMeasure::default()
+    };
+    controller.forget_reports_of_decoded(&[(path.clone(), measure)]);
+    assert!(
+        !controller
+            .reported_unplayable
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .contains(&path),
+        "the decoded path is forgotten through the recovered lock"
+    );
+}
+
+#[test]
+fn opening_a_folder_clears_unplayable_reports_under_a_poisoned_lock() {
+    let (mut controller, _log) = recording_controller();
+    let path = PathBuf::from("/music/poisoned-reopen.flac");
+    controller
+        .reported_unplayable
+        .lock()
+        .expect("the fresh reported lock is not poisoned")
+        .insert(path.clone());
+    poison(&controller.reported_unplayable);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| return elapsed.as_nanos());
+    let root = crate::test_scratch::scratch_root().join(format!(
+        "music-player-poison-root-{}-{nanos}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&root).expect("the scratch folder is created");
+    controller.scan_root_into_queue(root.clone());
+    assert!(
+        controller
+            .reported_unplayable
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_empty(),
+        "the reopened folder clears the old reports through the recovered lock"
+    );
+    std::fs::remove_dir_all(&root).ok();
+}

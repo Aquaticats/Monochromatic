@@ -335,7 +335,7 @@ and a per-object `debug` call failed `writes the same number of log records for 
 - A 413 guard for oversized batches:
   git-lfs does not shrink the batch on a 413.
 - Bounded concurrency and `list`-based membership:
-  measured above.
+  measured in section `What does not work`.
 - Setting the batch size in the committed `.lfsconfig`:
   the key is ignored there.
 - Workers Paid:

@@ -1,5 +1,16 @@
 # Showify 0.2.8 identifies Promise objects without revealing their internal state
 
+Recorded exemption:
+this comparison lacks these sections:
+
+- Symptom
+- Root cause
+- Verified workarounds
+- What does not work
+
+It records what Showify 0.2.8 renders under `## Affected teaching surface`,
+with `## Verification` and `## Upstream filing decision` below.
+
 ## Affected teaching surface
 
 The Promise lesson needs readable representations of actual objects,

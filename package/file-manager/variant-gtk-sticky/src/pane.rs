@@ -264,11 +264,23 @@ where
     icon.set_pixel_size(PREVIEW_ICON_SIZE);
     icon.set_vexpand(true);
     body.append(&icon);
-    body.append(&Label::new(
-        path.file_name().and_then(std::ffi::OsStr::to_str),
-    ));
+    let file_name = preview_file_name(path);
+    body.append(&Label::new(Some(file_name.as_str())));
     container.append(&body);
     return container;
+}
+
+/// What:
+///  the filename shown in a preview body,
+///  lossily decoded so non-UTF-8 names still show.
+/// Why:
+///  the header shows the lossy full path,
+///  so an empty body label would hide the name the listing row already shows.
+fn preview_file_name(path: &Path) -> String {
+    let Some(name) = path.file_name() else {
+        return String::new();
+    };
+    return name.to_string_lossy().into_owned();
 }
 
 /// What:
@@ -341,3 +353,8 @@ fn icon_name(kind: EntryKind) -> &'static str {
         EntryKind::Symlink => return "emblem-symbolic-link",
     }
 }
+
+/// Unit tests for the preview pane's filename rendering.
+#[cfg(test)]
+#[path = "pane_tests.rs"]
+mod tests;

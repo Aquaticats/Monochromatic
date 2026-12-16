@@ -149,7 +149,7 @@ each with the evidence that disproved it:
   Wrong:
   the probe's first model systematically predicted `catch`/`else` two spaces deeper than their
   statement lines and chain lines deeper than the fixers emit;
-  the emission excerpts above show the true anchors.
+  the emission excerpts in section `Root cause` show the true anchors.
 - A body brace whose owner ends where its parent ends can adopt the parent's start line.
   Wrong:
   the `owner.end === parent.end` probe variant mis-remapped `ParenthesizedExpression` nodes inside
@@ -201,7 +201,7 @@ and `node_modules`:
 comment,
 and template-literal-content lines are exempted.
 The probe is scratch,
-and "The model" below is sufficient to rebuild it.
+and section `The model` is sufficient to rebuild it.
 
 Clean patterns (the model predicts the corpus):
 

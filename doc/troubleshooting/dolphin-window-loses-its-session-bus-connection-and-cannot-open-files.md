@@ -315,7 +315,7 @@ It failed again at 08:14:56,
 08:36:15 and 09:05:22 (journal,
 pid 1614774).
 Close it by pid instead,
-after mapping pids to windows as shown below:
+after mapping pids to windows as shown in section `Restart the window that lost its connection`:
 at 2026-12-08T10:23:19-05:00,
 with the owner's go-ahead,
 `kill -TERM 1614774` ended it within a second,

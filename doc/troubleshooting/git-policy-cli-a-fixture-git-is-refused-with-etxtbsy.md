@@ -177,7 +177,7 @@ run_the_body_in_a_child_of_its_own(
 with standard input on the null device,
 so the body is the only test of its process and no other thread forks between its write and its start.
 Its tradeoff:
-each moved control pays one more start of the test binary (5 to 25 ms measured above),
+each moved control pays one more start of the test binary (5 to 25 ms measured in section `Verified workarounds`),
 its fixtures are made in the child under the child's own name,
 and a panic in the body reaches the parent as the child's failed test rather than as its own.
 

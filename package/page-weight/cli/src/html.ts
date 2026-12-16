@@ -11,20 +11,20 @@ import type {
   Root,
   Text,
 } from 'hast';
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import rehypeParse from 'rehype-parse';
 import { unified, } from 'unified';
 
+import {
+  attr,
+  isWhitespace,
+  linkRelFetches,
+  NO_ASSET_URL,
+  sourceMediaMatches,
+  sourceTypeRenderable,
+} from './html-attribute-conditions.ts';
 import type { DeepReadonly, } from './types.ts';
 import { startsWithUriScheme, } from './url-detect.ts';
-
-/**
- Sentinel for "this element exposes no candidate asset URL". Shared by the
- one cohesive flow that produces a fetchable URL or nothing: {@link attr}
- (missing/non-string/empty attribute), `firstSrcsetUrl` (empty srcset), and
- {@link ownAssetUrl} (tag carries no own asset). A `unique symbol`; callers
- narrow with `=== NO_ASSET_URL`.
- */
-const NO_ASSET_URL: unique symbol = Symbol('page-weight/no-asset-url',);
 
 /**
  Sentinel returned by {@link localUrlOrAbsent} when a candidate URL is not a
@@ -39,6 +39,13 @@ const NON_LOCAL_REF: unique symbol = Symbol('page-weight reference is not local'
  `=== BLANK_STYLE`.
  */
 const BLANK_STYLE: unique symbol = Symbol('page-weight style block has no text',);
+
+/**
+ Sentinel for "the document declares no `<base href>` yet". A `unique symbol`;
+ the walker stores the first base value when it meets a `<base>` element with a
+ string `href`.
+ */
+const NO_DOCUMENT_BASE: unique symbol = Symbol('page-weight document has no base href',);
 
 /**
  Reusable unified parser configured for full HTML documents.
@@ -98,43 +105,6 @@ function isParent(node: DeepReadonly<Node>,): node is DeepReadonly<Parent> {
 }
 
 /**
- Reads a string attribute from a hast element.
- 
- Returns {@link NO_ASSET_URL} for missing attributes, non-string values, or
- the empty string, simplifying caller logic that would otherwise have to
- narrow the return type and separately reject empty strings. Every attribute
- this module reads is URL-bearing, so the shared "no asset URL" sentinel
- names the absence accurately.
- 
- @param element - source element
- 
- @param name - attribute name
- 
- @returns trimmed string value, or {@link NO_ASSET_URL}
- */
-function attr(
-  {
-    element,
-    name,
-  }: {
-    readonly element: DeepReadonly<Element>;
-    readonly name: string;
-  },
-): string | typeof NO_ASSET_URL {
-  /**
-   Attribute value as hast stores it; may be missing or non-string.
-   */
-  const raw = element.properties[name];
-  if ((typeof raw) !== 'string')
-    return NO_ASSET_URL;
-  /**
-   Whitespace-stripped value so empty-after-trim attributes report as `NO_ASSET_URL`.
-   */
-  const trimmed = raw.trim();
-  return trimmed === '' ? NO_ASSET_URL : trimmed;
-}
-
-/**
  Returns the first candidate URL from a `srcset` attribute value.
  
  Browsers evaluate the full candidate set before picking one, but the
@@ -158,26 +128,6 @@ function firstSrcsetUrl(srcset: string,): string | typeof NO_ASSET_URL {
   // `first` is trimmed and non-empty, so it carries at least one non-whitespace
   // character; the leading-token scan therefore always yields a non-empty URL.
   return firstNonWhitespaceToken(first,);
-}
-
-/**
- Whether `c` is one of the ASCII whitespace characters that bound a token:
- space, tab, newline, carriage return, form feed, vertical tab. Matches the
- exact set the prior recursive walkers tested (ASCII subset of regex `\s`),
- so a non-breaking space and other Unicode spaces are deliberately not
- treated as boundaries.
- 
- @param c - single character under inspection
- 
- @returns whether `c` is ASCII whitespace
- */
-function isWhitespace(c: string,): boolean {
-  return (c === ' ')
-    || (c === '\t')
-    || (c === '\n')
-    || (c === '\r')
-    || (c === '\f')
-    || (c === '\v');
 }
 
 /**
@@ -288,19 +238,45 @@ function inlineStyleText(element: DeepReadonly<Element>,): string | typeof BLANK
 }
 
 /**
+ Returns an `<img>` element's candidate URL: its `srcset` first candidate when
+ set, otherwise its `src`.
+ 
+ @param element - img element
+ 
+ @returns URL to fetch, or {@link NO_ASSET_URL} when the element has neither
+ */
+function imgUrl(element: DeepReadonly<Element>,): string | typeof NO_ASSET_URL {
+  /**
+   `<img>` `srcset`, preferred over `src` when set. `srcSet` is hast's
+   property name for the `srcset` attribute.
+   */
+  const srcset = attr({
+    element,
+    name: 'srcSet',
+  },);
+  if (srcset !== NO_ASSET_URL)
+    return firstSrcsetUrl(srcset,);
+  return attr({
+    element,
+    name: 'src',
+  },);
+}
+
+/**
  Collects the URL a media-parent element (`<picture>`, `<video>`, `<audio>`)
  would cause a browser to fetch.
  
- Heuristic: the first `<source>` child with a `src` or `srcset` is treated as
- the canonical pick (browsers evaluate sources in source order and stop at
- the first match). When no `<source>` is present, the fallback `<img>` `src`
- is used for `<picture>`.
+ A `<video>` or `<audio>` element's own `src` takes precedence over its
+ `<source>` children. Otherwise the first `<source>` child whose `media`
+ condition applies in the default environment and whose `type` names a
+ browser-renderable media type is picked, preferring its `srcset` first
+ candidate over its `src`. When no `<source>` qualifies, a `<picture>` falls
+ back to its `<img>` child and a media element without one has no candidate.
  
  @param element - the `<picture>` / `<video>` / `<audio>` element
  
  @returns single URL the media element most likely fetches (`url` omitted
    when there is none) plus any `<style>` contents seen among its children
-   before that pick
  */
 function collectMedia(
   element: DeepReadonly<Element>,
@@ -313,42 +289,8 @@ function collectMedia(
    */
   const styles: string[] = [];
   for (const child of element.children) {
-    if (!isElement(child,))
-      continue;
-    if (child.tagName
-      === 'source') {
-      /**
-       `srcset` on the current `<source>` child, if any; preferred over `src`.
-       */
-      const srcset = attr({
-        element: child,
-        name: 'srcset',
-      },);
-      if (srcset !== NO_ASSET_URL) {
-        /**
-         Canonical first candidate of the `<source>` `srcset`; omitted when empty.
-         */
-        const url = firstSrcsetUrl(srcset,);
-        return url === NO_ASSET_URL ? { styles, } : {
-          url,
-          styles,
-        };
-      }
-      /**
-       Plain `src` fallback for the current `<source>` child when no `srcset` is set.
-       */
-      const src = attr({
-        element: child,
-        name: 'src',
-      },);
-      if (src !== NO_ASSET_URL)
-        return {
-          url: src,
-          styles,
-        };
-    }
-    if (child.tagName
-      === 'style') {
+    if (isElement(child,) && (child.tagName
+      === 'style')) {
       /**
        Text of the current `<style>` child, when non-blank.
        */
@@ -357,6 +299,64 @@ function collectMedia(
         styles.push(text,);
     }
   }
+  if ((element.tagName
+    === 'video') || (element.tagName
+      === 'audio')) {
+    /**
+     The element's own `src`, which the browser loads instead of its `<source>` children.
+     */
+    const ownSrc = attr({
+      element,
+      name: 'src',
+    },);
+    if (ownSrc !== NO_ASSET_URL)
+      return {
+        url: ownSrc,
+        styles,
+      };
+  }
+  for (const child of element.children) {
+    /**
+     Whether this child is a `<source>` element candidate.
+     */
+    const isSourceChild = isElement(child,) && (child.tagName === 'source');
+    if (!isSourceChild)
+      continue;
+    if (!sourceMediaMatches(child,))
+      continue;
+    if (!sourceTypeRenderable(child,))
+      continue;
+    /**
+     `srcset` on the current `<source>` child, if any; preferred over `src`.
+     */
+    const srcset = attr({
+      element: child,
+      name: 'srcSet',
+    },);
+    if (srcset !== NO_ASSET_URL) {
+      /**
+       Canonical first candidate of the `<source>` `srcset`.
+       */
+      const url = firstSrcsetUrl(srcset,);
+      if (url !== NO_ASSET_URL)
+        return {
+          url,
+          styles,
+        };
+    }
+    /**
+     Plain `src` fallback for the current `<source>` child when no `srcset` is set.
+     */
+    const src = attr({
+      element: child,
+      name: 'src',
+    },);
+    if (src !== NO_ASSET_URL)
+      return {
+        url: src,
+        styles,
+      };
+  }
   if (element.tagName
     === 'picture') {
     for (const child of element.children) {
@@ -364,12 +364,9 @@ function collectMedia(
         && (child.tagName
           === 'img')) {
         /**
-         Fallback `<img>` `src` used when no `<source>` child matched.
+         Fallback `<img>` URL used when no `<source>` child matched.
          */
-        const src = attr({
-          element: child,
-          name: 'src',
-        },);
+        const src = imgUrl(child,);
         if (src !== NO_ASSET_URL)
           return {
             url: src,
@@ -385,8 +382,8 @@ function collectMedia(
  Collects a single element's own asset URL (not recursing into children).
  
  Returned URL maps directly to a browser fetch. Children are walked
- separately by the main walker, except for media parents where a single
- pick is applied instead.
+ separately by the main walker; media parents are handled by
+ {@link collectMedia} instead because their children compete for one fetch.
  
  @param element - element to inspect
  
@@ -396,6 +393,8 @@ function collectMedia(
 function ownAssetUrl(element: DeepReadonly<Element>,): string | typeof NO_ASSET_URL {
   if (element.tagName
     === 'link') {
+    if (!linkRelFetches(element,))
+      return NO_ASSET_URL;
     return attr({
       element,
       name: 'href',
@@ -408,10 +407,6 @@ function ownAssetUrl(element: DeepReadonly<Element>,): string | typeof NO_ASSET_
         === 'iframe')
       || (element.tagName
         === 'embed')
-      || (element.tagName
-        === 'audio')
-      || (element.tagName
-        === 'video')
   ) {
     return attr({
       element,
@@ -426,25 +421,13 @@ function ownAssetUrl(element: DeepReadonly<Element>,): string | typeof NO_ASSET_
     },);
   }
   if (element.tagName
-    === 'img') {
-    /**
-     `<img>` `srcset`, preferred over `src` when set.
-     */
-    const srcset = attr({
-      element,
-      name: 'srcset',
-    },);
-    if (srcset !== NO_ASSET_URL)
-      return firstSrcsetUrl(srcset,);
-    return attr({
-      element,
-      name: 'src',
-    },);
-  }
+    === 'img')
+    return imgUrl(element,);
   if (element.tagName
     === 'use') {
     /**
-     `<use>` `href`, preferred over the legacy `xlink:href`.
+     `<use>` `href`, preferred over the legacy `xlink:href`, which hast stores
+     as the camelCase property `xLinkHref`.
      */
     const href = attr({
       element,
@@ -454,7 +437,7 @@ function ownAssetUrl(element: DeepReadonly<Element>,): string | typeof NO_ASSET_
       return href;
     return attr({
       element,
-      name: 'xlink:href',
+      name: 'xLinkHref',
     },);
   }
   return NO_ASSET_URL;
@@ -473,7 +456,129 @@ export type HtmlReferences = {
    Raw CSS text from `<style>` blocks, pending `url()` extraction.
    */
   readonly inlineStyles: readonly string[];
+  /**
+   Value of the document's first `<base href>` element, absent when the
+   document declares none.
+   */
+  readonly baseHref?: string;
 };
+
+/**
+ Extracts every local asset reference from a parsed hast tree.
+ 
+ Exported separately from {@link extractHtmlRefs} so a tree built without the
+ parser can be walked directly, including nesting depths no parser would
+ produce on the current stack.
+ 
+ @param tree - parsed hast root
+ 
+ @returns asset URLs + inline stylesheet text for further scanning
+ 
+ @example
+ ```ts
+ const { urls, inlineStyles } = extractHtmlRefsFromTree(tree);
+ ```
+ */
+export function extractHtmlRefsFromTree(tree: DeepReadonly<Root>,): HtmlReferences {
+  return (function walkTree(): HtmlReferences {
+    /**
+     Dedup set built up during the walk; converted to an array on return.
+     */
+    const urls = new Set<string>();
+    /**
+     `<style>` bodies pulled out for a separate `url()` scan by the caller.
+     */
+    const inlineStyles: string[] = [];
+    /**
+     Value of the first `<base href>` met in tree order, or
+     {@link NO_DOCUMENT_BASE} until one appears.
+     */
+    let baseHref: string | typeof NO_DOCUMENT_BASE = NO_DOCUMENT_BASE;
+    /**
+     Work stack of nodes still to visit; children are pushed in reverse so a
+     stack pop visits them in source order. One frame per node, never one per
+     nesting level.
+     */
+    const stack: DeepReadonly<Node>[] = [tree,];
+    while (stack.length > 0) {
+      /**
+       Next hast node to inspect.
+       */
+      const node = nonNullishOrThrow(stack.pop(),);
+      if (isElement(node,)) {
+        if ((node.tagName
+          === 'base') && (baseHref === NO_DOCUMENT_BASE)) {
+          /**
+           Raw `href` property value of this `<base>` element.
+           */
+          const { href: rawHref, } = node.properties;
+          if ((typeof rawHref) === 'string')
+            baseHref = rawHref.trim();
+        }
+        if (node.tagName
+          === 'style') {
+          /**
+           Text of this `<style>` block, when non-blank.
+           */
+          const text = inlineStyleText(node,);
+          if (text !== BLANK_STYLE)
+            inlineStyles.push(text,);
+          continue;
+        }
+        if (MEDIA_PARENTS.has(node.tagName,)) {
+          /**
+           Canonical media pick plus any inline styles found among its children.
+           */
+          const media = collectMedia(node,);
+          /**
+           Local reference of the media pick, or `NON_LOCAL_REF` when external/absent.
+           */
+          const local = localUrlOrAbsent(media.url,);
+          if (local !== NON_LOCAL_REF)
+            urls.add(local,);
+          for (const style of media.styles)
+            inlineStyles.push(style,);
+          continue;
+        }
+        /**
+         This element's own candidate asset URL, or `NO_ASSET_URL` when it has none.
+         */
+        const own = ownAssetUrl(node,);
+        /**
+         Local reference of this element's own asset, or `NON_LOCAL_REF`.
+         `NO_ASSET_URL` is converted to `undefined` at this seam so the
+         producer's sentinel never reaches {@link localUrlOrAbsent}'s narrowing.
+         */
+        const local = localUrlOrAbsent(own === NO_ASSET_URL ? undefined : own,);
+        if (local !== NON_LOCAL_REF)
+          urls.add(local,);
+      }
+      if (isParent(node,)) {
+        /**
+         Children of the current parent, pushed in reverse so pops follow source order.
+         */
+        const { children, } = node;
+        /**
+         Index of the last child in that reverse push loop.
+         */
+        const lastChildIndex = children.length - 1;
+        for (let index = lastChildIndex; index >= 0; index -= 1)
+          stack.push(nonNullishOrThrow(children[index],),);
+      }
+    }
+
+    return baseHref === NO_DOCUMENT_BASE
+      ? {
+        urls: [...urls,],
+        inlineStyles,
+      }
+      : {
+        urls: [...urls,],
+        inlineStyles,
+        baseHref,
+      };
+  })();
+}
 
 /**
  Extracts every local asset reference from an HTML document.
@@ -488,78 +593,5 @@ export type HtmlReferences = {
  ```
  */
 export function extractHtmlRefs(source: string,): HtmlReferences {
-  /**
-   Parsed hast tree the walker descends.
-   */
-  const tree = parseHtml(source,);
-  /**
-   Dedup set built up during the walk; converted to an array on return.
-   */
-  const urls = new Set<string>();
-  /**
-   `<style>` bodies pulled out for a separate `url()` scan by the caller.
-   */
-  const inlineStyles: string[] = [];
-
-  /**
-   Recursively descends a hast subtree, recording asset URLs and inline
-   styles into the captured accumulators. Media-parent elements short-circuit
-   child recursion to avoid over-counting `<source>` / fallback `<img>`
-   combinations a browser picks exactly one of. Closes over `urls` and
-   `inlineStyles` so neither accumulator is threaded through a parameter.
-   
-   @param node - current hast node
-   */
-  function walk(node: DeepReadonly<Node>,): void {
-    if (isElement(node,)) {
-      if (node.tagName
-        === 'style') {
-        /**
-         Text of this `<style>` block, when non-blank.
-         */
-        const text = inlineStyleText(node,);
-        if (text !== BLANK_STYLE)
-          inlineStyles.push(text,);
-        return;
-      }
-      if (MEDIA_PARENTS.has(node.tagName,)) {
-        /**
-         Canonical media pick plus any inline styles found among its children.
-         */
-        const media = collectMedia(node,);
-        /**
-         Local reference of the media pick, or `NON_LOCAL_REF` when external/absent.
-         */
-        const local = localUrlOrAbsent(media.url,);
-        if (local !== NON_LOCAL_REF)
-          urls.add(local,);
-        for (const style of media.styles)
-          inlineStyles.push(style,);
-        return;
-      }
-      /**
-       This element's own candidate asset URL, or `NO_ASSET_URL` when it has none.
-       */
-      const own = ownAssetUrl(node,);
-      /**
-       Local reference of this element's own asset, or `NON_LOCAL_REF`.
-       `NO_ASSET_URL` is converted to `undefined` at this seam so the
-       producer's sentinel never reaches {@link localUrlOrAbsent}'s narrowing.
-       */
-      const local = localUrlOrAbsent(own === NO_ASSET_URL ? undefined : own,);
-      if (local !== NON_LOCAL_REF)
-        urls.add(local,);
-    }
-    if (isParent(node,)) {
-      for (const child of node.children)
-        walk(child,);
-    }
-  }
-
-  walk(tree,);
-
-  return {
-    urls: [...urls,],
-    inlineStyles,
-  };
+  return extractHtmlRefsFromTree(parseHtml(source,),);
 }

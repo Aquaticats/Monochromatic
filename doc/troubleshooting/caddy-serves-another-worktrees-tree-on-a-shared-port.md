@@ -24,7 +24,7 @@ A second and third process bound to the same address start instead of failing wi
 `EADDRINUSE` because the socket is bound with `SO_REUSEPORT`,
 and the kernel then spreads incoming TCP connections across every socket in that reuseport group.
 Which Caddy call sets the option was not read in Caddy's source here;
-the three bound sockets measured below are what require it,
+the three bound sockets measured in section `Root cause` are what require it,
 since `bind(2)` refuses a second socket on a busy address unless each one set the option first.
 `man 7 socket` (the installed page,
 lines 463 to 471) says:
@@ -50,8 +50,7 @@ LISTEN 0 4096 *:4321 *:* users:(("caddy",pid=111372,fd=4))
 Three sockets on one port,
 held by three processes from three worktrees:
 this round's `caddy run --config Caddyfile` in the site package,
-and two `caddy run --config
-<test-scratch>/served.json` started by another worktree's `test:caddy-block` runs
+and two `caddy run --config <test-scratch>/served.json` started by another worktree's `test:caddy-block` runs
 (`/home/user/.cache/monochromatic-dev/test-scratch/caddy-site-block-*`).
 
 `package/ssg/aquati.cat/Caddyfile` opens with `:4321`,

@@ -86,7 +86,7 @@ process starts from `strace --follow-forks`.
   with a probe beside one,
   never showed a non-commit wrapped command of the `discard::`,
   `dependent_version::`
-  and `controls::` tests above 0.07 s,
+  and `controls::` tests in section `What was measured` 0.07 s,
   so the bound stays at 5 s for single Git commands (about 70 times that).
 - `dependent_version` and `controls` tests:
   at most 0.07 s and 0.05 s per command (173 process starts for the 50
@@ -95,7 +95,7 @@ process starts from `strace --follow-forks`.
   No mechanism was found for them at that time;
   the section "The two task 66 tests:
   the cold first start explains them,
-  and they no longer stall" later in this document found it.
+  and they no longer stall" in section `What was measured` found it.
 
 ## Cause and fix
 
@@ -164,7 +164,7 @@ not one command.
 No mechanism that makes one of the 12 commands slow was found,
 and none is claimed.
 A command that normally takes 4 ms needs a stall of more than 1000 times that to reach 5 s;
-the measurements above show no work in these commands that can wait on its own (no sync call,
+the measurements in section `What was not found` show no work in these commands that can wait on its own (no sync call,
 sleep or lock in the traced calls;
 the test sends empty,
 closed standard input),
@@ -186,7 +186,7 @@ built only
 when the bound was hit,
 so a passing run costs nothing).
 The next occurrence then says which command stalled;
-the unnamed `assertion left != right failed` message above is why this one cannot be attributed.
+the unnamed `assertion left != right failed` message in section `What changed` is why this one cannot be attributed.
 If a later occurrence names a command with no sync call or sleep again,
 the next measurement to take is the process start and file read times inside the container during the stall,
 not the command.
@@ -559,7 +559,7 @@ no eviction:
 - 5 MB/s read cap,
   3 runs:
   all 6 test executions killed at 5000.7 to 5000.8 ms;
-  the killed command was in every case the first bounded command listed above (named by `observe_raw`),
+  the killed command was in every case the first bounded command listed in section `Results at the revision before the hard link (positive control)` (named by `observe_raw`),
   nextest times 5.7 to 6.5 s.
 - 2 MB/s read cap,
   3 runs:
@@ -659,7 +659,7 @@ is on `/var/home` (device 56).
 `std::fs::hard_link` failed with `Invalid cross-device link` for every fixture,
 and `link_built_wrapper` fell back to `copy_executable`:
 a 21.9 MB data copy per fixture,
-the design the section above meant to remove.
+the design section `The hard link failed on the development host, so every fixture copied the wrapper` meant to remove.
 The guard `a_fixture_wrapper_is_the_built_executable_itself` skipped itself exactly there ("cannot hold a hard link of
 the build;
 nothing to check"),
@@ -1071,7 +1071,7 @@ The library tests passed.
   the cap ends the wait,
   and a caller with nothing in progress copies at once.
   The fsync has no control (nothing in the process observes it);
-  it is covered by the measurement below only.
+  it is covered by the measurement in section `What changed` only.
 - With both,
   three cold runs under strace had the slowest wrapped command at 1.30,
   1.08 and 1.79 s and no call of 0.5 s or more other than child waits (before the fsync,
@@ -1109,7 +1109,7 @@ as task 66 decided.
 
 ## The hang guard now judges progress, not wall time
 
-The sections above keep a 5-second wall bound as the hang guard and show that other sessions' write-back and load can
+The sections in section `The hang guard now judges progress, not wall time` keep a 5-second wall bound as the hang guard and show that other sessions' write-back and load can
 break it with no hang present:
 a wall bound cannot tell a command that waits for the disk or is starved of processor time from a loop or a deadlock.
 The owner's rule is that a test another session's load can fail is flaky,
@@ -1657,7 +1657,7 @@ No mechanism was added here.
 The gate runs this suite in its own container on a fresh volume,
 where a landing that takes ten seconds is the host's own write latency.
 A fix would need either a hold around the landing
-(the rule above says a command that waits on an external service that is making progress needs one)
+(the rule in section `A merge the wrapper finishes waits for its landing, which the bound does not exempt` says a command that waits on an external service that is making progress needs one)
 or a per-command cgroup,
 which the gate container does not offer.
 ## One stored copy of the wrapper per run, 2026-11-25T23:35:42-05:00
@@ -1701,7 +1701,7 @@ and `test-fixtures` beside the build otherwise
 and the per-process folders stay for everything else a test writes.
 Every process of one run now links the one stored copy.
 What the first callers of a run cost is unchanged,
-and it is measured in "The wave of first callers" below.
+and it is measured in section `The wave of first callers`.
 The publish,
 the wait for another caller's copy and the pruning of another build's idle copies are the ones
 `76c6e79dae` added and are unchanged:

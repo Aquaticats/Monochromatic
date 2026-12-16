@@ -776,33 +776,33 @@ and parser-recovery span cases.
 
 ## What does not work
 
-- **Importing the package root as the old compiler API:
-  ** it returns only version metadata in `typescript@7.0.2` and `typescript@7.1.0-beta`.
-- **Importing `typescript/lib/typescript.js`:
-  ** that TypeScript 6 implementation path is not shipped.
-- **Using `@typescript-eslint/project-service`:
-  ** its current peer range ends before TypeScript 7 and it wraps the old `tsserverlibrary` API.
-- **Using `ts-morph`:
-  ** current `ts-morph@28` bundles TypeScript 6 semantics and would not query the repository's
+- **Importing the package root as the old compiler API:**
+  it returns only version metadata in `typescript@7.0.2` and `typescript@7.1.0-beta`.
+- **Importing `typescript/lib/typescript.js`:**
+  that TypeScript 6 implementation path is not shipped.
+- **Using `@typescript-eslint/project-service`:**
+  its current peer range ends before TypeScript 7 and it wraps the old `tsserverlibrary` API.
+- **Using `ts-morph`:**
+  current `ts-morph@28` bundles TypeScript 6 semantics and would not query the repository's
   installed TypeScript 7 compiler.
-- **Using only declarations to detect mapped readonly state:
-  ** mapped properties can resolve to mutable origin declarations;
+- **Using only declarations to detect mapped readonly state:**
+  mapped properties can resolve to mutable origin declarations;
    the transient readonly bit carries the projected state.
-- **Using the asynchronous API at `typescript/async` inside an Oxlint visitor:
-  ** Oxlint JavaScript rule callbacks are synchronous and cannot await semantic results before reporting.
-- **Closing the bridge from a process `exit` listener:
-  ** TypeScript's earlier listener sends `SIGTERM` first,
+- **Using the asynchronous API at `typescript/async` inside an Oxlint visitor:**
+  Oxlint JavaScript rule callbacks are synchronous and cannot await semantic results before reporting.
+- **Closing the bridge from a process `exit` listener:**
+  TypeScript's earlier listener sends `SIGTERM` first,
   and the native server prints `context canceled` to stderr.
-- **Relying only on pipe destruction before TypeScript's default kill:
-  ** parallel runs can deliver `SIGTERM` before the native server observes EOF.
-- **Filtering `context canceled` from command output:
-  ** it hides a lifecycle defect and can also hide a real cancellation failure.
-- **Calling `clearSourceFileCache()` and `updateSnapshot()` for every unchanged lint source:
-  ** it defeats TypeScript's decoded-source retention and adds one synchronous native request per source.
-- **Treating `OXLINT_THREADS=1` as a global process limit:
-  ** separately launched package tasks still compete through distinct Oxlint and TypeScript processes.
-- **Calling `getAliasedSymbol` unconditionally:
-  ** TypeScript-Go requires alias meaning and panics for an ordinary symbol.
+- **Relying only on pipe destruction before TypeScript's default kill:**
+  parallel runs can deliver `SIGTERM` before the native server observes EOF.
+- **Filtering `context canceled` from command output:**
+  it hides a lifecycle defect and can also hide a real cancellation failure.
+- **Calling `clearSourceFileCache()` and `updateSnapshot()` for every unchanged lint source:**
+  it defeats TypeScript's decoded-source retention and adds one synchronous native request per source.
+- **Treating `OXLINT_THREADS=1` as a global process limit:**
+  separately launched package tasks still compete through distinct Oxlint and TypeScript processes.
+- **Calling `getAliasedSymbol` unconditionally:**
+  TypeScript-Go requires alias meaning and panics for an ordinary symbol.
   Catching the JavaScript error after the native panic does not restore that semantic request.
 
 ## Upstream filing decision
@@ -837,28 +837,28 @@ The repository workaround remains pinned and shape-guarded until that report or 
 
 ### Shutdown noise filing constraints
 
-1.  **Is it really upstream's fault?
-    ** Yes.
+1.  **Is it really upstream's fault?**
+    Yes.
     Both signal delivery and cancellation-error printing are in the shipped TypeScript sync client and API server.
-2.  **Can upstream fix it?
-    ** Yes.
+2.  **Can upstream fix it?**
+    Yes.
     Explicit shutdown can use a quiet protocol or treat expected shutdown cancellation as success.
-3.  **Are they supporting this use case?
-    ** The 7.0-era subpath was intentionally unstable
+3.  **Are they supporting this use case?**
+    The 7.0-era subpath was intentionally unstable
     (`typescript/unstable/sync`,
     renamed `typescript/sync` in 7.1.0-beta,
     2026-10-20),
     but TypeScript ships the client,
     server,
     and explicit `close()` operation together.
-4.  **Would the repository welcome the report?
-    ** `CONTRIBUTING.md` permits focused,
+4.  **Would the repository welcome the report?**
+    `CONTRIBUTING.md` permits focused,
     human-reviewed bug reports and specifically disclosed AI assistance.
-5.  **Will they fix it?
-    ** Unknown.
+5.  **Will they fix it?**
+    Unknown.
     No matching issue or stated shutdown policy was found.
-6.  **Was a minimal fix prototyped?
-    ** No upstream patch was produced.
+6.  **Was a minimal fix prototyped?**
+    No upstream patch was produced.
     The consumer-side forced-signal workaround isolates the emitting path and removes the diagnostic.
 
 Suggested issue title
@@ -893,24 +893,24 @@ or could the API server treat signal cancellation during expected shutdown as su
 
 ### Readonly API gap filing constraints
 
-1.  **Is it really upstream's fault?
-    ** No for API instability,
+1.  **Is it really upstream's fault?**
+    No for API instability,
     because TypeScript 7.0 explicitly does not promise a stable API.
     The missing readonly query is an acknowledged API gap.
-2.  **Can upstream fix it?
-    ** Yes,
+2.  **Can upstream fix it?**
+    Yes,
     by exporting a readonly-symbol query or a supported flag.
-3.  **Are they supporting this use case?
-    ** Not as a stable TypeScript 7.0 API use case.
-4.  **Would the repository welcome the contribution?
-    ** Potentially.
+3.  **Are they supporting this use case?**
+    Not as a stable TypeScript 7.0 API use case.
+4.  **Would the repository welcome the contribution?**
+    Potentially.
     `CONTRIBUTING.md` permits specifically chosen AI-assisted work with human review and disclosure,
     while rejecting bulk autonomous submissions.
-5.  **Will they likely fix it?
-    ** Unknown.
+5.  **Will they likely fix it?**
+    Unknown.
     Issue 4080 is open in the `Post-7.0` milestone.
-6.  **Was a minimal upstream fix prototyped?
-    ** No.
+6.  **Was a minimal upstream fix prototyped?**
+    No.
     Constraints 1 and 3 fail,
     and the verified consumer adapter resolves this repository's immediate need.
 

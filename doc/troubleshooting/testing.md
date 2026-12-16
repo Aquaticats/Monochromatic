@@ -80,20 +80,20 @@ A future linter rule could detect duplicates but is not in place.
 The runner is in-tree.
 Walking the 5 constraints as if `module-test` were the upstream:
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      Deduplication matching bun:
     test's reporter would help but adds complexity.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      augment the reporter to mark duplicates with a suffix or path.
-3.  **Are they supporting this use case?
-    ** The runner accepts any name;
+3.  **Are they supporting this use case?**
+    The runner accepts any name;
      duplicates are not rejected.
-4.  **Will they likely fix it?
-    ** Not at this priority.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+4.  **Will they likely fix it?**
+    Not at this priority.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 keep the convention rule.
@@ -161,20 +161,20 @@ reviewing for two top-level `await describe(...)` calls is the simplest catch.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      The throw-on-fail contract is intentional;
      the wrapper pattern is the documented shape.
-2.  **Can upstream fix it?
-    ** Could change top-level behaviour to use `allSettled` implicitly,
+2.  **Can upstream fix it?**
+    Could change top-level behaviour to use `allSettled` implicitly,
      but that hides bugs where the file forgets to declare a parent.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      the wrapper pattern is documented.
-4.  **Will they likely fix it?
-    ** No.
-5.  **Have we prototyped a minimal fix?
-    ** N/A.
+4.  **Will they likely fix it?**
+    No.
+5.  **Have we prototyped a minimal fix?**
+    N/A.
 
 Decision:
 keep the wrapper convention.
@@ -812,7 +812,7 @@ Which of those the spawn cost follows is not measured here.
 What is measured is that the cost follows this file's work and no other's.
 
 So what the case can rely on is nothing about the host,
-and the control below relies on nothing.
+and the control in section `Cause 6: a count of retries read off a wall clock the suite makes slow` relies on nothing.
 
 ### What a control does instead: own the clock and the start it counts
 
@@ -937,7 +937,7 @@ Its failure is shown without the suite's load:
 the control beside the watch control,
 `ends idle when the delivery the watch makes takes a whole poll longer`,
 answers one poll late,
-and it ended `wall-clock` in the run quoted above while the file gave it
+and it ended `wall-clock` in the run quoted in section `Verification` while the file gave it
 the poll-count bound the file had before the change.
 ## The spawn cost beside `cli-file-transfer.unit.test.ts`: what it follows, and the part that is ours
 
@@ -1018,7 +1018,7 @@ which is why the median of four arms is what is read and the ranges are printed 
 The one-case-at-a-time arm was measured in the earlier window,
 without the paired control,
 against the same quiet arm interleaved with it,
-and its numbers are in the probe below.
+and its numbers are in the probe in section `The arms`.
 
 ### The probes
 
@@ -1651,7 +1651,7 @@ exited 1 twice in a row on this host's clock (`2026-12-01T01:25:31-05:00` and `2
 the day after this record's own date because the runs crossed midnight),
 with 1,260 of 1,261 tests passed and that one failed.
 The same test failed alone in three of three runs,
-so it is not the shared-path or load shape of the record above:
+so it is not the shared-path or load shape of the record in section `Symptom`:
 
 ```sh
 # from `package/cargo-shadow/cli`
@@ -1696,7 +1696,7 @@ it is written before the test runs
 so the test's own output continues that line.
 Those line numbers are the `rust-src` copy of `nightly-2026-11-16`,
 the only installed toolchain that carries one;
-the measurement below was taken with the active `nightly-2026-11-29`.
+the measurement in section `What the runner does, measured` was taken with the active `nightly-2026-11-29`.
 
 `available_parallelism()` follows the cgroup CPU quota,
 and a probe of this round printed it under four scopes of its own

@@ -51,8 +51,10 @@ but no private bus path under an agent runtime directory:
 The private bus of `package/nested-wayland-session/cli` lives in a subdirectory of the runtime directory,
 for example `<the run\'s runtime directory>/monochromatic-nested-wayland-session-<pid>-0/bus`,
 so the profile's file rule for the socket does not match.
-The `notify-send` process is confined by the path-attached profile, while `dbus-send` and `gdbus` are unconfined.
-The same profile also denies `/proc/self/cgroup`, which `notify-send` ignores.
+The `notify-send` process is confined by the path-attached profile,
+while `dbus-send` and `gdbus` are unconfined.
+The same profile also denies `/proc/self/cgroup`,
+which `notify-send` ignores.
 
 ## Verification
 
@@ -67,25 +69,34 @@ monochromatic-nested-wayland-session-notification-recorder \
   --notifications freedesktop -- /bin/sleep 30
 ```
 
-With `DBUS_SESSION_BUS_ADDRESS=unix:path=<that bus>`, the failing and working catalogs were:
+With `DBUS_SESSION_BUS_ADDRESS=unix:path=<that bus>`,
+the failing and working catalogs were:
 
-- Fails: `notify-send --app-name=file-enforcer --urgency=critical 'file-enforcer: write protected' body`
+- Fails:
+  `notify-send --app-name=file-enforcer --urgency=critical 'file-enforcer: write protected' body`
   exits 1 with `Failed to show notification: Could not connect: Permission denied`.
-- Works: `dbus-send --session --print-reply --dest=org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications.Notify ...`
+- Works:
+  `dbus-send --session --print-reply --dest=org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications.Notify ...`
   exits 0 and the recorder's service records the notification.
-- Works: `gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.GetServerInformation`
+- Works:
+  `gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.GetServerInformation`
   answers `('monochromatic-nested-wayland-session', 'Monochromatic', '0.6.3', '1.2')`.
 
-The audit log was not readable by this account (`/var/log/audit/audit.log`: Permission denied);
+The audit log was not readable by this account (`/var/log/audit/audit.log`:
+Permission denied);
 the denial is shown by the `strace` `EACCES` and the profile text above.
 
 ## Verified workarounds
 
-- For tests that must not reach the desktop, place a stand-in `notify-send` first on `PATH` that records its arguments
+- For tests that must not reach the desktop,
+  place a stand-in `notify-send` first on `PATH` that records its arguments
   and forwards one `dbus-send` `Notify` call to the private bus.
-  Tradeoff: the test exercises the watcher's invocation and the recipient service, not the `libnotify` binary itself.
+  Tradeoff:
+  the test exercises the watcher's invocation and the recipient service,
+  not the `libnotify` binary itself.
   `package/file-enforcer/cli/tests/binary/watch.rs` uses this shape.
-- For the production program, no host workaround was applied in this run because the run may not use `sudo`.
+- For the production program,
+  no host workaround was applied in this run because the run may not use `sudo`.
   A local profile addition that allows the shared private-bus socket paths would be:
 
   ```apparmor
@@ -94,23 +105,31 @@ the denial is shown by the `strace` `EACCES` and the profile text above.
   owner @{HOME}/temp/agent/**/monochromatic-nested-wayland-session-*/bus rw,
   ```
 
-  Tradeoff: it grants access only to sockets named by the repository's private-bus directory pattern,
-  not to arbitrary private buses; the host session bus rule is unchanged.
+  Tradeoff:
+  it grants access only to sockets named by the repository's private-bus directory pattern,
+  not to arbitrary private buses;
+  the host session bus rule is unchanged.
   It was not loaded or tested here.
 
 ## What does not work
 
 - Moving the private bus socket to `/run/user/1000/bus` would collide with the live desktop session bus.
-- Putting the socket under `/tmp/dbus-*` would match the profile, but repository rules `ATH` and `XTD` forbid `/tmp`
-  for scratch, fixtures and caches, and the socket would be outside the agent scratch tree.
+- Putting the socket under `/tmp/dbus-*` would match the profile,
+  but repository rules `ATH` and `XTD` forbid `/tmp`
+  for scratch,
+  fixtures and caches,
+  and the socket would be outside the agent scratch tree.
 - Using `gdbus` or `dbus-send` as the production notifier was rejected:
-  the repository's desktop notifiers use `notify-send` (`package/claude-cpu-cap`, `package/pi-plugin/agent-settled-notification`),
-  and the test stand-in is a test fixture, not a production replacement.
+  the repository's desktop notifiers use `notify-send` (`package/claude-cpu-cap`,
+  `package/pi-plugin/agent-settled-notification`),
+  and the test stand-in is a test fixture,
+  not a production replacement.
 
 ## Upstream filing decision
 
 Nothing to file upstream.
 The confinement is the workstation's local AppArmor policy attached by path to `/usr/bin/notify-send`;
 the package profile intentionally permits only the host session bus.
-The fix belongs in `/etc/apparmor.d/local/notify-send` on this machine, per `AGENTS.md` rule `AAW`.
+The fix belongs in `/etc/apparmor.d/local/notify-send` on this machine,
+per `AGENTS.md` rule `AAW`.
 No GitHub issue or comment is drafted or posted.

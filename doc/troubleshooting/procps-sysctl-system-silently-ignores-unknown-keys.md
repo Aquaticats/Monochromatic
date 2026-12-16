@@ -569,7 +569,7 @@ index 0009501..5e55a34 100644
 +failing; use \fB\-\-load\fR on individual files to report unknown keys.
 +See the
  .B SYSTEM FILE PRECEDENCE
- section below.
+ section in section `Applying ... (no error, exit 0)`.
  .TP
 ```
 

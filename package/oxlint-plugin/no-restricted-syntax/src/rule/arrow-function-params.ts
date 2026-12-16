@@ -308,6 +308,9 @@ function scanParenGroupText(
  Finds the index where an arrow function's parameter list starts, past an
  `async` prefix and any `<...>` type parameter group.
  
+ String literals and comments inside the type parameter group are skipped, so
+ angle brackets or parentheses they contain do not open or close the group.
+ 
  @param fullText - complete source text of the ArrowFunctionExpression node
  
  @param node - arrow function AST node, read for its `async` flag and
@@ -355,24 +358,83 @@ function indexAfterTypeParameters(
    Angle-bracket nesting counter so nested generics resolve before the group closes.
    */
   let depth = 0;
-  for (
-    let cursor = afterAsync;
-    (cursor < fullText.length) && (afterGroup === afterAsync);
-    cursor += 1
-  ) {
+  /**
+   Active string-literal delimiter, or empty string outside any literal.
+   */
+  let quote = '';
+  /**
+   Active comment kind, or empty string outside any comment.
+   */
+  let commentKind = '';
+  /**
+   Cursor advanced one lexical unit at a time over the type parameter group.
+   */
+  let cursor = afterAsync;
+  while ((cursor < fullText.length) && (afterGroup === afterAsync)) {
     /**
      Character under the scan.
      */
     const character = fullText.charAt(cursor,);
-    if (character === '<') {
-      depth += 1;
+    if (commentKind === 'line') {
+      if ((character === '\n') || (character === '\r'))
+        commentKind = '';
+      cursor += 1;
       continue;
     }
-    if (character !== '>')
+    if (commentKind === 'block') {
+      if (startsBlockCommentEnd({
+        text: fullText,
+        index: cursor,
+      },)) {
+        commentKind = '';
+        cursor += 2;
+        continue;
+      }
+      cursor += 1;
       continue;
-    depth -= 1;
-    if (depth === 0)
-      afterGroup = cursor + 1;
+    }
+    if (quote !== '') {
+      if (character === '\\') {
+        cursor += 2;
+        continue;
+      }
+      if (character === quote)
+        quote = '';
+      cursor += 1;
+      continue;
+    }
+    if ((character === '\'')
+      || (character === '"')
+      || (character === '`')) {
+      quote = character;
+      cursor += 1;
+      continue;
+    }
+    if ((character === '/')
+      && (fullText.charAt(cursor + 1,) === '/')) {
+      commentKind = 'line';
+      cursor += 2;
+      continue;
+    }
+    if ((character === '/')
+      && (fullText.charAt(cursor + 1,) === '*')) {
+      commentKind = 'block';
+      cursor += 2;
+      continue;
+    }
+    if (character === '<') {
+      depth += 1;
+      cursor += 1;
+      continue;
+    }
+    if (character === '>') {
+      depth -= 1;
+      if (depth === 0) {
+        afterGroup = cursor + 1;
+        break;
+      }
+    }
+    cursor += 1;
   }
   return afterGroup;
 }

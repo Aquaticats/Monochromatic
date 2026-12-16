@@ -106,7 +106,7 @@ SIGABRT [ 120.139s] (1/1) ... a_branch_switched_while_the_lock_is_awaited_stops_
   `LANDING_LOCK_CEILING` (1 min),
   which is above the longest measured phase before the wait and below the watchdog,
   while this control's own landing is given `LOCK_CEILING` (600 s),
-  the ceiling the failure above used to reach.
+  the ceiling the failure in section `The control now` used to reach.
 - The switch is made on that word,
   so it is made while the landing is inside its wait,
   and the lock is given up on every path:
@@ -257,7 +257,7 @@ because the window decided the verdict:
   (`WAKES_BY_THE_TIMER`,
   named `WAKES_BY_THE_TIMER_ON_THIS_THREAD` since 2026-11-25,
   because the count is the thread's now:
-  see "The count a threaded run read from another control" below),
+  see section `The count a threaded run read from another control`),
   and the control reads that count.
   Planted a watch on a directory nothing happens in,
   so only the timer can end the wait:
@@ -354,7 +354,7 @@ A push is no witness that the landing finished.
 A command that answered from the fallback does the after-commit work itself,
 and the service's work loop pushes the branch that command names,
 before the landing's own held push is reached,
-which the probe below caught 25.7 s before the record.
+which the probe in section `Why the record comes after the branch` caught 25.7 s before the record.
 
 ### What was measured in this control's own run
 
@@ -406,7 +406,7 @@ and a service that serves one worktree leaves no runtime directory of its own to
 so the service stays alive while the control waits.
 `finish_a_landing` then waits within `FINISHED_RECORD_WAIT` for a record the journal did not hold before:
 2 minutes,
-which is 3.7 times the longest landing measured above,
+which is 3.7 times the longest landing measured in section `The control now`,
 twice `NATIVE_GIT_BOUND_SECONDS`,
 and inside the four minutes this control's child is given
 (`src/native/binary/binary_service_landing_support_the_record_a_landing_writes.rs`).

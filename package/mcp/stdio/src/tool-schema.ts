@@ -260,7 +260,9 @@ export function toolInputSchema(
  Renders validation issues as one message a client can act on.
  
  Each issue is prefixed with the path it failed at, since a bare "expected string" gives
- no way to tell which argument is wrong when several share a type.
+ no way to tell which argument is wrong when several share a type. A root-level union
+ failure carries the branch issues underneath it, which are described instead of the
+ union's own "Expected Object but received Object" text.
  
  @param issues - Issues valibot reported for one parse
  
@@ -284,9 +286,11 @@ function describeIssues(
        Dotted path to the failing value; absent when the whole argument bag failed.
        */
       const path = v.getDotPath(issue,);
-      if (path === null)
-        return issue.message;
-      return `${path}: ${issue.message}`;
+      if (path !== null)
+        return `${path}: ${issue.message}`;
+      if (issue.issues !== undefined)
+        return `arguments do not match any allowed shape: ${describeIssues(issue.issues,)}`;
+      return `arguments: ${issue.message}`;
     },)
     .join('; ',);
 }

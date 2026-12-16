@@ -68,6 +68,26 @@ fn lost_events_and_errors_mean_everything() {
 }
 
 #[test]
+fn a_watcher_backend_error_is_logged_when_it_becomes_everything() {
+    let failure: notify_debouncer_mini::notify::Result<Event> = Err(
+        notify_debouncer_mini::notify::Error::generic("the watcher backend stopped"),
+    );
+    let mut change: Option<Change> = None;
+    let records = crate::logging::log_capture::capture_records(None, || {
+        change = Change::of_event(&failure);
+    });
+    assert_eq!(change, Some(Change::Everything));
+    assert!(
+        records.contains("watcher backend"),
+        "the log line names the watcher backend; got {records:?}"
+    );
+    assert!(
+        records.contains("the watcher backend stopped"),
+        "the log line carries the backend error; got {records:?}"
+    );
+}
+
+#[test]
 fn an_event_names_its_paths_and_says_whether_an_entry_appeared_or_went() {
     let written = Event::new(EventKind::Modify(ModifyKind::Data(DataChange::Any)))
         .add_path(PathBuf::from("/lib/a.flac"));

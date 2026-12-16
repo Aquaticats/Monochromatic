@@ -170,7 +170,7 @@ which is the second reason the body runs in a child:
 Before the change,
 the module alone at `CPUQuota=100%`,
 `test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 10789 filtered out; finished in 2.32s`,
-the two failures quoted above.
+the two failures quoted in section `The red and the green`.
 
 After the change,
 the same module at the same `CPUQuota=100%`:
@@ -226,7 +226,7 @@ so one failing control fails no other.
   not a wait the release code made.
   The release code's rule under test,
   that taking this index's lock does not wait for another index's marker's flush,
-  is what the green runs above show;
+  is what the green runs in section `What is not claimed` show;
   the red runs stopped at the control's own premise before they reached the second control's assertions
   on the other index's staged files.
 - Only this module was run.

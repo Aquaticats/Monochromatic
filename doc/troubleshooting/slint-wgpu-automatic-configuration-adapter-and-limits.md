@@ -35,7 +35,7 @@ all visible when an application hands Slint `WGPUConfiguration::Automatic` and l
 
 - **The device has no storage buffers.**
   `WGPUSettings::default()` requests `Limits::downlevel_webgl2_defaults()`,
-  whose `max_storage_buffers_per_shader_stage` is 0 (the line above ends with it).
+  whose `max_storage_buffers_per_shader_stage` is 0 (the line in section `Symptom` ends with it).
   Slint's own renderers draw with that,
   but Vello's compute shaders bind storage buffers,
   so Vello 0.11 on that device panics in its shader initialisation threads:
@@ -658,7 +658,7 @@ because they have different answers.
 Result:
 all six hold,
 with 1 and 5 soft;
-the draft below is fileable as written,
+the draft in section `The CPU adapter in the Automatic selection` is fileable as written,
 but the motivation is weak
 (no unforced trigger found).
 My recommendation is to hold it until a natural CPU-first ordering is documented (a hybrid laptop,
@@ -784,7 +784,7 @@ Is this the intended behavior of the winit path?
 
 ## Evidence and limits
 
-- Source read in the registry copies named above and in a clone of `slint-ui/slint` at tag `v1.18.1`
+- Source read in the registry copies named in section `Evidence and limits` and in a clone of `slint-ui/slint` at tag `v1.18.1`
   (`372cf0ee5577c3dfec309a45e7b778ba4e81b734`,
   `origin` `https://github.com/slint-ui/slint.git`),
   which is also the base of the prototype.

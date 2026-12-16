@@ -8,7 +8,7 @@ Everything marked "read and not run" was read in source only.
 The measurements of the host are the coordinating session's,
 taken on 2026-11-29 and quoted here as measurements.
 This record's own additions are the source reading at OpenSnitch's installed commit,
-the object and kernel readings below,
+the object and kernel readings in section `OpenSnitch 1.8.0.r224 drops a packet it can name no process for while its UI is connected, and takes a WireGuard tunnel's handshake with it`,
 and the prototype with its harness.
 
 ## Symptom
@@ -181,7 +181,7 @@ and a failed attach is a warning and nothing else ([daemon/procmon/ebpf/ebpf.go:
 
 So "the probe is loaded" says nothing about whether the map ever receives a key from it.
 That was where the session's evidence stopped,
-and the section below carries it on.
+and section `Why the probe holds no record of the tunnel's handshake` carries it on.
 
 ### Why the probe holds no record of the tunnel's handshake
 
@@ -398,7 +398,7 @@ The probe also swaps the source port from network to host order by hand,
 which the object compiles to a byte-swap instruction,
 while the destination port is stored exactly as the header holds it.
 That asymmetry is what the daemon expects,
-as the key paragraph above shows,
+as the key paragraph in section `A second, smaller detail of the same probe` shows,
 so it is not a defect.
 It is recorded because it makes the two port fields of a dumped key look inconsistent when they are not:
 the bytes at offset 0 and 1 are host order,
@@ -894,7 +894,7 @@ because they are the same ground:
   A collaborator answered that `default-config.json` `DefaultAction` is only used when the GUI is not connected.
   So the hardcoded deny is a stated design,
   not an oversight,
-  and the draft below has to argue for narrowing it rather than presenting it as a bug.
+  and the draft in section `Out-of-scope list and duplicate search` has to argue for narrowing it rather than presenting it as a bug.
 - [#500][os-500] is closed.
   It was opened 2021-09-11 for ICMP echo packets dropped while the GUI was running,
   the same asymmetry from the other side,
@@ -1071,7 +1071,7 @@ which is why the test needs no root.
 This is a prototype,
 not a considered patch.
 Narrowing "deny until the user answers" is a design decision upstream stated in [#687][os-687],
-so the draft below asks for it rather than claiming it.
+so the draft in section `The prototype and its harness` asks for it rather than claiming it.
 
 ### Risk to the poster
 
@@ -1105,7 +1105,7 @@ and note that the post carries the poster's name to strangers.
     Read in part.
 3.  Intake:
     the bug report template was read,
-    and the draft below carries its fields in its order.
+    and the draft in section `Readiness check` carries its fields in its order.
     Done,
     and the fields only the poster can answer are listed outside the fenced block.
 4.  Automation:

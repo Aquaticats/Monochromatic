@@ -1690,7 +1690,7 @@ that would need the vetting the `choosing-technology` skill requires.
 ### The three shapes, each pinned by a control
 
 - `dependent_version_publishable_tests.rs::refuses_a_sequence_item_with_a_wider_gap_than_the_generator_writes`:
-  a dash followed by three spaces used to put a compact mapping's keys inside the entry above it,
+  a dash followed by three spaces used to put a compact mapping's keys inside the preceding entry,
   so `read_publishable_names` answered `["@s/base"]` while `app` vanished.
   The item separator is now exactly the template's one space,
   and a wider gap or a tab after the gap is refused with its line

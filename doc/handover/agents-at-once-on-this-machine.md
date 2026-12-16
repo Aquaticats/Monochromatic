@@ -1749,3 +1749,31 @@ taken by the coordinating session from the same file.
   The single stalls of the evening before,
   with no cleanup running,
   are not explained by any of this.
+
+### What held starts and merges up, and what changed (recorded 2026-12-16T16:05:59-05:00)
+
+Nine agents were at work at 16:04 with nineteen briefs waiting,
+and neither memory nor the drive was short:
+ZFS wanted a file cache of 20 GiB again.
+The shortage of 15:48 came from a script of the coordinating session that held 20 GiB,
+not from the agents.
+
+What held things up was the order of work in the main checkout.
+Four starts at once took 95 s and more,
+and a merge waited for the whole of it.
+While a merge was going on or waited,
+no agent started.
+
+Only the part of a start up to its snapshot needs a checkout that stands still (issue 6974).
+Comparing,
+setting folders aside and the checkout of files come after it.
+So starts,
+merges and commits of the coordinating session take one lock now:
+a start holds it until its snapshot exists,
+a merge for the merge and the install,
+and the push waits outside of it.
+The first four starts after the change began while a merge waited for the lock.
+
+A run that waits for merges waits only for the branches it needs:
+the test run before a wrapper release follows the four branches that touch the wrapper,
+not all that are ready.

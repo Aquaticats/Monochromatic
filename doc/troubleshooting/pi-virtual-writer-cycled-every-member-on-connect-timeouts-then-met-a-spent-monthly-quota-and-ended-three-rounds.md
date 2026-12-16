@@ -326,7 +326,7 @@ inside `systemd-run --user --scope --slice=agent-work.slice`:
 the package built,
 then one line reported eleven cases passing,
 `Finished in 15.63s`.
-The 62 holding lines above are the format this suite prints;
+The 62 holding lines in section `The harness that reproduces the pool half` are the format this suite prints;
 these are from the suite's own run:
 
 ```text
@@ -678,7 +678,7 @@ or the diagnostic misdirection described under "Why each run's last word names t
    and none is warranted:
    constraint 1 leaves nothing for Pi to fix,
    and the change our side would want is a design decision on the pool,
-   recorded below.
+   recorded in section `The six constraints`.
 
 ### Risk to the poster
 

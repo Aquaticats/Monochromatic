@@ -36,7 +36,8 @@ Each cell runs in its own container or host process.
 Host cells run as the current user in the checkout.
 Container cells bind-mount the monorepo read-only at `/workspace`,
 so no cell can change the tree it started from;
-each container has its own writable filesystem, including `/tmp` and `$HOME`,
+each container has its own writable filesystem,
+including `/tmp` and `$HOME`,
 for fixtures and runtime installs.
 
 **Parameters:
@@ -93,8 +94,15 @@ for fixtures and runtime installs.
    the root `describe` caps concurrent file suites
    at `DEFAULT_CONCURRENCY` from `@monochromatic-dev/test-harness-core`,
    so simultaneous executions can exceed `concurrency` across files.
+   Must be a positive integer.
 
   Set to `1` to run each file's combinations sequentially.
+
+- **`timeout`**:
+   maximum number of milliseconds one combination's process may run before it is killed.
+  Defaults to no time bound.
+   A cell that outlives the bound is killed with `SIGKILL` and fails the matrix with an error naming the bound.
+   Must be a positive integer when set.
 
 ## Concurrency
 
@@ -457,7 +465,9 @@ which is why every container run of a JavaScript tool against the checkout takes
       create non-root user with passwordless sudo
    - Install the selected runtime
    - Execute each file with the runtime
-   - Fixtures and temporary files go in the container's own filesystem (`$HOME`, `/tmp`), never in `/workspace`
+   - Fixtures and temporary files go in the container's own filesystem (`$HOME`,
+     `/tmp`),
+     never in `/workspace`
 4. Report pass/fail through `describe`/`it` from `module-test`
 
 ### Host combinations
@@ -467,6 +477,11 @@ which is why every container run of a JavaScript tool against the checkout takes
 
 ## Errors
 
+- `matrix()` throws when an axis (`os`,
+   `user`,
+   `runtime`) or an explicit `files` list is empty,
+   when `concurrency` or `timeout` is not a positive integer,
+   or when excludes leave no combination to run.
 - `discoverTestFiles` throws `"No matrix test files (*.unit.matrix.test.ts) found in ${cwd}"`
   when no files match the default discovery glob and no explicit `files` option was provided.
 - `matrix()` throws `"vm: protocol not yet implemented"` when any `os` entry uses the `vm:` protocol.

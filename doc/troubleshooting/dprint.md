@@ -82,25 +82,25 @@ doing so would re-introduce the npm install path consumers would have to depend 
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Partly.
+1.  **Is it really upstream's fault?**
+    Partly.
      The Node wrapper exists
     so dprint can be installed via npm;
      it is by design.
      The slowness is a consequence of the design,
      not a defect.
-2.  **Can upstream fix it?
-    ** Not without removing npm installation,
+2.  **Can upstream fix it?**
+    Not without removing npm installation,
     which is a major distribution change.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      the wrapper is documented and works correctly,
      just slowly.
-4.  **Will they likely fix it?
-    ** No movement in that direction in recent dprint releases.
+4.  **Will they likely fix it?**
+    No movement in that direction in recent dprint releases.
      The shape is stable.
-5.  **Have we prototyped a minimal fix?
-    ** Our fix is to bypass the wrapper entirely (use the native binary through mise).
+5.  **Have we prototyped a minimal fix?**
+    Our fix is to bypass the wrapper entirely (use the native binary through mise).
      That is a downstream choice,
      not a fix dprint can ship.
 
@@ -205,22 +205,22 @@ Prefer the workspace-relative setting unless multiple projects on the same machi
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      The extension has a `dprint.path` setting precisely because PATH-resolution can fail in workspace-managed setups;
      that is upstream acknowledgement that the failure mode is expected.
-2.  **Can upstream fix it?
-    ** They could auto-detect `node_modules/.bin/dprint` when present.
+2.  **Can upstream fix it?**
+    They could auto-detect `node_modules/.bin/dprint` when present.
      Probably worth a feature request,
      not a bug report.
-3.  **Are they supporting this use case?
-    ** Documented escape hatch exists;
+3.  **Are they supporting this use case?**
+    Documented escape hatch exists;
      the use case is supported.
-4.  **Will they likely fix it?
-    ** Unknown;
+4.  **Will they likely fix it?**
+    Unknown;
      not a critical defect.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report.
@@ -277,17 +277,17 @@ The warning correctly identifies a TypeScript configuration ambiguity.
 Suppressing it would silently mask real misconfigurations;
 dprint's diagnostic is appropriate.
 
-1.  **Is it really upstream's fault?
-    ** No.
-2.  **Can upstream fix it?
-    ** Nothing to fix.
-3.  **Are they supporting this use case?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    No.
+2.  **Can upstream fix it?**
+    Nothing to fix.
+3.  **Are they supporting this use case?**
+    Yes;
      the warning explicitly names the missing setting.
-4.  **Will they likely fix it?
-    ** N/A.
-5.  **Have we prototyped a minimal fix?
-    ** N/A.
+4.  **Will they likely fix it?**
+    N/A.
+5.  **Have we prototyped a minimal fix?**
+    N/A.
 
 Decision:
 no upstream report.

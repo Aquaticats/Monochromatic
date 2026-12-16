@@ -300,7 +300,7 @@ and measured one test taking 3.6 s inside the suite against 1.6 s for the two te
 so the comparison is one test inside the suite against two tests alone,
 not a rate for one test in either place.
 
-The test did not reproduce in the four runs above,
+The test did not reproduce in the four runs in section `What each run answered`,
 nor in the review's nine runs outside the suite.
 The one failing run was inside the suite,
 and what is recorded here is that the same test can fail there while passing alone,
@@ -322,8 +322,7 @@ so no value of it could be masked before it reached the model, and no run was st
 The three:
 
 - `reads the store, Pi own files, the shell start-up file and the environment, naming each source`
-  and `arms an OAuth credential Pi own schema names, a shell value with a comment after it, and a key that begins with a
-  slash`,
+  and `arms an OAuth credential Pi own schema names, a shell value with a comment after it, and a key that begins with a slash`,
   both children of `src/secret-values-of-this-machine.unit.test.ts`,
   at the tip of the temporary-folder branch (`keep/full-suite-at-the-branch-head-b0324ec24b.log`)
   and once at `40e906d6de`,
@@ -456,7 +455,7 @@ Every call inside both runs recorded its own wall-clock duration.
 The other-run counts come from `ps -eo args | grep 'drive-pi-subagent.ts --run-folder='`,
 which matches its own `grep` process
 (a probe at 2026-11-27T19:33:31-05:00 counted 31 that way and 30 with `[d]rive-pi-subagent`),
-so the figures below already have that one taken off.
+so the figures in section `What the two caps measured on 2026-11-27` already have that one taken off.
 
 - At `CPUQuota=400%`,
   between 2026-11-27T19:16:30-05:00 and 2026-11-27T19:19:03-05:00:
@@ -637,7 +636,7 @@ The report that stops it counting has to travel from there:
 Pi's own read of the command,
 its write of `compaction_start`,
 and the connection's read of that record.
-The record above could not say which of those spent the bound.
+The record in section `The chain, and the timestamps taken inside it` could not say which of those spent the bound.
 
 Two timestamps separate the legs of that chain,
 and a probe took both 16 rounds at a time,
@@ -657,7 +656,7 @@ The probe is `/home/user/temp/agent/pi-shared-subagent-driver-the-connections-co
 it is scratch,
 deleted a day after its last change,
 and what this record uses from it is stated here.
-Every figure below is milliseconds after the bound started.
+Every figure in section `The chain, and the timestamps taken inside it` is milliseconds after the bound started.
 
 - `CPUQuota=400%`:
   16 of 16 rounds answered,
@@ -706,7 +705,7 @@ so the report was later than the bound with nothing about the host deciding anyt
   the report read at 23 in the median and 39 at the most.
 
 With the delay in place the wait ended 1718 ms before the report it never saw was read,
-which is the sentence above measured rather than inferred:
+which is the sentence in section `The run shape that makes it common, and the bound ending before the report` measured rather than inferred:
 a report that reaches the connection after the bound has expired is indistinguishable from silence.
 
 #### The other way this control lost, and the second reason it was fragile
@@ -785,7 +784,7 @@ run 2026-11-29T20:52:33-05:00,
 20:54:27-05:00 and 20:55:24-05:00 with the file alone at `CPUQuota=300%`:
 the guard lives in two places,
 `silence` answering none for a compaction and `arm` arming the deadline while one runs,
-and the first two runs above took one out each and left this control green,
+and the first two runs in section `The clock the controls now count on` took one out each and left this control green,
 so the third took both out.
 It then fails with `expected 'silence' to equal 'answered'` in 6.1 s,
 which is the assertion the recorded failure made,
@@ -844,7 +843,7 @@ and none of them this control.
 - It does not claim the harness's own starved shapes are gone:
   at `CPUQuota=30%` the file still loses tests to its stage bounds,
   and `sops --encrypt` still meets the fixture deadline at a high load,
-  which the section above on the fixture deadline at a small cap measures and sizes.
+  which section `What this subsection does not prove` on the fixture deadline at a small cap measures and sizes.
 
 ## A killed child a suite found still there, 2026-11-29
 
@@ -1089,7 +1088,7 @@ The wait now:
 - ends when the shell reaches the work,
   which is what it waits for,
   with `SHELL_START_WAIT_MILLISECONDS` (60,000 ms) as a backstop
-  three times the slowest shell measured above and three times what the wait used to allow;
+  three times the slowest shell measured in section `What was seen once more, at the cap: a login shell that reached no child` and three times what the wait used to allow;
 - says what the kernel showed when the backstop is spent:
   the shell's own state letter,
   and the numbers the last look found it listing;
@@ -1864,7 +1863,7 @@ so a reader comparing two runs should take each run's time from its own kept log
   exited 1 after 399.37 s with 267 `[PASS]` lines and 21 `[FAIL]` lines) passed this case and both controls at `(10.4s)`.
   Its 21 failures were none of this case:
   4 were `sops --encrypt` calls meeting the 15,000 ms fixture deadline in `every name a store declares is armed from every place it holds a value` and three cases of `the values of this machine`,
-  which is the deadline the section above on the fixture's own bound sizes,
+  which is the deadline section `The suite, before and after` on the fixture's own bound sizes,
   and 14 were `mise run <task> -- --help` calls that did not answer within 120 s in `a task of this package`,
   which is this host at a load average of 160.
 
@@ -1989,7 +1988,7 @@ and the calls that were merely slow were never silent for long.
 
 Every arm was green for the four cases before the change as well as after it:
 this round did not reproduce the failure the issue names,
-and the reason is in the figures above,
+and the reason is in the figures in section `What the four cases printed`,
 where no call came near the 15,000 ms the failing round reached.
 The nearest a call came was 6,509 ms,
 in the 1000 percent arm started at load average 227.00.
@@ -2209,7 +2208,7 @@ the package's 115 unit test files run through the suite's runner sixteen at a ti
 (`start (concurrency: 16)` in each suite's own log line),
 on this machine's two processors,
 and each child loads mise's own configuration and environment before the command it starts answers.
-The section above records the same cases at load averages of 144.50 and 160.
+section `The --help calls of a task of this package failing in the whole suite, seen again on 2026-11-30` records the same cases at load averages of 144.50 and 160.
 Neither arm of this round sampled the host's load average while it ran,
 so this record cannot say what the load was then;
 the three arms and the run alone are what it measured,
@@ -2348,7 +2347,7 @@ and twenty-four others.
 - At the old plan of 32 workers:
   `Finished in 193.11s`,
   exit 1,
-  82 `[PASS]` lines and the three notification cases above,
+  82 `[PASS]` lines and the three notification cases in section `The arms, and the wall-clock cost`,
   at load average 7.77.
 - At 3 workers and before any edit,
   by setting `MONOCHROMATIC_TEST_FILE_TASKS=300` and `TasksMax=1200`
@@ -2377,7 +2376,7 @@ with six files of this suite that start no test file of their own.
 
 That counter read one more process than there were workers
 whenever the count passed through a `bash -c` whose last word ended in `.unit.test.ts`,
-which is why the readings above name the wrapper once and do not count it.
+which is why the readings in section `The arms, and the wall-clock cost` name the wrapper once and do not count it.
 
 The whole task ran at the bounds the merge owners' runs had,
 with the other rounds going.
@@ -2387,7 +2386,7 @@ with the other rounds going.
   `Finished in 361.33s`,
   exit 1,
   386 `[PASS]` lines and 2 `[FAIL]` lines,
-  which is the one `watch-pi-run` case above.
+  which is the one `watch-pi-run` case in section `The arms, and the wall-clock cost`.
   Load average was 18.13 at 02:24:21 and 6.99 at 02:36:51,
   and 61 command lines held `drive-pi-subagent` at 02:24:21.
 - After the change,
@@ -2662,7 +2661,7 @@ which ended `exit-status=0` and `Finished in 128.07s` with no `[FAIL]` line:
 
 This package's harness runs whole test files and takes no case filter,
 so "alone" is the file,
-which is how the record above counts its own rounds.
+which is how the record in section `The case and its two neighbours, each in a run of the file alone` counts its own rounds.
 The case itself:
 
 ```text
@@ -2708,7 +2707,7 @@ also ended `exit-status=0`.
   and the helper then throws its own message with the feed's length and the end reason.
   The way not taken was a life derived from the driver's shipped start-up bound,
   `START_UP_ANSWER_MILLISECONDS`,
-  which the record above refuses for the wait it adds to every round.
+  which the record in section `What this section does not prove` refuses for the wait it adds to every round.
 - Whether a second look of the driver could still find nothing while the work runs.
   The driver asks once here,
   and a read that fails is answered by the span of failed reads,

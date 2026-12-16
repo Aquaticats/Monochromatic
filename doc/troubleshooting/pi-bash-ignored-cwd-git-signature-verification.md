@@ -429,24 +429,24 @@ It requires explicit authorization and coordination.
 
 ## What does not work
 
-- **Rotating or replacing the SSH signing key.
-  ** The configured key cryptographically verifies all 69 commits in the frozen sample.
+- **Rotating or replacing the SSH signing key.**
+  The configured key cryptographically verifies all 69 commits in the frozen sample.
   Key rotation does not repair the fixture committer email.
-- **Setting `commit.gpgSign` again.
-  ** The effective value is already `true`,
+- **Setting `commit.gpgSign` again.**
+  The effective value is already `true`,
    and all 69 sampled commits are signed.
-- **Adding only `gpg.ssh.allowedSignersFile`.
-  ** This fixes local trust evaluation,
+- **Adding only `gpg.ssh.allowedSignersFile`.**
+  This fixes local trust evaluation,
    not GitHub's `no_user` attribution.
-- **Reverting the fixture commit.
-  ** Git commits track trees and metadata,
+- **Reverting the fixture commit.**
+  Git commits track trees and metadata,
    not `.git/config`.
   Commit `8fd72562` reverted files but left the local identity active.
-- **Pushing the same commits again.
-  ** Commit objects are immutable,
+- **Pushing the same commits again.**
+  Commit objects are immutable,
    and GitHub's persistent verification record is tied to each commit object.
-- **Relying on the unsupported `cwd` argument.
-  ** Pi 0.80.6 retains it during validation and drops it during Bash execution.
+- **Relying on the unsupported `cwd` argument.**
+  Pi 0.80.6 retains it during validation and drops it during Bash execution.
 
 ## Upstream filing decision
 
@@ -460,33 +460,33 @@ The thread and all comments were read.
 
 The six filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?
-    ** No as a feature request,
+1.  **Is it really upstream's fault?**
+    No as a feature request,
      and only partly as a diagnostic-quality issue.
     The agent supplied a field absent from the advertised Bash schema.
     Pi's permissive schema and destructuring make that mistake silent,
      but a maintainer states in #5904 that `cwd` is intentionally not a valid Bash parameter.
-2.  **Can upstream fix it?
-    ** Yes technically.
+2.  **Can upstream fix it?**
+    Yes technically.
     Pi could reject unknown top-level fields,
      strip them with an explicit warning,
      or add a per-call directory field.
     Technical possibility does not override the maintainers' intentional API boundary.
-3.  **Are they supporting this use case?
-    ** No.
+3.  **Are they supporting this use case?**
+    No.
     The maintainer explicitly rejected per-call `cwd` as a valid parameter.
     The original reporter withdrew the request.
-4.  **Would the repo welcome our contribution?
-    ** No for this generated artifact.
+4.  **Would the repo welcome our contribution?**
+    No for this generated artifact.
     `CONTRIBUTING.md` requires issue text in the contributor's own voice and says not to use an LLM to generate it.
     Recent maintainer responses also reject AI-generated tracker comments.
-5.  **Will they likely fix it?
-    ** No based on direct signal.
+5.  **Will they likely fix it?**
+    No based on direct signal.
     Issue #5904 is closed as `not planned`,
      received the `no-action` label,
      and records the API choice as intentional.
-6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** No.
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
+    No.
     The automatic prototype gate does not trigger because constraints 1,
      3,
      4,

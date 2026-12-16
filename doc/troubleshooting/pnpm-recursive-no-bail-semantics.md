@@ -225,7 +225,7 @@ Source revisions:
   (2026-10-28),
   cloned shallowly twice:
   `~/temp/agent/pnpm-io-src-2026-10-28` for the trace and
-  `~/temp/agent/upstream-prototype.KryEvjK1/pnpm.io` for the prototype below.
+  `~/temp/agent/upstream-prototype.KryEvjK1/pnpm.io` for the prototype in section `Verification`.
 
 Runnable harness:
 a disposable three-project workspace,
@@ -474,10 +474,10 @@ Constraint walk:
     so this constraint holds as a soft yes.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Yes.
-    See below.
+    see section `Upstream filing decision`.
 
 All six constraints hold.
-The draft below was posted as [pnpm/pnpm.io#987](https://github.com/pnpm/pnpm.io/issues/987) on 2026-10-28
+The draft in section `Upstream filing decision` was posted as [pnpm/pnpm.io#987](https://github.com/pnpm/pnpm.io/issues/987) on 2026-10-28
 after the user authorized filing.
 
 Update 2026-10-29:
@@ -497,7 +497,7 @@ so a failed first probe does not mean the link is wrong;
 re-opening the same URL scrolls correctly.
 The help-hidden flags in `pnpm/crates/cli/src/cli_args/cli_command.rs` are a
 separate code change in a separate repository.
-They are recorded above but not included in this draft,
+They are recorded in section `Upstream filing decision` but not included in this draft,
 because the docs sentence is the load-bearing defect and the prototype stays minimal.
 
 ### Minimal-fix prototype

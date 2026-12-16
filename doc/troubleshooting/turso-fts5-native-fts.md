@@ -364,4 +364,4 @@ That asymmetry is diagnostic signal,
 so filing plausibly adds value rather than duplicating.
 Filing is an external action and was not performed by the evaluation session;
 if authorized,
-attach the repro matrix above.
+attach the repro matrix in section `Upstream filing decision`.

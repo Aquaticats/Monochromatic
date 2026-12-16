@@ -55,7 +55,7 @@ code --new-window /home/user/projects/Monochromatic
 # Window 1 receives focus; no new window appears.
 ```
 
-Verify the workaround below makes both windows appear independently
+Verify the workaround in section `Verification` makes both windows appear independently
 (both showing the same files;
 edits in one appear in the other immediately).
 
@@ -144,24 +144,24 @@ Add `/etc/fstab` entries:
 
 ## Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      The single-window-per-workspace identification is an explicit product choice;
      many users prefer it.
      The Remote-WSL extension's lack of an override is the actual friction point.
-2.  **Can upstream fix it?
-    ** Yes,
+2.  **Can upstream fix it?**
+    Yes,
      by exposing a setting such as `remote.WSL.allowMultipleWindows` that disables the path-based
     dedup for WSL workspaces.
      The change is local to the extension.
-3.  **Are they supporting this use case?
-    ** Not directly;
+3.  **Are they supporting this use case?**
+    Not directly;
      the docs recommend reorganising work to fit a single window.
-4.  **Will they likely fix it?
-    ** Unknown.
+4.  **Will they likely fix it?**
+    Unknown.
      The bind-mount workaround is well known on the GitHub tracker.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report.
