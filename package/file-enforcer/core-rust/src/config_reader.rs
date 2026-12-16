@@ -124,7 +124,14 @@ impl<'a> Reader<'a> {
         pointer: &str,
         message: &str,
     ) {
-        let at = self.locations.value_at(pointer);
+        let at = match self.locations.value_at(pointer) {
+            Ok(at) => at,
+            Err(error) => {
+                let failure = format!("cannot locate {pointer:?}: {}", error.message);
+                self.record(self.locations.root.value, pointer, &failure);
+                return;
+            }
+        };
         self.record(at, pointer, message);
     }
 
@@ -143,7 +150,14 @@ impl<'a> Reader<'a> {
         pointer: &str,
         message: &str,
     ) {
-        let at = self.locations.key_at(pointer);
+        let at = match self.locations.key_at(pointer) {
+            Ok(at) => at,
+            Err(error) => {
+                let failure = format!("cannot locate {pointer:?}: {}", error.message);
+                self.record(self.locations.root.value, pointer, &failure);
+                return;
+            }
+        };
         self.record(at, pointer, message);
     }
 

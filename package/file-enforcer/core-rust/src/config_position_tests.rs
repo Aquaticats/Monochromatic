@@ -224,40 +224,43 @@ fn the_location_table_falls_back_to_the_nearest_existing_ancestor() {
     let table = &document.locations;
     assert_eq!(
         (
-            table.value_at("/rules/0/kind").line,
-            table.value_at("/rules/0/kind").column
+            table.value_at("/rules/0/kind").expect("valid").line,
+            table.value_at("/rules/0/kind").expect("valid").column
         ),
         (3, 14)
     );
     assert_eq!(
         (
-            table.value_at("/rules/0/id").line,
-            table.value_at("/rules/0/id").column
+            table.value_at("/rules/0/id").expect("valid").line,
+            table.value_at("/rules/0/id").expect("valid").column
         ),
         (3, 5)
     );
     assert_eq!(
         (
-            table.value_at("/rules/7/id").line,
-            table.value_at("/rules/7/id").column
+            table.value_at("/rules/7/id").expect("valid").line,
+            table.value_at("/rules/7/id").expect("valid").column
         ),
         (2, 12)
     );
     assert_eq!(
         (
-            table.key_at("/rules/0/kind").line,
-            table.key_at("/rules/0/kind").column
+            table.key_at("/rules/0/kind").expect("valid").line,
+            table.key_at("/rules/0/kind").expect("valid").column
         ),
         (3, 6)
     );
     assert_eq!(
         (
-            table.key_at("/rules/0").line,
-            table.key_at("/rules/0").column
+            table.key_at("/rules/0").expect("valid").line,
+            table.key_at("/rules/0").expect("valid").column
         ),
         (3, 5)
     );
-    assert_eq!((table.value_at("").line, table.value_at("").column), (1, 1));
+    assert_eq!(
+        (table.value_at("").expect("valid").line, table.value_at("").expect("valid").column),
+        (1, 1)
+    );
 }
 
 #[test]
@@ -268,16 +271,20 @@ fn malformed_pointers_do_not_resolve_to_a_wrong_node() {
     )
     .expect("parses");
     let table = &document.locations;
-    assert_eq!(
-        (table.value_at("rules/rules/0/kind").line, table.value_at("rules/rules/0/kind").column),
-        (1, 1),
-        "a pointer without its leading slash must not walk from the root"
-    );
-    let rules = table.value_at("/rules");
-    let leading_zero = table.value_at("/rules/01/kind");
-    assert_eq!(
-        (leading_zero.line, leading_zero.column),
-        (rules.line, rules.column),
-        "an array index with a leading zero must not resolve as another index"
-    );
+    let missing_slash = table
+        .value_at("rules/rules/0/kind")
+        .expect_err("a pointer without its leading slash is refused");
+    assert_eq!(missing_slash.code, "pointer-invalid");
+    assert!(missing_slash.message.contains("start with '/'"), "{}", missing_slash.message);
+    let leading_zero = table
+        .value_at("/rules/01/kind")
+        .expect_err("an array index with a leading zero is refused");
+    assert_eq!(leading_zero.code, "pointer-invalid");
+    assert!(leading_zero.message.contains("leading zero"), "{}", leading_zero.message);
+    let key_error = table
+        .key_at("/rules/01")
+        .expect_err("key lookup refuses the same malformed pointer");
+    assert_eq!(key_error.code, "pointer-invalid");
+    let valid = table.value_at("/rules/0/kind").expect("a valid pointer resolves");
+    assert_eq!((valid.line, valid.column), (3, 14));
 }
