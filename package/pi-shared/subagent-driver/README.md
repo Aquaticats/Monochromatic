@@ -740,10 +740,18 @@ it starts the launcher as the package's own task does,
 against a `pi` on `PATH` that is a stand-in for Pi,
 with a stand-in for the system manager,
 in a throwaway repository and a runs folder of its own.
-The stand-in `systemd-run` runs the unit's own command in the check's process tree
-inside a private user and mount namespace of its own,
-so the driver really runs and really talks to the stand-in Pi,
-and its `gh` meets the AppArmor and session-bus behaviour a real run's unit meets;
+The stand-in `systemd-run` runs the unit's own command in the check's process tree,
+inside a private user and mount namespace of its own exactly when the launcher's unit command carries a path property:
+`ReadOnlyPaths=` or `ReadWritePaths=`,
+as a real systemd unit does;
+the launcher's own `theCheckoutStaysOpen` switch is the one place that decides whether the checkout is enclosed,
+so the check reads that switch through the unit words it is handed.
+Today the checkout is open,
+so the run has no mount namespace of its own;
+with the enclosure switched on again the check judges the enclosed run,
+and its `gh issue view` question fails until the host's AppArmor profile is widened
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`).
+The driver really runs and really talks to the stand-in Pi;
 the stand-in `systemctl` names no unit at all.
 Nothing the check starts asks this machine's service manager for a unit:
 its `PATH` holds stand-ins for both manager tools,
@@ -2274,12 +2282,15 @@ the Git directory every worktree shares,
 the checkout's `.cache`,
 and the run's folder.
 A unit with a path property runs in a private mount namespace,
-where AppArmor's `gh` profile refuses the session bus socket
-(`/run/user/<uid>/bus`) with `EACCES` on the first D-Bus authentication write,
-so `gh` loses its keyring login;
-the run's own `gh` wrapper on its `PATH` starts the real `gh` under the unconfined profile,
-while the unit's mount namespace still keeps the checkout read-only
-(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`).
+where AppArmor's local `gh` profile refuses the session bus socket with `EACCES`:
+`/run/user/<uid>/bus` is a disconnected path there,
+so `gh` loses its keyring login,
+and an enclosed `git` cannot fill a GitHub password through `gh auth git-credential` either.
+The remedy is a widened host profile,
+not a wrapper around `gh`
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`);
+until that is applied,
+the launcher keeps the checkout open (`theCheckoutStaysOpen`).
 A write a run makes anywhere else under the checkout is refused by the operating system with `Read-only file system`,
 which is what a run's agent sees when it tries.
 The folders are Git's own answers about the checkout,
@@ -5941,15 +5952,12 @@ before it makes anything
   and every start whose refresh owed a line was refused before Pi started
   (issue 6746).
 - `bin/`:
-  the folder holding the run's own programs,
-  put first on the `PATH` of every unit of the run:
+  the folder holding the run's own `podman`,
   a link named `podman` to the package's `hand-a-podman-command-to-the-manager` entry
   (`src/podman-for-a-run.ts`),
-  and a link named `gh` to the package's `run-gh-outside-its-apparmor-profile` entry
-  (`src/gh-for-a-run.ts`),
-  which starts the account's real `gh` under the unconfined AppArmor profile.
-  The launcher makes both just before it asks for the unit,
-  so the driver's check for an earlier attempt's records leaves the folder out
+  put first on the `PATH` of every unit of the run.
+  The launcher makes it just before it asks for the unit,
+  so the driver's check for an earlier attempt's records leaves it out
   (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
 - `session.json`:
   the record of the Pi session file this run keeps,
@@ -6142,8 +6150,8 @@ The rule costs the names whose own tools were shown to manage without them:
 `SSH_AUTH_SOCK`,
 `ICEAUTHORITY`,
 `GIT_AUTHOR_NAME` and `STARSHIP_SESSION_KEY` all match and all go.
-`gh` reads its token from the keyring inside a run's private mount namespace through the run's own `gh` wrapper,
-which starts the real `gh` under the unconfined AppArmor profile
+`gh` reads its token from the keyring;
+inside an enclosed run that needs the host profile widened
 (`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`);
 Git's configured `gh auth git-credential` helper answers `git credential fill` with a password
 under the stripped environment,

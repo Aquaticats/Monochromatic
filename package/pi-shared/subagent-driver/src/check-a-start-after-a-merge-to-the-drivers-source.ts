@@ -11,10 +11,10 @@
  (`doc/handover/cli-git-rust-implementation.md`, "The merge owner").
 
  Nothing here starts a unit of this machine and nothing reads or writes this machine's real runs folder: the stand-in `systemd-run` runs
- the unit's own command in this process's tree inside a private user and mount namespace of its own, the stand-in `systemctl` names no
- unit, and every path a start is given lies under the command's own scratch folder under `${HOME}/temp/agent`. The account's session
- bus address is handed to the stand-in Pi alone, because its `gh` asks the keyring for its login; the rest of the check reaches no
- session bus.
+ the unit's own command in this process's tree, inside a private user and mount namespace of its own when the launcher's unit command
+ carries a path property, as a real systemd unit does; the stand-in `systemctl` names no unit, and every path a start is given lies
+ under the command's own scratch folder under `${HOME}/temp/agent`. The account's session bus address is handed to the stand-in Pi
+ alone, because its `gh` asks the keyring for its login; the rest of the check reaches no session bus.
 
  @module
  */
@@ -408,10 +408,7 @@ await writeMise({
   node: execPath,
 },);
 await writeSystemctl(programFolder,);
-await writeSystemdRun({
-  folder: programFolder,
-  intoAMountNamespace: true,
-},);
+await writeSystemdRun(programFolder,);
 await writePi({
   folder: programFolder,
   node: execPath,

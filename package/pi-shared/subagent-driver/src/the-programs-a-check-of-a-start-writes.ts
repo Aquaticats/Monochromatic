@@ -97,31 +97,18 @@ exit 0
  (`START_UP_ANSWER_MILLISECONDS_VARIABLE`), so the arm whose stand-in Pi never answers is refused inside this check's own bound rather
  than after the shipped two minutes for each answer.
 
- With `intoAMountNamespace`, the unit's command runs inside a private user and mount namespace of its own, as a real unit with a path
- property such as `ReadOnlyPaths=` gets: the check's run then meets AppArmor and the session bus as a real run does.
+ The unit runs inside a private user and mount namespace of its own exactly when the launcher's unit command carries a path property
+ (`ReadOnlyPaths=` or `ReadWritePaths=`), as a real systemd unit does: the launcher's own switch decides whether the checkout is
+ enclosed, and this stand-in reads that same unit's words rather than keeping a second switch of its own.
 
  @param folder - the folder to write it in
 
- @param intoAMountNamespace - whether the unit's command runs in a private user and mount namespace of its own
-
  @example
  ```ts
- await writeSystemdRun({ folder: bin, intoAMountNamespace: true, });
+ await writeSystemdRun(bin,);
  ```
  */
-export async function writeSystemdRun({
-  folder,
-  intoAMountNamespace = false,
-}: {
-  readonly folder: string;
-  readonly intoAMountNamespace?: boolean;
-},): Promise<void> {
-  /**
-   The command word that starts the unit's program, in a private user and mount namespace when this check asks for one.
-   */
-  const launcher = intoAMountNamespace
-    ? 'exec unshare --user --map-current-user --mount --propagation private '
-    : 'exec ';
+export async function writeSystemdRun(folder: string,): Promise<void> {
   await writeProgram({
     folder,
     name: 'systemd-run',
@@ -130,12 +117,14 @@ unitHome=''
 unitLimits=''
 startUpAnswers=''
 unitWords=''
+enclosesTheCheckout=0
 for word in "$@"; do
   case "$word" in
     --setenv=PATH=*) unitPath="\${word#--setenv=PATH=}" ;;
     --setenv=HOME=*) unitHome="\${word#--setenv=HOME=}" ;;
     --setenv=PI_RUNS_POOL_LIMITS=*) unitLimits="\${word#--setenv=PI_RUNS_POOL_LIMITS=}" ;;
     --setenv=XDG_RUNTIME_DIR=*) ;;
+    --property=ReadOnlyPaths=*|--property=ReadWritePaths=*) enclosesTheCheckout=1 ;;
     --user|--wait|--collect|--quiet|--pipe|--expand-environment=no|--slice=*|--unit=*|--property=*) ;;
     *) unitWords="\${unitWords} \${word}" ;;
   esac
@@ -144,7 +133,10 @@ done
 startUpAnswers="\${PI_RUNS_START_UP_ANSWER_MILLISECONDS:-}"
 # The unit inherits nothing else, which is what a systemd unit gets.
 # shellcheck disable=SC2086
-${launcher}env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_LIMITS="\${unitLimits}"} \${startUpAnswers:+PI_RUNS_START_UP_ANSWER_MILLISECONDS="\${startUpAnswers}"} \${unitWords}
+if [ "\${enclosesTheCheckout}" = 1 ]; then
+  exec unshare --user --map-current-user --mount --propagation private env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_LIMITS="\${unitLimits}"} \${startUpAnswers:+PI_RUNS_START_UP_ANSWER_MILLISECONDS="\${startUpAnswers}"} \${unitWords}
+fi
+exec env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_LIMITS="\${unitLimits}"} \${startUpAnswers:+PI_RUNS_START_UP_ANSWER_MILLISECONDS="\${startUpAnswers}"} \${unitWords}
 `,
   },);
 }

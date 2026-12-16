@@ -23,7 +23,7 @@ import {
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import { SUMMARY_FILE_NAME, } from './newest-finished-run-of-a-name.ts';
-import { RUN_BIN_FOLDER_NAME, } from './the-bin-folder-of-a-run.ts';
+import { PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER, } from './podman-for-a-run.ts';
 import { PI_PLUGINS_REFRESH_FILE_NAME, } from './saying-what-the-refresh-owed-a-start.ts';
 import type { RunSummary, } from './driver-types.ts';
 import {
@@ -168,7 +168,7 @@ export function earlierAttemptProblemOf({
  ```
  */
 function isARecordOfAnEarlierAttempt(name: string,): boolean {
-  return (name !== PI_PLUGINS_REFRESH_FILE_NAME) && (name !== RUN_BIN_FOLDER_NAME);
+  return (name !== PI_PLUGINS_REFRESH_FILE_NAME) && (name !== PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER);
 }
 
 /**

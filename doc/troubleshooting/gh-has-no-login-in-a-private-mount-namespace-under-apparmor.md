@@ -1,13 +1,17 @@
 # AppArmor's local `gh` profile denies the session bus socket inside a private mount namespace
 
-This machine's AppArmor profile for `gh` (`gh` 2.107.0,
+This machine's own AppArmor profile for `gh` (`gh` 2.107.0,
 AppArmor parser 5.0.2,
 systemd 262,
-kernel 7.3.8-1-cachyos) denies writes and reads on `/run/user/<uid>/bus` when the `gh` process is in a private mount namespace,
-which is the namespace a systemd user unit with `ReadOnlyPaths=` or `ReadWritePaths=` gets.
-`gh` then cannot reach its keyring,
+kernel 7.3.8-1-cachyos) refuses the
+connect to `/run/user/<uid>/bus` when the `gh` process is in a private mount namespace,
+which is the namespace a systemd user unit
+with `ReadOnlyPaths=` or `ReadWritePaths=` gets.
+`gh` cannot reach its keyring,
 asks GitHub without a login,
 and answers HTTP 401.
+The remedy is to widen the profile with a reattached path for that socket,
+not to run `gh` outside its profile.
 **UNAPPROVED AND NON-FINAL.**
 
 ## Symptom
@@ -20,223 +24,323 @@ gh api user --jq .type
 ```
 
 prints `gh: Requires authentication (HTTP 401)` and exits 1.
+The same command prints `User` and exits 0 in a unit without a path
+property and in the account's own session outside the unit.
+
+The same denial on this workstation is reproducible without a unit:
 
 ```sh
-gh auth status
+unshare --user --map-current-user --mount --propagation private -- gh api user --jq .type
+# gh: Requires authentication (HTTP 401)
+
+unshare --user --map-current-user --mount --propagation private -- \
+  git credential fill
+# fatal: could not read Password for 'https://Aquaticat@github.com': terminal prompts disabled
 ```
 
-prints `X Failed to log in to github.com account Aquaticat (default)`,
-`The token in default is invalid`,
-and `Error: HTTP 401: Bad credentials`.
-
-In the same kind of unit without any path property,
-and in the account's own session outside the unit,
-`gh api user --jq .type` prints `User` and exits 0.
-The token is never printed here;
-only `gh api user --jq .type` is shown for a login.
-
-A unit with `PrivateMounts=yes` or `ProtectSystem=strict` reproduces the same 401,
-and one with only `PrivateUsers=yes` does not:
-the failing property is the private mount namespace,
-not the user namespace the user manager makes for the unit.
+The account's `credential.https://github.com.helper` is `!/usr/bin/gh auth git-credential`,
+so an enclosed `git` that needs a
+GitHub password goes through the same `gh` binary,
+the same AppArmor profile,
+and the same keyring lookup.
+Outside the namespace the
+same `git credential fill` answers a password;
+the value was reduced to `password_present=True` and never printed.
+The commit
+service's own earlier refusal was not inspected from inside its process,
+so whether that service's push failed by this exact cause
+was not shown;
+the credential-helper path an enclosed `git` takes is shown by the two commands above.
 
 ## Root cause
 
-The unit with `ReadOnlyPaths=` runs in a user namespace that maps the account's uid to itself (`/proc/self/uid_map` holds `1000 1000 1`) and in a private mount namespace (`/proc/self/ns/mnt` changes,
-`/proc/self/ns/user` changes).
-What each party sees of the process in there was measured:
+The audit record from a guest that enforced AppArmor (Ubuntu 24.04 cloud image,
+kernel `6.8.0-147-generic`,
+`apparmor_parser` from the guest image,
+`/sys/module/apparmor/parameters/enabled` = `Y`) is:
 
-- The session bus sees the same uid and group.
-  `busctl --user status org.freedesktop.secrets` from inside the unit shows `UID=1000`,
-  `OwnerUID=1000`,
-  and the bus accepts `AUTH EXTERNAL` and `Hello`.
-- The keyring keeper sees the same account and accepts a client from the unit.
-  `ksecretd` runs confined under `ksecretd (enforce)`;
-  `gdbus call` from inside the unit to `org.freedesktop.secrets` `OpenSession` answered a session object path,
-  as it did outside.
-- The run's process itself is labelled `unconfined` before exec (`/proc/self/attr/current`),
-  and `gh` changes to the AppArmor profile `gh` when `/usr/bin/gh` is executed (`ps -o label` shows `gh (enforce)` while `gh` runs).
-- AppArmor's rule for `gh` on the bus socket is the path rule `owner @{run}/user/@{uid}/bus rw` in the installed `/etc/apparmor.d/abstractions/bus-session:21`,
-  included by `/etc/apparmor.d/gh:15`.
-  The profile `/etc/apparmor.d/gh:9` does not have `attach_disconnected`.
-  `apparmor.d(5)` says objects that "do not have sufficient mediation information may be denied",
-  naming "file objects opened in a different mount namespace" as an example (installed `man 5 apparmor.d`,
-  "disconnected objects").
-- `strace -f -qq -s 0 -e trace=network,close,shutdown -- gh api user --jq .type` inside the unit shows the D-Bus connection opens and the first one-byte `sendmsg` with `SCM_CREDENTIALS` succeeds,
-  then `write(4, ..., 6) = -1 EACCES (Permission denied)` and the socket is closed.
-  A `dbus-monitor --session "type='method_call'"` beside the run records no `org.freedesktop.Secret.Service` call from `gh` inside the unit,
-  while outside the unit the same command records `Unlock`,
-  `SearchItems`,
-  `OpenSession`,
-  `GetSecret`,
-  and `Close`.
-  So `gh` is refused before it asks the keyring keeper anything.
-- Under `aa-exec --profile=unconfined -- gh api user --jq .type` inside the same read-only unit,
-  `gh` prints `User` and exits 0,
-  and `/proc/<pid>/attr/current` of the running `gh` reads `unconfined`.
-  Running `aa-exec --profile=unconfined -- bash -c 'gh ...'` does not help,
-  because `gh` is executed by that unconfined shell and attaches to the `gh` profile on its own exec.
-- A wrapper in the unit's `PATH` does not change the mount namespace or its `ReadOnlyPaths=`:
-  a write into the read-only checkout still ends with `Read-only file system` (`EROFS`).
+```text
+audit: type=1400 audit(1797460983.648:159): apparmor="DENIED" operation="connect" class="file" info="Failed name lookup - disconnected path" error=-13 profile="gh" name="run/user/1000/bus" pid=1357 comm="gh" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=1000
+```
 
-What the AppArmor audit record would confirm is not readable by this run:
-`/var/log/audit/audit.log` answers `Permission denied` (`ls -l /var/log/audit/audit.log`).
-The coordinating session should read the `apparmor="DENIED"` records from that minute whose `profile="gh"` and whose `name` is `/run/user/1000/bus`,
-with their `operation=`,
-`requested_mask=`,
-and `peer=` fields.
-Those fields decide whether the local profile needs a `unix` peer rule for the `dbus-session` and `dbus-broker` labels or a `flags= (attach_disconnected)` grant;
-this doc does not claim which until that record is read.
+The guest used a copy of this workstation's `/etc/apparmor.d/gh` and its abstractions,
+with a Python client installed at
+`/usr/bin/gh` in place of the real `gh`,
+and a Unix stream server at `/run/user/1000/bus` running under a profile named
+`dbus-session` as the peer.
+The client sent the D-Bus auth bytes after a one-byte `sendmsg` with `SCM_CREDENTIALS`,
+as the Go client
+does.
+No login and no token was in the guest.
 
-## Verification
+Outside the private mount namespace,
+as uid 1000,
+the client connected and wrote:
+
+```text
+uid=1000
+connect=ok
+sendmsg=1
+send=24
+send2=12
+```
+
+In `unshare --mount --propagation private`,
+the same client under the same profile was refused at `connect`:
+
+```text
+uid=1000
+connect_error=[Errno 13] Permission denied
+```
+
+The installed `/etc/apparmor.d/gh:9` profile has no `attach_disconnected` flag,
+and `/etc/apparmor.d/abstractions/bus-session:21`
+gives `owner @{run}/user/@{uid}/bus rw`.
+In a private mount namespace the socket is a disconnected path,
+shown by AppArmor as
+`name="run/user/1000/bus"` with `info="Failed name lookup - disconnected path"`,
+so the profile's path rules never match it.
+The
+bus,
+the keyring keeper,
+and the uid mapping all saw the same account;
+the refusal is AppArmor's path mediation alone.
+
+## Verification in the guest
 
 Versions under test:
-`gh version 2.107.0 (2026-12-10)`,
-systemd 262 (262.2-1-arch),
-AppArmor parser 5.0.2,
-kernel 7.3.8-1-cachyos.
-Every probe below ran as a transient unit of the user manager (`systemd-run --user --slice=agent-work.slice`),
-with the same `HOME` and `DBUS_SESSION_BUS_ADDRESS` as the account,
-and printed only `gh api user --jq .type`.
+guest Ubuntu kernel `6.8.0-147-generic`,
+host `gh` profile copied unchanged,
+host abstractions copied,
+guest
+`/sys/module/apparmor/parameters/enabled` = `Y`,
+host systemd 262 and AppArmor parser 5.0.2 for the reference readings.
+The guest was
+destroyed after the measurements.
+The account used inside the guest was uid 1000 (`ubuntu`);
+the positive-control file was
+`/opt/ghprofile-refused.txt`,
+mode 0644,
+readable by that account outside the profile.
 
 Patterns that work cleanly:
 
 ```sh
-systemd-run --user --slice=agent-work.slice --wait --collect --pipe \
-  --unit=probe-gh-plain /bin/bash --noprofile --norc -c 'gh api user --jq .type'
-# User
-
-systemd-run --user --slice=agent-work.slice --wait --collect --pipe \
-  --property=PrivateUsers=yes --unit=probe-gh-users /bin/bash --noprofile --norc -c 'gh api user --jq .type'
-# User
-
-systemd-run --user --slice=agent-work.slice --wait --collect --pipe \
-  --property=ReadOnlyPaths=/usr --unit=probe-gh-unconfined /bin/bash --noprofile --norc -c \
-  'aa-exec --profile=unconfined -- gh api user --jq .type'
-# User
+# Outside the namespace, original profile: the bus socket works.
+su -s /bin/sh ubuntu -c /usr/bin/gh
+# uid=1000
+# connect=ok
+# sendmsg=1
+# send=24
+# send2=12
 ```
 
-Patterns that fail:
+Patterns that fail with the original profile:
 
 ```sh
-systemd-run --user --slice=agent-work.slice --wait --collect --pipe \
-  --property=ReadOnlyPaths=/usr --unit=probe-gh-ro /bin/bash --noprofile --norc -c 'gh api user --jq .type'
-# gh: Requires authentication (HTTP 401)
+# Inside the namespace: the socket connect is denied.
+unshare --mount --propagation private -- su -s /bin/sh ubuntu -c /usr/bin/gh
+# uid=1000
+# connect_error=[Errno 13] Permission denied
 
-systemd-run --user --slice=agent-work.slice --wait --collect --pipe \
-  --property=PrivateMounts=yes --unit=probe-gh-mount /bin/bash --noprofile --norc -c 'gh api user --jq .type'
-# gh: Requires authentication (HTTP 401)
-
-systemd-run --user --slice=agent-work.slice --wait --collect --pipe \
-  --property=ProtectSystem=strict --unit=probe-gh-protect /bin/bash --noprofile --norc -c 'gh api user --jq .type'
-# gh: Requires authentication (HTTP 401)
+# A file the profile refuses today, outside and inside the namespace.
+su -s /bin/sh ubuntu -c '/usr/bin/gh --open /opt/ghprofile-refused.txt'
+unshare --mount --propagation private -- su -s /bin/sh ubuntu -c '/usr/bin/gh --open /opt/ghprofile-refused.txt'
+# open=/opt/ghprofile-refused.txt DENIED_OR_ERROR=[Errno 13] Permission denied: '/opt/ghprofile-refused.txt'
 ```
 
-A nested namespace probe that does not need a real unit reproduces the same split without any manager property:
+### The rule in `local/gh`
+
+A rule in `/etc/apparmor.d/local/gh` alone did not help.
+Both of these were loaded with
+`apparmor_parser --replace /etc/apparmor.d/gh` and left the `connect` denial in place:
+
+```apparmor
+unix (connect, send, receive) type=stream peer=(label=dbus-session),
+```
+
+```apparmor
+unix,
+```
+
+Even the bare `unix,` rule left the audit record `operation="connect" class="file"
+info="Failed name lookup - disconnected path"`.
+The peer rule cannot match until the disconnected file path is mediated,
+so a `local/gh` rule alone is not the remedy.
+
+### `attach_disconnected` without `attach_disconnected.path`
+
+Changing the profile line to `flags=(attach_disconnected)` let the bus socket work inside the namespace,
+and left `/opt/ghprofile-refused.txt` refused both outside and inside:
+
+```text
+FLAG-INSIDE-SOCKET
+connect=ok
+sendmsg=1
+send=24
+send2=12
+FLAG-REFUSED-FILE-INSIDE
+open=/opt/ghprofile-refused.txt DENIED_OR_ERROR=[Errno 13] Permission denied
+```
+
+What else it allows:
+every disconnected object is attached to the root of the task's namespace and matched by the profile's ordinary
+path rules.
+The `getattr` denials on `dev/null` with `info="Failed name lookup - disconnected path"` disappeared from the audit log
+under this flag,
+and the profile's rules for paths in another mount namespace (not only the bus socket) can now match.
+The
+installed `apparmor.d(5)` manual warns that this mode "is unsafe and can result in aliasing and access to objects that should not be
+allowed.
+Its intent is a debug and policy development tool."
+This works,
+but it widens more than the socket.
+
+### `attach_disconnected` with `attach_disconnected.path`
+
+With `flags=(attach_disconnected,attach_disconnected.path=/run/user/1000)` the socket was attached at a doubled path and remained
+refused:
+
+```text
+apparmor="DENIED" operation="connect" class="file" profile="gh" name="/run/user/1000/run/user/1000/bus" ... denied_mask="wr"
+```
+
+The disconnected name already carries the full `run/user/1000/bus` path without its leading slash,
+so attaching at
+`/run/user/1000` prefixes it twice.
+`attach_disconnected.path=/` worked,
+giving the same root attachment and the same breadth as
+`attach_disconnected` alone.
+
+The narrow form uses the `@{att}` variable the profile already defines.
+Set it to `/att/gh/`,
+use `flags=(attach_disconnected,attach_disconnected.path=@{att})`,
+and allow the reattached bus path in `local/gh`:
+
+```apparmor
+# /etc/apparmor.d/gh
+@{att} = /att/gh/
+profile gh /{,usr/}bin/gh flags=(attach_disconnected,attach_disconnected.path=@{att}) {
+```
+
+```apparmor
+# /etc/apparmor.d/local/gh
+owner @{att}@{run}user/@{uid}/bus rw,
+```
+
+Measured in the guest:
+the socket works outside and inside the namespace,
+and `/opt/ghprofile-refused.txt` is still refused outside
+and inside:
+
+```text
+NARROW-INSIDE-SOCKET
+uid=1000
+connect=ok
+sendmsg=1
+send=24
+send2=12
+NARROW-REFUSED-FILE-OUTSIDE
+open=/opt/ghprofile-refused.txt DENIED_OR_ERROR=[Errno 13] Permission denied
+NARROW-REFUSED-FILE-INSIDE
+open=/opt/ghprofile-refused.txt DENIED_OR_ERROR=[Errno 13] Permission denied
+```
+
+What else it allows:
+disconnected objects are attached under `/att/gh/`,
+and the profile has no rule under that prefix except this
+bus socket rule,
+so other disconnected paths still match nothing.
+It still uses `attach_disconnected`'s path-aliasing machinery,
+so the manual's warning applies to the `/att/gh/` prefix;
+the widening is limited to the one bus path.
+
+## Host change, for the coordinating session
+
+Changing the host profile needs root and is not done by a run.
+Exact text to change:
+
+1. In `/etc/apparmor.d/gh`,
+   change `@{att} = ""` to `@{att} = /att/gh/`.
+2. In the same file,
+   change `profile gh /{,usr/}bin/gh {` to
+   `profile gh /{,usr/}bin/gh flags=(attach_disconnected,attach_disconnected.path=@{att}) {`.
+3. Append to `/etc/apparmor.d/local/gh`:
+
+```apparmor
+# Added for issue 6998: gh reaches its session bus socket from a private mount namespace.
+owner @{att}@{run}user/@{uid}/bus rw,
+```
+
+Commands in order:
 
 ```sh
-unshare --user --map-current-user --mount --propagation private \
-  env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/home/user gh api user --jq .type
-# gh: Requires authentication (HTTP 401)
-
-unshare --user --map-current-user --mount --propagation private \
-  env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/home/user \
-  aa-exec --profile=unconfined -- gh api user --jq .type
-# User
+# 1. Keep the originals for the undo.
+sudo cp -a /etc/apparmor.d/gh /etc/apparmor.d/gh.before-6998
+sudo cp -a /etc/apparmor.d/local/gh /etc/apparmor.d/local/gh.before-6998
+# 2. Apply the two edits to /etc/apparmor.d/gh and the rule to /etc/apparmor.d/local/gh (for example with sudoedit).
+# 3. Reload the profile.
+sudo apparmor_parser --replace /etc/apparmor.d/gh
 ```
 
-## Verified workarounds
+The one command that proves it,
+after step 3:
 
-### The run's own `gh` wrapper
+```sh
+unshare --user --map-current-user --mount --propagation private -- gh api user --jq .type
+```
 
-`package/pi-shared/subagent-driver/src/gh-for-a-run.ts` puts a link named `gh` in the run folder's `bin/` folder,
-beside the run's `podman`,
-first on the unit's `PATH`.
-The link points at `package/pi-shared/subagent-driver/src/run-gh-outside-its-apparmor-profile.ts`,
-which finds the account's real `gh` on the rest of `PATH`,
-finds `aa-exec` there too,
-and spawns `aa-exec --profile=unconfined -- <real gh> <words>` with inherited streams.
-When `aa-exec` is not on the run's `PATH`,
-it spawns the real `gh` directly,
-which is what a machine without AppArmor needs.
+It printed `gh: Requires authentication (HTTP 401)` before the change and must print `User` after it.
+Record the applied rule in
+`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` (rule `AAW`).
 
-Measured inside a unit with `ReadOnlyPaths=` for the checkout:
-`gh api user --jq .type` prints `User` and exits 0,
-and a write into the checkout still ends `Read-only file system` with `EROFS`.
-The launcher's unit test `package/pi-shared/subagent-driver/src/a-gh-login-in-the-runs-unit.unit.test.ts` holds both halves,
-and the check after a merge to the driver's source asks for one issue through a stand-in Pi in a private user and mount namespace (`package/pi-shared/subagent-driver/src/a-stand-in-pi-that-takes-a-turn.ts` and `gh-login-of-a-run.ts`).
+To undo it:
 
-Tradeoffs and limits:
+```sh
+sudo cp -a /etc/apparmor.d/gh.before-6998 /etc/apparmor.d/gh
+sudo cp -a /etc/apparmor.d/local/gh.before-6998 /etc/apparmor.d/local/gh
+sudo apparmor_parser --replace /etc/apparmor.d/gh
+```
 
-- `gh` runs without its AppArmor profile inside the unit.
-  Every other program of a run already runs `unconfined`,
-  so this gives `gh` no reach inside the unit that the run's own shell did not have;
-  AppArmor's confinement of `gh` in the account's sessions is unchanged.
-- The unit's mount namespace still keeps the main checkout read-only for `gh` as for every other process of the run.
-- No token is copied,
-  printed,
-  written to a file,
-  or added to the environment;
-  `gh` still asks the keyring over the session bus.
-- A run that calls `/usr/bin/gh` by absolute path bypasses the wrapper and still meets the denial,
-  as any program bypassing `PATH` does.
-- The wrapper needs `node` on the unit's `PATH` for its shebang,
-  which a run's `PATH` from the `mise` environment carries;
-  a unit whose `PATH` lacks node can call the built `.mjs` only through a node that is already on it.
+The two `.before-6998` copies can be deleted once the result is accepted.
 
-### Widening the host profile (not done by this run)
+## Rejected ways and what does not work
 
-Once the audit record is read,
-the coordinating session can widen `/etc/apparmor.d/local/gh` with the matching `unix` peer rule or the profile flag,
-reload with `apparmor_parser --replace /etc/apparmor.d/gh`,
-and record the widening in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` (rule `AAW`).
-This run did not run `sudo` and did not change the host profile.
-
-## What does not work
-
-- `PrivateUsers=yes` alone:
-  `gh` still prints `User`.
-  The user namespace is not the denial.
-- `aa-exec --profile=unconfined -- bash -c 'gh api user --jq .type'`:
-  the shell runs unconfined,
-  then the exec of `gh` attaches the `gh` profile again,
-  and the command still answers HTTP 401 inside the read-only unit.
-- `PrivateMounts=yes` or `ProtectSystem=strict` instead of `ReadOnlyPaths=`:
-  all three create a mount namespace,
-  and all three refuse the bus write.
-- Running `gh` through a service of the account's manager,
-  as `podman` is handed over,
-  would put `gh` outside the unit's mount namespace and outside its cgroup,
-  so it would reopen the hole the read-only checkout closes;
-  not taken.
-- Editing the host profile from a run is not available:
-  this run may not run `sudo`,
-  and the bypass is the run's own `PATH` wrapper.
+- **The wrapper that ran `gh` under the unconfined profile.**
+  It worked,
+  but the project answers an AppArmor denial by widening the
+  profile,
+  never by going around it (rule `AAW`);
+  it was removed from the driver.
+  Its tradeoff was to give `gh` no AppArmor
+  confinement inside the unit at all.
+- **A rule in `local/gh` alone.**
+  `unix (connect, send, receive) type=stream peer=(label=dbus-session)` and even `unix,` did not help:
+  the denial is `class="file"` on a disconnected path before peer mediation.
+- **`attach_disconnected` alone.**
+  It works but attaches every disconnected object to the profile's roots;
+  the manual calls it unsafe
+  and a debug tool.
+  Not chosen while the `@{att}` form limits the widening to the bus path.
+- **`attach_disconnected.path=/run/user/1000`.**
+  It attaches the socket at the doubled path `/run/user/1000/run/user/1000/bus` and
+  still refuses it.
+  `attach_disconnected.path=/` is the same breadth as `attach_disconnected` alone.
+- **Handing `gh` to the account's manager service.**
+  That would leave the unit's mount namespace and cgroup,
+  reopening the confinement hole the read-only checkout closes.
 
 ## Upstream filing decision
 
 Nothing was filed.
-The task says to file nothing,
-and the decision below walks the six constraints with that default.
-
-1. Is it upstream's fault?
-   The denial is AppArmor's documented handling of a socket from another mount namespace combined with this machine's local `/etc/apparmor.d/gh` profile,
-   not a `gh` code defect and not a systemd defect:
-   systemd's `ReadOnlyPaths=` works as documented,
-   and `gh`'s D-Bus client behaves as it does outside. 2.
-   Could upstream fix it?
-   AppArmor already documents disconnected objects;
-   the fix is in the host profile (or in the consumer's wrapper),
-   not an architectural blocker. 3.
-   Are they supporting this use case?
-   No upstream documentation was read for this run;
-   `gh` does not claim support for AppArmor profile reloads in private mount namespaces. 4.
-   Would the repo welcome a contribution?
-   No upstream contribution policy was checked,
-   and no draft exists. 5.
-   Will they likely fix it?
-   No upstream issue was searched,
-   because nothing is filed and the task forbids posting. 6.
-   Was a minimal fix prototyped?
-   The consumer-side wrapper above is the minimal fix and is verified by two tests and the after-merge check;
-   the host-profile widening would need the audit log record this run cannot read.
+The task says to file nothing.
+The denial is AppArmor's documented handling of a disconnected path in a private
+mount namespace combined with this machine's local `/etc/apparmor.d/gh` profile,
+which is the project's own and not a packaged
+profile.
+`gh`,
+systemd and AppArmor behave as their documentation says.
+The fix is the local profile text above,
+verified in a guest
+and left for the coordinating session to apply;
+there is no upstream issue or comment to post.

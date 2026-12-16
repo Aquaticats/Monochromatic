@@ -251,7 +251,7 @@ printf '%s\\n' ''
 exit 0
 `,
   },);
-  await writeSystemdRun({ folder: folder.bins, },);
+  await writeSystemdRun(folder.bins,);
   // The git questions a start asks: the wrapper's own help, which the launcher reads as the policy namespace's line, the checkout a
   // command runs in, and the branch a run reads. The wrapper answers these for the throwaway repository, which this stand-in stands
   // in for so that no guard of this machine's checkout decides what the test does.

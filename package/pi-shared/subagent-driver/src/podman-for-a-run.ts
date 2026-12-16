@@ -17,9 +17,12 @@ import {
   symlink,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { makeTheGhOfARun, } from './gh-for-a-run.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
-import { RUN_BIN_FOLDER_NAME, } from './the-bin-folder-of-a-run.ts';
+
+/**
+ What the run's own folder calls the folder holding its `podman`, which the launcher makes for this start and no earlier attempt did.
+ */
+export const PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER: string = 'bin';
 
 /**
  What the link is called, which is the name a run types.
@@ -73,7 +76,7 @@ export async function makeThePodmanOfARun(request: PodmanOfARunRequest,): Promis
    */
   const folder = join(
     runFolder,
-    RUN_BIN_FOLDER_NAME,
+    PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER,
   );
   await mkdir(
     folder,
@@ -126,15 +129,13 @@ export function pathWithThePodmanOfARun({
 }
 
 /**
- Makes the programs a run's unit finds first on its `PATH` and puts their folder first on it: the run's `podman`, which hands a
- container command to the account's manager, and the run's `gh`, which runs under the unconfined AppArmor profile so that its
- keyring is reachable from the unit's namespaces.
+ Makes the run's `podman` and puts it first on the `PATH` a run's units get.
 
- @param request - the run's own folder, the package folder the entries are found in, and the `PATH` the session has
+ @param request - the run's own folder, the package folder the program's entry is found in, and the `PATH` the session has
 
- @returns the `PATH` that finds the run's own `podman` and `gh` first
+ @returns the `PATH` that finds the run's own `podman` first
 
- @throws Error when a program's entry cannot be found, and the error the link gives
+ @throws Error when the program's entry cannot be found, and the error the link gives
 
  @example
  ```ts
@@ -147,7 +148,7 @@ export async function pathOfARunThatCanStartContainers(request: {
   readonly path: string;
 }): Promise<string> {
   /**
-   The run's folder, the package folder the entries are found in, and the session's `PATH`, each on its own line.
+   The run's folder, the package folder the entry is found in, and the session's `PATH`, each on its own line.
    */
   const {
     runFolder,
@@ -155,7 +156,7 @@ export async function pathOfARunThatCanStartContainers(request: {
     path,
   } = request;
   /**
-   The folder the run's own programs are in.
+   The folder the run's own `podman` is in.
    */
   const folder = await makeThePodmanOfARun({
     runFolder,
@@ -163,10 +164,6 @@ export async function pathOfARunThatCanStartContainers(request: {
       folder: packageFolder,
       command: 'hand-a-podman-command-to-the-manager',
     },),
-  },);
-  await makeTheGhOfARun({
-    runFolder,
-    packageFolder,
   },);
   return pathWithThePodmanOfARun({
     folder,

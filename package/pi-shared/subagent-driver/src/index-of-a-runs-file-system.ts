@@ -39,10 +39,6 @@ export {
   pathWithThePodmanOfARun,
 } from './podman-for-a-run.ts';
 export {
-  GH_NAME_IN_A_RUN_FOLDER,
-  makeTheGhOfARun,
-} from './gh-for-a-run.ts';
-export {
   REFUSED_START_RECORD_NAME,
   recordARefusedStart,
 } from './what-a-refused-start-kept.ts';

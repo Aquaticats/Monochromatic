@@ -2,8 +2,8 @@
 /**
  The stand-in Pi the check after a merge to this package's source starts the driver against: it answers the three questions a start
  asks, takes the prompt as Pi does, and reports the masking of this machine's secret values as armed. In its `a-turn-and-a-gh-login`
- behaviour it also asks `gh issue view` for one issue inside a private user and mount namespace of the kind a run's unit has, and
- writes what the command answered beside its session file (`./gh-login-of-a-run.ts`).
+ behaviour it also asks `gh issue view` for one issue, inside whatever namespace the unit the stand-in `systemd-run` runs it in gives
+ it, and writes what the command answered beside its session file (`./gh-login-of-a-run.ts`).
 
  The check writes a shell program beside it, named `pi` on the run's `PATH`, which answers `--help` as Pi does and starts this file with
  `--mode rpc` and the rest of Pi's words. That shell program names this start's behaviour, which is
@@ -77,12 +77,6 @@ const LEAVING_GRACE_MILLISECONDS = 200;
  */
 const GH_QUESTION_MILLISECONDS = 60_000;
 
-/**
- The namespace-boundary program the check's `gh` question runs through, which gives that one command the private mount namespace a
- unit with a path property has.
- */
-const UNSHARE_PROGRAM_NAME = 'unshare';
-
 //endregion Constants
 
 //region The records Pi writes
@@ -143,8 +137,8 @@ function answer({
 //region What this stand-in answers
 
 /**
- Asks for one issue with `gh`, inside a private mount namespace of the kind the run's unit has, and writes what it answered beside
- the stand-in's session file for the check to read.
+ Asks for one issue with `gh`, in the namespace of the unit the stand-in `systemd-run` started this stand-in in, and writes what it
+ answered beside the stand-in's session file for the check to read.
 
  @example
  ```ts
@@ -156,15 +150,8 @@ async function askGhForOneIssue(): Promise<void> {
    What the command answered, on both streams.
    */
   const answered = await runCommandWithChildProcess({
-    command: UNSHARE_PROGRAM_NAME,
+    command: 'gh',
     words: [
-      '--user',
-      '--map-current-user',
-      '--mount',
-      '--propagation',
-      'private',
-      '--',
-      'gh',
       'issue',
       'view',
       THE_ISSUE_THE_CHECK_ASKS_FOR,
