@@ -19,8 +19,8 @@ import {
   type ChildProcess,
 } from 'node:child_process';
 
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
-  boundaryFixtureRootParent,
   nestedScreenSize,
   shutdownDeadlineMs,
   type WaylandBoundaryFixture,
@@ -108,7 +108,7 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
    */
   const root = await mkdtemp(
     join(
-      boundaryFixtureRootParent,
+      scratchRoot(),
       'electron-wayland-',
     ),
   );
@@ -311,7 +311,7 @@ function assertSuccessfulExit(
 }
 
 /**
- Waits for a child process to exit successfully.
+ Waits for a child process to exit, escalating to SIGKILL after the deadline.
  
  @param child - Process to observe.
  
@@ -320,12 +320,16 @@ function assertSuccessfulExit(
  
  @mutates child through child.kill timeout termination and once exit-listener registration
  
+ @returns Raw exit event payload from the child process.
+ 
+ @throws Error when the child does not exit after SIGKILL.
+ 
  @example
  ```ts
- await waitForSuccessfulExit({ child });
+ await waitForChildExit({ child });
  ```
  */
-export async function waitForSuccessfulExit(
+async function waitForChildExit(
   {
     child,
     deadlineMs = shutdownDeadlineMs,
@@ -333,16 +337,12 @@ export async function waitForSuccessfulExit(
     readonly child: ChildProcess;
     readonly deadlineMs?: number;
   },
-): Promise<void> {
-  if ((child.exitCode !== null) || (child.signalCode !== null)) {
-    assertSuccessfulExit({
-      value: [
-        child.exitCode,
-        child.signalCode,
-      ],
-    },);
-    return;
-  }
+): Promise<unknown> {
+  if ((child.exitCode !== null) || (child.signalCode !== null))
+    return [
+      child.exitCode,
+      child.signalCode,
+    ];
 
   /**
    Abort signal rejecting the pending exit wait when the final deadline elapses.
@@ -392,14 +392,14 @@ export async function waitForSuccessfulExit(
 
   try {
     /**
-     Raw exit event payload from child process.
+     Raw exit event payload from the child process.
      */
-    const exit = await once(
+    const exit: unknown = await once(
       child,
       'exit',
       { signal: abort.signal, },
     );
-    assertSuccessfulExit({ value: exit, },);
+    return exit;
   }
   catch (error: unknown) {
     /**
@@ -417,6 +417,72 @@ export async function waitForSuccessfulExit(
       throw abortReason;
     throw error;
   }
+}
+
+/**
+ Waits for a child process to exit successfully.
+ 
+ @param child - Process to observe.
+ 
+ @param deadlineMs - Milliseconds before SIGTERM, with SIGKILL at twice that and
+ a timeout failure at four times that.
+ 
+ @mutates child through child.kill timeout termination and once exit-listener registration
+ 
+ @example
+ ```ts
+ await waitForSuccessfulExit({ child });
+ ```
+ */
+export async function waitForSuccessfulExit(
+  {
+    child,
+    deadlineMs = shutdownDeadlineMs,
+  }: {
+    readonly child: ChildProcess;
+    readonly deadlineMs?: number;
+  },
+): Promise<void> {
+  assertSuccessfulExit({
+    value: await waitForChildExit({
+      child,
+      deadlineMs,
+    },),
+  },);
+}
+
+/**
+ Terminates a child process and waits for it to exit before returning.
+ 
+ @param child - Process to terminate.
+ 
+ @param deadlineMs - Milliseconds before SIGTERM, with SIGKILL at twice that and
+ a timeout failure at four times that.
+ 
+ @mutates child through child.kill and once exit-listener registration
+ 
+ @example
+ ```ts
+ await terminateChild({ child });
+ ```
+ */
+export async function terminateChild(
+  {
+    child,
+    deadlineMs = shutdownDeadlineMs,
+  }: {
+    readonly child: ChildProcess;
+    readonly deadlineMs?: number;
+  },
+): Promise<void> {
+  if ((child.exitCode !== null) || (child.signalCode !== null))
+    return;
+
+  child.kill('SIGTERM',);
+  await waitForChildExit({
+    child,
+    deadlineMs,
+  },);
 }
 
 //endregion Exit observation

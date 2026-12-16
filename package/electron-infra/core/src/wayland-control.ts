@@ -8,6 +8,7 @@
  */
 
 import { once, } from 'node:events';
+import { constants, } from 'node:fs';
 import { access, } from 'node:fs/promises';
 import { createConnection, } from 'node:net';
 import { setTimeout as wait, } from 'node:timers/promises';
@@ -20,13 +21,13 @@ import {
 //region Filesystem preconditions
 
 /**
- Asserts that a required executable or directory exists before spawning.
+ Asserts that a required executable or directory is accessible before spawning.
  
- @param path - Filesystem path that must exist.
+ @param path - Filesystem path that must exist and be executable or searchable.
  
  @param label - Human-readable name for error messages.
  
- @throws Error when path is absent.
+ @throws Error when path is absent or not accessible.
  
  @example
  ```ts
@@ -43,11 +44,14 @@ export async function assertPathAccessible(
   },
 ): Promise<void> {
   try {
-    await access(path,);
+    await access(
+      path,
+      constants.X_OK,
+    );
   }
   catch (error: unknown) {
     throw new Error(
-      `${label} does not exist at ${path}`,
+      `${label} is missing or not accessible at ${path}`,
       { cause: error, },
     );
   }
