@@ -31,8 +31,10 @@
 //!  and whether this build offers a forced removal whose waits are measured,
 //!  which no build does yet,
 //!  so the answer stays `false` until the round that measures them changes it beside its constants.
-//!  The holder scan is made once per clone and names the namespaces and tasks a person can look at,
-//!  as the decision record requires.
+//!  The holder scan is read once per clone from root's scan file beside the receipt,
+//!  which names the namespaces and tasks a person can look at,
+//!  and an absent,
+//!  unreadable or older file is said as that and never as no holder.
 //!  The pool's own reader answers one dataset's identity with a sentence and no error number,
 //!  so a clone or a snapshot the pool no longer holds reads here as unreadable rather than as absent,
 //!  and a report says "nobody proved it" where a closer reader could say "it is gone".
