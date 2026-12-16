@@ -122,11 +122,10 @@ A failed package fails the run and blocks its dependents.
 The job sets `pnpm_config_dedupe_direct_deps=false`,
 because pnpm 12.3.4 ignores the `--config.` form
 (`doc/troubleshooting/pnpm-pack-dedupe-direct-deps.md`).
-`.github/workflows/npm-release.yml` and `.github/workflows/npm-publish.yml` run
-`//package/config/pnpr:inspect:tarballs`
-after packing and before upload,
+After packing and before upload,
+`.github/workflows/npm-publish.yml` runs `//package/config/pnpr:inspect:tarballs`,
 so a public release refuses the same missing entry target,
-and then run `//package/config/pnpr:smoke:tarballs`,
+and then runs `//package/config/pnpr:smoke:tarballs`,
 which installs every packed tarball into a disposable consumer outside the workspace,
 imports each runtime export subpath,
 and runs each bin with `--help`,

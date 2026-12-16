@@ -36,6 +36,12 @@ import {
 } from './github-actions-step-support.ts';
 import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
 import {
+  isWorkflowPermissionsPath,
+  readWorkflowTextOf,
+  workflowPermissionLinesOf,
+  type WorkflowTextReader,
+} from './ci-push-checks-workflow-permissions.ts';
+import {
   exemptionLinesOf,
   findingsOf,
   judgementOf,
@@ -163,28 +169,46 @@ export type StaticCoverage = {
 };
 
 /**
- Measures what the whole-tree lint covers beside what the check's pathspecs name.
+ The static paths Git reports for the whole tree, split by how the linter's walk treats each group.
+ */
+type StaticListing = {
+  /**
+   The tracked static files the pathspecs name.
+   */
+  readonly tracked: readonly string[];
+  /**
+   The tracked static files an ignore source matches, which a whole-checkout walk leaves out.
+   */
+  readonly ignoredTracked: readonly string[];
+  /**
+   The static files that are untracked and not ignored, which a whole-checkout walk reads and the pathspecs do not name.
+   */
+  readonly untracked: readonly string[];
+};
+
+/**
+ Lists the static paths Git reports for the whole tree, split by how the linter's walk treats each group.
 
  @param cwd - the checkout
 
- @param run - what runs the `git` the measurement reads
+ @param run - what runs the `git` the listing reads
 
- @returns the pathspecs' own count and the two differences from a whole-checkout walk
+ @returns the tracked, ignored and untracked static paths
 
- @throws {@link LintSelectionError} When Git cannot answer, because a coverage line that read nothing would claim one
+ @throws {@link LintSelectionError} When Git cannot answer, because a listing that read nothing is not a listing
 
  @example
  ```ts
- const coverage = await staticCoverageOf({ cwd, run });
+ const listing = await staticListingOf({ cwd, run });
  ```
  */
-export async function staticCoverageOf({
+async function staticListingOf({
   cwd,
   run,
 }: {
   readonly cwd: string;
   readonly run: GitRunner;
-},): Promise<StaticCoverage> {
+},): Promise<StaticListing> {
   /**
    The tracked static files the pathspecs name.
    */
@@ -230,9 +254,49 @@ export async function staticCoverageOf({
     run,
   },);
   return {
-    tracked: tracked.length,
-    ignoredTracked: ignoredTracked.length,
-    untracked: untracked.length,
+    tracked,
+    ignoredTracked,
+    untracked,
+  };
+}
+
+/**
+ Measures what the whole-tree lint covers beside what the check's pathspecs name.
+
+ @param cwd - the checkout
+
+ @param run - what runs the `git` the measurement reads
+
+ @returns the pathspecs' own count and the two differences from a whole-checkout walk
+
+ @throws {@link LintSelectionError} When Git cannot answer, because a coverage line that read nothing would claim one
+
+ @example
+ ```ts
+ const coverage = await staticCoverageOf({ cwd, run });
+ ```
+ */
+export async function staticCoverageOf({
+  cwd,
+  run,
+}: {
+  readonly cwd: string;
+  readonly run: GitRunner;
+},): Promise<StaticCoverage> {
+  /**
+   The listing Git returned for the whole tree.
+   */
+  const listing = await staticListingOf({
+    cwd,
+    run,
+  },);
+  return {
+    tracked: listing.tracked
+      .length,
+    ignoredTracked: listing.ignoredTracked
+      .length,
+    untracked: listing.untracked
+      .length,
   };
 }
 
@@ -447,19 +511,55 @@ async function lintWholeTree({
   cwd,
   runGit,
   runLinter,
+  readWorkflow,
 }: {
   readonly cwd: string;
   readonly runGit: GitRunner;
   readonly runLinter: LintRunner;
+  readonly readWorkflow: WorkflowTextReader;
 },): Promise<number> {
   /**
    What the whole-tree lint covers beside what the check's pathspecs name.
    */
-  const coverage = await staticCoverageOf({
+  const listing = await staticListingOf({
     cwd,
     run: runGit,
   },);
+  /**
+   What the whole-tree lint covers, as the coverage lines read it.
+   */
+  const coverage: StaticCoverage = {
+    tracked: listing.tracked
+      .length,
+    ignoredTracked: listing.ignoredTracked
+      .length,
+    untracked: listing.untracked
+      .length,
+  };
   for (const line of wholeTreeLinesOf({ coverage, },)) say(line,);
+  /**
+   The ignored tracked paths, which the linter's walk leaves out.
+   */
+  const ignored = new Set(listing.ignoredTracked,);
+  /**
+   The workflow files the whole-tree check reads for pull-request write access.
+   */
+  const workflowPaths = [...new Set([
+    ...listing.tracked,
+    ...listing.untracked,
+  ],),]
+    .filter(function isWorkflow(path: string,): boolean {
+      return isWorkflowPermissionsPath({ path, },) && (!ignored.has(path,));
+    },);
+  /**
+   The permission lines this whole-tree run prints.
+   */
+  const permissionLines = await workflowPermissionLinesOf({
+    paths: workflowPaths,
+    cwd,
+    readWorkflow,
+  },);
+  for (const line of permissionLines) sayOnStandardError(line,);
   /**
    What the linter left.
    */
@@ -473,7 +573,11 @@ async function lintWholeTree({
     saidNothingAbsorbed();
     return outcome.status;
   }
-  return judgedStatusOf({ outcome, },);
+  /**
+   The status the linter's findings decide.
+   */
+  const status = judgedStatusOf({ outcome, },);
+  return (permissionLines.length > 0) && (status === 0) ? 1 : status;
 }
 
 /**
@@ -500,17 +604,20 @@ export async function lintChangedFiles({
   cwd,
   runGit = capturedProgram,
   runLinter = lintedProgram,
+  readWorkflow = readWorkflowTextOf,
 }: {
   readonly since: string;
   readonly cwd: string;
   readonly runGit?: GitRunner;
   readonly runLinter?: LintRunner;
+  readonly readWorkflow?: WorkflowTextReader;
 },): Promise<number> {
   if (since === WHOLE_TREE_START)
     return await lintWholeTree({
       cwd,
       runGit,
       runLinter,
+      readWorkflow,
     },);
   /**
    The files of the range the linter reads.
@@ -539,7 +646,28 @@ export async function lintChangedFiles({
     args: [...files,],
     cwd,
   },);
-  if (outcome.startErrorCode === undefined) return judgedStatusOf({ outcome, },);
+  if (outcome.startErrorCode === undefined) {
+    /**
+     The status the linter's findings decide.
+     */
+    const status = judgedStatusOf({ outcome, },);
+    /**
+     The workflow files this range changes, which the permission check reads.
+     */
+    const workflowPaths = files.filter(function isWorkflow(path: string,): boolean {
+      return isWorkflowPermissionsPath({ path, },);
+    },);
+    /**
+     The permission lines this range prints.
+     */
+    const permissionLines = await workflowPermissionLinesOf({
+      paths: workflowPaths,
+      cwd,
+      readWorkflow,
+    },);
+    for (const line of permissionLines) sayOnStandardError(line,);
+    return (permissionLines.length > 0) && (status === 0) ? 1 : status;
+  }
   if (outcome.startErrorCode !== ARGUMENT_LIST_REFUSED) {
     sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);
     saidNothingAbsorbed();
@@ -550,6 +678,7 @@ export async function lintChangedFiles({
     cwd,
     runGit,
     runLinter,
+    readWorkflow,
   },);
 }
 

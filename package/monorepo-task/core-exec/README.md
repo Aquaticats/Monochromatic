@@ -607,7 +607,8 @@ the update tells the owner what the update broke:
   `doc/planning/toolchain-always-latest.md`,
   section "Fuzz package unit tests whose original moved".
 - After the groups commit,
-  when `pnpm-lock.yaml` was committed and the update moved `oxlint`, `oxlint-tsgolint` or an `@oxlint/*` package in
+  when `pnpm-lock.yaml` was committed and the update moved `oxlint`,
+  `oxlint-tsgolint` or an `@oxlint/*` package in
   the root importer,
   every package whose task listing declares `lint:oxlint` runs that task
   (`src/daily-update-linter-move.ts`).
@@ -618,7 +619,9 @@ the update tells the owner what the update broke:
   a run that does not end or does not start without printing an error is unknown and opens no issue.
   A lock move that touches no linter package runs no Oxlint task.
   The step is bounded to 15 minutes and shares the four-at-a-time TypeScript pool and the ten-minute check bound.
-  A failure of this step is logged, told to the owner, and never stops the update or undoes its commits.
+  A failure of this step is logged,
+  told to the owner,
+  and never stops the update or undoes its commits.
   Status:
   unapproved and non-final,
   recorded 2026-12-15 by the round of issue 6986,
@@ -1404,6 +1407,53 @@ the recorded red list,
 and the preparation order;
 `src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice.
 
+### The workflow permission check the lint step runs
+
+Status:
+unapproved and non-final,
+written by the round that landed it on 2026-12-16,
+citing no owner acceptance beyond `doc/decision/npm-publishing.md`,
+no review by another vendor has read it.
+
+The owner's decision of 2026-12-16,
+"The version pull request opens by itself,
+and publishing stays by hand",
+switches on the repository setting that lets a workflow open a pull request and guards the permission it needs.
+The lint check of `.github/workflows/push-checks.yml` runs the guard with the static files it already checks:
+a workflow file its range changes,
+or every tracked and untracked workflow in a whole-tree run,
+is read by `src/ci-push-checks-workflow-permissions.ts`
+from the parser in `src/ci-push-checks-workflow-permissions-parse.ts`.
+The check fails when any workflow other than `.github/workflows/npm-release.yml` asks for `pull-requests: write`
+at its top level or in a job,
+asks for `permissions: write-all`,
+or declares no permissions while the repository default grants write access to pull requests.
+Each failure prints one `::error::` line naming the workflow file,
+the job,
+and `doc/decision/npm-publishing.md`.
+A permission form the parser cannot read fails closed.
+
+Its controls are in `src/ci-push-checks-workflow-permissions.unit.test.ts`:
+the allowed workflow,
+top-level and job-level grants,
+both `write-all` forms,
+read-only and empty declarations,
+a missing declaration,
+a job overriding a granting top level,
+comments and quoted values,
+an unreadable value,
+one job of several offending,
+the step's printed lines and status,
+and the lint step's range and whole-tree calls.
+The lint check's marker is `ci-push-checks-static-changed-v4`,
+so a record written before the permission check ran whole-tree first.
+
+The repository default is not read by the check:
+the push-checks job holds no permission for the settings API,
+so a workflow that declares no permissions anywhere is treated as inheriting a default that grants
+`pull-requests: write`,
+which is the case this guard is written for.
+
 ### The family this check stops counting
 
 Status:
@@ -1715,31 +1765,43 @@ no review by another vendor has read it.
 `plugin-bundles` is one quick check,
 run after `Prepare the pnpm dependencies and the gitignored local outputs`.
 Its program is `src/ci-push-checks-plugin-bundles-changed.ts`;
-discovery, range selection and report lines live in the `src/ci-push-checks-plugin-bundles-*.ts` siblings.
+discovery,
+range selection and report lines live in the `src/ci-push-checks-plugin-bundles-*.ts` siblings.
 
-The subjects come from `git ls-files`, not from a list:
+The subjects come from `git ls-files`,
+not from a list:
 every tracked file under a package's `bundle/node/` or `dist/` folder marks that package as a committed build.
 Today that finds the nine Claude Code plugin bundle folders and twenty files,
 and a plugin added later is found the same way.
 For each package the program runs its own `build` task through the workflow's `task-run`,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
-A red line names the plugin, the file and `mise run //<package>:build`.
+A red line names the plugin,
+the file and `mise run //<package>:build`.
 A build failure prints the task's output and names the plugin and the same command.
 
 The build is deterministic across folders and machines:
 all twenty committed files built byte for byte the same in a second checkout at another path,
 where the build ran again against a copy of the workspace packages and their node_modules links,
 and every bundle file's SHA-256 matched the worktree.
-No path, time or order appears in a bundle.
-A push whose range changes no plugin package, no workspace dependency and no root build input runs no build:
-the program exits after `git ls-files`, `git diff` and the manifest reads.
+No path,
+time or order appears in a bundle.
+A push whose range changes no plugin package,
+no workspace dependency and no root build input runs no build:
+the program exits after `git ls-files`,
+`git diff` and the manifest reads.
 Measured on 2026-12-16 in a 400% CPU scope on this worktree,
 a `SINCE=HEAD` run (one `git ls-files` and one empty `git diff`) took 1086 ms and 1210 ms on two of three arms
-(the third, under load, took 255 ms),
-and a document-only range (adding the manifest reads and matching) took 291, 341 and 383 ms;
+(the third,
+under load,
+took 255 ms),
+and a document-only range (adding the manifest reads and matching) took 291,
+341 and 383 ms;
 node startup alone was 21 to 34 ms.
-Its `reads` patterns name the plugin cluster, its source package, the rolldown config,
-`.browserslistrc`, `**/bundle/node/**` and `**/dist/**`,
+Its `reads` patterns name the plugin cluster,
+its source package,
+the rolldown config,
+`.browserslistrc`,
+`**/bundle/node/**` and `**/dist/**`,
 so a push that changes none of them does not start the step.
 
 The controls are in `src/ci-push-checks-plugin-bundles.unit.test.ts`.
@@ -1747,7 +1809,8 @@ Each guard was shown red and restored:
 discovery from Git's tracked paths,
 the dependency reads of the plugin source package,
 the range's no-build decision,
-the plugin, file and command in a red line,
+the plugin,
+file and command in a red line,
 and the workflow's step order and record.
 
 ### The semantics markers
@@ -1768,7 +1831,7 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v3`:
+- `ci-push-checks-static-changed-v4`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
@@ -1778,6 +1841,8 @@ and the id in the step's name is what tells their records apart:
   `v3` is the bump the exemptions took,
   first by coming in and then by losing the family of the closure rule:
   they change what a pass means.
+  `v4` is the bump the workflow permission check took:
+  the step now fails a workflow that asks for or inherits pull-request write access.
 - `ci-push-checks-oxlint-packages-v3`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
