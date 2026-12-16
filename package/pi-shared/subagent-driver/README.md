@@ -5902,8 +5902,14 @@ before it makes anything
 - `ended-commands.jsonl`:
   one line per shell command the driver ended for writing no byte past the idle limit
   (the section "A command that writes no byte is ended").
-  Each line holds the tool, the call's identifier, the command, the root process number, and the open, idle and limit times.
-  The driver appends the line before it kills the process, so the extension that rewrites the call's result finds it.
+  Each line holds the tool,
+  the call's identifier,
+  the command,
+  the root process number,
+  and the open,
+  idle and limit times.
+  The driver appends the line before it kills the process,
+  so the extension that rewrites the call's result finds it.
   Absent while the run ended no command.
 - `overdue-call.txt`:
   one line per tool call this run held open past the limit the finished runs give,
@@ -7639,7 +7645,8 @@ is left alone by the same cgroup unit comparison.
 So a working command is not ended,
 and a command waiting on its own unit is told from one that has gone quiet for good.
 A process that writes no byte for fifteen minutes in no unit of its own is ended even if it is busy:
-the rule is bytes written, and a long calculation that never prints belongs in a unit of its own.
+the rule is bytes written,
+and a long calculation that never prints belongs in a unit of its own.
 
 When the silence reaches the limit the driver:
 notes the ended command on the feed as `ended-command`;
