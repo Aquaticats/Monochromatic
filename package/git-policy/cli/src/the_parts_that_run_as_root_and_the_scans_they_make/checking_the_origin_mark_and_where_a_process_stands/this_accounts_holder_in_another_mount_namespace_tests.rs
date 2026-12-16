@@ -1,5 +1,4 @@
-//! Controls for whether this account's own processes hold an exact ZFS source
-//!  in another mount namespace:
+//! Controls for whether this account's own processes hold an exact ZFS source in another mount namespace:
 //!  an exact source in a namespace that shares no mount number is a holder,
 //!  a shared mount number or the same source on another filesystem is not,
 //!  and a real process in a real second mount namespace is found while it lives
@@ -25,13 +24,16 @@ use std::process::Child;
 /// The exact ZFS source these table controls look for.
 const SOURCE: &str = "pool/clones/one";
 
-/// This command's own mounts: two mounts with numbers no copy shares.
+/// This command's own mounts:
+///  two mounts with numbers no copy shares.
 const OUR_MOUNTS: &str = "\
 100 1 0:32 / / rw,relatime - zfs pool/root rw
 101 100 0:33 / /home rw,relatime - zfs pool/home rw
 ";
 
-/// Another namespace's mounts: copied under their own numbers, holding the clone.
+/// Another namespace's mounts:
+///  copied under their own numbers,
+///  holding the clone.
 const HELD_MOUNTS: &str = "\
 200 100 0:32 / / rw,relatime - zfs pool/root rw
 201 200 0:33 / /home rw,relatime - zfs pool/home rw
@@ -52,7 +54,8 @@ const OTHER_FILESYSTEM_MOUNTS: &str = "\
 202 201 0:55 / /worktree rw,relatime - tmpfs pool/clones/one rw
 ";
 
-/// This command's own mounts with a clone mount, so a same-namespace table shares one.
+/// This command's own mounts with a clone mount,
+///  so a same-namespace table shares one.
 const OUR_MOUNTS_HOLDING: &str = "\
 100 1 0:32 / / rw,relatime - zfs pool/root rw
 101 100 0:33 / /home rw,relatime - zfs pool/home rw
@@ -159,8 +162,8 @@ const ZFS_ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED"
 ///  wait in a mount namespace of its own,
 ///  saying it is ready in the file it is given.
 /// Why:
-///   Only a real process in a real second mount namespace proves the kernel's table
-///   is read the way this scan assumes.
+///   Only a real process in a real second mount namespace shows one thing:
+///   the kernel's table is read this way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

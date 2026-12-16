@@ -114,7 +114,8 @@ fn fill_the_kept_clone(
 }
 
 /// What:
-///  Whether the clone this record names is mounted, answers its recorded GUID,
+///  Whether the clone this record names is mounted,
+///  answers its recorded GUID,
 ///  and holds a mount of its exact ZFS source in another mount namespace of this account.
 /// Why:
 ///  A holder of this account stands in a mount table this account may read,

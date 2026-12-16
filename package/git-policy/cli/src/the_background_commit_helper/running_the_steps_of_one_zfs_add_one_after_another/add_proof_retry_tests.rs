@@ -183,7 +183,8 @@ fn the_lines_name_the_attempt_the_reason_and_the_route_that_finished() {
 /// Why:
 ///  The 2026-12-16 add spent 118.6 s between two steps inside `digest_of_the_tree`,
 ///  and then asked the handler for an unmount before reading the account's own mount tables.
-///  A change that moves either call out of the step, or drops the early held branch,
+///  A change that moves either call out of the step,
+///  or drops the early held branch,
 ///  would put the long wait back in front of the person.
 #[test]
 fn each_settle_names_its_work_and_checks_this_account_before_asking_the_handler() {

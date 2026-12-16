@@ -106,12 +106,16 @@ pub(crate) fn a_holder_in_this_accounts_other_mount_namespace(
     return false;
 }
 
+/// Whether text is a process or thread number.
+#[cfg(unix)]
+fn is_a_number(text: &str) -> bool {
+    return text.parse::<u32>().is_ok();
+}
+
 /// Whether an entry's name is a process or thread number.
 #[cfg(unix)]
 fn is_numbered(name: &OsStr) -> bool {
-    return name
-        .to_str()
-        .is_some_and(|text| return text.parse::<u32>().is_ok());
+    return name.to_str().is_some_and(is_a_number);
 }
 
 /// Controls stay out of the release executable.
