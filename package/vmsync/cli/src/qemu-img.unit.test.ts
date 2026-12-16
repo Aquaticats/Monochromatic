@@ -17,7 +17,19 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { firstWhitespaceIndex, } from '../dist/final/node/index.mjs';
+import {
+  mkdtempDisposable,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import spawn from 'nano-spawn';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  createOverlay,
+  firstWhitespaceIndex,
+} from '../dist/final/node/index.mjs';
 
 /** Iteration count for the long-run stack-safety case; far exceeds the V8 recursion depth the old walker would have overflowed at, yet computes instantly. */
 const LONG_RUN = 100_000;
@@ -104,3 +116,59 @@ await describe({
 },);
 
 //endregion firstWhitespaceIndex
+
+//region createOverlay: refuses an existing overlay and creates a fresh one
+
+await describe({
+  name: createOverlay.name,
+  children: [
+    it({
+      name: 'refuses an existing overlay and leaves its bytes untouched',
+      fn: async () => {
+        await using fixture = await mkdtempDisposable(join(scratchRoot(), 'vmsync-create-overlay-existing-',),);
+        const basePath = join(fixture.path, 'base.qcow2',);
+        const overlayPath = join(fixture.path, 'overlay.qcow2',);
+        await spawn('qemu-img', ['create', '-f', 'qcow2', basePath, '1M',],);
+        const marker = Buffer.from('unsynced guest writes',);
+        await writeFile(overlayPath, marker,);
+
+        let caught: unknown;
+        try {
+          await createOverlay({
+            overlayPath,
+            backingPath: basePath,
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('refusing to overwrite existing overlay',);
+        const after = await readFile(overlayPath,);
+        expect(after.equals(marker,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'creates a fresh overlay backed by the base image',
+      fn: async () => {
+        await using fixture = await mkdtempDisposable(join(scratchRoot(), 'vmsync-create-overlay-fresh-',),);
+        const basePath = join(fixture.path, 'base.qcow2',);
+        const overlayPath = join(fixture.path, 'overlay.qcow2',);
+        await spawn('qemu-img', ['create', '-f', 'qcow2', basePath, '1M',],);
+
+        await createOverlay({
+          overlayPath,
+          backingPath: basePath,
+        },);
+
+        const info = await spawn('qemu-img', ['info', '--output=json', overlayPath,],);
+        const parsed = JSON.parse(info.stdout,) as { readonly 'backing-filename'?: string; };
+        expect(parsed['backing-filename'],).toBe(basePath,);
+      },
+    },),
+  ],
+},);
+
+//endregion createOverlay
