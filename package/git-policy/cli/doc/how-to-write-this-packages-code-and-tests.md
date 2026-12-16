@@ -2254,7 +2254,7 @@ and the releases `chromapm.lock.json` already pins,
 which it reads out of that file rather than typing them into the script:
 
 - `build-essential`,
-  for the C code `ring` compiles and for the linker;
+  for the C code `aws-lc-sys` compiles and for the linker;
 - `git` and `git-man`,
   because the hook-event guard reads `/usr/share/man/man5/githooks.5.gz`,
   which Ubuntu ships in `git-man` rather than in `git`;
