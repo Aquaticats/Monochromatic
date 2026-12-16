@@ -210,6 +210,21 @@ Each module's `$` function is re-exported with a distinct name (`hCss`,
 Consumers typically alias on import:
 `import { hHtml as h } from '...'`.
 
+### `inset` is banned
+
+The strict CSS declarations type bans the `inset` shorthand,
+so checked styles write `inset-block` and `inset-inline` instead.
+The owner decided this on 2026-12-15 (issue 2249),
+in the owner's words:
+
+> Ban it.
+> The reason: -block and -inline is more predictable than setting all 4.
+> We frequently need -block and -inline to be different anyway.
+> If they need to be the same, then stating it twice makes it more intentional.
+
+Unapproved and non-final: this branch records the owner's answer;
+the wording of this section has not been reviewed.
+
 ### Prior art
 
 Our `hHtml` crowds out [`create-html-element`](https://github.com/sindresorhus/create-html-element)

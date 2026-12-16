@@ -1148,8 +1148,10 @@ check:
    single-axis/single-concept shorthands are fine (`padding-inline`,
    `margin-block`,
    `border-radius`,
-   `inset`,
    `gap`)
+- `inset` is banned; write `inset-block` and `inset-inline` instead
+   (owner decision of 2026-12-15, issue 2249: "-block and -inline is more
+   predictable than setting all 4")
 - Colors via CSS custom properties;
    no `var()` fallbacks (exception:
    user-configurable)
@@ -1249,6 +1251,7 @@ border: 1px solid #111;
 padding: 0.5rem 1rem;
 margin: 0 auto;
 background: #fff url(...) no-repeat center;
+inset: 0;
 
 /* Good -- longhand for multi-concept properties */
 border-width: calc(1 / 16 * 1rem);
@@ -1261,7 +1264,8 @@ padding-inline: 1rem;
 margin-block: 0;
 margin-inline: auto;
 border-radius: 0.25rem;
-inset: 0;
+inset-block: 0;
+inset-inline: 0;
 gap: 1rem;
 ```
 
