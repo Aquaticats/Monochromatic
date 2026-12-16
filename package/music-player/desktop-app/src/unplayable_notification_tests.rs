@@ -273,3 +273,54 @@ fn a_successful_post_leaves_the_warned_flag_clear() {
         "the connection is kept for the next report"
     );
 }
+
+#[test]
+fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
+    let first_bus = PrivateBus::start("thread_reconnect_first");
+    let (_first_service, first_calls) = first_bus.serve_notifications(Duration::ZERO);
+    let address = Arc::new(std::sync::Mutex::new(first_bus.address.clone()));
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let connect_address = Arc::clone(&address);
+    let connect_attempts = Arc::clone(&attempts);
+    let mut worker = worker_with(Box::new(move || {
+        connect_attempts.fetch_add(1, Ordering::SeqCst);
+        let current = connect_address
+            .lock()
+            .expect("the address lock is not poisoned")
+            .clone();
+        return crate::dbus_step_bound::connect(
+            zbus::connection::Builder::address(current.as_str()),
+            Duration::from_secs(3),
+        );
+    }));
+    worker.handle(&files(&["first.wav"]));
+    assert_eq!(
+        first_calls.lock().expect("not poisoned").len(),
+        1,
+        "the first report reaches the first bus"
+    );
+    assert_eq!(attempts.load(Ordering::SeqCst), 1);
+    drop(first_bus);
+    let second_bus = PrivateBus::start("thread_reconnect_second");
+    let (_second_service, second_calls) = second_bus.serve_notifications(Duration::ZERO);
+    *address
+        .lock()
+        .expect("the address lock is not poisoned") = second_bus.address.clone();
+    worker.handle(&files(&["second.wav"]));
+    let bodies: Vec<String> = second_calls
+        .lock()
+        .expect("not poisoned")
+        .iter()
+        .map(|call| return call.body.clone())
+        .collect();
+    assert_eq!(
+        bodies,
+        vec!["second.wav can't be played.".to_string()],
+        "the report after a dead connection reaches the restarted bus"
+    );
+    assert_eq!(
+        attempts.load(Ordering::SeqCst),
+        2,
+        "the failed post dropped the cached connection so the next report connected again"
+    );
+}
