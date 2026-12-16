@@ -13,6 +13,15 @@ The proposed refinement makes both definitions explicit before publishing bounda
 This is a proposal;
 no policy change is implemented or needed to continue the CI work.
 
+Note added 2026-12-15T19:19:26-05:00:
+at writing,
+`package/module/logger.fuzz/mise.toml:288` was the receiver path at immutable harness `18e8c13173`;
+the 2026-10-29 category elimination (`592d78b143`) rewrote that citation;
+the rewritten path is `package/logger/core.fuzz/mise.toml:288`,
+and `package/logger/core.fuzz/mise.toml` no longer contains `DEPOT_LOGGER_EXTERNAL`.
+`AGENTS.md:403` was rule `NVS` at writing;
+`AGENTS.md` has since reordered its rules and rule `NVS` now sits under `Name the verification step`.
+
 ## Proposed existing-rule refinement
 
 ```text

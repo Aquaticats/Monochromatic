@@ -78,6 +78,14 @@ and later debugging can recover exactly what happened.
   while `CustomMessageEntry` participates in LLM context
   (`.../dist/core/session-manager.d.ts`).
 
+Note added 2026-12-15T19:19:26-05:00:
+the `Source path` under `Source facts verified before this plan`
+names the 0.79.4 copy installed when this plan was written;
+`pnpm-lock.yaml` now names `@earendil-works/pi-coding-agent@1.10.0`
+(with `@smithy/signature-v4@5.7.6` and `zod@4.6.7` in its snapshot key),
+so the installed copy under `node_modules/.pnpm/` is now that version.
+The API claims in this section were verified against 0.79.4 and were not rechecked against 1.10.0.
+
 ## Recommended architecture
 
 Use one extension package under `package/pi-plugin/agentic-context-management/`.

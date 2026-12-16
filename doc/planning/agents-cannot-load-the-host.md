@@ -51,6 +51,16 @@ so the share is not established.
     `RXI` in `AGENTS.md` already says stress and load runs go in `podman run --memory=2g --cpus=2 --rm`.
     The delegating session's brief misquoted it ("systemd-run with a memory cap") and suggested `stress-ng` or busy loops.
     A rule that depends on the delegating agent quoting it correctly failed at the first mistake.
+
+    Note added 2026-12-15T19:19:26-05:00:
+    this was true on 2026-10-21,
+    when rule `RXI` in `AGENTS.md` read exactly that;
+    commit `4584f797e1` (2026-11-01) moved the container form to rule `HXR`,
+    which names `--cpus`,
+    `--memory`,
+    `--pids-limit` and `--blkio-weight 10` and fixes no CPU or memory value,
+    and left `RXI` with `RXS` describing per-command `systemd-run --user --scope` cgroups;
+    rule `NLG` now bans synthetic host load outright.
 2.  **The CPU cap does not cover transient units.**
     `claude-cpu-watch.service` (`package/claude-cpu-cap/daemon`) writes `cpu.max` into the one `claude-code-bash`
     cgroup only (`doc/runbook/claude-cpu-cap.md`,

@@ -538,6 +538,13 @@ The other tools are throttle-only,
 and `fd` is never refused.
 The owner decided on 2026-10-29 that breaking scripts which rely on plain GNU behavior is acceptable.
 
+Note added 2026-12-15T19:19:26-05:00:
+the `0.1.1 published` and `not yet released` release state in the package description records
+the state when that description was written;
+the many-tool version was released as 0.2.0 on 2026-10-29,
+as `Open` under `The search-shadow package` records,
+and `package/search-shadow/cli/Cargo.toml` now declares version `0.2.3-alpha.15`.
+
 Checks:
 `cargo clippy --deny warnings` clean;
 203 nextest tests pass on 2026-11-30 (`mise run //package/search-shadow/cli:test`,
