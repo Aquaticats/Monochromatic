@@ -174,19 +174,21 @@ export function createIndexedDbSink(): Sink {
 
   /**
    Verifies IndexedDB is available and round-trips a probe value, keeping
-   the opened connection for subsequent writes. The logger calls this once
-   and owns the resulting availability.
+   the opened connection for subsequent writes and closing it again when
+   either the probe transaction or the read-back check fails. The logger
+   calls this once and owns the resulting availability.
    
    @returns Whether IndexedDB logging is available.
    */
   async function verify(): Promise<boolean> {
+    /**
+     Opened connection until it is either kept for the sink or closed on failure.
+     */
+    let database: IDBDatabase | undefined;
     try {
       if ((typeof globalThis.indexedDB) === 'undefined')
         return false;
-      /**
-       Connection kept for the sink's lifetime once the probe passes.
-       */
-      const database = await openLogDatabase();
+      database = await openLogDatabase();
       /**
        Probe transaction: add, read back, and remove one sentinel value.
        */
@@ -213,12 +215,17 @@ export function createIndexedDbSink(): Sink {
       store.delete(probeKey,);
       await awaitTransaction(transaction,);
 
-      if (readBack !== probeValue)
+      if (readBack !== probeValue) {
+        database.close();
+        database = undefined;
         return false;
+      }
       state.database = database;
+      database = undefined;
       return true;
     }
     catch (error: unknown) {
+      database?.close();
       if ('indexedDB' in globalThis)
         reportLoggerInternalError({
           context: 'IndexedDB sink verification failed',
