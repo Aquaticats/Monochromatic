@@ -122,6 +122,33 @@ fn cluster_starts_keeps_a_joined_emoji_sequence_together() {
 }
 
 // What:     `#[test]` marks the next function as a test case.
+// Why:      Two regional indicators form one flag emoji, so a cut never leaves half a flag on either side.
+#[test]
+fn cluster_starts_keeps_a_flag_emoji_pair_together() {
+    assert_eq!(
+        clusters("\u{1F1EF}\u{1F1F5}\u{1F1FA}\u{1F1F8}x"),
+        vec!["\u{1F1EF}\u{1F1F5}", "\u{1F1FA}\u{1F1F8}", "x"]
+    );
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      A regional indicator left without a partner is its own cluster, so a letter after it starts a new one.
+#[test]
+fn cluster_starts_keeps_a_lone_regional_indicator_alone() {
+    assert_eq!(clusters("\u{1F1EF}x"), vec!["\u{1F1EF}", "x"]);
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      A skin tone modifier belongs to the emoji before it, so a cut never separates the base from its tone.
+#[test]
+fn cluster_starts_keeps_a_skin_tone_modifier_with_its_base() {
+    assert_eq!(
+        clusters("a\u{1F44D}\u{1F3FD}b"),
+        vec!["a", "\u{1F44D}\u{1F3FD}", "b"]
+    );
+}
+
+// What:     `#[test]` marks the next function as a test case.
 // Why:      Binary search needs ascending, disjoint ranges, so a mis-generated table would fail here before any lookup.
 #[test]
 fn table_is_sorted_and_disjoint() {
