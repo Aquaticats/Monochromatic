@@ -667,7 +667,8 @@ fn is_a_program(path: &Path) -> bool {
 /// What:
 /// `fn is_path_list_separator(byte: &u8) -> bool` answers whether one byte of `PATH` is the colon between two entries.
 /// A `u8` is the unsigned 8-bit byte,
-/// with `u16`, `u32` and `usize` as wider siblings;
+/// with `u16`,
+/// `u32` and `usize` as wider siblings;
 /// a byte is the unit `PATH` is read in.
 /// Why:
 /// `[u8]::split` asks a predicate over each byte by reference,
