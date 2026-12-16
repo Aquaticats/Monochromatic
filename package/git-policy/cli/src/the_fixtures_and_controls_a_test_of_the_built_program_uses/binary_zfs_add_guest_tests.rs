@@ -67,6 +67,11 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
     ReadyState,
     SweepState,
 };
+use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    CloneFolderIdentity,
+    SLOT_IDENTITY_STORE_PATH,
+    publish_parent_identity_under_root_control,
+};
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     MountOperation,
@@ -325,8 +330,30 @@ impl Fixture {
     fn adopt_the_guest(&self) {
         self.make_the_repository();
         self.make_the_worktrees_folder();
+        self.publish_the_worktrees_parent_record();
         self.publish_the_readiness();
         self.make_the_wrapper_link();
+    }
+
+    /// What:
+    ///  Publish the root-owned store's `.parent` record for this fixture's `.claude/worktrees` folder.
+    /// Why:
+    ///  A fresh add at a slot the mount handler has not recorded declines to Git's own checkout unless the store
+    ///  holds the parent identity the boot gate writes;
+    ///  the guest fixture is the boot setup's stand-in, so it writes the same record with the product's own writer.
+    fn publish_the_worktrees_parent_record(&self) {
+        let store: &Path = Path::new(SLOT_IDENTITY_STORE_PATH);
+        let container: &Path = store.parent().expect("the store has a containing folder");
+        std::fs::create_dir_all(container).expect("the store's container folder");
+        std::fs::set_permissions(container, std::fs::Permissions::from_mode(0o755))
+            .expect("the store container's mode");
+        let parent: PathBuf = self.root.join(".claude").join("worktrees");
+        let folder: std::fs::File =
+            std::fs::File::open(parent.as_path()).expect("the worktrees parent opens");
+        let identity: CloneFolderIdentity =
+            CloneFolderIdentity::capture(&folder).expect("the worktrees parent identity");
+        publish_parent_identity_under_root_control(store, &identity, &identity)
+            .expect("the parent identity publishes");
     }
 
     /// The fixture's three names and nothing else,
