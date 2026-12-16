@@ -2378,8 +2378,8 @@ impl Fixture {
         let child: Child = spawn_owned(&mut command).expect("the add starts");
         let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
         self.save_and_commit_the_proof_retry_file(
-            b"written before the refused settle\n",
-            "write before a refused settle",
+            format!("written before the refused settle at {slot}\n").as_bytes(),
+            format!("write before a refused settle at {slot}").as_str(),
         );
         std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
         self.serve_the_real_handler_until_end(&child);

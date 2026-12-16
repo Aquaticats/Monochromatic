@@ -178,6 +178,25 @@ fn a_filled_clone_at_its_slot_is_mounted() {
     );
 }
 
+/// A settling binding whose clone is still mounted at its slot is a whole clone a removal serves.
+#[test]
+fn a_settling_binding_at_its_slot_is_a_mounted_managed_clone() {
+    let readings: SlotReadings = SlotReadings {
+        mounts: MountRows::Rows(vec![a_clone_row()]),
+        slot_mount: SlotMount::Something {
+            described: String::from("the clone at the slot"),
+        },
+        ..readings_at(Phase::Settling)
+    };
+    assert_eq!(
+        classify_slot(&readings),
+        SlotRouteState::MountedManagedClone {
+            clone_dataset: String::from(CLONE_DATASET)
+        },
+        "a refused settle leaves the mounted clone for git worktree remove"
+    );
+}
+
 /// A mount standing at the slot while the record says the add never mounted is a disagreement.
 #[test]
 fn a_mount_the_record_never_verified_cannot_be_proved() {
