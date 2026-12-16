@@ -496,7 +496,25 @@ impl<'a> Reader<'a> {
                 if let Some(integer) = number.as_i64() {
                     return ValueExpr::Integer(integer);
                 }
-                self.error(pointer, "numbers must be integers");
+                // What:
+                //  Tell a u64-range integer apart from a fractional or exponential number.
+                // Why:
+                //  The person did write an integer; the refusal names the bounds a value expression holds instead of calling it a non-integer.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (Number.isInteger(number) && number > 9223372036854775807n) error(`the integer ${number} is out of range; ...`);
+                // ```
+                if let Some(unsigned) = number.as_u64() {
+                    let message = format!(
+                        "the integer {unsigned} is out of range; a value expression holds integers from {} to {}",
+                        i64::MIN,
+                        i64::MAX
+                    );
+                    self.error(pointer, &message);
+                } else {
+                    self.error(pointer, "numbers must be integers");
+                }
             }
             Value::Array(items) => {
                 let mut list: Vec<ValueExpr> = Vec::new();
