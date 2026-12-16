@@ -10,7 +10,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import type { CommandRunner, } from '../dist/final/node/exec.mjs';
-import { handBackCacheFolder, } from '../dist/final/node/output-ownership.mjs';
+import {
+  handBackCacheFolder,
+  resolveCurrentUser,
+} from '../dist/final/node/output-ownership.mjs';
 
 //region Fixtures
 
@@ -67,6 +70,23 @@ const FIXTURE_CACHE_DIRECTORY = '/fixture/home/.cache/monochromatic-dev/vm-build
 await describe({
   name: '',
   children: [
+    describe({
+      name: resolveCurrentUser.name,
+      children: [
+        it({
+          name: 'reads the login name from the environment',
+          fn: async () => {
+            expect(resolveCurrentUser({ env: { USER: 'fixture-user', }, },),).toBe('fixture-user',);
+          },
+        },),
+        it({
+          name: 'falls back to user when the environment names no account',
+          fn: async () => {
+            expect(resolveCurrentUser({ env: {}, },),).toBe('user',);
+          },
+        },),
+      ],
+    },),
     describe({
       name: handBackCacheFolder.name,
       children: [
