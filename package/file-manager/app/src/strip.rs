@@ -177,8 +177,9 @@ impl StripController {
             return;
         };
         for entry in &snapshot.entries {
-            if entry.path.is_dir() {
-                let child = spawn_from(inner, root_id, entry, false);
+            if entry.path.is_dir()
+                && let Some(child) = spawn_from(inner, root_id, entry, false)
+            {
                 close_pane(inner, child);
                 break;
             }
@@ -200,8 +201,10 @@ impl StripController {
             return;
         };
         for entry in &snapshot.entries {
-            if !entry.path.is_dir() && is_image(&entry.path) {
-                spawn_from(inner, root_id, entry, false);
+            if !entry.path.is_dir()
+                && is_image(&entry.path)
+                && spawn_from(inner, root_id, entry, false).is_some()
+            {
                 break;
             }
         }
@@ -339,7 +342,7 @@ fn build_directory_pane(
                 &snapshot,
                 move |entry, force_dup| {
                     if let Some(upgraded) = spawn_weak.upgrade() {
-                        spawn_from(&upgraded, id, entry, force_dup);
+                        let _ = spawn_from(&upgraded, id, entry, force_dup);
                     }
                 },
                 move || {
@@ -362,7 +365,8 @@ fn build_directory_pane(
 ///  spawn a child pane from `source` for the activated `entry`,
 ///  reconcile,
 ///  reveal it,
-///  and return the new pane id;
+///  and return the new pane id,
+///  or nothing when `source` has closed;
 ///  `force_duplicate` skips dedup to mint a fresh pane.
 /// Why:
 ///  a directory (following symlinks) spawns a listing,
@@ -374,16 +378,24 @@ fn spawn_from(
     source: PaneId,
     entry: &FileEntry,
     force_duplicate: bool,
-) -> PaneId {
+) -> Option<PaneId> {
     let location = if entry.path.is_dir() {
         PaneLocation::Directory(entry.path.clone())
     } else {
         PaneLocation::Preview(entry.path.clone())
     };
-    let spawned = inner
+    let Some(spawned) = inner
         .state
         .borrow_mut()
-        .spawn_child(source, location, force_duplicate);
+        .spawn_child(source, location, force_duplicate)
+    else {
+        tracing::warn!(
+            source = source.0,
+            entry = %entry.path.display(),
+            "skipping spawn from a closed parent pane"
+        );
+        return None;
+    };
     if let Some(column) = column_of(&inner.state.borrow(), spawned) {
         inner.layout.set_focused_column(column);
     }
@@ -397,7 +409,7 @@ fn spawn_from(
         columns = inner.state.borrow().column_count(),
         "spawned child pane"
     );
-    return spawned;
+    return Some(spawned);
 }
 
 /// What:

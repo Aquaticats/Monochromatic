@@ -81,6 +81,11 @@ mod win_drag;
 ///  keeps window assembly out of `run`,
 ///  each file under the max-lines budget.
 mod window;
+/// What:
+///  the one-window activation slot for the GTK application.
+/// Why:
+///  repeated activations must reuse or drop the window's strip controller rather than pile up.
+mod window_slot;
 
 /// What:
 ///  filesystem reads producing sorted directory snapshots.
@@ -133,6 +138,7 @@ use gtk4::prelude::*;
 ///  `run` constructs an `Application` and returns the `glib::ExitCode` GTK yields.
 use gtk4::{
     Application,
+    ApplicationWindow,
     glib,
 };
 
@@ -176,18 +182,40 @@ pub fn run() -> glib::ExitCode {
     tracing::info!("monochromatic file manager starting");
 
     let app = Application::builder().application_id(APP_ID).build();
-    // Keep each window's strip controller alive for the app's lifetime; the pane activation
-    // closures hold only a weak reference, so without this the strip state would drop at the end
-    // of `build_window` and spawning would stop working.
-    let controllers = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    app.connect_startup(on_startup);
+    let window_slot = std::rc::Rc::new(crate::window_slot::WindowSlot::new());
     app.connect_activate(move |activated| {
-        style::install();
-        controllers
-            .borrow_mut()
-            .push(window::build_window(activated));
+        if window_slot.present_open(present_activation_window) {
+            return;
+        }
+        let close_slot = std::rc::Rc::downgrade(&window_slot);
+        let (window, controller) = window::build_window(activated);
+        window.connect_close_request(move |_| {
+            if let Some(slot) = close_slot.upgrade() {
+                slot.close();
+            }
+            return glib::Propagation::Proceed;
+        });
         schedule_self_quit(activated);
+        window_slot.store((window, controller));
     });
     return app.run();
+}
+
+/// What:
+///  install the stylesheet on the application's startup signal.
+/// Why:
+///  a named handler runs the install once instead of on every activation.
+fn on_startup(_app: &Application) {
+    style::install();
+}
+
+/// What:
+///  present the window held by the activation slot.
+/// Why:
+///  a repeated activation raises the window that already exists.
+fn present_activation_window(window_and_controller: &(ApplicationWindow, crate::strip::StripController)) {
+    window_and_controller.0.present();
 }
 
 /// What:
