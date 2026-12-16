@@ -401,7 +401,9 @@ await describe({
              */
             const served = await send({ path: `/${oid}`, env, },);
             expect(served.status,).toBe(200,);
-            expect(new Uint8Array(await served.arrayBuffer(),),).toEqual(uploaded,);
+            expect(
+              new Uint8Array(await served.arrayBuffer(),),
+            ).toEqual(uploaded,);
           },
         },),
         it({
@@ -514,6 +516,40 @@ await describe({
             },);
             expect(response.status,).toBe(OBJECT_BAD_REQUEST,);
             expect(store.objects.has(ABSENT_OID,),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: createMemoryObjectStore.name,
+      children: [
+        it({
+          name: 'verifies a raw 32-byte sha256 digest as well as a hex oid',
+          fn: async () => {
+            const store = createMemoryObjectStore();
+            /**
+             Object bytes to store.
+             */
+            const bytes = new TextEncoder().encode('raw digest bytes',);
+            /**
+             Raw sha256 digest of those bytes.
+             */
+            const digest = new Uint8Array(
+              createHash('sha256',)
+                .update(bytes,)
+                .digest(),
+            ).buffer;
+            await store.put(
+              'raw-digest',
+              new ReadableStream({
+                start(controller,): void {
+                  controller.enqueue(bytes,);
+                  controller.close();
+                },
+              },),
+              { sha256: digest, },
+            );
+            expect(store.objects.get('raw-digest',),).toEqual(bytes,);
           },
         },),
       ],
