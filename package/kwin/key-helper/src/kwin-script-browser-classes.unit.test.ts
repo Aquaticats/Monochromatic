@@ -152,12 +152,12 @@ function loadKwinScript({ source }: {
       desktopFileName: '',
     },
     windowActivated: {
-      connect: function connectActivated(_callback: () => void): void {
+      connect: function connectActivated(_handler: () => void): void {
         // The cases drive the shortcut directly, not focus changes.
       },
     },
     windowAdded: {
-      connect: function connectAdded(_callback: () => void): void {
+      connect: function connectAdded(_handler: () => void): void {
         // The cases drive the shortcut directly, not window additions.
       },
     },
@@ -171,9 +171,9 @@ function loadKwinScript({ source }: {
       id: string,
       _title: string,
       _key: string,
-      callback: () => void,
+      handler: () => void,
     ): void {
-      shortcuts[id] = callback;
+      shortcuts[id] = handler;
     },
     callDBus: function callDBus(
       _service: string,
@@ -198,12 +198,7 @@ function loadKwinScript({ source }: {
   /**
    Browser classes as host strings.
    */
-  const browserClasses = Array.from(
-    scriptedClasses,
-    function asText(value: unknown): string {
-      return String(value,);
-    },
-  );
+  const browserClasses = structuredClone(scriptedClasses,) as readonly string[];
   return {
     browserClasses,
     closeTab: function closeTab(resourceClass: string): readonly DbusCall[] {
@@ -215,11 +210,11 @@ function loadKwinScript({ source }: {
       /**
        Callback the script registered for Ctrl+F4.
        */
-      const callback = shortcuts[CLOSE_TAB_SHORTCUT];
-      if (callback === undefined) {
+      const handler = shortcuts[CLOSE_TAB_SHORTCUT];
+      if (handler === undefined) {
         throw new Error(`the script registered no ${CLOSE_TAB_SHORTCUT} shortcut`,);
       }
-      callback();
+      handler();
       return [...calls,];
     },
   };
@@ -316,7 +311,15 @@ await describe({
          */
         const script = await readKwinScript();
         for (const browserClass of script.browserClasses) {
-          expect(script.closeTab(browserClass.toUpperCase(),),).toEqual([
+          /**
+           Uppercased class, to prove the lookup lowercases before matching.
+           */
+          const remappedClass = browserClass.toUpperCase();
+          /**
+           D-Bus calls the shortcut callback made for this class.
+           */
+          const calls = script.closeTab(remappedClass,);
+          expect(calls,).toEqual([
             {
               method: CLOSE_TAB_METHOD,
               argument: CLOSE_TAB_COMBO,

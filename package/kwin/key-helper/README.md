@@ -20,13 +20,14 @@ The two halves talk over the session bus under `org.monochromatic.KeyHelper`.
    Reading evdev is passive,
    so it never consumes the Shift tap from other apps (e.g. VSCodium keeps its own double-shift).
 - **Ctrl+F4 close tab**:
-   remapped to Ctrl+W via ydotool for browsers,
+   remapped to Ctrl+W via ydotool for the browser classes in `src/browsers.ts`,
+   matched exactly against the lowercased resource class,
    and sent as `<F16>` to Neovim for Neovide (which swallows Ctrl+F4).
 - **Meta+N new instance**:
    launches another independent instance of the focused app and focuses the new window.
    Ghostty is launched with `--gtk-single-instance=false` so it is a fresh process,
    not a window in the running single-instance server;
-   browsers get an explicit `--new-window`;
+   browsers from the same `src/browsers.ts` table get an explicit `--new-window`;
    everything else goes through `kstart`.
 
 ## Layout
@@ -40,11 +41,15 @@ The two halves talk over the session bus under `org.monochromatic.KeyHelper`.
    `nvim`,
    `dbus-iface`,
    `index`).
+   `src/browsers.ts` is the single owner of the browser resource classes,
+   used by both the daemon's new-window overrides and the KWin script's Ctrl+F4 remap.
 - `kwin-script/`:
    the KWin KPackage (`metadata.json` plus `contents/code/main.js`).
    Its `DBUS_*` constants must match `src/constants.ts`;
    the Plasma JavaScript runtime cannot import TypeScript,
    so they are duplicated.
+   Its `BROWSERS` block is generated from `src/browsers.ts` by the package build;
+   change the table and rebuild, never edit the block by hand.
 
 ## Requirements
 
@@ -60,6 +65,9 @@ The two halves talk over the session bus under `org.monochromatic.KeyHelper`.
 ## Build
 
 ```sh
+# Build the daemon (writes the KWin script's browser classes, then bundles the daemon).
+mise run //package/kwin/key-helper:build
+
 # Build the daemon binary (ESM bundle, then embed into a Node SEA executable).
 mise run //package/kwin/key-helper:binary
 ```
