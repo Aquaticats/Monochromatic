@@ -1,5 +1,9 @@
 # From-scratch monorepo manager design
 
+Note 2026-12-15T21:45:03-05:00:
+the `session scratchpad` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout.
+
 Note 2026-12-15T18:21:57-05:00:
 the status sentences in this document about no code or no authorization describe meow itself.
 The accepted route's file-enforcer rewrite has since landed in
