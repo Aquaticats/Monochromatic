@@ -432,6 +432,7 @@ dependencies = [
 name = "file-manager-gtk-sticky"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
  "file-manager",
  "gtk4",
  "serde_json",
