@@ -1232,6 +1232,11 @@ mod shadow_pool;
 #[path = "binary_shadow_pool_refusal_tests.rs"]
 mod shadow_pool_refusal;
 
+/// What a commit does when the finished shadow it was handed goes between its hand-out and its last write:
+/// the commit builds once more in another tree and lands.
+#[path = "binary_shadow_drawn_tests.rs"]
+mod shadow_drawn;
+
 /// The ends of the waits on the commit path:
 /// a commit withdrawn at its bound never lands,
 /// not even after a restart of the service.
