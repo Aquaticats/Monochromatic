@@ -11553,6 +11553,9 @@ wait for that process, or end this checkout's commit service with `git monochrom
 At the end of a bound removal Git checks the staging claims in that repository.
 A separate attempt can complete even when an unreadable claim remains.
 No idle timer or forwarded command scans these claims.
+The notice for the clone being removed names its staging folder,
+every other staging entry of the repository is one line carrying its count and `git monochromatic-git-policy-cli doctor`,
+and all those notices stand before the removal's own lines so a refusal's reason is last.
 
 `git monochromatic-git-policy-cli doctor` reports the claims without settling them.
 The `staging-folder` row checks names,
