@@ -30,8 +30,15 @@ use super::zfs_sweep_guest::{
     sweep,
     zfs_ok,
 };
+use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    HoldCloneSlotRequest,
+    SLOT_IDENTITY_STORE_PATH,
+    observe_the_clone_slot_under_root_control,
+    publish_slot_identity_under_root_control,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use std::path::Path;
 use std::process::Child;
 use std::time::{
     Duration,
@@ -187,12 +194,59 @@ fn remove_with_handler(
     return output;
 }
 
-/// One scenario of the slot-unmount guest arm.
+/// One checkout made private and left that way from an older boot,
+/// with the slot record written while the checkout was shared and the clone mounted by hand
+/// under the private checkout, so no service namespace holds a copy of the clone.
+fn old_private_arm(number: usize) -> Arm {
+    let arm: Arm = Arm::make(number);
+    let request = HoldCloneSlotRequest {
+        checkout: arm.checkout.as_path(),
+        slot: super::zfs_removal_force_guest_fixture::SLOT,
+        store: Path::new(SLOT_IDENTITY_STORE_PATH),
+    };
+    let observed = observe_the_clone_slot_under_root_control(&request)
+        .expect("the empty slot is observed while the checkout is shared");
+    publish_slot_identity_under_root_control(
+        Path::new(SLOT_IDENTITY_STORE_PATH),
+        super::zfs_removal_force_guest_fixture::SLOT,
+        &observed.slot_identity,
+        &observed.parent_identity,
+    )
+    .expect("the slot identity record is published");
+    command_ok(
+        "mount",
+        &["--make-private", shown(arm.checkout.as_path())],
+    );
+    command_ok(
+        "mount",
+        &[
+            "-t",
+            "zfs",
+            arm.clone.as_str(),
+            shown(arm.place.slot.as_path()),
+        ],
+    );
+    arm.exchange_the_administration();
+    return arm;
+}
+
+/// The one test these scenarios run in, one after another, because they share the guest's
+/// configuration file, cache mount and slot identity store.
 #[test]
-fn zfs_removal_slot_unmount_guest_empty() {
+fn zfs_removal_slot_unmount_guest() {
     if !in_this_guest() {
         return;
     }
+    empty_scenario();
+    follower_idle_scenario();
+    follower_open_scenario();
+    old_private_scenario();
+    old_private_command_scenario();
+    cut_after_unmount_scenario();
+}
+
+/// One scenario of the slot-unmount guest arm.
+fn empty_scenario() {
 // Scenario 1: nobody holds a copy.
     let arm: Arm = Arm::make(101);
     arm.attach_at_the_slot();
@@ -219,11 +273,7 @@ fn zfs_removal_slot_unmount_guest_empty() {
 }
 
 /// One scenario of the slot-unmount guest arm.
-#[test]
-fn zfs_removal_slot_unmount_guest_follower_idle() {
-    if !in_this_guest() {
-        return;
-    }
+fn follower_idle_scenario() {
 // Scenario 2: a namespace made after the clone holds an idle copy, as Steam and a container do.
     let arm: Arm = Arm::make(102);
     arm.attach_at_the_slot();
@@ -254,11 +304,7 @@ fn zfs_removal_slot_unmount_guest_follower_idle() {
 }
 
 /// One scenario of the slot-unmount guest arm.
-#[test]
-fn zfs_removal_slot_unmount_guest_follower_open() {
-    if !in_this_guest() {
-        return;
-    }
+fn follower_open_scenario() {
 // Scenario 3: that namespace has a file open in its copy.
     let arm: Arm = Arm::make(103);
     arm.attach_at_the_slot();
@@ -309,23 +355,10 @@ fn zfs_removal_slot_unmount_guest_follower_open() {
 }
 
 /// One scenario of the slot-unmount guest arm.
-#[test]
-fn zfs_removal_slot_unmount_guest_old_private() {
-    if !in_this_guest() {
-        return;
-    }
+fn old_private_scenario() {
 // Scenario 4: a checkout still private from an older boot, with a clone mounted before the change.
     // Before the runbook command, the handler's own propagation step makes the checkout shared.
-    let arm: Arm = Arm::make(104);
-    arm.attach_at_the_slot();
-    command_ok(
-        "mount",
-        &["--make-private", shown(arm.checkout.as_path())],
-    );
-    command_ok(
-        "mount",
-        &["--make-private", shown(arm.place.slot.as_path())],
-    );
+    let arm: Arm = old_private_arm(104);
     assert_eq!(
         propagation_of(arm.checkout.as_path()),
         "private",
@@ -349,22 +382,9 @@ fn zfs_removal_slot_unmount_guest_old_private() {
 }
 
 /// One scenario of the slot-unmount guest arm.
-#[test]
-fn zfs_removal_slot_unmount_guest_old_private_command() {
-    if !in_this_guest() {
-        return;
-    }
+fn old_private_command_scenario() {
 // Scenario 4b: the same old checkout with the one runbook command before the removal.
-    let arm: Arm = Arm::make(105);
-    arm.attach_at_the_slot();
-    command_ok(
-        "mount",
-        &["--make-private", shown(arm.checkout.as_path())],
-    );
-    command_ok(
-        "mount",
-        &["--make-private", shown(arm.place.slot.as_path())],
-    );
+    let arm: Arm = old_private_arm(105);
     command_ok(
         "mount",
         &["--make-rshared", shown(arm.checkout.as_path())],
@@ -387,11 +407,7 @@ fn zfs_removal_slot_unmount_guest_old_private_command() {
 }
 
 /// One scenario of the slot-unmount guest arm.
-#[test]
-fn zfs_removal_slot_unmount_guest_cut_after_unmount() {
-    if !in_this_guest() {
-        return;
-    }
+fn cut_after_unmount_scenario() {
 // Scenario 5: a removal cut off between the unmount and the destroy, then tried again.
     let arm: Arm = Arm::make(106);
     arm.attach_at_the_slot();
