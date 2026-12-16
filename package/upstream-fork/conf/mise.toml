@@ -74,6 +74,7 @@ depends = ["build"]
 usage = 'arg "[args]" var=#true help="Test file paths to run (when provided, only those files run)"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { resolve } = await import('node:path')
@@ -83,7 +84,7 @@ const { containerLimitArguments } = await import(process.getBuiltinModule('node:
 const { pnpmStoreMountArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/pnpm-store-mount.ts')).href)
 const packageRoot = process.cwd()
 const repoRoot = resolve(packageRoot, '../../..')
-const args = (process.env.usage_args ?? '').trim().split(' ').filter(Boolean)
+const args = parseUsageArgs(usageArgWords())
 const nodeMajor = process.versions.node.split('.')[0]
 const runner = [
   \"const { spawn } = await import('node:child_process')\",
@@ -114,6 +115,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`test:container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:mutation"]
@@ -124,7 +126,9 @@ usage = 'arg "[args]" var=#true help="Optional mutation-test flags and package-r
 dir = "../../.."
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
 {{vars.dispatch_workspace_node}}
-const args = (process.env.usage_args ?? '').trim().split(' ').filter(Boolean)
+const args = parseUsageArgs(usageArgWords())
 runWorkspaceNode('package/mutation-test/cli', 'cli', ['--package', 'package/upstream-fork/conf', '--report', 'package/upstream-fork/conf/dist/mutation-report.json', ...args])
+{{vars.forwarded_arguments_marker}}
 """

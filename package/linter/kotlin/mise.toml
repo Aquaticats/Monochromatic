@@ -27,6 +27,7 @@ hide = true
 dir = "{{config_root}}"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync, readFileSync, rmSync, writeFileSync } = await import('node:fs')
 const { join } = await import('node:path')
@@ -82,6 +83,7 @@ execFileSync(
     stdio: 'inherit',
   },
 )
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."verify:central"]
@@ -89,6 +91,7 @@ description = "Resolve the current version from Maven Central and trigger it thr
 dir = "{{config_root}}"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync, readFileSync, rmSync, writeFileSync } = await import('node:fs')
 const { join } = await import('node:path')
@@ -152,6 +155,7 @@ execFileSync(
     stdio: 'inherit',
   },
 )
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.lint]

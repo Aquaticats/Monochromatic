@@ -21,9 +21,11 @@ run = "node src/ci-scope.unit.test.ts"
 description = "Lint the dependency-free scope entry and its subprocess regression tests"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['src/ci-scope.ts', 'src/ci-scope-git.ts', 'src/ci-scope-error.ts', 'src/ci-scope.unit.test.ts'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.fuzz]
@@ -33,6 +35,8 @@ flag "--budget <ms>" help="Per-property time budget in milliseconds (default 600
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { execFileSync } = await import('node:child_process')
 const { glob } = await import('node:fs/promises')
 const budget = (process.env.usage_budget ?? '60000').trim()
@@ -47,6 +51,7 @@ for (const file of files) {
   console.log(`fuzzing ${file}`)
   execFileSync('node', [file], { stdio: 'inherit', env: { ...process.env, TOML_EDIT_FUZZ_BUDGET_MS: budget } })
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."fuzz:coverage"]
@@ -56,6 +61,8 @@ flag "--write" help="Refreeze the committed baseline from this run instead of ch
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { execFileSync } = await import('node:child_process')
 const { mkdtempSync, rmSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
@@ -74,4 +81,5 @@ try {
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
+{{vars.forwarded_arguments_marker}}
 """

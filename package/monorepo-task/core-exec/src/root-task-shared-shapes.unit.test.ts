@@ -20,6 +20,17 @@
  every one of those shapes, so a recovery that trims the tail or miscounts the broken word fails it. Package task files
  interpolate the same root variables, so the marker checks cover every package task file's
  parser bodies as well as the root file's, and the marker itself must stay declared in the root file alone.
+
+ Every inline node-eval task body, in the root file and in every package task file, now ends with the marker, including
+ the bodies that read no arguments at all: no forwarded word can reach the TypeScript as source. A task whose `usage`
+ spec names its arguments reads them from mise's `usage_<name>` variables, which mise sets only while its usage parser
+ runs, so the words that arrive past the marker mean a bypassed parser: the task prints its own help and runs none of
+ its body instead of running on the defaults. A task whose spec takes `var=#true` words reads them through
+ `parseUsageArgs(usageArgWords())`, never by splitting mise's shell-escaped `usage_args` on a space. A task body that
+ declares no `usage` and reads no words starts with the shared refusal check, so words mise appends past the marker name
+ the task and the words, say the task takes none, run none of its body and fail; the check also refuses a word carrying
+ a line break when node can parse the pasted lines, and a real mise run through a root template and a package own body
+ shows both leave no trace of the body running.
  */
 
 import {
@@ -30,7 +41,12 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { spawnSync, } from 'node:child_process';
 import {
+  existsSync,
+  readFileSync,
+} from 'node:fs';
+import {
   glob,
+  mkdir,
   mkdtempDisposable,
   readFile,
   realpath,
@@ -100,6 +116,16 @@ const forwardedMarkerSnippet = '{{vars.forwarded_arguments_marker}}';
  The declaration of the marker's text.
  */
 const forwardedMarkerDeclaration = 'forwarded_arguments_marker = "';
+
+/**
+ The shared snippet that refuses forwarded words for a task that declares no usage and reads none.
+ */
+const refusalSnippet = '{{vars.refuse_forwarded_words_without_usage}}';
+
+/**
+ The declaration of the shared refusal check.
+ */
+const refusalDeclaration = 'refuse_forwarded_words_without_usage = """';
 
 /**
  The repository root, which holds the root task file and the package task files.
@@ -476,6 +502,182 @@ function recoveredArguments(
 
 //endregion
 
+//region Every inline node-eval body, in every task file
+
+/**
+ The tool shell whose inline body mise appends forwarded words to.
+ */
+const nodeEvalShellLine = 'shell = "node --input-type=module-typescript -e"';
+
+/**
+ The lines a node-eval body ends with, as written in a task file: the shared marker interpolation, or its text.
+ */
+const markerEndings = new Set<string>([forwardedMarkerSnippet, '// mise appends forwarded arguments after this comment',],);
+
+/**
+ The root `[vars]` entry a task whose usage spec names its arguments interpolates to answer a forwarded help word.
+ */
+const helpGuardSnippet = '{{vars.print_help_for_forwarded_words}}';
+
+/**
+ One task or task-template section of a task file: its name, whether it declares a usage spec, its shell and its
+ `run` bodies.
+ */
+type TaskSection = {
+  readonly name: string;
+  declaresUsage: boolean;
+  shellsNodeEval: boolean;
+  /**
+   The text of each `run` value: a triple-quoted block, a string whose `\n` escapes are line breaks again, or a
+   string entry of a `run` array. An inline table entry (`{ tasks = [...] }`) is a task list, not a body.
+   */
+  readonly bodies: string[];
+};
+
+/**
+ The index of a task file's last section, or {@link noSection} before the first one.
+ */
+const noSection = -1;
+
+/**
+ A task section's name and nesting from a table header line.
+
+ Nested tables (`[tasks.x.env]`, `[tasks.x.tools.gcc]`) carry no body of their own. A line that opens no task section
+ answers an empty name.
+
+ @param line - one line of a task file
+
+ @returns the section name and nesting, or an empty name when the line opens no task section
+ */
+function sectionHeader(line: string,): { readonly name: string; readonly nested: boolean } {
+  const opensNothing = { name: '', nested: false, };
+  if (!line.startsWith('[') || !line.endsWith(']',)) return opensNothing;
+  const inner = line.slice(1, -1,);
+  const prefix = inner.startsWith('tasks.',) ? 'tasks.' : inner.startsWith('task_templates.',) ? 'task_templates.' : '';
+  if (prefix === '') return opensNothing;
+  const raw = inner.slice(prefix.length,).trim();
+  const quoted = raw.startsWith('"',) || raw.startsWith("'",);
+  const quote = quoted ? raw.slice(0, 1,) : '';
+  const nested = quoted ? raw.includes(`${quote}.`,) : raw.includes('.',);
+  const unquoted = quoted ? raw.split(quote,).join('') : raw;
+  return { name: `${prefix === 'tasks.' ? 'task' : 'template'}:${unquoted}`, nested, };
+}
+
+/**
+ Every task section of one task file.
+
+ @param file - one task file
+
+ @returns each section in file order
+ */
+function taskSections(file: PackageTaskFile,): TaskSection[] {
+  const sections: TaskSection[] = [];
+  let current = noSection;
+  let skipped = '';
+  let runDelimiter = '';
+  let runLines: string[] = [];
+  let inRunArray = false;
+  const closeBody = () => {
+    if (runDelimiter === '') return;
+    sections[current]?.bodies.push(runLines.join('\n',),);
+    runDelimiter = '';
+    runLines = [];
+  };
+  /**
+   The body source of a `run` value, with its `\n` escapes read back as line breaks.
+   */
+  const unescapeNewlines = (text: string,) => text.replaceAll(String.raw`\n`, '\n',);
+  for (const line of file.text.split('\n',)) {
+    if (runDelimiter !== '') {
+      if (line === runDelimiter) closeBody();
+      else runLines.push(line,);
+      continue;
+    }
+    if (skipped !== '') {
+      if (line === skipped) skipped = '';
+      continue;
+    }
+    if (inRunArray) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('"',)) {
+        const lastQuote = trimmed.endsWith('",') ? trimmed.length - 2 : trimmed.length - 1;
+        sections[current]?.bodies.push(unescapeNewlines(trimmed.slice(1, lastQuote,),),);
+      }
+      if (line.trimEnd().endsWith(']',)) inRunArray = false;
+      continue;
+    }
+    if (line.startsWith('[',)) {
+      current = noSection;
+      const header = sectionHeader(line,);
+      if (header.name !== '' && !header.nested) {
+        sections.push({ name: header.name, declaresUsage: false, shellsNodeEval: false, bodies: [], },);
+        current = sections.length - 1;
+      }
+      continue;
+    }
+    if (current === noSection) continue;
+    if (line === nodeEvalShellLine) {
+      const section = sections[current];
+      if (section !== undefined) section.shellsNodeEval = true;
+      continue;
+    }
+    for (const keyword of ['usage', 'description', 'help',]) {
+      for (const delimiter of ['"""', "'''",]) {
+        if (line !== `${keyword} = ${delimiter}`) continue;
+        if (keyword === 'usage') {
+          const section = sections[current];
+          if (section !== undefined) section.declaresUsage = true;
+        }
+        skipped = delimiter;
+      }
+    }
+    if (skipped !== '') continue;
+    if (line.startsWith('usage = ',)) {
+      const section = sections[current];
+      if (section !== undefined) section.declaresUsage = true;
+      continue;
+    }
+    if (line === 'run = """' || line === "run = '''") {
+      runDelimiter = line.endsWith('"""',) ? '"""' : "'''";
+      runLines = [];
+      continue;
+    }
+    if (line.startsWith('run = "',)) {
+      sections[current]?.bodies.push(unescapeNewlines(line.slice('run = "'.length, -1,),),);
+      continue;
+    }
+    if (line.startsWith('run = [',)) inRunArray = true;
+  }
+  closeBody();
+  return sections;
+}
+
+/**
+ Every task file in the repository: the root file and each package's, in path order.
+ */
+const everyTaskFile: readonly PackageTaskFile[] = [{ path: 'mise.toml', text: taskFile, }, ...packageTaskFiles,];
+
+/**
+ One node-eval task section together with the file it lives in.
+ */
+type LocatedSection = {
+  readonly file: string;
+  readonly section: TaskSection;
+};
+
+/**
+ Every inline node-eval task section of every task file.
+ */
+const nodeEvalSections: readonly LocatedSection[] = everyTaskFile.flatMap(
+  function sectionsOf(file,) {
+    return taskSections(file,)
+      .filter((section) => section.shellsNodeEval && section.bodies.length > 0,)
+      .map((section) => ({ file: file.path, section, }),);
+  },
+);
+
+//endregion
+
 //region The paste boundary mise actually writes, through real mise
 
 /**
@@ -606,6 +808,27 @@ function namedWord(message: string,): string {
 }
 
 /**
+ Whether a node-eval task section's body reads forwarded words through the shared parser or a `usage_` variable.
+
+ @param section - one task section
+
+ @returns true when the body consumes words, so it is not a wordless task
+
+ @example
+ ```ts
+ readsItsWords(sectionWithParserCall); // true
+ ```
+ */
+function readsItsWords(section: TaskSection,): boolean {
+  for (const body of section.bodies) {
+    if (parserCalls(body,).some((line) => recoversItsWords(line,),)) return true;
+    if (body.includes('process.env.usage_',)) return true;
+    if (body.includes('forwardedHelpWords',)) return true;
+  }
+  return false;
+}
+
+/**
  Whether one word carries a line terminator.
 
  @param word - one forwarded word as the caller typed it
@@ -642,6 +865,82 @@ process.stdout.write(JSON.stringify(parseUsageArgs(usageArgWords())))
 {{vars.forwarded_arguments_marker}}
 """
 `;
+}
+
+/**
+ A scratch configuration whose task interpolates the root's own help guard in front of a body that says it ran.
+
+ The usage spec names a flag and no `var=#true` argument, which is the shape the guard serves: mise's parser sets
+ `usage_runs` and appends nothing for a parsed flag, and appends the words instead when a help word makes it bypass
+ the parser.
+
+ @returns TOML for a disposable repository root
+ */
+function helpGuardConfiguration(): string {
+  return `[vars]
+${variableDeclaration('forwarded_arguments_marker',)}
+${variableDeclaration('parse_usage_args',)}
+${variableDeclaration('print_help_for_forwarded_words',)}
+
+[tasks.probe]
+usage = 'flag "--runs <n>" help="probe the help guard"'
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
+process.stdout.write('body ran with runs ' + (process.env.usage_runs ?? 'unset'))
+{{vars.forwarded_arguments_marker}}
+"""
+`;
+}
+
+/**
+ A scratch repository whose root template and package own body each write a trace file in their body.
+
+ Both bodies interpolate the root's own refusal check and end at the marker, so a refusal before the trace line proves
+ the check runs before the body text and the trace file is absent otherwise.
+
+ @returns TOML for the fixture root and for its `package/fixture/demo/mise.toml`
+
+ @example
+ ```ts
+ const { root, package: packageConfig } = wordlessRefusalConfiguration();
+ ```
+ */
+function wordlessRefusalConfiguration(): {
+  readonly root: string;
+  readonly packageConfig: string;
+} {
+  const traceLine = "await (await import('node:fs/promises')).writeFile(process.env.TRACE_FILE ?? '', 'body ran')\n";
+  return {
+    root: `monorepo_root = true
+[monorepo]
+config_roots = ["package/*/*"]
+[settings]
+experimental = true
+task.monorepo_depth = 3
+task.disable_spec_from_run_scripts = true
+[vars]
+${variableDeclaration('forwarded_arguments_marker',)}
+${variableDeclaration('refuse_forwarded_words_without_usage',)}
+[task_templates.traced]
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.refuse_forwarded_words_without_usage}}
+${traceLine}{{vars.forwarded_arguments_marker}}
+"""
+`,
+    packageConfig: `[tasks.from-template]
+extends = "traced"
+
+[tasks.own-body]
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.refuse_forwarded_words_without_usage}}
+${traceLine}{{vars.forwarded_arguments_marker}}
+"""
+`,
+  };
 }
 
 /**
@@ -955,6 +1254,159 @@ await describe({
         const failures = results.flatMap(unparsableProblems,);
         expect(results.length,).toBe(unparsablePasteCases.length,);
         expect(failures,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'declares the wordless refusal check once in the root file and never in a package task file',
+      fn: async function refusalHasOneHome() {
+        expect(countOf(sharedSnippets, refusalDeclaration,),).toBe(1,);
+        const declarations = packageTaskFiles.filter((file) => file.text.includes(refusalDeclaration,),).map((file) => file.path);
+        expect(declarations,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'starts every inline node-eval body that takes no words with the shared refusal check and leaves word readers unguarded',
+      fn: async function everyWordlessBodyRefusesForwardedWords() {
+        expect(nodeEvalSections.length,).toBeGreaterThan(0,);
+        const wordless: LocatedSection[] = [];
+        const wordReaders: LocatedSection[] = [];
+        for (const entry of nodeEvalSections) {
+          if (entry.section.declaresUsage) continue;
+          if (readsItsWords(entry.section,)) wordReaders.push(entry,);
+          else wordless.push(entry,);
+        }
+        expect(wordless.length,).toBeGreaterThan(0,);
+        expect(wordReaders.length,).toBeGreaterThan(0,);
+        const unguarded = wordless.flatMap(function missingRefusal({ file, section },) {
+          return section.bodies
+            .map((body) => body.split('\n',)[0]?.trim() ?? '',)
+            .filter((first) => first !== refusalSnippet,)
+            .map((first) => `${file} ${section.name}: starts with ${first}`,);
+        },);
+        expect(unguarded,).toEqual([],);
+        const guardedReaders = wordReaders.flatMap(function unsolicitedRefusal({ file, section },) {
+          return section.bodies
+            .filter((body) => body.includes(refusalSnippet,),)
+            .map(() => `${file} ${section.name}`,);
+        },);
+        expect(guardedReaders,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'ends every inline node-eval task body with the marker comment, in the root file and in every package task file',
+      fn: async function everyNodeEvalBodyIsMarked() {
+        expect(nodeEvalSections.length,).toBeGreaterThan(0,);
+        const unmarked = nodeEvalSections.flatMap(function bodyEndings({ file, section },) {
+          return section.bodies
+            .map((body) => body.trimEnd().split('\n',).at(-1,)?.trim() ?? '',)
+            .filter((ending) => !markerEndings.has(ending,))
+            .map((ending) => `${file} ${section.name}: ends with ${ending}`,);
+        },);
+        expect(unmarked,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'answers a forwarded help word instead of running its body in every node-eval task whose usage spec names an argument',
+      fn: async function namedUsageTasksAnswerHelpWords() {
+        const named = nodeEvalSections.filter(function readsANamedVariable({ section },) {
+          return section.declaresUsage && section.bodies.some((body) => body.includes('process.env.usage_',),);
+        },);
+        expect(named.length,).toBeGreaterThan(0,);
+        const guarded = named.filter(({ section }) => section.bodies.some((body) => body.includes(helpGuardSnippet,),),);
+        expect(guarded.length,).toBeGreaterThan(0,);
+        const unguarded = named.filter(function neitherGuardsNorRecovers({ section },) {
+          return section.bodies.every(
+            (body) => !body.includes(helpGuardSnippet,)
+              && !body.includes('forwardedArgumentWords',)
+              && !body.includes('usageArgWords',),
+          );
+        },);
+        expect(unguarded.map(({ file, section }) => `${file} ${section.name}`,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'reads mise usage_args through the shared parser and never splits it on a space',
+      fn: async function wordsComeThroughTheSharedParser() {
+        expect(nodeEvalSections.length,).toBeGreaterThan(0,);
+        const splitters = nodeEvalSections.filter(function readsMiseUsageArgs({ section },) {
+          return section.bodies.some((body) => body.includes('process.env.usage_args',),);
+        },);
+        expect(splitters.map(({ file, section }) => `${file} ${section.name}`,),).toEqual([],);
+      },
+    },),
+    it({
+      skip: notWindows,
+      name: 'refuses words before a root-template body or a package own body runs, naming the task and the words and leaving no trace',
+      fn: async function wordlessTasksRefuseForwardedWords() {
+        await using directory = await mkdtempDisposable(join(scratchRoot(), 'mise-wordless-refusal-',),);
+        const root = await realpath(directory.path,);
+        const mise = await resolveMise();
+        const configs = wordlessRefusalConfiguration();
+        await writeFile(join(root, 'mise.toml',), configs.root,);
+        const packageRoot = join(root, 'package', 'fixture', 'demo',);
+        await mkdir(packageRoot, { recursive: true, },);
+        await writeFile(join(packageRoot, 'mise.toml',), configs.packageConfig,);
+        const environment = fixtureEnvironment({ root, mise, },);
+        const runTask = (task: string, words: readonly string[], traceName: string,) => {
+          const traceFile = join(root, traceName,);
+          const separators = words.length === 0 ? [] : ['--',];
+          const result = spawnSync(mise, ['run', task, ...separators, ...words,], {
+            cwd: root,
+            env: { ...environment, TRACE_FILE: traceFile, },
+            encoding: 'utf8',
+            timeout: 60_000,
+            maxBuffer: 8_000_000,
+          },);
+          return { result, traceFile, };
+        };
+        const cases = [
+          { task: '//package/fixture/demo:from-template', name: 'root-template', },
+          { task: '//package/fixture/demo:own-body', name: 'package-own-body', },
+        ];
+        for (const { task, name, } of cases) {
+          const control = runTask(task, [], `${name}-control-trace`,);
+          expect(exitText(control.result.status ?? undefined,),).toBe('0',);
+          expect(readFileSync(control.traceFile, 'utf8',),).toBe('body ran',);
+          const refused = runTask(task, ['one-file.ts',], `${name}-words-trace`,);
+          expect(refused.result.status,).not.toBe(0,);
+          const stderr = refused.result.stderr ?? '';
+          expect(stderr,).toContain(task,);
+          expect(stderr,).toContain('takes no arguments',);
+          expect(stderr,).toContain('one-file.ts',);
+          expect(stderr,).toContain('none of its body ran',);
+          expect(existsSync(refused.traceFile,),).toBe(false,);
+          const broken = runTask(task, ['a\n// b',], `${name}-line-break-trace`,);
+          expect(broken.result.status,).not.toBe(0,);
+          expect(broken.result.stderr ?? '',).toContain('contains a line break',);
+          expect(existsSync(broken.traceFile,),).toBe(false,);
+        }
+      },
+    },),
+    it({
+      skip: notWindows,
+      name: 'answers a forwarded help word with the task help and runs none of the body, and runs the body when mise parsed the flag',
+      fn: async function forwardedHelpWordPrintsTheTaskHelp() {
+        await using directory = await mkdtempDisposable(join(scratchRoot(), 'mise-help-guard-',),);
+        const root = await realpath(directory.path,);
+        const mise = await resolveMise();
+        await writeFile(join(root, 'mise.toml',), helpGuardConfiguration(),);
+        const environment = fixtureEnvironment({ root, mise, },);
+        const runProbe = (words: readonly string[]) => spawnSync(mise, ['run', 'probe', '--', ...words,], {
+          cwd: root,
+          env: environment,
+          encoding: 'utf8',
+          timeout: 60_000,
+          maxBuffer: 8_000_000,
+        },);
+        const help = runProbe(['--help',],);
+        const parsed = runProbe(['--runs', '7',],);
+        expect(exitText(help.status ?? undefined,),).toBe('0',);
+        expect(help.stdout ?? '',).toContain('--runs <n>',);
+        expect(help.stdout ?? '',).not.toContain('body ran',);
+        expect(help.stderr ?? '',).toContain('bypasses the usage parser',);
+        expect(exitText(parsed.status ?? undefined,),).toBe('0',);
+        expect((parsed.stdout ?? '').trimEnd(),).toBe('body ran with runs 7',);
+        expect(parsed.stderr ?? '',).not.toContain('bypasses the usage parser',);
       },
     },),
   ],

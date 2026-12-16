@@ -33,6 +33,7 @@ description = "Run every fuzz target for 30s with the dictionary as a smoke test
 # `--target` and `--sanitizer` rationale: see build.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { copyFileSync, existsSync, mkdirSync, readdirSync } = await import('node:fs')
 const targets = execFileSync('cargo', ['fuzz', 'list', '--fuzz-dir', '.'], { encoding: 'utf8' }).split('\\n').map((line) => line.trim()).filter(Boolean)
@@ -49,6 +50,7 @@ for (const target of targets) {
   }
   execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', `corpus/${target}`, '--', '-max_total_time=30', '-rss_limit_mb=2048', '-dict=dictionary/xml-edit.dict'], { stdio: 'inherit' })
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.run]

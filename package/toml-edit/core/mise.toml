@@ -62,6 +62,7 @@ runWorkspaceNode('package/mutation-test/cli', 'cli', ['--package', 'package/toml
 description = "Run the upstream toml-test suite against the package decode/encode adapters for TOML 1.0 and 1.1"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 // The adapters import the built package entry point, so the dist must be fresh.
 execFileSync('mise', ['run', 'build'], { stdio: 'inherit' })
@@ -93,4 +94,5 @@ for (const version of ['1.0', '1.1']) {
     { stdio: 'inherit', env })
 }
 console.log('toml-test conformance: all decoder, encoder, and invalid cases passed for 1.0 and 1.1')
+{{vars.forwarded_arguments_marker}}
 """
