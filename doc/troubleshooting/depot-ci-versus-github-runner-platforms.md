@@ -2,7 +2,7 @@
 
 Note 2026-12-15T17:54:59-05:00:
 This file is a running ledger of the Depot CI and GitHub runner incidents observed on 2026-10-17 and 2026-10-18;
-each incident section below records its own observations and its own upstream-filing outcome.
+each incident section records its own observations and its own upstream-filing outcome.
 
 ## Symptom
 

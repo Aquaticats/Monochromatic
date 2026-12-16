@@ -23,16 +23,14 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  type NpmPackage,
+  type NpmVersion,
   parseRepository,
   REPO_UNPARSEABLE,
+  type RepositoryInfo,
   resolveVersion,
   type VERSION_UNRESOLVED,
-} from './probe-field-parsers.ts';
-import type {
-  NpmPackage,
-  NpmVersion,
-  RepositoryInfo,
-} from './probe-field-types.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /** Repeated-run length for the stack-safety cases; far past V8's recursion ceiling, so a recursive scan would overflow while the linear pass does not. */
 const LONG_RUN = 100_000;

@@ -168,7 +168,7 @@ Probes used throwaway sessions and directories under `${HOME}/temp/agent`.
 agent-browser --session probe screenshot "$(pwd)/chr/index-1440/00.png"
 ```
 
-Verified in all three cases above.
+Verified in all three cases in section `Pass absolute paths`.
 Tradeoff:
 the caller must create the directory first (the CLI does not create parent directories for an explicit path),
 and every call site must resolve the path itself.

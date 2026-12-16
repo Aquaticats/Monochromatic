@@ -15,6 +15,7 @@ import type {
   ToolOutputSchema,
 } from './protocol-tool.ts';
 
+import type { ResourceNotFoundError, } from './server-resource-error.ts';
 import type { ToolArgumentsSchema, } from './tool-schema.ts';
 
 import type {
@@ -103,8 +104,9 @@ export type RegisteredTool = {
 
 /**
  Provider answering `resources/list` and `resources/read` for one server.
- `read` throws for unknown URIs so the dispatcher can report them as request errors
- instead of smuggling absence through a nullable return.
+ `read` throws {@link ResourceNotFoundError} for unknown URIs so the dispatcher reports
+ them as invalid parameters instead of smuggling absence through a nullable return.
+ Every other throw is a server-side failure the dispatcher reports as an internal error.
  
  @example
  ```ts

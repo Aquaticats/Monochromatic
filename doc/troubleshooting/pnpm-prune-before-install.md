@@ -187,7 +187,7 @@ and `escape-string-regexp@1.0.5` as dependencies and four scripts
 `preinstall`,
 `install`,
 `postinstall`) each printing `RAN <name>`.
-Replace the fixture scripts with `node -e "console.log('RAN <name>')"` and rerun the commands below to reproduce.
+Replace the fixture scripts with `node -e "console.log('RAN <name>')"` and rerun the commands in section `Verification` to reproduce.
 
 ### Catalog: commands that behave cleanly
 
@@ -234,17 +234,17 @@ Clean behavior used by the workarounds:
 - `modulesCacheMaxAge: 0` sweeps orphan virtual-store dirs on every install
   (`should_prune_virtual_store` returns `true` when the age is `0`).
 - A guarded `updateConfig` hook can spawn `pnpm prune` at the head of an install
-  (verified below).
+  (verified in section `Catalog: commands that behave cleanly`).
 
 ### Catalog: patterns that fail
 
 - Sequencing any command from a pnpmfile hook before install begins:
   no such hook exists
-  (hook list above).
+  (hook list in section `Catalog: patterns that fail`).
 - Calling `pnpm prune` from `pnpm:devPreinstall`,
   `preinstall`,
   or a hook without an environment guard:
-  `pnpm prune` re-runs those scripts and reloads the pnpmfile (probe above),
+  `pnpm prune` re-runs those scripts and reloads the pnpmfile (probe in section `Catalog: patterns that fail`),
   so the call recurses.
 - Treating prune as install plus three flags:
   wrong in both implementations

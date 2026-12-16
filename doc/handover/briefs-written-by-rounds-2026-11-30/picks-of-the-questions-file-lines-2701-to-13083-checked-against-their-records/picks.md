@@ -159,7 +159,7 @@ The record decides who clears a folder whose launcher survives,
 and says nothing about one whose launcher was killed,
 and the two options deliver different things.
 
-What the record decides is the sentence quoted above,
+What the record decides is the sentence quoted under `Verdict: does not follow`,
 which names the launcher and the run's end as the pair.
 The two options differ in what a person keeps.
 A keeps a killed run's `keep/` until a coordinator runs the sweep.
@@ -180,7 +180,7 @@ the launcher clears it when the run ends".
 That is a decision about what the sweep is for,
 and A changes it.
 
-So the question is written out below.
+So the question is written out in section `The question written out`.
 
 ## Line 3681: Should `add-explicit` judge a pathspec by its spelling or by what it selects?
 

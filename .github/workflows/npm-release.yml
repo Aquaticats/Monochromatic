@@ -21,14 +21,8 @@ name: npm-release
 # push notification per commit (198 commits on 2026-09-06 alone).
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - '.changeset/**'
-      - '**/package.json'
-      - '**/CHANGELOG.md'
-      - '.github/workflows/npm-release.yml'
+# No push starts it: releases go through npm-publish.yml since 2026-10-29 (doc/decision/npm-publishing.md), and this
+# repository does not let a workflow open the version pull request, so every run with a changeset waiting failed.
   workflow_dispatch:
 
 permissions: {}

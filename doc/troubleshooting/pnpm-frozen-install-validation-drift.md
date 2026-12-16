@@ -180,7 +180,7 @@ Observed on `aead90ed51`
 (2026-11-23T05:41:01-05:00,
 `chore(*): daily update of the pnpm lock and the pnpm and Slint catalog floors`):
 24 catalog entries were raised and the lockfile kept the floors from before the raise,
-plus the two derived lines above,
+plus the two derived lines in section `The workspace catalog variant, 2026-11-23`,
 26 specifier lines in all,
 with no version moved.
 What that commit had in common with the 2026-10-22 incidents is the shape,
@@ -405,11 +405,11 @@ fails:
 - `c05a869682` (workspace package `package/dsh-plugin/neuralwatt` committed,
   `pnpm-lock.yaml` without its `importers` entry):
   variant 1,
-  importer id quoted above.
+  importer id quoted in section `Verification`.
 - `774d1dbd67` (lockfile regen committed;
   the `packageExtensions` entry it hashed left uncommitted):
   variant 2,
-  `packageExtensionsChecksum` quoted above.
+  `packageExtensionsChecksum` quoted in section `Verification`.
 
 Catalog,
 passes cleanly:

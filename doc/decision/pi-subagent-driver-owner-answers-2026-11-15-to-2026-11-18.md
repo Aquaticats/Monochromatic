@@ -6,6 +6,32 @@ Moved on 2026-11-23 from the old handover,
 verbatim;
 not yet edited into a record of its own.
 
+## The enclosure of a run is off when it keeps something useful out (recorded 2026-12-16T16:45:14-05:00)
+
+The owner,
+on 2026-12-16:
+
+> Protection:
+> prefer allow when something useful has to be blocked too.
+
+It came hours after the enclosure of "Keeping a Pi run out of the main checkout" went live,
+when it had shown two side effects:
+`gh` has no login inside it (issue 6998),
+and each run holds a copy of every worktree's mount,
+so no finished worktree can be removed while runs overlap (issue 6992).
+
+The coordinating session reads it as a rule for every protection of this repository
+(`AGENTS.md`,
+rule `BKU`),
+and for this one so:
+the launcher closes nothing to a run until both side effects are gone inside the enclosure.
+The guard that reads each shell command for a write into the main checkout stays on,
+because it keeps nothing useful out.
+"Protect,
+containers via manager (Recommended)" stays what the enclosure is for,
+once it costs nothing else.
+That reading is open to the owner's veto.
+
 ## Moved from the old handover
 
 From lines 45830 to 45840 of the old handover

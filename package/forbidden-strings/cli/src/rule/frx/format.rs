@@ -11,7 +11,9 @@
 //!
 //! The legacy path treats a blank or `#`-comment line as a skip,
 //!  a `/PATTERN/FLAGS` line whose trailing run is all ASCII letters as a regex rule (with `m`/`x`
-//! accepted as no-ops and any other flag letter, uppercase included, a hard fail-closed error),
+//! accepted as no-ops and any other flag letter,
+//!  uppercase included,
+//!  a hard fail-closed error),
 //!  and every other non-blank line as a bare literal escaped into the verbose dialect,
 //!  short ones gated behind word boundaries.
 //!  That single-line classification is shared with a one-significant-line tail-format section,
@@ -98,7 +100,8 @@ fn is_unsupported_flag(flag: &char) -> bool {
 
 /// Whether a character can belong to a flags slot.
 ///
-/// The flags slot is a trailing run of ASCII letters; lowercase `m` and `x`
+/// The flags slot is a trailing run of ASCII letters;
+/// lowercase `m` and `x`
 /// are accepted no-ops and every other letter is refused by [`first_bad_flag`].
 fn is_flag_letter(flag: char) -> bool {
     return flag.is_ascii_alphabetic();
@@ -129,7 +132,8 @@ pub(super) struct SignificantRule {
 /// A regex line needs at least two delimiting slashes,
 ///  a closing slash past the opening one,
 ///  and a trailing run of ASCII letters (an empty run counts);
-///  its `m`/`x` flags drop as no-ops and any other flag letter, uppercase included,
+///  its `m`/`x` flags drop as no-ops and any other flag letter,
+///  uppercase included,
 ///  fails closed with a redacted error at `index`.
 ///  Any other shape,
 ///  including a slashed line whose trailing run is not all ASCII letters,

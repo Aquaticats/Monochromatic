@@ -30,6 +30,9 @@ import {
   ALPHA_FILTERED,
   ALPHA_VISIBLE,
   COLOR_UNKNOWN_GREY,
+  defaultState,
+  type PackageProbe,
+  partitionProbes,
   POSITION_UNKNOWN,
   probeFillColor,
   probeIsFilled,
@@ -38,9 +41,7 @@ import {
   RADIUS_MAX_PX,
   RADIUS_MIN_PX,
   unknownClusterPosition,
-} from './deck-accessors.ts';
-import type { PackageProbe, } from './probe.ts';
-import { defaultState, } from './script/state.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Healthy GH-hosted leaf with known spatial coords.
@@ -280,19 +281,19 @@ await describe({
 
     //region probeIsFilled
     it({
-      name: 'probeIsFilled is false for leaves under the default shape mapping',
+      name: 'probeIsFilled is true for leaves under the default shape mapping',
       fn: async () => {
         // isLeaf=true → isLeafNumeric=1; SHAPE_FILLED_THRESHOLD = 0.5;
-        // `value < threshold` so leaves render hollow / stroked.
-        expect(probeIsFilled({ probe: KNOWN, state: STATE, },),).toBe(false,);
+        // `value >= threshold` so leaves render filled / as spheres.
+        expect(probeIsFilled({ probe: KNOWN, state: STATE, },),).toBe(true,);
       },
     },),
 
     it({
-      name: 'probeIsFilled is true for non-leaves under the default shape mapping',
+      name: 'probeIsFilled is false for non-leaves under the default shape mapping',
       fn: async () => {
-        // isLeafNumeric=0 for non-leaves; 0 < 0.5 → filled.
-        expect(probeIsFilled({ probe: NON_LEAF, state: STATE, },),).toBe(true,);
+        // isLeafNumeric=0 for non-leaves; 0 < 0.5 → hollow / octahedron.
+        expect(probeIsFilled({ probe: NON_LEAF, state: STATE, },),).toBe(false,);
       },
     },),
 
@@ -307,6 +308,24 @@ await describe({
       },
     },),
     //endregion probeIsFilled
+
+    //region partitionProbes
+    it({
+      name: 'partitionProbes puts a leaf in the leaf bucket and a non-leaf in the non-leaf bucket',
+      fn: async () => {
+        const buckets = partitionProbes({ probes: PROBES, state: STATE, },);
+        expect(buckets.leaf.map(function key({ probe, }) {
+          return probe.catalogKey;
+        },),).toEqual([KNOWN.catalogKey,],);
+        expect(buckets.nonLeaf.map(function key({ probe, }) {
+          return probe.catalogKey;
+        },),).toEqual([NON_LEAF.catalogKey,],);
+        expect(buckets.unknown.map(function key({ probe, }) {
+          return probe.catalogKey;
+        },),).toEqual([UNKNOWN.catalogKey,],);
+      },
+    },),
+    //endregion partitionProbes
 
     //region Layer-count snapshot (blocked upstream)
     it({

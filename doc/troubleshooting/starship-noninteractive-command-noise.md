@@ -21,7 +21,7 @@ which is what made agent command output unreadable at 1.26.0,
 commit `fca92d8`.
 
 Both were reported against 1.26.0.
-The probes below ran against 1.27.0,
+The probes in section `Symptom` ran against 1.27.0,
 commit `94dfccf`.
 
 ## Root cause

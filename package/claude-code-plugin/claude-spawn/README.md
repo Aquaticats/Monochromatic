@@ -70,7 +70,8 @@ rebuild only after editing sources:
 mise run //package/claude-code-plugin/claude-spawn:build:js:node
 ```
 
-The SessionStart hook symlinks `bundle/node/cli.mjs`, a self-contained bundle of `src/cli.ts`,
+The SessionStart hook symlinks `bundle/node/cli.mjs`,
+a self-contained bundle of `src/cli.ts`,
 so marketplace installs without `node_modules` get a working `spawn-claude`.
 
 ## Usage

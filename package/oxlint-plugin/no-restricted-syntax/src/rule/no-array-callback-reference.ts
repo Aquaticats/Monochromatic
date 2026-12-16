@@ -377,7 +377,7 @@ function isRelevantArrayCallbackCall(
   const receiver = unwrapExpression({ expression: callee.object, },);
   if (isIgnoredReceiver({ receiver, },))
     return false;
-  return receiver.type !== 'MemberExpression';
+  return true;
 }
 
 //endregion Static-shape helpers

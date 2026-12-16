@@ -259,7 +259,7 @@ in `pi-ai/dist/providers/data/.manifest.json`
 
 ## Verification
 
-Both harnesses below are read-only against pi settings and need no credentials.
+Both harnesses in section `Verification` are read-only against pi settings and need no credentials.
 
 Disposable host,
 used by `mise run //package/pi-plugin/model-retirement:verify:host`:

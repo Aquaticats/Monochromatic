@@ -284,6 +284,12 @@ There is no probe-feature or metadata classifier that routes the hard tracks,
 so the policy is classifier-free:
 a proportional probe plus the fixed margin.
 
+Note of 2026-12-16T14:55:00-05:00:
+the `0.8 dB` margin in this amendment is the stage-two proportional policy's figure,
+kept in the bench as `LEGACY_PROBE_MARGIN_DB` in `package/music-player/truepeak-core.bench/src/report_proportional.rs`;
+the shipped policy's margins are the per-provenance `BucketProbe` values in
+`package/music-player/truepeak-core/src/policy.rs`.
+
 ### Do not use an opaque model
 
 The classifier may be whatever works best short of an opaque model.
@@ -813,6 +819,26 @@ because the too-quiet side is the only audible cost inside the bounds.
 
 ### Stage two evidence and the feasible no-classifier finding
 
+Note of 2026-12-16T14:55:00-05:00:
+the figures in this historical section measure the retired stage-two proportional policy;
+the bench replays them as `LEGACY_COVERAGE_FRACTION` (0.2),
+`LEGACY_PROBE_WINDOW_SECS` (0.3) and `LEGACY_PROBE_MARGIN_DB` (0.8) in
+`package/music-player/truepeak-core.bench/src/report_proportional.rs`
+(moved there from `package/music-player/truepeak-core.bench/src/main.rs` on 2026-11-10,
+`b90f2ff5fc`).
+The shipped `default_policy` in `package/music-player/truepeak-core/src/policy.rs`,
+shaped by `685f5ce9603` on 2026-07-01,
+sets `SHORT_SCAN_MAX_SECS` 90,
+`PROBE_WINDOW_SECS` 0.1,
+`PASS1_COVERAGE_FRACTION` 0.1,
+`BONES_EVEN_COVERAGE_FRACTION` 0.05,
+and per-provenance buckets:
+lossless 0.10 at 0.45 dB,
+lossless-bones 0.07 at 0.45 dB,
+store 0.32 at 0.30 dB,
+youtube 0.14 at 0.50 dB,
+bare 0.34 at 0.50 dB.
+
 The Stage-two bench sidecar (`package/music-player/truepeak-core.bench`) was built on the shared `truepeak-core` meter,
 gain,
 window-placement,
@@ -1000,16 +1026,30 @@ Stage-two decisions (2026-07-01):
   as the committed `--proportional` evaluation,
    which reads the shipped `truepeak_core::default_policy` and reproduces the numbers in the
   `Stage two evidence and the feasible no-classifier finding` section on the fine corpus.
-- The shipped margin is `0.8 dB`,
-   decided with the requester:
-   about ninety-nine percent of tracks stay within `-0.8 dB` too-quiet,
-   and about one percent (forty-three tracks,
-   none of them safe-provenance) clamp on cold start until background warming full-scans them to exact.
-- The shipped policy now lives in `truepeak-core`'s `default_policy`:
-   a ninety-second full-scan cutoff for short tracks,
-   one-fifth proportional coverage in tenth-of-a-second windows for long tracks,
-   and the `0.8 dB` margin.
-   The old classifier-era window-count parameters are gone.
+- The shipped policy lives in `truepeak-core`'s `default_policy`
+  (`package/music-player/truepeak-core/src/policy.rs`):
+  a ninety-second full-scan cutoff (`SHORT_SCAN_MAX_SECS`),
+  tenth-of-a-second probe windows (`PROBE_WINDOW_SECS`),
+  an even pass at `PASS1_COVERAGE_FRACTION` (0.1) and `BONES_EVEN_COVERAGE_FRACTION` (0.05),
+  and one `BucketProbe` per provenance:
+  lossless 0.10 coverage at 0.45 dB,
+  lossless-bones 0.07 at 0.45 dB,
+  store 0.32 at 0.30 dB,
+  youtube 0.14 at 0.50 dB,
+  bare 0.34 at 0.50 dB.
+  The old classifier-era window-count parameters are gone.
+- The bench's `--proportional` report replays the retired stage-two policy instead,
+  from its own `LEGACY_*` constants.
+
+Note of 2026-12-16T14:55:00-05:00:
+the bullets that stood here before this note called the shipped margin `0.8 dB`
+and long-track coverage one-fifth;
+those figures were retired by the bucket-zoom policy.
+They survive only as three bench `LEGACY_*` constants in
+`package/music-player/truepeak-core.bench/src/report_proportional.rs`:
+`LEGACY_COVERAGE_FRACTION` (0.2),
+`LEGACY_PROBE_WINDOW_SECS` (0.3),
+`LEGACY_PROBE_MARGIN_DB` (0.8).
 
 Remaining Stage-two work:
 

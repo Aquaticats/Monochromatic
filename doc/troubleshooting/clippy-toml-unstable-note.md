@@ -321,14 +321,14 @@ if allow_unwrap_in_tests && is_in_test(cx.tcx, expr.hir_id) {
 
 Earlier wrong hypothesis to avoid:
 Rust is not expecting projects to avoid lint configuration.
-The harness below disproves that reading because `[lints.clippy] unwrap_used = "deny"` caused
+The harness in section `Root cause` disproves that reading because `[lints.clippy] unwrap_used = "deny"` caused
 `clippy::unwrap_used` diagnostics for `Result::unwrap`,
 `Result::unwrap_err`,
 and `Option::unwrap`.
 
 A second wrong hypothesis to avoid:
 Cargo `[lints.clippy]` has not absorbed all `clippy.toml` functionality.
-The harness below disproves that reading because putting `disallowed-methods` under
+The harness in section `Root cause` disproves that reading because putting `disallowed-methods` under
 `[lints.clippy.disallowed_methods]` produced
 `unused manifest key: lints.clippy.disallowed_methods.disallowed-methods` and no method ban was enforced.
 
@@ -523,7 +523,7 @@ Patch:
 ```
 
 This is the stable path for lint levels.
-The harness above verifies that Clippy 0.1.98 enforces it.
+The harness in section `Use Cargo [lints.clippy] when a whole lint matches policy` verifies that Clippy 0.1.98 enforces it.
 
 Tradeoff:
 `clippy::unwrap_used` covers `Result::unwrap`,
@@ -767,7 +767,7 @@ index cb2ac67..abca254 100644
 ```
 
 All six constraints hold.
-The draft below has not been filed and is not marked fileable:
+The draft in section `Upstream filing decision` has not been filed and is not marked fileable:
 the dated trust-system search required before a fileable mark was not run,
 and no external issue or pull request was posted from this repository session.
 Filing upstream would put the poster's account in front of strangers:

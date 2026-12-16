@@ -32,7 +32,7 @@ thread 'service_commit::a_commit_from_a_pid_namespace_lands' (32797) panicked at
 socket directory: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }
 ```
 
-and the line just above it said the fixture's wrapper could not be hard-linked and was copied instead.
+and the line just in section `Symptom` it said the fixture's wrapper could not be hard-linked and was copied instead.
 
 ## Root cause
 

@@ -15,12 +15,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import type { PackageProbe, } from './probe.ts';
 import {
   CHANNEL_KEYS,
+  defaultState,
+  type PackageProbe,
   renderControls,
-} from './render-controls.ts';
-import { defaultState, } from './script/state.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Minimal two-probe fixture; richness isn't required for structural tests.

@@ -49,7 +49,7 @@ The kernel's own header names the rule on the file system type
 The running kernel's own build carries the check that answers for that flag:
 the symbol `mount_too_revealing` is in `/usr/src/linux-cachyos/System.map`,
 and `/usr/src/linux-cachyos/vmlinux` holds the message `Mount too revealing`,
-which is the text `mount(8)` printed above.
+which is the text `mount(8)` printed in section `The kernel restricts a procfs mount in a user namespace`.
 The kernel's documentation says what "not already visible" means
 ([proc(5)](https://docs.kernel.org/filesystems/proc.html#mount-restrictions),
 "4.2 Mount restrictions"):
@@ -379,7 +379,7 @@ kernel `7.0.0-28-generic`,
 the engine rootful,
 and the gate's own bounds plus `--security-opt apparmor=unconfined`.
 
-The rule above has an exemption,
+The rule in section `A kernel without the subset=pid exemption refuses both views, and the gate's Ubuntu 26.04 is one` has an exemption,
 and it is a change of its own rather than a property of the rule:
 a procfs mounted with `subset=pid` skips the visibility check,
 which `fs/proc/root.c` asks for by setting the context's `skip_visibility` when `pidonly` is on,

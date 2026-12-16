@@ -544,7 +544,7 @@ on the same message text.
 Decision:
 file nothing.
 Constraint 1 fails,
-so the draft below is kept as an auditable record only.
+so the draft in section `Upstream filing decision` is kept as an auditable record only.
 Do not file as-is.
 
 ~~~md

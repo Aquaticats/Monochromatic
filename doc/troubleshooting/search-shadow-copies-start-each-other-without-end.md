@@ -129,7 +129,7 @@ not of `search-shadow` alone:
 - The Git wrapper (`package/git-policy/cli`) already has the arrival marker `CLI_GIT_STARTED_AS_GIT`
   (`src/native/invocation/started_as_git.rs`,
   tests in `src/native/binary/binary_never_self_start_tests.rs`);
-  it is the model for the rule below and was not changed.
+  it is the model for the rule in section `The same design in the other shadows` and was not changed.
 - Checked and not a shadow or a launcher:
   `package/monorepo-task/core-exec/src/mpm-shadow.ts` (runs a named program,
   never a `PATH` lookup of its own name),

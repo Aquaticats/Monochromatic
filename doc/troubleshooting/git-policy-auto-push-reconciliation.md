@@ -116,7 +116,7 @@ which drives a real repository through the wrapper's own push:
 
 Run on this host on 2026-11-10 with `mise run //package/git-policy/cli:native:test:host -- auto_push_reconcile`,
 the suite reported `Summary [ 400.955s] 83 tests run: 83 passed (12 slow), 6122 skipped`,
-and every test named above is among the passes.
+and every test named in section `Verification` is among the passes.
 
 The release boundary is verified by tag:
 `monochromatic-git-policy-cli-v0.1.6` was committed 2026-10-18T06:28:24-04:00,

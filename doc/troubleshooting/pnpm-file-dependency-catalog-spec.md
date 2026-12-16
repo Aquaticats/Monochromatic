@@ -59,7 +59,7 @@ catalog:
   'string-dedent': '>=3.0.2'
 ```
 
-`pnpm install --offline` in that directory fails with the error above.
+`pnpm install --offline` in that directory fails with the error in section `Minimal reproduction`.
 
 Positive control,
 the same three files with `"string-dedent": ">=3.0.2"` in place of `"string-dedent": "catalog:"`:

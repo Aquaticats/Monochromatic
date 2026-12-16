@@ -73,7 +73,7 @@ under `node_modules/.monochromatic/2026-11-30/`:
   362 records,
   started 10:19:08Z.
 
-Every count below comes from a command this record names,
+Every count in section `Where the evidence is` comes from a command this record names,
 so the numbers stand without the folders.
 
 ## Root cause
@@ -429,7 +429,7 @@ the captures and the real Pi arm.
   one minute,
   and it now covers both failures that name no time:
   an undelivered request and a server error.
-  Its length rests on the measurement above:
+  Its length rests on the measurement in section `The fix, and what it rests on`:
   the next request came back to the failing member within 3.41 s,
   3.58 s and 4.71 s,
   and the ladder one failing request climbs reaches 62 to 64 s,

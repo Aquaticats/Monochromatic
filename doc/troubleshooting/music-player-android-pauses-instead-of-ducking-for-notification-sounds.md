@@ -65,7 +65,7 @@ The reason the commit that added audio focus (`6ec84c8419`,
 it says only
 that it mirrors what ExoPlayer gave the Media3 flavor;
 no compatibility problem is recorded anywhere in the repository.
-The source reading above shows only that the framework would not have ducked this engine.
+The source reading in section `Why the framework cannot duck this app` shows only that the framework would not have ducked this engine.
 
 ## Fix
 

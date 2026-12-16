@@ -58,6 +58,7 @@ import {
 } from '@monochromatic-dev/const-core/ts';
 
 import type { PackageProbe, } from './probe.ts';
+import type { DataDimKey, } from './script/filter.ts';
 
 //region Types
 
@@ -119,9 +120,18 @@ const SPHERE_FLIPPED_V = 0.65;
  */
 const SPHERE_SLOT_FILL_FRACTION = 0.85;
 /**
- Module-level cache: `(catalogKey, rgba, shape, withName)` → built canvas. Avoids re-rendering on every state recompute.
+ Module-level cache: `(catalogKey, rgba, shape, withName)` → built canvas. Avoids re-rendering on every state recompute; entries from an earlier colour generation are released by {@link beginTextureCacheGeneration}.
  */
 const TEXTURE_CACHE = new Map<string, HTMLCanvasElement>();
+/**
+ Slot in {@link textureCacheState} holding the colour generation the cached canvases belong to.
+ */
+const CURRENT_GENERATION_SLOT: unique symbol = Symbol('current texture cache colour generation',);
+
+/**
+ Mutable texture cache bookkeeping kept in a Map so the module root holds no `let`.
+ */
+const textureCacheState = new Map<symbol, string>();
 /**
  Octahedron upright stripe centre, in normalised texture v space.
  */
@@ -338,6 +348,49 @@ function pickFontSize(
 //endregion Helpers
 
 //region Public API
+
+/**
+ Releases cached canvases when the colour inputs that determine every probe's
+ rgba value change.
+ 
+ A colour dimension or bounds change gives every probe a new fill colour, so
+ entries keyed by the previous generation's rgba values can never be read
+ again. Clearing them keeps the cache bounded by one generation of probes
+ instead of growing for every dim or bounds change in a session.
+ 
+ @param colorDim - Data dimension currently mapped to the colour channel.
+ 
+ @param colorBounds - Inclusive colour-channel bounds used to normalise values.
+ 
+ @example
+ ```ts
+ beginTextureCacheGeneration({ colorDim: state.dimMapping.color, colorBounds: bounds.color });
+ ```
+ */
+export function beginTextureCacheGeneration(
+  {
+    colorDim,
+    colorBounds,
+  }: {
+    readonly colorDim: DataDimKey;
+    readonly colorBounds: readonly [
+      number,
+      number,
+    ];
+  },
+): void {
+  /**
+   Stable signature of the colour dim and its bounds; equal signatures reuse the same generation.
+   */
+  const generation = `${colorDim}|${colorBounds[0]}|${colorBounds[1]}`;
+  if (textureCacheState.get(CURRENT_GENERATION_SLOT,) === generation)
+    return;
+  TEXTURE_CACHE.clear();
+  textureCacheState.set(
+    CURRENT_GENERATION_SLOT,
+    generation,
+  );
+}
 
 /**
  Builds (or retrieves from cache) the canvas texture for one probe.

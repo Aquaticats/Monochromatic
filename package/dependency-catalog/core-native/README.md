@@ -52,7 +52,8 @@ then writes (write mode) or diffs (check mode) what comes back.
   `optional` and `default-features`.
 - Writes `version = "=<target package.version>"` on internal path dependencies.
   A path that resolves to the declaring crate itself is reported as a sync
-  issue instead of being version-stamped, because Cargo rejects the cycle.
+  issue instead of being version-stamped,
+  because Cargo rejects the cycle.
 - Generates each crate's `[workspace.dependencies]` table,
   with `default-features = false` when every site of a dependency disables default features.
 - Prunes entries no crate uses when `catalogPrune = true`,

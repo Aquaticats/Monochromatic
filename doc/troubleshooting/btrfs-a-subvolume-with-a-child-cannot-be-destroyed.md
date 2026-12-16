@@ -235,7 +235,7 @@ fixtures under `/var/home/user/temp/agent/sonnet-findings-removal/`.
 The kernel citations are line numbers of the files as they are at commit `8d3ae59288f1e7d58d76558a6ee96d533bc5019f`,
 read in full from that commit through the GitHub contents API on 2026-11-11
 (`gh api -H 'Accept: application/vnd.github.raw' 'repos/torvalds/linux/contents/fs/btrfs/inode.c?ref=8d3ae592...'`),
-so each permalink addresses the lines quoted above.
+so each permalink addresses the lines quoted in section `Verification`.
 Not run:
 loading the permalinks in `agent-browser`,
 which this run could not do
@@ -282,12 +282,12 @@ The catalogs:
   (`src/native/worktree/worktree_removal_refuses_a_nested_volume.rs`).
   Tradeoff:
   every destroy-route removal pays a walk of the worktree before it starts,
-  measured above,
+  measured in section `Verified workarounds`,
   and a tree the walk cannot read is left to Git,
   whose removal deletes the files inside the nested subvolume.
 - Delete or move the inner subvolume first,
   then remove the outer one:
-  both commands above exit 0 in that order.
+  both commands in section `Verified workarounds` exit 0 in that order.
   Tradeoff:
   nothing of the inner tree may be needed any more,
   and a `git worktree remove` of it keeps its branch and refuses while anything there is uncommitted.

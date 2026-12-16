@@ -288,7 +288,7 @@ not GLM-5.2:
 Version under test:
 
 - Pi CLI value from `pi --version` was `0.79.6`.
-- `SYNTHETIC_API_KEY=dummy` in the `pi --list-models` commands below is only a
+- `SYNTHETIC_API_KEY=dummy` in the `pi --list-models` commands in section `Verification` is only a
   scratch value to mark the provider as auth-configured for model listing.
   It is not valid for inference;
   real model calls need a real Synthetic key.

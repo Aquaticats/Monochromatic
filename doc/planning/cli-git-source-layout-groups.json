@@ -11487,11 +11487,6 @@
         "planning_a_worktree_add_and_what_git_made",
         "worktree_add_binding"
       ],
-      "worktree_add_option_table": [
-        "cli",
-        "planning_a_worktree_add_and_what_git_made",
-        "worktree_add_option_table"
-      ],
       "worktree_add_plan": [
         "cli",
         "planning_a_worktree_add_and_what_git_made",

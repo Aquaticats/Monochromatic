@@ -221,7 +221,7 @@ What fails,
 measured the same way:
 
 - `webkit.launch()` with `newContext()`:
-  `getDirectory` throws `UnknownError` with the message above,
+  `getDirectory` throws `UnknownError` with the message in section `Verification`,
   and so do `getFileHandle` and `createWritable` once a directory handle comes from anywhere else.
 - `firefox.launch()` with `newContext()`:
   `navigator.storage.persist()` never settled.
@@ -323,8 +323,7 @@ The duplicate search found the behavior already documented and already reported:
   [] cannot be restored in WebKit,
   and capturing OPFS there fails outright",
   closed,
-  quotes the same `Unable to restore OPFS: The operation failed for an unknown transient
-  reason (e.g. out of memory).` and links the docs note.
+  quotes the same `Unable to restore OPFS: The operation failed for an unknown transient reason (e.g. out of memory).` and links the docs note.
 - `microsoft/playwright` #29901,
   "[Bug]:
   Origin Private File System is not isolated between tests",

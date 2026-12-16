@@ -46,7 +46,7 @@ and the second is the layout it documents.
 The two surfaces are read at different stages of one run,
 and only the earlier stage can stop the walk.
 
-All line numbers below come from oxc at `574b02ecbd6084c438b4b07d73afa7cae43c514c`,
+All line numbers in section `Root cause` come from oxc at `574b02ecbd6084c438b4b07d73afa7cae43c514c`,
 the tag `oxlint_v1.97.0`.
 
 ### The walk finishes before any config file is read
@@ -434,7 +434,7 @@ Tradeoffs:
   including ones whose layout should not be affected,
   and nothing records why it exists.
 
-### Keep the config entry, and pair it with one of the above
+### Keep the config entry, and pair it with one of the three workarounds
 
 The config entry is still worth keeping:
 it is what keeps files reached through `uses/` out of the lint results,
@@ -567,7 +567,7 @@ and there is no thread to comment on.
     and this report measures a counterexample to that.
 6.  Prototyped minimal fix:
     yes,
-    see below.
+    see section `The six constraints`.
     Three files,
     132 inserted lines,
     verified on the fixture and on a copy of the real 2,473-link tree,
@@ -653,7 +653,7 @@ Checked on 2026-12-10 against tag `oxlint_v1.97.0`:
     the exact command,
     the config file and what happened,
     in that order.
-    The draft below carries all four,
+    The draft in section `Readiness check` carries all four,
     and no field needs an answer only the poster has.
     The form has no "I am working on a fix" checkbox,
     so the prototyped fix would go in as a pull request beside the issue.

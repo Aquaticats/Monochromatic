@@ -265,7 +265,7 @@ it becomes an argument the user should hear when they settle the line-structure 
 
 CORRECTED LATER THE SAME DAY,
 and the correction closed it.
-Read the paragraph below as the finding AS FIRST WRITTEN,
+Read the paragraph in section `A second finding from the same census: the refiner goes silent` as the finding AS FIRST WRITTEN,
 then the correction under it.
 
 The naturalness refiner was a ONE-model stage on the population measured.

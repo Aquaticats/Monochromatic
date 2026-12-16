@@ -223,7 +223,7 @@ The backup folder stays until the owner says to remove it.
    rule `- **‛**`) passed by every client via `--filter-from`.
    Without it,
    bisync aborts on the stale double-encoded "phantom" keys that the bucket lists but cannot serve.
-   See the phantom-key section below and
+   See the `The phantom-key filter (read before Stage C)` section and
   [the phantom-keys troubleshooting doc](../troubleshooting/rclone-double-encode-phantom-keys.md).
 - Two flags on every bisync invocation,
    needed because the link to the server has a high RTT:

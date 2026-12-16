@@ -4,10 +4,12 @@
  A create asks for spot first, then shared, then performance. A capacity refusal
  on spot or shared tries the next tier; Beam's refusal of the asked size on
  shared tries performance, while any other refusal is reported with Beam's masked
- words and asks for no dearer tier. A create handles SIGINT and SIGTERM while
- Beam is making the machine and removes the machine by name when the command
- fails after Beam may have taken the request, so a killed maker does not leave a
- machine behind.
+ words and asks for no dearer tier. Every machine is made to pause with its memory
+ after the idle limit and to resume when a command, push or pull reaches it, so an
+ idle machine costs no compute and the next command wakes it. A create handles
+ SIGINT and SIGTERM while Beam is making the machine and removes the machine by
+ name when the command fails after Beam may have taken the request, so a killed
+ maker does not leave a machine behind.
 
  @module
  */
@@ -265,6 +267,9 @@ export async function beamCreate({
         '--no-ssh',
         '--ttl',
         String(beamTtlSeconds(),),
+        '--idle-action',
+        'pause',
+        '--auto-resume',
         ...((beamImage === undefined) ? [] : [
           '--image',
           beamImage,

@@ -6,7 +6,7 @@ write the guest's own files,
 execute a file it wrote,
 or open a TCP connection,
 so every file route into the guest is refused while the guest's SELinux is enforcing.
-The report below is from `mvm`'s libvirt backend on 2026-11-24,
+The report in section `mvm's Fedora 43 guests refuse push, exec and pull because SELinux confines qemu-guest-agent to virt_qemu_ga_t` is from `mvm`'s libvirt backend on 2026-11-24,
 in a guest carrying `selinux-policy-42.12-1.fc43` and `qemu-guest-agent-10.1.0-7.fc43`.
 
 ## Status
@@ -149,7 +149,7 @@ That call changes nothing;
 it returns the decision,
 whether it is audited,
 and which domain a new process would get.
-The probe below was pushed with `mvm push`,
+The probe in section `What the guest's own policy answers` was pushed with `mvm push`,
 run as root with `mvm exec`,
 and reads selinuxfs only.
 Its output,
@@ -702,7 +702,7 @@ and it opens every non-security file in the guest to the agent's reads.
   the agent does not move.
 - **`virt_qemu_ga_read_nonsecurity_files` alone.**
   Read-only;
-  measured above.
+  measured in section `What does not work`.
   It cannot make push place a file,
   or exec run one.
 - **Turning SELinux off,

@@ -41,13 +41,15 @@ export async function taskSource({
   readonly task: string;
 }): Promise<TaskSource> {
   /**
-   File text from the task header on.
+   The text of the task section, or absent when the mise file has no such task.
    */
-  const fromHeader = (await readFile(
+  const [, fromHeader] = (await readFile(
     miseFile,
     'utf8',
   ))
-    .split(`[tasks."${task}"]`)[1] ?? '';
+    .split(`[tasks."${task}"]`);
+  if (fromHeader === undefined)
+    throw new TypeError(`The mise file ${miseFile} has no task ${task}; check the task name.`);
   /**
    The task section: the text up to the next task header.
    */
@@ -56,6 +58,8 @@ export async function taskSource({
    Marker of the run line.
    */
   const runMarker = '\nrun = ';
+  if (!section.includes(runMarker))
+    throw new TypeError(`The task ${task} in ${miseFile} has no run setting.`);
   /**
    The run line and everything after it.
    */

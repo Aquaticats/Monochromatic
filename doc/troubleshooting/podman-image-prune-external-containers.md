@@ -107,7 +107,7 @@ Versions under test:
 The failure output in "Symptom" is captured verbatim from the run described there,
 so the symptom is reproduced rather than reconstructed.
 
-The diagnostic and remediation commands below are recorded from `podman-ps(1)` and
+The diagnostic and remediation commands in section `Verification` are recorded from `podman-ps(1)` and
 `podman-image-prune(1)` for the installed version.
 They were **not** executed during the investigation,
 because three podman processes were concurrently active,
@@ -188,8 +188,7 @@ None exempts podman or containers/storage.
 The tracker was searched with `gh search issues "image is in use by a container"`,
 which returned six results across repositories.
 The closest is podman-container-tools/buildah#4917,
-`"image is in use by a container" error if building two images that use the same base at the same time with
---layers=false`,
+`"image is in use by a container" error if building two images that use the same base at the same time with --layers=false`,
 open.
 That shares the error string but has a different cause:
 concurrent builds racing on a shared base,

@@ -104,7 +104,7 @@ measured 2026-11-30:
 What fails,
 measured 2026-11-30:
 
-- `journalctl --file <this account's 0644 journal copy> --lines=2 --output=cat --no-pager` refuses with the line quoted above.
+- `journalctl --file <this account's 0644 journal copy> --lines=2 --output=cat --no-pager` refuses with the line quoted in section `Verification`.
 - `journalctl --verify --file <the same copy>` refuses the same way.
 - Inside a throwaway container with its own user manager `journalctl --file /var/log/journal/system.journal` refuses the same way.
 - Inside that container `journalctl --user` refuses the same way.

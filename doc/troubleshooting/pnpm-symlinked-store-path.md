@@ -692,7 +692,7 @@ so the link points at `/var/var/home/user/...`,
 which does not exist.
 The groups that `pnpm list --global` did see carry the short in-tree form.
 
-This is the mechanism of the sections above,
+This is the mechanism of the sections in section `Root cause`,
 reached through the global scope:
 `mpm-shadow` gave pnpm `HOME=/home/user` (taken from `$HOME`,
 `scope.rs`) and never set `PNPM_HOME`,
@@ -748,7 +748,7 @@ runs `pnpm add --global` for each with the physical home,
 and the links are rewritten,
 after which `list` agrees.
 The abandoned group directories of the earlier installs were expected to stay on disk;
-the measurement below says pnpm removed them.
+the measurement in section `Effect on a machine with broken groups` says pnpm removed them.
 
 ### Status at 2026-11-07T11:31:39-05:00
 
@@ -834,7 +834,7 @@ from
 `/var/home/user/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/5a60a4ca.../node_modules/`.
 Thirteen parent traversals reach `/var`,
 so the target resolved to the nonexistent `/var/var/mnt/...`,
-the shape recorded above for `/var/var/home/...`.
+the shape recorded in section `A linked worktree reuses the store instance built for the main checkout (2026-11-08T17:23:50-05:00)` for `/var/var/home/...`.
 
 The instance was created for the main checkout,
 whose `link:` target sits at a shallower depth,
@@ -947,7 +947,7 @@ The worktree's `.modules.yaml` recorded the physical spelling while its instance
 thirteen-climb shape the `${HOME}` spelling produces,
 so the instance was written by an install outside this repository's mise environment,
 and a later mise install reconciled `node_modules` and `.modules.yaml` without touching the instance,
-which is the reuse check recorded above.
+which is the reuse check recorded in section `Which spelling produces which link`.
 
 ### Repair and the check that now guards it
 
@@ -1060,7 +1060,7 @@ so "no failure before that run" is not something this record shows.
 pnpm writes a fresh install's `node_modules` entries as symbolic links whose target is relative to that entry's own
 directory (`pnpm/crates/fs/src/symlink_dir.rs`,
 `relative_target_for`,
-as read for the section above).
+as read for section `Root cause`).
 The runner's checkout and this machine's main checkout both carry that shape;
 the worktree this run edited carries absolute targets instead,
 because a worktree add relinks them.

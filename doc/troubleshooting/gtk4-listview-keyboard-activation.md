@@ -192,7 +192,7 @@ no GTK exemption exists.
      Nothing behavioral to fix.
 6.  Prototyped minimal fix?
      Not applicable to behavior;
-     the consumer-side fix is two lines and recorded above.
+     the consumer-side fix is two lines and recorded in section `Upstream filing decision`.
 
 Decision:
 nothing to file.

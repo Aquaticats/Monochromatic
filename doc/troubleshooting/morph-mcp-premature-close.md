@@ -317,8 +317,7 @@ Morph documentation confirms the expected MCP configuration and endpoint:
 
 - `docs.morphllm.com/mcpquickstart` says `MORPH_API_KEY` is required and `MORPH_API_URL` defaults to
   `https://api.morphllm.com`.
-- `docs.morphllm.com/api-reference/endpoint/apply` shows Fast Apply using `baseURL:
-  "https://api.morphllm.com/v1"` and `client.chat.completions.create(...)`.
+- `docs.morphllm.com/api-reference/endpoint/apply` shows Fast Apply using `baseURL: "https://api.morphllm.com/v1"` and `client.chat.completions.create(...)`.
 
 ### Patterns that work cleanly
 
@@ -407,33 +406,33 @@ gh search prs --owner morphllm --state closed --limit 20 \
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?
-  ** Yes,
+- **Is it really upstream's fault?**
+  Yes,
    but the responsible boundary is split.
    Morph MCP and Morph SDK rely on OpenAI's default Node `node-fetch` transport.
    Native `fetch` works,
    and OpenAI with `fetch: globalThis.fetch` works.
    Morph can fix the user-facing MCP failure by passing a native fetch override or exposing one.
-- **Can upstream fix it?
-  ** Yes.
+- **Can upstream fix it?**
+  Yes.
    Morph SDK's OpenAI client construction can include `fetch: globalThis.fetch` on runtimes where native fetch exists,
    or expose a `fetch` option through the SDK and MCP server.
-- **Are they supporting this use case?
-  ** Yes.
+- **Are they supporting this use case?**
+  Yes.
    Morph's MCP quickstart documents `edit_file`,
    `codebase_search`,
   `MORPH_API_KEY`,
    and the `https://api.morphllm.com` default.
-- **Would the repo welcome our contribution?
-  ** Unknown.
+- **Would the repo welcome our contribution?**
+  Unknown.
    The npm package metadata points `bugs` at `https://github.com/modelcontextprotocol/servers/issues`,
    which does not appear to be the Morph API issue tracker.
    Public Morph repos did not expose an obvious `morphmcp` source repository during this investigation.
-- **Will they likely fix it?
-  ** Unknown.
+- **Will they likely fix it?**
+  Unknown.
    There is not enough public issue-tracker signal for this exact transport failure.
-- **Have we prototyped a minimal fix compatible with their architecture?
-  ** Partly.
+- **Have we prototyped a minimal fix compatible with their architecture?**
+  Partly.
    A direct OpenAI client using `fetch: globalThis.fetch` succeeds with the configured Pi MCP key.
    This proves the transport substitution.
   It is not yet a patch against Morph SDK because the package source repository was not located.

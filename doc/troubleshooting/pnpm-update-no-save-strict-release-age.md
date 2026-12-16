@@ -391,7 +391,7 @@ for the missing package list only
    while the sibling `NoMatureMatchingVersion` error reports the same list.
 - Can upstream fix it?
    Yes;
-   the prototype below is a local change to one enum variant.
+   the prototype in section `Upstream filing decision` is a local change to one enum variant.
 - Are they supporting this use case?
    Yes.
    `PolicyExcludes::Forbidden` exists for `update --no-save`,

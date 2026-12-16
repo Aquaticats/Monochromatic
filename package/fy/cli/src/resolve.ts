@@ -1,12 +1,17 @@
-import { stat, } from 'node:fs/promises';
-import { createRequire, } from 'node:module';
-import { join, } from 'node:path';
-
 import {
   findRootCached,
   MISE_MONOREPO,
 } from '@monochromatic-dev/fs-path-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import {
+  findGlobalResolutionLocations,
+  globalBasesHoldingPackage,
+} from './global-package-locations.ts';
+import {
+  NOT_FOUND,
+  resolveFrom,
+} from './resolve-from.ts';
 
 /**
  Logger root for cli-fy after removing the package log shim.
@@ -17,160 +22,6 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
  ```
  */
 const l = tagged({ tag: 'cli-fy', },);
-
-/**
- Sentinel marking "not found here", returned by the resolution helpers below.
- 
- A unique `Symbol` is the genuine-sentinel form the no-nullish-union rule allows: it lets a
- helper signal absence without a `string | undefined` return type, and callers test identity
- against it instead of a nullish check.
- */
-const NOT_FOUND = Symbol('module specifier resolution candidate not found',);
-
-/**
- Attempts to resolve a bare specifier from a given base directory.
- Returns the resolved path or {@link NOT_FOUND} if resolution fails.
- 
- @param specifier - ESM import specifier (e.g. `lodash`, `@scope/pkg/sub`)
- 
- @param baseDir - Directory to resolve from
- 
- @returns Resolved file URL string, or {@link NOT_FOUND} on failure
- 
- @example
- ```ts
- resolveFrom('lodash', '/home/user/project');
- // => 'file:///home/user/project/node_modules/lodash/index.js'
- ```
- */
-function resolveFrom(
-  {
-    specifier,
-    baseDir,
-  }: {
-    readonly specifier: string;
-    readonly baseDir: string;
-  },
-): string | typeof NOT_FOUND {
-  /**
-   Tagged logger scoped to this function so log lines identify the call site.
-   */
-  const rl = tagged({
-    tag: resolveFrom.name,
-    l,
-  },);
-  rl.info(`trying base ${baseDir}`,);
-  try {
-    /**
-     CommonJS-style `require` anchored at a synthetic file under `baseDir` so Node resolves relative to that directory.
-     */
-    const require = createRequire(join(
-      baseDir,
-      'noop.js',
-    ),);
-    /**
-     Absolute path returned by Node's resolver; logged before return for traceability.
-     */
-    const resolved = require.resolve(specifier,);
-    rl.info(`resolved to ${resolved}`,);
-    return resolved;
-  }
-  catch (resolutionError: unknown) {
-    rl.info(`not found in ${baseDir}: ${String(resolutionError,)}`,);
-    return NOT_FOUND;
-  }
-}
-
-/**
- Finds the global node_modules directory by checking common global install locations.
- Returns the path or {@link NOT_FOUND} if none found.
- 
- @returns Path to global node_modules, or {@link NOT_FOUND}
- 
- @example
- ```ts
- findGlobalNodeModules();
- // => '/home/user/.bun/install/global/node_modules'
- ```
- */
-async function findGlobalNodeModules(): Promise<string | typeof NOT_FOUND> {
-  /**
-   Tagged logger scoped to this function so log lines identify the call site.
-   */
-  const rl = tagged({
-    tag: findGlobalNodeModules.name,
-    l,
-  },);
-  /**
-   User's home directory; drives the per-user candidates below and is required for them to be meaningful.
-   */
-  const home = process.env
-    .HOME
-    ?? process
-      .env
-      .USERPROFILE;
-  if (home === undefined) {
-    rl.info('no HOME or USERPROFILE set',);
-    return NOT_FOUND;
-  }
-  /**
-   Candidate global node_modules paths, ordered by priority
-   */
-  const candidates = [
-    join(
-      home,
-      '.bun',
-      'install',
-      'global',
-      'node_modules',
-    ),
-    join(
-      home,
-      '.local',
-      'lib',
-      'node_modules',
-    ),
-    '/usr/local/lib/node_modules',
-    '/usr/lib/node_modules',
-  ];
-  /**
-   Candidate check results in the same order as {@link candidates}; all stats run concurrently while preserving priority for the final match.
-   */
-  const candidateResults = await Promise.all(
-    candidates.map(async function inspectCandidate(candidate,): Promise<string | typeof NOT_FOUND> {
-      try {
-        /**
-         Size of the candidate's `.package-lock.json`; a non-zero size confirms a real global install lives at this path.
-         */
-        const lockFileSize = (await stat(join(
-          candidate,
-          '.package-lock.json',
-        ),))
-          .size;
-        if (lockFileSize
-          > 0)
-          return candidate;
-      }
-      catch (statError: unknown) {
-        rl.debug(`global node_modules candidate rejected: ${candidate}: ${String(statError,)}`,);
-      }
-      return NOT_FOUND;
-    },),
-  );
-  /**
-   First candidate that had a non-empty package-lock marker.
-   */
-  const globalNodeModules = candidateResults.find(function isFound(candidateResult,) {
-    return candidateResult !== NOT_FOUND;
-  },);
-  if (globalNodeModules !== undefined) {
-    rl.info(`found global node_modules at ${globalNodeModules}`,);
-    return globalNodeModules;
-  }
-
-  rl.info('no global node_modules found',);
-  return NOT_FOUND;
-}
 
 /**
  Wraps {@link findRootCached} to swallow discovery errors and emit a single
@@ -204,18 +55,18 @@ async function tryFindMiseMonorepoRoot(): Promise<string | typeof NOT_FOUND> {
 
 /**
  Resolves an ESM specifier by searching CWD node_modules, monorepo root node_modules,
- and global node_modules in that order.
+ and global package locations in that order.
  
  @param specifier - Bare import specifier to resolve
  
- @returns Resolved file path
+ @returns Resolved file URL string, or a built-in module name
  
  @throws When the specifier cannot be resolved from any location
  
  @example
  ```ts
  await resolveSpecifier({ specifier: 'lodash' });
- // => '/home/user/project/node_modules/lodash/lodash.js'
+ // => 'file:///home/user/project/node_modules/lodash/lodash.js'
  ```
  */
 export async function resolveSpecifier(
@@ -270,20 +121,24 @@ export async function resolveSpecifier(
 
   //region Global resolution
   /**
-   Detected global `node_modules` path; final fallback when project-local resolution fails.
+   Detected global package locations; final fallback when project-local resolution fails.
    */
-  const globalDir = await findGlobalNodeModules();
-  if (globalDir !== NOT_FOUND) {
-    rl.info(`trying global: ${globalDir}`,);
+  const globalLocations = await findGlobalResolutionLocations();
+  /**
+   Every global resolution base that actually holds the package directory the specifier names.
+   */
+  const matchingBases = await globalBasesHoldingPackage({
+    locations: globalLocations,
+    specifier,
+  },);
+  for (const baseDir of matchingBases) {
+    rl.info(`trying global: ${baseDir}`,);
     /**
-     Result of resolution anchored one level above the global `node_modules` so Node's `require` discovers packages installed there.
+     Result of resolution anchored where the global package directory stands.
      */
     const fromGlobal = resolveFrom({
       specifier,
-      baseDir: join(
-        globalDir,
-        '..',
-      ),
+      baseDir,
     },);
     if (fromGlobal !== NOT_FOUND)
       return fromGlobal;
@@ -297,9 +152,13 @@ export async function resolveSpecifier(
     ? `  - Monorepo root: ${monorepoRoot}\n`
     : '';
   /**
-   Diagnostic line included in the thrown error only when a global `node_modules` was detected.
+   Diagnostic lines included in the thrown error only for global locations that were detected.
    */
-  const globalLine = globalDir !== NOT_FOUND ? `  - Global: ${globalDir}\n` : '';
+  const globalLine = globalLocations
+    .map(function labelOfLocation(location,) {
+      return `  - Global: ${location.label}\n`;
+    },)
+    .join('',);
   throw new Error(
     `Cannot resolve "${specifier}" from any of:\n  - CWD: ${cwd}\n${monorepoLine}${globalLine}Install the package first (e.g. pnpm add <package>)`,
   );

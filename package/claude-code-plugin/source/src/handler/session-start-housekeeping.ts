@@ -21,6 +21,10 @@ import {
   type NoticeReader,
   readDailyUpdateNotice,
 } from './session-start-daily-update-notice.ts';
+import {
+  type LocalGeneratedFilesReader,
+  refreshTheLocalGeneratedFiles,
+} from './session-start-local-generated-files.ts';
 
 /**
  Stale artifact names that git metadata or Claude config can leak into nested
@@ -305,16 +309,23 @@ async function removeMcpJson(workspaceRoot: string,): Promise<void> {
 }
 
 /**
- What a session start says to the session: the daily update's sentence, and nothing when the daily update is healthy.
+ What a session start says to the session: the daily update's sentence, a line when the local generated files could
+ not be brought up to date, and nothing when both are healthy.
 
- The housekeeping steps themselves write nothing. Only the daily update's state reaches the session, and only when it is
- broken or could not be read, so a healthy machine's session starts exactly as silently as before.
+ The housekeeping steps themselves write nothing. The daily update's state reaches the session as context, and only
+ when it is broken or could not be read; a failed refresh of the local generated files reaches the person as a warning.
+ A healthy machine's session starts silently.
  */
 type SessionStartHousekeepingOutput = {
   /**
    The sentence the session meets, or the empty string.
    */
   readonly notice: string;
+
+  /**
+   The one line for the person when the local generated files could not be brought up to date, or the empty string.
+   */
+  readonly warning: string;
 };
 
 /**
@@ -326,12 +337,12 @@ type SessionStartHousekeepingOutput = {
  - Removes zero-byte Claude Code sandbox sentinels from the workspace root
  - Removes the ephemeral `.mcp.json` from the workspace root
  
- Side-effecting by design. The only text a session reads is the daily update's state, and it is empty when the timer runs
- and the lock moved inside the period the timer allows.
+ Side-effecting by design. The text a session reads is the daily update's state when the timer is healthy it is empty,
+ and the one warning line when the local generated files could not be brought up to date.
  
  @param event - parsed {@link SessionStartInput} event from Claude Code
  
- @returns the sentence a session meets at its start, or the empty string
+ @returns the daily update's sentence and the warning line, both empty when healthy
  
  @example
  ```ts
@@ -360,7 +371,9 @@ function sessionStartHousekeepingHandler(
  
  @param readNotice - reads the daily update's sentence for a workspace; a test scripts its own
  
- @returns the daily update's sentence for this workspace, or the empty string
+ @param refreshLocalFiles - brings the local generated files up to date; a test scripts its own
+ 
+ @returns the daily update's sentence and the warning line for this workspace
  
  @example
  ```ts
@@ -373,11 +386,13 @@ async function performHousekeeping(
     sandboxParentDirectory = SANDBOX_PARENT_DIRECTORY,
     uid = currentUserId(),
     readNotice = readDailyUpdateNotice,
+    refreshLocalFiles = refreshTheLocalGeneratedFiles,
   }: {
     readonly event: ReadonlyDeep<SessionStartInput>;
     readonly sandboxParentDirectory?: string;
     readonly uid?: number | typeof NO_USER_IDENTIFIER;
     readonly readNotice?: NoticeReader;
+    readonly refreshLocalFiles?: LocalGeneratedFilesReader;
   },
 ): Promise<SessionStartHousekeepingOutput> {
   /**
@@ -393,10 +408,12 @@ async function performHousekeeping(
   },);
 
   /**
-   The daily update's sentence for this workspace, read beside the housekeeping rather than after it.
+   The daily update's sentence and the local generated files warning for this workspace, read beside the housekeeping
+   rather than after it.
    */
-  const [notice] = await Promise.all([
+  const [notice, warning] = await Promise.all([
     readNotice({ start: workspaceRoot, },),
+    refreshLocalFiles({ start: workspaceRoot, },),
     ...sandboxRoots.map(function ensureSandboxRoot(sandboxRoot,): Promise<void> {
       return ensureDir(sandboxRoot,);
     },),
@@ -404,7 +421,10 @@ async function performHousekeeping(
     cleanRootSentinelArtifacts(workspaceRoot,),
     removeMcpJson(workspaceRoot,),
   ],);
-  return { notice, };
+  return {
+    notice,
+    warning,
+  };
 }
 
 /**
@@ -431,22 +451,27 @@ const sessionStartHousekeepingParser: Parser<SessionStartInput> = makeHookInputP
  
  @example
  ```ts
- sessionStartHousekeepingWriter({ notice: '' }); // NO_STDOUT
+ sessionStartHousekeepingWriter({ notice: '', warning: '' }); // NO_STDOUT
  ```
  */
 function sessionStartHousekeepingWriter(
   output: SessionStartHousekeepingOutput,
 ): WriterOutput {
-  if (output.notice === '')
+  if ((output.notice === '') && (output.warning === ''))
     return NO_STDOUT;
   /**
    The response Claude Code reads the sentence out of; one line, which an async hook's parser requires.
    */
   const response: SessionStartOutput = {
-    hookSpecificOutput: {
-      hookEventName: 'SessionStart',
-      additionalContext: output.notice,
-    },
+    ...(output.warning === '' ? {} : { systemMessage: output.warning, }),
+    ...(output.notice === ''
+      ? {}
+      : {
+        hookSpecificOutput: {
+          hookEventName: 'SessionStart' as const,
+          additionalContext: output.notice,
+        },
+      }),
   };
   return JSON.stringify(response,);
 }

@@ -6,7 +6,10 @@
  issue 6977 and the probe kept in that run's scratch), not a capture of a
  provider answer: no claim about what Beam really answers rests on these shapes.
  It reaches no provider; every machine and file lives in the state directory named
- by `MVM_FAKE_BEAM_DIR`.
+ by `MVM_FAKE_BEAM_DIR`. Its `vm exec` wakes a paused or stopped machine only when
+ the machine's spec carries `auto_resume: true`, and otherwise refuses with the
+ message the installed `beam-client` 0.2.245 writes at
+ `beta9/abstractions/vm/__init__.py:843`.
 
  @module
  */
@@ -74,6 +77,8 @@ type StandInMachine = {
     readonly ssh: boolean;
     readonly desktop: boolean;
     readonly idle_timeout: number;
+    readonly idle_action: string;
+    readonly auto_resume: boolean;
     readonly disk_size: string;
   };
 };
@@ -272,7 +277,9 @@ function answerJson({
  @returns the record
  */
 function recordOf({
+  autoResume,
   cpu,
+  idleAction,
   memory,
   name,
   tier,
@@ -283,6 +290,8 @@ function recordOf({
   readonly name: string;
   readonly tier: string;
   readonly ttl: number;
+  readonly idleAction: string;
+  readonly autoResume: boolean;
 },): StandInMachine {
   return {
     container_id: 'vm-standin-container-0123456789abcdef',
@@ -290,10 +299,12 @@ function recordOf({
     name,
     public_ipv6: '2001:db8::1',
     spec: {
+      auto_resume: autoResume,
       cpu,
       cpu_tier: tier,
       desktop: false,
       disk_size: '53687091200',
+      idle_action: idleAction,
       idle_timeout: ttl,
       memory,
       ssh: false,
@@ -335,6 +346,8 @@ type NewWords = {
   readonly memory: number;
   readonly tier: string;
   readonly ttl: number;
+  readonly idleAction: string;
+  readonly autoResume: boolean;
   readonly name: string;
 };
 
@@ -364,6 +377,14 @@ function newWordsOf(args: readonly string[],): NewWords {
      */
     let ttl = 0;
     /**
+     Idle action word the create asked for; Beam's default is stop.
+     */
+    let idleAction = 'stop';
+    /**
+     Whether the create asked for automatic resume.
+     */
+    let autoResume = false;
+    /**
      Full machine name.
      */
     let name = '';
@@ -378,6 +399,21 @@ function newWordsOf(args: readonly string[],): NewWords {
       const word = args[index] ?? '';
       if ((word === '--no-desktop') || (word === '--no-ssh')) {
         index += 1;
+        continue;
+      }
+      if (word === '--auto-resume') {
+        autoResume = true;
+        index += 1;
+        continue;
+      }
+      if (word === '--no-auto-resume') {
+        autoResume = false;
+        index += 1;
+        continue;
+      }
+      if (word === '--idle-action') {
+        idleAction = args[index + 1] ?? 'stop';
+        index += 2;
         continue;
       }
       if (word === '--cpu') {
@@ -408,7 +444,9 @@ function newWordsOf(args: readonly string[],): NewWords {
       index += 1;
     }
     return {
+      autoResume,
       cpu,
+      idleAction,
       memory,
       name,
       tier,
@@ -453,7 +491,9 @@ async function vmNew(args: readonly string[],): Promise<void> {
    The machine this create makes.
    */
   const machine = recordOf({
+    autoResume: words.autoResume,
     cpu: words.cpu,
+    idleAction: words.idleAction,
     memory: words.memory,
     name: words.name,
     tier: words.tier,
@@ -610,6 +650,30 @@ async function vmExec(args: readonly string[],): Promise<void> {
    The world as it stood.
    */
   const world = await readWorld();
+  /**
+   The machine this command targets, when the world holds one under that name.
+   */
+  const target = world.machines[name];
+  if ((target !== undefined) && ((target.status === 'paused') || (target.status === 'stopped'))) {
+    if (!target.spec.auto_resume) {
+      // Copied from the installed beam-client 0.2.245:
+      // beta9/abstractions/vm/__init__.py:843, raised when auto_resume is off.
+      process.stderr
+        .write(`VM is not running. Start it with: beam vm start ${name}\n`,);
+      process.exitCode = 1;
+      return;
+    }
+    await writeWorld({
+      ...world,
+      machines: {
+        ...world.machines,
+        [name]: {
+          ...target,
+          status: 'running',
+        },
+      },
+    },);
+  }
   /**
    Whatever this command wrote on standard input.
    */

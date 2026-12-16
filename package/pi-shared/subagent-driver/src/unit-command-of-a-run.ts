@@ -14,9 +14,14 @@ import {
   MILLISECONDS_PER_SECOND,
   TEARDOWN_MILLISECONDS,
 } from './driver-constants.ts';
+import {
+  type FileSystemOfARun,
+  fileSystemPropertiesOf,
+} from './file-system-of-a-run.ts';
 import { OOM_POLICY_OF_A_UNIT, } from './oom-policy-of-a-unit.ts';
 import { POOL_LIMITS_VARIABLE, } from './pool-limits.ts';
 import { unitNameOfGiven, } from './running-pi-units.ts';
+import { runtimeDirectoryTheManagerKeepsItsSocketIn, } from './the-user-manager-this-machine-has.ts';
 
 /**
  How long the unit may outlive the run's own wall clock, in seconds: the driver's own teardown after the wall clock, which
@@ -86,6 +91,16 @@ export type UnitCommandRequest = {
    The number of tasks the unit may hold.
    */
   readonly taskCount: number;
+
+  /**
+   The folder this machine's user manager keeps its own socket in, which a run's scopes need to reach that manager.
+
+   A run started by this unit puts every command of its brief into a `systemd-run --user --scope` of its own, and a scope reaches
+   the manager through this folder. Inheriting it from the manager's own environment works on a machine whose manager was started
+   with it, and says nothing on a machine whose manager was not; named here, the unit carries the folder the launcher itself
+   reached the manager through.
+   */
+  readonly runtimeDirectory?: string;
 
   /**
    How long the run may last, in seconds.
@@ -166,6 +181,12 @@ export type UnitCommandRequest = {
    The session file the run resumes, when it resumes one.
    */
   readonly session?: string;
+
+  /**
+   What the unit may and may not write: the checkout the launcher works in, kept read-only around the folders the run must
+   write.
+   */
+  readonly fileSystem: FileSystemOfARun;
 };
 
 /**
@@ -196,7 +217,7 @@ export function runtimeMaxSecondsOf({ wallSeconds, }: { readonly wallSeconds: nu
 
  @example
  ```ts
- const command = unitCommandOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, },);
+ const command = unitCommandOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo'], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route', '-/repo/.cache'], }, },);
  ```
  */
 export function unitCommandOf(request: UnitCommandRequest,): {
@@ -211,6 +232,9 @@ export function unitCommandOf(request: UnitCommandRequest,): {
       '--wait',
       `--unit=${unitNameOfGiven({ name: request.runName, },)}`,
       '--collect',
+      // Every path this unit is given is handed over as it is written: a checkout folder holding `$` or `${HOME}` is a folder
+      // name, and a run's driver would otherwise receive a path that names something else. Measured on systemd 262: without this,
+      // `--run-folder=/w/$HOME/x` reaches the program as `/w/<the home folder>/x`.
       '--expand-environment=no',
       `--property=RuntimeMaxSec=${String(runtimeMaxSecondsOf({ wallSeconds: request.wallSeconds, },),)}`,
       `--property=MemoryMax=${request.memory}`,
@@ -219,9 +243,13 @@ export function unitCommandOf(request: UnitCommandRequest,): {
       `--property=TasksMax=${String(request.taskCount,)}`,
       `--property=IOWeight=${String(UNIT_IO_WEIGHT,)}`,
       `--property=OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,
+      ...fileSystemPropertiesOf(request.fileSystem,),
       `--setenv=PATH=${request.pathOfMiseEnvironment}`,
       `--setenv=HOME=${request.home}`,
       ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
+      // A scope inside this unit reaches the manager through this folder: named here so that a run's commands do not depend on the
+      // manager's own environment having it.
+      ...((request.runtimeDirectory === undefined) ? [] : [`--setenv=XDG_RUNTIME_DIR=${request.runtimeDirectory}`]),
       request.node,
       request.driverEntry,
       `--run-folder=${request.runFolder}`,
@@ -236,4 +264,62 @@ export function unitCommandOf(request: UnitCommandRequest,): {
       ...((request.session === undefined) ? [] : [`--session=${request.session}`,]),
     ],
   };
+}
+/**
+ The request to ask about a runtime directory with, which names one only when the launcher was given one.
+
+ @param launcherRuntimeDirectory - the runtime directory the launcher itself was given
+
+ @returns the request, with that folder when the launcher has one
+
+ @example
+ ```ts
+ const request = withTheLaunchersRuntimeDirectory({ launcherRuntimeDirectory: '/run/user/1000', });
+ ```
+ */
+function withTheLaunchersRuntimeDirectory({
+  launcherRuntimeDirectory,
+}: {
+  /**
+   The runtime directory the launcher itself was given.
+   */
+  readonly launcherRuntimeDirectory?: string;
+},): { readonly runtimeDirectory?: string } {
+  return ((launcherRuntimeDirectory === undefined) ? {} : { runtimeDirectory: launcherRuntimeDirectory, });
+}
+
+/**
+ Builds the command that starts one run's unit, naming the launcher's runtime directory only when the manager's socket is in it.
+
+ Why the question is asked here: a unit whose `XDG_RUNTIME_DIR` is not the manager's cannot start the scopes every brief on this
+ machine asks a run for, so a launcher that was itself given a disposable runtime directory would break every run it starts. Where
+ the socket is not in that folder the unit is given no runtime directory at all and inherits the manager's own, which is what a start
+ did before this question existed.
+
+ @param request - what the unit holds and runs, and the runtime directory the launcher itself was given
+
+ @returns the program and its arguments, each kept whole
+
+ @example
+ ```ts
+ const unit = await runUnitOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo'], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route', '-/repo/.cache'], }, launcherRuntimeDirectory: '/run/user/1000', });
+ ```
+ */
+export async function runUnitOf(request: UnitCommandRequest & {
+  /**
+   The runtime directory the launcher itself was given, which is named in the unit only when the manager's socket is in it.
+   */
+  readonly launcherRuntimeDirectory?: string;
+},): Promise<{
+  readonly command: string;
+  readonly words: readonly string[];
+}> {
+  /**
+   What this machine's manager keeps its socket in, as far as this launcher can see.
+   */
+  const runtime: { readonly runtimeDirectory?: string } = await runtimeDirectoryTheManagerKeepsItsSocketIn(withTheLaunchersRuntimeDirectory(request,),);
+  return unitCommandOf({
+    ...request,
+    ...runtime,
+  },);
 }

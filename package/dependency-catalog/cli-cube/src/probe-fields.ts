@@ -180,14 +180,21 @@ export async function probePackageManifest(
 }
 
 /**
- Fetches last-week downloads. Returns `0` on error (logged via
- {@link caughtErrorMessage}) or for niche packages.
+ Absence marker for {@link probeDownloads} meaning "weekly download count
+ cannot be fetched"; never a download count.
+ */
+export const DOWNLOADS_UNKNOWN: unique symbol = Symbol('deps-cube weekly downloads cannot be fetched',);
+
+/**
+ Fetches last-week downloads. Returns {@link DOWNLOADS_UNKNOWN} on error
+ (logged via {@link caughtErrorMessage}) so a failed request is not stored or
+ reported as a measured zero.
  
  @param npmName - Real npm package name.
  
  @param cache - File cache handle.
  
- @returns Weekly download count.
+ @returns Weekly download count, or {@link DOWNLOADS_UNKNOWN} when the request failed.
  
  @example
  ```ts
@@ -202,7 +209,7 @@ export async function probeDownloads(
     readonly npmName: string;
     readonly cache: Cache;
   },
-): Promise<number> {
+): Promise<number | typeof DOWNLOADS_UNKNOWN> {
   /**
    Cached downloads payload from a prior run, if still within TTL.
    */
@@ -241,7 +248,7 @@ export async function probeDownloads(
     console.warn(
       `[deps-cube] npm downloads probe failed for ${npmName}: ${caughtErrorMessage(error,)}`,
     );
-    return 0;
+    return DOWNLOADS_UNKNOWN;
   }
 }
 

@@ -108,11 +108,18 @@ const SECONDS_BEFORE_A_CHECK_ANSWERS = 5;
 
 /**
  The program a case runs to make one whole gate call, as `mise run //package/git-policy/cli:native:rented:gate` makes it.
+
+ The call names the archive commit source that the package's other rented-gate fixtures name: this fixture's stand-in
+ Git answers only the tracked-path question the archive makes and refuses every other question, so the call's own remote
+ query would stop it before the gate's verdict is read.
  */
 const gateCallDriverProgram = `
 const { main } = await import(process.env.RENTED_GATE_URL)
 try {
-  process.exitCode = await main({ argv: process.env.CALL_WORDS.split(' ') })
+  process.exitCode = await main({
+    argv: process.env.CALL_WORDS.split(' '),
+    commitSource: { kind: 'push', reason: 'this fixture names its own commit source' },
+  })
 } catch (error) {
   process.stderr.write('refusal ' + String(error.name) + ': ' + String(error.message) + String.fromCharCode(10))
   process.exitCode = 1

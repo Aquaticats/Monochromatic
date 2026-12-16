@@ -373,7 +373,7 @@ Tradeoffs:
 - The `memberListWrapper__` family carries voice user rows and a join button in this build.
   The full rule hides that panel too.
   Drop the last two selectors to keep it and still hide the classic member list (the narrow variant,
-  measured above).
+  measured in section `A. QuickCSS wrapper hide (recommended)`).
 - The fix lives in user CSS,
   so it survives plugin changes and Equicord updates that do not rename the wrapper classes.
 
@@ -513,7 +513,7 @@ Decision:
 Nothing to add upstream.**
 The want is fully served by the consumer-side QuickCSS workaround,
 which upstream's own policy names as the right mechanism.
-The draft below is kept only as an auditable record.
+The draft in section `Upstream filing decision` is kept only as an auditable record.
 
 ### Risk to the poster
 
@@ -557,7 +557,7 @@ An item that was not run is written as not run.
     WIP,
     and trust-system search:
     run.
-    Queries and results are in the search record above.
+    Queries and results are in the search record in section `Readiness check before anyone files`.
 6.  Run the draft's reproduction exactly as written:
     run.
     Harness A and Harness B are the reproduction and were run as written on 2026-10-30.

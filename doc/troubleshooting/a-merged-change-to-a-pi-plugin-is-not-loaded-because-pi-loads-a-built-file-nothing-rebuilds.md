@@ -3,7 +3,7 @@
 Recorded 2026-11-30T02:57:00-05:00.
 Unapproved and non-final;
 the session wrote it.
-Every claim below rests on the source line it names,
+Every claim in section `A merged change to a Pi plugin is not what a run loads, because Pi loads a built file nothing rebuilds` rests on the source line it names,
 on a real invocation,
 or on a measurement whose command is given.
 
@@ -350,8 +350,7 @@ where a batch entry that succeeded still carries it.
 A start is never refused for any of them.
 
 - A commit no reader could read:
-  `could not read the commit <checkout> stands at (<what git said>), so no built file was checked or rebuilt,
-  and this start loads the files that are there`.
+  `could not read the commit <checkout> stands at (<what git said>), so no built file was checked or rebuilt, and this start loads the files that are there`.
   Before this change that state printed nothing and a test asserted the silence.
 - A working tree holding changes no commit covers:
   nothing is built,
@@ -425,7 +424,7 @@ rebuilding everything after a move is the shape that cannot silently skip a plug
 
 ### Pointing `pi.extensions` at `./src/index.ts` for every plugin
 
-Measured above:
+Measured in section `Pointing pi.extensions at ./src/index.ts for every plugin`:
 six of seventeen fail to load,
 because Pi's `@earendil-works/pi-ai` alias swallows every subpath the workspace's shared packages import.
 The ten that load would load the merged source directly and cost nothing to keep current,
@@ -453,7 +452,7 @@ only a build or a recorded module graph says what is stale.
 and "The general `no dist in git` default for the rest of the workspace stays in force".
 Committing these files would make a merge carry the bundle,
 which is exactly the property wanted,
-and the decision above forbids it.
+and the decision in section `Keeping the built files in Git` forbids it.
 
 ## Upstream filing decision
 
@@ -512,7 +511,7 @@ walked:
    The installed tree holds no issue list.
 6. Can we tell the maintainers something they do not know?
    Yes,
-   with the six-line reproducer above and the seven-word fix,
+   with the six-line reproducer in section `Upstream filing decision` and the seven-word fix,
    if 4 and 5 pass.
 
 Decision:
@@ -541,7 +540,7 @@ a commit no reader could read,
 a working tree holding uncommitted changes under `package/`,
 an install not made from the checkout's lock file,
 a built file whose bytes are not the record's,
-and a build that left no file each end in one line named in the section above.
+and a build that left no file each end in one line named in section `What landed in this repository`.
 Its limits are stated where they are built:
 
 - a person's own Pi session is covered only once a run has started after the merge,

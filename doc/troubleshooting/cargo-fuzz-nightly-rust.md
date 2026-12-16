@@ -285,7 +285,7 @@ gh pr view 152757 --repo rust-lang/rust
 ```
 
 No matching cargo-fuzz issue or pull request surfaced.
-Rust already has the active tracking issue and pull requests listed above.
+Rust already has the active tracking issue and pull requests listed in section `Upstream filing decision`.
 
 Constraint check:
 

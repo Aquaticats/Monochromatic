@@ -45,7 +45,15 @@ export type FigmaRecord = Readonly<Record<string, unknown>>;
  ```
  */
 export function isRecord(value: unknown,): value is Record<string, unknown> {
-  return ((typeof value) === 'object') && (value !== null);
+  if ((typeof value) !== 'object')
+    return false;
+  if ((value === null) || Array.isArray(value,))
+    return false;
+  /**
+   Prototype chain root deciding whether value is a plain keyed object.
+   */
+  const prototype: unknown = Object.getPrototypeOf(value,);
+  return (prototype === Object.prototype) || (prototype === null);
 }
 
 /**
@@ -122,6 +130,33 @@ export function asString(value: unknown,): string {
   if (((typeof value) === 'number') || ((typeof value) === 'boolean'))
     return String(value,);
   return '';
+}
+
+/**
+ Read the final dotted member of a schema enum string.
+ 
+ Kiwi decodes enums as `"EnumName.MEMBER"` while hand-built fixtures may carry
+ the bare member; taking the last segment makes both spellings resolve alike.
+ 
+ @param value - raw enum field value of unknown type
+ 
+ @returns member name, or empty string when value is not an enum string
+ 
+ @example
+ ```ts
+ enumMember('TextAlignHorizontal.CENTER'); // "CENTER"
+ ```
+ */
+export function enumMember(value: unknown,): string {
+  /**
+   String form of the raw enum value before splitting on its namespace dot.
+   */
+  const enumText = asString(value,);
+  /**
+   Index of the final dot separating enum type name from member, or -1.
+   */
+  const dotIndex = enumText.lastIndexOf('.',);
+  return dotIndex === (-1) ? enumText : enumText.slice(dotIndex + 1,);
 }
 
 /**

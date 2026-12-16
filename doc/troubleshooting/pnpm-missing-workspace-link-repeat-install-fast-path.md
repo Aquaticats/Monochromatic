@@ -172,7 +172,7 @@ install --force exit 0 link exists: true
 The steps of the issue draft (an `app` project depending on `lib` through `workspace:*`) were run exactly as written on 2026-10-29,
 in a throwaway workspace with its own `HOME`,
 with the installed `pnpm` 12.16.1.
-The first harness above used a different layout,
+The first harness in section `The draft's own reproduction` used a different layout,
 so this run is what backs the draft:
 
 ```text
@@ -349,7 +349,7 @@ Limits of this evidence:
   not pass counts;
   an earlier run of the same selection reported 186 passed and the five failures the fixture change removed).
 - An earlier run of the same prototype failed five package-manager unit tests;
-  the fixture change above is what removed them,
+  the fixture change in section `Prototype` is what removed them,
   and that is the part a reviewer should read most closely.
 - Not changed:
   after the fix a repeat install still prints `Already up to date` even though it has relinked the missing link
@@ -497,7 +497,7 @@ with the default policy of not filing.
     `gh search issues --repo pnpm/pnpm` for `missing workspace link Already up to date` and for `repeat install missing symlink node_modules not relinked` each returned no issues (checked 2026-10-29).
 6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes,
-    see "Prototype" above:
+    see section `Prototype`:
     a sibling check next to `direct_dependency_link_dangling` (`workspace_dependency_link_missing`),
     a new `Stale` variant,
     and a test.
@@ -510,8 +510,8 @@ with the default policy of not filing.
     failing on the original source and passing on the patched one.
 
 Decision:
-constraints 1 to 6 hold with the caveats written above,
-so the draft below was fileable.
+constraints 1 to 6 hold with the caveats written in section `Upstream filing decision`,
+so the draft in section `Upstream filing decision` was fileable.
 Filing is an outward-facing action on a third-party tracker,
 so `AGENTS.md` requires the repository owner's go-ahead before anything is posted;
 the owner chose "file the issue only" on 2026-10-29 and the issue was filed as
@@ -566,7 +566,7 @@ No release contains the merge yet:
 `gh release list --repo pnpm/pnpm` on 2026-10-29 shows the newest as 12.16.1 and 11.28.9,
 both published 2026-10-27,
 two days before the merge,
-so the matrix above still describes every released version.
+so the matrix in section `Upstream filing decision` still describes every released version.
 The pnpm 11 sources live under `pnpm11/` on `main`,
 and the merged diff changes them directly,
 so the v11 fix is in `main` as well.
@@ -594,7 +594,7 @@ filed as pnpm/pnpm#17485 on 2026-10-29 (the block is the pre-filing draft;
 the filed text rearranges it into the form's fields and replaces "attached" with links).
 The duplicate search found nothing,
 so this is a new-issue draft and not a comment.
-The block below is the issue exactly as it would be posted:
+The block in section `Upstream filing artifact` is the issue exactly as it would be posted:
 it holds no notes to the filer,
 and it carries the disclosure footer that pnpm's `CONTRIBUTING.md` asks for.
 
@@ -665,7 +665,7 @@ Before anyone posts it:
 - Fill pnpm's bug form field by field;
   its blank-issue option is off and its contact links say issues are for bug reports only
   (read from `.github/ISSUE_TEMPLATE/bug-report.yaml` and `config.yml` on the default branch on 2026-10-29).
-  The block below maps to the form like this:
+  The block in section `Upstream filing artifact` maps to the form like this:
   the reproduction repository URL goes in "Link to the code that reproduces this issue";
   the numbered steps go in "Reproduction steps";
   the paragraphs before the steps go in "Describe the Bug";

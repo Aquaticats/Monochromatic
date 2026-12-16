@@ -1,5 +1,11 @@
 # Strict persisted preparation input reader
 
+Note of 2026-12-16T15:05:00-05:00:
+the GitHub repository moved from `Aquaticat/Monochromatic` to `Aquaticats/Monochromatic` on 2026-10-15;
+links below that keep `Aquaticat/Monochromatic` name the owner of their time,
+and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
+
+
 Abandoned on 2026-09-16.
 The reader this record specifies was removed in `cbedea357`:
 no pass or probe entry reached it.

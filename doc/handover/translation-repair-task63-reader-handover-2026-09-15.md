@@ -377,7 +377,7 @@ Under `package/module/translation-repair/node_modules/.monochromatic/preparation
   issue and raw-readback scripts.
 - Per-stage results:
   `*-stage-rN-results.json` and `*-stage-rN-*.out`.
-- Actual-artifact consumers named in the completed-state section above.
+- Actual-artifact consumers named in the `Verified completed state` section.
 - `question-baseline-QWeptI`,
   `geometry-baseline-weNIba`:
   pre-extraction golden records with source bytes.

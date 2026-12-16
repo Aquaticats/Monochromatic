@@ -28,7 +28,7 @@ as its own systemd user unit with `MemoryMax`.
 If that launch fails,
 stop and report the error;
 do not fall back to a headless form.
-The headless commands below are the evidence of the original crash and stay as a record,
+The headless commands in section `Rule for agents: headful only (2026-10-13)` are the evidence of the original crash and stay as a record,
 not as instructions.
 
 ## Symptom
@@ -285,8 +285,8 @@ close it with `adb emu kill` after `sync`.
 
 ## Separate incident: SIGABRT in a gRPC callback of the headful launch (2026-10-14)
 
-This happened with the working headful launch form above,
-so it is not the SwiftShader boot crash and not the llvmpipe crash below.
+This happened with the working headful launch form in section `Separate incident: SIGABRT in a gRPC callback of the headful launch (2026-10-14)`,
+so it is not the SwiftShader boot crash and not the llvmpipe crash in section `Separate incident: SIGABRT in a gRPC callback of the headful launch (2026-10-14)`.
 It is recorded as a separate incident:
 the cause is not shown.
 
@@ -325,7 +325,7 @@ the cause is not shown.
 
 ## Separate incident: crash consent dialog blocks the next headful launch (2026-10-18)
 
-Three headful launches (the working form above,
+Three headful launches (the working form in section `Separate incident: crash consent dialog blocks the next headful launch (2026-10-18)`,
 a private reflink copy of the owned AVD,
 `-gpu host`) in one session:
 the first crashed with SIGSEGV in `gfxstream::host::gl::TextureResize` right after boot,
@@ -486,7 +486,7 @@ A fresh boot of the host therefore did not stop the crash.
 
 ## Separate incident: headful host-GPU SEGV in gfxstream TextureResize (2026-10-13)
 
-This is not the SwiftShader boot crash above:
+This is not the SwiftShader boot crash in section `Separate incident: headful host-GPU SEGV in gfxstream TextureResize (2026-10-13)`:
 the launch was the recommended one in "Working agent launch:
 headful,
 host GPU,

@@ -65,7 +65,7 @@ GTK's merge request [!9966][gtk-mr-9966] changes that block to `NSURL fileURLWit
 drawn from the native macOS API;
 GTK 4.24.2 [`gdk/macos/gdkmacospasteboard.c:202-204`][gtk-4.24.2-fix] has the corrected form.
 The inbound quirk is therefore in GTK versions before that fix,
-and the measured binary used the encoding shown above.
+and the measured binary used the encoding shown in section `Inbound scheme encoding`.
 
 ### Outbound pasteboard representation
 

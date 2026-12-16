@@ -57,7 +57,7 @@ and `systemd-oomd` was ending build scopes".
 The journal that would confirm it has since rotated away on this machine
 (the user journal holds one boot,
 2026-11-29T11:22:35-05:00 onward),
-so the figure above rests on the issue's own text.
+so the figure in section `Symptom` rests on the issue's own text.
 
 ## Root cause
 
@@ -119,7 +119,7 @@ then the state that decides between them.
     (`connection-to-pi.ts:440-459`),
     whose comment names the very state this record is about.
 
-3.  The `SIGKILL` stage and the fallback above are given the same 5000 ms,
+3.  The `SIGKILL` stage and the fallback in section `Root cause` are given the same 5000 ms,
     and the stage's timer starts first.
     `leavePi` sends the signal and then waits
     (`connection-to-pi.ts:383-384`):
@@ -396,7 +396,8 @@ because no upstream filing is proposed.
 
 ## What was done about issue 6651
 
-Unapproved and not final: the owner declares completion (rule `SGO`).
+Unapproved and not final:
+the owner declares completion (rule `SGO`).
 On 2026-12-16 the driver kept the 5000 ms bound and took the smaller way in issue 6651.
 `connection-to-pi.ts` now reads the status the operating system gave the process as well as the exit its own fallback marked,
 asks once more after every stage of the ending,
@@ -411,6 +412,7 @@ no measurement was taken under memory pressure (rule `NLG` forbids loading this 
 no pidfd wait was added,
 and the summary does not read the run's unit control group,
 so it does not say whether that group still holds a process.
-The controls are `src/end-reasons.unit.test.ts`, `src/connection-to-pi.unit.test.ts` and the drive test
+The controls are `src/end-reasons.unit.test.ts`,
+`src/connection-to-pi.unit.test.ts` and the drive test
 in `src/drive-pi-subagent.unit.test.ts`,
 using the stand-in of `src/stand-in-pi-ending-with-output-held-fixture.ts`.

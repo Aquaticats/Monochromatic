@@ -300,7 +300,7 @@ Its third commit named `package/mvm/cli/mise.toml` before `doc/evidence.txt`,
 which is not their index order,
 so its branch held a broken tree and its tree read found a file the base commit carried.
 The fixture now stages nothing and names every path in the commit alone,
-which is the first workaround above;
+which is the first workaround in section `Where the first case was mended`;
 every assertion the file holds is unchanged.
 
 ## Historical tree in the home snapshot at 2026-12-12T20:15:08+00:00

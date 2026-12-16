@@ -204,8 +204,8 @@ and nothing drafted for filing.
 - A prototyped fix:
   none,
   and none is warranted:
-  the consumer-side workaround above solves this repository's whole problem,
+  the consumer-side workaround in section `Upstream filing decision` solves this repository's whole problem,
   and a fix upstream would be a `vapoursynth` binding change this repository does not own.
 
 `.out-of-scope/` was read for a matching exemption and holds none for this crate or this bug class,
-so the decision above rests on the checks it names and not on an exemption.
+so the decision in section `Upstream filing decision` rests on the checks it names and not on an exemption.

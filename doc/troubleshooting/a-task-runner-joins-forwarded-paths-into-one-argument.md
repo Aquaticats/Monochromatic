@@ -254,7 +254,7 @@ see [What does not work](#what-does-not-work).
   fixed at build time and identical for every process on the runner,
   so nothing in this repository can raise it.
 - **Comparing the list against `getconf ARG_MAX`.**
-  Measured above:
+  Measured in section `What does not work`:
   the total limit was not the one that fired.
   The per-string limit has no `getconf` name and no procfs file,
   so a run-time read of it would have to be a probe of the kernel itself rather than a lookup.

@@ -103,7 +103,7 @@ impl Drop for Queue {
 `Global::queue_drop` (`wgpu-core-30.0.1/src/device/global.rs:1994-1999`) removes the queue from the hub,
 which is what runs that `Drop` when the last handle goes.
 The backtrace of the panic,
-from the harness below with `RUST_BACKTRACE=1`,
+from the harness in section `Root cause` with `RUST_BACKTRACE=1`,
 shows the chain:
 
 ```text
@@ -124,7 +124,7 @@ When the thread-local that owns the wgpu handles registers before `SNATCH_LOCK_T
 `SNATCH_LOCK_TRACE` is destroyed first and the handles are dropped second.
 That order is a property of the platform's thread-local implementation (glibc on this host),
 not something the Rust language promises,
-so the harness below pins it with a control that reverses it.
+so the harness in section `Root cause` pins it with a control that reverses it.
 
 Slint is a case with the unlucky order.
 Its platform,
@@ -148,7 +148,7 @@ The native test harness of the IDE leaks its device for this reason,
 and the launcher does the same (see the workarounds).
 I did not capture a backtrace from the IDE itself for this document;
 the IDE evidence is the recorded runs in `doc/planning/ide-gpu-snapshot-harness.md`,
-and the chain from Slint's thread-local to the panic is read from the sources above plus the minimal program below.
+and the chain from Slint's thread-local to the panic is read from the sources in section `Root cause` plus the minimal program below.
 The author of the upstream fix reports the same trigger in Slint (see the upstream filing decision).
 
 Only the snatch lock's trace is compiled in by default.
@@ -328,7 +328,7 @@ and trunk is 631 commits past it.
 Depending on a git revision of `wgpu-core` together with matching `wgpu`,
 `wgpu-hal`,
 `wgpu-types` and the naga crates,
-as the prototype below does with `[patch.crates-io]`,
+as the prototype in section `Use the upstream fix` does with `[patch.crates-io]`,
 would carry it today.
 Tradeoff:
 Slint 1.18.1 depends on the registry release of wgpu 30,

@@ -6526,7 +6526,7 @@ What it asks the owner:
 - The two decisions this round built stand with the veto open,
   as their dated lines in the proposal say.
 - `package/mvm/cli/src/backend/ovh/flavors.ts` is over the `max-lines` rule on `main` and still is;
-  the split described above is the shape that fixes it.
+  the split described in section `The rest of the open issues, read at 2026-12-15T13:20:56-05:00` is the shape that fixes it.
 
 What it leaves for a later round or the coordinating session:
 nothing the report names.

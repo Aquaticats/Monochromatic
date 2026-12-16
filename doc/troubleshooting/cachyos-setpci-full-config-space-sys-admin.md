@@ -91,7 +91,7 @@ Before the capability grant:
   including `10 c0 62 01` at `0x80`.
 - `pread` returned only the first 64 bytes,
   then EOF.
-  This is consistent with the kernel source above.
+  This is consistent with the kernel source in section `Failing catalog`.
 - The AVCs named `capability=21`,
   `sys_admin`,
   and profile `setpci`.

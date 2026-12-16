@@ -222,7 +222,7 @@ and the repository's path.
 - What was not measured:
   a production cold start through socket activation.
   The fixture starts the service itself and has no user manager,
-  so the runs above are a service that was already running and looking.
+  so the runs in section `What the round that closed the window measured` are a service that was already running and looking.
   A service started by the wake remembers the values before its first round,
   and its first look is a bound of `LOOK_AGAIN_AFTER` away,
   so the rule covers that order as well,

@@ -68,6 +68,32 @@ the sentence and the reads live in the daily update's own package
 (`package/monorepo-task/core-exec`),
 so the task a person runs and the sentence a session reads cannot disagree.
 
+## Local generated files, refreshed at session start
+
+Every session start and resume also runs `file-enforcer write --outputs local` once for the checkout the session
+opened in, so the copies Git ignores such as `.claude/skills` and `.factory/skills` are the ones of today. The folder
+comes from the SessionStart event's `cwd`, walked up to the nearest checkout whose root holds both `.git` and
+`file-enforcer.config.jsonc`. A folder that is no such checkout, and a repository whose root holds no config, get
+nothing and no message.
+
+The words include `--outputs local`, so committed outputs are never written by this hook. A session confined to a
+linked worktree writes in that worktree alone, because the walk stops at the worktree's own `.git` file and never
+reaches the main checkout above it.
+
+Nothing here holds a session up and nothing ends one. A configuration that cannot be read, a missing `file-enforcer`
+program and a write that fails each become one `systemMessage` line for the person, naming the checkout and the
+first diagnostic `file-enforcer` printed. A healthy run writes no extra bytes. Two sessions starting at once are safe
+because `file-enforcer` serializes runs per worktree through its server and replaces each file atomically.
+
+The hook is `async` in the committed plugin manifest and in `.claude/settings.local.json`, so the session starts
+before the write finishes and the first answer can still read an older copy.
+
+Measured in a disposable fixture checkout with stand-in model endpoints and the installed Claude Code 2.1.348:
+with the hook the stale copy was `TODAY` by the first answer in one of two rounds and by the fourth answer in the
+other, while without the hook every answer of both rounds read `OLD`; with a planted two-second delay in front of
+`file-enforcer`, the first answer read `OLD` and the copy on disk changed after the second answer. The turns are
+counts of real host turns; the file reads and writes were the real `file-enforcer` 0.1.4-alpha.3 on the fixture.
+
 ## Sandbox roots
 
 Claude Code lays its sandbox out as `/tmp/claude-<uid>/<workspace>/<session>/scratchpad`,

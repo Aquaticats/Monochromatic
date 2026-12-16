@@ -436,7 +436,7 @@ No new issue should be opened.
 
 Decision:
 do not file a new issue.
-The comment draft below is additive to issue 45569:
+The comment draft in section `Upstream filing decision` is additive to issue 45569:
 that thread has no deterministic reproducer and no isolation between the credential path and the transport path,
 and this one supplies both.
 Posting to `openai/codex` is an external action on a repository this project does not own,

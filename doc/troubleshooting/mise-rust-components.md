@@ -294,8 +294,8 @@ Constraints 1 to 3 and 5 hold,
 but constraint 4 fails on direct maintainer evidence,
 so the decision is do not file.
 
-1.  **Is it really upstream's fault?
-    ** Yes.
+1.  **Is it really upstream's fault?**
+    Yes.
      mise exposes `components`/`targets`
     as first-class,
      documented,
@@ -306,21 +306,21 @@ so the decision is do not file.
      yet mise applies these options only at first install and silently ignores them afterward.
      The silent divergence between declared and applied state is a defect,
      not merely a documentation gap.
-2.  **Can upstream fix it?
-    ** Yes.
+2.  **Can upstream fix it?**
+    Yes.
      The fix is not architecturally blocked,
      and upstream has already written it:
      closed PR #9839 (see "Existing upstream work") implements the same additive install-only predicate this doc
     prototyped.
      Constraint 2 passes.
-3.  **Are they supporting this use case?
-    ** Partly.
+3.  **Are they supporting this use case?**
+    Partly.
      `components` is documented and tested,
      but the maintainer questions whether mise should manage rust toolchains at all (the rust backend,
      see constraint 4),
      so support for this specific combination is shaky.
-4.  **Will they likely fix it?
-    ** No,
+4.  **Will they likely fix it?**
+    No,
      and this is the constraint that fails.
      It fails on direct maintainer communication,
      not absence of signal.
@@ -335,8 +335,8 @@ so the decision is do not file.
      the whole thread is about managing rust toolchains through mise,
     which is precisely this use case.
      A maintainer declining a comparable request is exactly the lean-no this constraint tests for.
-5.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** Yes.
+5.  **Have we prototyped a minimal fix compatible with their architecture?**
+    Yes.
      See "Prototype":
      a built-and-verified patch against commit `310e325`,
     recorded as [mise-rust-components.patch](mise-rust-components.patch).
@@ -518,7 +518,7 @@ Kept for auditability only.
 Do not file:
 the maintainer already declined this exact fix on PR #9839 (constraint 4 above),
 so a new issue would re-raise a declined request and duplicate a closed PR.
-The prototype below remains valid as evidence the fix is feasible,
+The prototype in section `Draft (do not file: duplicate of declined PR #9839)` remains valid as evidence the fix is feasible,
 but feasibility is not the blocker.
 If a future maintainer reverses the "too hacky / not worth resolving" stance,
 re-run the duplicate check and re-evaluate constraint 4 against the then-current thread.

@@ -9,7 +9,8 @@
 
  The declared type stays permissive for the keys the runtime answers differently, because one index signature cannot
  carve them out without typing every read as possibly `undefined`: `then`, `catch`, and `finally` read as `undefined`,
- and `Symbol.toPrimitive` reads as a function producing the stub's primitive text.
+ `Symbol.toPrimitive` reads as a function producing the stub's primitive text,
+ and an assigned property is discarded, so a read after a write still answers the stub.
  */
 type SilentStub =
   & ((...args: readonly unknown[]) => SilentStub)

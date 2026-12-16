@@ -201,7 +201,7 @@ and that is fixed here (`fix(git-policy-cli): a build stretch says how much of i
 
 ## 2026-11-12, later: the seconds are the wrapper's own file work, not one child
 
-The child named above is real,
+The child named in section `2026-11-12, later: the seconds are the wrapper's own file work, not one child` is real,
 and it was not the whole of the problem.
 Two readings of the same day moved the centre:
 

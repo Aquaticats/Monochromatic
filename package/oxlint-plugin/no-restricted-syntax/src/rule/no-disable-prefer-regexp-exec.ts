@@ -3,8 +3,8 @@ import type { CreateOnceRule, } from '@oxlint/plugins';
 import { banDisableRule, } from './_ban-disable-factory.ts';
 
 /**
- Bans inline suppression of `typescript-eslint/prefer-regexp-exec`, built
- via {@link banDisableRule}.
+ Bans inline suppression of oxlint's registered `typescript/prefer-regexp-exec`
+ rule and its bare `prefer-regexp-exec` spelling, built via {@link banDisableRule}.
  `RegExp#exec()` is the preferred method for regex matching.
  
  @example
@@ -14,7 +14,7 @@ import { banDisableRule, } from './_ban-disable-factory.ts';
  ```
  */
 export const noDisablePreferRegexpExec: CreateOnceRule = banDisableRule({
-  ruleId: 'typescript-eslint/prefer-regexp-exec',
+  ruleId: 'prefer-regexp-exec',
   description:
     'Disallow disabling prefer-regexp-exec. Use RegExp#exec() instead of String#match().',
   message:

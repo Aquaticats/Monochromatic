@@ -326,7 +326,7 @@ and the pin must be dropped once the alpha leaves the data
 
 ### Prototype fixes for upstream (disposable clones, not applied here)
 
-Both were checked with the harness above;
+Both were checked with the harness in section `Prototype fixes for upstream (disposable clones, not applied here)`;
 neither ran the upstream test suites.
 
 Fix in node-releases:
@@ -422,7 +422,7 @@ not wording and not an architectural restriction.
 #### 2. Can upstream fix it?
 
 Yes.
-Each prototype above is a few lines in one file.
+Each prototype in section `2. Can upstream fix it?` is a few lines in one file.
 
 #### 3. Are they supporting this use case?
 

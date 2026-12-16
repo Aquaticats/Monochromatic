@@ -27,8 +27,9 @@ import { say, sayOnStandardError } from './github-actions-step-support.ts';
  The marker the checks of the two fast subsets carry, which is what tells a task this loop runs from a check whose job
  runs its own steps.
 
- The catalogue gives this marker to the eleven tasks `advisory-core.yml` named, and to no other check, so a check added
- later with its own job is never picked up here by accident.
+ The catalogue gives this marker to the fast-subset tasks (the eleven `advisory-core.yml` named and the wrapper
+ package's TypeScript unit tests), and to no other check, so a check added later with its own job is never picked up
+ here by accident.
  */
 export const FAST_SUBSET_MARKER = 'ci-push-checks-task-v1';
 

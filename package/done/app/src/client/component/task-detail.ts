@@ -232,12 +232,15 @@ class TaskDetail extends HTMLElement {
     if (pillsContainer === null)
       return;
     /**
-     Current task snapshot; absent until the component has been hydrated.
+     Current task configuration; absent until the component has been hydrated.
      */
-    const task = this.#data
-      ?.task;
-    if (task === undefined)
+    const data = this.#data;
+    if (data === undefined)
       return;
+    /**
+     Current task snapshot used by the pill builder.
+     */
+    const { task, } = data;
 
     /**
      Fresh pill list built from the latest metadata so the container can be wholesale-replaced.
@@ -249,6 +252,7 @@ class TaskDetail extends HTMLElement {
         .loading,
       autofilled: this.#autofill
         .autofilled,
+      blockerSummaries: data.blockerSummaries,
     },);
     pillsContainer.replaceChildren(...pillElements,);
   }

@@ -408,7 +408,7 @@ and the decision changed.
 
 Decision:
 all six constraints hold,
-so the draft below is fileable as-is.
+so the draft in section `Upstream filing decision` is fileable as-is.
 It has **not** been filed.
 Opening an issue on a third-party tracker is an external action,
 and this repository's agent guidance requires authorization

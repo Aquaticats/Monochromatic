@@ -68,9 +68,9 @@ with no applied-hash entries.
 
 Claude Code 2.1.274 is a Bun bytecode build,
 so there is no `path/to/file.js:LINE` to cite.
-The reproducible substitute is a byte-level extraction from the binary named above,
+The reproducible substitute is a byte-level extraction from the binary named in section `Source trace`,
 whose checksum is pinned in the provenance section.
-Each excerpt below is the literal output of the command shown.
+Each excerpt in section `Source trace` is the literal output of the command shown.
 
 Detector and threshold:
 

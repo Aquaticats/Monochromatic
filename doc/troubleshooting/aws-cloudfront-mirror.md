@@ -505,14 +505,14 @@ dig +short CNAME aws.aquati.cat
 ## Issue 6: removing the subdomain CAA stays safe because ACM follows CNAMEs
 
 Retracted on 2026-10-09.
-The mechanism below is wrong,
+The mechanism in section `Issue 6: removing the subdomain CAA stays safe because ACM follows CNAMEs` is wrong,
 and relying on it is what let a renewal run into expiry.
 RFC 8659 section 3 climbs the parents of the queried FQDN;
 only the single-node CAA query chases the alias.
 Section 7 states this replaced the RFC 6844 algorithm that climbed CNAME and DNAME chains.
 ACM's renewal refusal for `aws.aquati.cat` on 2026-10-09 is the measured confirmation.
 See [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md).
-The text below is kept as the record of what was believed.
+The text in section `Issue 6: removing the subdomain CAA stays safe because ACM follows CNAMEs` is kept as the record of what was believed.
 
 ### Concern
 
@@ -1598,33 +1598,33 @@ issue 6 is retracted (see the Issue 6 heading).
 Its CNAME-following mechanism is not RFC-mandated safe behavior and is not standing guidance;
 the leaf CAA and hostname move recorded at the top of this document replaced it.
 
-1.  **Upstream's fault?
-    ** No. RFCs 7838,
+1.  **Upstream's fault?**
+    No. RFCs 7838,
      8659,
      1912,
      2181 define the behavior.
      ACM,
      Njalla,
      and CloudFront each implement the specs correctly.
-2.  **Can upstream fix it?
-    ** Not applicable;
+2.  **Can upstream fix it?**
+    Not applicable;
      the RFC is the spec.
-3.  **Supporting the use case?
-    ** Not applicable;
+3.  **Supporting the use case?**
+    Not applicable;
      the use case is fully supported,
      just constrained by the specs.
-4.  **Would the repo welcome our contribution?
-    ** Not applicable;
+4.  **Would the repo welcome our contribution?**
+    Not applicable;
      no contribution is proposed,
      because the RFCs define the behavior.
-5.  **Will they fix it?
-    ** Not applicable.
-6.  **Minimal-fix prototype?
-    ** Not applicable.
+5.  **Will they fix it?**
+    Not applicable.
+6.  **Minimal-fix prototype?**
+    Not applicable.
 
 **Decision:
-no upstream report.
-** The "fix" is to understand the spec
+no upstream report.**
+The "fix" is to understand the spec
 and route around it (issue 1:
 drop Alt-Svc;
 issue 2:
@@ -1650,42 +1650,42 @@ none of which apply when the cause is an unsupported key algorithm
 UX defect,
 not a behavior defect.
 
-1.  **Upstream's fault?
-    ** Yes.
+1.  **Upstream's fault?**
+    Yes.
      Error message is genuinely misleading.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      one-line change to the error string in the `CreateDistribution` validation path to name the unsupported
     algorithm or list the supported set.
-3.  **Supporting the use case?
-    ** Yes.
+3.  **Supporting the use case?**
+    Yes.
      Single-name ACM cert + CloudFront distribution is a documented,
      common combination.
-4.  **Would the repo welcome our contribution?
-    ** No source contribution is proposed;
+4.  **Would the repo welcome our contribution?**
+    No source contribution is proposed;
      a Re:
     Post feedback item is the user-feedback channel,
      not a code contribution.
-5.  **Will they fix it?
-    ** Unknown.
+5.  **Will they fix it?**
+    Unknown.
      AWS service teams do iterate on error message wording,
      but this specific message has been in the field for years across multiple algorithm changes (RSA → ECDSA,
      P-256 introduction).
      Low signal that a fix is queued.
-6.  **Minimal-fix prototype?
-    ** Not feasible;
+6.  **Minimal-fix prototype?**
+    Not feasible;
      the validation code is closed-source.
      A user-facing prototype would be a Re:
     Post feedback item with the misleading message and the actual cause.
 
 **Decision:
-do not file as a bug.
-** Already-existing internal diagnosis is enough;
+do not file as a bug.**
+Already-existing internal diagnosis is enough;
 AWS does not provide a tracker that accepts UX feedback at a granularity finer than Re:
 Post.
 If a Re:
 Post post would help future searchers find the diagnosis,
-the draft below is the content.
+the draft in section `Issue 3: CloudFront InvalidViewerCertificate error string omits key algorithm cause` is the content.
 Do not file as-is.
 
 ````md
@@ -1723,31 +1723,31 @@ so re-requests for the same `(account, domain)` reuse the existing CNAME.
 This is consistent and useful,
 but not documented in a single canonical AWS doc.
 
-1.  **Upstream's fault?
-    ** Yes,
+1.  **Upstream's fault?**
+    Yes,
      narrowly:
      docs gap.
      Behavior is reasonable;
      documentation does not call it out.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      one paragraph in the ACM DNS validation docs.
-3.  **Supporting the use case?
-    ** Yes;
+3.  **Supporting the use case?**
+    Yes;
      re-requesting after a failed cert is a common path.
-4.  **Would the repo welcome our contribution?
-    ** A docs feedback-widget suggestion is the route;
+4.  **Would the repo welcome our contribution?**
+    A docs feedback-widget suggestion is the route;
      no code contribution is proposed.
-5.  **Will they fix it?
-    ** Unknown.
+5.  **Will they fix it?**
+    Unknown.
      Docs feedback through the page's feedback widget is the standard route.
-6.  **Minimal-fix prototype?
-    ** Docs-only change;
+6.  **Minimal-fix prototype?**
+    Docs-only change;
      the prototype is the one-paragraph addition.
 
 **Decision:
-low-priority docs feedback only.
-** Future investigators can find the diagnosis here;
+low-priority docs feedback only.**
+Future investigators can find the diagnosis here;
 AWS docs feedback widget is the route if filed.
 Do not file as a bug.
 

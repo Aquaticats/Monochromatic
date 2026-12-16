@@ -362,7 +362,7 @@ export function parseFileScopes({
      */
     const scope = options[index + 1];
     if ((flag !== '--file') || (scope === undefined))
-      throw new CargoMutantsToolingError('Only repeated --file <glob> options are accepted.');
+      throw new CargoMutantsToolingError(`Only repeated --file <glob> options are accepted, got ${flag ?? ''}${scope === undefined ? '' : ` ${scope}`}.`);
     if (!isSourceGlob({
       scope,
       rules,

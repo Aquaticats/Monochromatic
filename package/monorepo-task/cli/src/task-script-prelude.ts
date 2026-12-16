@@ -131,13 +131,30 @@ const runTestFiles = async (files, nodeArgs) => {
   await Promise.all(Array.from({ length: limit }, worker))
   if (failures.length > 0) { throw new Error('task.ts: test files failed: ' + failures.join(', ')) }
 }
-const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
-const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
+const hostProbeFailures = []
+const reportHostProbeFailure = (probe, error) => {
+  const stderr = (error && typeof error === 'object' && 'stderr' in error && error.stderr !== undefined && error.stderr !== null) ? String(error.stderr).trim() : ''
+  const reason = stderr === '' ? String(error) : stderr
+  hostProbeFailures.push('task-cli: host probe ' + probe + ' failed: ' + reason)
+}
+const onPath = (command) => {
+  try { execFileSync('which', [command], { stdio: ['ignore', 'ignore', 'pipe'] }); return true }
+  catch (error) { reportHostProbeFailure('which ' + command, error); return false }
+}
+const pkgConfigOk = () => {
+  try { execFileSync('pkg-config', ['--exists', 'libpipewire-0.3', 'fontconfig', 'freetype2'], { stdio: ['ignore', 'ignore', 'pipe'] }); return true }
+  catch (error) { reportHostProbeFailure('pkg-config --exists libpipewire-0.3 fontconfig freetype2', error); return false }
+}
 const hostOk = onPath('cargo') && pkgConfigOk()
 const hostEnv = () => {
-  const clangDirs = globSync('/usr/lib/clang/*').sort()
-  const resourceDir = clangDirs[clangDirs.length - 1]
-  return { ...process.env, LIBCLANG_PATH: '/usr/lib64', BINDGEN_EXTRA_CLANG_ARGS: '-resource-dir=' + resourceDir }
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
+  const clangHeaders = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangHeaders[clangHeaders.length - 1] ?? '').split('/include/stdbool.h')[0]
+  const env = { ...process.env, LIBCLANG_PATH: '/usr/lib64' }
+  if (resourceDir !== '') { env.BINDGEN_EXTRA_CLANG_ARGS = '-resource-dir=' + resourceDir }
+  return env
 }
 const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', bound: cargoContainerBound, env: [], program: 'cargo' }
 // The build arguments the Containerfiles declare without a default: the CachyOS base image of this host's CPU level, the Rust
@@ -163,7 +180,10 @@ const containerCargo = (cargoArgs, containerOptions = {}) => {
 const runCargo = (cargoArgs) => {
   if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
   else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
-  else { containerCargo(cargoArgs) }
+  else {
+    if (hostProbeFailures.length > 0) { console.error(hostProbeFailures.join('; ')) }
+    containerCargo(cargoArgs)
+  }
 }
 const gnuTarget = 'x86_64-pc-windows-gnu'
 const gnuContainer = {

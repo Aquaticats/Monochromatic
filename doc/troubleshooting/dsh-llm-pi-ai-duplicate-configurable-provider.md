@@ -89,7 +89,7 @@ it re-declared providers it does not own.
 
 An earlier hypothesis was wrong and is worth recording:
 swallowing the `LlmError` and continuing to register the route does not work.
-The `NO_ADAPTER` variant above is the evidence:
+The `NO_ADAPTER` variant in section `Root cause` is the evidence:
 the route registration calls sit after the throw site in apply,
 so swallowing only converts a boot failure into a missing-route failure.
 
@@ -218,7 +218,7 @@ so context windows and thinking levels rot against the API.
   yes through the settings layer,
   whose profiles the shipped `ensureDirectory` reads
   (`@deepseek-ai/dsh-llm-pi-ai/lib/index.js:2920`);
-  the workaround below uses
+  the workaround in section `Upstream filing decision` uses
   that seam.
 - Constraint 4,
   welcome contribution:
@@ -235,7 +235,7 @@ so context windows and thinking levels rot against the API.
 
 Decision:
 do not file.
-The draft below stays as an auditable record and is marked "do not file as-is".
+The draft in section `Upstream filing decision` stays as an auditable record and is marked "do not file as-is".
 
 ~~~md
 do not file as-is

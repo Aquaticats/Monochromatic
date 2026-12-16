@@ -297,7 +297,7 @@ mise exec 'github:openinterpreter/openinterpreter@rust-v0.0.55' -- i --version
 
 ### Patterns that work cleanly (`matching` tool option)
 
-- The harness above installs `open-interpreter-package-x86_64-unknown-linux-musl.tar.zst`
+- The harness in section `Patterns that work cleanly (matching tool option)` installs `open-interpreter-package-x86_64-unknown-linux-musl.tar.zst`
   (`mise ✓ ... 8.2s`).
 - `interpreter --version` prints `interpreter 0.0.55`.
 - `i --version` prints `interpreter 0.0.55`.

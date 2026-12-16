@@ -848,17 +848,25 @@ and the existing deadline tests still pin the deadline breadcrumb and its abando
 
 ## sessionStorage uses run-scoped keys and adopts prior-run entries (2026-12-16)
 
-sessionStorage survives page reloads and tab restores, so a new sink instance
-meets entries left by an earlier run in the same tab. The original engine
-wrote flat `monochromatic.log.{n}` keys from a per-instance counter, counted
-no leftovers, and could evict only the entries it wrote itself. Two sinks in
-one tab started at the same key and overwrote each other, and leftovers near
+sessionStorage survives page reloads and tab restores,
+so a new sink instance
+meets entries left by an earlier run in the same tab.
+The original engine
+wrote flat `monochromatic.log.{n}` keys from a per-instance counter,
+counted no leftovers,
+and could evict only the entries it wrote itself.
+Two sinks in
+one tab started at the same key and overwrote each other,
+and leftovers near
 the quota permanently stopped session logging.
 
 The sessionStorage engine now matches the localStorage engine's persistence
-contract: keys carry a run identity (`monochromatic.log.{stamp}.{nonce}.{index}`),
+contract:
+keys carry a run identity (`monochromatic.log.{stamp}.{nonce}.{index}`),
 and the first persist adopts prior-run entries into the footprint tally and
-evicts them oldest-first before its own. For sessionStorage, `monochromatic.log.{n}`
-is also recognized as a legacy run stamped zero, oldest of all, so leftovers
-from earlier releases are reclaimed too instead of staying unadopted; keys of
-any other shape remain foreign and untouched.
+evicts them oldest-first before its own.
+For sessionStorage,
+`monochromatic.log.{n}` is also recognized as a legacy run stamped zero,
+oldest of all,
+so leftovers from earlier releases are reclaimed too instead of staying unadopted;
+keys of any other shape remain foreign and untouched.

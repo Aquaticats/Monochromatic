@@ -104,7 +104,7 @@ the document was right,
 and it was not read.
 
 So the lesson is not about `pgrep`,
-which is covered above.
+which is covered in section `It happened again six hours later, to the agent who wrote this`.
 It is that BUILDING PROCESS AUTOMATION IS A CUE TO READ THIS INDEX FIRST.
 The traps that cost the most here are the silent ones,
 and a silent trap cannot remind you it exists.

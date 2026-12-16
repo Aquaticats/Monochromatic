@@ -103,7 +103,7 @@ for token in parsed.syntax().descendants_tokens(biome_rowan::Direction::Next) {
 The syntax-error check runs **before** the token walk,
 so skipped malformed tokens do not become trusted delimiters.
 `text_trimmed()` excludes comment trivia and keeps quoted strings quoted;
-the false-positive control above passed.
+the false-positive control in section `Verified workaround` passed.
 This is a consumer-side acceptance gate,
 not an upstream parser configuration.
 

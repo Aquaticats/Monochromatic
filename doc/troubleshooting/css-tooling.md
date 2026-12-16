@@ -30,7 +30,7 @@ PostCSS plugins exist;
 Tailwind popularised `@apply`.
 In this workspace,
 every candidate pipeline failed for a different reason.
-Each failure gets its own canonical section below.
+Each failure gets its own canonical section.
 
 ## Bug 1: LightningCSS `customAtRules` chokes when CSS contains any `var()` (GitHub issue #1081)
 
@@ -60,7 +60,7 @@ introduces a second tool in the pipeline.
 This two-tool stage (LightningCSS bundle + PostCSS mixins) was the design for a while,
 then dropped entirely:
 LightningCSS and oxc-resolver were removed in favour of a pure-JS PostCSS pipeline.
-See the 2026-07-22 section and the historical current-state section below and [.out-of-scope/lightningcss.md](../../.out-of-scope/lightningcss.md).
+See the 2026-07-22 section and the historical current-state section and [.out-of-scope/lightningcss.md](../../.out-of-scope/lightningcss.md).
 
 ### Why we do not file this upstream (again)
 
@@ -367,7 +367,7 @@ the spec-exact tokenizer exists but full-stylesheet parsing was ceded to postcss
 - Repo idiom for `.conformance` sidecars is undefined across the family;
   tracked in issue #398.
 
-## Current state (historical, as of 2026-06-04; superseded by the 2026-07-22 section above)
+## Current state (historical, as of 2026-06-04; superseded by `2026-07-22: postcss replaced by the in-house css-edit CST`)
 
 Note 2026-12-15T17:54:59-05:00:
 This section records the 2026-06-04 state and is kept as history.
@@ -436,7 +436,7 @@ A package specifier like `pkg/src/index.css` fails with `"does not export subpat
 Testing both strategies requires two separate imported fixture packages:
 one with `exports` and one without.
 
-## What does not work (across all bugs above)
+## What does not work (across all bugs in this page)
 
 - "Use SCSS":
    works but discards CSS-native customisation and forces a separate preprocessor.

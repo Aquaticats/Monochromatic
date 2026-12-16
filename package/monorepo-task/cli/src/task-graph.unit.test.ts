@@ -1,4 +1,5 @@
 import { execFile, } from 'node:child_process';
+import { existsSync, } from 'node:fs';
 import {
   cp,
   mkdir,
@@ -116,6 +117,7 @@ type RecordedFixtureOptions = {
   readonly rootTarget?: boolean;
   readonly packagePath?: string;
   readonly packageFiles?: Readonly<Record<string, string>>;
+  readonly environment?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -126,7 +128,7 @@ type RecordedFixtureOptions = {
  @returns exited identities and both output streams of the invocation
  */
 async function runRecordedFixture(
-  { tasks, target, consumer = 'source', argv = [], taskSource, rootTarget = false, packagePath = 'package/fixture/subject', packageFiles = {}, }: RecordedFixtureOptions,
+  { tasks, target, consumer = 'source', argv = [], taskSource, rootTarget = false, packagePath = 'package/fixture/subject', packageFiles = {}, environment = {}, }: RecordedFixtureOptions,
 ): Promise<{ readonly events: readonly unknown[]; readonly output: string }> {
   await using directory = await mkdtempDisposable(join(scratchRoot(), 'task-graph-',),);
   const root = await realpath(directory.path,);
@@ -155,7 +157,7 @@ async function runRecordedFixture(
     rootTarget ? target : `//${packagePath}:${target}`,
     '--',
     ...argv,
-  ], { cwd: root, env: { ...process.env, TASK_TEST_FIXTURE_ROOT: root, }, },);
+  ], { cwd: root, env: { ...process.env, TASK_TEST_FIXTURE_ROOT: root, ...environment, }, },);
   const events = (await readFile(join(root, 'calls',), 'utf8',))
     .split('\n',)
     .filter((line) => line !== '',)
@@ -303,6 +305,128 @@ await appendFile(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({
         expect(String(caught.stderr,),).toContain(diagnostic,);
       },
     },),),
+    ...(['source', 'built',] as const).flatMap(consumer => [
+      it({
+        name: `${consumer} refuses a valued flag whose next word is another flag`,
+        fn: async () => {
+          const usage = 'flag "--output <path>"\nflag "--all"';
+          let caught: unknown;
+          try {
+            await recordedExecutions({
+              tasks: { capture: { usage, run: marker('must-not-run',), }, },
+              target: 'capture', consumer, argv: ['--output', '--all',],
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          if ((!Error.isError(caught,)) || (!('stderr' in caught)))
+            throw new Error('Expected task argument rejection',);
+          expect(String(caught.stderr,),).toContain('option --output needs <path>',);
+        },
+      },),
+      it({
+        name: `${consumer} command hostEnv names only a clang resource directory that holds stdbool.h`,
+        fn: async () => {
+          const actual = await recordedExecutions({
+            target: 'probe', consumer,
+            tasks: {
+              probe: {
+                run: {
+                  shell: 'node --input-type=module-typescript -e',
+                  run: `const { appendFileSync } = await import('node:fs');
+const environment = hostEnv();
+appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ args: environment.BINDGEN_EXTRA_CLANG_ARGS }) + '\\n');`,
+                },
+              },
+            },
+          },);
+          const [record,] = actual as readonly [{ readonly args?: string; },];
+          if (record.args !== undefined) {
+            const prefix = '-resource-dir=';
+            expect(record.args.startsWith(prefix,),).toBe(true,);
+            const resourceDir = record.args.slice(prefix.length,);
+            expect(resourceDir,).not.toBe('',);
+            const stdboolHeader = join(resourceDir, 'include', 'stdbool.h',);
+            expect(existsSync(stdboolHeader,),).toBe(true,);
+          }
+        },
+      },),
+      it({
+        name: `${consumer} bounds template child fanout to available parallelism`,
+        fn: async () => {
+          const extraChildren = 1;
+          const taskSource = `import { availableParallelism } from 'node:os';
+const { appendFileSync } = await import('node:fs');
+const limit = availableParallelism();
+const childCount = limit + ${extraChildren};
+let active = 0;
+let peak = 0;
+const child = async () => {
+  active += 1;
+  peak = Math.max(peak, active);
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  active -= 1;
+};
+const children = Object.fromEntries(Array.from({ length: childCount }, (_, index) => ['fan:' + (index + 1), { run: child }]));
+export default {
+  umbrella: {
+    run: async ({ runChildren }) => {
+      await runChildren('fan');
+      appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ peak, limit, childCount }) + '\\n');
+    },
+  },
+  ...children,
+};`;
+          const actual = await recordedExecutions({ tasks: {}, target: 'umbrella', consumer, taskSource, },);
+          const [record,] = actual as readonly [{ readonly peak: number; readonly limit: number; readonly childCount: number; },];
+          expect(record.childCount,).toBe(record.limit + extraChildren,);
+          expect(record.peak,).toBeLessThanOrEqual(record.limit,);
+        },
+      },),
+      ...[{
+        label: 'which',
+        which: '#!/bin/sh\necho "which probe refused: $1" >&2\nexit 1\n',
+        pkgConfig: '#!/bin/sh\nexit 0\n',
+        probe: 'which cargo',
+        reason: 'which probe refused: cargo',
+      }, {
+        label: 'pkg-config',
+        which: '#!/bin/sh\nexit 0\n',
+        pkgConfig: '#!/bin/sh\necho "pkg-config probe refused" >&2\nexit 1\n',
+        probe: 'pkg-config --exists',
+        reason: 'pkg-config probe refused',
+      },].map(({ label, which, pkgConfig, probe, reason, }) => it({
+        name: `${consumer} reports the reason a host probe failed for ${label}`,
+        fn: async () => {
+          await using directory = await mkdtempDisposable(join(scratchRoot(), 'task-host-probe-',),);
+          const bin = join(directory.path, 'bin',);
+          await mkdir(bin, { recursive: true, },);
+          await writeFile(join(bin, 'which',), which, { mode: 0o755, },);
+          await writeFile(join(bin, 'pkg-config',), pkgConfig, { mode: 0o755, },);
+          const result = await runRecordedFixture({
+            target: 'probe', consumer,
+            environment: { PATH: `${bin}:${process.env.PATH ?? ''}`, },
+            tasks: {
+              probe: {
+                run: {
+                  shell: 'node --input-type=module-typescript -e',
+                  run: `const { appendFileSync } = await import('node:fs');
+let failure = '';
+try { runCargo(['--version']); } catch (error) { failure = String(error); }
+appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ hostOk, failure }) + '\\n');`,
+                },
+              },
+            },
+          },);
+          const [record,] = result.events as readonly [{ readonly hostOk: boolean; readonly failure: string; },];
+          expect(record.hostOk,).toBe(false,);
+          expect(record.failure,).not.toBe('',);
+          expect(result.output,).toContain(probe,);
+          expect(result.output,).toContain(reason,);
+        },
+      },)),
+    ],),
     it({
       name: 'built root fanout uses the same shared dependency execution',
       fn: async () => {

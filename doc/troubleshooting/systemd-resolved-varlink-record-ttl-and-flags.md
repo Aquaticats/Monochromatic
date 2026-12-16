@@ -72,7 +72,7 @@ Not source-traced:
 that `resolvectl query --json` prints no TTL was observed by running it,
 not read in `src/resolve/resolvectl.c`.
 
-The links above are commit-pinned paths of a clone,
+The links in section `Root cause` are commit-pinned paths of a clone,
 not selection permalinks.
 They were not loaded in `agent-browser`.
 

@@ -111,8 +111,9 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
  The workflow was deleted on 2026-12-06, when `.github/workflows/push-checks.yml` replaced it; its two steps are the order
  this list keeps.
 
- The plan selects among these eleven tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)"), so each one
- is its own check with its own record: a red build of one package must not hold back the unit test of another.
+ The plan selects among these twelve tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)", extended
+ with the wrapper package's TypeScript unit tests), so each one is its own check with its own record: a red build of one
+ package must not hold back the unit test of another.
  */
 type FastSubsetTask = {
   /**
@@ -127,6 +128,12 @@ type FastSubsetTask = {
    The folder whose change, or whose dependencies' change, selects the task.
    */
   readonly folder: string;
+  /**
+   Every path pattern the check reads, when that is more than its folder: files outside the folder its tests read too.
+
+   Absent means the folder alone, with its declared dependencies and the shared inputs.
+   */
+  readonly reads?: readonly string[];
   /**
    The `mise` task the heavy job runs.
    */
@@ -146,13 +153,14 @@ type FastSubsetTask = {
 };
 
 /**
- The eleven tasks of the fast subsets, as the checks the plan selects among.
+ The twelve tasks of the fast subsets, as the checks the plan selects among.
 
  The build tasks come from the `Build fast subset` step and the unit tasks from the `Unit fast subset` step of
  `.github/workflows/advisory-core.yml`, in the order those steps named them before the workflow was deleted on 2026-12-06.
  `//package/container-limit/core:test:unit`
  runs on every push because the ledger it tests reads every tracked file (owner, 2026-12-06, the plan's own selection
- rule).
+ rule). `//package/git-policy/cli:test:unit` was added after the wrapper package's TypeScript tests went days red with no
+ check running them.
  */
 const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
   {
@@ -233,6 +241,21 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/linter/monochromatic-lint:test',
     alwaysRun: false,
   },
+  {
+    id: 'unit-git-policy-cli',
+    title: 'run the git-policy-cli TypeScript unit tests',
+    folder: 'package/git-policy/cli/',
+    task: '//package/git-policy/cli:test:unit',
+    alwaysRun: false,
+    reads: [
+      'package/git-policy/cli/',
+      'package/git-policy/cli.fuzz/',
+      'package/linter/monochromatic-lint.fuzz/',
+      'package/crate-release/cli/releasable-crates.json',
+      'doc/planning/cli-git-source-layout-groups.json',
+      'doc/planning/cli-git-zfs-account-companion-cost.md',
+    ],
+  },
 ];
 
 /**
@@ -260,7 +283,7 @@ function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
     platform: 'linux',
     job,
     marker: `${MARKER_MASTHEAD}-task-v1`,
-    reads: [task.folder,],
+    reads: task.reads ?? [task.folder,],
     wholeTree: false,
     alwaysRun: task.alwaysRun,
     task: task.task,

@@ -287,12 +287,13 @@ fn main() -> Result<()> {
     let queue = Arc::new(Mutex::new(VecDeque::from(files)));
     let (sender, receiver) = mpsc::channel::<Result<TrackMetrics>>();
     // Each worker pops a path, measures it, and sends the result or an error string.
+    let mut handles = Vec::with_capacity(workers);
     for _ in 0..workers {
         // Per-worker clones get their own names so neither shadows the shared
         // originals the loop keeps cloning from.
         let worker_queue = Arc::clone(&queue);
         let worker_sender = sender.clone();
-        thread::spawn(move || {
+        let handle = thread::spawn(move || {
             loop {
                 let popped = worker_queue.lock().expect("queue poisoned").pop_front();
                 let Some(path) = popped else { break };
@@ -303,6 +304,7 @@ fn main() -> Result<()> {
                 }
             }
         });
+        handles.push(handle);
     }
     drop(sender);
 
@@ -324,6 +326,25 @@ fn main() -> Result<()> {
         }
     }
     writer.flush()?;
+    // Join every worker so a panic is observed instead of silently shortening the corpus.
+    let mut worker_panicked = false;
+    for handle in handles {
+        if handle.join().is_err() {
+            worker_panicked = true;
+        }
+    }
+    if worker_panicked {
+        bail!(
+            "a decode worker panicked while collecting {}; the corpus is incomplete",
+            out_path.to_string_lossy()
+        );
+    }
+    if measured + failed != total {
+        bail!(
+            "collected {measured} + failed {failed} does not equal {total} tracks; corpus {} is incomplete",
+            out_path.to_string_lossy()
+        );
+    }
     println!(
         "collected {measured}/{total} tracks ({failed} failed) bin_seconds={bin_seconds} -> {}",
         out_path.to_string_lossy()

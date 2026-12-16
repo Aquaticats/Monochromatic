@@ -574,7 +574,7 @@ Decision:
 do not open anything new
 (the issue tracker is disabled,
 and a second Discussions thread would be a duplicate).
-The kept artifact is the additive comment draft below,
+The kept artifact is the additive comment draft in section `Upstream filing decision`,
 marked do not file as-is because the six constraints do not all hold.
 Posting it is an external action and stays parked until the workspace owner authorizes it.
 

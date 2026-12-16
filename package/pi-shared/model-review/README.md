@@ -59,7 +59,8 @@ using these exports.
 
 ## Availability fallback
 
-Fallback orchestration is owned by the consumer, not this package.
+Fallback orchestration is owned by the consumer,
+not this package.
 `package/pi-plugin/goal/src/review-runner.ts` runs the initially selected
 candidate first,
 activates fallback only after an attempt failure,

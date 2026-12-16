@@ -1019,7 +1019,7 @@ The work it does comes from the plan `doc/planning/where-ci-wastes-runs-cache-an
 whose owner answers of 2026-12-06 are:
 one workflow with a quick job and heavy jobs,
 `catalog-specifiers` on its inputs plus once a day,
-builds and tests chosen among the eleven fast-subset tasks,
+builds and tests chosen among the twelve fast-subset tasks,
 and other operating systems only where relevant.
 
 ### The workflow
@@ -1745,8 +1745,13 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
-  the eleven fast-subset tasks,
+  the twelve fast-subset tasks,
   `build-` and `unit-` by id.
+  `unit-git-policy-cli` runs `//package/git-policy/cli:test:unit`,
+  and reads the package,
+  its fuzz sidecar,
+  the linter fuzz scripts,
+  the crate-release list and the two planning files its tests read.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
 - `ci-push-checks-logger-fuzz-v1`:

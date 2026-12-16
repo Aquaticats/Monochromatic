@@ -74,7 +74,7 @@ and runtime directory.
 It never assigns original path to privileged `PATH`.
 Until 2026-10-31 it also carried the exemption UID,
 a companion command and the original path under the private name `WG_QUICKER_CALLER_PATH`;
-see "Change record" below.
+see section `Change record`.
 
 ### sudo intentionally replaces command search path
 
@@ -365,4 +365,4 @@ a config with `ExemptMark` whose companion is not found now stops `up` with `Wat
 naming the searched locations and how to install,
 and rolls back through the cleanup of `up`.
 A config without `ExemptMark` is unaffected.
-Text above that names the removed settings is kept as the record of the first design.
+Text in section `Change record` that names the removed settings is kept as the record of the first design.

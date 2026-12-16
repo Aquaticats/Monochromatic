@@ -55,8 +55,7 @@ so none of the following was tested:
 - the two linkers differ in how they pick the CRT import library when static and dynamic ones are both named;
 - `+crt-static` is applied to rustc's own link arguments but not to something the build adds for a dependency.
 
-A test that would separate them is to print the exact link line (`cargo rustc --release --target
-x86_64-pc-windows-msvc -- --print link-args`,
+A test that would separate them is to print the exact link line (`cargo rustc --release --target x86_64-pc-windows-msvc -- --print link-args`,
 or the linker's `/VERBOSE` output) for both linkers and to list the
 `/DEFAULTLIB:` directives of the dependency objects.
 
@@ -100,7 +99,7 @@ Update 2026-10-15:
 that export is removed from the workflow,
 because `.cargo/config.toml` no longer sets a `linker` key for the MSVC targets,
 so `link.exe` is the default (`doc/decision/music-player-windows-linkers.md`).
-The paragraph below describes the state when the export existed.
+The paragraph in section `Verified workarounds` describes the state when the export existed.
 The environment variable takes precedence over the `linker` key of the config file,
 so developers keep their `lld-link.exe` pin.
 

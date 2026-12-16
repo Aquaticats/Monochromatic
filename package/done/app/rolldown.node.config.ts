@@ -30,6 +30,9 @@ const config: NodeFlavorConfig = nodeConfig({
     focusDropdown: './src/client/component/focus-dropdown.ts',
     toastMessage: './src/client/component/toast-message.ts',
     searchBar: './src/client/component/search-bar.ts',
+    inboxSuggested: './src/client/inbox-suggested.ts',
+    prompts: './src/lib/ai/prompts.ts',
+    settings: './src/client/settings.ts',
     server: './src/server.ts',
   },
 },);

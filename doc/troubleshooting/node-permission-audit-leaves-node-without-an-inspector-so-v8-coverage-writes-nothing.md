@@ -7,7 +7,7 @@ Checked:
 the permission-model code path in `src/env.cc`,
 the coverage hook in `lib/internal/util.js`,
 and both workarounds,
-each run once on the Node named below.
+each run once on the Node named in section `Node.js 26.14.0 with NODE_OPTIONS=--permission-audit creates no V8 inspector, so NODE_V8_COVERAGE writes no file`.
 Open:
 no upstream filing,
 and no test in this repository pins any of it.
@@ -23,7 +23,7 @@ Error: No target coverage found under /…/toml-edit-cov-Jb8ONP; did the driver 
 ```
 
 The driver did run:
-the line above is its summary.
+the line in section `Symptom` is its summary.
 The directory holds no `coverage-<pid>-<timestamp>-0.json` at all,
 and the message points at the wrong party,
 because `NODE_V8_COVERAGE` was set correctly.
@@ -166,7 +166,7 @@ Node.js `26.14.0`,
 the version in this repository's `toolchain.lock.json`,
 installed at `~/.local/share/monochromatic-dev/toolchain/node/26.14.0/node-v26.14.0-linux-x64/bin/node`
 (`node --version` printed `v26.14.0`);
-the source quoted above is tag `v26.14.0`,
+the source quoted in section `Verification` is tag `v26.14.0`,
 which `gh api repos/nodejs/node/git/ref/tags/v26.14.0` peels to commit `193c052e408b17c35a6c867858c16bcdfe89f5da`.
 The system package `/usr/bin/node` (`v26.13.1`) behaves identically,
 so this is not one build.
@@ -324,4 +324,4 @@ and the six-constraint check below records why.
 
 The cost of the defect is one confusing message per coverage run in a session
 that sets the flag,
-and the workarounds above clear it.
+and the workarounds in section `Upstream filing decision` clear it.

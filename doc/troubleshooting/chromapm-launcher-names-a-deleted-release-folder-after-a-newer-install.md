@@ -34,7 +34,7 @@ a record that names a program no version move deletes,
 is fixed on branch `fix/mpm-shadow-launcher-records-and-lock-warning`
 (2026-11-08),
 and no release carries it yet;
-the section "Fixed 2026-11-08T18:11:43-05:00" below records why and how.
+the section section `Fixed 2026-11-08T18:11:43-05:00` records why and how.
 The tool is `package/mpm-shadow/cli`,
 which this repository owns,
 so there is no upstream to file against.
@@ -120,7 +120,7 @@ and `run_closure_step_at` in `closure_step.rs` turned that into
 That is a skip with exit 0 and a wrong remedy.
 The red run of the new test printed exactly that text for status 126 before the change.
 Now a `cargo` that starts and exits 126 or 127 fails the run with a processing failure that quotes the `cargo` standard error,
-which for the launcher fix above includes the tool,
+which for the launcher fix in section `Second symptom: rust/avoidable-closure skipped with exit 0` includes the tool,
 both versions and `` `mpm install` in <tree> ``.
 A `cargo` missing from the machine and a `cargo` answering 101 (no `cargo-dylint`) stay documented skips.
 The tests are `a_cargo_that_cannot_start_its_program_fails_the_run_instead_of_skipping` (`closure_step_tests.rs`)
@@ -151,14 +151,14 @@ with tests that build the layout above in a disposable directory
   and a program missing under `current` stays as recorded.
 
 Before the fix the first three failed
-(exit 127 with the message above),
+(exit 127 with the message in section `Verification`),
 and the two controls of the unit tests passed.
 
 ## Fix
 
 `package/mpm-shadow/cli/src/toolchain/launcher_current_link.rs`:
 `program_to_run` returns the recorded program when it exists,
-otherwise the program of the same file name found under the `current` link above it,
+otherwise the program of the same file name found under the `current` link in section `Fix` it,
 and `missing_program_advice` is the sentence printed after `could not start` when nothing is found.
 The README section "The launcher" of `package/mpm-shadow/cli` describes both.
 
@@ -317,7 +317,7 @@ so its launcher answers with that checkout's lock
 (measured:
 from a worktree whose lock pinned alpha.5,
 the main checkout's launcher printed no warning and the worktree's own launcher printed it).
-This is the documented limit under "Limits" above and not a stale record:
+This is the documented limit under section `Limits` and not a stale record:
 the records of the worktree launchers name the worktree's lock file.
 The warning did not say which lock it read,
 which made this hard to see;
@@ -371,7 +371,7 @@ and only a shadow that belongs to no install needs `/proc` now.
   88 the record rewrite without the file check,
   8 only the both-versions sentence.
 - Not fixed here,
-  and fixed in "Fixed 2026-11-08T18:11:43-05:00" below:
+  and fixed in section `Fixed 2026-11-08T18:11:43-05:00`:
   the dangling records themselves.
   A record written by a release before that fix names the version-carrying folder below `current`
   (the measurement is `the_program_a_record_names_is_the_version_folder_a_newer_install_deletes` in `published_archive_tests.rs`),

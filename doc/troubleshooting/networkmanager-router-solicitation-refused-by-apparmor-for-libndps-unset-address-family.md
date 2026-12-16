@@ -824,7 +824,7 @@ the owner declares completion.
 
 What was done:
 the distribution's own recipe was taken from its packaging repository,
-given the one line of the change above as a patch,
+given the one line of the change in section `The distribution's package with the line, built and ready to install` as a patch,
 built in a container from the distribution's own image as an unprivileged user with `makepkg`,
 proved to set the destination's family against the unchanged 1.9-1.1 as its control,
 and compared with that package field by field.
@@ -853,7 +853,7 @@ which the built files cannot show,
 so either names the same package.
 The recipe is one file at that commit,
 and [GitLab serves its `PKGBUILD` as plain text at that commit][pkg-file],
-which is the block below.
+which is the block in section `The recipe, and what the distribution's build adds to it`.
 An automated browser meets that site's Anubis challenge instead,
 so the block was checked against the file GitLab answered and against the
 commit's own object in a clone of the repository:
@@ -1029,7 +1029,7 @@ was refused by `makepkg` with
 ==> ERROR: pkgrel must be of the form 'integer[.integer]', not 1.1.1.
 ```
 
-so `1.2` is the one step above `1.1` that stays under `2`.
+so `1.2` is the one step in section `The release number, and what the distribution's next release does to it` `1.1` that stays under `2`.
 
 `vercmp`,
 which is what pacman compares versions with,
