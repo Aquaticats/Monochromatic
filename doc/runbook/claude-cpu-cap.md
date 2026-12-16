@@ -218,6 +218,7 @@ Read them with `journalctl --user --unit=claude-cpu-watch --follow --lines=0 --o
   nothing is watching until the unit restarts.
 - `HOOK-RUN-WOULD-END session <pid> run <pid> (<program>) made no progress for 2 intervals of 2000 ms; would send SIGTERM to <n> process(es): ...`:
   the watcher is in the `report` mode and names a run it would end,
+  and a deciding run past its own bound says `a call would go through unjudged by it`;
   because nothing of the run or of its descendants moved across two of the watcher's own intervals;
   the line names the session,
   the process and why,
@@ -231,6 +232,8 @@ Read them with `journalctl --user --unit=claude-cpu-watch --follow --lines=0 --o
 - `HOOK-RUN-ENDED` in that shape,
   at `warn` instead of `info`:
   the pass that judged the run ended it with the end signal,
+  and a deciding run that stood past its own bound adds
+  `the run stood past its own <deadline> ms bound, so a call went through unjudged by it`,
   and a signal the kernel refused is named in the same line as refused with the kernel's own reason.
 - `HOOK-RUN-KILLED` in the same shape,
   at `warn`:
