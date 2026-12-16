@@ -29,7 +29,8 @@ pub fn join_normalized(
     relative: &str,
 ) -> String {
     let combined: String = format!("{base}/{relative}");
-    let absolute: bool = combined.starts_with('/');
+    // Like `posix.join`, only an absolute base makes the result absolute; an empty base keeps the path relative.
+    let absolute: bool = base.starts_with('/');
     let mut kept: Vec<&str> = Vec::new();
     for segment in combined.split('/') {
         if segment.is_empty() || segment == "." {

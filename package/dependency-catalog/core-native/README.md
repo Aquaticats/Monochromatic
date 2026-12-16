@@ -83,6 +83,9 @@ none of which changes any committed file:
 - A new `[workspace.dependencies]` table is separated by exactly one blank line even when the file lacks a final newline.
 - Invalid TOML in a manifest is an `Error::Toml` naming the file,
   where the TypeScript tool threw the parser's error.
+- An inline `workspace = {}` table in a manifest that needs a generated
+  `[workspace.dependencies]` table is a sync issue instead of a silent skip,
+  because Cargo cannot resolve the inherited entries without that table.
 
 ## Tests
 
