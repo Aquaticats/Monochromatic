@@ -109,11 +109,12 @@ Both appendixes and the secret must obey it:
 - Two shapes per line.
   A bare line is a case-sensitive literal substring.
   A line shaped `/PATTERN/FLAGS` is a regex whose first and last `/` delimit the pattern;
-  if the trailing flag run is not all ASCII-lowercase the whole line is treated as a literal instead.
+  a trailing run of ASCII letters is a flags slot,
+  and a non-letter trailing run makes the whole line a literal instead.
 - `FLAGS` accepts only `m` and `x`,
   which the always-multiline,
    always-verbose engine treats as no-ops and drops.
-  Any other flag letter (for example `i` or `s`) is a hard,
+  Any other flag letter, uppercase included (for example `i`, `s` or `I`), is a hard,
    fail-closed load error;
   the loader rejects the whole ruleset rather than silently change match semantics.
   For case-insensitivity,

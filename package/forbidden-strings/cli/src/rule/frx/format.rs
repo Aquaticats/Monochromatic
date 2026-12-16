@@ -10,8 +10,8 @@
 //!  One file never mixes formats.
 //!
 //! The legacy path treats a blank or `#`-comment line as a skip,
-//!  a `/PATTERN/FLAGS` line whose trailing run is all ASCII-lowercase as a regex rule (with `m`/`x`
-//! accepted as no-ops and any other flag a hard fail-closed error),
+//!  a `/PATTERN/FLAGS` line whose trailing run is all ASCII letters as a regex rule (with `m`/`x`
+//! accepted as no-ops and any other flag letter, uppercase included, a hard fail-closed error),
 //!  and every other non-blank line as a bare literal escaped into the verbose dialect,
 //!  short ones gated behind word boundaries.
 //!  That single-line classification is shared with a one-significant-line tail-format section,
@@ -96,10 +96,12 @@ fn is_unsupported_flag(flag: &char) -> bool {
     return *flag != 'm' && *flag != 'x';
 }
 
-/// Whether a character of the trailing run is a lowercase letter,
-/// as a flags slot requires.
-fn is_lowercase_flag(flag: char) -> bool {
-    return flag.is_ascii_lowercase();
+/// Whether a character can belong to a flags slot.
+///
+/// The flags slot is a trailing run of ASCII letters; lowercase `m` and `x`
+/// are accepted no-ops and every other letter is refused by [`first_bad_flag`].
+fn is_flag_letter(flag: char) -> bool {
+    return flag.is_ascii_alphabetic();
 }
 
 /// Reports the first flag letter outside the `{m, x}` no-op set,
@@ -126,10 +128,11 @@ pub(super) struct SignificantRule {
 ///
 /// A regex line needs at least two delimiting slashes,
 ///  a closing slash past the opening one,
-///  and a trailing run that is entirely ASCII-lowercase (an empty run counts);
-///  its `m`/`x` flags drop as no-ops and any other flag fails closed with a redacted error at `index`.
+///  and a trailing run of ASCII letters (an empty run counts);
+///  its `m`/`x` flags drop as no-ops and any other flag letter, uppercase included,
+///  fails closed with a redacted error at `index`.
 ///  Any other shape,
-///  including a slashed line whose trailing run is not all-lowercase,
+///  including a slashed line whose trailing run is not all ASCII letters,
 ///  is a bare literal escaped into the verbose dialect and short-literal boundary-gated.
 ///  The caller guarantees `line` is significant,
 ///  so there is no skip case here.
@@ -145,9 +148,9 @@ pub(super) fn significant_line_rule(
         && last > 0
     {
         let flags = &trimmed[last + 1..];
-        // Only an all-lowercase trailing run is a flags slot; otherwise the line is
-        // a literal that merely happens to contain slashes.
-        if flags.chars().all(is_lowercase_flag) {
+        // A trailing run of ASCII letters is a flags slot; a non-letter trailer
+        // keeps the line a literal that merely happens to contain slashes.
+        if flags.chars().all(is_flag_letter) {
             if let Some(flag) = first_bad_flag(flags) {
                 return Err(LoadError::UnsupportedFlag {
                     index,
