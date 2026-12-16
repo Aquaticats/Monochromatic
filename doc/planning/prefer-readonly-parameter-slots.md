@@ -450,8 +450,7 @@ while a boundary named one of its properties.
    No slot.
    The binding takes the whole-parameter slot,
    and a caller's unknown computed key contributes to every property slot.
-- **Caller literal,
-   property order**.
+- **Caller literal and property order**.
    Resolved by walking the literal's properties in reverse
    for each target key:
    an exact match contributes its value and stops;

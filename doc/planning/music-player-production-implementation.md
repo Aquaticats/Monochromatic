@@ -1236,8 +1236,7 @@ QAB):
   then the default ALSA device),
   `Update::AudioUnavailable` with a notice in the window.
   Runtime packages:
-  `apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-clien t
-  wayland-libs-egl libxkbcommon mesa-egl mesa-gles mesa-dri-gallium alsa-lib`.
+  `apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon mesa-egl mesa-gles mesa-dri-gallium alsa-lib`.
   My fresh run on the merged head:
   `lint:slint`,
   `lint:clippy` clean and nextest 1448 passed,

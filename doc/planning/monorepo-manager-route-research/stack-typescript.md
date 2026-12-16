@@ -208,8 +208,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
   Exit:
   a `process.on('SIGCHLD')` listener sweeps `waitid(P_PIDFD, ..., WEXITED|WNOHANG)` over running tasks.
 - Spawn (stable-API fallback):
-  `child_process.spawn('systemd-run', ['--user', '--scope', '--slice=<tool>-tasks.slice', '--expand-environment=no', '-p
-  ', 'MemoryMax=...', '--', ...argv], { detached: true })`,
+  `child_process.spawn('systemd-run', ['--user', '--scope', '--slice=<tool>-tasks.slice', '--expand-environment=no', '-p', 'MemoryMax=...', '--', ...argv], { detached: true })`,
   with freeze,
   thaw,
   and kill through `systemctl --user freeze|thaw|kill`.
@@ -287,8 +286,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 - Pipe streaming from FFI-created pipes works without blocking the loop;
   a pidfd cannot be wrapped:
   `node --experimental-ffi SCRATCH/stdio-probe.ts` printed
-  `"pidfdSocket":"throws: TypeError [ERR_INVALID_FD_TYPE]: Unsupported fd type: UNKNOWN","stdout":["line-1","line-2","li
-  ne-3"],"maxTimerGapMs":22`
+  `"pidfdSocket":"throws: TypeError [ERR_INVALID_FD_TYPE]: Unsupported fd type: UNKNOWN","stdout":["line-1","line-2","line-3"],"maxTimerGapMs":22`
   (verified,
   measured).
 - `process.execve` is also Stability 1 Experimental (`doc/api/process.md:1700-1742`,
@@ -384,8 +382,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 ### R4: btrfs
 
 - `node --experimental-ffi SCRATCH/btrfs-probe.ts ~/temp/agent/ts-stack-btrfs-probe-2026-09-16` printed
-  `"statfsType":"0x9123683e","copyFile FICLONE_FORCE":{"ok":true,"ms":52.21},"copyFile default":{"ok":true,"ms":0.19},"g
-  etSubvolInfo":{"rc":0,"treeid":"257","generation":"478203"},"ffiFiclone":{"rc":0,"ms":0.04}`
+  `"statfsType":"0x9123683e","copyFile FICLONE_FORCE":{"ok":true,"ms":52.21},"copyFile default":{"ok":true,"ms":0.19},"getSubvolInfo":{"rc":0,"treeid":"257","generation":"478203"},"ffiFiclone":{"rc":0,"ms":0.04}`
   (verified,
   measured).
   `treeid` 257 matches the `/home` subvolume id recorded in the input research.
@@ -452,8 +449,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 ### R7: file-enforcer interop
 
 - `node SCRATCH/fe-import-probe.ts` printed
-  `{"importOk":true,"exportCount":80,"fsPromisesGlob":"function","globMatches":22,"asyncLocalStorage":"ctx","queryReimpo
-  rtSeesNewContent":true}`
+  `{"importOk":true,"exportCount":80,"fsPromisesGlob":"function","globMatches":22,"asyncLocalStorage":"ctx","queryReimportSeesNewContent":true}`
   (verified,
   measured).
 - In-process reuse keeps the module singletons listed in the input research,
@@ -563,8 +559,8 @@ Triggers:
 Ranked by severity,
 most severe first.
 
-1.  **Every race-free and loss-free path runs through an experimental,
-    memory-unsafe core module.**
+1.  **Every race-free and loss-free path runs through an experimental,**
+    **memory-unsafe core module.**
     Placement before exec (`pidfd_spawnp` with `SETCGROUP`) and overflow-aware watching both need `node:ffi`,
     Stability 1,
     four months old,

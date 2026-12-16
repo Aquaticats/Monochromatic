@@ -443,9 +443,9 @@ the composer still holds `An unsent draft`;
 `Simulated replies waiting: 1`;
 Send is not disabled.
 
-**S3 Define,
-call,
-and write are three operations.**
+**S3 Define,**
+**call,**
+**and write are three operations.**
 In the `functions` lab,
 Run as given,
 then remove the `// ` markers and Run again.
@@ -484,9 +484,9 @@ Observed comparison tail:
 `Batch complete; successful reply count: 4`
 and `Every reply in start order: ["Reply 0", "Reply 1", "Reply 2", "Reply 3"]`.
 
-**S6 Construction,
-return,
-observation.**
+**S6 Construction,**
+**return,**
+**observation.**
 In the `constructor` lab,
 Run.
 Observed monitor:
@@ -499,9 +499,9 @@ Observed snapshots:
 the returned Promise is `{}` in JSON and `Promise { <state unknown> }` in Showify both before and after fulfillment,
 while the observer's value is `{"text":"Hello Ada"}` / `{ text: "Hello Ada" }`.
 
-**S7 Settlement,
-ignored calls,
-receipts.**
+**S7 Settlement,**
+**ignored calls,**
+**receipts.**
 In the settlement toy,
 click Create 1,
 Reject 1,
