@@ -320,7 +320,7 @@ use crate::walk::WorkingTreeListing;
 //           Skip set composition:
 //             - The actual rules file (whatever the user passed via
 //               `--rules` or `FORBIDDEN_STRINGS_RULES`; falls back to
-//               the default `forbidden-strings.local.txt` in cwd).
+//               `forbidden-strings.local.txt` at the repository root or cwd).
 //
 //           The three generated rule-source files live in
 //           `build_self_match_set`, which applies to positional
@@ -621,6 +621,34 @@ fn rules_from_environment() -> Option<String> {
     return env::var("FORBIDDEN_STRINGS_RULES").ok();
 }
 
+/// The implicit default rules file,
+///  resolved at the repository root inside a repository and from the working directory outside one.
+fn default_rules_path(repository_root: Option<&std::path::Path>) -> std::path::PathBuf {
+    match repository_root {
+        Some(root) => return root.join("forbidden-strings.local.txt"),
+        None => return std::path::PathBuf::from("forbidden-strings.local.txt"),
+    }
+}
+
+/// Resolves relative rules-list entries against the repository root when the
+/// process runs inside a repository.
+///
+/// Absolute entries and standalone runs keep their paths as written,
+/// so a run outside any repository still resolves relative entries against the working directory.
+fn resolve_rules_list_entries(
+    entries: &mut [RulesEntry],
+    repository_root: Option<&std::path::Path>,
+) {
+    let Some(root) = repository_root else {
+        return;
+    };
+    for entry in entries {
+        if entry.path.is_relative() {
+            entry.path = root.join(&entry.path);
+        }
+    }
+}
+
 /// Run the scanner from real process arguments and environment values.
 // What:     `pub fn run_cli_from_env() -> Result<i32>` is the library
 //           entry point. It asks clap to parse `env::args()`, applies the
@@ -695,16 +723,21 @@ pub fn run_cli_from_env() -> Result<i32> {
         }
     };
 
+    // A present `.git` at an ancestor anchors the default and relative rules
+    // paths and the `--all` walk, wherever the run starts.
+    let repository_root: Option<std::path::PathBuf> = path_scan::repository_root();
+
     // A subcommand is a disjoint operation, not a scan option. Dispatch before
     // reading scan-mode environment fallback or walking candidate files.
     if let Some(command) = &cli.command {
-        let compile_entries: Vec<RulesEntry> = match parse_rules_list(command.rules_path()) {
+        let mut compile_entries: Vec<RulesEntry> = match parse_rules_list(command.rules_path()) {
             Ok(parsed) => parsed,
             Err(error) => {
                 eprintln!("forbidden-strings: --rules: {}", error);
                 return Ok(2);
             }
         };
+        resolve_rules_list_entries(&mut compile_entries, repository_root.as_deref());
         for skipped in runtime_cache::compile_rules_to_cache(&compile_entries)? {
             tracing::info!(path = %skipped.display(), "optional rules file is absent; skipped");
         }
@@ -721,13 +754,13 @@ pub fn run_cli_from_env() -> Result<i32> {
     //           either argv or env storage; owned `String` is simpler and matches
     //           the loader API.
     // Why:      Preserve documented precedence: `--rules`, then env var, then
-    //           `./forbidden-strings.local.txt`.
+    //           `forbidden-strings.local.txt` at the repository root (or cwd).
     //
     // What:     `let explicit_rules_source = cli.rules_path.is_some() || ...;`
     //           records, BEFORE the `or_else` chain below consumes
     //           `cli.rules_path`, whether the rules path was named explicitly
-    //           (`--rules` or the env var) rather than falling back to the cwd
-    //           default. `.is_some()` asks an `Option` "do you hold a value?";
+    //           (`--rules` or the env var) rather than falling back to the default
+    //           file. `.is_some()` asks an `Option` "do you hold a value?";
     //           `env::var(...).is_ok()` asks the same of the env lookup's
     //           `Result`.
     // Why:      `--builtin-rules` tolerates a MISSING implicit default file
@@ -761,7 +794,10 @@ pub fn run_cli_from_env() -> Result<i32> {
     // ```
     let rules_entries: Vec<RulesEntry> = match rules_value {
         Some(value) => match parse_rules_list(&value) {
-            Ok(parsed) => parsed,
+            Ok(mut parsed) => {
+                resolve_rules_list_entries(&mut parsed, repository_root.as_deref());
+                parsed
+            }
             Err(error) => {
                 eprintln!(
                     "forbidden-strings: invalid rules list in --rules or FORBIDDEN_STRINGS_RULES: {}",
@@ -770,11 +806,14 @@ pub fn run_cli_from_env() -> Result<i32> {
                 return Ok(2);
             }
         },
-        None => vec![frx_load::single_entry(
-            std::path::Path::new("forbidden-strings.local.txt"),
-            builtin_rules,
-            false,
-        )],
+        None => {
+            let default_path: std::path::PathBuf = default_rules_path(repository_root.as_deref());
+            vec![frx_load::single_entry(
+                default_path.as_path(),
+                builtin_rules,
+                false,
+            )]
+        }
     };
 
     // What:     `let all = cli.all;` copies the parsed boolean flag. `bool` is a
@@ -861,6 +900,7 @@ pub fn run_cli_from_env() -> Result<i32> {
         builtin_rules,
         quiet_absence: !explicit_rules_source,
         list_working_tree: all,
+        walk_root: repository_root.clone(),
     };
     let (rules_result, listed_result): (Result<_>, Option<Result<WorkingTreeListing>>) =
         run_startup_work(&startup_request);
@@ -998,9 +1038,6 @@ pub fn run_cli_from_env() -> Result<i32> {
     //           files at the repo root, in both --all and explicit-arg modes.
     // Why:      Resolve symlinks once here rather than per file.
     let cwd_canonical = std::fs::canonicalize(".").ok();
-    // A present `.git` at an ancestor identifies repository-relative name labels
-    // and anchors the generated rule-source paths, wherever the run starts.
-    let repository_root = path_scan::repository_root();
     // What:     The generated rule-source paths, built once for BOTH modes.
     // Why:      They hold literal copies of rule bodies and match their own
     //           rules, so a positional argument naming one (CI's changed-file

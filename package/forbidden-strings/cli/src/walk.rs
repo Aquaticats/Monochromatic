@@ -209,7 +209,7 @@ fn unreadable_index_cause(
 }
 
 /// Implements `list_files`.
-// What:     `pub fn list_files(root: &str) -> Result<WorkingTreeListing>`
+// What:     `pub fn list_files(root: impl AsRef<Path>) -> Result<WorkingTreeListing>`
 //           walks the working tree starting at `root` and returns the
 //           paths to scan (UTF-8) plus, when a repository was found but
 //           its index could not be read, why the tracked-file union is
@@ -229,7 +229,7 @@ fn unreadable_index_cause(
 //   return { files, unionGap };
 // }
 // ```
-pub fn list_files(root: &str) -> Result<WorkingTreeListing> {
+pub fn list_files(root: impl AsRef<std::path::Path>) -> Result<WorkingTreeListing> {
     // What:     `Arc::new(Mutex::new(Vec::new()))` allocates an empty
     //           `Vec<String>`, wraps it in a `Mutex`, then heap-
     //           allocates that mutex behind an atomically-refcounted
@@ -278,7 +278,8 @@ pub fn list_files(root: &str) -> Result<WorkingTreeListing> {
     //   parallel: true,
     // });
     // ```
-    let walker = WalkBuilder::new(root)
+    let root_path: &std::path::Path = root.as_ref();
+    let walker = WalkBuilder::new(root_path)
         .hidden(false)
         .ignore(false)
         .filter_entry(is_not_version_control_directory)
@@ -376,7 +377,6 @@ pub fn list_files(root: &str) -> Result<WorkingTreeListing> {
     //   }
     // }
     // ```
-    let root_path = std::path::Path::new(root);
     let mut union_gap: Option<UnionGap> = None;
     let mut working_tree: Option<crate::git_working_tree::GitWorkingTree> = None;
     match crate::git_working_tree::discover(root_path) {
