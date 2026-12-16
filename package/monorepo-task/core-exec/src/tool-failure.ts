@@ -176,7 +176,13 @@ export type UnjudgedAnalysisFacts = {
  */
 export class UnjudgedAnalysisError extends Error {
   /**
-   @param facts - task, tool, and what the analyzer failed to judge
+   @param task - task that owns the wrapper, which prefixes the message
+   
+   @param tool - command whose analyzer could not judge every file
+   
+   @param crashHeader - first line of the crash report, when a child crashed
+   
+   @param unjudgedFiles - files whose semantic evidence was unavailable
    */
   constructor({
     task,

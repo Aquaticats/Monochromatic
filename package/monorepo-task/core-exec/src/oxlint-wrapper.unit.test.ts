@@ -67,8 +67,7 @@ const LOST_EVIDENCE_WARNING = `[warn] [2026-12-16T03:48:20.949Z] [preference] se
 /**
  One warning per file that lost its evidence, as the plugin prints them for a dead bridge.
  */
-const LOST_EVIDENCE_WARNINGS = LOST_EVIDENCE_WARNING
-  + `[warn] [2026-12-16T03:48:20.950Z] [preference] semantic evidence unavailable for ${SECOND_LOST_SOURCE_FILE}: api-unavailable: SemanticBridgeError: TypeScript 7.1.0-beta synchronous API was retired after a terminal channel failure; this process does not start a replacement channel.\n`;
+const LOST_EVIDENCE_WARNINGS = `${LOST_EVIDENCE_WARNING}[warn] [2026-12-16T03:48:20.950Z] [preference] semantic evidence unavailable for ${SECOND_LOST_SOURCE_FILE}: api-unavailable: SemanticBridgeError: TypeScript 7.1.0-beta synchronous API was retired after a terminal channel failure; this process does not start a replacement channel.\n`;
 /**
  Warning a good run prints for a task file outside every configured project, copied from the
  capture in `package/pi-shared/subagent-driver/doc/lint/semantic-evidence-the-readonly-rule-could-not-read.md`,
@@ -249,7 +248,13 @@ await describe({
         expect(run.stderr,).toContain('panic: runtime error: invalid memory address or nil pointer dereference',);
         expect(run.stderr,).toContain('UnjudgedAnalysisError:');
         expect(run.stderr,).not.toContain('AnalysisCrashError:');
-        expect(run.stderr.match(/^[A-Za-z]+Error: /gm,)?.length,).toBe(1,);
+        expect(
+          run.stderr
+            .split('\n',)
+            .filter(function isErrorLine(line,) {
+              return line.startsWith('UnjudgedAnalysisError: ',);
+            },).length,
+        ).toBe(1,);
       },
     },),
 

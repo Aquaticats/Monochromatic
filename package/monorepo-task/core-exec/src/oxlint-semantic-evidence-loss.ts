@@ -33,11 +33,6 @@ const WARNING_MARKER = 'semantic evidence unavailable for ';
 const KNOWN_SEMANTIC_GAP_REASONS: ReadonlySet<string> = new Set(['project-not-found',],);
 
 /**
- Reason text that follows the file in a `SemanticBridgeError` warning.
- */
-const REASON_PATTERN = /^([a-z][a-z0-9-]*): /;
-
-/**
  Separator between the warning's marker and the file name.
  */
 const LINE_END = '\n';
@@ -93,7 +88,10 @@ export function filesWithoutSemanticEvidence({
     /**
      Offset of the current line's terminator, or the end of the string.
      */
-    const lineEnd = stderr.indexOf(LINE_END, cursor,);
+    const lineEnd = stderr.indexOf(
+      LINE_END,
+      cursor,
+    );
     /**
      Offset of the current line's terminator, or the end of the string when it has none.
      */
@@ -101,7 +99,10 @@ export function filesWithoutSemanticEvidence({
     /**
      Current warning line, without its terminator.
      */
-    const line = stderr.slice(cursor, next,);
+    const line = stderr.slice(
+      cursor,
+      next,
+    );
     cursor = next + 1;
     /**
      Offset of the warning marker in this line, or not found for ordinary output.
@@ -122,16 +123,26 @@ export function filesWithoutSemanticEvidence({
     /**
      File the warning names.
      */
-    const file = afterMarker.slice(0, separator,);
+    const file = afterMarker.slice(
+      0,
+      separator,
+    );
     /**
      Warning text after the file name, beginning with its reason when classified.
      */
     const afterFile = afterMarker.slice(separator + 2,);
     /**
-     Reason named by a classified warning, absent for an unclassified error.
+     Offset of the separator after a classified warning's reason.
      */
-    const reason = REASON_PATTERN.exec(afterFile,);
-    if ((reason !== null) && KNOWN_SEMANTIC_GAP_REASONS.has(reason[1] ?? '',))
+    const reasonEnd = afterFile.indexOf(': ',);
+    /**
+     Reason named by a classified warning, empty for an unclassified error.
+     */
+    const reason = (reasonEnd === NOT_FOUND) ? '' : afterFile.slice(
+      0,
+      reasonEnd,
+    );
+    if (KNOWN_SEMANTIC_GAP_REASONS.has(reason,))
       continue;
     if (seen.has(file,))
       continue;
