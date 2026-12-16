@@ -11,6 +11,7 @@ Generates a single self-contained HTML file with a canvas-based doodling widget.
 - Upload custom SVG backgrounds via the toolbar
 - Ships with default SVG backgrounds (`src/asset/output_1.svg` and `src/asset/output_2.svg`)
 - Strokes survive window resizes (stored in normalized coordinates)
+- The live canvas sizes its backing store to device pixels for crisp strokes on HiDPI displays while drawing stays in CSS pixels
 - Toolbar controls carry programmatic labels, and the tool and page radio sets are named groups
 
 ## How it works

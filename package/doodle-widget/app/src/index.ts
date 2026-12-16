@@ -22,6 +22,7 @@
  */
 export {
   getStrokes,
+  redraw,
   setStrokes,
   type NormalizedPoint,
   type StrokeData,
@@ -168,3 +169,14 @@ export { renderPage, } from './page.ts';
  @internal
  */
 export { parsePageBackgrounds, } from './client/page-backgrounds.ts';
+
+/**
+ Live canvas sizing, exported so tests can pin device-pixel backing stores and
+ CSS-space coordinates across DPR changes and resizes.
+
+ @internal
+ */
+export {
+  applyLiveCanvasSize,
+  watchLiveDevicePixelRatio,
+} from './client/live-canvas.ts';
