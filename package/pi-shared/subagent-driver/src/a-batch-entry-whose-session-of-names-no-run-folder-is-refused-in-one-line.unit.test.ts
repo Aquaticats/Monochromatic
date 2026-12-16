@@ -174,8 +174,10 @@ async function writeStandIns({ folder }: { readonly folder: string }): Promise<v
       // The policy namespace help is what the launcher asks for before it starts a session, and only the wrapper answers it.
       `  *'monochromatic-git-policy-cli --help'*) printf '%s\\n' 'Usage: git monochromatic-git-policy-cli <command> [options]' ;;`,
       `  *'rev-parse --show-toplevel'*) printf '%s\\n' "$FAKE_CHECKOUT" ;;`,
+      `  *'rev-parse --path-format=absolute --absolute-git-dir'*) printf '%s\\n' "$FAKE_CHECKOUT/.git" ;;`,
+      `  *'rev-parse --path-format=absolute --git-common-dir'*) printf '%s\\n' "$FAKE_CHECKOUT/.git" ;;`,
       `  *'rev-parse --verify'*) exit 0 ;;`,
-      `  *'worktree add'*) mkdir --parents "$FAKE_CHECKOUT/.claude/worktrees/pi-copy-route" ;;`,
+      `  *'worktree add'*) for word in "$@"; do case "$word" in "$FAKE_CHECKOUT"/*) mkdir --parents "$word" ;; esac; done ;;`,
       `  *'symbolic-ref'*) printf 'refs/heads/feat/a\\n' ;;`,
       `  *'status --porcelain'*) exit 0 ;;`,
       '  *) exit 0 ;;',

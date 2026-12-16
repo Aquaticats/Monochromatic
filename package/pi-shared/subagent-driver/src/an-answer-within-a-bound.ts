@@ -117,7 +117,7 @@ function aBoundOnTheWait({
     /**
      Stops the timer, so nothing of it keeps this process alive after the answer is in hand.
      */
-    [Symbol.dispose]: function dispose() {
+    [Symbol.dispose]: function dispose(): void {
       stopping.abort();
     },
   };

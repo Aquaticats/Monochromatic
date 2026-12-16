@@ -655,14 +655,66 @@ export async function refuseUnlessTheWorktreeIsThere({
    */
   readonly runFolder: string;
 },): Promise<void> {
-  if (await isThere({ folder: worktree, },)) {
-    return;
-  }
-  throw new WorktreeGoneError(worktreeGoneWordsOf({
+  /**
+   The words for a worktree that has gone, or nothing while it is there.
+   */
+  const { gone, } = await worktreeGoneIn({
     worktree,
     runName,
     runFolder,
-  },),);
+  },);
+  if (gone === undefined) {
+    return;
+  }
+  throw new WorktreeGoneError(gone,);
+}
+
+/**
+ Answers the words for a worktree that has gone since the launcher read it, or nothing while it is there.
+
+ @param worktree - where the run works, which Git made for it
+
+ @param runName - the run's name, which names the worktree a launcher of another start of it would remove
+
+ @param runFolder - the run's own folder, which this start made and which holds no run
+
+ @returns the words that say the worktree went, or nothing when it is there
+
+ @example
+ ```ts
+ const gone = await worktreeGoneIn({ worktree: '/repo/.claude/worktrees/pi-a', runName: 'a', runFolder: '/runs/a-1', });
+ ```
+ */
+export async function worktreeGoneIn({
+  worktree,
+  runName,
+  runFolder,
+}: {
+  /**
+   Where the run works, which Git made for it.
+   */
+  readonly worktree: string;
+
+  /**
+   The run's name, which names the worktree a launcher of another start of it would remove.
+   */
+  readonly runName: string;
+
+  /**
+   The run's own folder, which this start made and which holds no run.
+   */
+  readonly runFolder: string;
+},): Promise<{ readonly gone?: string }> {
+  if (await isThere({ folder: worktree, },)) {
+    return {};
+  }
+  return {
+    gone: worktreeGoneWordsOf({
+      worktree,
+      runName,
+      runFolder,
+    },),
+  };
 }
 
 /**

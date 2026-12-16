@@ -3,11 +3,9 @@
  unit name is free, that a scratch folder may be named for the run, and that Pi starts in this session and loads its extensions.
 
  A start that fails one of these made nothing, so nothing has to be undone, and no provider slot is spent on a run that could not
- have worked. The checkout and the runs folder are checked too: a unit's path properties take absolute paths, and a relative one
- refuses the unit before any run starts. A start that passes every check then makes the folder a run's tools install themselves
- into, since systemd leaves a writable path that is not there out of the unit's namespace, and a tool that made that folder under
- the run's read-only checkout would be refused. Before this, a launcher took a slot, made a worktree and ran the dependency
- install, and only then did the driver find that its prompt file was not there.
+ have worked. The checkout and the runs folder are checked here too: a unit's path properties take absolute paths, and a relative
+ one refuses the unit before any run starts. Before this, a launcher took a slot, made a worktree and ran the dependency install,
+ and only then did the driver find that its prompt file was not there.
 
  @module
  */
@@ -25,10 +23,6 @@ import type { GitRunner, } from './worktree-of-a-run.ts';
 import type { RunCommand, } from './run-command.ts';
 import { CHECKOUT_MARKER, } from './checkout-of-a-command.ts';
 import { errorCodeOf, } from './error-code-of.ts';
-import {
-  FolderAToolMakesCannotBeMadeError,
-  makeTheFoldersAToolMakesIn,
-} from './file-system-of-a-run.ts';
 import {
   SUMMARY_FILE_NAME,
   isThere,
@@ -522,20 +516,9 @@ export async function startRefusalsIn({
   ],);
   // A refused start makes nothing, not even a memory: the answer about Pi is kept only once every check has passed.
   /**
-   The reasons this start is refused, and the folder a run's tools install themselves into when every other check passed.
+   The reasons this start is refused.
    */
-  const refusals = [...checks.refusals,];
-  if (refusals.length === 0) {
-    try {
-      await makeTheFoldersAToolMakesIn({ checkoutFolder, },);
-    }
-    catch (error) {
-      if (!(error instanceof FolderAToolMakesCannotBeMadeError)) {
-        throw error;
-      }
-      refusals.push(error.message,);
-    }
-  }
+  const { refusals, } = checks;
   if (refusals.length === 0) {
     /**
      What the question about Pi found worth keeping, when it found anything.
@@ -554,8 +537,5 @@ export async function startRefusalsIn({
       },);
     }
   }
-  return {
-    refusals,
-    warnings: checks.warnings,
-  };
+  return checks;
 }

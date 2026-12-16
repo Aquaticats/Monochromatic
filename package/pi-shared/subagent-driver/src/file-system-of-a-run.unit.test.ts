@@ -541,10 +541,8 @@ await describe({
              A file system that never names a folder, which is what a mount that has stopped answering looks like.
              */
             async function neverAnswers(): Promise<string> {
-              return await new Promise<string>(function waitForEver(resolve,) {
-                // Nothing resolves it, which is what a file system that has stopped answering looks like.
-                void resolve;
-              },);
+              // Nothing resolves it, which is what a file system that has stopped answering looks like.
+              return await new Promise<string>(function waitForEver() {},);
             }
             /**
              What asking for the run's folders answered.

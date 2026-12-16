@@ -11,10 +11,8 @@
  */
 
 import type { RunCommand, } from './run-command.ts';
-import {
-  launcherEndedLineOf,
-  unitStateNow,
-} from './the-line-a-launcher-ends-with.ts';
+import { unitNameOfGiven, } from './running-pi-units.ts';
+import { theWorktreeThatWentLineIn, } from './the-run-a-unit-left.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 
 /**
@@ -141,26 +139,28 @@ export async function removeTheContainersOfARun({
   return 0;
 }
 
-/**
- Says what a run left of its containers and what its unit is doing, which is the last pair of lines a launcher prints.
 
- @param request - the run, its unit and folder, where it worked, what the wait answered, and where a line is printed
+/**
+ Says what a run left of its containers after its unit ended, and what became of its worktree, which is the pair of lines a launcher
+ prints before it finishes the run.
+
+ Why the worktree-gone line is here: a worktree that is gone after the unit ended was removed by a launcher of another start of the
+ same name, and what the run left in its folder says whether a run happened at all. The manager collects a unit once its waiter ends,
+ so nothing of the unit's own record is left to ask.
+
+ @param request - the run, its folders, the branch it worked on, whether it worked in the checkout itself, the status its unit ended
+ with, how one command is run, and where a line is printed
 
  @example
  ```ts
- await sayWhatTheEndLeaves({ runName: 'a', unitName: 'pi-a.service', runFolder: '/runs/a-1', worktree: '/repo/.claude/worktrees/pi-a', ended: 'the-unit-ended', status: 0, run: runCommandWithChildProcess, report: console.log, });
+ await sayWhatTheEndLeavesAfterTheWait({ runName: 'a', runFolder: '/runs/a-1', worktree: '/repo/.claude/worktrees/pi-a', branch: 'fix/a', readOnlyInMain: false, unitStatus: 0, run: runCommandWithChildProcess, report: console.log, reportProblem: console.error, });
  ```
  */
-export async function sayWhatTheEndLeaves(request: {
+export async function sayWhatTheEndLeavesAfterTheWait(request: {
   /**
    The run's name.
    */
   readonly runName: string;
-
-  /**
-   The unit the run ran in.
-   */
-  readonly unitName: string;
 
   /**
    The run's own folder.
@@ -173,14 +173,19 @@ export async function sayWhatTheEndLeaves(request: {
   readonly worktree: string;
 
   /**
-   What ended the wait.
+   The branch the run's work went on.
    */
-  readonly ended: 'the-unit-ended' | 'the-wait-gave-up';
+  readonly branch: string;
+
+  /**
+   Whether the run worked in the checkout itself, in which case it had no worktree of its own.
+   */
+  readonly readOnlyInMain: boolean;
 
   /**
    The status the unit ended with.
    */
-  readonly status: number;
+  readonly unitStatus: number;
 
   /**
    How one command is run.
@@ -191,22 +196,30 @@ export async function sayWhatTheEndLeaves(request: {
    Where a line is printed.
    */
   readonly report: (line: string) => void;
+
+  /**
+   Where a line about the run's worktree is printed.
+   */
+  readonly reportProblem: (line: string) => void;
 },): Promise<void> {
+  if (!request.readOnlyInMain) {
+    /**
+     What the run's worktree left to say, which is nothing while it is still there.
+     */
+    const { line: worktreeWent, } = await theWorktreeThatWentLineIn({
+      worktree: request.worktree,
+      runName: request.runName,
+      runFolder: request.runFolder,
+      branch: request.branch,
+      unitStatus: request.unitStatus,
+    },);
+    if (worktreeWent !== undefined) {
+      request.reportProblem(`${request.runName}: ${worktreeWent}`,);
+    }
+  }
   await removeTheContainersOfARun({
-    unitName: request.unitName,
+    unitName: unitNameOfGiven({ name: request.runName, },),
     run: request.run,
     report: request.report,
   },);
-  request.report(launcherEndedLineOf({
-    runName: request.runName,
-    unitName: request.unitName,
-    unitState: await unitStateNow({
-      run: request.run,
-      unitName: request.unitName,
-    },),
-    ended: request.ended,
-    status: request.status,
-    runFolder: request.runFolder,
-    worktree: request.worktree,
-  },),);
 }

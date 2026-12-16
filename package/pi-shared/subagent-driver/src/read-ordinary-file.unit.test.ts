@@ -95,9 +95,7 @@ async function makeFolder(): Promise<AThrowawayFolder> {
 function neverAnsweringOpen(): OpenAFile {
   return async function held() {
     // The open is asked for and never answered, which is what a filesystem whose server stopped looks like from here.
-    return await new Promise<never>(function never(_resolve) {
-      void _resolve;
-    },);
+    return await new Promise<never>(function never() {},);
   };
 }
 

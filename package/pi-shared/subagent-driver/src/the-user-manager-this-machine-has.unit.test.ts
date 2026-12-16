@@ -253,11 +253,10 @@ await describe({
              */
             const runtimeDirectory = join(base.path, 'runtime',);
             await mkdir(join(runtimeDirectory, 'systemd',), { recursive: true, mode: 0o700, },);
-            await using socket = await aListeningSocket({ path: join(runtimeDirectory, 'systemd', 'private',), },);
+            await using _socket = await aListeningSocket({ path: join(runtimeDirectory, 'systemd', 'private',), },);
             expect(await runtimeDirectoryTheManagerKeepsItsSocketIn({ runtimeDirectory, },),).toEqual({ runtimeDirectory, },);
             // The path really is a socket, which is what the rule reads.
             expect((await stat(join(runtimeDirectory, 'systemd', 'private',),)).isSocket(),).toBe(true,);
-            void socket;
           },
         },),
         it({

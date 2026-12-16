@@ -832,6 +832,11 @@ and a build run there tests a tree that is not the run's
 The rounds of issues 6632 and 6625 left edits there on 2026-11-27 (issue 6636),
 so the driver now arms a guard in every Pi it starts.
 
+The guard is one of two protections. The unit a run runs in is also started with the checkout held read-only by systemd's path
+properties (`src/file-system-of-a-run.ts`), which the operating system refuses a write through whatever words the shell wrote
+("The unit is started with the checkout read-only" under `start-pi-run-in-a-worktree` below), and which names the holes that
+remain.
+
 `src/main-checkout-guard-extension.ts` is loaded with `--extension` beside the masking extension
 and registers one `tool_call` handler,
 which reads an `edit` or a `write` call as a path and a `bash` call as a shell command
@@ -1890,9 +1895,12 @@ It takes these options:
   and so does the driver when it is given that folder,
   because whatever is there is another attempt's record,
   whether that attempt finished its summary or was killed before it,
-  with one entry neither of them counts:
+  with two entries neither of them counts:
   `pi-plugins-refresh.txt`,
   the note the launcher itself writes there before it starts the driver,
+  and `bin/`,
+  the folder holding the run's own `podman`,
+  which the launcher makes there just before it asks for the unit,
   and no run writes over one.
   The refusal names the folder and what it found there,
   and offers three ways out:
@@ -2229,14 +2237,13 @@ the checkout's `.cache`,
 and the run's folder.
 A write a run makes anywhere else under the checkout is refused by the operating system with `Read-only file system`,
 which is what a run's agent sees when it tries.
-The folders are read from the checkout and from the record of it a linked worktree carries,
-so a checkout whose Git directory lives elsewhere keeps working;
+The folders are Git's own answers about the checkout, asked with `git rev-parse --path-format=absolute`, so a checkout whose Git directory lives elsewhere keeps working;
 a folder systemd would leave out of the unit when it is missing carries its `-` prefix,
 which is only the marker of a checkout Git cannot name.
 The checkout's `.cache` is not one of those:
 systemd ignores a writable path that is not there,
 so a `-` prefix would let the unit start and then refuse the very folder a tool makes by installing itself,
-and the start's own checks make that folder before the unit is asked for,
+and the launcher makes that folder right before it asks for the unit,
 which is what lets a checkout whose first run must install a tool work at all.
 A run started with `--branch=none` works in the checkout itself and so gets no writable worktree:
 it can read the checkout and run its tools there,
@@ -2443,43 +2450,20 @@ Where the repository is found by reading files,
 a marker whose Git directory names no shared one is refused,
 with words saying to name the checkout.
 
-The worktree's dependencies are linked inside a unit of the run's own:
-`pnpm install --offline --frozen-lockfile` runs the branch's own lifecycle scripts,
-and neither `--offline` nor `--frozen-lockfile` switches them off,
-so the step carries the same read-only checkout as the run's unit.
-Its unit is named `<run name>-dependencies`,
-never `pi-*`,
-which the slot count reads as a run.
-Every step of a start that runs code from the worktree or the base runs inside a unit:
-this install,
-the driver in the run's own unit,
-and a resumed run,
-which is a start of its own and gets the same.
-The launcher waits for the install as long as that unit itself may run,
-never for a shorter default:
-a waiter ended before its unit leaves the install running while the run starts.
-An install that failed stops the start,
-naming its status and what it printed,
-because an agent that began against a half-installed tree would build,
-test and commit on it.
+The launcher makes the checkout's `.cache` folder before it asks for the unit, since systemd leaves a writable path that is not there
+out of the unit's namespace and a tool that made that folder under the run's read-only checkout would be refused.
 Where this machine's user manager does not answer,
 the start is refused before it makes anything:
 no worktree,
-no install,
 no run folder,
 and words that name the question and both answers,
 because a run's driver only ever runs as a unit of that manager,
 so a machine without one cannot start a run at all.
-The question is `systemctl --user show --property=Version`,
+The question is the very call the start makes a moment later,
+`systemd-run --user --wait --collect --quiet --unit=<run name>-manager-check /bin/true`,
 asked twice,
-because a manager that missed one answer on a loaded machine is not a missing manager,
-and it is asked before the worktree is made rather than after the install:
-an install that ran for a start that can only fail would have run the branch's own lifecycle scripts with the launcher's access.
-The install itself asks the same question and refuses in the same words,
-so a caller that runs that step on its own gets the same answer.
-What the run's own folder keeps as `dependencies.json` is the status the install ended with,
-which is zero for any run that starts.
-What runs outside those units runs no branch code:
+because a manager that missed one answer on a loaded machine is not a missing manager.
+What runs outside the run's unit runs no branch code:
 the git questions,
 the mise environment questions,
 and the question about Pi,
@@ -5837,6 +5821,14 @@ before it makes anything
   From the merge `8a5b19f582` on 2026-11-30 until `ff81032163` the check counted it,
   and every start whose refresh owed a line was refused before Pi started
   (issue 6746).
+- `bin/`:
+  the folder holding the run's own `podman`,
+  a link named `podman` to the package's `hand-a-podman-command-to-the-manager` entry
+  (`src/podman-for-a-run.ts`),
+  put first on the `PATH` of every unit of the run.
+  The launcher makes it just before it asks for the unit,
+  so the driver's check for an earlier attempt's records leaves it out
+  (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
 - `session.json`:
   the record of the Pi session file this run keeps,
   written as soon as Pi's own `get_state` answer names it,

@@ -12,6 +12,7 @@
 import {
   type FileSystemOfARun,
   fileSystemOfARun,
+  makeTheFoldersAToolMakesIn,
 } from './file-system-of-a-run.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 import { recordARefusedStart, } from './what-a-refused-start-kept.ts';
@@ -78,6 +79,10 @@ export type StartAfterTheWorktree = {
  */
 export async function workUntilTheUnitIsAsked(request: StartAfterTheWorktree,): Promise<FileSystemOfARun> {
   try {
+    // The checkout's `.cache` is where this repository's tools install their launchers and guards, and systemd leaves a writable
+    // path that is not there out of the unit's namespace, so a tool that made the folder under the run's read-only checkout would
+    // be refused. The folder is made here, right before the unit is asked for, so a start refused earlier makes nothing.
+    await makeTheFoldersAToolMakesIn({ checkoutFolder: request.checkoutFolder, },);
     return await fileSystemOfARun({
       git: request.git,
       checkoutFolder: request.checkoutFolder,

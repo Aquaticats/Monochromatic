@@ -20,9 +20,9 @@ import { join, } from 'node:path';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 
 /**
- What the run's own folder calls the folder holding its `podman`.
+ What the run's own folder calls the folder holding its `podman`, which the launcher makes for this start and no earlier attempt did.
  */
-const CONTAINER_ROUTE_FOLDER: string = 'bin';
+export const PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER: string = 'bin';
 
 /**
  What the link is called, which is the name a run types.
@@ -76,7 +76,7 @@ export async function makeThePodmanOfARun(request: PodmanOfARunRequest,): Promis
    */
   const folder = join(
     runFolder,
-    CONTAINER_ROUTE_FOLDER,
+    PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER,
   );
   await mkdir(
     folder,

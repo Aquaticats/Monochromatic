@@ -23,6 +23,7 @@ import {
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import { SUMMARY_FILE_NAME, } from './newest-finished-run-of-a-name.ts';
+import { PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER, } from './podman-for-a-run.ts';
 import { PI_PLUGINS_REFRESH_FILE_NAME, } from './saying-what-the-refresh-owed-a-start.ts';
 import type { RunSummary, } from './driver-types.ts';
 import {
@@ -154,8 +155,8 @@ export function earlierAttemptProblemOf({
 }
 
 /**
- Says whether an entry of a run folder is a record an earlier attempt left there, which every entry is but the launcher's note of
- this start.
+ Says whether an entry of a run folder is a record an earlier attempt left there, which every entry is but the entries the launcher
+ made for this start.
 
  @param name - the entry's name in the run folder
 
@@ -167,16 +168,17 @@ export function earlierAttemptProblemOf({
  ```
  */
 function isARecordOfAnEarlierAttempt(name: string,): boolean {
-  return name !== PI_PLUGINS_REFRESH_FILE_NAME;
+  return (name !== PI_PLUGINS_REFRESH_FILE_NAME) && (name !== PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER);
 }
 
 /**
- Reads what an earlier attempt left in a run folder: every entry but the launcher's note of this start, and nothing at all for a
- folder that is not there.
+ Reads what an earlier attempt left in a run folder: every entry but the two the launcher makes for this start, and nothing at all
+ for a folder that is not there.
 
  The launcher writes what the refresh of the built Pi plugins owed this start into the folder before it starts the driver
- (`./saying-what-the-refresh-owed-a-start.ts`), so that one file is this start's own and no earlier attempt's. On 2026-11-30 the
- driver counted it and refused every start whose refresh had a line to say.
+ (`./saying-what-the-refresh-owed-a-start.ts`), and it makes the folder holding the run's own `podman` there (`./podman-for-a-run.ts`),
+ so those two entries are this start's own and no earlier attempt's. On 2026-11-30 the driver counted the refresh note and refused
+ every start whose refresh had a line to say.
 
  @param runFolder - the folder the run was given
 

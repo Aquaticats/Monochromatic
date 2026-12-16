@@ -145,9 +145,7 @@ async function makeFolder(): Promise<{
   };
 }
 
-/**
- * The folders a unit may and may not write, which the unit's words carry as its path properties.
- */
+// The folders a unit may and may not write, which the unit's words carry as its path properties.
 const A_FILE_SYSTEM_OF_A_TEST = {
   foldersAUnitCannotWrite: ['/repo',],
   foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-a',],
@@ -428,7 +426,7 @@ await describe({
              */
             function wordsFor(memory: string,): readonly string[] {
               return unitCommandOf({
-              fileSystem: A_FILE_SYSTEM_OF_A_TEST,
+                fileSystem: A_FILE_SYSTEM_OF_A_TEST,
                 runName: 'copy-route',
                 cpuPercent: 800,
                 memory,
