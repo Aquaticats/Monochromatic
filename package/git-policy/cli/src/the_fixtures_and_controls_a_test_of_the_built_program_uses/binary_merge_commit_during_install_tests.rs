@@ -158,7 +158,7 @@ fn persons_work(
 /// A merge held at one phase,
 /// with its standard error in a file.
 struct Held {
-    child: Child,
+    child: Option<Child>,
     markers: PathBuf,
     phase: String,
 }
@@ -168,16 +168,19 @@ impl Held {
     fn release(mut self) -> Option<i32> {
         std::fs::write(self.markers.join(format!("{}.release", self.phase)), b"")
             .expect("the release");
-        return self.child.wait().ok().and_then(|status| {
-            return status.code();
-        });
+        let child: Child = self.child.take().expect("the held merge");
+        return wait_within(child, MARKER_PATIENCE)
+            .expect("the held merge ends")
+            .code();
     }
 }
 
 impl Drop for Held {
     fn drop(&mut self) {
-        let _ended = self.child.kill();
-        let _waited = self.child.wait();
+        if let Some(mut child) = self.child.take() {
+            let _ended = child.kill();
+            let _waited = wait_within(child, MARKER_PATIENCE);
+        }
     }
 }
 
