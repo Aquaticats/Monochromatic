@@ -1565,21 +1565,16 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v2`:
+- `ci-push-checks-static-changed-v3`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
   or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
   `v2` is the bump that route and that whole-tree coverage took:
   a `v1` record was written by a step that handed a task runner the paths.
-  The exempted family below changes what a pass means,
-  so the marker that records that pass is due a bump to `v3`;
-  it is not bumped here,
-  because the workflow's own record step names `v2` in its `name:`
-  and this round may not edit the workflow file.
-  Nothing depends on the old marker today:
-  the check has never passed,
-  so no `v2` record exists.
+  `v3` is the bump the exemptions took,
+  first by coming in and then by losing the family of the closure rule:
+  they change what a pass means.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:
