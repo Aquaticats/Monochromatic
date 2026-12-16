@@ -1034,11 +1034,19 @@ run after `Prepare the pnpm dependencies and the gitignored local outputs`.
 Its `reads` patterns are `*.ts`, `*.tsx`, `*.mts` and `*.cts`,
 so a push that changes no TypeScript path does not select it and pays nothing for it.
 The changed files map through `folderOfPath` to their package folders;
-each folder that declares `lint:oxlint` builds its JavaScript output once
-(`build:js` when declared,
-otherwise `build`,
-except a `Cargo.toml` package with no JavaScript build task),
-then runs `oxlint-wrapper` once with the package folder as its working directory,
+`ci-push-checks-oxlint-build-needs.ts` reads each folder's linted TypeScript imports and builds only what they read:
+its own `dist` output, a generated source module the checkout lacks,
+or a workspace dependency whose published export target lies under `dist`.
+A folder whose imports reach none of those is linted from its sources with no build.
+Where a build is needed the check runs it through mise-free `task-run`:
+`build` when generated source is imported and declared,
+otherwise `build:js` when declared,
+otherwise `build` for a package without a `Cargo.toml`
+(a `Cargo.toml` package with no JavaScript build task runs no build),
+after building imported workspace dependencies first, each folder once per run.
+A package whose needed build has no `task.ts` or task is named as not looked at,
+which fails the check and is neither a pass nor a finding of the package.
+Then it runs `oxlint-wrapper` once with the package folder as its working directory,
 after building the Oxlint config once.
 A package's verdict is clean only when the run exited zero and its last
 `Found <warnings> warnings and <errors> errors.` line reported zero of each;
@@ -1046,6 +1054,7 @@ a missing summary fails,
 so a lost answer cannot look clean.
 A failed build fails an unlisted package without linting stale output
 and leaves a listed package out.
+The check's marker moved to `ci-push-checks-oxlint-packages-v2` with this rule.
 
 What the check costs a TypeScript push,
 from the measured table:

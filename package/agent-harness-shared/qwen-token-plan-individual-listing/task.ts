@@ -17,9 +17,9 @@ import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 export default {
   'build': {
     description: 'Write the generated Pi facts from the installed Pi, then bundle the package',
-    run: [
-      'mise run build:generate',
-      'mise run build:js',
+    depends: [
+      'build:generate',
+      'build:js',
     ],
   },
   'build:generate': {
@@ -32,27 +32,21 @@ export default {
   },
   'build:js': {
     description: 'Bundle the package once the generated facts file is there',
-    run: [
-      'mise run check:generated',
-      'mise run build:js:node',
-    ],
+    depends: ['check:generated',],
+    extends: 'build:js',
   },
   'build:js:node': { extends: 'build:js:node', },
   'watch:build': { extends: 'watch:build', },
   'watch:build:js': {
     description: 'Watch the bundle once the generated facts file is there',
-    run: [
-      'mise run check:generated',
-      'mise run watch:build:js:node',
-    ],
+    depends: ['check:generated',],
+    extends: 'watch:build:js',
   },
   'watch:build:js:node': { extends: 'watch:build:js:node', },
   'lint': { extends: 'lint', },
   'lint:types': {
     description: 'Type check the package, which reads the generated Pi facts its build writes',
-    run: [
-      'mise run lint:types:check',
-    ],
+    depends: ['lint:types:check',],
   },
   'lint:types:check': { extends: 'lint:types', },
   'lint:oxlint': { extends: 'lint:oxlint', },
@@ -60,9 +54,9 @@ export default {
   'test:unit': { extends: 'test:unit', },
   'buildAndTest': {
     description: 'Build the Node bundle, then run unit tests against the built artifact',
-    run: [
-      'mise run build',
-      'mise run test:unit',
+    depends: [
+      'build',
+      'test:unit',
     ],
   },
 } satisfies PackageTaskFile;

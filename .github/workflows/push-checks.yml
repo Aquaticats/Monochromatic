@@ -306,7 +306,7 @@ jobs:
         env:
           SINCE: ${{ steps.plan.outputs.check-oxlint-packages-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v1
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v2
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-record == 'on-success' && steps.oxlint-packages.outcome == 'success' }}
         run: echo The changed TypeScript packages passed Oxlint at this commit
       - name: Local file drift
