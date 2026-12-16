@@ -38,7 +38,9 @@ const EXECUTABLE_ONLY_BY_ITS_OWNER = 0o700;
  AppArmor profile, and it is written after the package's `podman` link in the same folder, so both are made for a start that asks
  for the unit.
 
- @param request - the run's own folder and the folder this package's own entries are in
+ @param runFolder - the run's own folder, which this start made
+
+ @param packageFolder - the folder this package's own command entries are in
 
  @returns the link's path, inside the run's `bin/` folder
 

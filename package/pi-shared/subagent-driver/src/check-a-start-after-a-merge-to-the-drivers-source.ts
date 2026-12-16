@@ -52,9 +52,12 @@ import {
   stampOf,
 } from './naming-the-instant-of-a-check-of-a-start.ts';
 import {
-  A_TURN_BEHAVIOUR,
+  GH_LOGIN_BEHAVIOUR,
   NOTHING_BEHAVIOUR,
+  THE_ISSUE_THE_CHECK_ASKS_FOR,
 } from './what-the-stand-in-pi-of-a-check-answers.ts';
+import { linkTheAccountsGhConfig, } from './gh-config-of-a-check-of-a-start.ts';
+import { ghLoginOfARunFolder, } from './gh-login-of-a-run.ts';
 
 //region Constants
 
@@ -142,9 +145,13 @@ if (usageWasAsked({
 
 // Every command this package runs gets the environment it names merged over this process's own (`runCommandWithChildProcess`), so a
 // variable deleted here is deleted from every program the check starts: the launcher, the driver the stand-in `systemd-run` runs, and
-// the stand-in Pi. It is deleted rather than never set, because the launcher keeps the rest of this command's environment, and a
-// session-bus address in it is the one thing a check of a start must not hand on: an address is what a program reaches this machine's
-// user manager through, and this check reaches no manager at all.
+// the stand-in Pi. It is deleted rather than never set because the launcher keeps the rest of this command's environment, and the
+// run's own `gh`, which asks the session bus for its keyring, is handed the address alone below so this check still reaches no service
+// manager through an inherited address.
+/**
+ The session-bus address the check's own account has, handed only to the stand-in Pi so its `gh` can reach the keyring.
+ */
+const sessionBusAddress = env.DBUS_SESSION_BUS_ADDRESS;
 delete env.DBUS_SESSION_BUS_ADDRESS;
 
 //endregion No session bus, for anything this command starts
@@ -186,6 +193,7 @@ const checkFolder: string = join(
 );
 
 //endregion Naming this check's folder and instant
+
 
 //region The folders and files one start is given
 
@@ -398,7 +406,10 @@ await writeMise({
   node: execPath,
 },);
 await writeSystemctl(programFolder,);
-await writeSystemdRun(programFolder,);
+await writeSystemdRun({
+  folder: programFolder,
+  intoAMountNamespace: true,
+},);
 await writePi({
   folder: programFolder,
   node: execPath,
@@ -406,7 +417,12 @@ await writePi({
     folder: import.meta.dirname,
     command: 'a-stand-in-pi-that-takes-a-turn',
   },),
-  behaviour: neverAnswers ? NOTHING_BEHAVIOUR : A_TURN_BEHAVIOUR,
+  behaviour: neverAnswers ? NOTHING_BEHAVIOUR : GH_LOGIN_BEHAVIOUR,
+  ...((sessionBusAddress === undefined) ? {} : { sessionBusAddress }),
+},);
+await linkTheAccountsGhConfig({
+  checkHome: home,
+  environment: env,
 },);
 
 /**
@@ -434,6 +450,26 @@ if (started.verdict
   .started) {
   lines.push(`a round started: ${started.verdict
     .evidence}`,);
+  /**
+   What the run's own `gh issue view` answered, which says whether the run can reach its login.
+   */
+  const ghLogin = await ghLoginOfARunFolder({
+    runFolder,
+    expectedIssue: THE_ISSUE_THE_CHECK_ASKS_FOR,
+  },);
+  if (!ghLogin.loggedIn) {
+    lines.push(
+      `no gh login: ${ghLogin.refusal}`,
+      `the scratch folder ${checkFolder} is kept, with the run folder ${runFolder} and the launcher's own output ${launcherOutputFile}`
+    );
+    process.stdout
+      .write(`${lines.join('\n',)}\n`,);
+    process.stderr
+      .write(`${CHECK_FOLDER_NAME}: no gh login in the run it started\n`,);
+    process.exitCode = 1;
+    process.exit(0,);
+  }
+  lines.push(`gh login: ${ghLogin.evidence}`,);
   if (keepTheFolder) {
     lines.push(`the scratch folder ${checkFolder} is kept: ${KEEP_OPTION} was given`,);
   }

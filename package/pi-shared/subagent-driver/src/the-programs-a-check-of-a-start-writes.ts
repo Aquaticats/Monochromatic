@@ -9,6 +9,7 @@
  */
 
 import { join, } from 'node:path';
+import { shellWordOf, } from './shell-word-of-a-path.ts';
 import { writeProgram, } from './the-stand-ins-of-a-check-of-a-start.ts';
 import { STAND_IN_PI_BEHAVIOUR_VARIABLE, } from './what-the-stand-in-pi-of-a-check-answers.ts';
 
@@ -96,14 +97,31 @@ exit 0
  (`START_UP_ANSWER_MILLISECONDS_VARIABLE`), so the arm whose stand-in Pi never answers is refused inside this check's own bound rather
  than after the shipped two minutes for each answer.
 
+ With `intoAMountNamespace`, the unit's command runs inside a private user and mount namespace of its own, as a real unit with a path
+ property such as `ReadOnlyPaths=` gets: the check's run then meets AppArmor and the session bus as a real run does.
+
  @param folder - the folder to write it in
+
+ @param intoAMountNamespace - whether the unit's command runs in a private user and mount namespace of its own
 
  @example
  ```ts
- await writeSystemdRun(bin,);
+ await writeSystemdRun({ folder: bin, intoAMountNamespace: true, });
  ```
  */
-export async function writeSystemdRun(folder: string,): Promise<void> {
+export async function writeSystemdRun({
+  folder,
+  intoAMountNamespace = false,
+}: {
+  readonly folder: string;
+  readonly intoAMountNamespace?: boolean;
+},): Promise<void> {
+  /**
+   The command word that starts the unit's program, in a private user and mount namespace when this check asks for one.
+   */
+  const launcher = intoAMountNamespace
+    ? 'exec unshare --user --map-current-user --mount --propagation private '
+    : 'exec ';
   await writeProgram({
     folder,
     name: 'systemd-run',
@@ -117,6 +135,7 @@ for word in "$@"; do
     --setenv=PATH=*) unitPath="\${word#--setenv=PATH=}" ;;
     --setenv=HOME=*) unitHome="\${word#--setenv=HOME=}" ;;
     --setenv=PI_RUNS_POOL_LIMITS=*) unitLimits="\${word#--setenv=PI_RUNS_POOL_LIMITS=}" ;;
+    --setenv=XDG_RUNTIME_DIR=*) ;;
     --user|--wait|--collect|--quiet|--pipe|--expand-environment=no|--slice=*|--unit=*|--property=*) ;;
     *) unitWords="\${unitWords} \${word}" ;;
   esac
@@ -125,7 +144,7 @@ done
 startUpAnswers="\${PI_RUNS_START_UP_ANSWER_MILLISECONDS:-}"
 # The unit inherits nothing else, which is what a systemd unit gets.
 # shellcheck disable=SC2086
-exec env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_LIMITS="\${unitLimits}"} \${startUpAnswers:+PI_RUNS_START_UP_ANSWER_MILLISECONDS="\${startUpAnswers}"} \${unitWords}
+${launcher}env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_LIMITS="\${unitLimits}"} \${startUpAnswers:+PI_RUNS_START_UP_ANSWER_MILLISECONDS="\${startUpAnswers}"} \${unitWords}
 `,
   },);
 }
@@ -141,9 +160,11 @@ exec env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_
 
  @param behaviour - the behaviour this start's stand-in Pi gets
 
+ @param sessionBusAddress - the session-bus address the account's `gh` reaches its keyring through, when the check has one
+
  @example
  ```ts
- await writePi({ folder: bin, node: '/bin/node', standIn: '/pkg/src/a-stand-in-pi-that-takes-a-turn.ts', behaviour: 'a-turn' },);
+ await writePi({ folder: bin, node: '/bin/node', standIn: '/pkg/src/a-stand-in-pi-that-takes-a-turn.ts', behaviour: 'a-turn', sessionBusAddress: 'unix:path=/run/user/1000/bus' },);
  ```
  */
 export async function writePi({
@@ -151,11 +172,13 @@ export async function writePi({
   node,
   standIn,
   behaviour,
+  sessionBusAddress,
 }: {
   readonly folder: string;
   readonly node: string;
   readonly standIn: string;
   readonly behaviour: string;
+  readonly sessionBusAddress?: string;
 },): Promise<void> {
   await writeProgram({
     folder,
@@ -164,7 +187,7 @@ export async function writePi({
   printf '%s\\n' 'Usage: pi [options]'
   exit 0
 fi
-exec env ${STAND_IN_PI_BEHAVIOUR_VARIABLE}='${behaviour}' '${node}' '${standIn}' "$@"
+exec env ${STAND_IN_PI_BEHAVIOUR_VARIABLE}=${shellWordOf({ word: behaviour, })} ${((sessionBusAddress === undefined) ? '' : `DBUS_SESSION_BUS_ADDRESS=${shellWordOf({ word: sessionBusAddress, })} `)}'${node}' '${standIn}' "$@"
 `,
   },);
 }

@@ -48,6 +48,11 @@ const GH_PROGRAM_NAME: string = 'gh';
 const AA_EXEC_PROGRAM_NAME: string = 'aa-exec';
 
 /**
+ The status a shell gives a command whose program is not on the search path, which the wrapper answers when it finds no real `gh`.
+ */
+const COMMAND_NOT_FOUND_STATUS = 127;
+
+/**
  One entry of `PATH` removed by its absolute path, leaving the search path a shell would use without the wrapper's own folder.
 
  @param path - the search path, as `PATH` holds it
@@ -97,7 +102,8 @@ async function runGhOutsideItsProfile(): Promise<number> {
   /**
    The process's own words after this program's name.
    */
-  const words: readonly string[] = process.argv.slice(2,);
+  const words: readonly string[] = process.argv
+    .slice(2,);
   /**
    The folder this wrapper was reached through, whose `PATH` entry must not resolve `gh` back to this wrapper.
    */
@@ -118,10 +124,13 @@ async function runGhOutsideItsProfile(): Promise<number> {
     folder: process.cwd(),
   },);
   if (realGh === NO_SUCH_PROGRAM) {
-    process.stderr.write(
-      `this run's gh wrapper found no real gh on its PATH without its own folder ${ownFolder}, so it cannot start the command.\n`,
-    );
-    return 127;
+    /**
+     What this wrapper says when no real `gh` is on its search path.
+     */
+    const missingMessage = `this run's gh wrapper found no real gh on its PATH without its own folder ${ownFolder}, so it cannot start the command.\n`;
+    process.stderr
+      .write(missingMessage,);
+    return COMMAND_NOT_FOUND_STATUS;
   }
   /**
    The profile-changing tool, when this machine has one.
@@ -163,9 +172,12 @@ async function runGhOutsideItsProfile(): Promise<number> {
     return started.exitCode ?? 1;
   }
   catch (error) {
-    process.stderr.write(
-      `this run's gh wrapper could not start ${program}: ${String(error,)}\n`,
-    );
+    /**
+     What this wrapper says when the program could not be started.
+     */
+    const startMessage = `this run's gh wrapper could not start ${program}: ${String(error,)}\n`;
+    process.stderr
+      .write(startMessage,);
     return 1;
   }
 }
