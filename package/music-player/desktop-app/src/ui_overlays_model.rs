@@ -73,7 +73,8 @@ fn secondary_labels(actions: &[&str]) -> Vec<String> {
 /// once the engine reports no folder open,
 /// or once the library has loaded and holds no tracks.
 /// Why:
-/// a library with no audio, a reading folder and no open folder are the first-run cases on desktop;
+/// a library with no audio,
+/// a reading folder and no open folder are the first-run cases on desktop;
 /// the pane replaces the track area until the opened folder's audio has loaded,
 /// and a folder being read shows the reading copy over whatever list is still loaded.
 ///

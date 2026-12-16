@@ -377,10 +377,26 @@ pub(crate) fn project(window: &AppWindow) {
 /// Why:
 /// the report stops and restarts the pill's visible time,
 /// and it is wired on its own so a window test can register it without an engine.
+/// What:
+/// `remember_pill_in_use` forwards the window's pill hold report to the overlay state.
+/// Why:
+/// the pill's timer stops while the pointer is on it and restarts when the pointer leaves;
+/// the callback captures no state,
+/// so it is a named function instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rememberPillInUse = (id: string, inUse: boolean) => setPillInUse(id, inUse);
+/// ```
+fn remember_pill_in_use(
+    id: slint::SharedString,
+    in_use: bool,
+) {
+    set_pill_in_use(id.as_str(), in_use);
+}
+
 pub(crate) fn wire_pill_hold(app: &AppWindow) {
-    app.on_feedback_pill_in_use(move |id, in_use| {
-        set_pill_in_use(id.as_str(), in_use);
-    });
+    app.on_feedback_pill_in_use(remember_pill_in_use);
 }
 
 /// What:
