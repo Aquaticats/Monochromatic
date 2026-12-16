@@ -3,8 +3,10 @@
 ## What this proves
 
 A package that has never existed on the npm registry gets its first version published under the owner's own account,
-then a trusted publisher pointing at `.github/workflows/npm-release.yml`,
+then a trusted publisher pointing at `.github/workflows/npm-publish.yml`,
 so every later version publishes from CI with provenance and no stored token.
+Since 2026-12-16 `.github/workflows/npm-release.yml` only opens or updates the version pull request.
+Publishing is a manual run of `.github/workflows/npm-publish.yml`.
 Decision:
 `doc/decision/npm-publishing.md`.
 Written for `@monochromatic-dev/logger-core` 0.1.0;
@@ -41,7 +43,8 @@ Prerequisites:
    and `pnpm --version` prints `11.21.0` or newer.
 - `gh` signed in to GitHub with access to the repository:
    `gh auth status` prints `Logged in to github.com`.
-- The "Version Packages" pull request opened by the `npm-release` workflow,
+- The "Version Packages" pull request opened by the `npm-release` workflow on a push to `main` that changes a changeset,
+  a package manifest or a changelog,
    titled `chore(*): version packages`,
    still open.
    Land the changeset in the same push as the manifest change that drops `private`:
@@ -132,20 +135,23 @@ TODO
     the code is good for about 30 seconds,
     so run the command right after reading it.
 12. Register the release workflow as the trusted publisher:
-    `mise exec -- npm trust github @monochromatic-dev/logger-core --repo Aquaticats/Monochromatic --file npm-release.yml --allow-publish`.
+    `mise exec -- npm trust github @monochromatic-dev/logger-core --repo Aquaticats/Monochromatic --file npm-publish.yml --allow-publish`.
     Expected:
     a confirmation prompt,
     answer **y** (or pass `--yes`),
-    then a line confirming the trusted publisher for `Aquaticats/Monochromatic` and `npm-release.yml`.
-    Since 2026-10-29 the owner releases through `.github/workflows/npm-publish.yml` instead
-    (one package per manual dispatch,
+    then a line confirming the trusted publisher for `Aquaticats/Monochromatic` and `npm-publish.yml`.
+    `.github/workflows/npm-publish.yml` is the manual release workflow
+    (one package per dispatch,
     input `package`,
     for example `logger/core`);
     `logger-core` and `fs-path-core` trust that workflow,
-    registered with the same command and `--file npm-publish.yml`.
+    registered with the same command.
+    Since 2026-12-16 `.github/workflows/npm-release.yml` only opens or updates the version pull request and publishes
+    nothing.
+    The trusted publisher belongs on `npm-publish.yml` alone.
     A package can list up to 10 trusted publishers
     (<https://docs.npmjs.com/trusted-publishers>),
-    so registering both workflows is allowed.
+    so keeping an old registration is allowed but publishes nothing.
     This command and `npm trust list` open a browser for npm's web authentication every time,
     even with a logged-in token,
     so they must run from your own terminal;
@@ -160,19 +166,18 @@ TODO
     `gh pr merge <number> --squash`.
     Expected:
     `✓ Squashed and merged pull request #<number>` and the branch is deleted automatically.
-15. Watch the release run that the merge triggers:
+15. Watch the run that the merge triggers:
     `gh run list --workflow npm-release.yml --limit 1 --json databaseId --jq '.[0].databaseId'`
     then `gh run watch <id> --exit-status`.
     Expected:
     the run succeeds but does nothing for this version.
     With the version already on the registry and no changeset pending,
-    `select-mode` reports nothing to version or publish,
-    so the pack and publish jobs are skipped and no tag is created.
-    (If the index had not replicated yet,
-    the run instead plans a fresh publish that no-ops against the existing version;
-    the outcome is the same.)
-16. Create the bootstrap version's tag and release through the GitHub API,
-    in the shape the publish job uses for later versions
+    `select-mode` reports nothing to version;
+    the version job is skipped,
+    the workflow has no pack or publish job,
+    and no tag or release is created.
+16. Create the bootstrap version's tag and release through the GitHub API:
+    `npm-publish.yml` publishes to npm only and creates no GitHub release or tag
     (a plain `git push` of the tag fails in the cli-git wrapper,
     see `doc/troubleshooting/cli-git-tag-push-eagain.md`):
     `gh release create '@monochromatic-dev/logger-core@0.1.0' --target "$(git rev-parse <merge commit of the version pull request>)" --title '@monochromatic-dev/logger-core@0.1.0' --notes-file <file holding the 0.1.0 section of package/logger/core/CHANGELOG.md>`.
@@ -203,16 +208,19 @@ TODO
    prints a line ending in `hello from the registry`.
 - The next version publishes from CI:
    add a changeset (`mise run changeset:add`),
-   merge it,
-   merge the resulting version pull request,
-   and the `publish` job log for that run contains `+ @monochromatic-dev/logger-core@0.1.1`
+   merge it so the push to `main` starts `npm-release.yml`,
+   merge the version pull request it opens or updates,
+   then start the release by hand:
+   `gh workflow run npm-publish.yml --field package=logger/core`
+   and watch that run.
+   Its `publish` job log contains `+ @monochromatic-dev/logger-core@0.1.1`
    (or whatever version the changeset produced) with a provenance attestation shown by
    `npm view @monochromatic-dev/logger-core dist.attestations.url`.
-   Verified on 2026-09-06 with 0.2.0:
-   the `publish` job succeeded,
-   `npm view @monochromatic-dev/logger-core@0.2.0 dist.attestations.url` printed the attestation URL,
-   and the workflow itself created the tag and GitHub release `@monochromatic-dev/logger-core@0.2.0`,
-   so the manual tag step in the steps section is bootstrap-only.
+   `npm-publish.yml` creates no GitHub tag or release,
+   so create the tag and release through the GitHub API as in step 16 if one is wanted.
+   The old flow published inside `npm-release.yml` and was verified on 2026-09-06 with 0.2.0;
+   since 2026-12-16 it publishes nothing,
+   and this manual-dispatch flow has not been run yet.
 
 ## Restore
 
