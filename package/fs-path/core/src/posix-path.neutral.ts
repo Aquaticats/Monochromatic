@@ -100,7 +100,7 @@ export function normalize(filePath: string,): string {
   if (isRoot)
     result = `/${result}`;
   if ((result === '') || (result === '/'))
-    return isRoot ? '/' : '.';
+    return isRoot ? '/' : trailingSlash ? './' : '.';
   if (trailingSlash)
     result += '/';
   return result;
