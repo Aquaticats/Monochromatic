@@ -20,6 +20,7 @@ import {
   type TaskRow,
 } from './tasks-helpers.ts';
 import {
+  escapeLikeSearchPattern,
   SQL_SEARCH_FTS,
   SQL_SEARCH_LIKE,
   SQL_SELECT_ALL_TAGS,
@@ -233,13 +234,19 @@ export async function searchTasks(searchQuery: string,): Promise<SearchTask[]> {
     l.warn(`FTS query failed, so the search falls back to LIKE matching: ${caughtValueText(ftsQueryError,)}`,);
     /* oxlint-disable typescript/no-unsafe-type-assertion -- database LIKE query returns TaskRow with is_blocked column */
     /**
+     Bound LIKE pattern matching the literal search text across title,
+     description, and tags when the FTS path rejects the query.
+     */
+    const likePattern = escapeLikeSearchPattern(normalizedSearchQuery,);
+    /**
      Fallback LIKE rows when the FTS syntax is rejected by SQLite.
      */
     const rows = (await (await db
       .prepare(SQL_SEARCH_LIKE,))
       .all(
-      `%${normalizedSearchQuery}%`,
-      `%${normalizedSearchQuery}%`,
+      likePattern,
+      likePattern,
+      likePattern,
       )) as (TaskRow & {
         readonly is_blocked: number;
       })[];

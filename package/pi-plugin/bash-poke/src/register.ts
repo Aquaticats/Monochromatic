@@ -12,6 +12,7 @@ import type {
   UserBashEventResult,
 } from '@earendil-works/pi-coding-agent';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
@@ -214,6 +215,34 @@ function registerBashPoke(
   }
 
   /**
+   Reports one job's completion without letting a failure escape as an unhandled rejection.
+   
+   @param job - job whose completion is being reported
+   
+   @param binding - UI binding used to refresh progress
+   */
+  async function reportCompletionSafely(
+    {
+      job,
+      binding,
+    }: {
+      readonly job: RunningJob;
+      readonly binding: SessionBinding;
+    },
+  ): Promise<void> {
+    try {
+      await reportCompletion({
+        job,
+        binding,
+      }, );
+    }
+    catch (error: unknown) {
+      l.error(`job ${job.id} completion report failed: ${caughtValueText(error, )}`, );
+      registry.remove(job.id, );
+    }
+  }
+
+  /**
    Waits for one job, then reports its outcome unless the user cancelled it.
    
    @param job - job whose completion is awaited
@@ -344,7 +373,9 @@ function registerBashPoke(
       l.debug(`job ${job.id} started for: ${event.command}`, );
       // Completion is deliberately not awaited: awaiting it would block the
       // editor until the command exits, which is the behavior being replaced.
-      void reportCompletion({
+      // The wrapper reports any failure so it cannot become an unhandled
+      // rejection that ends the Pi host.
+      void reportCompletionSafely({
         job,
         binding,
       }, );

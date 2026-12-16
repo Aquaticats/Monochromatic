@@ -5,6 +5,7 @@
  adding task-domain field parsing on top.
  */
 import {
+  TASK_FIELD_CLEARED,
   TASK_PRIORITIES,
   TASK_STATUSES,
   type TaskComplexity,
@@ -46,8 +47,8 @@ function parseStatus(value: unknown,): TaskStatus | typeof INVALID {
 /**
  Validates and extracts a {@link TaskUpdateInput} from an untrusted request body.
  
- A field explicitly set to `null` is treated as "not provided" and skipped
- (the merge in `updateTask` then keeps the existing value); a non-string,
+ A field explicitly set to `null` is parsed as {@link TASK_FIELD_CLEARED}, so
+ the merge in `updateTask` removes that optional value; a non-string,
  non-null value for a string/enum field aborts the whole parse.
  
  @param value - Raw parsed JSON body
@@ -71,13 +72,23 @@ export function parseTaskUpdateInput(value: unknown,): TaskUpdateInput | typeof 
   if ('title' in value) {
     if ((typeof value.title) !== 'string')
       return INVALID;
+    /**
+     Title with surrounding whitespace removed before the empty check.
+     */
+    const trimmedTitle = value.title
+      .trim();
+    if (trimmedTitle.length
+      === 0)
+      return INVALID;
     result.title = value.title;
   }
   if ('description' in value) {
     if ((typeof value.description) === 'string')
       result.description = value.description;
     else if (value.description
-      !== null)
+      === null)
+      result.description = TASK_FIELD_CLEARED;
+    else
       return INVALID;
   }
   if ('tags' in value) {
@@ -116,39 +127,51 @@ export function parseTaskUpdateInput(value: unknown,): TaskUpdateInput | typeof 
       return INVALID;
     result.reminders = v;
   }
-  if (('priority' in value) && (value.priority
-    !== null)) {
-    /**
-     Parsed priority enum; {@link INVALID} signals an unrecognised value and aborts the parse.
-     */
-    const v = parseEnumValue({
-      value: value.priority,
-      validValues: priorities,
-    },);
-    if (v === INVALID)
-      return INVALID;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- v is a member of the priorities set, which holds exactly the TaskPriority values
-    result.priority = v as TaskPriority;
+  if ('priority' in value) {
+    if (value.priority
+      === null) {
+      result.priority = TASK_FIELD_CLEARED;
+    }
+    else {
+      /**
+       Parsed priority enum; {@link INVALID} signals an unrecognised value and aborts the parse.
+       */
+      const v = parseEnumValue({
+        value: value.priority,
+        validValues: priorities,
+      },);
+      if (v === INVALID)
+        return INVALID;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- v is a member of the priorities set, which holds exactly the TaskPriority values
+      result.priority = v as TaskPriority;
+    }
   }
-  if (('complexity' in value) && (value.complexity
-    !== null)) {
-    /**
-     Parsed complexity enum; {@link INVALID} signals an unrecognised value and aborts the parse.
-     */
-    const v = parseEnumValue({
-      value: value.complexity,
-      validValues: priorities,
-    },);
-    if (v === INVALID)
-      return INVALID;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- v is a member of the priorities set, whose low/medium/high values are exactly the TaskComplexity values
-    result.complexity = v as TaskComplexity;
+  if ('complexity' in value) {
+    if (value.complexity
+      === null) {
+      result.complexity = TASK_FIELD_CLEARED;
+    }
+    else {
+      /**
+       Parsed complexity enum; {@link INVALID} signals an unrecognised value and aborts the parse.
+       */
+      const v = parseEnumValue({
+        value: value.complexity,
+        validValues: priorities,
+      },);
+      if (v === INVALID)
+        return INVALID;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- v is a member of the priorities set, whose low/medium/high values are exactly the TaskComplexity values
+      result.complexity = v as TaskComplexity;
+    }
   }
   if ('dueDate' in value) {
     if ((typeof value.dueDate) === 'string')
       result.dueDate = value.dueDate;
     else if (value.dueDate
-      !== null)
+      === null)
+      result.dueDate = TASK_FIELD_CLEARED;
+    else
       return INVALID;
   }
   if ('status' in value) {

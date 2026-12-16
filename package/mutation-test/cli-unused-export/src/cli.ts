@@ -14,6 +14,14 @@
 import { parseArgs, } from 'node:util';
 
 import { findUnusedExports, } from './find-unused.ts';
+import { findWorkspaceRoot, } from './workspace.ts';
+
+/**
+ Keeps diagnostic logs off stdout, where JSON and finding lines are the
+ CLI's output. An explicit `MONOCHROMATIC_LOG_CONSOLE` value still wins.
+ */
+process.env
+  .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
 
 /**
  Parsed CLI options and optional workspace root positional.
@@ -36,9 +44,10 @@ const {
 },);
 
 /**
- Workspace root under analysis, defaulting to the working directory.
+ Workspace root under analysis, defaulting to the nearest directory holding
+ `pnpm-workspace.yaml` at or above the working directory.
  */
-const workspaceRoot = positionals[0] ?? process.cwd();
+const workspaceRoot = positionals[0] ?? await findWorkspaceRoot({ startDirectory: process.cwd(), },);
 
 /**
  Exports with zero workspace references.

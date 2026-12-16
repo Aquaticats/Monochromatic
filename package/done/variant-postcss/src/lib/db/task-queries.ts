@@ -13,6 +13,7 @@ import {
 } from '../types.ts';
 import { mapTask, } from './task-mapping.ts';
 import {
+  escapeLikeSearchPattern,
   SQL_SEARCH_FTS,
   SQL_SEARCH_LIKE,
   SQL_SELECT_ALL_TAGS,
@@ -250,14 +251,20 @@ export async function searchTasks(searchQuery: string,): Promise<SearchTask[]> {
     l.warn(`FTS query failed, so the search falls back to LIKE matching: ${caughtValueText(error,)}`,);
     /* oxlint-disable typescript/no-unsafe-type-assertion -- database LIKE query */
     /**
+     Bound LIKE pattern matching the literal search text across title,
+     description, and tags when the FTS path rejects the query.
+     */
+    const likePattern = escapeLikeSearchPattern(normalizedSearchQuery,);
+    /**
      Fallback LIKE-match rows used when Turso FTS rejects the query syntax or
      the index is absent on a build without it.
      */
     const rows = (await (await db
       .prepare(SQL_SEARCH_LIKE,))
       .all(
-      `%${normalizedSearchQuery}%`,
-      `%${normalizedSearchQuery}%`,
+      likePattern,
+      likePattern,
+      likePattern,
       )) as (TaskRow & { readonly is_blocked: number; })[];
     /* oxlint-enable typescript/no-unsafe-type-assertion */
     return rows.map(function toSearchTask(row,) {

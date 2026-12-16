@@ -45,11 +45,24 @@ export component AppWindow inherits Window {
 
     callback scroll-changed(float);
     callback viewport-resized(float, float, float, float);
-    callback terminal-key(string, bool, bool);
+    callback terminal-key(string, bool, bool, bool);
+
+    // One notification body keeps width, height and cell-metric changes from drifting apart.
+    function notify-viewport-resized() {
+        root.viewport-resized(
+            max(terminal-area.width - root.terminal-horizontal-padding * 2, 1px) / 1px,
+            terminal-area.height / 1px,
+            root.effective-cell-width,
+            root.effective-cell-height,
+        );
+    }
+
+    changed cell-width => { root.notify-viewport-resized(); }
+    changed cell-height => { root.notify-viewport-resized(); }
 
     private property <length> cell-width: max(terminal-metric-probe.preferred-width / 32, 1px);
-    private property <length> cell-height: 18px;
-    private property <length> terminal-font-size: 14px;
+    in-out property <length> cell-height: 18px;
+    in property <length> terminal-font-size: 14px;
     private property <string> terminal-font-family: "JetBrains Mono";
     private property <length> terminal-horizontal-padding: 2px;
     private property <length> terminal-glyph-bleed: root.cell-width;
@@ -87,23 +100,8 @@ export component AppWindow inherits Window {
             vertical-stretch: 1;
             background: #101010;
 
-            changed width => {
-                root.viewport-resized(
-                    max(self.width - root.terminal-horizontal-padding * 2, 1px) / 1px,
-                    self.height / 1px,
-                    root.effective-cell-width,
-                    root.effective-cell-height,
-                );
-            }
-
-            changed height => {
-                root.viewport-resized(
-                    max(self.width - root.terminal-horizontal-padding * 2, 1px) / 1px,
-                    self.height / 1px,
-                    root.effective-cell-width,
-                    root.effective-cell-height,
-                );
-            }
+            changed width => { root.notify-viewport-resized(); }
+            changed height => { root.notify-viewport-resized(); }
 
             terminal-focus := FocusScope {
                 width: parent.width;
@@ -112,59 +110,59 @@ export component AppWindow inherits Window {
 
                 key-pressed(event) => {
                     if event.text == Key.Backspace {
-                        root.terminal-key("Backspace", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("Backspace", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.Tab {
-                        root.terminal-key("Tab", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("Tab", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.Return {
-                        root.terminal-key("Return", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("Return", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.Escape {
-                        root.terminal-key("Escape", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("Escape", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.Backtab {
-                        root.terminal-key("Backtab", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("Backtab", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.Delete {
-                        root.terminal-key("Delete", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("Delete", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.Insert {
-                        root.terminal-key("Insert", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("Insert", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.UpArrow {
-                        root.terminal-key("UpArrow", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("UpArrow", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.DownArrow {
-                        root.terminal-key("DownArrow", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("DownArrow", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.LeftArrow {
-                        root.terminal-key("LeftArrow", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("LeftArrow", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.RightArrow {
-                        root.terminal-key("RightArrow", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("RightArrow", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.Home {
-                        root.terminal-key("Home", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("Home", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.End {
-                        root.terminal-key("End", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("End", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.PageUp {
-                        root.terminal-key("PageUp", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("PageUp", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.PageDown {
-                        root.terminal-key("PageDown", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("PageDown", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F1 {
-                        root.terminal-key("F1", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F1", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F2 {
-                        root.terminal-key("F2", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F2", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F3 {
-                        root.terminal-key("F3", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F3", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F4 {
-                        root.terminal-key("F4", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F4", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F5 {
-                        root.terminal-key("F5", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F5", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F6 {
-                        root.terminal-key("F6", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F6", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F7 {
-                        root.terminal-key("F7", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F7", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F8 {
-                        root.terminal-key("F8", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F8", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F9 {
-                        root.terminal-key("F9", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F9", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F10 {
-                        root.terminal-key("F10", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F10", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F11 {
-                        root.terminal-key("F11", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F11", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.F12 {
-                        root.terminal-key("F12", event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key("F12", event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     } else if event.text == Key.Shift {
                     } else if event.text == Key.ShiftR {
                     } else if event.text == Key.Control {
@@ -175,7 +173,7 @@ export component AppWindow inherits Window {
                     } else if event.text == Key.Meta {
                     } else if event.text == Key.MetaR {
                     } else {
-                        root.terminal-key(event.text, event.modifiers.control, event.modifiers.alt);
+                        root.terminal-key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift);
                     }
                     accept
                 }

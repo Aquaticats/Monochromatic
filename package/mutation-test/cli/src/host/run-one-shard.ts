@@ -10,6 +10,7 @@
 
 import {
   mkdtemp,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -28,6 +29,9 @@ import type {
 } from '../shard-schema.ts';
 
 import { scratchParent, } from '../scratch-parent.ts';
+
+//region Shard setup
+
 /**
  Module logger for shard round trips.
  */
@@ -37,6 +41,10 @@ const l = tagged({ tag: 'mutation-test', },);
  Manifest file name mounted into containers (mirrors container/main.ts).
  */
 const MANIFEST_FILE_NAME = 'shard-manifest.json';
+
+//endregion Shard setup
+
+//region Shard round trip
 
 /**
  Runs one shard container, returning a synthetic all-unrun report when
@@ -78,12 +86,40 @@ export async function runOneShard(options: {
     'mutation-manifest-',
   ),);
   /**
+   Removes the host manifest directory when the shard call finishes.
+   */
+  await using _manifestCleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        manifestDir,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+  /**
    Host directory receiving this shard's report.
    */
   const reportDir = await mkdtemp(join(
     await scratchParent(),
     'mutation-report-',
   ),);
+  /**
+   Removes the host report directory when the shard call finishes.
+   */
+  await using _reportCleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        reportDir,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
   await writeFile(
     join(
       manifestDir,
@@ -142,3 +178,5 @@ export async function runOneShard(options: {
     };
   }
 }
+
+//endregion Shard round trip

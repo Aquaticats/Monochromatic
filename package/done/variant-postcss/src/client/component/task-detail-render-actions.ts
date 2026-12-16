@@ -1,6 +1,6 @@
 /**
  Button row construction and action event wiring for task-detail.
- 
+
  Extracted from task-detail-render.ts to keep each file
  under the line-count limit.
  */
@@ -9,13 +9,15 @@ import type { Task, } from '../../lib/types.ts';
 
 /**
  Builds the start/stop/complete/delete button row for a task.
- 
+
  @param task - Task whose state determines button disabled states
- 
+
  @param isCreate - Whether the detail panel is in create mode
- 
+
+ @param hasUnresolvedBlockers - Whether any listed blocker still awaits completion
+
  @returns Button row element
- 
+
  @example
  ```ts
  const row = buildActionButtonRow({ task, isCreate: false });
@@ -26,9 +28,11 @@ export function buildActionButtonRow(
   {
     task,
     isCreate,
+    hasUnresolvedBlockers,
   }: {
     readonly task: Task;
     readonly isCreate: boolean;
+    readonly hasUnresolvedBlockers: boolean;
   },
 ): HTMLElement {
   /**
@@ -46,12 +50,10 @@ export function buildActionButtonRow(
     === undefined)
     stopAttrs.disabled = '';
   /**
-   Complete button attrs; `disabled` is appended when blockers remain.
+   Complete button attrs; `disabled` is appended when a blocker remains unresolved.
    */
   const completeAttrs: Record<string, string> = { 'data-action': 'complete', };
-  if (task.blockedBy
-    .length
-    > 0)
+  if (hasUnresolvedBlockers)
     completeAttrs.disabled = '';
 
   /**
@@ -94,44 +96,26 @@ export function buildActionButtonRow(
 }
 
 /**
- Wires a click-delegation handler on the shadow root that dispatches
- `action` custom events from `[data-action]` buttons.
- 
+ Wires one click-delegation handler on the shadow root that dispatches
+ `action` custom events from `[data-action]` buttons, reading the current
+ title and description inputs from the rendered shadow tree at click time.
+
  @param shadow - Shadow root to listen on
- 
+
  @param host - Host element that receives the dispatched events
- 
- @param titleInput - Title input whose value is included in the event detail
- 
- @param descInput - Description textarea whose value is included in the event detail
- 
- @mutates shadow - `shadow.addEventListener` changes listener state and retains callback.
- 
- @mutates host - `shadow.addEventListener` retains callback that calls
- `DOM commit 5796f716 dispatchEvent invokes listeners with event` on host.
- 
- @mutates titleInput - `shadow.addEventListener` retains callback that reads titleInput before
- `DOM commit 5796f716 dispatchEvent invokes listeners with event`.
- 
- @mutates descInput - `shadow.addEventListener` retains callback that reads descInput before
- `DOM commit 5796f716 dispatchEvent invokes listeners with event`.
- 
+
  @example
  ```ts
- attachActionHandler({ shadow, host, titleInput, descInput });
+ attachActionHandler({ shadow, host });
  ```
  */
 export function attachActionHandler(
   {
     shadow,
     host,
-    titleInput,
-    descInput,
   }: {
     readonly shadow: ShadowRoot;
     readonly host: HTMLElement;
-    readonly titleInput: HTMLInputElement;
-    readonly descInput: HTMLTextAreaElement;
   },
 ): void {
   shadow.addEventListener(
@@ -152,7 +136,17 @@ export function attachActionHandler(
       /**
        Action name from the button's `data-action` attribute, forwarded to the custom event.
        */
-      const { action, } = (button as HTMLElement).dataset;
+      const { action, } = button.dataset;
+      /**
+       Current title input from the rendered shadow tree.
+       */
+      const titleInput = shadow
+        .querySelector<HTMLInputElement>('.title-input',);
+      /**
+       Current description textarea from the rendered shadow tree.
+       */
+      const descInput = shadow
+        .querySelector<HTMLTextAreaElement>('.desc-input',);
 
       host.dispatchEvent(
         new CustomEvent(
@@ -161,8 +155,10 @@ export function attachActionHandler(
             bubbles: true,
             detail: {
               action,
-              title: titleInput.value,
-              description: descInput.value,
+              title: titleInput?.value
+                ?? '',
+              description: descInput?.value
+                ?? '',
             },
           },
         ),

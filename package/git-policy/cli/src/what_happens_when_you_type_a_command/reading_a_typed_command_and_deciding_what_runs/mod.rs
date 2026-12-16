@@ -165,7 +165,7 @@
 //! - `deciding_what_a_cli_git_command_does_the_host_sections.rs`:
 //!   the doctor's filesystem section,
 //!   read from the running system,
-//!   and the two host sections the executable hands the report.
+//!   and the host sections the executable hands the report.
 //!
 //! - `deciding_what_a_cli_git_command_does_the_direct_and_service_plans.rs`:
 //!   the plans of the service words and of the conversion:

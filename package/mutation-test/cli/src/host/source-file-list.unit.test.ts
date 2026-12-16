@@ -258,6 +258,56 @@ await describe({
           },
         },),
         it({
+          name: 'rejects a listed path under a directory the shard copy excludes',
+          fn: async function rejectsExcludedPath(): Promise<void> {
+            /**
+             Throwaway repository root holding the excluded path.
+             */
+            const root = await mkdtemp(join(
+              scratchRoot(),
+              'mutation-list-excluded-',
+            ),);
+            await using _cleanup = {
+              [Symbol.asyncDispose](): Promise<void> {
+                return rm(
+                  root,
+                  {
+                    force: true,
+                    recursive: true,
+                  },
+                );
+              },
+            };
+            await git({
+              root,
+              args: [
+                'init',
+                '--quiet',
+              ],
+            },);
+            await put({
+              root,
+              relative: 'pkg/output/tracked.ts',
+              content: 'a',
+            },);
+            await git({
+              root,
+              args: [
+                'add',
+                '--',
+                'pkg/output/tracked.ts',
+              ],
+            },);
+            /**
+             Rejection from listing the repository.
+             */
+            const caught = await listingRejection(root,);
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('pkg/output/tracked.ts',);
+            expect((caught as Error).message,).toContain('excluded directory output',);
+          },
+        },),
+        it({
           name: 'returns an empty list for a repository without source files',
           fn: async function emptyRepository(): Promise<void> {
             /**

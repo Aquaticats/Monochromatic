@@ -11,10 +11,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import {
-  tagged,
-  type Logger,
-} from '@monochromatic-dev/logger-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { createAutounattendIso, } from './autounattend.ts';
 import {
@@ -47,6 +44,7 @@ import {
   defineVm,
   startVm,
 } from './virsh.ts';
+import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -200,14 +198,19 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   },);
 
   rl.info('converting disk to standalone template image...',);
-  await qemuImg({
-    args: [
-      'convert',
-      '-O',
-      'qcow2',
-      diskPath,
-      templatePath,
-    ],
+  await writeCacheFileIntoPlace({
+    destPath: templatePath,
+    write: async function convertWindowsDisk(temporaryPath,) {
+      await qemuImg({
+        args: [
+          'convert',
+          '-O',
+          'qcow2',
+          diskPath,
+          temporaryPath,
+        ],
+      },);
+    },
   },);
 
   rl.info(`Windows template image saved to ${templatePath}`,);
@@ -221,6 +224,57 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
  Milliseconds to wait between polling for guest-exec completion.
  */
 const GUEST_EXEC_POLL_MS = 500;
+
+/**
+ Windows Installer's ERROR_SUCCESS_REBOOT_REQUIRED code, a successful install
+ that needs a restart before its changes are complete.
+ */
+const MSI_SUCCESS_REBOOT_REQUIRED = 3_010;
+
+/**
+ Windows Installer's ERROR_SUCCESS_REBOOT_INITIATED code, a successful install
+ that already started a restart.
+ */
+const MSI_SUCCESS_REBOOT_INITIATED = 1_641;
+
+/**
+ Exit statuses that mean an install command succeeded: 0 is ERROR_SUCCESS, and
+ 3010 and 1641 are Windows Installer's success statuses that ask for a restart or
+ began one. A service command that succeeded reports 0 too.
+ */
+const INSTALLER_SUCCESS_CODES: ReadonlySet<number> = new Set([
+  0,
+  MSI_SUCCESS_REBOOT_REQUIRED,
+  MSI_SUCCESS_REBOOT_INITIATED,
+],);
+
+/**
+ PowerShell command that installs WinFsp and exits with msiexec's own status, so
+ an install that failed reaches mvm instead of reporting success.
+ */
+const WINFSP_INSTALL_COMMAND: string = String
+  .raw`$p = Start-Process msiexec -ArgumentList /i,C:\winfsp.msi,/qn,/norestart,INSTALLLEVEL=1000,/log,C:\winfsp-install.log -Wait -PassThru; exit $p.ExitCode`;
+
+/**
+ PowerShell command that installs the VirtIO guest tools MSI from the attached
+ virtio-win CDROM and exits with msiexec's own status, or exits 1 when the CDROM's
+ viostor folder is not on any drive it checks.
+ */
+const VIRTIO_GUEST_TOOLS_INSTALL_COMMAND: string = [
+  String
+    .raw`$vd = Get-ChildItem -Path D:\,E:\,F:\,G:\ -Directory -Filter viostor -ErrorAction SilentlyContinue | Select-Object -First 1`,
+  'if ($vd) { $gt = Join-Path $vd.Parent.FullName virtio-win-gt-x64.msi',
+  String
+    .raw`$p = Start-Process msiexec -ArgumentList /i,$gt,/qn,/norestart,/log,C:\gt-install.log -Wait -PassThru; exit $p.ExitCode } else { exit 1 }`,
+]
+  .join('; ',);
+
+/**
+ PowerShell command that sets VirtioFsSvc to start automatically and exits 1
+ when the service is missing or refused the change.
+ */
+const VIRTIO_FS_SERVICE_AUTOSTART_COMMAND: string =
+  'try { Set-Service -Name VirtioFsSvc -StartupType Automatic -ErrorAction Stop } catch { exit 1 }';
 
 /**
  Runs a PowerShell command inside the template VM via guest agent and waits for completion.
@@ -255,6 +309,45 @@ async function guestExecWait({
     shell: 'powershell.exe',
   },);
   return result.exitCode;
+}
+
+/**
+ Runs a guest command that must succeed and throws when it reports a status
+ outside {@link INSTALLER_SUCCESS_CODES}.
+
+ @param guestLog - path of the command's log inside the guest, named when it failed, or omitted
+
+ @param command - PowerShell command sent to the guest
+
+ @param what - step named in the refusal
+
+ @throws Error naming the step, the exit status and the guest log when the command failed
+
+ @example
+ ```ts
+ await guestExecMustSucceed({ command: WINFSP_INSTALL_COMMAND, guestLog: 'C:\\winfsp-install.log', what: 'installing WinFsp' });
+ ```
+ */
+async function guestExecMustSucceed({
+  command,
+  guestLog,
+  what,
+}: {
+  readonly command: string;
+  readonly guestLog?: string;
+  readonly what: string;
+},): Promise<void> {
+  /**
+   Exit status the guest reported for this command.
+   */
+  const exitCode = await guestExecWait({ command, },);
+  if (INSTALLER_SUCCESS_CODES.has(exitCode,))
+    return;
+  throw new Error(
+    `${what} failed inside the template guest: powershell.exe exited with status ${String(exitCode,)}.${
+      (guestLog === undefined) ? '' : ` Its log is ${guestLog} inside the guest.`
+    } The template was not saved, so fix the cause and run the command again.`,
+  );
 }
 
 /**
@@ -299,11 +392,11 @@ async function guestFilePush({
  await installVirtioFs({ rl, winfspMsiPath: '/path/to/winfsp.msi' });
  ```
  */
-async function installVirtioFs({
+export async function installVirtioFs({
   rl,
   winfspMsiPath,
 }: {
-  readonly rl: Logger;
+  readonly rl: { readonly info: (message: string,) => void; };
   readonly winfspMsiPath: string;
 },): Promise<void> {
   // Push WinFsp MSI to guest via file transfer (not on virtio-win ISO)
@@ -315,29 +408,27 @@ async function installVirtioFs({
 
   // Install WinFsp (required by VirtioFsSvc for drive letter mapping)
   rl.info('installing WinFsp...',);
-  await guestExecWait({
-    command:
-      String.raw`Start-Process msiexec -ArgumentList /i,C:\winfsp.msi,/qn,/norestart,INSTALLLEVEL=1000,/log,C:\winfsp-install.log -Wait`,
+  await guestExecMustSucceed({
+    command: WINFSP_INSTALL_COMMAND,
+    guestLog: String
+      .raw`C:\winfsp-install.log`,
+    what: 'installing WinFsp',
   },);
 
   // Install all-in-one guest tools MSI from virtio-win CDROM (provides VirtioFsSvc)
   rl.info('installing VirtIO guest tools MSI for VirtioFsSvc...',);
-  await guestExecWait({
-    command: [
-      String
-        .raw`$vd = Get-ChildItem -Path D:\,E:\,F:\,G:\ -Directory -Filter viostor -ErrorAction SilentlyContinue | Select-Object -First 1`,
-      'if ($vd) { $gt = Join-Path $vd.Parent.FullName virtio-win-gt-x64.msi',
-      String
-        .raw`Start-Process msiexec -ArgumentList /i,$gt,/qn,/norestart,/log,C:\gt-install.log -Wait }`,
-    ]
-      .join('; ',),
+  await guestExecMustSucceed({
+    command: VIRTIO_GUEST_TOOLS_INSTALL_COMMAND,
+    guestLog: String
+      .raw`C:\gt-install.log`,
+    what: 'installing the VirtIO guest tools MSI for VirtioFsSvc',
   },);
 
   // Configure VirtioFsSvc for automatic startup
   rl.info('configuring VirtioFsSvc for automatic startup...',);
-  await guestExecWait({
-    command:
-      'Set-Service -Name VirtioFsSvc -StartupType Automatic -ErrorAction SilentlyContinue',
+  await guestExecMustSucceed({
+    command: VIRTIO_FS_SERVICE_AUTOSTART_COMMAND,
+    what: 'configuring VirtioFsSvc for automatic startup',
   },);
 }
 

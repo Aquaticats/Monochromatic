@@ -55,6 +55,9 @@ pub enum PolicyId {
     /// `name-description`:
     ///  a new branch or worktree name must describe its work.
     NameDescription,
+    /// `worktree-place`:
+    ///  a worktree is added or moved only under the repository's place.
+    WorktreePlace,
     /// `add-explicit`:
     ///  bulk staging patterns are rejected.
     AddExplicit,
@@ -175,6 +178,18 @@ pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
         default_severity: Severity::Error,
         warn_safe: false,
         accepts_options: false,
+        off_unless_listed: true,
+    },
+    // `warn_safe` is `false`: a `warn` lets a worktree stand outside the place, so it earns the unsafe-`warn` notice.
+    // `off_unless_listed` is `true`: a repository that does not list this policy refuses nothing, as the owner chose on
+    // 2026-11-30 (doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md,
+    // "The shape of the worktree rule (issue 6313)").
+    PolicyDescriptor {
+        id: PolicyId::WorktreePlace,
+        name: "worktree-place",
+        default_severity: Severity::Error,
+        warn_safe: false,
+        accepts_options: true,
         off_unless_listed: true,
     },
     PolicyDescriptor {

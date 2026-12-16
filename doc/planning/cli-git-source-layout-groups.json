@@ -10652,11 +10652,6 @@
         "unmounting_a_zfs_clone_folder",
         "staged_record_reading"
       ],
-      "staged_unmount": [
-        "cli",
-        "unmounting_a_zfs_clone_folder",
-        "staged_unmount"
-      ],
       "staging_calls": [
         "cli",
         "unmounting_a_zfs_clone_folder",

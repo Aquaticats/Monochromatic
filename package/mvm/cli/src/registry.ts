@@ -408,8 +408,15 @@ export const TEMPLATE_FILE_NAMES_MVM_BAKES: ReadonlySet<string> = new Set(
 export async function resolveImage(identifier: string,): Promise<ResolvedImage> {
   /**
    Registry lookup; primary resolution path before the custom-template fallback.
+   `Object.hasOwn` keeps names a plain object inherits, such as `toString` and
+   `constructor`, out of the registry so they reach the unknown-image refusal.
    */
-  const spec = IMAGES[identifier];
+  const spec = Object.hasOwn(
+    IMAGES,
+    identifier,
+  )
+    ? IMAGES[identifier]
+    : undefined;
   if (spec !== undefined) {
     return {
       kind: 'registry',

@@ -10,7 +10,7 @@ In development,
 
 ```sh
 mise run build:js:client  # bundle client scripts
-node src/server.ts        # start server
+node src/server.ts        # start server (default database: ~/.local/share/done/done.db)
 mise run dev:site         # development (auto-restart on src/ change via mise watch)
 ```
 

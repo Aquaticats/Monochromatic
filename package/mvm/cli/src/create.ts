@@ -2,6 +2,7 @@ import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { assertLocalNameIsFree, } from './assert-a-local-name-is-free.ts';
 import {
   createSeedIso,
   NO_SEED_ISO,
@@ -154,6 +155,7 @@ export async function create({
     tag: create.name,
     l,
   },);
+  await assertLocalNameIsFree({ name, },);
   /**
    Per-VM scratch directory under {@link VMS_DIR}; holds disk, seed ISO, and shared dir.
    */

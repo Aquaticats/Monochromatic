@@ -49,7 +49,7 @@ type SpoolWriter = {
   readonly onceDrain: (resume: () => void) => void;
 
   /**
-   Flushes and releases the file handle.
+   Flushes and releases the file handle, resolving after logging a flush failure.
    */
   readonly close: () => Promise<void>;
 };
@@ -212,11 +212,24 @@ async function openSpoolWriter(
         );
       },
       async close(): Promise<void> {
+        // A stream that already errored and destroyed itself has emitted its
+        // only 'close' event, so awaiting another would never settle.
+        if (stream.closed || stream.destroyed) {
+          l.debug(`spool stream for ${path} was already closed`, );
+          return;
+        }
         stream.end();
-        await once(
-          stream,
-          'close',
-        );
+        try {
+          await once(
+            stream,
+            'close',
+          );
+        }
+        catch (error: unknown) {
+          // Spooling is an enhancement over the poke, so its flush failure is
+          // logged and dropped instead of rejecting the job outcome.
+          l.warn(`spool close failed for ${path}: ${caughtValueText(error, )}`, );
+        }
       },
     };
   }

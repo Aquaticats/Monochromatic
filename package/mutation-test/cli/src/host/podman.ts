@@ -182,7 +182,7 @@ export function buildShardArgs(options: {
  isShardReport(JSON.parse(raw));
  ```
  */
-function isShardReport(value: unknown,): value is ShardReport {
+export function isShardReport(value: unknown,): value is ShardReport {
   if (!isRecord(value,))
     return false;
 
@@ -190,10 +190,19 @@ function isShardReport(value: unknown,): value is ShardReport {
    Record view over the candidate report.
    */
   const record = value;
+  /**
+   Candidate baseline object read after the shape check.
+   */
+  const { baseline, } = record;
   return (record.schemaVersion === SHARD_SCHEMA_VERSION)
     && ((typeof record.shardId) === 'string')
     && Array.isArray(record.results,)
-    && Array.isArray(record.unrun,);
+    && Array.isArray(record.unrun,)
+    && isRecord(baseline,)
+    && ((typeof baseline.green) === 'boolean')
+    && ((typeof baseline.testsMs) === 'number')
+    && ((typeof baseline.tsgoMs) === 'number')
+    && ((typeof baseline.detail) === 'string');
 }
 
 //endregion Report validation

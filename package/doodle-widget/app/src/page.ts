@@ -89,13 +89,14 @@ export function renderPage(
   },
 ): string {
   /**
-   Escape `</` as `<\/` to prevent premature script tag closure.
-   `\/` is a valid JSON escape for `/`.
+   Escape every `<` as `\u003c` so embedded JSON text cannot close the script
+   element, open an HTML comment inside script data, or start a nested script
+   tag sequence. `\u003c` is a valid JSON escape for `<`.
    */
   const backgroundsJson = JSON.stringify(svgBackgrounds,)
     .replaceAll(
-    '</',
-    String.raw`<\/`,
+    '<',
+    String.raw`\u003c`,
     );
 
   return `<!DOCTYPE html>\n${

@@ -17,6 +17,10 @@ type RenderOptions = {
    */
   readonly isCreate: boolean;
   /**
+   Whether any listed blocker task is still unresolved; disables Complete only then.
+   */
+  readonly hasUnresolvedBlockers: boolean;
+  /**
    Compiled CSS string for styles.
    */
   readonly styles: string;
@@ -68,7 +72,7 @@ type RenderResult = {
  
  @example
  ```ts
- const { elements, refs } = buildTaskDetailTree({ task, isCreate: false, styles: '' });
+ const { elements, refs } = buildTaskDetailTree({ task, isCreate: false, hasUnresolvedBlockers: false, styles: '' });
  shadow.replaceChildren(...elements);
  ```
  */
@@ -76,6 +80,7 @@ export function buildTaskDetailTree(
   {
     task,
     isCreate,
+    hasUnresolvedBlockers,
     styles,
   }: RenderOptions,
 ): RenderResult {
@@ -104,6 +109,7 @@ export function buildTaskDetailTree(
     attrs: {
       type: 'text',
       value: task.title,
+      'aria-label': 'Task title',
       placeholder: 'Title',
       required: '',
     },
@@ -115,7 +121,10 @@ export function buildTaskDetailTree(
   const descInput = h({
     tag: 'textarea',
     class: 'desc-input',
-    attrs: { placeholder: 'description', },
+    attrs: {
+      'aria-label': 'Task description',
+      placeholder: 'Description',
+    },
   },);
   if (task.description
     !== undefined)
@@ -139,9 +148,7 @@ export function buildTaskDetailTree(
    Mutable attribute map disabled while any blocker remains unresolved.
    */
   const completeAttrs: Record<string, string> = { 'data-action': 'complete', };
-  if (task.blockedBy
-    .length
-    > 0)
+  if (hasUnresolvedBlockers)
     completeAttrs.disabled = '';
 
   /**

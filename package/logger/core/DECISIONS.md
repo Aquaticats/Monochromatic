@@ -130,7 +130,7 @@ The added sink (`src/sink/local-storage.ts`) resolves both differences instead o
   runs into its footprint tally and evicts those oldest-first before its own,
    so leftovers roll off instead of bricking the store.
    Keys that fail the strict parse,
-   including the host application's and the sessionStorage sink's flat shape,
+   including the host application's and the legacy flat sessionStorage shape,
    are never counted and never evicted.
 - The half-quota footprint cap covers the combined (adopted plus own) footprint,
    from a fill-probed per-runtime table (`local-storage-quota.ts`).
@@ -595,7 +595,11 @@ and skips reporting when none exists rather than throwing because a method is ab
 
 Logger timeouts require both global timer primitives.
 When either is missing,
-verification and flush await their actual work with no deadline.
+verification and flush await their actual work with no deadline,
+and the record buffer's quiet-period flush is skipped while its cap,
+severity,
+lifecycle,
+and explicit drains still run.
 This allows the default console sink to work without a QuickJS-only build,
 but a never-settling custom sink can hold initialization or flush forever.
 Hosts with timers keep the existing bounded behavior.
@@ -840,3 +844,21 @@ Evidence:
 `src/create-logger.unit.test.ts` pins a verifier whose rejection spells the
 old timeout text being retired as a failure with no deadline breadcrumb,
 and the existing deadline tests still pin the deadline breadcrumb and its abandoned in-flight work.
+
+
+## sessionStorage uses run-scoped keys and adopts prior-run entries (2026-12-16)
+
+sessionStorage survives page reloads and tab restores, so a new sink instance
+meets entries left by an earlier run in the same tab. The original engine
+wrote flat `monochromatic.log.{n}` keys from a per-instance counter, counted
+no leftovers, and could evict only the entries it wrote itself. Two sinks in
+one tab started at the same key and overwrote each other, and leftovers near
+the quota permanently stopped session logging.
+
+The sessionStorage engine now matches the localStorage engine's persistence
+contract: keys carry a run identity (`monochromatic.log.{stamp}.{nonce}.{index}`),
+and the first persist adopts prior-run entries into the footprint tally and
+evicts them oldest-first before its own. For sessionStorage, `monochromatic.log.{n}`
+is also recognized as a legacy run stamped zero, oldest of all, so leftovers
+from earlier releases are reclaimed too instead of staying unadopted; keys of
+any other shape remain foreign and untouched.

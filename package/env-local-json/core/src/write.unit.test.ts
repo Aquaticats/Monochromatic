@@ -11,6 +11,7 @@ import {
   readdir,
   readFile,
   stat,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -318,6 +319,30 @@ await describe({
         expect(caught,).toBeInstanceOf(EnvLocalJsonPathError,);
       },
       name: 'requires an existing store',
+    },),
+    it({
+      fn: async () => {
+        /**
+         Self-referential symlink that exists but cannot be resolved.
+         */
+        const loopPath = join(tempMissingRoot.root, 'unresolvable-store.json',);
+        await symlink('unresolvable-store.json', loopPath,);
+        /**
+         Rejection from the unresolvable store path.
+         */
+        const caught = await captureWriteError({
+          env: {},
+          home: tempMissingRoot.root,
+          path: loopPath,
+          values: { EXA_API_KEY: 'x', },
+        },);
+        expect(caught,).toBeInstanceOf(EnvLocalJsonPathError,);
+        if (!(caught instanceof EnvLocalJsonPathError))
+          throw new Error('unresolvable-path rejection was not the path error',);
+        expect(caught.reason,).toBe('unresolvable',);
+        expect(caught.message,).toContain('cannot be resolved to a canonical path',);
+      },
+      name: 'reports a store path that cannot be resolved as unresolvable rather than missing',
     },),
     it({
       fn: async () => {

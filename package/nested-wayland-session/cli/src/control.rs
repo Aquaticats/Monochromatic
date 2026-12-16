@@ -27,6 +27,7 @@ use std::{
     io::{
         BufRead,
         BufReader,
+        ErrorKind,
         Write,
     },
     os::unix::net::{
@@ -38,6 +39,7 @@ use std::{
         SyncSender,
         sync_channel,
     },
+    time::Duration,
 };
 
 /// What:
@@ -85,11 +87,7 @@ use tracing::warn;
 /// import { parseCommand, formatResponse, Command, Response } from "./protocol"; ...
 /// ```
 use crate::{
-    child,
     control_socket::bind_listener,
-    dnd,
-    encoder,
-    input,
     lazy_error_text::failed_error,
     protocol::{
         Command,
@@ -97,14 +95,53 @@ use crate::{
         format_response,
         parse_command,
     },
-    recorder,
-    screenshot,
     state::Compositor,
 };
+
+/// Pause before retrying accept after a listener-level error.
+///
+/// What:
+///      `const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);`.
+///  A short pause between retries after a failed accept call.
+/// Why:
+///       A persistent shortage such as `EMFILE` would otherwise spin the thread;
+///  a pause shorter than one 60 Hz frame (16.7 ms) delays acceptance by less than one frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ACCEPT_RETRY_PAUSE = 10; // ms
+/// ```
+const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
 /// A command forwarded from the control thread to the main thread,
 ///  with a reply channel.
 ///
+/// What:
+///      `mod execute;`.
+///  Declares the sibling module that runs each control command on the main thread.
+/// Why:
+///       Keeps this file within the code-line limit while callers still name `control::execute`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { execute } from './execute';
+/// ```
+mod execute;
+
+/// Re-export the command executor at the path callers already import.
+///
+/// What:
+///      `pub use execute::execute;`.
+///  Exposes `execute` at `crate::control::execute`.
+/// Why:
+///       `control_run` imports `control::execute` and does not need to know the split.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { execute } from './execute';
+/// ```
+pub use execute::execute;
+
 /// What:
 ///      `pub struct ControlRequest { pub command: Command, pub reply: SyncSender<Response> }`.
 ///  `SyncSender<Response>` is the sending half of a bounded one-shot channel the main thread answers on.
@@ -220,9 +257,10 @@ fn control_thread(
     //           `incoming()` yields `Result<UnixStream>` blockingly.
     // Why:      Serve each control client.
     for incoming in listener.incoming() {
-        // What:     `match incoming { Ok(stream) => ..., Err(err) => { warn!; break; } }`.
-        //           Handle a connection or log-and-stop on an accept error.
-        // Why:      Keep serving until a fatal accept error.
+        // What:     `match incoming { Ok(stream) => ..., Err(err) => { warn!; retry; } }`.
+        //           Handle a connection or log and retry on an accept error.
+        // Why:      Accept errors such as an interrupted call or a temporary descriptor
+        //           shortage are transient; ending the thread would lose the control API.
         match incoming {
             Ok(stream) => {
                 // What:     `if let Err(err) = handle_connection(stream, &sender) { warn!(...);
@@ -233,10 +271,17 @@ fn control_thread(
                 }
             }
             Err(err) => {
-                // What:     `warn!(...); break;`. Log and stop accepting.
-                // Why:      A listener-level error is not recoverable.
-                warn!("control accept failed: {err}");
-                break;
+                // What:     `warn!(...)`. Log the accept failure and say the thread keeps
+                //           serving.
+                // Why:      Make the transient failure visible without ending the API.
+                warn!("control accept failed: {err}; retrying");
+                // What:     `if err.kind() != ErrorKind::Interrupted { sleep(ACCEPT_RETRY_PAUSE); }`.
+                //           An interrupted call retries at once; every other error pauses
+                //           first so a persistent failure does not spin the thread.
+                // Why:      Keep the thread alive without burning CPU on repeated errors.
+                if err.kind() != ErrorKind::Interrupted {
+                    std::thread::sleep(ACCEPT_RETRY_PAUSE);
+                }
             }
         }
     }
@@ -355,233 +400,7 @@ fn dispatch_line(
     }
 }
 
-/// Execute a command against the live compositor state (runs on the main thread).
-///
-/// What:
-///      `pub fn execute(state: &mut Compositor, command: Command) -> Response`.
-///           Dispatches each command variant to its subsystem and maps the outcome to a `Response`.
-/// Why:
-///       The single place command semantics live;
-///  called from the channel source.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function execute(state, command): Response { ... }
-/// ```
-pub fn execute(
-    state: &mut Compositor,
-    command: Command,
-) -> Response {
-    // What:     `match command { ... }`. One arm per command variant.
-    // Why:      Route to screenshot, input, resize, or lifecycle handling.
-    match command {
-        Command::Ping => return Response::Ok,
-        Command::Screenshot(path) => {
-            // What:     `match screenshot::capture(state, &path) { Ok(()) => Response::Ok,
-            //           Err(err) => Response::Err(format!("{err:#}")) }`. Capture and map the
-            //           result. `{err:#}` formats the anyhow error with its full context chain.
-            // Why:      Report a screenshot failure with its cause.
-            match screenshot::capture(state, &path) {
-                Ok(()) => return Response::Ok,
-                Err(err) => return Response::Err(format!("{err:#}")),
-            }
-        }
-        Command::Click {
-            x,
-            y,
-            button,
-            ..
-        } => {
-            // What:     `input::click(state, x, y, button);`. Inject the click. A double click or
-            //           a click with modifiers never gets here: the timeline plans it.
-            // Why:      Perform the requested click.
-            input::click(state, x, y, button);
-            return Response::Ok;
-        }
-        Command::Wheel {
-            x,
-            y,
-            horizontal,
-            vertical,
-            ..
-        } => match crate::input_wheel::wheel(state, x, y, horizontal, vertical) {
-            Ok(()) => return Response::Ok,
-            Err(error) => return Response::Err(format!("{error:#}")),
-        },
-        Command::Drag {
-            ..
-        }
-        | Command::Scroll {
-            ..
-        } => return Response::Err("timed pointer commands run through the timeline".to_string()),
-        Command::Key {
-            name,
-            action,
-        } => {
-            // What:     `parse_chord(&name)` resolves every key of the chord; the first unknown
-            //           name fails the whole command before any key is pressed.
-            // Why:      Only inject keys we can map to an evdev code.
-            match crate::key_chord::parse_chord(&name) {
-                Ok(chord) => match crate::input_key::apply(state, &chord, action) {
-                    Ok(()) => return Response::Ok,
-                    Err(error) => return Response::Err(format!("{error:#}")),
-                },
-                Err(message) => return Response::Err(message),
-            }
-        }
-        Command::Type(text) => {
-            // What:     `input_text::type_text(state, &text)`. Type the run of text, switching to
-            //           spare Unicode keys for characters the layout lacks.
-            // Why:      Perform the requested typing.
-            match crate::input_text::type_text(state, &text) {
-                Ok(()) => return Response::Ok,
-                Err(error) => return Response::Err(format!("{error:#}")),
-            }
-        }
-        Command::RepeatInfo(change) => return crate::control_session::repeat_info(state, change),
-        Command::Focus => return crate::window_list::focus_response(state),
-        Command::Windows => return crate::window_list::windows_response(state),
-        Command::CloseWindow(index) => return crate::window_list::close_response(state, index),
-        Command::Cursor => return crate::control_session::cursor(state),
-        Command::Gpu => return crate::control_session::gpu(state),
-        Command::Accessibility => return crate::a11y_tree::response(state),
-        Command::Display => {
-            return Response::OkWith(state.socket_name.to_string_lossy().into_owned());
-        }
-        Command::Resize {
-            width,
-            height,
-        } => {
-            // What:     `screen::resize(state, width, height)`. Apply the new logical size.
-            // Why:      Change the nested screen size at once, keeping the output scale.
-            return crate::screen::resize(state, width, height);
-        }
-        Command::Scale(scale) => {
-            // What:     `screen::switch_scale(state, scale)`. Apply the new output scale.
-            // Why:      Keep the logical size so the client sees a scale change, not a resize.
-            return crate::screen::switch_scale(state, scale);
-        }
-        Command::DropFile {
-            paths,
-            x,
-            y,
-        } => {
-            // What:     `match dnd::drop_file(state, &paths, x, y) { Ok(()) => Response::Ok,
-            //           Err(err) => Response::Err(format!("{err:#}")) }`. Originate the
-            //           compositor-side drag; map the outcome. `{err:#}` renders the anyhow
-            //           context chain.
-            // Why:      Report a drop-file setup failure (missing file, unmapped app) with its
-            //           cause; the drop itself completes asynchronously on the release timer.
-            match dnd::drop_file(state, &paths, x, y) {
-                Ok(()) => return Response::Ok,
-                Err(err) => return Response::Err(format!("{err:#}")),
-            }
-        }
-        Command::Record {
-            dir,
-            fps,
-            format,
-        } => {
-            // What:     `match encoder::Format::parse(&format) { Ok(fmt) => ..., Err(message)
-            //           => Response::Err(message) }`. Validate the format name first.
-            // Why:      Reject an unknown format before touching the recorder.
-            match encoder::Format::parse(&format) {
-                Ok(fmt) => {
-                    // What:     `match recorder::start(state, dir, fps, fmt) { Ok(()) =>
-                    //           Response::Ok, Err(err) => Response::Err(format!("{err:#}")) }`.
-                    //           Start recording; map the outcome.
-                    // Why:      Begin the capture, reporting any setup failure.
-                    match recorder::start(state, dir, fps, fmt) {
-                        Ok(()) => return Response::Ok,
-                        Err(err) => return Response::Err(format!("{err:#}")),
-                    }
-                }
-                Err(message) => return Response::Err(message),
-            }
-        }
-        Command::RecordStop => {
-            // What:     `match recorder::stop(state) { Some(stats) => Response::OkWith(...),
-            //           None => Response::Err("not recording") }`. Stop and report the
-            //           measured statistics as the response payload.
-            // Why:      Make the achieved fps / drop count observable to the caller.
-            match recorder::stop(state) {
-                Some(stats) => {
-                    return Response::OkWith(format!(
-                        "captured={} dropped={} failures={} seconds={:.3} fps={:.1}",
-                        stats.captured, stats.dropped, stats.failures, stats.seconds, stats.fps
-                    ));
-                }
-                None => return Response::Err("not recording".to_string()),
-            }
-        }
-        Command::ColorScheme(preference) => {
-            // What:     `.as_ref()` turns the owned optional portal into an optional borrow,
-            //           so the state keeps owning it.
-            // Why:      Only the private portal started by `--color-scheme` is ever switched;
-            //           without one the helper refuses instead of reaching another bus.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return switchColorScheme(state.appearancePortal, preference);
-            // ```
-            return crate::control_color_scheme::switch(
-                state.appearance_portal.as_ref(),
-                preference,
-            );
-        }
-        Command::AccentColor(color) => {
-            return crate::control_accent::switch(state.appearance_portal.as_ref(), color);
-        }
-        Command::Notification(verb) => {
-            return crate::control_notification::run(state.notifications.as_ref(), &verb);
-        }
-        Command::Job(verb) => {
-            return crate::control_job::run(state.notifications.as_ref(), &verb);
-        }
-        Command::Move {
-            x,
-            y,
-        } => {
-            // What:     `input_pointer::move_pointer(state, x, y)`. Moves the pointer with no
-            //           button, mapping a failure to an `err` line.
-            // Why:      Hover is the only effect; the hosted client sees enter and motion events.
-            match crate::input_pointer::move_pointer(state, x, y) {
-                Ok(()) => return Response::Ok,
-                Err(err) => return Response::Err(format!("{err:#}")),
-            }
-        }
-        Command::Button {
-            action,
-            button,
-        } => {
-            // What:     `input_pointer::button(state, action, button)`. Presses or releases at
-            //           the current pointer position; a repeated state answers `err`.
-            // Why:      Lets a test hold a press across a pause and a movement.
-            match crate::input_pointer::button(state, action, button) {
-                Ok(()) => return Response::Ok,
-                Err(err) => return Response::Err(format!("{err:#}")),
-            }
-        }
-        Command::Title => return crate::control_window::title_response(state),
-        Command::AppId => return crate::control_window::app_id_response(state),
-        Command::Launcher => {
-            // What:     `control_launcher::latest(state.launcher.as_ref(), state.start_time)`.
-            //           Reads the newest update from the listener, or refuses without a bus.
-            // Why:      The start time is the clock every update is stamped with.
-            return crate::control_launcher::latest(state.launcher.as_ref(), state.start_time);
-        }
-        Command::LauncherLog {
-            count,
-        } => {
-            return crate::control_launcher::log(state.launcher.as_ref(), count);
-        }
-        Command::LauncherClear => {
-            return crate::control_launcher::clear(state.launcher.as_ref());
-        }
-        Command::Quit => {
-            // Ask hosted client to close before tearing down its Wayland connection.
-            child::request_hosted_client_shutdown(state);
-            return Response::Ok;
-        }
-    }
-}
+/// Unit tests for the control thread's acceptance loop.
+#[cfg(test)]
+#[path = "control_tests.rs"]
+mod tests;

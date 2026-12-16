@@ -262,9 +262,9 @@ mise run //package/music-player/android-app:lint:detekt
 mise run //package/music-player/android-app:clean
 ```
 
-- `lint` runs Android Lint against the debug variant.
-- `lint:detekt` enforces the repository's Kotlin documentation rules.
-- The root `mise run lint` runs the repository's Rust line-budget and rustdoc checks over the nested crate.
+- `lint` runs Android Lint against the debug variant and enforces the repository's Kotlin documentation rules.
+- `lint:detekt` enforces the repository's Kotlin documentation rules on their own.
+- The root `mise run lint` runs the repository's Rust line-budget and rustdoc checks over the nested crate, and this app's Kotlin documentation check.
 - `clean` removes Gradle build outputs.
   It does not remove the Rust target directory or generated JNI libraries.
 

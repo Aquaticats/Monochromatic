@@ -14,8 +14,8 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root;
 #[cfg(test)]
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE;
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::copy_start_directory;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::copy_start_directory;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::parse_copy_destination;
 use std::process::Output;
 

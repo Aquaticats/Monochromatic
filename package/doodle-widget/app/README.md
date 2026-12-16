@@ -24,6 +24,19 @@ For SVG backgrounds,
 the SVG is rendered as a `pointer-events: none` overlay
 above the canvas so that SVG strokes visually sit on top of doodle strokes.
 
+Uploaded SVG backgrounds are parsed with the browser's inert XML parser before insertion.
+Script elements,
+event-handler attributes,
+`foreignObject` and other embedded-HTML elements,
+animation elements,
+and script-capable `href` values are removed,
+and only the cleaned SVG root is serialized into the overlay.
+A file that is not an SVG document clears the overlay.
+
+Background markup is embedded in the generated page as JSON inside a script data block.
+Every `<` is escaped as `\u003c`,
+so SVG text cannot close that block or open a script-data comment or nested script sequence.
+
 ## PDF export failure
 
 PDF export temporarily replaces the live `#svg-overlay` markup with each page's background.
@@ -95,3 +108,5 @@ and checks overlay restoration and the `#export-error` alert.
 and `src/client/export-text-position.unit.test.ts` proves a placed annotation
 reaches finite coordinates in the SVG,
 PNG and PDF export paths.
+`src/client/background.unit.test.ts` covers sanitizing uploaded SVG markup,
+and `src/page.unit.test.ts` covers the script-data escaping of embedded backgrounds.

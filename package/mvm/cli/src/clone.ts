@@ -6,6 +6,7 @@ import {
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { assertLocalNameIsFree, } from './assert-a-local-name-is-free.ts';
 import {
   createSeedIso,
   NO_SEED_ISO,
@@ -99,6 +100,7 @@ export async function clone(
   );
 
   rl.info(`cloning VM ${source} to ${destination}`,);
+  await assertLocalNameIsFree({ name: destination, },);
 
   /**
    How far this clone got, which decides what a clone that never finished ends:

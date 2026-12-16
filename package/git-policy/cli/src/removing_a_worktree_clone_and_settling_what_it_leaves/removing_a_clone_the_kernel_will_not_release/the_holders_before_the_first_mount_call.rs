@@ -212,34 +212,17 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         &self,
         at: &TheSlotTheBindIsAbout<'_>,
     ) -> Option<UnmountOutcome> {
-        // What: this process's own mount namespace, which tells the scan's own mounts from another namespace's.
-        // Why:  the request borrows the text for the length of the scan, so the value is named here rather than built
-        //       inside the request.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const own = readersOwnNamespace();
-        // ```
-        let own_namespace: Option<String> = the_readers_own_namespace();
-        let scan: HolderScan = scan_holders(&HolderScanRequest {
-            proc_root: self.proc_root.as_path(),
-            source: at.dataset_name,
-            own_namespace: own_namespace.as_deref(),
-            readers_root: the_machines_own_root(),
-            dataset: at.dataset,
-            nonce: at.nonce,
-            time: now_iso(),
-        });
-        if let Err(error) = self.scan_file.publish_the_scan_file(&scan) {
-            return Some(refused(
-                ForcedRefusal::Blind {
-                    reads: vec![format!(
-                        "the holder scan's own text could not be published beside the receipt: {error:?}"
-                    )],
-                },
-                at.slot_path,
-            ));
-        }
+        let scan: HolderScan = match self.file_the_scan_for_the_request(at) {
+            Ok(scan) => scan,
+            Err(said) => {
+                return Some(refused(
+                    ForcedRefusal::Blind {
+                        reads: vec![said],
+                    },
+                    at.slot_path,
+                ));
+            }
+        };
         let unfinished: usize = scan.incomplete_reads();
         if unfinished > 0 {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
@@ -259,6 +242,48 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
             return Some(refusal);
         }
         return the_mounts_the_preflight_still_sees(&scan, at, self.proc_root.as_path());
+    }
+
+    /// What:
+    ///  Scan the clone's dataset under this request and publish the scan's own text beside the receipt,
+    ///  answering the scan and no refusal.
+    /// Why:
+    ///  The wrapper checks the root scan filed under a request's nonce before every delete,
+    ///  so a finished staged unmount that answers done files its scan too;
+    ///  the scan can fail to publish without turning that answer into a refusal.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const scan = fileTheScanForTheRequest({ dataset, nonce, source });
+    /// ```
+    pub(crate) fn file_the_scan_for_the_request(
+        &self,
+        at: &TheSlotTheBindIsAbout<'_>,
+    ) -> Result<HolderScan, String> {
+        // What: this process's own mount namespace, which tells the scan's own mounts from another namespace's.
+        // Why:  the request borrows the text for the length of the scan, so the value is named here rather than built
+        //       inside the request.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const own = readersOwnNamespace();
+        // ```
+        let own_namespace: Option<String> = the_readers_own_namespace();
+        let scan: HolderScan = scan_holders(&HolderScanRequest {
+            proc_root: self.proc_root.as_path(),
+            source: at.dataset_name,
+            own_namespace: own_namespace.as_deref(),
+            readers_root: the_machines_own_root(),
+            dataset: at.dataset,
+            nonce: at.nonce,
+            time: now_iso(),
+        });
+        if let Err(error) = self.scan_file.publish_the_scan_file(&scan) {
+            return Err(format!(
+                "the holder scan's own text could not be published beside the receipt: {error:?}"
+            ));
+        }
+        return Ok(scan);
     }
 
     /// What:

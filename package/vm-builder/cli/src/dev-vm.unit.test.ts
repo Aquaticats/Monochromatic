@@ -175,7 +175,7 @@ await describe({
           name: 'publishes one image name under the local store and GHCR',
           fn: async () => {
             expect(DEV_VM_IMAGE_TAG,).toBe('localhost/monochromatic-dev:latest',);
-            expect(DEV_VM_REGISTRY_IMAGE_TAG,).toBe('ghcr.io/aquaticat/monochromatic-dev:latest',);
+            expect(DEV_VM_REGISTRY_IMAGE_TAG,).toBe('ghcr.io/aquaticats/monochromatic-dev:latest',);
           },
         },),
         it({

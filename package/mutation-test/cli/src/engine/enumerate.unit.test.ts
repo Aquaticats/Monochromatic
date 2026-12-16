@@ -266,6 +266,34 @@ await describe({
             expect(texts,).toContain(String.raw`/\d*/g`,);
           },
         },),
+        it({
+          name: 'regex leaves quantifier and anchor tokens inside character classes alone',
+          fn: async () => {
+            /**
+             Regex replacements for a class holding only token characters.
+             */
+            const texts = familyReplacements({
+              source: String.raw`export const r = /[+*^$]/g;
+`,
+              operator: 'regex',
+            },);
+            expect(texts,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'regex still negates escape classes inside character classes',
+          fn: async () => {
+            /**
+             Regex replacements for an escape class and a literal plus in one class.
+             */
+            const texts = familyReplacements({
+              source: String.raw`export const r = /[\d+]/;
+`,
+              operator: 'regex',
+            },);
+            expect(texts,).toEqual([String.raw`/[\D+]/`,],);
+          },
+        },),
       ],
     },),
     describe({

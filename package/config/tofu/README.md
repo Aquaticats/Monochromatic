@@ -51,7 +51,8 @@ Features:
 - Filter to `ORPort 443` only,
    so the firewall rules use a single port and the per-IP-per-port effective-rule count stays predictable
 - 1-hour cache (the Tor guard set rotates on a different cadence than ASN data)
-- Graceful fallback to expired cache on failure
+- Graceful fallback to expired cache on failure,
+   including an Onionoo response with no ORPort 443 relay addresses
 - Feeds the balanced firewall rule list without consuming a separate descriptive firewall slot
 
 ### `hetzner.tf`

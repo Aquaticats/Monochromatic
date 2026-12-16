@@ -420,9 +420,19 @@ fn handle_winit_event(
             }
         }
         WinitEvent::CloseRequested => {
-            // What:     `state.loop_signal.stop();`. End the event loop.
-            // Why:      The parent asked the nested window to close.
-            state.loop_signal.stop();
+            // What:     Ask the child module what closing the window should do and follow
+            //           the answer: request graceful client shutdown while a child lives,
+            //           otherwise stop the loop.
+            // Why:      Stopping the loop with a live child dropped its handle without
+            //           killing it, leaving the hosted app and its wrapper running.
+            match crate::child::window_close_action(state.child.is_some()) {
+                crate::child::WindowCloseAction::RequestShutdown => {
+                    crate::child::request_hosted_client_shutdown(state);
+                }
+                crate::child::WindowCloseAction::StopLoop => {
+                    state.loop_signal.stop();
+                }
+            }
         }
         _ => {}
     }

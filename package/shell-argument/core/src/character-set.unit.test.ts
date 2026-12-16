@@ -35,6 +35,13 @@ await describe({
             expect(usesOnly({ text: '', allowed: 'ab' })).toBe(false);
           },
         }),
+        it({
+          name: 'rejects a lone surrogate when the allowed set holds the astral character',
+          fn: async () => {
+            expect(usesOnly({ text: '\uD83D', allowed: '\u{1F600}' })).toBe(false);
+            expect(usesOnly({ text: '\uDE00', allowed: '\u{1F600}' })).toBe(false);
+          },
+        }),
       ],
     }),
     describe({
@@ -70,6 +77,19 @@ await describe({
             expect(startsThenUses({ text: '', first: 'a', rest: 'b' })).toBe(false);
           },
         }),
+        it({
+          name: 'accepts an astral first character alone and followed by rest characters',
+          fn: async () => {
+            expect(startsThenUses({ text: '\u{1F642}', first: '\u{1F642}', rest: 'b' })).toBe(true);
+            expect(startsThenUses({ text: '\u{1F642}b', first: '\u{1F642}', rest: 'b' })).toBe(true);
+          },
+        }),
+        it({
+          name: 'rejects a different astral first character even when the rest set allows it',
+          fn: async () => {
+            expect(startsThenUses({ text: '\u{1F600}', first: '\u{1F642}', rest: '\u{1F600}' })).toBe(false);
+          },
+        }),
       ],
     }),
     describe({
@@ -85,6 +105,13 @@ await describe({
           name: 'replaces a character outside the basic plane once, not once per code unit',
           fn: async () => {
             expect(hyphenateOutside({ text: 'a\u{1F600}b', allowed: 'ab' })).toBe('a-b');
+          },
+        }),
+        it({
+          name: 'keeps an allowed astral character and replaces a lone surrogate half',
+          fn: async () => {
+            expect(hyphenateOutside({ text: 'a\u{1F600}b', allowed: 'ab\u{1F600}' })).toBe('a\u{1F600}b');
+            expect(hyphenateOutside({ text: '\uDE00', allowed: '\u{1F600}' })).toBe('-');
           },
         }),
       ],

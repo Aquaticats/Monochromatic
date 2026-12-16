@@ -249,3 +249,27 @@ for (const [line, key, holdsTrue] of TRUE_LINES) {
     },), holdsTrue,);
   },);
 }
+
+void test('a sub-table whose triple-quoted value spans a line starting with a bracket does not end the rule scan', () => {
+  const configuration = [
+    '[[rules]]',
+    'id = "first-rule"',
+    'description = "First"',
+    'regex = \'\'\'first-pattern\'\'\'',
+    '[[rules.allowlists]]',
+    'regexes = [',
+    '  \'\'\'prefix',
+    '[bracket-at-line-start]',
+    'suffix\'\'\',',
+    ']',
+    '[[rules.required]]',
+    'id = "another-rule"',
+    '[[rules]]',
+    'id = "second-rule"',
+    'description = "Second"',
+    'regex = \'\'\'second-pattern\'\'\'',
+  ].join('\n',);
+  const rules = parseRules({ toml: configuration, },);
+  assert.deepEqual(rules.map(rule => rule.id,), ['first-rule', 'second-rule',],);
+  assert.equal(rules[0]?.hasRequired, true,);
+},);

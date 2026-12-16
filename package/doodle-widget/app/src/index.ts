@@ -144,3 +144,19 @@ export {
   getScale,
   resetZoom,
 } from './client/zoom.ts';
+
+/**
+ Background insertion, exported so tests can check uploaded SVG markup is
+ sanitized before it reaches the overlay.
+
+ @internal
+ */
+export { setSvgBackground, } from './client/background.ts';
+
+/**
+ Page rendering, exported so tests can cover the script-data JSON escaping that
+ embeds background markup inside the generated document.
+
+ @internal
+ */
+export { renderPage, } from './page.ts';

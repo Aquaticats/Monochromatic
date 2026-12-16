@@ -11,6 +11,12 @@ const STYLES = css(`
     inline-size: 3rem;
     block-size: 2rem;
   }
+  :host(:focus-visible) {
+    outline-width: 0.125rem;
+    outline-style: solid;
+    outline-color: var(--fg);
+    outline-offset: 0.125rem;
+  }
   .track {
     inline-size: 100%;
     block-size: 100%;
@@ -69,6 +75,12 @@ class ToggleSwitch extends HTMLElement {
     .bind(this,);
 
   /**
+   Keyboard handler pre-bound to this instance for stable add/removeEventListener references.
+   */
+  readonly #boundHandleKeyDown = this.#handleKeyDown
+    .bind(this,);
+
+  /**
    Initializes the shadow root.
    */
   constructor() {
@@ -103,7 +115,7 @@ class ToggleSwitch extends HTMLElement {
   }
 
   /**
-   Renders initial content and attaches the click handler.
+   Renders initial content and attaches the click and keyboard handlers.
    */
   connectedCallback(): void {
     this.#render();
@@ -111,15 +123,23 @@ class ToggleSwitch extends HTMLElement {
       'click',
       this.#boundHandleClick,
     );
+    this.addEventListener(
+      'keydown',
+      this.#boundHandleKeyDown,
+    );
   }
 
   /**
-   Removes the click handler on disconnect.
+   Removes the click and keyboard handlers on disconnect.
    */
   disconnectedCallback(): void {
     this.removeEventListener(
       'click',
       this.#boundHandleClick,
+    );
+    this.removeEventListener(
+      'keydown',
+      this.#boundHandleKeyDown,
     );
   }
 
@@ -150,6 +170,18 @@ class ToggleSwitch extends HTMLElement {
   }
 
   /**
+   Toggles the switch from the keyboard, cancelling the key's page-scroll default.
+   
+   @param event - Keyboard event delivered to the host
+   */
+  #handleKeyDown(event: KeyboardEvent,): void {
+    if ((event.key !== 'Enter') && (event.key !== ' '))
+      return;
+    event.preventDefault();
+    this.#handleClick();
+  }
+
+  /**
    Renders the track and thumb into the shadow root.
    */
   #render(): void {
@@ -157,6 +189,18 @@ class ToggleSwitch extends HTMLElement {
      Current toggle state, used to pick the thumb position class and glyph.
      */
     const isOn = this.on;
+    this.setAttribute(
+      'role',
+      'switch',
+    );
+    this.setAttribute(
+      'tabindex',
+      '0',
+    );
+    this.setAttribute(
+      'aria-checked',
+      String(isOn,),
+    );
     this.#shadow
       .replaceChildren(
       h({

@@ -74,11 +74,16 @@ export function createPendingWrites(): PendingWrites {
    */
   function add(write: Promise<void>,): void {
     /**
-     Existing observation is reusable only while the current flush view still owns it.
+     Existing observation is reused even after a flush deadline cleared it from
+     pending, so the same operation is still reported once; re-adding it makes
+     the operation trackable by the current flush view again.
      */
     const existing = byWrite.get(write,);
-    if ((existing !== undefined) && pending.has(existing,))
+    if (existing !== undefined) {
+      if (!pending.has(existing,))
+        pending.add(existing,);
       return;
+    }
     /**
      Handled observation retains the original rejection reporting behavior.
      */

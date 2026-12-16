@@ -225,19 +225,28 @@ impl SetGate {
         } else {
             (
                 Prefilter::new(MatchKind::LeftmostFirst, &literals),
-                // What: force the DFA back-end for the which-rule matcher. Why: the
-                // overlapping enumeration is a per-byte automaton walk on every flagged
-                // line; the DFA does one table lookup per byte instead of chasing the
-                // NFA's failure links, which is the dominant scalar cost on arm64.
+                // What: force the DFA back-end for the which-rule matcher, falling back to
+                // the automatic builder when the DFA build fails (for example a literal set
+                // too large for the DFA transition table). Why: the overlapping enumeration
+                // is a per-byte automaton walk on every flagged line; the DFA does one table
+                // lookup per byte instead of chasing the NFA's failure links, which is the
+                // dominant scalar cost on arm64. A failed build must never become a matcher
+                // that silently reports no seeded rule.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
                 // AhoCorasick: :builder();
                 // ```
-                AhoCorasick::builder()
+                match AhoCorasick::builder()
                     .kind(Some(AhoCorasickKind::DFA))
                     .build(&literals)
-                    .ok(),
+                {
+                    Ok(built) => Some(built),
+                    Err(_) => match AhoCorasick::builder().build(&literals) {
+                        Ok(built) => Some(built),
+                        Err(_) => None,
+                    },
+                },
             )
         };
         return SetGate {
@@ -267,7 +276,7 @@ impl SetGate {
         check: &mut impl CandidateCheck,
     ) -> bool {
         let Some(matcher) = &self.matcher else {
-            return false;
+            return self.any_rule_without_matcher(line, check);
         };
         // What:    Fast reject: the SIMD prefilter rejects a line with no seed in one
         //          accelerated pass; only on a hit do we enumerate the (overlapping) matches
@@ -288,6 +297,51 @@ impl SetGate {
         for found in matcher.find_overlapping_iter(line) {
             if check.check(self.literal_rule[found.pattern().as_usize()], found.start()) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    /// Offers every seeded rule at every byte position when the matcher could not be built.
+    ///
+    /// What:
+    ///  treats a missing matcher with a non-empty `literal_rule` as an unfiltered gate,
+    ///  so a build failure checks candidates instead of reporting none.
+    ///  Why:
+    ///  a failed Aho-Corasick build must stay fail-closed:
+    ///  the gate cannot know which seed occurs where without its matcher,
+    ///  so it tests every seeded rule at every possible start position,
+    ///  and lets the per-rule check decide.
+    ///  A rule with no seeds has an empty `literal_rule` and remains outside the gate.
+    fn any_rule_without_matcher(
+        &self,
+        line: &[u8],
+        check: &mut impl CandidateCheck,
+    ) -> bool {
+        if self.literal_rule.is_empty() {
+            return false;
+        }
+        if let Some(prefilter) = &self.prefilter
+            && prefilter.find(line, Span::from(0..line.len())).is_none()
+        {
+            return false;
+        }
+        let mut highest: usize = 0;
+        for &rule in &self.literal_rule {
+            if rule > highest {
+                highest = rule;
+            }
+        }
+        let mut seen: Vec<bool> = vec![false; highest + 1];
+        for &rule in &self.literal_rule {
+            if seen[rule] {
+                continue;
+            }
+            seen[rule] = true;
+            for pos in 0..line.len() {
+                if check.check(rule, pos) {
+                    return true;
+                }
             }
         }
         return false;
@@ -365,6 +419,31 @@ impl SetGate {
         if let Some(matcher) = &self.matcher {
             for found in matcher.find_overlapping_iter(line) {
                 visit.visit(self.literal_rule[found.pattern().as_usize()], found.start());
+            }
+            return;
+        }
+        if self.literal_rule.is_empty() {
+            return;
+        }
+        if let Some(prefilter) = &self.prefilter
+            && prefilter.find(line, Span::from(0..line.len())).is_none()
+        {
+            return;
+        }
+        let mut highest: usize = 0;
+        for &rule in &self.literal_rule {
+            if rule > highest {
+                highest = rule;
+            }
+        }
+        let mut seen: Vec<bool> = vec![false; highest + 1];
+        for &rule in &self.literal_rule {
+            if seen[rule] {
+                continue;
+            }
+            seen[rule] = true;
+            for pos in 0..line.len() {
+                visit.visit(rule, pos);
             }
         }
     }

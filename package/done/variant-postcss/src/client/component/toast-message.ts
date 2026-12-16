@@ -62,6 +62,14 @@ class ToastMessage extends HTMLElement {
    Renders content and schedules auto-removal after {@link DISMISS_MS}.
    */
   connectedCallback(): void {
+    this.setAttribute(
+      'role',
+      'status',
+    );
+    this.setAttribute(
+      'aria-live',
+      'polite',
+    );
     this.#render();
     /**
      Captured so the dismiss closure removes this component without a `this`-bound function.

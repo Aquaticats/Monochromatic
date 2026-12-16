@@ -7,6 +7,7 @@ import {
 import {
   buildShardArgs,
   diskWeightArguments,
+  isShardReport,
   LOWEST_DISK_WEIGHT,
 } from '../../dist/final/node/index.mjs';
 
@@ -41,6 +42,47 @@ function fixtureArgs(): readonly string[] {
     selinuxRelabel: false,
   },);
 }
+
+await describe({
+  name: isShardReport.name,
+  children: [
+    it({
+      name: 'accepts a report with baseline fields and rejects one missing baseline',
+      fn: async () => {
+        expect(isShardReport({
+          schemaVersion: 1,
+          shardId: 'src__a.ts-0',
+          baseline: {
+            green: true,
+            testsMs: 1,
+            tsgoMs: 1,
+            detail: '',
+          },
+          results: [],
+          unrun: [],
+          anomaly: '',
+        },),).toBe(true,);
+        expect(isShardReport({
+          schemaVersion: 1,
+          shardId: 'src__a.ts-0',
+          results: [],
+          unrun: [],
+          anomaly: '',
+        },),).toBe(false,);
+        expect(isShardReport({
+          schemaVersion: 1,
+          shardId: 'src__a.ts-0',
+          baseline: {
+            green: 'yes',
+          },
+          results: [],
+          unrun: [],
+          anomaly: '',
+        },),).toBe(false,);
+      },
+    },),
+  ],
+},);
 
 await describe({
   name: diskWeightArguments.name,
