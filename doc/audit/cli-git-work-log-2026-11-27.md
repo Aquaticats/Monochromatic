@@ -7206,8 +7206,10 @@ Clippy is green on `main`:
 each ring provider call carries an expectation that names the deprecation it meets,
 `standards_review/standards_review_client.rs:366` to `:370`,
 and `standards_review/standards_review_client_tests.rs:555` to `:559`,
-as the page beside it puts it,
-`package/git-policy/cli/doc/a-deprecated-ring-provider-call-carries-an-expectation-until-the-provider-is-decided.md`,
+as the page that was beside it then recorded
+(deleted when the owner chose aws-lc-rs on 2026-12-15,
+`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+"The wrapper moves from ring to aws-lc"),
 under "The two calls",
 and no issue stands for it.
 The gate after alpha.67 ended with exit status 0,

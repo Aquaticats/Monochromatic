@@ -173,7 +173,7 @@ and follow the single-file workflow above.
 ## Usage
 
 ```sh
-# scan a specific file list (uses ./forbidden-strings.local.txt by default)
+# scan a specific file list (uses forbidden-strings.local.txt at the repository root by default)
 forbidden-strings path/to/file other/file
 
 # scan every working-tree file (.gitignore respected; .git/.jj skipped)
@@ -183,7 +183,8 @@ forbidden-strings --all
 The rules list is resolved in this order:
 `--rules <LIST>` flag (highest),
 then `FORBIDDEN_STRINGS_RULES` environment variable,
-then `./forbidden-strings.local.txt` in the current working directory.
+then `forbidden-strings.local.txt` at the repository root
+(or in the current working directory outside a Git repository).
 The flag replaces the variable;
 the two are never merged.
 A list with one entry and no trailing `?` is a plain path,
@@ -287,8 +288,10 @@ path  := one or more characters, none of them ","
 - A value with no `,` and no trailing `?` is one required entry equal to the whole value,
   which is exactly what it meant before lists existed.
   The only values whose meaning changed are those containing a `,` or ending in `?`.
-- Relative entries resolve against the working directory,
-  like the single path always did.
+- Relative entries resolve against the repository root when the process runs
+  inside a Git repository,
+  and against the working directory otherwise.
+  Absolute entries are used as written.
   The monorepo anchors each entry with mise's `{{config_root}}`
   (for example `{{config_root}}/a.txt,{{config_root}}/b.txt?`),
   so a checkout whose absolute path contains a comma cannot use the list form;
@@ -370,7 +373,8 @@ With `--builtin-rules`:
 - When no rules file resolves at all
   (no `--rules`,
    no env var,
-   and no `./forbidden-strings.local.txt` in cwd),
+   and no `forbidden-strings.local.txt` at the repository root or in the working
+   directory outside a repository),
   the baseline alone is the ruleset;
    passing the flag is itself the configuration.
 - An explicitly named missing file
@@ -386,10 +390,9 @@ forbidden-strings --builtin-rules --all
 forbidden-strings --builtin-rules --rules ./rules.txt --all
 ```
 
-`--all` and positional files are mutually exclusive in practice:
-if both are passed,
-the walker output silently overwrites the positional list.
-Use one or the other.
+`--all` and positional files are mutually exclusive:
+passing both exits 2 with a usage error instead of silently dropping the
+positional list.
 
 ## Rule file format
 
@@ -440,10 +443,12 @@ Two line shapes (shared with single-line tail sections):
    write it as a regex (`/ACR/`).
 - A line of the shape `/PATTERN/FLAGS` is a **regex** in the `forbidden-regex` dialect.
   The first `/` and the last `/` delimit the pattern.
-   `FLAGS` is a trailing run of ASCII-lowercase letters;
-   if the trailing run is not all-lowercase,
-   the whole line is treated as a literal instead (so `/foo/I` is a literal scan for the seven bytes `/foo/I`,
-  not a case-insensitive regex).
+   `FLAGS` is an optional trailing run of ASCII letters;
+   if the trailing run contains a non-letter,
+   the whole line is treated as a literal instead (so `/x/9` scans for the literal `/x/9`).
+   Any flag letter other than `m` or `x`,
+   uppercase or lowercase,
+   is a hard load error (so `/foo/I` and `/foo/i` both fail to load).
 
 Empty and whitespace-only lines are ignored.
 A line whose first non-whitespace byte is `#` is a comment.
@@ -458,7 +463,8 @@ so the only accepted flags are the ones those two modes already imply:
 
 - `m` (multiline) and `x` (verbose) are accepted as no-ops and dropped.
 - **Any other flag letter is a hard,
-  fail-closed load error.**
+  fail-closed load error,
+  uppercase included.**
   Silently dropping an `i` or an `s` would change match semantics (case folding,
    dot-matches-newline),
    so the loader rejects the whole ruleset rather than weaken a rule.
@@ -882,7 +888,7 @@ With no suitable baseline
 a rewritten `main`,
 or an unavailable run list) the workflow scans the current tree instead.
 The same precedence applies locally and in CI:
-`--rules` > `FORBIDDEN_STRINGS_RULES` > `./forbidden-strings.local.txt`.
+`--rules` > `FORBIDDEN_STRINGS_RULES` > `forbidden-strings.local.txt` at the repository root.
 
 Note 2026-12-06T09:20:00-05:00:
 the five steps are one tested Node program now,
@@ -909,7 +915,10 @@ instead of scanning a name that names no file.
 ## Walker behaviour
 
 - **`--all` semantics.**
-  Walks the working tree via `ignore::WalkBuilder` in `src/walk.rs`:
+  Walks the working tree from the repository root when the process runs inside a
+  repository,
+  and from the working directory otherwise,
+  via `ignore::WalkBuilder` in `src/walk.rs`:
   `.hidden(false)` (dotfiles like `.github/`,
    `.npmrc` ARE scanned),
    `.ignore(false)` (the `.ignore` file is NOT consulted;
@@ -924,9 +933,8 @@ instead of scanning a name that names no file.
    no git subprocess.
   `GIT_INDEX_FILE` names the index when it is set,
    as it does for Git.
-  A scan started in a subfolder reads that working tree's index,
-   keeps only the entries below the subfolder,
-   and drops the prefix they carry.
+  The walk covers the whole repository even when started in a subfolder,
+   and repository files report repository-relative names.
   Not honoured,
    because naming a different worktree root needs Git's configuration and ownership machinery:
   `GIT_DIR`,
@@ -1088,6 +1096,8 @@ and the package `lint` task enforces both halves:
 `cargo check`,
 then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list),
 then `lint:scripts:oxlint` over `src` and `bin`.
+`mise run //package/forbidden-strings/cli:lint:types` runs the same type check directly;
+`lint:scripts:types` remains the script-lint alias.
 `mise run //package/forbidden-strings/cli:lint:scripts:oxlint -- <path>` narrows a one-off run to the path it is given.
 The Oxlint task keeps explicit roots rather than a package-wide form:
 `task.ts`,

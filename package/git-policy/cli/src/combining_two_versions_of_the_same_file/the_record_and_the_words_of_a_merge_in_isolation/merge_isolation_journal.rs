@@ -509,11 +509,11 @@ mod tests;
 /// ```ts
 /// try { return await classifyTransactionOwnerRecord(owner, path); } catch (e) { if (e.code === 'EPERM') return 'alive'; throw e; }
 /// ```
-pub(crate) fn owner_liveness(
-    intent: &MergeIntent,
+pub(crate) fn owner_liveness_of(
+    owner: &TransactionOwner,
     record: &Path,
 ) -> Result<OwnerLiveness, RecoveryError> {
-    match classify_transaction_owner_record(&intent.owner, record) {
+    match classify_transaction_owner_record(owner, record) {
         Ok(found) => return Ok(found),
         Err(OwnerLivenessError::Probe(error)) if error.raw_os_error() == Some(libc::EPERM) => {
             return Ok(OwnerLiveness::Alive);
@@ -521,7 +521,7 @@ pub(crate) fn owner_liveness(
         Err(OwnerLivenessError::Probe(error)) => {
             return Err(RecoveryError(format!(
                 "probing the owner {} of the merge record {} failed: {error}",
-                intent.owner.owner_pid,
+                owner.owner_pid,
                 record.display()
             )));
         }
@@ -530,9 +530,26 @@ pub(crate) fn owner_liveness(
         Err(OwnerLivenessError::Identity(error)) => {
             return Err(RecoveryError(format!(
                 "reading the identity of the owner {} of the merge record {} failed: {error}",
-                intent.owner.owner_pid,
+                owner.owner_pid,
                 record.display()
             )));
         }
     }
+}
+
+/// What:
+///  Whether the record's owner still runs,
+///  treating a probe the account may not make as alive.
+/// Why:
+///   Recovery must never touch a merge that may be live.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const liveness = await ownerLivenessOf(intent.owner, recordPath);
+/// ```
+pub(crate) fn owner_liveness(
+    intent: &MergeIntent,
+    record: &Path,
+) -> Result<OwnerLiveness, RecoveryError> {
+    return owner_liveness_of(&intent.owner, record);
 }

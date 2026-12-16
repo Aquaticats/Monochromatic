@@ -20,6 +20,7 @@ import {
   getSortedItems,
   itemToFeed,
   normalizeFeedLink,
+  parseIgnoredItems,
   parseIgnoredLinks,
 } from '../dist/final/node/testing.mjs';
 
@@ -231,14 +232,17 @@ await describe({
           },);
         },),
         it({
-          name: 'renders an item without a link as #',
+          name: 'renders a linkless item title as text without an anchor',
           fn: async () => {
             const html = renderFixtureItem({
               title: 'Missing link',
               description: '<p>Body</p>',
             },);
 
-            expect(renderedHref(html,),).toBe('#',);
+            expect(html,).toContain('<h2 class="feed__title">Missing link</h2>',);
+            expect(html,).not.toContain('feed__link',);
+            expect(html,).not.toContain('<a',);
+            expect(html,).toContain('data-item-identity="',);
           },
         },),
         it({
@@ -373,6 +377,25 @@ await describe({
             );
 
             expect(links,).toEqual(new Set(['https://example.com/',],),);
+          },
+        },),
+      ],
+    }),
+    describe({
+      name: parseIgnoredItems.name,
+      children: [
+        it({
+          name: 'keeps normalized links and item identities from stored records',
+          fn: async () => {
+            const itemIdentity = '{"title":"Linkless item"}';
+            const ignored = parseIgnoredItems(
+              `{"link":"https://example.com"}\n`
+                + `{"itemIdentity":${JSON.stringify(itemIdentity,)}}\n`
+                + '{"unrelated":"ignored"}\n',
+            );
+
+            expect(ignored.links,).toEqual(new Set(['https://example.com/',],),);
+            expect(ignored.identities,).toEqual(new Set([itemIdentity,],),);
           },
         },),
       ],

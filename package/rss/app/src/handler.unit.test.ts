@@ -175,19 +175,19 @@ await describe({
       },
     },),
     it({
-      name: 'appends the metadata body the reader sends for an unresolvable link',
+      name: 'appends the item identity body the reader sends for a linkless item',
       fn: async () => {
         await using directory = await makeIgnoreDirectory();
-        const metadataOuterHtml = '<div class="feed__metadata">One</div>';
+        const itemIdentity = '{"title":"One","publishedAt":"2025-01-06T10:00:00.000Z"}';
 
         const response = await ignore({
-          request: postIgnore(JSON.stringify({ metadataOuterHtml, },),),
+          request: postIgnore(JSON.stringify({ itemIdentity, },),),
           directory: directory.path,
         },);
 
         const records = parseRecords(await readRecordText(directory.path,),);
         expect(response.status,).toBe(200,);
-        expect(records,).toEqual([{ metadataOuterHtml, },],);
+        expect(records,).toEqual([{ itemIdentity, },],);
       },
     },),
     it({

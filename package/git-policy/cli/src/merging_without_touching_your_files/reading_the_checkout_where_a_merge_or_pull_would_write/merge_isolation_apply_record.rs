@@ -45,6 +45,12 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeIntent,
     write_merge_intent,
 };
+/// The one mark of an install running in this worktree.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
+    InstallGuard,
+    TakeOutcome,
+    take_install_guard,
+};
 /// The values an isolated merge passes between its steps,
 /// and the ending every early stop of one takes.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{
@@ -72,14 +78,18 @@ use std::path::{
 ///  The record an isolated merge wrote,
 /// the transaction it is written under,
 /// and why the merge must wait for a later command,
-/// or nothing when the index is free.
+/// or nothing when the index is free;
+///  or,
+///  when another live merge installs here,
+/// the mark's holder and the intent with no record written.
 /// Why:
 ///   Every later step of the merge names the record and the transaction,
-/// and the look's answer decides whether this command applies the merge or saves it.
+/// and a mark another live merge holds is answered by a save beside the checkout,
+///  with no record of this merge left behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheRecordAndTheLockLook = { transactionId: string; intent: MergeIntent; record: string; notNow?: WhyTheMergeIsSaved };
+/// type TheRecordAndTheLockLook = { transactionId: string; intent: MergeIntent; record: string; notNow?: WhyTheMergeIsSaved; guard?: InstallGuard; installingElsewhere?: number };
 /// ```
 pub(crate) struct TheRecordAndTheLockLook {
     /// The transaction the record and the landed record are written under.
@@ -91,6 +101,14 @@ pub(crate) struct TheRecordAndTheLockLook {
     /// Why the merge is saved for a later command instead of applied now,
     /// or nothing when nothing holds the lock.
     pub not_now: Option<WhyTheMergeIsSaved>,
+    /// The mark of this worktree's install,
+    /// held until the install ends;
+    /// nothing when another live merge holds it.
+    pub guard: Option<InstallGuard>,
+    /// The process installing in this worktree,
+    /// when another live merge holds the mark;
+    /// nothing when this command wrote its record.
+    pub installing_elsewhere: Option<i64>,
 }
 
 /// What:
@@ -135,6 +153,29 @@ pub(crate) fn write_the_record_and_look_at_the_index(
         side_ref: None,
         carried: plan.carried.cloned(),
         typed_ref: None,
+    };
+    // One merge installs in a worktree at a time: the mark is taken before the record is written, so a merge that
+    //  meets a live mark writes nothing and lets its caller save it beside the checkout.
+    let guard: InstallGuard = match take_install_guard(git_dir, &intent.owner) {
+        Ok(TakeOutcome::Took(taken)) => taken,
+        Ok(TakeOutcome::HeldBy(holder_pid)) => {
+            return Ok(TheRecordAndTheLockLook {
+                transaction_id: String::new(),
+                intent,
+                record: PathBuf::new(),
+                not_now: None,
+                guard: None,
+                installing_elsewhere: Some(holder_pid),
+            });
+        }
+        Err(error) => {
+            if let Some(capture) = plan.carried {
+                let _dropped = drop_capture_ref(&session.context, git_dir, root, capture, None);
+            }
+            return Err(Bail::from(format!(
+                "the mark of this merge's install could not be taken: {error}"
+            )));
+        }
     };
     let record: PathBuf = match write_merge_intent(git_dir, &intent) {
         Ok(written) => written,
@@ -204,6 +245,8 @@ pub(crate) fn write_the_record_and_look_at_the_index(
         intent,
         record,
         not_now: why,
+        guard: Some(guard),
+        installing_elsewhere: None,
     });
 }
 

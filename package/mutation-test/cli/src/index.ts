@@ -37,7 +37,14 @@ export type {
   Replacement,
 } from './engine/types.ts';
 export { isEstreeNode, } from './engine/node-access.ts';
-export { effectiveTimeoutMs, } from './container/mutant-loop.ts';
+export {
+  effectiveTimeoutMs,
+  verdictOfTestRun,
+} from './container/mutant-loop.ts';
+export {
+  runTests,
+  type TestRunOutcome,
+} from './container/test-run.ts';
 /**
  Work-tree git marker shape and writer, exported so built-artifact tests
  can verify the shape against fs-path's `GIT_REPOSITORY` marker.

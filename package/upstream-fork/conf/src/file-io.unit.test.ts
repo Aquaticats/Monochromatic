@@ -61,10 +61,10 @@ function captureFailure(call: () => void,): unknown {
 /**
  No-op body for logger levels the tests do not observe.
  
- @param message - Ignored log message.
+ @param _message - Ignored log message.
  */
-function ignoreMessage(message: string,): void {
-  void message;
+function ignoreMessage(_message: string,): void {
+  // No-op body: tests observe no log output for this level.
 }
 
 /**

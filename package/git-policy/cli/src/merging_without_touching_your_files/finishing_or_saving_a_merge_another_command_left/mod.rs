@@ -53,6 +53,8 @@
 //!   its commit on a side ref,
 //!   the record that names it,
 //!   and the line the person reads.
+//! - `merge_isolation_save_behind_an_installing_merge.rs`:
+//!   the merge a command saves because another merge is installing in the same worktree.
 //! - `merge_isolation_recovery_before_the_merge.rs`:
 //!   the merges a dead process left,
 //!   finished or discarded before this merge reads the checkout.
@@ -125,3 +127,6 @@ pub mod merge_isolation_recovery_before_the_merge;
 /// the record that names it,
 /// and the line the person reads.
 pub mod merge_isolation_apply_save;
+
+/// The merge a command saves because another merge is installing in the same worktree.
+pub mod merge_isolation_save_behind_an_installing_merge;

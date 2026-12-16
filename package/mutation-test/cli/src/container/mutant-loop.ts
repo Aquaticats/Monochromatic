@@ -22,7 +22,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { spliceReplacement, } from '../engine/splice.ts';
 import { runBuildStep, } from './build-step.ts';
-import { runTests, } from './test-run.ts';
+import {
+  runTests,
+  type TestRunOutcome,
+} from './test-run.ts';
 import { tsgoCheck, } from './tsgo-check.ts';
 import type { MutantStatus, } from '../engine/types.ts';
 import type {
@@ -87,6 +90,42 @@ export function effectiveTimeoutMs(options: {
 }
 
 //endregion Timeout policy
+
+//region Test outcome mapping
+
+/**
+ Maps one selected-test run to its mutant verdict.
+ 
+ A test process that could not start is an infrastructure failure, not a
+ kill: it throws so the loop records runtimeError with the spawn diagnostic
+ and aborts the remainder instead of crediting the mutant.
+ 
+ @param outcome - Outcome of running the selected tests.
+ 
+ @returns Verdict for a test run that actually started.
+ 
+ @throws Error when the test process could not start.
+ 
+ @example
+ ```ts
+ verdictOfTestRun({ kind: 'failed', durationMs: 12, detail: 'src/a.ts exited with 1' });
+ // 'killed'
+ ```
+ */
+export function verdictOfTestRun(outcome: TestRunOutcome,): MutantStatus {
+  if (outcome.kind === 'passed')
+    return 'survived';
+
+  if (outcome.kind === 'timeout')
+    return 'timeout';
+
+  if (outcome.kind === 'spawnError')
+    throw new Error(`test could not start: ${outcome.detail}`,);
+
+  return 'killed';
+}
+
+//endregion Test outcome mapping
 
 //region Loop execution
 
@@ -221,13 +260,7 @@ export async function runMutantLoop(options: {
           timeoutMs,
         },);
 
-        if (testRun.kind === 'passed')
-          return 'survived';
-
-        if (testRun.kind === 'timeout')
-          return 'timeout';
-
-        return 'killed';
+        return verdictOfTestRun(testRun,);
       })();
 
       results.push({

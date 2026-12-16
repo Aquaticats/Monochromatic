@@ -206,12 +206,11 @@ const decoratedPrototype = {
 /**
  Wrapped function for the WeakMap fixture.
  
- @param key - Identity key ignored by the fixture.
+ @param _key - Identity key ignored by the fixture.
  
  @returns Resolved constant.
  */
-function keyed(key: object,): Promise<number> {
-  void key;
+function keyed(_key: object,): Promise<number> {
   return Promise.resolve(1,);
 }
 
@@ -521,10 +520,10 @@ async function runDriver(): Promise<void> {
   },);
 
   // Error class construction, one per class.
-  void new NotMemoizedError();
-  void new PrivateMethodDecorationError();
-  void new NonMethodDecorationError();
-  void new UnclearableCacheError();
+  void Array.of(new NotMemoizedError(),);
+  void Array.of(new PrivateMethodDecorationError(),);
+  void Array.of(new NonMethodDecorationError(),);
+  void Array.of(new UnclearableCacheError(),);
 }
 
 await runDriver();

@@ -65,6 +65,11 @@ function asJsonc(source: string,): StringJsonc {
   return source as StringJsonc;
 }
 
+/**
+ Synthetic plain-JSON array value above the small literals the rule ignores.
+ */
+const PLAIN_JSON_SAMPLE_VALUE = 3;
+
 //endregion Helpers
 
 //region Exercise
@@ -92,7 +97,7 @@ function exercise(): void {
         b: [
           1,
           2,
-          3,
+          PLAIN_JSON_SAMPLE_VALUE,
         ],
       },
     },

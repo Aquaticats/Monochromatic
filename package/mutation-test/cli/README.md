@@ -35,6 +35,9 @@ survived,
 timeout,
 compileError,
 runtimeError.
+A test process that could not start is reported as `runtimeError`, never `killed`:
+the shard aborts its remainder,
+and the run carries the spawn diagnostic in its infrastructure errors.
 Each mutant record carries provenance:
 shard id,
 position,

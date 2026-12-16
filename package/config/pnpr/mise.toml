@@ -53,6 +53,10 @@ run = "node src/generate-config.ts --check"
 description = "Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* lacks a file its manifest names"
 run = "node src/check-packed-tarballs.ts"
 
+[tasks."smoke:tarballs"]
+description = "Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* cannot be installed and imported or started outside the workspace"
+run = "node src/smoke-packed-tarballs.ts"
+
 [tasks."check:docs"]
 description = "Render the registry README and any additional Markdown paths as HTML for inspection"
 run = "pandoc --from=gfm --to=html --fail-if-warnings README.md"

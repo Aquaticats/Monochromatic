@@ -49,6 +49,37 @@ export { eraseStrokesAt, } from './client/eraser-strokes.ts';
 export { exportAsPdf, } from './client/export-pdf.ts';
 
 /**
+ Shared letter-size export dimensions, which export coordinate tests derive their expected positions from.
+
+ @internal
+ */
+export { getExportSize, } from './client/export.ts';
+
+/**
+ PNG export, exported so tests can verify placed annotation coordinates reach its canvas calls.
+
+ @internal
+ */
+export { exportAsPng, } from './client/export-png.ts';
+
+/**
+ SVG export, exported so tests can verify placed annotation coordinates reach its serialized markup.
+
+ @internal
+ */
+export { exportAsSvg, } from './client/export-svg.ts';
+
+/**
+ Percentage position parsing, exported so tests can cover its grammar directly.
+
+ @internal
+ */
+export {
+  InvalidTextPositionError,
+  parsePercentagePosition,
+} from './client/export-text-config.ts';
+
+/**
  Page-state initialization and switching, which the PDF export failure tests
  use to make the active page differ from the page a failing export renders first.
 

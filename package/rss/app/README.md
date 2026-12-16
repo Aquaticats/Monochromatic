@@ -23,15 +23,17 @@ event-handler attributes,
 SVG scripts and forms carried by a feed cannot run in the reader.
 The description iframe keeps harmless feed markup unchanged.
 
-A feed item's top-level link becomes the title anchor only when it parses as an absolute `http:` or `https:` URL.
-Missing,
-empty,
+An item whose top-level link is missing or empty renders its title as text with no anchor.
+A link that is present becomes the title anchor only when it parses as an absolute `http:` or `https:` URL;
 relative,
 malformed,
 and other-scheme links (including `javascript:` and `data:text/html`) fall back to `#`.
 The same normalized link value is used by the navigation anchor,
 the server's ignore-list filter,
 and the browser's request to `POST /api/ignore/new`.
+An item whose rendered href falls back to `#` carries a stable `data-item-identity` value computed from its metadata;
+the browser sends that value as `itemIdentity` and the server filters on the same identity,
+so a dismissed linkless item stays dismissed after rerender.
 
 No workspace catalog library sanitizes HTML,
 so description markup is isolated by the sandbox instead of rewritten;

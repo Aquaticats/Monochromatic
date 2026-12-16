@@ -24,9 +24,17 @@ export type BuildAndTestFixture = {
    */
   readonly args: readonly string[];
   /**
+   Pass each argument as an absolute path under the fixture root instead of repository-relative text.
+   */
+  readonly absoluteArgs?: boolean;
+  /**
    Build failure must survive passing tests.
    */
   readonly buildFails: boolean;
+  /**
+   Build phase names that throw after recording execution, overriding the all-builds choice of buildFails.
+   */
+  readonly buildFailures?: readonly string[];
   /**
    Missing package build tasks retain their existing skip semantics.
    */

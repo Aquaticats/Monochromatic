@@ -101,3 +101,11 @@ export { renderTaskCardContent, } from './client/lib/task-card-render.ts';
  @internal
  */
 export type { Task, } from './lib/types.ts';
+
+/**
+ Generated global stylesheet, exported for built-artifact verification: the
+ secondary-text token resolves in both color schemes and meets AA contrast.
+
+ @internal
+ */
+export { globalStyles, } from './client/styles.ts';
