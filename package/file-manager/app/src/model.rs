@@ -132,10 +132,7 @@ impl PaneStripState {
         location: PaneLocation,
         force_duplicate: bool,
     ) -> Option<PaneId> {
-        let Some(parent_pane) = self.panes.get(&parent) else {
-            return None;
-        };
-        let parent_column = parent_pane.column;
+        let parent_column = self.panes.get(&parent)?.column;
         if !force_duplicate && let Some(&existing) = self.dedup.get(&location) {
             self.active = Some(existing);
             return Some(existing);
