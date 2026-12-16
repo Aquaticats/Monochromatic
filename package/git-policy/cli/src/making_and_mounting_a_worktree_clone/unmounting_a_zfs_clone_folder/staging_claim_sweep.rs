@@ -100,17 +100,6 @@ fn report_claims(
         // const outcome = settle(guid);
         // ```
         let outcome: CleanupOutcome = settle(guid);
-        // What: whether this claim belongs to the clone whose removal produced these notices.
-        // Why:  only that clone's notice names its folder; every other entry joins the one counted line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (guid !== requested) { others += 1; continue; }
-        // ```
-        if guid != requested {
-            others += 1;
-            continue;
-        }
         let folder: String = staging_folder_name(guid);
         match outcome {
             CleanupOutcome::Removed{..}=>notices.push(format!("Git removed the empty staging folder {folder}, its record and its claim")),
@@ -238,7 +227,7 @@ fn put_the_notices_before_the_removals_own_lines(
     // const own = lines; lines = `${block}\n${own}`;
     // ```
     let own: String = std::mem::take(lines);
-    *lines = format!("{block}\n{own}");
+    *lines = format!("{own}\n{block}");
 }
 
 #[cfg(test)]
