@@ -16,11 +16,13 @@ import type { ToolEntry, } from './server-types.ts';
  
  @example
  ```ts
+ import { defineTool, strictArguments, } from '\@monochromatic-dev/mcp-stdio';
+
  const tool = defineTool({
    name: 'get_time',
    entry: {
      description: 'Returns current UTC time.',
-     schema: v.strictObject({}),
+     schema: strictArguments({}),
      handler: async () => ({
        content: [{ type: 'text', text: new Date().toISOString() }],
      }),
