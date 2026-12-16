@@ -58,12 +58,16 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     UserCachePin,
     read_pin,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
 };
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
+
+/// Module tag for diagnostics.
+const TAG: &str = "sweepUnmountUnderTheClaim";
 
 /// What:
 ///  Answer an unmount request with the step that builds it,
@@ -109,40 +113,70 @@ pub(super) fn answer_unmount(
 ///  and only for the folder the record names;
 ///  a folder another account put in its place leaves the record standing,
 ///  and a record already gone is the same end state.
+///  A kept record never turns a finished unmount into a refusal,
+///  because the clone is already down and the removal's own settle compares the underlay again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ended = endTheSlotRecordAfterUnmount(context, verified, store);
+/// endTheSlotRecordAfterUnmount(context, verified, store);
 /// ```
 pub(super) fn end_the_slot_record_after_unmount(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
     store: &SlotIdentityStore,
-) -> Result<(), String> {
+) {
     match store.slot(verified.slot.as_str()) {
         Ok(_recorded) => {}
         Err(StoreRefusal::NoSlotRecord {
             ..
-        }) => return Ok(()),
-        Err(refusal) => return Err(refusal.message()),
+        }) => return,
+        Err(refusal) => {
+            warn(
+                TAG,
+                format!("the slot record was kept: {}", refusal.message()).as_str(),
+            );
+            return;
+        }
     }
-    reach_transaction_phase(Phase::ZfsSlotRecordBeforeEnd, None)
-        .map_err(|error| return format!("the record-end marker failed: {error}"))?;
+    if let Err(error) = reach_transaction_phase(Phase::ZfsSlotRecordBeforeEnd, None) {
+        warn(
+            TAG,
+            format!("the slot record was kept: the record-end marker failed: {error}").as_str(),
+        );
+        return;
+    }
     let request: HoldCloneSlotRequest<'_> = HoldCloneSlotRequest {
         checkout: context.checkout,
         slot: verified.slot.as_str(),
         store: context.store,
     };
-    let held =
-        hold_clone_slot_under_root_control(&request).map_err(|refusal| return refusal.message())?;
+    let held = match hold_clone_slot_under_root_control(&request) {
+        Ok(held) => held,
+        Err(refusal) => {
+            warn(
+                TAG,
+                format!(
+                    "the slot record was kept because the live slot folder is not the one it recorded: {}",
+                    refusal.message()
+                )
+                .as_str(),
+            );
+            return;
+        }
+    };
     let observed: CloneFolderIdentity = held.slot_identity;
-    return match store.remove_slot_record(verified.slot.as_str(), &observed) {
-        Ok(()) => Ok(()),
+    match store.remove_slot_record(verified.slot.as_str(), &observed) {
+        Ok(()) => {}
         Err(StoreRefusal::NoSlotRecord {
             ..
-        }) => Ok(()),
-        Err(refusal) => Err(refusal.message()),
-    };
+        }) => {}
+        Err(refusal) => {
+            warn(
+                TAG,
+                format!("the slot record was kept: {}", refusal.message()).as_str(),
+            );
+        }
+    }
 }
 
 /// The unmount turn once this clone's slot is claimed,
@@ -235,21 +269,7 @@ fn answer_unmount_under_the_claim(
         crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id,
         } => {
-            if let Err(said) =
-                end_the_slot_record_after_unmount(context, verified, &store)
-            {
-                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
-                    context,
-                    verified,
-                    request,
-                    UnmountOutcome::Refused {
-                        step: String::from("slot-identity-record"),
-                        errno: 0,
-                        said,
-                        mount: None,
-                    },
-                );
-            }
+            end_the_slot_record_after_unmount(context, verified, &store);
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
                 context,
                 verified,
@@ -353,16 +373,9 @@ fn answer_unmount_under_the_claim(
         force: force.as_ref(),
         preflight: Some(&preflight),
     };
-    let mut outcome: UnmountOutcome = unmount_the_clone(&turn);
-    if outcome.unmounted()
-        && let Err(said) = end_the_slot_record_after_unmount(context, verified, &store)
-    {
-        outcome = UnmountOutcome::Refused {
-            step: String::from("slot-identity-record"),
-            errno: 0,
-            said,
-            mount: None,
-        };
+    let outcome: UnmountOutcome = unmount_the_clone(&turn);
+    if outcome.unmounted() {
+        end_the_slot_record_after_unmount(context, verified, &store);
     }
     return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(context, verified, request, outcome);
 }

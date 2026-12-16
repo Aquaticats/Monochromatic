@@ -2357,16 +2357,14 @@ fn a_finished_unmount_ends_the_slot_record_only_for_the_recorded_folder() {
     let store: SlotIdentityStore = fixture.opened_store();
     super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
         &sweep, &verified, &store,
-    )
-    .expect("the recorded folder ends the record");
+    );
     assert!(
         matches!(store.slot("one"), Err(StoreRefusal::NoSlotRecord { .. })),
         "the record is gone"
     );
     super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
         &sweep, &verified, &store,
-    )
-    .expect("an absent record is the same end state");
+    );
     let replaced: CloneFolderIdentity = CloneFolderIdentity {
         inode: recorded.inode + 1,
         ..recorded
@@ -2379,13 +2377,8 @@ fn a_finished_unmount_ends_the_slot_record_only_for_the_recorded_folder() {
     )
     .expect("a record that names another folder stands");
     let before: Vec<u8> = std::fs::read(fixture.store.join("one")).expect("the record reads");
-    let refused = super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
+    super::super::sweep_unmount_under_the_claim::end_the_slot_record_after_unmount(
         &sweep, &verified, &store,
-    )
-    .expect_err("a folder that differs from the record must keep it");
-    assert!(
-        refused.contains("inode"),
-        "the refusal names the field that moved: {refused}"
     );
     assert_eq!(
         std::fs::read(fixture.store.join("one")).expect("the record reads again"),
