@@ -55,6 +55,9 @@ const packageDirectory = process.cwd()
 const targetDirectory = JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--no-deps'], { encoding: 'utf8' })).target_directory
 const context = mkdtempSync(join(tmpdir(), 'search-shadow-context-'))
 copyFileSync(join(targetDirectory, 'release', 'search-shadow'), join(context, 'search-shadow'))
+// Podman's service runs outside this run's mount namespace and cannot see the worktree, so the Containerfile is copied
+// into the same temporary context as the binary.
+copyFileSync(join(packageDirectory, 'Containerfile'), join(context, 'Containerfile'))
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (docker.io/cachyos/cachyos-v4, -v3 or plain), resolved by the
 // repository's cachyos-image command; it throws on a host that is not x86-64, because this image has no Alpine variant.
 const baseImageArgument = execFileSync('node', [join(packageDirectory, '..', '..', 'test-harness', 'core-matrix', 'src', 'bin', 'cachyos-image.ts'), '--image-name', 'search-shadow-test', '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
@@ -62,15 +65,17 @@ const baseImageArgument = execFileSync('node', [join(packageDirectory, '..', '..
 const { containerLimitArguments, imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
 const containerBound = { memory: '2g', cpus: 2, pidsLimit: 256 }
 // The build needs the network for pacman; resources are bounded like the repository's other container builds.
-execFileSync('podman', ['build', '--build-arg', baseImageArgument, '--pull=never', ...imageBuildLimitArguments(containerBound), '--tag', IMAGE, '--file', join(packageDirectory, 'Containerfile'), context], { stdio: 'inherit' })
+execFileSync('podman', ['build', '--build-arg', baseImageArgument, '--pull=never', ...imageBuildLimitArguments(containerBound), '--tag', IMAGE, '--file', join(context, 'Containerfile'), context], { stdio: 'inherit', cwd: context })
 rmSync(context, { recursive: true, force: true })
 
 // Runs one shell snippet in a fresh container with no network, bounded memory, CPU, processes and disk weight.
-const runRaw = (script) => spawnSync('podman', ['run', '--rm', '--pull=never', '--network=none', ...containerLimitArguments(containerBound), IMAGE, 'sh', '-c', script], { encoding: 'utf8' })
+// Podman's service runs outside this run's mount namespace, so a process cwd inside the worktree would be invisible:
+// it starts from / instead, where every script path is inside the container image.
+const runRaw = (script) => spawnSync('podman', ['run', '--rm', '--pull=never', '--network=none', ...containerLimitArguments(containerBound), IMAGE, 'sh', '-c', script], { encoding: 'utf8', cwd: '/' })
 // Every container starts empty, so each check links the shadows into /shadow-bin first.
 const inContainer = (script) => runRaw(`search-shadow link /shadow-bin > /dev/null; ${script}`)
 // A mounted check needs the container's own namespace to mount a small file system; nothing else changes its bounds.
-const runMounted = (script) => spawnSync('podman', ['run', '--rm', '--pull=never', '--network=none', '--cap-add=SYS_ADMIN', '--security-opt=seccomp=unconfined', ...containerLimitArguments(containerBound), IMAGE, 'sh', '-c', script], { encoding: 'utf8' })
+const runMounted = (script) => spawnSync('podman', ['run', '--rm', '--pull=never', '--network=none', '--cap-add=SYS_ADMIN', '--security-opt=seccomp=unconfined', ...containerLimitArguments(containerBound), IMAGE, 'sh', '-c', script], { encoding: 'utf8', cwd: '/' })
 const inMounted = (script) => runMounted(`search-shadow link /shadow-bin > /dev/null; ${script}`)
 
 const failures = []
