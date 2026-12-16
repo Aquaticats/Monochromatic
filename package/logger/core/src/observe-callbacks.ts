@@ -90,9 +90,9 @@ export function observeLoggerCallbacks(l: Logger): LoggerCallbackObservation {
         l[method](message);
       }
       catch (error) {
-        // Deliberately discard the value without inspection; retain its fixed abnormal-completion event.
-        void error;
+        // Deliberately inspect no caught value; retain its fixed abnormal-completion event.
         failures.add(method);
+        void Boolean(error,);
       }
     };
   }
@@ -106,9 +106,9 @@ export function observeLoggerCallbacks(l: Logger): LoggerCallbackObservation {
       await l.flush();
     }
     catch (error) {
-      // Deliberately discard the value; the snapshot records rejection without recursively invoking a failed logger.
-      void error;
+      // Deliberately inspect no caught value; the snapshot records rejection without recursively invoking a failed logger.
       failures.add('flush');
+      void Boolean(error,);
     }
   }
 

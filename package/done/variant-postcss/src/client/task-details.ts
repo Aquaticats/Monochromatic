@@ -110,7 +110,7 @@ const app = appElement;
 /**
  Task detail web component instance for displaying/editing the task.
  */
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- custom element registered as "task-detail" returns TaskDetail
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- custom element registered as "task-detail" returns TaskDetail
 const detail = document.createElement('task-detail',) as TaskDetail;
 detail.configure({
   task,

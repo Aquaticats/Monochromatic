@@ -539,6 +539,9 @@ const resultEntries = Object.entries(resolvedByHost,)
   .map(function joinHost([
     hostname,
     cidrs,
+  ]: readonly [
+    string,
+    readonly string[],
   ],): ResultEntry {
     return [
       hostname,

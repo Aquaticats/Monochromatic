@@ -13,6 +13,7 @@ import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { PNPM_LOCK_FILE, } from './daily-update-lock-moves.ts';
 import {
   checksFromTasks,
+  OXLINT_TASK,
   packageDirectoriesWithTask,
   UNIT_TEST_TASK,
 } from './daily-update-package-check-discovery.ts';
@@ -224,6 +225,13 @@ export async function checkBeforeUpdate({
     task: UNIT_TEST_TASK,
   },);
   /**
+   Packages whose task listing declares `lint:oxlint`, run after the update when the linter moves.
+   */
+  const oxlintPackages = packageDirectoriesWithTask({
+    tasks,
+    task: OXLINT_TASK,
+  },);
+  /**
    Checks of every package, each with the build that runs before it when its package's check reads a built file.
    */
   const checks = await checksWithBuilds({
@@ -237,6 +245,7 @@ export async function checkBeforeUpdate({
     externalBefore,
     checks,
     unitTestPackages,
+    oxlintPackages,
     pnpmLockBefore,
     results: await runChecks({
       effects: checkEffects,

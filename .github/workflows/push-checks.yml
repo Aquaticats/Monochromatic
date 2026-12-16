@@ -132,6 +132,11 @@ jobs:
       check-logger-fuzz-record: ${{ steps.plan.outputs.check-logger-fuzz-record }}
       check-logger-fuzz-fail: ${{ steps.plan.outputs.check-logger-fuzz-fail }}
       check-logger-fuzz-reason: ${{ steps.plan.outputs.check-logger-fuzz-reason }}
+      check-oxlint-packages-runs: ${{ steps.plan.outputs.check-oxlint-packages-runs }}
+      check-oxlint-packages-since: ${{ steps.plan.outputs.check-oxlint-packages-since }}
+      check-oxlint-packages-record: ${{ steps.plan.outputs.check-oxlint-packages-record }}
+      check-oxlint-packages-fail: ${{ steps.plan.outputs.check-oxlint-packages-fail }}
+      check-oxlint-packages-reason: ${{ steps.plan.outputs.check-oxlint-packages-reason }}
       check-pnpr-config-drift-runs: ${{ steps.plan.outputs.check-pnpr-config-drift-runs }}
       check-pnpr-config-drift-since: ${{ steps.plan.outputs.check-pnpr-config-drift-since }}
       check-pnpr-config-drift-record: ${{ steps.plan.outputs.check-pnpr-config-drift-record }}
@@ -201,6 +206,7 @@ jobs:
       committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
       forbidden-strings-outcome: ${{ steps.forbidden-strings.outcome }}
       lint-outcome: ${{ steps.lint.outcome }}
+      oxlint-packages-outcome: ${{ steps.oxlint-packages.outcome }}
       local-file-drift-outcome: ${{ steps.local-file-drift.outcome }}
       pnpr-config-drift-outcome: ${{ steps.pnpr-config-drift.outcome }}
       toolchain-lock-drift-outcome: ${{ steps.toolchain-lock-drift.outcome }}
@@ -287,6 +293,16 @@ jobs:
         run: echo The changed static files passed the repository linter at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: task-run prepare:pnpm
+      - name: Lint the changed TypeScript packages with Oxlint
+        id: oxlint-packages
+        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-runs == 'true' }}
+        continue-on-error: true
+        env:
+          SINCE: ${{ steps.plan.outputs.check-oxlint-packages-since }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-record == 'on-success' && steps.oxlint-packages.outcome == 'success' }}
+        run: echo The changed TypeScript packages passed Oxlint at this commit
       - name: Local file drift
         id: local-file-drift
         if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-runs == 'true' }}

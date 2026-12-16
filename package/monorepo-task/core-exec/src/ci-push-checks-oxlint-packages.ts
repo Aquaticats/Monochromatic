@@ -1,0 +1,603 @@
+/**
+ The Oxlint package check of `.github/workflows/push-checks.yml`: the changed TypeScript files of the check's range
+ decide which packages get `lint:oxlint` run once each.
+
+ The check runs in the quick job after the dependencies are prepared, because `lint:oxlint` reads the pnpm install. It
+ maps every changed TypeScript file to the package folder that holds it, builds each folder's JavaScript output when it
+ declares a build task, runs the package's own `lint:oxlint` task once for each folder that declares one, and judges
+ each run from its exit status and Oxlint's own summary line.
+
+ Packages already red on `main` are listed in `known-red-oxlint-packages.ts` and left out of the failure list, and every
+ run says so. A listed package that has become clean fails the check with the words that take it off the list.
+
+ @module
+ */
+
+import {
+  KNOWN_RED_OXLINT_PACKAGES,
+  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
+  knownRedOxlintPackageOf,
+} from './known-red-oxlint-packages.ts';
+import {
+  capturedProgram,
+  hasBuildTask,
+  hasOxlintTask,
+  runBuildTask,
+  runOxlintTask,
+  type OxlintProgramAnswer,
+  type OxlintProgramRunner,
+  type OxlintTaskLookup,
+  type OxlintTaskRunner,
+} from './ci-push-checks-oxlint-program.ts';
+import { folderOfPath, } from './ci-push-checks-paths.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+  WHOLE_TREE_START,
+} from './ci-push-checks-types.ts';
+import {
+  say,
+  sayOnStandardError,
+} from './github-actions-step-support.ts';
+
+//region The paths the check reads and runs
+
+/**
+ The path patterns Git matches for TypeScript files.
+
+ Git matches a pathspec holding a wildcard against the whole path, with `*` crossing folder separators, so each of these
+ reads its files at any depth.
+ */
+export const TYPESCRIPT_PATHSPECS: readonly string[] = [
+  '*.ts',
+  '*.tsx',
+  '*.mts',
+  '*.cts',
+];
+
+//endregion The paths the check reads and runs
+
+//region Selecting the packages a range changes
+
+/**
+ The paths one NUL-terminated Git listing holds.
+
+ @param text - Git's standard output
+
+ @returns each path, without repeats and without empty entries
+
+ @example
+ ```ts
+ pathsOfListing({ text: 'a.ts\0b.ts\0' }); // ['a.ts', 'b.ts']
+ ```
+ */
+export function pathsOfListing({ text, }: { readonly text: string; },): readonly string[] {
+  /**
+   The paths seen so far, in the order Git listed them.
+   */
+  const seen = new Set<string>();
+  for (const path of text.split('\0',)) {
+    if (path !== '') seen.add(path,);
+  }
+  return [...seen,];
+}
+
+/**
+ Lists the TypeScript files one check's range changes.
+
+ A whole-tree range lists every tracked TypeScript file; any other range diffs its commit against the head.
+
+ @param since - the plan's own range value for this check
+
+ @param cwd - the checkout
+
+ @param run - what runs the `git` the selection reads
+
+ @returns each repository-relative TypeScript path
+
+ @throws {@link OxlintSelectionError} When Git cannot list the paths, because a lint that read nothing is not a lint
+
+ @example
+ ```ts
+ await changedTypeScriptFiles({ since: '0123456789abcdef', cwd, run });
+ ```
+ */
+export async function changedTypeScriptFiles({
+  since,
+  cwd,
+  run,
+}: {
+  readonly since: string;
+  readonly cwd: string;
+  readonly run: OxlintProgramRunner;
+},): Promise<readonly string[]> {
+  /**
+   The Git arguments of the listing this range asks for.
+   */
+  const args = since === WHOLE_TREE_START
+    ? [
+      'ls-files',
+      '-z',
+      '--',
+      ...TYPESCRIPT_PATHSPECS,
+    ]
+    : [
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '--diff-filter=ACMRT',
+      '-z',
+      since,
+      'HEAD',
+      '--',
+      ...TYPESCRIPT_PATHSPECS,
+    ];
+  /**
+   What Git answered.
+   */
+  const answer = await run({
+    file: 'git',
+    args,
+    cwd,
+  },);
+  if (answer.status !== 0) {
+    throw new OxlintSelectionError(
+      `git ${args[0] ?? ''} ended with status ${String(answer.status,)}, so the Oxlint check would have read no package`,
+    );
+  }
+  return pathsOfListing({ text: answer.stdout, },);
+}
+
+/**
+ The package folders changed TypeScript files belong to, each once and ordered.
+
+ @param files - repository-relative paths of changed TypeScript files
+
+ @returns the package folders, ordered
+
+ @example
+ ```ts
+ packagesOfTypeScriptFiles({ files: ['package/a/b/src/x.ts',], }); // ['package/a/b']
+ ```
+ */
+export function packagesOfTypeScriptFiles({ files, }: {
+  readonly files: readonly string[];
+},): readonly string[] {
+  /**
+   The package folders found so far.
+   */
+  const packages = new Set<string>();
+  for (const file of files) {
+    /**
+     The package folder that holds this file, when the file is inside one.
+     */
+    const found = folderOfPath(file,);
+    if (found.present) packages.add(found.value,);
+  }
+  return [...packages,].toSorted(function byPath(
+    left: string,
+    right: string,
+  ): number {
+    return left.localeCompare(right,);
+  },);
+}
+
+/**
+ Git could not list the changed TypeScript files, so there is nothing to lint and nothing to claim.
+ */
+export class OxlintSelectionError extends Error {
+  /**
+   Creates the failure.
+
+   @param message - what was asked and what answered
+   */
+  public constructor(message: string,) {
+    super(message,);
+    this.name = 'OxlintSelectionError';
+  }
+}
+
+//endregion Selecting the packages a range changes
+
+//region Reading one package's Oxlint answer
+
+/**
+ The two counts Oxlint prints on its closing summary line.
+ */
+export type OxlintFindings = {
+  /**
+   Warnings the summary line reported.
+   */
+  readonly warnings: number;
+  /**
+   Errors the summary line reported.
+   */
+  readonly errors: number;
+};
+
+/**
+ Reads the last `Found <warnings> warnings and <errors> errors.` line of Oxlint's output.
+
+ @param output - standard output from a `lint:oxlint` task
+
+ @returns the counts, or nothing when no summary line is present
+
+ @example
+ ```ts
+ parseOxlintFindings({ output: 'Found 2 warnings and 1 errors.\n' }); // { present: true, value: { warnings: 2, errors: 1 } }
+ ```
+ */
+export function parseOxlintFindings({ output, }: { readonly output: string; },): Absence<OxlintFindings> {
+  /**
+   The summary found last, since a task that wraps another may print more than one.
+   */
+  let found: Absence<OxlintFindings> = NOTHING_FOUND;
+  for (const rawLine of output.split('\n',)) {
+    /**
+     The line without surrounding whitespace or a carriage return.
+     */
+    const line = rawLine.trim();
+    if ((!line.startsWith('Found ',)) || (!line.endsWith('.'))) continue;
+    /**
+     Where the warning count ends and the error count begins.
+     */
+    const separatorAt = line.indexOf(' and ',);
+    if (separatorAt === (-1)) continue;
+    /**
+     The warning count text, with its singular or plural noun.
+     */
+    const warningsText = line.slice(
+      'Found '.length,
+      separatorAt,
+    );
+    /**
+     The error count text, with its singular or plural noun.
+     */
+    const errorsText = line.slice(
+      separatorAt + ' and '.length,
+      -'.'.length,
+    );
+    if ((!warningsText.endsWith(' warnings',)) && (!warningsText.endsWith(' warning',))) continue;
+    if ((!errorsText.endsWith(' errors',)) && (!errorsText.endsWith(' error',))) continue;
+    /**
+     The parsed warning count.
+     */
+    const warnings = Number(warningsText.slice(
+      0,
+      warningsText.lastIndexOf(' ',),
+    ),);
+    /**
+     The parsed error count.
+     */
+    const errors = Number(errorsText.slice(
+      0,
+      errorsText.lastIndexOf(' ',),
+    ),);
+    if ((!Number.isInteger(warnings,))
+      || (!Number.isInteger(errors,))
+      || (warnings < 0)
+      || (errors < 0)) continue;
+    found = present({
+      warnings,
+      errors,
+    },);
+  }
+  return found;
+}
+
+//endregion Reading one package's Oxlint answer
+
+//region The lines every run says about the known-red list
+
+/**
+ The lines every run says about the known-red packages it leaves out, or none when the list is empty.
+
+ @returns the list's lines, in order
+
+ @example
+ ```ts
+ knownRedLines();
+ ```
+ */
+export function knownRedLines(): readonly string[] {
+  if (KNOWN_RED_OXLINT_PACKAGES.length === 0) return [];
+  return [
+    `The Oxlint check leaves out ${String(KNOWN_RED_OXLINT_PACKAGES.length,)} known-red package(s); clean one and remove it from ${KNOWN_RED_OXLINT_PACKAGES_LOCATION}:`,
+    ...KNOWN_RED_OXLINT_PACKAGES.map(function lineOf(entry,) {
+      return `- ${entry.package}: ${String(entry.warnings,)} warnings and ${String(entry.errors,)} errors`;
+    },),
+  ];
+}
+
+//endregion The lines every run says about the known-red list
+
+//region Checking the changed packages
+
+/**
+ What a run prints, which a test replaces to read the lines without a terminal.
+ */
+export type OxlintCheckPrinter = (line: string,) => void;
+
+/**
+ Whether one package's task run is clean: it exited zero and its summary reported no warning and no error.
+
+ @param answer - the task's exit status and standard output
+
+ @returns whether the package is clean
+
+ @example
+ ```ts
+ const clean = isCleanOxlintRun({ status: 0, stdout: 'Found 0 warnings and 0 errors.\n' });
+ ```
+ */
+export function isCleanOxlintRun({ answer, }: {
+  readonly answer: OxlintProgramAnswer;
+},): boolean {
+  /**
+   The counts its output reported, or nothing when no summary line was present.
+   */
+  const counts = parseOxlintFindings({ output: answer.stdout, },);
+  if (!counts.present) return false;
+  /**
+   The warning and error counts the summary reported.
+   */
+  const {
+    warnings,
+    errors,
+  } = counts.value;
+  return (answer.status === 0)
+    && (warnings === 0)
+    && (errors === 0);
+}
+
+/**
+ The warning and error counts in the words the check's lines use.
+
+ @param counts - the counts the Oxlint summary reported
+
+ @returns the counts as text
+
+ @example
+ ```ts
+ findingsTextOf({ counts: { warnings: 2, errors: 1 } }); // '2 warnings and 1 errors'
+ ```
+ */
+function findingsTextOf({ counts, }: { readonly counts: OxlintFindings; },): string {
+  return `${String(counts.warnings,)} warnings and ${String(counts.errors,)} errors`;
+}
+
+/**
+ One printed output without one trailing newline.
+
+ @param text - the output text
+
+ @returns the text without a final newline
+
+ @example
+ ```ts
+ withoutTrailingNewline({ text: 'a\n' }); // 'a'
+ ```
+ */
+function withoutTrailingNewline({ text, }: { readonly text: string; },): string {
+  if (!text.endsWith('\n',)) return text;
+  return text.slice(
+    0,
+    -1,
+  );
+}
+
+/**
+ Prepares the checkout before any package is linted, for the Oxlint config build a fresh checkout lacks.
+
+ @param request - the checkout
+ */
+export type OxlintPrepare = (request: {
+  readonly cwd: string;
+}) => Promise<void>;
+
+/**
+ Does nothing, for a caller whose checkout already holds what the linter reads.
+ */
+async function prepareNothing(): Promise<void> {
+  // Nothing to prepare.
+}
+
+/**
+ Runs `lint:oxlint` once for each changed package that declares it and judges every run.
+
+ @param since - the plan's own range value for this check
+
+ @param cwd - the checkout
+
+ @param runGit - what runs `git`
+
+ @param runTask - what runs one package's `lint:oxlint` task
+
+ @param hasTask - whether a package folder declares `lint:oxlint`
+
+ @param hasBuild - whether a package folder declares a build task
+
+ @param runBuild - what runs one package's build task
+
+ @param print - where the step's lines go
+
+ @param printError - where the step's error lines go
+
+ @param prepare - prepares the checkout once, before the first package runs
+
+ @returns 0 when every changed package outside the known-red list passed and no listed package became clean
+
+ @example
+ ```ts
+ const status = await oxlintChangedPackages({ since: 'whole-tree', cwd, runGit, runTask, hasTask, print, printError });
+ ```
+ */
+export async function oxlintChangedPackages({
+  since,
+  cwd,
+  runGit = capturedProgram,
+  runTask = runOxlintTask,
+  hasTask = hasOxlintTask,
+  hasBuild = hasBuildTask,
+  runBuild = runBuildTask,
+  print = say,
+  printError = sayOnStandardError,
+  prepare = prepareNothing,
+}: {
+  readonly since: string;
+  readonly cwd: string;
+  readonly runGit?: OxlintProgramRunner;
+  readonly runTask?: OxlintTaskRunner;
+  readonly hasTask?: OxlintTaskLookup;
+  readonly hasBuild?: OxlintTaskLookup;
+  readonly runBuild?: OxlintTaskRunner;
+  readonly print?: OxlintCheckPrinter;
+  readonly printError?: OxlintCheckPrinter;
+  readonly prepare?: OxlintPrepare;
+},): Promise<number> {
+  for (const line of knownRedLines()) print(line,);
+  /**
+   The changed TypeScript files of the range.
+   */
+  const files = await changedTypeScriptFiles({
+    since,
+    cwd,
+    run: runGit,
+  },);
+  /**
+   Every package folder that holds one of those files.
+   */
+  const folders = packagesOfTypeScriptFiles({ files, },);
+  /**
+   Which of those folders declare the Oxlint task.
+   */
+  const declared = await Promise.all(folders.map(async function declaresTask(folder: string,): Promise<{
+    readonly folder: string;
+    readonly declared: boolean;
+  }> {
+    return {
+      folder,
+      declared: await hasTask({
+        folder,
+        cwd,
+      },),
+    };
+  },));
+  /**
+   Every package that holds one of those files and declares the Oxlint task.
+   */
+  const packages = declared
+    .filter(function hasTaskEntry(entry,): boolean {
+      return entry.declared;
+    },)
+    .map(function folderOfEntry(entry,): string {
+      return entry.folder;
+    },);
+  if (packages.length === 0) {
+    print('No changed TypeScript package has a lint:oxlint task',);
+    return 0;
+  }
+  print(`Linting ${String(packages.length,)} changed package(s) with Oxlint: ${packages.join(' ',)}`,);
+  await prepare({ cwd, },);
+  /**
+   Packages the check judges failed, reported after every run.
+   */
+  const failedPackages: string[] = [];
+  /**
+   Listed packages that have become clean, reported together after every run.
+   */
+  const cleanListed: string[] = [];
+  // One package's task runs at a time: the builds and stores it reads are shared by the checkout.
+  /* oxlint-disable eslint/no-await-in-loop -- each package task shares the checkout's pnpm store and build outputs, so the runs are ordered. */
+  for (const folder of packages) {
+    /**
+     The package's known-red entry, or nothing when it is not listed.
+     */
+    const listed = knownRedOxlintPackageOf(folder,);
+    /**
+     Whether this package declares a build task whose output its tests import.
+     */
+    const needsBuild = await hasBuild({
+      folder,
+      cwd,
+    },);
+    /**
+     What building this package left, absent when it declares no build task.
+     */
+    const built = needsBuild
+      ? await runBuild({
+        folder,
+        cwd,
+      },)
+      : undefined;
+    if ((built !== undefined) && (built.status !== 0)) {
+      if (listed.present) {
+        print(`Left out ${folder}: its build exited with status ${String(built.status,)} before lint:oxlint; listed with ${findingsTextOf({ counts: listed.value, },)}`,);
+      }
+      else {
+        failedPackages.push(folder,);
+        printError(`::error::${folder} failed its build before lint:oxlint with exit status ${String(built.status,)}`,);
+        if (built.stdout !== '') {
+          print(withoutTrailingNewline({ text: built.stdout, },),);
+        }
+      }
+      continue;
+    }
+    /**
+     What running this package's task left.
+     */
+    const answer = await runTask({
+      folder,
+      cwd,
+    },);
+    /**
+     The counts Oxlint's summary line reported, or nothing when it printed none.
+     */
+    const counts = parseOxlintFindings({ output: answer.stdout, },);
+    /**
+     Whether this run is clean.
+     */
+    const clean = isCleanOxlintRun({ answer, },);
+    if (listed.present) {
+      if (clean) {
+        cleanListed.push(folder,);
+        continue;
+      }
+      /**
+       What the run actually reported, in words the line can name.
+       */
+      const actual = counts.present
+        ? findingsTextOf({ counts: counts.value, },)
+        : `exit status ${String(answer.status,)} with no Oxlint summary`;
+      print(`Left out ${folder}: ${actual}; listed with ${findingsTextOf({ counts: listed.value, },)}`,);
+      continue;
+    }
+    if (clean) {
+      print(`Passed ${folder}: 0 warnings and 0 errors`,);
+      continue;
+    }
+    failedPackages.push(folder,);
+    /**
+     What this run reported, in words the error line can name.
+     */
+    const actual = counts.present
+      ? `${findingsTextOf({ counts: counts.value, },)} (exit status ${String(answer.status,)})`
+      : `exit status ${String(answer.status,)} with no Oxlint summary`;
+    printError(`::error::${folder} failed lint:oxlint with ${actual}`,);
+    if (answer.stdout !== '') {
+      print(withoutTrailingNewline({ text: answer.stdout, },),);
+    }
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  for (const folder of cleanListed) {
+    printError(
+      `::error::${folder} is on the known-red Oxlint list but lint:oxlint now reports 0 warnings and 0 errors; remove it from ${KNOWN_RED_OXLINT_PACKAGES_LOCATION}`,
+    );
+  }
+  if ((failedPackages.length > 0)
+    || (cleanListed.length > 0)) return 1;
+  return 0;
+}
+
+//endregion Checking the changed packages
