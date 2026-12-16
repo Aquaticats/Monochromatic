@@ -40,6 +40,7 @@ use ra_ap_syntax::{
         HasAttrs,
         HasName,
         HasVisibility,
+        IsString,
         LiteralKind,
     },
 };
@@ -132,6 +133,46 @@ fn token_kind(token: &SyntaxToken) -> TokenKind {
 }
 
 /// What:
+///  The value of a string literal as Rust reads it,
+///  keeping the characters a line continuation warns about.
+/// Why:
+///  The parser's own `value` answers an error for an escape warning,
+///  so a `#[path]` written with a backslash-newline and a whitespace character after it
+///  was ignored and the module was looked for under its declared name instead.
+///  A warning changes no character the literal names,
+///  and only a fatal escape error leaves the attribute unusable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stringLiteralValue(literal: ast.String): string | undefined;
+/// ```
+fn string_literal_value(literal: &ast::String) -> Option<String> {
+    let contents: &str = literal.text_without_quotes();
+    if literal.is_raw() {
+        return Some(String::from(contents));
+    }
+    let mut value: String = String::new();
+    let mut fatal: bool = false;
+    literal.unescape(contents, |_range, result| {
+        match result {
+            Ok(letter) => {
+                value.push(letter);
+            }
+            Err(error) => {
+                if error.is_fatal() {
+                    fatal = true;
+                }
+            }
+        }
+        return;
+    });
+    if fatal {
+        return None;
+    }
+    return Some(value);
+}
+
+/// What:
 ///  The text of `#[path = "..."]` on a `mod` line.
 /// Why:
 ///  The attribute moves the module's file.
@@ -155,9 +196,9 @@ fn path_attribute(module: &ast::Module) -> Option<String> {
             continue;
         };
         if let LiteralKind::String(text) = literal.kind()
-            && let Ok(value) = text.value()
+            && let Some(value) = string_literal_value(&text)
         {
-            return Some(value.into_owned());
+            return Some(value);
         }
     }
     return None;

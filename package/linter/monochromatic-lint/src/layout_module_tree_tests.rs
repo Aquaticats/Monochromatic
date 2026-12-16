@@ -122,6 +122,27 @@ fn inline_modules_extend_the_folder_chain() {
     assert!(files_of(&tree, &fixture.path).contains(&String::from("src/inline/other.rs")));
 }
 
+/// A `#[path]` string whose line continuation warns still names its file,
+///  so the module is not read from a file named after the declaration.
+#[test]
+fn a_path_attribute_with_a_whitespace_warning_is_not_read_by_the_module_name() {
+    let fixture = package_with(&[
+        ("src/lib.rs", "mod f;\n"),
+        (
+            "src/f/mod.rs",
+            "#[path = \"o\\\n\u{a0}ne.rs\"] pub mod one;\n",
+        ),
+        ("src/f/o\u{a0}ne.rs", "pub struct One;\n"),
+        ("src/f/one.rs", "pub struct Ordinary;\n"),
+    ]);
+    let tree: ModuleTree = tree_of(&fixture.path);
+    assert!(tree.problems.is_empty(), "{:?}", tree.problems);
+    assert_eq!(
+        files_of(&tree, &fixture.path),
+        ["src/f/mod.rs", "src/f/o\u{a0}ne.rs", "src/lib.rs"]
+    );
+}
+
 /// A path attribute on an inline module renames its folder.
 #[test]
 fn a_path_attribute_on_an_inline_module_renames_its_folder() {
