@@ -673,6 +673,14 @@ fn a_copy_that_follows_the_host_unmount_does_not_refuse_the_removal() {
             .is_none(),
         "a copy that follows the host's unmount refuses nothing"
     );
+    let reader: ScanFile = a_scan_folder(root.as_path());
+    let filed = reader
+        .read_the_scan_file(question.dataset, &question.nonce)
+        .expect("the filtered scan is readable");
+    assert!(
+        filed.holders.is_empty(),
+        "the scan file published for the unmount names no following copy as a holder"
+    );
 }
 
 /// What:

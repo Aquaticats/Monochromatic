@@ -286,16 +286,28 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
                 .as_str(),
             );
         }
-        // Read every forced refusal before the generic holder report. The plan is read-only.
-        // Even a task with no open path can keep a private mount after a successful preflight.
-        if at.forced
-            && let Some(refusal) = self.the_preflight_of(&scan, at)
-        {
-            return Some(refusal);
-        }
         let the_child: TheChildThatEntersAHolderNamespace = TheChildThatEntersAHolderNamespace;
         let inside: &dyn TheReadsInsideAHolderNamespace = self.inside.unwrap_or(&the_child);
         let remaining: HolderScan = holders_that_stop_the_unmount(&scan, at, inside);
+        if remaining.holders.len() != scan.holders.len()
+            && let Err(error) = self.scan_file.publish_the_scan_file(&remaining)
+        {
+            return Some(refused(
+                ForcedRefusal::Blind {
+                    reads: vec![format!(
+                        "the holder scan's own text could not be published beside the receipt: {error:?}"
+                    )],
+                },
+                at.slot_path,
+            ));
+        }
+        // Read every forced refusal before the generic holder report. The plan is read-only.
+        // Even a task with no open path can keep a private mount after a successful preflight.
+        if at.forced
+            && let Some(refusal) = self.the_preflight_of(&remaining, at)
+        {
+            return Some(refusal);
+        }
         return the_mounts_the_preflight_still_sees(&remaining, at, self.proc_root.as_path());
     }
 
