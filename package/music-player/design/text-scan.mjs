@@ -174,4 +174,151 @@ function skipWhitespace({
   while ((cursor < source.length) && WHITESPACE.has(source[cursor])) cursor += 1;
   return cursor;
 }
+
+// The whole `need({ ... });` call that declares `rule`, with the indentation before it and the newline
+// after it, so deleting it from a builder copy leaves the surrounding block valid.
+// What: find each `need(` call, read its declared rule name with `ruleNameAt`, and where the name
+// matches, walk to the call's closing parenthesis.
+// Why: the printed builder spreads one call over several lines, so a line is not a statement; the
+// call, not its layout, is the unit a mutation deletes.
+export function ruleStatement({
+  source,
+  rule
+}) {
+  let from = 0;
+  while (from < source.length) {
+    const at = source.indexOf(
+      NEED,
+      from
+    );
+    if (at === (-1)) break;
+    if (ruleNameAt({
+      source,
+      callStart: at
+    }) === rule) {
+      const end = callEnd({
+        source,
+        openParenAt: at + NEED.length - 1
+      });
+      const endWithSemicolon = source[end] === ';' ? end + 1 : end;
+      const lineStart = source.lastIndexOf(
+        '\n',
+        at
+      ) + 1;
+      const lineEnd = source.indexOf(
+        '\n',
+        endWithSemicolon
+      );
+      return source.slice(
+        lineStart,
+        lineEnd === (-1) ? source.length : lineEnd + 1
+      );
+    }
+    from = at + NEED.length;
+  }
+  throw new Error(`Exact rule call absent: ${rule}`);
+}
+
+// Where the parenthesized call that opens at `openParenAt` ends, just past its closing parenthesis.
+// What: count parentheses, skipping over quoted strings, template text and comments, because a detail
+// or a holds expression can carry brackets that are not the call's own.
+export function callEnd({
+  source,
+  openParenAt
+}) {
+  let depth = 0;
+  let index = openParenAt;
+  while (index < source.length) {
+    const character = source[index];
+    if ((character === "'") || (character === '"') || (character === '`')) {
+      index = quotedEnd({
+        source,
+        start: index
+      });
+      continue;
+    }
+    if ((character === '/') && (source[index + 1] === '/')) {
+      const lineEnd = source.indexOf(
+        '\n',
+        index
+      );
+      if (lineEnd === (-1)) break;
+      index = lineEnd;
+      continue;
+    }
+    if ((character === '/') && (source[index + 1] === '*')) {
+      const close = source.indexOf(
+        '*/',
+        index + '/*'.length
+      );
+      if (close === (-1)) break;
+      index = close + '*/'.length;
+      continue;
+    }
+    if (character === '(') depth += 1;
+    else if (character === ')') {
+      depth -= 1;
+      if (depth === 0) return index + 1;
+    }
+    index += 1;
+  }
+  throw new Error('Rule call is not closed.');
+}
+
+// The text between the braces of the function declaration named `name`.
+// What: find `function <name>(`, then the opening brace, then walk to its matching closing brace.
+// Why: a mutation that removes a function's work has to name the function, not the layout somebody
+// last printed it in.
+export function functionBody({
+  source,
+  name
+}) {
+  const declaration = source.indexOf(`function ${name}(`);
+  if (declaration === (-1)) throw new Error(`Exact function absent: ${name}`);
+  const open = source.indexOf(
+    '{',
+    declaration
+  );
+  if (open === (-1)) throw new Error(`Exact function has no body: ${name}`);
+  let depth = 0;
+  let index = open;
+  while (index < source.length) {
+    const character = source[index];
+    if ((character === "'") || (character === '"') || (character === '`')) {
+      index = quotedEnd({
+        source,
+        start: index
+      });
+      continue;
+    }
+    if (character === '{') depth += 1;
+    else if (character === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(
+        open + 1,
+        index
+      );
+    }
+    index += 1;
+  }
+  throw new Error(`Exact function is not closed: ${name}`);
+}
+
+// Just past the quoted text that opens at `start`.
+function quotedEnd({
+  source,
+  start
+}) {
+  const quote = source[start];
+  let index = start + 1;
+  while (index < source.length) {
+    if (source[index] === '\\') {
+      index += 2;
+      continue;
+    }
+    if (source[index] === quote) return index + 1;
+    index += 1;
+  }
+  throw new Error('A quoted value is not closed.');
+}
 //endregion
