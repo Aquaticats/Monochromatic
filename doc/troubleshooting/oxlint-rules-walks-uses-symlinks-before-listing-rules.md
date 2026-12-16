@@ -259,7 +259,8 @@ A cycle-free fan-out is followed once for every distinct path through it.
 
 On 2026-12-15,
 in this checkout at commit `663c8914892ac4662c959567b817fa29f5d4b47a`,
-reading the links with `lstat` and summing per-folder path counts over the cycle-free graph
+reading the symlink entries with `readdir` and `readlink`, without following them,
+and summing per-folder path counts over the cycle-free graph,
 gave:
 
 - 569 directories under `package/git-policy/cli/src`,
@@ -275,7 +276,8 @@ is recorded in
 
 ### Why the config's ignorePatterns cannot stop this walk
 
-The repository's `oxlint.config.ts` already carries `**/uses` in `ignorePatterns`,
+The repository's shared Oxlint config, spread by `oxlint.config.ts`,
+already carries `**/uses` in `ignorePatterns`,
 with a comment saying it keeps Oxlint from descending into symlink chains,
 at `package/config/oxlint/src/config-base.ts:63-72`.
 That entry is applied only after the walk, to the finished path list,
@@ -564,7 +566,7 @@ All on 2026-12-15, against `oxc-project/oxc`:
   `follow symlinks` returned #12048 (merged, 2025-07-03),
   #13606, #23824 and #27322;
   `ignorePatterns` returned #24339, #24341, #24286, #24908, #25356, #25357 and #27307,
-  none about traversal cost;
+  among others, none about traversal cost;
   `walker prune` returned nothing;
   `symlink` returned #30855 and oxfmt symlink PRs.
 - Near miss:
@@ -589,7 +591,7 @@ All on 2026-12-15, against `oxc-project/oxc`:
   `9116f9dc00`,
   `4c9ca72b5f` (2026-05-17) and
   `5851d2c425` (2025-07-03, always follow symlinks).
-  The files are live and no maintainer holds this walk report.
+  The files are live and no issue or open pull request names this symlink walk.
 
 ### The six constraints
 
@@ -670,8 +672,9 @@ Checked on 2026-12-15 against tag `oxlint_v1.97.0` and release `oxlint_v1.98.0`:
     run above on the same day;
     no VOUCHED or trust/blocklist file was found in the repository root or `.github`.
 6.  Draft reproduction run exactly as written:
-    the checkout measurements in this page were run as written.
-    The kept comment draft has no standalone minimal repository layout.
+    not run as a standalone minimal reproduction;
+    the checkout measurements cited in this page were run as written,
+    and the kept comment draft has no standalone layout.
 7.  Reproduction repository others can run:
     not created.
     This run posts nothing on GitHub and has no owner permission to create one.
@@ -700,7 +703,7 @@ In a checkout whose Rust source folders carry `uses/` symlink DAGs (569 director
 On 1.97.0 in that checkout,
 every run bounded at 20 seconds with `SIGKILL` printed nothing and was killed at the bound,
 while the same command in an empty folder printed 897 lines in 0.711 seconds.
-The repository's `oxlint.config.ts` already has `"**/uses"` in `ignorePatterns`,
+The repository's shared Oxlint config already has `"**/uses"` in `ignorePatterns`,
 which is applied after the walk, and `--ignore-pattern '**/uses'` finishes the run in 3.636 s
 (the flag becomes a walker override).
 
