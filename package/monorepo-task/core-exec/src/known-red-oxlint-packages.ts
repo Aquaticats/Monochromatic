@@ -48,63 +48,8 @@ export const KNOWN_RED_OXLINT_PACKAGES_LOCATION
  */
 export const KNOWN_RED_OXLINT_PACKAGES: readonly KnownRedOxlintPackage[] = [
   {
-    package: 'package/agent-harness-shared/current-time-context',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/agent-harness-shared/neuralwatt-listing',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/caught-value/core',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/claude-code-plugin/bash-output-filter',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/claude-code-plugin/claude-spawn',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/claude-code-plugin/correction-reminder',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/claude-code-plugin/cost-dismissal',
-    warnings: 0,
-    errors: 0,
-  },
-  {
     package: 'package/claude-code-plugin/guardrail',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/claude-code-plugin/prompt-time',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/claude-code-plugin/session-start-housekeeping',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/claude-code-plugin/stop-reminder',
-    warnings: 0,
-    errors: 0,
-  },
-  {
-    package: 'package/claude-code-plugin/terminal-title',
-    warnings: 0,
+    warnings: 1,
     errors: 0,
   },
   {
@@ -164,7 +109,7 @@ export const KNOWN_RED_OXLINT_PACKAGES: readonly KnownRedOxlintPackage[] = [
   },
   {
     package: 'package/monorepo-task/core-exec',
-    warnings: 552,
+    warnings: 564,
     errors: 69,
   },
   {
@@ -198,19 +143,9 @@ export const KNOWN_RED_OXLINT_PACKAGES: readonly KnownRedOxlintPackage[] = [
     errors: 1,
   },
   {
-    package: 'package/pi-plugin/agent-settled-notification',
-    warnings: 0,
-    errors: 0,
-  },
-  {
     package: 'package/repository-move/cli',
     warnings: 3,
     errors: 1,
-  },
-  {
-    package: 'package/rgffplay/cli',
-    warnings: 0,
-    errors: 0,
   },
   {
     package: 'package/rolldown-plugin/import-attributes',
@@ -221,11 +156,6 @@ export const KNOWN_RED_OXLINT_PACKAGES: readonly KnownRedOxlintPackage[] = [
     package: 'package/test-harness/core',
     warnings: 18,
     errors: 10,
-  },
-  {
-    package: 'package/typeface/aquaticat',
-    warnings: 0,
-    errors: 0,
   },
   {
     package: 'package/upstream-fork/deepmerge-ts.fuzz',

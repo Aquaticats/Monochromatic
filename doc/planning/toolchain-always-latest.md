@@ -1013,11 +1013,22 @@ Ten of the 36 finding packages took a small change and are clean again:
 `fs-id/core`,
 `logger/core`,
 and `test-harness/core-expect`.
-The remaining 42 stand in one list in
+The remaining 42 stood in one list in
 `package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts`,
-26 with the warnings and errors their runs reported and the 16 crash-only entries with 0 and 0.
+including the 16 crash-only entries with 0 and 0.
 `oxlint-packages` prints the list and says that it leaves those packages out on every run;
 a listed package that has become clean fails the check with the words that remove it.
+
+After `main` moved and issue 6268 merged,
+a recheck of those 42 packages on 2026-12-16
+(table in the round's scratch `keep/known-red-after-main-merge-2026-12-16/table.tsv`)
+found 14 clean and removed them;
+`claude-code-plugin/guardrail` now reports its one warning instead of crashing,
+and the list has 28 entries,
+all with their recorded warnings and errors
+(`monorepo-task/core-exec` now 564 warnings and 69 errors after the merge's additions).
+The two Rust `build` tasks were skipped in this recheck too;
+their Oxlint runs passed.
 
 `oxlint-packages` is one quick check in `push-checks.yml`,
 run after `Prepare the pnpm dependencies and the gitignored local outputs`.
