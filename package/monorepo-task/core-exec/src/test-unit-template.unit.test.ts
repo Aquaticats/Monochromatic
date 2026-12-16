@@ -40,7 +40,7 @@ type TemplateRun = {
   readonly packagePath: string;
   readonly packageFiles: Readonly<Record<string, string>>;
   readonly args: readonly string[];
-  readonly exitCode: number | null;
+  readonly exit: string;
   readonly output: string;
   readonly events: readonly string[];
 };
@@ -58,17 +58,21 @@ async function runUnitTemplate({
   packagePath,
   packageFiles,
   args,
+  extraConfiguration = '',
+  taskName = 'test:unit',
 }: {
   readonly packagePath: string;
   readonly packageFiles: Readonly<Record<string, string>>;
   readonly args: readonly string[];
+  readonly extraConfiguration?: string;
+  readonly taskName?: string;
 },): Promise<TemplateRun> {
   await using directory = await mkdtempDisposable(join(scratchRoot(), 'mise-test-unit-template-',),);
   const root = await realpath(directory.path,);
   const mise = await resolveMise();
   const eventsPath = join(root, 'events',);
   await writeFile(eventsPath, '',);
-  await writeFile(join(root, 'mise.toml',), fixtureConfiguration(),);
+  await writeFile(join(root, 'mise.toml',), fixtureConfiguration() + extraConfiguration,);
   const packageRoot = join(root, packagePath,);
   await mkdir(packageRoot, { recursive: true, },);
   await writeFile(
@@ -81,7 +85,7 @@ async function runUnitTemplate({
     mise,
     [
       'run',
-      `//${packagePath}:test:unit`,
+      taskName.startsWith('//') ? taskName : `//${packagePath}:${taskName}`,
       ...(args.length === 0 ? [] : ['--', ...args,]),
     ],
     {
@@ -99,7 +103,7 @@ async function runUnitTemplate({
     packagePath,
     packageFiles,
     args,
-    exitCode: result.status,
+    exit: result.status === null ? 'a signal rather than an exit status' : String(result.status,),
     output: `${result.stdout}\n${result.stderr}`,
     events,
   };
@@ -118,7 +122,7 @@ await describe({
           packageFiles: {},
           args: [],
         },);
-        expect(run.exitCode,).not.toBe(0,);
+        expect(run.exit,).not.toBe('0',);
         expect(run.output,).toContain(run.packagePath,);
         expect(run.output,).toContain('add a *.unit.test.ts file',);
         expect(run.output,).toContain('remove',);
@@ -133,7 +137,7 @@ await describe({
           packageFiles: { 'covered.unit.test.ts': RECORDING_TEST, },
           args: [],
         },);
-        expect(run.exitCode,).toBe(0,);
+        expect(run.exit,).toBe('0',);
         expect(run.events,).toEqual(['test-ran',],);
       },
     },),
@@ -145,8 +149,29 @@ await describe({
           packageFiles: { 'named.test.ts': RECORDING_TEST, },
           args: ['package/fixture/named/named.test.ts',],
         },);
-        expect(run.exitCode,).toBe(0,);
+        expect(run.exit,).toBe('0',);
         expect(run.events,).toEqual(['test-ran',],);
+      },
+    },),
+    it({
+      name: 'refuses an empty file list in the shared test file runner itself',
+      fn: async (): Promise<void> => {
+        const run = await runUnitTemplate({
+          packagePath: 'package/fixture/probe',
+          packageFiles: {},
+          args: [],
+          extraConfiguration: `
+[tasks.probe-empty-test-files]
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.run_test_files}}
+await runTestFiles([], [])
+"""
+`,
+          taskName: '//:probe-empty-test-files',
+        },);
+        expect(run.exit,).not.toBe('0',);
+        expect(run.output,).toContain('no test files to run',);
       },
     },),
   ],

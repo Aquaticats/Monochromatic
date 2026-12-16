@@ -343,6 +343,29 @@ await appendFile(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({
           expect(actual,).toEqual(['named',],);
         },
       },),
+      it({
+        name: `${consumer} refuses an empty file list in the shared prelude runner itself`,
+        fn: async () => {
+          const tasks = {
+            probe: {
+              run: {
+                shell: 'node --input-type=module-typescript -e',
+                run: 'await runTestFiles([], [])',
+              },
+            },
+          } satisfies FixtureTasks;
+          let caught: unknown;
+          try {
+            await recordedExecutions({ tasks, target: 'probe', consumer, },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          if ((!Error.isError(caught,)) || (!('stderr' in caught)))
+            throw new Error('Expected the shared runner to refuse an empty file list',);
+          expect(String(caught.stderr,),).toContain('no test files to run',);
+        },
+      },),
     ],),
   ],
 },);
