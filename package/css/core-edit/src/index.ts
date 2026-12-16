@@ -17,6 +17,7 @@ export type {
   CssStylesheet,
   CssTrivia,
 } from './node.ts';
+export { MAX_DEPTH, } from './parse-contents.ts';
 export { parseCss, } from './parse.ts';
 export {
   stringifyCss,
