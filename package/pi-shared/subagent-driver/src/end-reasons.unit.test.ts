@@ -80,6 +80,27 @@ await describe({
       },
     },),
     it({
+      name: 'a Pi whose exit was seen is never recorded as one that could not be stopped',
+      fn: async () => {
+        expect(finalEndReason({
+          endReason: 'idle',
+          stopped: false,
+          modelError: NO_RUN_FAILURE,
+          feedProblem: NO_RUN_FAILURE,
+          sessionAtRest: NO_RUN_FAILURE,
+          piExit: { signal: 'SIGKILL', },
+        },),).toBe('idle',);
+        expect(finalEndReason({
+          endReason: 'stop-file',
+          stopped: false,
+          modelError: NO_RUN_FAILURE,
+          feedProblem: NO_RUN_FAILURE,
+          sessionAtRest: NO_RUN_FAILURE,
+          piExit: { code: 0, },
+        },),).toBe('stop-file',);
+      },
+    },),
+    it({
       name: 'a model error nothing recovered from never ends clean',
       fn: async () => {
         expect(finalEndReason({

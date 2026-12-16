@@ -550,6 +550,7 @@ run = """
 const { existsSync } = await import('node:fs')
 const { glob } = await import('node:fs/promises')
 const { join, relative, sep } = await import('node:path')
+const { pathToFileURL } = await import('node:url')
 const args = parseUsageArgs(usageArgWords())
 const all = (process.env.usage_all ?? '').trim() === 'true'
 if (all && args.length > 0) { throw new Error('--all cannot be combined with file paths') }
@@ -562,19 +563,32 @@ if (all && args.length > 0) { throw new Error('--all cannot be combined with fil
 // each file is the task's own config root, so the ownership test is false and no
 // file is dropped from a package's own unit run.
 const taskConfigRoot = resolveTestPath(process.env.MISE_CONFIG_ROOT ?? process.cwd())
-// Table headers, compared as whole lines, are the only thing a package's own
-// `test` declaration has to be read for: the aggregate asks whether the package
-// owns its suites, not what they run.
-const testTaskHeaders = ['[tasks.test]', '[tasks."test"]']
-const declaresTestTask = (packageRoot) => {
+// A package declares its own `test` task when its mise.toml parses with a `tasks.test` entry in any TOML spelling;
+// @monochromatic-dev/toml-edit-core reads that file, and a file it rejects fails the run naming the package rather than
+// silently leaving the package's suites to root discovery.
+const tomlReaderUrl = pathToFileURL(resolveTestPath(process.env.MISE_MONOREPO_ROOT ?? process.cwd(), 'package/toml-edit/core/src/index.ts')).href
+const declaresTestTask = async (packageRoot) => {
+  const { parseTomlEdit, tomlHas, TomlEditError } = await import(tomlReaderUrl)
   try {
-    const declared = readFileSync(joinTestPath(packageRoot, 'mise.toml'), 'utf8').split(String.fromCharCode(10))
-    return declared.some((line) => testTaskHeaders.includes(line.trim()))
-  } catch { return false }
+    const source = readFileSync(joinTestPath(packageRoot, 'mise.toml'), 'utf8')
+    const edit = parseTomlEdit({ source })
+    return tomlHas({ edit, path: ['tasks', 'test'] })
+  } catch (error) {
+    if (error instanceof TomlEditError) {
+      const packagePath = relative(process.env.MISE_MONOREPO_ROOT ?? process.cwd(), packageRoot).split(sep).join('/')
+      throw new Error(`${taskLabel}: ${packagePath}/mise.toml is not valid TOML, so this run cannot tell whether the package owns its unit test files: ${error.message}`)
+    }
+    return false
+  }
 }
-const ownedByPackageSuite = (file) => {
+// A package has one mise.toml and many unit test files, so its answer is kept: parsing it again for each of about
+// 2,000 files took 4.0 to 4.3 s of every whole run, and once a package takes 0.5 to 0.8 s (2026-12-15).
+const testOwnershipByPackage = new Map()
+const ownedByPackageSuite = async (file) => {
   const packageRoot = testFileCwd(file)
-  return packageRoot !== taskConfigRoot && declaresTestTask(packageRoot)
+  if (packageRoot === taskConfigRoot) { return false }
+  if (!testOwnershipByPackage.has(packageRoot)) { testOwnershipByPackage.set(packageRoot, await declaresTestTask(packageRoot)) }
+  return testOwnershipByPackage.get(packageRoot)
 }
 // Issue 1761: a run that executes no file is not evidence of coverage (AGENTS.md `TRV`). Every unit test file this
 // config root holds is counted before the filters, so neither the `--all` opt-in nor the paused-tree skip can make a
@@ -597,7 +611,7 @@ if (args.length === 0) {
   for await (const file of glob('**/*.unit.test.ts', { exclude: (name) => name.includes('node_modules') })) {
     if (isInactiveTest(file)) { continue }
     discovered += 1
-    if ((all || !file.includes('.expensive.')) && !ownedByPackageSuite(file)) { files.push(file) }
+    if ((all || !file.includes('.expensive.')) && !(await ownedByPackageSuite(file))) { files.push(file) }
   }
   if (discovered === 0) {
     if (exemptReason === undefined) {

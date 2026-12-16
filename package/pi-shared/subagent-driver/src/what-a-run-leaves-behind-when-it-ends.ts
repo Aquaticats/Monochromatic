@@ -110,9 +110,11 @@ export async function whatARunLeavesBehindWhenItEnds(
    What masking the session at rest found.
    */
   /**
-   Whether Pi has been reaped, which is what makes this run the last writer of its own session file.
+   Whether Pi has been reaped, which is what makes this run the last writer of its own session file. What the ending's own
+   bounds said is not asked: a process whose leaving was seen cannot write the file, whether the ending saw that inside its stages
+   or once they were spent.
    */
-  const piIsGone = putAway.stopped && connection.hasExited();
+  const piIsGone = connection.hasExited();
   /**
    What masking the session at rest found.
    */
@@ -167,15 +169,19 @@ export async function whatARunLeavesBehindWhenItEnds(
    */
   const feedProblem = record.feedProblem();
   /**
-   How Pi ended, which the summary and the reason both read.
+   How Pi ended, which the summary and the reason both read, looked at once more here before the summary is written.
    */
   const piExit = connection.exitDetails();
+  /**
+   Whether Pi has gone at that same look, which the summary carries as `piExit` when it is true.
+   */
+  const piHasExited = connection.hasExited();
   /**
    Why the run ended, once every late failure is known.
    */
   const finalReason = finalEndReason({
     endReason: starts.endReason,
-    stopped: putAway.stopped,
+    stopped: putAway.stopped || piHasExited,
     modelError,
     feedProblem,
     piExit,
@@ -192,7 +198,7 @@ export async function whatARunLeavesBehindWhenItEnds(
   const summary = record.summarize({
     endReason: finalReason,
     piExit,
-    piHasExited: connection.hasExited(),
+    piHasExited,
     sessionStats: putAway.sessionStats,
     piStartAttempts: starts.startsTaken,
     ...((sessionAtRest.outcome === 'unmasked') ? { sessionAtRest: sessionAtRest.problem, } : {}),
