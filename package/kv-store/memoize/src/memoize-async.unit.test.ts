@@ -2,7 +2,7 @@ import {
   ABSENT,
   createStore,
   type Store,
-} from '@monochromatic-dev/kv-store-core';
+} from '@monochromatic-dev/kv-store-core/ts';
 import {
   describe,
   expect,

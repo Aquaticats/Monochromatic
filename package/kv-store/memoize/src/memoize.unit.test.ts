@@ -1,7 +1,7 @@
 import {
   ABSENT,
   createSyncStore,
-} from '@monochromatic-dev/kv-store-core';
+} from '@monochromatic-dev/kv-store-core/ts';
 import {
   describe,
   expect,
