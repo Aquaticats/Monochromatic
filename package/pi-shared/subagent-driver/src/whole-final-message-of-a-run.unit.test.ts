@@ -1,10 +1,10 @@
 /**
- The whole final message of a run: read out of the session file its summary names, printed with the run's own heading, and the
- line a run whose summary names no readable session answers with.
+ The whole report of a run: read out of the session file its summary names, printed with the run's own heading, and the line a run
+ whose summary names no readable session answers with.
 
- The control the issue names is here, at the command: a message longer than the 900 characters a summary keeps is printed whole,
- which is what a session reading a round's report needs and what the summary cannot give it. Nothing here starts or reads a real
- run: the runs folder is a throwaway folder of this test's own.
+ The control the issue names is here, at the command: a run that answered a notice after its report still prints the report, not the
+ one-paragraph answer that replaced it as the summary's last message. Nothing here starts or reads a real run: the runs folder is
+ a throwaway folder of this test's own.
 
  @module
  */
@@ -33,26 +33,96 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync = promisifyExecFile(execFile,);
 
 /**
- How many characters the summary keeps of a last message, which is what makes a report longer than the summary can hold.
+ How many characters a feed line keeps of one assistant message, so the report here stands past what a preview keeps.
  */
-const SUMMARY_MESSAGE_CHARACTERS = 900;
+const PREVIEW_CHARACTERS = 900;
 
 /**
- The last assistant message the fixture's run ended with, which is longer than the summary's own copy of it.
+ The report the fixture's run wrote before a notice came, longer than a feed line keeps of one message.
  */
-const WHOLE_MESSAGE = 'the work is done\n'
-  + `${'x'.repeat(SUMMARY_MESSAGE_CHARACTERS,)}\n`
-  + 'and this line stands past every character the summary kept';
+const REPORT_MESSAGE = 'the work is done\n'
+  + `${'x'.repeat(PREVIEW_CHARACTERS,)}\n`
+  + 'and this line stands past every character a feed line keeps';
 
 /**
- The assistant message the fixture's session holds before the last one, which a whole reading must not print.
+ The one-paragraph answer the fixture's run gave a notice after that report, which is the summary's last message.
  */
-const EARLIER_MESSAGE = 'this is the first turn and it is not the report';
+const NOTICE_ANSWER = 'as read above and in the earlier report';
 
 /**
- A throwaway runs folder holding one run whose summary names the session its whole message is read from.
+ The report a run before this one wrote in the same session file, which is longer than this run's report and must not be printed.
+ */
+const EARLIER_RUN_REPORT = `${'y'.repeat(2 * PREVIEW_CHARACTERS,)} is another run's report`;
 
- @param request - whether the run's summary names a session file at all
+/**
+ One message record of a session file.
+
+ @param request - the message's role and its one text part
+
+ @returns the record as one line of a session file
+
+ @example
+ ```ts
+ const line = sessionLine({ role: 'assistant', text: 'done' },);
+ ```
+ */
+function sessionLine({
+  role,
+  text,
+}: {
+  readonly role: string;
+  readonly text: string;
+},): string {
+  return JSON.stringify({
+    type: 'message',
+    message: {
+      role,
+      content: [{ type: 'text', text, },],
+    },
+  },);
+}
+
+/**
+ The session of a run that wrote its report and then answered a notice, with the fragment a kill leaves still being written.
+
+ @returns the session's text
+
+ @example
+ ```ts
+ const shown = sessionWithAReportThenANoticeAnswer();
+ ```
+ */
+function sessionWithAReportThenANoticeAnswer(): string {
+  return [
+    sessionLine({
+      role: 'user',
+      text: 'the brief',
+    },),
+    sessionLine({
+      role: 'assistant',
+      text: REPORT_MESSAGE,
+    },),
+    // A notice a Pi extension sends is a custom message in the session, as `appendCustomMessageEntry` writes one, so it is no
+    // prompt the driver delivered and the report stands after the last one.
+    JSON.stringify({
+      type: 'custom_message',
+      customType: 'ad-process:notification',
+      content: [{ type: 'text', text: 'the gate process ended', },],
+      display: true,
+    },),
+    sessionLine({
+      role: 'assistant',
+      text: NOTICE_ANSWER,
+    },),
+    // A session whose writer was still going when it was read ends inside a line, and the reader leaves that fragment alone.
+    '{"type":"message","message":{"role":"assistant","content":[{"type":"te',
+  ].join('\n',);
+}
+
+/**
+ A throwaway runs folder holding one run whose summary names the session its report is read from.
+
+ @param request - whether the run's summary names a session file at all, and the session and last message of the run
 
  @returns the folder and how to remove it
 
@@ -61,9 +131,15 @@ const EARLIER_MESSAGE = 'this is the first turn and it is not the report';
  await using folder = await makeFolder({ namesASession: true },);
  ```
  */
-async function makeFolder({ namesASession, }: {
+async function makeFolder({
+  namesASession,
+  sessionText = sessionWithAReportThenANoticeAnswer(),
+  lastAssistantText = NOTICE_ANSWER,
+}: {
   readonly namesASession: boolean;
-}): Promise<{
+  readonly sessionText?: string;
+  readonly lastAssistantText?: string;
+},): Promise<{
   readonly path: string;
   readonly runFolder: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>
@@ -84,31 +160,11 @@ async function makeFolder({ namesASession, }: {
     mkdir(runFolder, { recursive: true, },),
     mkdir(dirname(session,), { recursive: true, },),
   ],);
-  await writeFile(session, [
-    JSON.stringify({
-      type: 'message',
-      message: {
-        role: 'assistant',
-        content: [{ type: 'text', text: EARLIER_MESSAGE, },],
-      },
-    },),
-    JSON.stringify({
-      type: 'message',
-      message: {
-        role: 'assistant',
-        content: [{ type: 'text', text: WHOLE_MESSAGE, },],
-      },
-    },),
-    // A session whose writer was still going when it was read ends inside a line, and the reader leaves that fragment alone.
-    '{"type":"message","message":{"role":"assistant","content":[{"type":"te',
-  ].join('\n',),);
+  await writeFile(session, sessionText,);
   await writeFile(join(runFolder, 'summary.json',), JSON.stringify({
     endReason: 'idle',
     turns: 12,
-    lastAssistantText: `${WHOLE_MESSAGE.slice(
-      0,
-      SUMMARY_MESSAGE_CHARACTERS,
-    )}...`,
+    lastAssistantText,
     sessionStats: namesASession ? { sessionFile: session, } : {},
   },),);
   return {
@@ -187,7 +243,7 @@ await describe({
   name: '',
   children: [
     it({
-      name: 'prints the whole last message of the session its summary names, past the 900 characters the summary keeps',
+      name: 'prints the whole report of the run, not the one-paragraph answer it gave a notice after it',
       fn: async () => {
         await using folder = await makeFolder({ namesASession: true, },);
         /**
@@ -198,11 +254,86 @@ await describe({
         expect(ran.stdout,).toContain('=== ',);
         expect(ran.stdout,).toContain('a-round-1: idle, 12 turns',);
         expect(ran.stdout,).toContain('the work is done',);
-        expect(ran.stdout,).toContain('and this line stands past every character the summary kept',);
-        expect(ran.stdout,).toContain('x'.repeat(SUMMARY_MESSAGE_CHARACTERS,),);
-        expect(ran.stdout.length,).toBeGreaterThan(SUMMARY_MESSAGE_CHARACTERS,);
-        expect(ran.stdout,).not.toContain(EARLIER_MESSAGE,);
+        expect(ran.stdout,).toContain('and this line stands past every character a feed line keeps',);
+        expect(ran.stdout,).toContain('x'.repeat(PREVIEW_CHARACTERS,),);
+        expect(ran.stdout.length,).toBeGreaterThan(PREVIEW_CHARACTERS,);
+        expect(ran.stdout,).not.toContain(NOTICE_ANSWER,);
         expect(ran.stdout,).not.toContain('{"type":',);
+      },
+    },),
+    it({
+      name: 'prints the report of the run the session was resumed for, not the longer report of an earlier run in the same session',
+      fn: async () => {
+        /**
+         The session file of a resumed run: an earlier run's prompt and longer report, then this run's prompt, report and answer.
+         */
+        const sessionText = [
+          sessionLine({
+            role: 'user',
+            text: 'the brief of the earlier run',
+          },),
+          sessionLine({
+            role: 'assistant',
+            text: EARLIER_RUN_REPORT,
+          },),
+          sessionLine({
+            role: 'user',
+            text: 'the brief of this run',
+          },),
+          sessionLine({
+            role: 'assistant',
+            text: REPORT_MESSAGE,
+          },),
+          sessionLine({
+            role: 'assistant',
+            text: NOTICE_ANSWER,
+          },),
+          '',
+        ].join('\n',);
+        await using folder = await makeFolder({
+          namesASession: true,
+          sessionText,
+          lastAssistantText: NOTICE_ANSWER,
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({ runFolder: folder.runFolder, },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('the work is done',);
+        expect(ran.stdout,).not.toContain('is another run\'s report',);
+        expect(ran.stdout,).not.toContain(NOTICE_ANSWER,);
+      },
+    },),
+    it({
+      name: 'prints the whole last message when the last message is the longest one of the run',
+      fn: async () => {
+        /**
+         The session of a run whose last message is its report, with nothing after it.
+         */
+        const sessionText = [
+          sessionLine({
+            role: 'user',
+            text: 'the brief',
+          },),
+          sessionLine({
+            role: 'assistant',
+            text: REPORT_MESSAGE,
+          },),
+          '',
+        ].join('\n',);
+        await using folder = await makeFolder({
+          namesASession: true,
+          sessionText,
+          lastAssistantText: REPORT_MESSAGE,
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({ runFolder: folder.runFolder, },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('the work is done',);
+        expect(ran.stdout,).toContain('and this line stands past every character a feed line keeps',);
       },
     },),
     it({

@@ -90,7 +90,10 @@ import {
   WORK_BEYOND_THE_RUN_MILLISECONDS,
 } from './stand-in-pi-work-plays-fixture.ts';
 import {
+  REPORT_BEFORE_A_NOTICE,
   REPORTED_PROCESS_ID,
+  REPORT_THEN_A_NOTICE_ANSWER_SCENARIO,
+  SHORT_ANSWER_TO_A_NOTICE,
 } from './stand-in-pi-scenario-plays-fixture.ts';
 import {
   INBOX_MEETS_ITS_OWN_TURN_SCENARIO,
@@ -1280,6 +1283,20 @@ await describe({
         expect(run.summary.turns,).toBe(1,);
         expect(run.summary.piExit?.code,).toBe(0,);
         expect(run.commands,).toContain('get_session_stats',);
+      },
+    },),
+    it({
+      name: 'keeps the whole report in the summary when a later short answer to a notice replaced it as the last message',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: REPORT_THEN_A_NOTICE_ANSWER_SCENARIO,
+          idleSeconds: 0,
+        },);
+        expect(run.standardError,).toBe('',);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.summary.lastAssistantText,).toBe(SHORT_ANSWER_TO_A_NOTICE,);
+        expect(run.summary.longestAssistantText,).toBe(REPORT_BEFORE_A_NOTICE,);
       },
     },),
     it({

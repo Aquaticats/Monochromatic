@@ -356,6 +356,27 @@ await describe({
       ],
     },),
     describe({
+      name: 'the longest message a summary kept',
+      children: [
+        it({
+          name: 'heads the run with the longest message when a later short message replaced it as the last',
+          fn: async () => {
+            /**
+             The reading of a summary whose run answered a notice after its report.
+             */
+            const read = endedRunIn({
+              summaryShown: JSON.stringify({
+                endReason: 'idle',
+                lastAssistantText: 'as read above and in the earlier report',
+                longestAssistantText: 'the report of the run',
+              },),
+            },);
+            expect(read.read?.lastMessage,).toBe('the report of the run',);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: endedRunLineOf.name,
       children: [
         it({
