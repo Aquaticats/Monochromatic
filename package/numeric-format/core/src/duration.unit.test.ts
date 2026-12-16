@@ -4,12 +4,16 @@
  @module
  */
 
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { formatDuration, } from '@monochromatic-dev/numeric-format-core';
+import {
+  formatDuration,
+  NonFiniteNumberError,
+} from '@monochromatic-dev/numeric-format-core';
 
 await describe({
   name: formatDuration.name,
@@ -85,5 +89,54 @@ await describe({
       },
     },),
     //endregion 1000ms+ branch: seconds with one decimal
+
+    //region Input contract and boundary rounding
+
+    it({
+      name: 'clamps negative durations to zero',
+      fn: async ({ expect, },) => {
+        expect(formatDuration(-1,),).toBe('0.0ms',);
+        expect(formatDuration(-MS_PER_SECOND,),).toBe('0.0ms',);
+      },
+    },),
+
+    it({
+      name: 'promotes one-decimal values that round to 10ms into the whole-ms branch',
+      fn: async ({ expect, },) => {
+        const DECIMAL_BELOW_MS = 10;
+        expect(formatDuration(DECIMAL_BELOW_MS - 0.05,),).toBe('9.9ms',);
+        expect(formatDuration(DECIMAL_BELOW_MS - 0.04,),).toBe('10ms',);
+      },
+    },),
+
+    it({
+      name: 'promotes whole-ms values that round to 1000ms into seconds',
+      fn: async ({ expect, },) => {
+        expect(formatDuration(MS_PER_SECOND - 0.6,),).toBe('999ms',);
+        expect(formatDuration(MS_PER_SECOND - 0.5,),).toBe('1.0s',);
+        expect(formatDuration(MS_PER_SECOND - 0.3,),).toBe('1.0s',);
+      },
+    },),
+
+    it({
+      name: 'throws NonFiniteNumberError for NaN and infinities',
+      fn: async ({ expect, },) => {
+        for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY,]) {
+          let caught: unknown;
+          try {
+            formatDuration(value,);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(NonFiniteNumberError,);
+          const invalid = caught as NonFiniteNumberError;
+          expect(invalid.formatter,).toBe(formatDuration.name,);
+          expect(invalid.value,).toBe(value,);
+        }
+      },
+    },),
+
+    //endregion Input contract and boundary rounding
   ],
 },);
