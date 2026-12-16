@@ -47,6 +47,22 @@ fn problems(
     };
 }
 
+/// The problems and remedies of a failed sync as `location: problem | remedy` text.
+fn problems_and_remedies(
+    catalog: &[&str],
+    manifests: &[ManifestFile],
+) -> Vec<String> {
+    return match run(catalog, manifests) {
+        Err(Error::Sync {
+            issues: found,
+        }) => found
+            .into_iter()
+            .map(|issue| return format!("{}: {} | {}", issue.location, issue.problem, issue.remedy))
+            .collect(),
+        other => panic!("expected a sync error, got {other:?}"),
+    };
+}
+
 /// Caret,
 /// tilde and floor literals adopt the highest base version at its written precision.
 #[test]
@@ -171,6 +187,65 @@ fn rejects_git_pins_differing_from_the_catalog() {
             )]
         ),
         vec!["package/cli/a/Cargo.toml h".to_string()]
+    );
+}
+
+/// A git pin conflict names the field that differs and a remedy that can fix it.
+#[test]
+fn reports_the_differing_git_field_and_matching_remedy() {
+    let url: Vec<String> = problems_and_remedies(
+        &["[catalog]"],
+        &[
+            krate(
+                "package/cli/a",
+                &["[dependencies]", "h = { git = \"https://x\", rev = \"1\" }"],
+            ),
+            krate(
+                "package/cli/b",
+                &["[dependencies]", "h = { git = \"ssh://x\", rev = \"1\" }"],
+            ),
+        ],
+    );
+    assert_eq!(
+        url,
+        vec!["h: crates pin h to different git sources: they disagree on git URL | use one `git` URL for every crate",]
+    );
+    let rename: Vec<String> = problems_and_remedies(
+        &["[catalog]"],
+        &[
+            krate(
+                "package/cli/a",
+                &["[dependencies]", "h = { git = \"https://x\", rev = \"1\" }"],
+            ),
+            krate(
+                "package/cli/b",
+                &[
+                    "[dependencies]",
+                    "h = { git = \"https://x\", rev = \"1\", package = \"real\" }",
+                ],
+            ),
+        ],
+    );
+    assert_eq!(
+        rename,
+        vec!["h: crates pin h to different git sources: they disagree on package rename | use one `package` rename for every crate",]
+    );
+    let rev: Vec<String> = problems_and_remedies(
+        &["[catalog]"],
+        &[
+            krate(
+                "package/cli/a",
+                &["[dependencies]", "h = { git = \"https://x\", rev = \"1\" }"],
+            ),
+            krate(
+                "package/cli/b",
+                &["[dependencies]", "h = { git = \"https://x\", rev = \"2\" }"],
+            ),
+        ],
+    );
+    assert_eq!(
+        rev,
+        vec!["h: crates pin h to different git sources: they disagree on rev | pin every crate to one `rev`",]
     );
 }
 
