@@ -31,12 +31,12 @@ import {
   type Box,
   type Color,
   colorAt,
-  countChangedColor,
   diffBoxWithin,
   differencesWithin,
   type Image,
   loadImage,
 } from './image.ts';
+import { countChangedColor, } from './image-changed-color.ts';
 import {
   WIDE_POINTS,
   WIDE_WINDOW,

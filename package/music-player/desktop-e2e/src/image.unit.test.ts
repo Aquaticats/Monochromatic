@@ -16,9 +16,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { runCommand, } from './command.ts';
+import { countChangedColor, } from './image-changed-color.ts';
 import {
   colorAt,
-  countChangedColor,
   countColor,
   diffBox,
   diffBoxWithin,

@@ -14,7 +14,7 @@ import {
   BAR_STEP_S,
   seekBarMovedBack,
   seekBarMovedForward,
-} from './wide-seek.ts';
+} from './wide-seek-waits.ts';
 
 /**
  The app's arrow-key step on the seek bar, in seconds, copied from the producer's `seek-stop` `extra-key` handler at
@@ -29,7 +29,7 @@ const APP_ARROW_STEP_S = 5;
 const START_S = 0;
 
 await describe({
-  name: BAR_STEP_S,
+  name: 'BAR_STEP_S',
   children: [
     it({
       name: 'equals the app arrow-key step, so the documented step is the real one',

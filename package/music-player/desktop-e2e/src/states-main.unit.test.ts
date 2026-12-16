@@ -34,7 +34,7 @@ import type { WaitForState, } from './ui-state-log.ts';
 const BASE_FIELDS = {
   auto_play_on_select: false,
   badges: [],
-  current_index: null,
+  current_index: NO_INDEX,
   deck_disabled: false,
   duration: 0,
   first_run_title: '',
@@ -88,7 +88,7 @@ type StandIn = {
  
  @example
  ```ts
- const stand = standIn({ currentIndex: null, },);
+ const stand = standIn({ currentIndex: NO_INDEX, },);
  ```
  */
 function standIn(
@@ -96,7 +96,7 @@ function standIn(
     currentIndex,
     playing,
   }: {
-    readonly currentIndex: number | null;
+    readonly currentIndex: number;
     readonly playing: boolean;
   },
 ): StandIn {
@@ -145,7 +145,7 @@ function standIn(
    
    @returns the next state, or undefined when it plays no further
    */
-  function nextState(state: UiState,): UiState | undefined {
+  function nextState(state: UiState,) {
     if (state.playing && (state.current_index === FIRST_FOLDER_TRACK)) {
       return {
         ...state,
@@ -200,23 +200,23 @@ function standIn(
        
        @returns that state, or undefined when none does
        */
-      function match(): UiState | undefined {
+      function match() {
         return states.find(function newerAndWanted(state,): boolean {
           return ((after ?? 0) < state.seq) && predicate(state,);
         },);
       }
 
-      let found = match();
-      while (found === undefined) {
-        const next = nextState(current(),);
-        if (next === undefined)
-          break;
+      const direct = match();
+      if (direct !== undefined)
+        return direct;
+      const next = nextState(current(),);
+      if (next !== undefined) {
         log(() => next,);
-        found = match();
+        const advanced = match();
+        if (advanced !== undefined)
+          return advanced;
       }
-      if (found === undefined)
-        throw new CheckFailureError(`timed out waiting for ${what}`,);
-      return found;
+      throw new CheckFailureError(`timed out waiting for ${what}`,);
     },
   };
 
@@ -256,7 +256,7 @@ await describe({
       fn: async ({ expect, }) => {
         const { bodies, recorder, } = captureBodies();
         const stand = standIn({
-          currentIndex: null,
+          currentIndex: NO_INDEX,
           playing: false,
         },);
         await checkMainLibrary({

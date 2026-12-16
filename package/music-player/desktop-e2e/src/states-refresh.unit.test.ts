@@ -129,11 +129,11 @@ function captureBodies(): {
 
  @param watcher - how the stand-in watcher behaves
 
- @returns what the check body reported and the error it threw, if any
+ @returns what the check body reported when it passed, and the error it threw when it failed
  */
 async function runBrokenFileCheck(watcher: Watcher,): Promise<{
   readonly caught: unknown;
-  readonly detail: string | undefined;
+  readonly detail: string;
 }> {
   await using directory = await mkdtempDisposable(join(scratchRoot(), 'e2e-refresh-',),);
   const { bodies, recorder, } = captureBodies();
@@ -150,18 +150,18 @@ async function runBrokenFileCheck(watcher: Watcher,): Promise<{
    The body of the broken-file check.
    */
   const body = nonNullishOrThrow(bodies.get('states/refresh-broken-file-once',),);
-  let detail: string | undefined;
-  let caught: unknown;
   try {
-    detail = await body();
+    return {
+      caught: undefined,
+      detail: await body(),
+    };
   }
   catch (error: unknown) {
-    caught = error;
+    return {
+      caught: error,
+      detail: '',
+    };
   }
-  return {
-    caught,
-    detail,
-  };
 }
 
 await describe({

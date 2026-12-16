@@ -89,7 +89,10 @@ export function dialogCoversWindow(
     readonly width: number;
   },
 ): boolean {
-  return count >= (width * height * DIALOG_COVER_SHARE);
+  return count
+    >= (width
+      * height
+      * DIALOG_COVER_SHARE);
 }
 
 /**
@@ -182,7 +185,8 @@ export async function runDialogSession(context: RunContext,): Promise<void> {
           b: await loadImage(await session.shot('dialog-open',),),
         },);
         return dialogCoversWindow({
-          count: seen.difference.count,
+          count: seen.difference
+            .count,
           height: before.height,
           width: before.width,
         },);
@@ -201,7 +205,8 @@ export async function runDialogSession(context: RunContext,): Promise<void> {
       },);
       expect({
         condition: dialogCoversWindow({
-          count: seen.difference.count,
+          count: seen.difference
+            .count,
           height: before.height,
           width: before.width,
         },),

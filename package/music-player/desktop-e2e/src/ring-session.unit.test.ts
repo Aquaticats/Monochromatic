@@ -117,9 +117,10 @@ function painted(paints: readonly Paint[],): Image {
        Offset of the pixel's three bytes.
        */
       const offset = ((y * SIZE) + x) * 3;
-      data[offset] = color[0];
-      data[offset + 1] = color[1];
-      data[offset + 2] = color[2];
+      const [red, green, blue,] = color;
+      data[offset] = red;
+      data[offset + 1] = green;
+      data[offset + 2] = blue;
     }
   }
   return {

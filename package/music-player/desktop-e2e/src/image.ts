@@ -558,63 +558,6 @@ export function countColor(
 }
 
 /**
- Counts the pixels of a rectangle that the second image changed from the first and that are exactly one color. A
- pixel the second image left unchanged is not counted, even when it already has that color, as a filled circle inside
- a ring does.
- 
- @param a - first image
- 
- @param b - second image
- 
- @param box - the rectangle to count in, which both images must contain
- 
- @param color - the color the changed pixel has in the second image
- 
- @returns how many changed pixels of the rectangle have exactly that color in the second image
- 
- @example
- ```ts
- countChangedColor({ a: plain, b: ringed, box, color: [69, 84, 129], },);
- ```
- */
-export function countChangedColor(
-  {
-    a,
-    b,
-    box,
-    color,
-  }: {
-    readonly a: Image;
-    readonly b: Image;
-    readonly box: Box;
-    readonly color: Color;
-  },
-): number {
-  return pixelsMatchingInBox({
-    area: box,
-    matches: function changedToColorAt(
-      x: number,
-      y: number,
-    ): boolean {
-      return pixelDiffers({
-        a,
-        b,
-        x,
-        y,
-      },) && sameColor({
-        a: colorAt({
-          image: b,
-          x,
-          y,
-        },),
-        b: color,
-      },);
-    },
-  },)
-    .count;
-}
-
-/**
  Finds the bounding box of the pixels that differ between two images inside a rectangle, and counts them.
  
  @param a - first image
