@@ -283,7 +283,7 @@ if (args.length === 0) {
   }
   if (discovered === 0) {
     if (exemptReason === undefined) {
-      throw new Error('test:unit: found no *.unit.test.ts file under ' + (packagePath === '' ? 'the repository root' : packagePath) + ', so it would report success without running a test. Add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to unit_test_exempt_packages.json in the repository root (an entry whose package gains a file fails and says to remove the entry).')
+      throw new Error('test:unit: found no *.unit.test.ts file under ' + (packagePath === '' ? 'the repository root' : packagePath) + ', so it would report success without running a test; add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to unit_test_exempt_packages.json in the repository root (an entry whose package gains a file fails and says to remove the entry).')
     }
     console.error('test:unit runs no file: ' + packagePath + ' is exempt in unit_test_exempt_packages.json because ' + exemptReason)
   } else if (exemptReason !== undefined) {

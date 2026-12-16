@@ -211,6 +211,19 @@ export async function runRootTestAggregateFixture({
     ),
     '',
   );
+  /**
+   The template reads the repository-root exemption list, so the fixture root carries its real declaration.
+   */
+  await writeFile(
+    join(
+      root,
+      'unit_test_exempt_packages.json',
+    ),
+    await readFile(
+      new URL('../../../../unit_test_exempt_packages.json', import.meta.url,),
+      'utf8',
+    ),
+  );
   await writePackages({
     root,
     ownedTestFails,
