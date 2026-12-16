@@ -4,8 +4,13 @@
 // alphabet found no difference when the reader was replaced.
 // Why: the `--version` line decides whether a check may open a window on the desktop, so a misread version must not pass.
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { endSession, endedWithin, readVersion } from './nested-compositor.ts';
+import { endSession, endedWithin, readVersion, sweepSessionLeftovers } from './nested-compositor.ts';
 
 /// A promise that never settles, standing for a compositor that ignores its quit request.
 const never = (): Promise<unknown> => new Promise<unknown>(() => {});
@@ -208,3 +213,74 @@ test(
     assert.deepEqual(log.sent, ['SIGTERM', 'SIGKILL'], 'the failed request falls back to a signal');
   }
 );
+
+// A disposable runtime directory, project, and process standing for a session that was stopped by a signal.
+const leftoverSession = async () => {
+  const root = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-sweep-test-'));
+  const runtimeDirectory = join(root, 'run');
+  mkdirSync(runtimeDirectory);
+  const project = join(root, 'project');
+  mkdirSync(project);
+  const compositorProcess = 2_000_000_000;
+  const busDirectory = join(runtimeDirectory, 'monochromatic-nested-wayland-session-' + String(compositorProcess) + '-0');
+  mkdirSync(busDirectory);
+  writeFileSync(join(busDirectory, 'bus.conf'), '');
+  const stay = 'setInterval(() => {}, 1000)';
+  const application = spawn(process.execPath, ['-e', stay, project], { stdio: 'ignore' });
+  const bus = spawn(process.execPath, ['-e', stay, join(busDirectory, 'bus')], { stdio: 'ignore' });
+  await Promise.all([once(application, 'spawn'), once(bus, 'spawn')]);
+  return { root, runtimeDirectory, project, compositorProcess, busDirectory, application, bus };
+};
+
+// Wait for a child's exit with a deadline, so a failed sweep fails the test instead of hanging.
+const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.all(children.map(child => child.exitCode === null && child.signalCode === null ? once(child, 'exit') : Promise.resolve())),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5000); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+test('the session sweep removes the bus directory and stops the hosted application and bus daemon', async () => {
+  const session = await leftoverSession();
+  try {
+    const found = sweepSessionLeftovers({
+      compositorProcess: session.compositorProcess,
+      application: realpathSync(process.execPath),
+      project: session.project,
+      runtimeDirectory: session.runtimeDirectory,
+    });
+    assert.ok(found.length >= 2, 'the sweep names what it stopped');
+    await exitsWithin([session.application, session.bus]);
+    assert.equal(existsSync(session.busDirectory), false, 'the private bus directory is removed');
+  } finally {
+    for (const child of [session.application, session.bus]) if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    rmSync(session.root, { recursive: true, force: true });
+  }
+});
+
+test('ending a session sweeps the leftovers it leaves when a signal had to stop it', async () => {
+  const session = await leftoverSession();
+  try {
+    await endSession({
+      ask: async () => 'ok',
+      exited: Promise.resolve(),
+      kill: () => undefined,
+      leftovers: {
+        compositorProcess: session.compositorProcess,
+        application: realpathSync(process.execPath),
+        project: session.project,
+        runtimeDirectory: session.runtimeDirectory,
+      },
+    });
+    await exitsWithin([session.application, session.bus]);
+    assert.equal(existsSync(session.busDirectory), false, 'the private bus directory is removed');
+  } finally {
+    for (const child of [session.application, session.bus]) if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    rmSync(session.root, { recursive: true, force: true });
+  }
+});

@@ -16,7 +16,7 @@ import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, r
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { SESSION_END_PATIENCE_MS, compositor, demandCurrentCompositor, endedWithin } from './nested-compositor.ts';
+import { compositor, demandCurrentCompositor, endSession } from './nested-compositor.ts';
 import { analyzeCadence, formatCadenceReport, frameHash, inputWindow, recordFps } from './cadence.ts';
 
 // region arguments
@@ -139,9 +139,13 @@ try {
   const recordStop = await control('record stop');
   run = { record, command, commandReply, inputMs, offsetMs, recordStop };
   await control('screenshot ' + join(artifact, 'after.png'));
-  await control('quit');
 } finally {
-  if (!(await endedWithin(exited, SESSION_END_PATIENCE_MS))) host.kill('SIGTERM');
+  await endSession({
+    ask: () => control('quit'),
+    exited,
+    kill: (signal) => host.kill(signal),
+    leftovers: { compositorProcess: host.pid, application: binary, project },
+  });
   closeSync(log);
 }
 // endregion

@@ -5283,6 +5283,9 @@ so those 17 were converted instead of restored:
 
 - `bin/nested-compositor.ts`:
   the compositor name and the check of its version,
+  the bounded session end,
+  and the leftover sweep that stops a signal-ended session's hosted application and private bus daemon and removes
+their bus directory,
   tested by `bin/nested-compositor.test.ts`.
 - The inspections that measure or exercise a real IDE or server:
   `bin/inspect-bundle.ts`,
