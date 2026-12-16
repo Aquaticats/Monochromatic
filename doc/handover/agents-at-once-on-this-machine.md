@@ -1811,3 +1811,29 @@ At the same look the queue held two briefs,
 50 of 61 GiB of memory were in use and ZFS wanted a file cache of 6 to 8 GiB.
 So the level stayed at 24,
 and the queue was filled again.
+
+### What a session that coordinates agents starts first (recorded 2026-12-16T17:26:29-05:00)
+
+The owner,
+on 2026-12-16:
+"How did you not catch stuck agent sooner?
+Why don't you have things set up?"
+
+The driver had named the first of the three at 11:23,
+thirteen minutes after its start,
+in `overdue-call.txt` in the folder of its run.
+The session read that file at 16:51,
+because it waited for agents that end,
+and an agent that stands still does not end.
+
+So a session that coordinates agents,
+also one that starts again after a restart,
+does this before anything else:
+
+1.  Read every `overdue-call.txt` of a run that is going,
+    with `check-in-on-pi-runs`.
+2.  Start `watch-overdue-pi-runs` in the background,
+    and start it again each time it has reported.
+3.  Wait for an agent only with a command that also ends when one has been silent for twenty minutes.
+
+This section goes when the driver ends such a command by itself (issue 7003).
