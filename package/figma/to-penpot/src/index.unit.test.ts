@@ -65,6 +65,51 @@ const CANVAS_FORMAT_VERSION = 101;
 const EMPTY_SCHEMA_BYTES = new Uint8Array([0,],);
 
 /**
+ Rotation of the rotated fixture frame, in degrees.
+ */
+const QUARTER_TURN_DEGREES = 90;
+
+/**
+ Rotation of the rotated fixture frame, in radians.
+ */
+const QUARTER_TURN_RADIANS = (QUARTER_TURN_DEGREES * Math.PI) / 180;
+
+/**
+ Cosine of the rotated fixture frame's quarter turn.
+ */
+const QUARTER_TURN_COS = Math.cos(QUARTER_TURN_RADIANS,);
+
+/**
+ Sine of the rotated fixture frame's quarter turn.
+ */
+const QUARTER_TURN_SIN = Math.sin(QUARTER_TURN_RADIANS,);
+
+/**
+ Size of the rotated fixture frame in its own axes.
+ */
+const ROTATED_FRAME_SIZE = { height: 50, width: 100, } as const;
+
+/**
+ Translation of the rotated fixture frame's local origin.
+ */
+const ROTATED_FRAME_ORIGIN = { x: 10, y: 20, } as const;
+
+/**
+ Size of the scaled fixture frame before its matrix scale.
+ */
+const SCALED_FRAME_SIZE = { height: 20, width: 10, } as const;
+
+/**
+ Uniform scale carried by the scaled fixture frame's matrix.
+ */
+const SCALED_FRAME_FACTOR = 2;
+
+/**
+ Translation of the scaled fixture frame's local origin.
+ */
+const SCALED_FRAME_ORIGIN = { x: 100, y: 200, } as const;
+
+/**
  `execFile` with a promise result, typed through Node's own adapter contract.
  */
 const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
@@ -539,6 +584,70 @@ function buildGeometryFixture(): FigmaFile {
   return makeFigmaFile({
     nodeChanges,
     fileName: 'Geometry Fixture',
+  },);
+}
+
+/**
+ Build a FigmaFile whose two frames carry a rotation and a matrix scale.
+ 
+ The rotated frame turns a quarter turn around its local origin; the scaled
+ frame's matrix doubles both of its axes.
+ */
+function buildTransformFixture(): FigmaFile {
+  const nodeChanges: Record<string, unknown>[] = [
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 0, },
+      type: 'NodeType.DOCUMENT',
+      name: 'Document',
+      phase: 'NodePhase.CREATED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 1, },
+      type: 'NodeType.CANVAS',
+      name: 'Page 1',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 0, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 2, },
+      type: 'NodeType.FRAME',
+      name: 'Rotated Frame',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      transform: {
+        m00: QUARTER_TURN_COS,
+        m01: -QUARTER_TURN_SIN,
+        m02: ROTATED_FRAME_ORIGIN.x,
+        m10: QUARTER_TURN_SIN,
+        m11: QUARTER_TURN_COS,
+        m12: ROTATED_FRAME_ORIGIN.y,
+      },
+      size: { x: ROTATED_FRAME_SIZE.width, y: ROTATED_FRAME_SIZE.height, },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 3, },
+      type: 'NodeType.FRAME',
+      name: 'Scaled Frame',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      transform: {
+        m00: SCALED_FRAME_FACTOR,
+        m01: 0,
+        m02: SCALED_FRAME_ORIGIN.x,
+        m10: 0,
+        m11: SCALED_FRAME_FACTOR,
+        m12: SCALED_FRAME_ORIGIN.y,
+      },
+      size: { x: SCALED_FRAME_SIZE.width, y: SCALED_FRAME_SIZE.height, },
+    },
+  ];
+  return makeFigmaFile({
+    nodeChanges,
+    fileName: 'Transform Fixture',
   },);
 }
 
@@ -1326,6 +1435,89 @@ await describe({
             expect(typeof title.y,).toBe('number',);
             expect(typeof title.width,).toBe('number',);
             expect(typeof title.height,).toBe('number',);
+          },
+        },),
+        it({
+          name: 'carries a rotated Figma frame into Penpot rotation, points, and transforms',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildTransformFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate => candidate.name === 'Rotated Frame',),
+            );
+            const centerX = ROTATED_FRAME_ORIGIN.x
+              + ((QUARTER_TURN_COS * ROTATED_FRAME_SIZE.width)
+                - (QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.height)) / 2;
+            const centerY = ROTATED_FRAME_ORIGIN.y
+              + ((QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.width)
+                + (QUARTER_TURN_COS * ROTATED_FRAME_SIZE.height)) / 2;
+            const expectedX = centerX - (ROTATED_FRAME_SIZE.width / 2);
+            const expectedY = centerY - (ROTATED_FRAME_SIZE.height / 2);
+            const p1 = { x: ROTATED_FRAME_ORIGIN.x, y: ROTATED_FRAME_ORIGIN.y, };
+            const p2 = {
+              x: p1.x + (QUARTER_TURN_COS * ROTATED_FRAME_SIZE.width),
+              y: p1.y + (QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.width),
+            };
+            const p4 = {
+              x: p1.x + (-QUARTER_TURN_SIN * ROTATED_FRAME_SIZE.height),
+              y: p1.y + (QUARTER_TURN_COS * ROTATED_FRAME_SIZE.height),
+            };
+            const p3 = { x: p2.x + p4.x - p1.x, y: p2.y + p4.y - p1.y, };
+            expect(shape.rotation,).toBeCloseTo(QUARTER_TURN_DEGREES,);
+            expect(shape.width,).toBeCloseTo(ROTATED_FRAME_SIZE.width,);
+            expect(shape.height,).toBeCloseTo(ROTATED_FRAME_SIZE.height,);
+            expect(shape.x,).toBeCloseTo(expectedX,);
+            expect(shape.y,).toBeCloseTo(expectedY,);
+            expect(shape.transform.a,).toBeCloseTo(QUARTER_TURN_COS,);
+            expect(shape.transform.b,).toBeCloseTo(QUARTER_TURN_SIN,);
+            expect(shape.transform.c,).toBeCloseTo(-QUARTER_TURN_SIN,);
+            expect(shape.transform.d,).toBeCloseTo(QUARTER_TURN_COS,);
+            expect(shape.transform.e,).toBe(0,);
+            expect(shape.transform.f,).toBe(0,);
+            expect(shape.transformInverse.a,).toBeCloseTo(QUARTER_TURN_COS,);
+            expect(shape.transformInverse.b,).toBeCloseTo(-QUARTER_TURN_SIN,);
+            expect(shape.transformInverse.c,).toBeCloseTo(QUARTER_TURN_SIN,);
+            expect(shape.transformInverse.d,).toBeCloseTo(QUARTER_TURN_COS,);
+            expect(shape.points[0].x,).toBeCloseTo(p1.x,);
+            expect(shape.points[0].y,).toBeCloseTo(p1.y,);
+            expect(shape.points[1].x,).toBeCloseTo(p2.x,);
+            expect(shape.points[1].y,).toBeCloseTo(p2.y,);
+            expect(shape.points[2].x,).toBeCloseTo(p3.x,);
+            expect(shape.points[2].y,).toBeCloseTo(p3.y,);
+            expect(shape.points[3].x,).toBeCloseTo(p4.x,);
+            expect(shape.points[3].y,).toBeCloseTo(p4.y,);
+            expect(shape.selrect.x,).toBeCloseTo(expectedX,);
+            expect(shape.selrect.y,).toBeCloseTo(expectedY,);
+            expect(shape.selrect.width,).toBeCloseTo(ROTATED_FRAME_SIZE.width,);
+            expect(shape.selrect.height,).toBeCloseTo(ROTATED_FRAME_SIZE.height,);
+          },
+        },),
+        it({
+          name: 'scales a Figma frame by its matrix into Penpot size and points',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildTransformFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate => candidate.name === 'Scaled Frame',),
+            );
+            const expectedWidth = SCALED_FRAME_SIZE.width * SCALED_FRAME_FACTOR;
+            const expectedHeight = SCALED_FRAME_SIZE.height * SCALED_FRAME_FACTOR;
+            expect(shape.rotation,).toBe(0,);
+            expect(shape.width,).toBe(expectedWidth,);
+            expect(shape.height,).toBe(expectedHeight,);
+            expect(shape.x,).toBe(SCALED_FRAME_ORIGIN.x,);
+            expect(shape.y,).toBe(SCALED_FRAME_ORIGIN.y,);
+            expect(shape.transform,).toEqual({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, },);
+            expect(shape.transformInverse,).toEqual({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, },);
+            expect(shape.points,).toEqual([
+              { x: SCALED_FRAME_ORIGIN.x, y: SCALED_FRAME_ORIGIN.y, },
+              { x: SCALED_FRAME_ORIGIN.x + expectedWidth, y: SCALED_FRAME_ORIGIN.y, },
+              {
+                x: SCALED_FRAME_ORIGIN.x + expectedWidth,
+                y: SCALED_FRAME_ORIGIN.y + expectedHeight,
+              },
+              { x: SCALED_FRAME_ORIGIN.x, y: SCALED_FRAME_ORIGIN.y + expectedHeight, },
+            ],);
+            expect(shape.selrect.width,).toBe(expectedWidth,);
+            expect(shape.selrect.height,).toBe(expectedHeight,);
           },
         },),
         it({
