@@ -9,9 +9,11 @@
 
  The file is `<folder>/<pid>.json` and holds a JSON object with `pid`,
  `startTicks` and `deadlineMs`.
- The folder is `~/.local/state/monochromatic/hook-run-claims`, or the folder
- named by `MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR`. The watcher's default folder is
- the same one.
+ The folder is `<XDG_RUNTIME_DIR>/monochromatic/hook-run-claims` when
+ `XDG_RUNTIME_DIR` names a folder, which keeps it in memory and empty after a
+ restart, and `~/.local/state/monochromatic/hook-run-claims` only when that
+ variable is unset or empty. `MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR` overrides both.
+ The watcher's default folder follows the same rule.
 
  @module
  */
@@ -33,6 +35,11 @@ import {
 //region Constants
 
 /**
+ Environment variable naming the runtime folder the claim files live under.
+ */
+export const RUNTIME_DIRECTORY_VARIABLE = 'XDG_RUNTIME_DIR';
+
+/**
  Environment variable naming the folder the runtime writes claim files to.
  */
 export const HOOK_RUN_CLAIM_FOLDER_VARIABLE = 'MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR';
@@ -43,13 +50,28 @@ export const HOOK_RUN_CLAIM_FOLDER_VARIABLE = 'MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR
 export const HOOK_RUN_CLAIM_SUFFIX = '.json';
 
 /**
- Folder segments under the home folder that hold the claims, one per run.
+ Folder segments under the runtime folder that hold the claims, one per run.
+ */
+export const HOOK_RUN_CLAIM_RUNTIME_SEGMENTS: readonly string[] = [
+  'monochromatic',
+  'hook-run-claims',
+];
+
+/**
+ Longest the hook waits for its claim's removal before ending anyway. Measured
+ removals in the tmpfs runtime folder took at most 0.26 ms over 20 samples; this
+ leaves room for a loaded host while a stalled removal cannot hold the hook.
+ */
+export const CLAIM_REMOVAL_GRACE_MS = 250;
+
+/**
+ Folder segments under the home folder that hold the claims, one per run, used
+ only when `XDG_RUNTIME_DIR` is unset or empty.
  */
 export const HOOK_RUN_CLAIM_FOLDER_SEGMENTS: readonly string[] = [
   '.local',
   'state',
-  'monochromatic',
-  'hook-run-claims',
+  ...HOOK_RUN_CLAIM_RUNTIME_SEGMENTS,
 ];
 
 /**
@@ -120,6 +142,37 @@ export type HookRunClaimWritten =
       state: 'unclaimed';
     }>;
 
+/**
+ Writer that places a deciding run's claim.
+ */
+export type HookRunClaimWriter = (request: Readonly<{
+  deadlineMs: number;
+  env: Readonly<NodeJS.ProcessEnv>;
+}>) => Promise<HookRunClaimWritten>;
+
+/**
+ Remover that takes a deciding run's claim away.
+ */
+export type HookRunClaimRemover = (request: Readonly<{
+  claim: HookRunClaimWritten;
+}>) => Promise<void>;
+
+/**
+ Handle on one deciding run's claim, written and removed in the background so
+ no file-system wait stands in front of the hook's input, verdict or limit.
+ */
+export type HookRunClaimLifetime = Readonly<{
+  /**
+   Asks for the claim to be removed without waiting for the removal to return.
+   */
+  withdraw: () => void;
+  /**
+   Settles once the write and, when withdrawal was asked, the removal have
+   finished or failed; may never settle when a drive stalls.
+   */
+  settled: Promise<void>;
+}>;
+
 //endregion Types
 
 //region Reading the run's own identity
@@ -186,6 +239,7 @@ async function ownStartTicks(): Promise<number> {
  @example
  ```ts
  hookRunClaimFolder({}); // '/home/user/.local/state/monochromatic/hook-run-claims'
+ hookRunClaimFolder({ XDG_RUNTIME_DIR: '/run/user/1000' }); // '/run/user/1000/monochromatic/hook-run-claims'
  ```
  */
 export function hookRunClaimFolder(env: Readonly<NodeJS.ProcessEnv>,): string {
@@ -194,6 +248,16 @@ export function hookRunClaimFolder(env: Readonly<NodeJS.ProcessEnv>,): string {
    */
   const configured = env[HOOK_RUN_CLAIM_FOLDER_VARIABLE];
   if ((configured !== undefined) && (configured !== '')) return configured;
+  /**
+   Per-session runtime folder, kept in memory and empty after a restart.
+   */
+  const runtimeDirectory = env[RUNTIME_DIRECTORY_VARIABLE];
+  if ((runtimeDirectory !== undefined) && (runtimeDirectory !== '')) {
+    return join(
+      runtimeDirectory,
+      ...HOOK_RUN_CLAIM_RUNTIME_SEGMENTS,
+    );
+  }
   return join(
     homedir(),
     ...HOOK_RUN_CLAIM_FOLDER_SEGMENTS,
@@ -303,6 +367,184 @@ export async function removeHookRunClaim({ claim, }: Readonly<{
   } catch (error) {
     claimLogger.debug(`hook-run claim left behind: ${String(error,)}`,);
   }
+}
+
+/**
+ Attempts one claim write, answering an unclaimed result when the writer fails
+ or refuses.
+
+ @param writeClaim - writer to place the claim
+
+ @param deadlineMs - the bound this run enforces, in milliseconds
+
+ @param env - environment the claim folder is read from
+
+ @returns the writer's answer, or an unclaimed result
+
+ @example
+ ```ts
+ await writeClaimOrUnclaimed({ writeClaim, deadlineMs: 45_000, env: process.env, });
+ ```
+ */
+async function writeClaimOrUnclaimed({
+  writeClaim,
+  deadlineMs,
+  env,
+}: Readonly<{
+  writeClaim: HookRunClaimWriter;
+  deadlineMs: number;
+  env: Readonly<NodeJS.ProcessEnv>;
+}>): Promise<HookRunClaimWritten> {
+  try {
+    return await writeClaim({
+      deadlineMs,
+      env,
+    },);
+  } catch (error) {
+    claimLogger.debug(`no hook-run claim written: ${String(error,)}`,);
+    return { state: 'unclaimed', };
+  }
+}
+
+/**
+ Waits for a claim lifetime to settle without chain callbacks.
+
+ @param lifetime - the run's claim handle
+
+ @returns true once the claim write and removal have settled
+
+ @example
+ ```ts
+ await claimSettledOrNever({ lifetime });
+ ```
+ */
+async function claimSettledOrNever({ lifetime, }: Readonly<{ lifetime: HookRunClaimLifetime; }>,): Promise<true> {
+  await lifetime.settled;
+  return true;
+}
+
+/**
+ Starts one deciding run's claim in the background: writes it without awaiting,
+ and removes it without awaiting once {@link HookRunClaimLifetime.withdraw} is
+ called. A write or removal that fails or never returns changes nothing on the
+ hook's path; its failure leaves one debug line on standard error.
+
+ @param deadlineMs - the bound this run enforces, in milliseconds
+
+ @param env - environment the claim folder is read from
+
+ @param writeClaim - writer to place the claim; tests hand in one that never returns
+
+ @param removeClaim - remover to take the claim away; tests hand in one that never returns
+
+ @returns the handle whose `withdraw` asks for removal
+
+ @example
+ ```ts
+ const claim = startHookRunClaim({ deadlineMs: 45_000, env: process.env, });
+ claim.withdraw();
+ ```
+ */
+export function startHookRunClaim({
+  deadlineMs,
+  env,
+  decides = true,
+  writeClaim = writeHookRunClaim,
+  removeClaim = removeHookRunClaim,
+}: Readonly<{
+  deadlineMs: number;
+  env: Readonly<NodeJS.ProcessEnv>;
+  decides?: boolean;
+  writeClaim?: HookRunClaimWriter;
+  removeClaim?: HookRunClaimRemover;
+}>): HookRunClaimLifetime {
+  /**
+   Whether the run has asked for its claim to go.
+   */
+  const withdrawal = { asked: false, };
+  /**
+   Wakeup for a write still pending when withdrawal was asked.
+   */
+  const withdrawalSignal = Promise.withResolvers<void>();
+  /**
+   Write then, if asked, removal, each in the background; a failure or a stall
+   leaves a debug line and changes nothing on the hook's path.
+   */
+  const settled = (async function placeAndMaybeRemove(): Promise<void> {
+    if (!decides) return;
+    /**
+     The claim the writer answered, or none when the write failed.
+     */
+    const written: HookRunClaimWritten = await writeClaimOrUnclaimed({
+      writeClaim,
+      deadlineMs,
+      env,
+    },);
+    if (written.state !== 'claimed') return;
+    if (!withdrawal.asked) await withdrawalSignal.promise;
+    try {
+      await removeClaim({ claim: written, },);
+    } catch (error) {
+      claimLogger.debug(`hook-run claim left behind: ${String(error,)}`,);
+    }
+  })();
+  return {
+    withdraw: function withdraw(): void {
+      withdrawal.asked = true;
+      withdrawalSignal.resolve();
+    },
+    settled,
+  };
+}
+
+/**
+ Waits a bounded time for a claim's write and removal to settle, so a stalled
+ drive cannot hold the hook open after its answer is out.
+
+ @param lifetime - the run's claim handle
+
+ @param graceMs - longest wait before giving up on the removal
+
+ @returns whether the claim settled within the grace
+
+ @example
+ ```ts
+ if (!(await waitForClaimRemoval({ lifetime, graceMs: 250, }))) exitHookProcess();
+ ```
+ */
+export async function waitForClaimRemoval({
+  lifetime,
+  graceMs = CLAIM_REMOVAL_GRACE_MS,
+}: Readonly<{
+  lifetime: HookRunClaimLifetime;
+  graceMs?: number;
+}>): Promise<boolean> {
+  /**
+   Wakeup when the grace runs out, cleared when the claim settles first.
+   */
+  const grace = Promise.withResolvers<false>();
+  /**
+   Timer ending the wait at the grace.
+   */
+  const timer = setTimeout(
+    function graceRanOut(): void {
+      grace.resolve(false,);
+    },
+    graceMs,
+  );
+  /**
+   Clears the grace timer when this function leaves, whether the claim settled
+   in time or not.
+   */
+  using timerCleanup = {
+    [Symbol.dispose]: function clearGraceTimer(): void {
+      clearTimeout(timer,);
+    },
+  };
+  return await Promise.race([
+    claimSettledOrNever({ lifetime, },),
+    grace.promise,
+  ],);
 }
 
 //endregion Writing and removing a claim

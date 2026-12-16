@@ -24,6 +24,11 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   createWatcherFixture,
+} from './guardrail-watcher-probe-fixture.ts';
+import {
+  watcherEnvironment,
+} from './guardrail-watcher-probe-watcher-environment.ts';
+import {
   probePathExists,
 } from './guardrail-watcher-probe-tree.ts';
 import {
@@ -83,77 +88,6 @@ function parseJsonObject(line: string,): Readonly<Record<string, unknown>> | typ
     if (error instanceof SyntaxError) return NOT_A_RECORD;
     throw error;
   }
-}
-
-/**
- The watcher environment over the probe's stand-in host.
-
- @param fixtureRoot - root of the stand-in host
-
- @param home - disposable home folder
-
- @param claimsDir - folder the hook runtime writes its claim to
-
- @returns the environment variables the probe watcher is started with
- */
-function watcherEnvironment({
-  fixtureRoot,
-  home,
-  claimsDir,
-}: Readonly<{
-  fixtureRoot: string;
-  home: string;
-  claimsDir: string;
-}>): Record<string, string> {
-  /**
-   The stand-in cgroup directory.
-   */
-  const cgroupDir = join(
-    fixtureRoot,
-    'cgroup',
-    'claude-code-bash',
-  );
-  return {
-    HOME: home,
-    LANG: 'C.UTF-8',
-    PATH: process.env
-      .PATH
-      ?? '/usr/local/bin:/usr/bin:/bin',
-    CPU_WATCH_CAP_FILE: join(
-      fixtureRoot,
-      'threads',
-    ),
-    CPU_WATCH_CGROUP_FILE: join(
-      cgroupDir,
-      'cpu.max',
-    ),
-    CPU_WATCH_HOOK_CLAIMS_DIR: claimsDir,
-    CPU_WATCH_HOOK_RUN_MODE: 'end',
-    CPU_WATCH_HWMON_ROOT: join(
-      fixtureRoot,
-      'hwmon',
-    ),
-    CPU_WATCH_IO_BFQ_WEIGHT_FILE: join(
-      cgroupDir,
-      'io.bfq.weight',
-    ),
-    CPU_WATCH_IO_WEIGHT_FILE: join(
-      cgroupDir,
-      'io.weight',
-    ),
-    CPU_WATCH_LIMIT_MEMORY_TAKEN_PERCENT: '100',
-    CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S: '1000',
-    CPU_WATCH_LIMIT_SESSION_PROCESSES: '10000',
-    CPU_WATCH_LIMIT_SESSION_RESIDENT_MIB: '1000000',
-    CPU_WATCH_PROC_ROOT: join(
-      fixtureRoot,
-      'proc',
-    ),
-    CPU_WATCH_SAMPLE_DIR: join(
-      fixtureRoot,
-      'samples',
-    ),
-  };
 }
 
 /**
@@ -244,11 +178,11 @@ async function verifyGuardrailWatcher(): Promise<{
     ),
   ],);
   /**
-   Folder the hook runtime writes its claim to and the watcher reads it from.
+   Folder the hook runtime writes its claim to and the watcher reads it from,
+   and the runtime folder both derive it from.
    */
-  const claimsDir = await createWatcherFixture({
+  const { runtimeDir, } = await createWatcherFixture({
     root: fixtureRoot,
-    home,
   },);
   /**
    The watcher entry point run against the stand-in host.
@@ -278,7 +212,7 @@ async function verifyGuardrailWatcher(): Promise<{
       env: watcherEnvironment({
         fixtureRoot,
         home,
-        claimsDir,
+        runtimeDir,
       },),
       stdio: [
         'ignore',
@@ -355,6 +289,7 @@ async function verifyGuardrailWatcher(): Promise<{
     config,
     work,
     fixtureRoot,
+    runtimeDir,
     anthropicBaseUrl: standIn.baseUrl,
   },);
   watcher.kill('SIGTERM',);

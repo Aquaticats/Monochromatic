@@ -31,12 +31,16 @@ measured housekeeping run of 21.74 ms;
 when the bound is met it writes one JSON line with `systemMessage` naming the
 bound and exits 0, so the session goes on with no decision output.
 An entry whose silence would let an action run unjudged passes `deadlineAnswer`.
-For such an entry the runtime also writes a claim file about the run before its
-handler works, at `<folder>/<pid>.json` with `pid`, `startTicks` and `deadlineMs`,
-where `<folder>` is `~/.local/state/monochromatic/hook-run-claims` or
-`MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR`, and removes it when the run ends. The watcher
-`package/claude-cpu-cap/daemon` reads that claim and does not end the run before
-its own bound is over.
+For such an entry the runtime also writes a claim file about the run in the
+background, at `<folder>/<pid>.json` with `pid`, `startTicks` and `deadlineMs`,
+where `<folder>` is `<XDG_RUNTIME_DIR>/monochromatic/hook-run-claims` when
+`XDG_RUNTIME_DIR` names a folder, `~/.local/state/monochromatic/hook-run-claims`
+only when it is unset or empty, or `MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR` when that
+override is set, and removes it when the run ends. The deadline and the verdict
+never wait on that write or removal: a stalled or failing claim changes nothing,
+and a removal that never returns is given up after 250 ms so the answer still
+goes out and the process ends. The watcher `package/claude-cpu-cap/daemon` reads
+that claim and does not end the run before its own bound is over.
 It also exports `makeHookInputParser` (the trusted-JSON parser used by every hook plugin),
 `makeOwnedFileParser`,
 `makeJsonWriter`,

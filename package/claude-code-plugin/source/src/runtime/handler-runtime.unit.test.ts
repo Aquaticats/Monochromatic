@@ -122,7 +122,13 @@ const DECIDING_CLAIM_CHILD_SCRIPT = [
   `  parser: function parse(raw,) { return JSON.parse(raw,); },`,
   `  handler: async function handle() {`,
   `    const path = join(process.env.MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR, String(process.pid) + '.json');`,
-  `    return { claim: JSON.parse(await readFile(path, 'utf8')) };`,
+  `    for (;;) {`,
+  `      try {`,
+  `        return { claim: JSON.parse(await readFile(path, 'utf8')) };`,
+  `      } catch {`,
+  `        await new Promise(function resume(resolve) { setImmediate(resolve); });`,
+  `      }`,
+  `    }`,
   `  },`,
   `  writer: function write(output,) { return JSON.stringify(output,); },`,
   `});`,
@@ -303,7 +309,7 @@ await describe({
     },),
 
     it({
-      name: 'a deciding entry writes its claim before its handler works and removes it when it finishes',
+      name: 'a deciding entry writes its claim while its handler runs and removes it when it finishes',
       fn: async () => {
         await using claims = await mkdtempDisposable(join(
           scratchRoot(),

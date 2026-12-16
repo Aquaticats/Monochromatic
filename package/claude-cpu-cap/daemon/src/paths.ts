@@ -183,6 +183,11 @@ export function resolveThermalTuning(env: Readonly<NodeJS.ProcessEnv>,): Readonl
  
  @param home - home directory, used for the config and sample locations
 
+ The claims folder sits under `XDG_RUNTIME_DIR` when that variable names a
+ folder, which keeps it in memory and empty after a restart, and falls back to
+ `~/.local/state/monochromatic/hook-run-claims` only when the variable is unset
+ or empty, matching the hook runtime that writes the claims.
+
  @returns all paths
 
  @example
@@ -221,12 +226,20 @@ export function resolvePaths({
       'claude-cpu-cap',
       'samples',
     ),
-    hookClaimsDir: env.CPU_WATCH_HOOK_CLAIMS_DIR ?? join(
-      home,
-      '.local',
-      'state',
-      'monochromatic',
-      'hook-run-claims',
+    hookClaimsDir: env.CPU_WATCH_HOOK_CLAIMS_DIR ?? (
+      ((env.XDG_RUNTIME_DIR !== undefined) && (env.XDG_RUNTIME_DIR !== ''))
+        ? join(
+          env.XDG_RUNTIME_DIR,
+          'monochromatic',
+          'hook-run-claims',
+        )
+        : join(
+          home,
+          '.local',
+          'state',
+          'monochromatic',
+          'hook-run-claims',
+        )
     ),
   };
 }

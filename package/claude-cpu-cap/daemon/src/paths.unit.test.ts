@@ -89,6 +89,34 @@ await describe({
           },
         },),
         it({
+          name: 'places the claims folder under the runtime folder when it is named',
+          fn: async function runtimeClaims() {
+            /**
+             Resolved paths with a named runtime folder.
+             */
+            const resolved = resolvePaths({
+              env: { XDG_RUNTIME_DIR: '/run/user/1234', },
+              uid: 1_234,
+              home: '/home/x',
+            },);
+            expect(resolved.hookClaimsDir,).toBe('/run/user/1234/monochromatic/hook-run-claims',);
+          },
+        },),
+        it({
+          name: 'falls back to the home claims folder when the runtime folder is empty',
+          fn: async function emptyRuntimeClaims() {
+            /**
+             Resolved paths with the runtime folder set to the empty string.
+             */
+            const resolved = resolvePaths({
+              env: { XDG_RUNTIME_DIR: '', },
+              uid: 1_234,
+              home: '/home/x',
+            },);
+            expect(resolved.hookClaimsDir,).toBe('/home/x/.local/state/monochromatic/hook-run-claims',);
+          },
+        },),
+        it({
           name: 'lets every CPU_WATCH_* variable override its location',
           fn: async function overriddenPaths() {
             expect(resolvePaths({

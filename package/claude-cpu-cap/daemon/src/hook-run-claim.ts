@@ -3,7 +3,9 @@
 
  A hook entry whose silence would let an action run unjudged writes one small
  file before its handler works, at `<claimsDir>/<pid>.json`, holding its process
- id, start time and deadline. The hook runtime
+ id, start time and deadline. `<claimsDir>` is
+ `<XDG_RUNTIME_DIR>/monochromatic/hook-run-claims` when that variable names a
+ folder, or `~/.local/state/monochromatic/hook-run-claims` when it does not. The hook runtime
  (`package/claude-code-plugin/source/src/runtime/hook-run-claim.ts`) writes it,
  and the watcher reads it here. The file's absence, an unreadable file, a file
  this process did not write, or a claim naming another start time is no claim:

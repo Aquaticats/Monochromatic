@@ -132,6 +132,9 @@ export type GuardedHostRun = Readonly<{
 
  @param fixtureRoot - root of the watcher's stand-in host
 
+ @param runtimeDir - runtime folder handed to the host as `XDG_RUNTIME_DIR`, which
+   the hook started by the host derives its claims folder from
+
  @param anthropicBaseUrl - local stand-in the host talks to for model requests
 
  @returns what the host wrote, how it ended and how long it ran
@@ -140,7 +143,7 @@ export type GuardedHostRun = Readonly<{
 
  @example
  ```ts
- const run = await runGuardedHost({ workspacePath, home, config, work, fixtureRoot, anthropicBaseUrl });
+ const run = await runGuardedHost({ workspacePath, home, config, work, fixtureRoot, runtimeDir, anthropicBaseUrl });
  ```
  */
 export async function runGuardedHost({
@@ -149,6 +152,7 @@ export async function runGuardedHost({
   config,
   work,
   fixtureRoot,
+  runtimeDir,
   anthropicBaseUrl,
 }: Readonly<{
   workspacePath: string;
@@ -156,6 +160,7 @@ export async function runGuardedHost({
   config: string;
   work: string;
   fixtureRoot: string;
+  runtimeDir: string;
   anthropicBaseUrl: string;
 }>): Promise<GuardedHostRun> {
   /**
@@ -282,6 +287,7 @@ export async function runGuardedHost({
       cwd: work,
       env: {
         HOME: home,
+        XDG_RUNTIME_DIR: runtimeDir,
         CLAUDE_CONFIG_DIR: config,
         DISABLE_AUTOUPDATER: '1',
         ANTHROPIC_BASE_URL: anthropicBaseUrl,
