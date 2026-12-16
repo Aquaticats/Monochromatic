@@ -402,7 +402,40 @@ fn a_failure_closes_with_its_message() {
             "disk unreadable".to_string()
         ))]
     );
-    assert_eq!(machine.failed("again".to_string()), Vec::new());
+}
+
+// What: a failure before the first progress report opens an indicator and closes it with the message.
+// Why: the user is told why the analysis stopped even when the failure arrives before the indicator opened.
+#[test]
+fn a_failure_before_the_indicator_opens_shows_the_failure_once() {
+    let mut machine = Machine::new(true);
+    assert_eq!(
+        machine.failed("disk unreadable".to_string()),
+        vec![
+            Effect::Open(view(0, "0 of 0", false)),
+            Effect::Close(Outcome::Failed("disk unreadable".to_string())),
+        ]
+    );
+}
+
+// What: a failure after the user dismissed the indicator is not shown.
+// Why: the person asked not to see the indicator for the rest of the sweep.
+#[test]
+fn a_failure_after_a_dismissal_is_not_shown() {
+    let origin = start();
+    let mut machine = Machine::new(true);
+    machine.progress(origin, 1, 10);
+    assert_eq!(machine.dismissed(), Vec::new());
+    assert_eq!(machine.failed("disk unreadable".to_string()), Vec::new());
+}
+
+// What: a failure after the bus failed is not attempted again.
+// Why: the bus is disabled for the rest of the run.
+#[test]
+fn a_failure_after_a_bus_failure_is_not_shown() {
+    let mut machine = Machine::new(true);
+    assert_eq!(machine.bus_failed(), Vec::new());
+    assert_eq!(machine.failed("disk unreadable".to_string()), Vec::new());
 }
 
 // What: stopping closes an open indicator without a result and does nothing otherwise.
