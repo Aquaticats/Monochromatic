@@ -244,7 +244,7 @@ see [Checking status in the background](../README.md#checking-status-in-the-back
 The division measured on 2026-12-15 for the bounded-window pass,
 before the optional-index-lock change,
 is in
-[what the abandoned-lock pass spends its time on](what-the-abandoned-lock-pass-spends-its-time-on-2026-12-15T19-02-18-05-00.md):
+[what the abandoned-lock pass spends its time on][pass-division]:
 7.5 percent of the pass's syscall time in the walk and 92.3 percent in the record window read.
 
 The issue's trace of one wrapped `git --version` in this repository's main checkout shows two long silences,
