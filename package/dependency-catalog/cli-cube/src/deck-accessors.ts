@@ -106,7 +106,7 @@ const UNKNOWN_CLUSTER_OFFSET = 2;
  */
 const UNKNOWN_CLUSTER_JITTER = 0.5;
 /**
- Binary "is filled" threshold: shape dim values below this render filled, otherwise stroked.
+ Binary "is filled" threshold: shape dim values at or above this render filled, otherwise stroked.
  */
 const SHAPE_FILLED_THRESHOLD = 0.5;
 
@@ -591,8 +591,10 @@ export function probeRadiusWorld(
 
 /**
  Returns `true` if the probe should be rendered as a filled glyph
- (vs stroked / hollow). Filled = shape-dim value below
- {@link SHAPE_FILLED_THRESHOLD}; hollow otherwise. Unknown shape
+ (vs stroked / hollow). Filled = shape-dim value at or above
+ {@link SHAPE_FILLED_THRESHOLD}; hollow otherwise. Under the default
+ `isLeafNumeric` mapping leaf packages carry 1 and render as filled
+ spheres, while non-leaves carry 0 and render hollow. Unknown shape
  value defaults to hollow so partially-unknown glyphs are visually
  distinguishable from the all-known set.
  
@@ -627,7 +629,7 @@ export function probeIsFilled(
   },);
   if (value === DIM_UNKNOWN)
     return false;
-  return value < SHAPE_FILLED_THRESHOLD;
+  return value >= SHAPE_FILLED_THRESHOLD;
 }
 
 //endregion Shape
