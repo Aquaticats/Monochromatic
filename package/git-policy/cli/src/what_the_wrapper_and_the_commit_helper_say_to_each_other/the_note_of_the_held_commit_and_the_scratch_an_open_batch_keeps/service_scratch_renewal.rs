@@ -93,32 +93,49 @@ impl ScratchRenewal {
     /// ScratchRenewal.start(path, REFRESH_EVERY);
     /// ```
     pub fn start(
-        path: &Path,
+        tree: PathBuf,
         every: Duration,
-    ) -> Self {
-        return Self::start_marking(path, every, renew);
+    ) -> (PathBuf, Self) {
+        // What: The path stays this value's whether or not its claim can be taken.
+        // Why:  The renewal's mark is what keeps a stocked tree fresh, and its claim is the second answer a sweep reads;
+        //       a tree whose claim cannot be taken is still one to renew (`service_shadow_draw.rs`, the stock), and a
+        //       commit handed such a tree asks for its own claim before it builds and gives it up when that is refused.
+        //       A maker is the case that must not keep a refused tree, and a maker claims through `claim_a_made_tree`.
+        let kept: PathBuf = tree.clone();
+        let (path, held): (
+            PathBuf,
+            Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
+        ) = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(tree) {
+            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => (kept, None),
+            // A volume that cannot answer leaves the mark alone, as every holder did before the claim existed.
+            Ok(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(unanswered)) => (unanswered, None),
+            Ok(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(claimed)) => {
+                let (made, claim) = claimed.into_parts();
+                (made, Some(claim))
+            }
+        };
+        let renewal: Self = Self::start_marking_and_holding(path.as_path(), every, renew, held);
+        return (path, renewal);
     }
 
     /// What:
-    ///  `start`,
-    ///  with the mark a renewal makes given,
-    ///  so a tree the sweep judges by a reading of the clocks is renewed by writing that reading too.
+    ///  `start` with a claim already taken and a mark the caller chose.
     /// Why:
-    ///  A scratch tree is judged by its modification time
-    ///  (`a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`),
-    ///  and a drawn tree is judged by a reading a wall clock cannot step (`shadow_drawn.rs`),
-    ///  so the beat is one and the mark it makes is the caller's.
+    ///  `start_holding` is the commit's own scratch tree and `start_marking_and_holding` is the drawn tree,
+    ///  whose renewal writes the clock reading the sweep judges it by.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// ScratchRenewal.startMarking(path, REFRESH_EVERY, markAHeldTree);
+    /// ScratchRenewal.startHolding(path, every, claim);
     /// ```
-    pub(crate) fn start_marking(
+    pub fn start_holding(
         path: &Path,
         every: Duration,
-        mark: fn(&Path),
+        held: Option<
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+        >,
     ) -> Self {
-        return Self::start_marking_and_holding(path, every, mark, None);
+        return Self::start_marking_and_holding(path, every, renew, held);
     }
 
     /// What:

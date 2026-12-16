@@ -461,7 +461,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
         .expect("a draw")
         .expect("a drawn tree");
     // The commit the tree was handed holds it, and the renewal marks it before this call returns.
-    let _held: HandedShadow = HandedShadow::hold(held.clone());
+    let _held: HandedShadow = HandedShadow::hold(held.clone()).expect("the tree is held");
     assert!(
         renewed_at(held.as_path()).is_some(),
         "the renewal wrote the reading the sweep judges this tree by"
@@ -725,7 +725,7 @@ fn a_held_tree_is_marked_as_held_the_moment_it_is_taken() {
         tree.as_path(),
         nothing_holds_after() + Duration::from_secs(60),
     );
-    let _held: HandedShadow = HandedShadow::hold(tree.clone());
+    let _held: HandedShadow = HandedShadow::hold(tree.clone()).expect("the tree is held");
     assert!(
         !nothing_holds(tree.as_path(), SystemTime::now()),
         "a tree that is somebody's is marked as used the moment it is taken"
@@ -843,7 +843,8 @@ fn a_held_tree_is_renewed_while_its_command_lives() {
     let tree: PathBuf = root.join("drawn-renewed");
     std::fs::create_dir(tree.as_path()).expect("a tree to hold");
     let _held: HandedShadow =
-        HandedShadow::hold_renewed_every(tree.clone(), Duration::from_millis(10));
+        HandedShadow::hold_renewed_every(tree.clone(), Duration::from_millis(10))
+            .expect("the tree is held");
     age(tree.as_path(), Duration::from_secs(60));
     let aged: SystemTime = std::fs::symlink_metadata(tree.as_path())
         .expect("metadata")
@@ -873,7 +874,7 @@ fn a_tree_the_service_took_is_left_to_the_service_and_one_it_did_not_is_removed(
     let root: PathBuf = fixture("shadow-drawn-release");
     let taken: PathBuf = root.join("drawn-taken");
     std::fs::create_dir(taken.as_path()).expect("a tree the service takes");
-    let mut held: HandedShadow = HandedShadow::hold(taken.clone());
+    let mut held: HandedShadow = HandedShadow::hold(taken.clone()).expect("the tree is held");
     held.the_service_removes_it();
     drop(held);
     let removed: PathBuf = root.join("drawn-released");

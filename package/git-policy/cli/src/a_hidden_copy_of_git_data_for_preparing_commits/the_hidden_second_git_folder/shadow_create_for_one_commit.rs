@@ -64,6 +64,161 @@ pub(crate) fn conclusion_state_present(git_dir: &Path) -> bool {
 }
 
 /// What:
+///  Whether the shadow still holds the entries this commit's build was given,
+///  which is what Git needs to work in it.
+/// Why:
+///  A removal is not one step:
+///  a process killed between its steps leaves the root directory with some of its entries gone,
+///  and a root that exists answers nothing about whether Git can work there
+///  (`fatal: not a git repository`).
+///  What the build was given is the creation's own entries and the ref store this commit's attempt wrote:
+///  `HEAD` and the ref it names when the base is a commit,
+///  `config`,
+///  the `objects` tree down to the `alternates` file that reaches the real object store,
+///  `refs`,
+///  and the packed refs of the files backend.
+///  A reftable shadow keeps its refs in Git's own tables and so has no packed file to look for.
+///  A tree that holds them all and still fails Git failed for the repository's or the volume's reason and is the commit's to
+///  report,
+///  and a tree that has lost any of them is one the commit builds in another tree rather than fails in
+///  (`service_native.rs`, `build_with_git`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whole = (tree, template, base) => hasFile('HEAD') && hasFile('config') && hasDir('objects') && hasDir('objects/info')
+///   && hasFile('objects/info/alternates') && hasDir('refs') && (reftable || hasFile('packed-refs'))
+///   && (reftable || base === 'unborn' || hasFile(headTargetOf(readFile('HEAD'))));
+/// ```
+pub(crate) fn the_shadow_holds_what_a_build_needs(
+    tree: &Path,
+    template: &ShadowTemplate,
+    base: &crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Base,
+) -> bool {
+    use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
+    if !the_shadow_holds_what_a_creation_makes(tree, template) {
+        return false;
+    }
+    // A reftable repository's shadow keeps its refs in Git's own tables, so no loose ref and no packed file of ours stands
+    //  for one; the creation's question has already asked for the list of those tables.
+    if template.ref_format == RefFormat::Reftable {
+        return true;
+    }
+    if template.ref_format == RefFormat::Files
+        && !std::fs::symlink_metadata(tree.join("packed-refs")).is_ok_and(|metadata| {
+            return metadata.is_file();
+        })
+    {
+        return false;
+    }
+    if matches!(
+        base,
+        crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Base::Unborn
+    ) {
+        return true;
+    }
+    // The ref `HEAD` names is a loose file this attempt wrote, unless `HEAD` is detached and names the commit itself.
+    let Ok(head) = std::fs::read(tree.join("HEAD")) else {
+        return false;
+    };
+    let text: String = String::from_utf8_lossy(head.as_slice()).trim().to_string();
+    let Some(name) = text.strip_prefix("ref: ") else {
+        return true;
+    };
+    return std::fs::symlink_metadata(tree.join(name.trim())).is_ok_and(|metadata| {
+        return metadata.is_file();
+    });
+}
+
+/// What:
+///  Whether the shadow still holds the entries a creation makes,
+///  which are the entries every later write of the commit is written on top of.
+/// Why:
+///  It is the question a write that failed is asked,
+///  where the ref store of the attempt may be exactly what could not be written
+///  (`shadow_create.rs`, `a_shadow_from_the_handed_tree`):
+///  `HEAD` and `config` as files,
+///  the `objects` tree down to the `alternates` file that reaches the real object store,
+///  and `refs` as a directory.
+///  A tree that has lost any of them is one a removal reached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = (tree) => hasFile('HEAD') && hasFile('config') && hasDir('objects') && hasDir('objects/info')
+///   && hasFile('objects/info/alternates') && hasDir('refs');
+/// ```
+pub(crate) fn the_shadow_holds_what_a_creation_makes(
+    tree: &Path,
+    template: &ShadowTemplate,
+) -> bool {
+    let is_a_file: &dyn Fn(&Path) -> bool = &|path: &Path| {
+        return std::fs::symlink_metadata(path).is_ok_and(|metadata| {
+            return metadata.is_file();
+        });
+    };
+    let is_a_directory: &dyn Fn(&Path) -> bool = &|path: &Path| {
+        return std::fs::symlink_metadata(path).is_ok_and(|metadata| {
+            return metadata.is_dir();
+        });
+    };
+    if !is_a_directory(tree) || !is_a_file(&tree.join("HEAD")) || !is_a_file(&tree.join("config")) {
+        return false;
+    }
+    let objects: std::path::PathBuf = tree.join("objects");
+    if !is_a_directory(&objects)
+        || !is_a_directory(&objects.join("info"))
+        || !is_a_file(&objects.join("info").join("alternates"))
+    {
+        return false;
+    }
+    if !is_a_directory(&tree.join("refs")) {
+        return false;
+    }
+    // What: A reftable shadow's ref store is its list of tables and every table the list names.
+    // Why:  The list alone answers nothing: a removal killed between entries leaves the list naming a table that is gone,
+    //       and Git then refuses the commit's ref transaction
+    //       (`fatal: reftable: transaction prepare: file does not exist`, measured with Git 2.56.0).
+    //       A store whose list cannot be read is a store this cannot say is whole, and a store that cannot be said to be whole
+    //       is one the commit builds in another tree rather than fails in (`service_native.rs`, `build_with_git`).
+    if template.ref_format
+        == crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat::Reftable
+    {
+        return the_reftable_store_is_whole(tree);
+    }
+    return true;
+}
+
+/// What:
+///  Whether a reftable store is whole:
+///  its list of tables is a file,
+///  and every table the list names is a file too.
+/// Why:
+///  It is the store as Git reads it, and Git reads the list and then the tables it names.
+///  A list that cannot be read says nothing about the tables, so the store is not called whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whole = (tree) => { const list = read('reftable/tables.list'); return list !== undefined && list.split('\n').every((name) => name.trim() === '' || isFile(`reftable/${name.trim()}`)) }
+/// ```
+fn the_reftable_store_is_whole(tree: &Path) -> bool {
+    let list: std::path::PathBuf = tree.join("reftable").join("tables.list");
+    let Ok(text) = std::fs::read_to_string(list.as_path()) else {
+        return false;
+    };
+    for line in text.lines() {
+        let name: &str = line.trim();
+        if name.is_empty() {
+            continue;
+        }
+        if !std::fs::symlink_metadata(tree.join("reftable").join(name)).is_ok_and(|metadata| {
+            return metadata.is_file();
+        }) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// What:
 ///  Whether this attempt may ask the service for a drawn shadow.
 /// Why:
 ///   Three cases the hand-out cannot serve,
