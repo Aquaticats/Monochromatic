@@ -12,7 +12,7 @@ import { isMissingPathFailure, plainCauseOf, } from './secret-values-in-the-file
 /**
  The store's own file name, which the reader's discovery looks for.
  */
-const STORE_FILE_NAME = '.env.local.json';
+export const STORE_FILE_NAME = '.env.local.json';
 
 /**
  Reads a store's ciphertext.
