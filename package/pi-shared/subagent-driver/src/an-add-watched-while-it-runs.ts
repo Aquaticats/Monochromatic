@@ -47,7 +47,10 @@ import {
   meaningOfALine,
   type ReadingOfAnAdd,
 } from './signs-of-work-an-add-shows.ts';
-import type { QuietEnding, } from './the-line-a-launcher-writes-when-an-add-shows-no-work.ts';
+import {
+  type QuietEnding,
+  theQuietEndingLine,
+} from './the-line-a-launcher-writes-when-an-add-shows-no-work.ts';
 import {
   type WatchedCommandEnding,
   endedWhenClosed,
