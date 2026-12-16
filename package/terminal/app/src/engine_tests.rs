@@ -73,6 +73,31 @@ fn feed_preserves_a_scrollback_viewport() -> Result<(), TerminalError> {
 }
 
 #[test]
+fn resizes_taller_while_scrolled_into_history() -> Result<(), TerminalError> {
+    let geometry = ViewportGeometry {
+        cols: 12,
+        rows: 4,
+        cell_width_px: DEFAULT_CELL_WIDTH_PX,
+        cell_height_px: DEFAULT_CELL_HEIGHT_PX,
+    };
+    let mut engine = TerminalEngine::new(geometry, 100)?;
+    engine.feed(b"one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix\r\n")?;
+    let mapping = engine.set_pixel_scroll(DEFAULT_CELL_HEIGHT_PX)?;
+    assert_eq!(mapping.whole_row_offset, 1);
+    assert!(!engine.is_at_bottom()?);
+    engine.resize(ViewportGeometry {
+        rows: 10,
+        ..geometry
+    })?;
+    assert_eq!(engine.viewport_top_row, 0);
+    assert!(engine.is_at_bottom()?);
+    let mapping = engine.set_pixel_scroll(0.0)?;
+    let snapshot = engine.snapshot(mapping)?;
+    assert_eq!(snapshot.viewport_rows, 10);
+    return Ok(());
+}
+
+#[test]
 fn scrolls_to_scrollback_top() -> Result<(), TerminalError> {
     let geometry = ViewportGeometry {
         cols: 12,

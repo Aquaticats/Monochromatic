@@ -506,15 +506,40 @@ impl TerminalEngine {
             // Why:      Nothing changed, but the operation succeeded.
             return Ok(());
         }
-        // What:     `self.terminal.resize(...)?` forwards the new grid and pixel
-        //           metrics to Ghostty.
+        // What:     `let was_at_bottom = self.is_at_bottom()?;` records whether the
+        //           user was following the active area before this resize.
+        // Why:      An active viewport follows the bottom after the resize, while
+        //           a history viewport must be restored.
+        let was_at_bottom = self.is_at_bottom()?;
+        // What:     `let desired_top_row = self.viewport_top_row;` saves the user's
+        //           history row before touching Ghostty's viewport.
+        // Why:      Restoring it afterward keeps the reader's position.
+        let desired_top_row = self.viewport_top_row;
+        // What:     `if !was_at_bottom { self.terminal.scroll_viewport(Bottom); }`
+        //           puts Ghostty's viewport on the active area during the resize.
+        // Why:      The vendored Ghostty rejects a history pin partway through
+        //           growing rows (fixed upstream after the vendored commit); an
+        //           active viewport passes those intermediate checks. Remove this
+        //           workaround once the vendored Ghostty carries that fix.
+        if !was_at_bottom {
+            self.terminal.scroll_viewport(ScrollViewport::Bottom);
+        }
+        // What:     `let resize_result = self.terminal.resize(...);` forwards the new
+        //           grid and pixel metrics to Ghostty.
         // Why:      Ghostty reflows primary-screen content on resize.
-        self.terminal.resize(
+        let resize_result = self.terminal.resize(
             geometry.cols,
             geometry.rows,
             geometry.cell_width_px as u32,
             geometry.cell_height_px as u32,
-        )?;
+        );
+        // What:     `if let Err(error) = resize_result { ... }` restores the viewport
+        //           and returns the resize error.
+        // Why:      A failed resize must not leave the user moved to the bottom.
+        if let Err(error) = resize_result {
+            self.set_viewport_top_row(desired_top_row)?;
+            return Err(error.into());
+        }
         // What:     `self.geometry = geometry` stores the new record.
         // Why:      Future duplicate notifications can be skipped.
         self.geometry = geometry;
@@ -522,11 +547,19 @@ impl TerminalEngine {
         //           new maximum viewport top after reflow.
         // Why:      Resize can reduce available scrollback offset.
         let max_top_row = self.terminal.scrollback_rows()?;
-        // What:     `if self.viewport_top_row > max_top_row { ... }` clamps the
-        //           remembered absolute top row.
-        // Why:      The next scroll delta must be relative to Ghostty's real viewport.
-        if self.viewport_top_row > max_top_row {
-            self.set_viewport_top_row(max_top_row)?;
+        // What:     `self.viewport_top_row = max_top_row;` records Ghostty's current
+        //           active-bottom top row.
+        // Why:      The next delta scroll and restore start from the real row.
+        self.viewport_top_row = max_top_row;
+        // What:     `if !was_at_bottom { ... }` restores a history viewport if the new
+        //           scrollback still allows it.
+        // Why:      A bottom-following view stays at the new bottom; a reader returns
+        //           to the saved row, clamped to the new maximum.
+        if !was_at_bottom {
+            let target_top_row = desired_top_row.min(max_top_row);
+            if target_top_row != max_top_row {
+                self.set_viewport_top_row(target_top_row)?;
+            }
         }
         // What:     `Ok(())` returns success after the resize.
         // Why:      Match the method's `Result` return type.
