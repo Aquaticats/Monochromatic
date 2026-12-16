@@ -301,9 +301,13 @@ await describe({
               manifestPresent = true;
             }
             catch (error: unknown) {
-              if (!Error.isError(error,)
-                || !('code' in error)
-                || error.code !== 'ENOENT')
+              /**
+               Whether reading the manifest reports the absent file.
+               */
+              const isMissingManifest = Error.isError(error,)
+                && ('code' in error)
+                && (error.code === 'ENOENT');
+              if (!isMissingManifest)
                 throw error;
             }
             expect(manifestPresent,).toBe(false,);

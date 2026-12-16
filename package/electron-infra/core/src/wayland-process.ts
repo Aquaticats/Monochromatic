@@ -335,7 +335,12 @@ export async function waitForSuccessfulExit(
   },
 ): Promise<void> {
   if ((child.exitCode !== null) || (child.signalCode !== null)) {
-    assertSuccessfulExit({ value: [child.exitCode, child.signalCode,], },);
+    assertSuccessfulExit({
+      value: [
+        child.exitCode,
+        child.signalCode,
+      ],
+    },);
     return;
   }
 
@@ -344,10 +349,16 @@ export async function waitForSuccessfulExit(
    */
   const abort = new AbortController();
   /**
-   Signal at the shutdown deadline, SIGKILL at twice it, and abort at four times it.
+   Milliseconds at which SIGKILL ends a child that ignored SIGTERM.
    */
   const killDeadlineMs = deadlineMs * 2;
+  /**
+   Milliseconds at which the sleep-after-SIGKILL wait fails with a timeout.
+   */
   const failDeadlineMs = killDeadlineMs * 2;
+  /**
+   Timers sending SIGTERM, sending SIGKILL, and aborting the final wait.
+   */
   const deadlineTimers = [
     setTimeout(
       function terminateHungChild(): void {
@@ -391,8 +402,19 @@ export async function waitForSuccessfulExit(
     assertSuccessfulExit({ value: exit, },);
   }
   catch (error: unknown) {
-    if (abort.signal.aborted && Error.isError(abort.signal.reason,))
-      throw abort.signal.reason;
+    /**
+     Signal state carried by the timeout abort.
+     */
+    const abortSignal = abort.signal;
+    /**
+     Error the timeout timer passed to the abort call.
+     */
+    const abortReason: unknown = abortSignal.reason;
+    if (
+      abortSignal.aborted
+        && Error.isError(abortReason,)
+    )
+      throw abortReason;
     throw error;
   }
 }

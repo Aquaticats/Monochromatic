@@ -5,8 +5,8 @@
  */
 
 import {
+  ChildProcess,
   spawn,
-  type ChildProcess,
 } from 'node:child_process';
 import {
   mkdtemp,
@@ -17,10 +17,7 @@ import {
   createServer,
   type Socket,
 } from 'node:net';
-import {
-  EventEmitter,
-  once,
-} from 'node:events';
+import { once, } from 'node:events';
 import { join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 
@@ -387,6 +384,38 @@ async function spawnStandInChild(
   };
 }
 
+/**
+ Settles a promise into its error, or the supplied marker when it resolves.
+ 
+ @param promise - Promise whose outcome is recorded.
+ 
+ @param resolved - Marker returned on a resolved promise.
+ 
+ @returns The rejection reason or the resolved marker.
+ 
+ @example
+ ```ts
+ const outcome = await settledOutcome({ promise, resolved: 'ok' });
+ ```
+ */
+async function settledOutcome(
+  {
+    promise,
+    resolved,
+  }: {
+    readonly promise: Promise<void>;
+    readonly resolved: string;
+  },
+): Promise<unknown> {
+  try {
+    await promise;
+    return resolved;
+  }
+  catch (error: unknown) {
+    return error;
+  }
+}
+
 await describe({
   name: waitForSuccessfulExit.name,
   children: [
@@ -443,24 +472,41 @@ await describe({
          */
         const testBoundElapsed = Symbol('test bound elapsed');
         /**
+         Abort signal cancelling the test-bound timer once the wait settles.
+         */
+        const testBoundAbort = new AbortController();
+        /**
+         Resolves with the marker when the test bound elapses, or after cancellation.
+         */
+        async function testBoundOutcome(): Promise<symbol> {
+          try {
+            await wait(
+              standInWaitBoundMs,
+              undefined,
+              { signal: testBoundAbort.signal, },
+            );
+          }
+          catch (error: unknown) {
+            if (testBoundAbort.signal.aborted)
+              return testBoundElapsed;
+            throw error;
+          }
+          return testBoundElapsed;
+        }
+        /**
          Either the wait's error or the test-bound marker.
          */
         const outcome = await Promise.race([
-          waitForSuccessfulExit({
-            child: standIn.child,
-            deadlineMs: standInShutdownDeadlineMs,
-          },).then(
-            function waitResolved(): string {
-              return 'resolved';
-            },
-            function waitRejected(error: unknown,): unknown {
-              return error;
-            },
-          ),
-          wait(standInWaitBoundMs,).then(function boundElapsed(): symbol {
-            return testBoundElapsed;
+          settledOutcome({
+            promise: waitForSuccessfulExit({
+              child: standIn.child,
+              deadlineMs: standInShutdownDeadlineMs,
+            },),
+            resolved: 'resolved',
           },),
+          testBoundOutcome(),
         ],);
+        testBoundAbort.abort();
 
         expect(outcome,).toBeInstanceOf(Error,);
         expect((outcome as Error).message,).toContain('signal SIGKILL',);
@@ -486,25 +532,13 @@ await describe({
          */
         const signals: string[] = [];
         /**
-         Event emitter standing in for a child that never exits, not a real program.
+         Child process stand-in that never exits and records the signals sent to it.
          */
-        const fakeChild = new EventEmitter();
-        Object.defineProperties(fakeChild, {
-          exitCode: {
-            value: null,
-            writable: false,
-          },
-          signalCode: {
-            value: null,
-            writable: false,
-          },
-          kill: {
-            value: function recordSignal(signal: string,): boolean {
-              signals.push(signal,);
-              return true;
-            },
-          },
-        },);
+        const fakeChild = new ChildProcess();
+        fakeChild.kill = function recordSignal(signal: NodeJS.Signals | number,): boolean {
+          signals.push(String(signal,),);
+          return true;
+        };
 
         /**
          Error raised once the final deadline elapses with no exit event.
@@ -512,7 +546,7 @@ await describe({
         let caught: unknown;
         try {
           await waitForSuccessfulExit({
-            child: fakeChild as unknown as ChildProcess,
+            child: fakeChild,
             deadlineMs: unkillableStandInDeadlineMs,
           },);
         }
