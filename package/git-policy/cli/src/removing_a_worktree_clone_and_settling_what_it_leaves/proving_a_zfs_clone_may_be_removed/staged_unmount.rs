@@ -6,7 +6,8 @@
 //! Why:
 //!  The handler's unmount turn opens the staging folder the route's claim reserves before it binds or moves anything,
 //!  and answers `staging-folder` when that folder is absent.
-//!  Since the staging claim belongs to one attempt and ends with it, the same order serves a removal and an add's settle,
+//!  Since the staging claim belongs to one attempt and ends with it,
+//!  the same order serves a removal and an add's settle,
 //!  and a second copy of the order drifted from the first once already.
 //!  The cleanup after the attempt is the one the removal's command path runs,
 //!  so an add's settle leaves no claim of its own behind either.

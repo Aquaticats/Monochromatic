@@ -2342,7 +2342,8 @@ impl Fixture {
     ///  Leave one slot with a mounted half-filled clone and a refused settle.
     /// Why:
     ///  The cache pin is removed so the settle's staging folder refuses before the unmount request,
-    ///  which leaves the binding at `settling` with its marker, the tree digest and the mounted clone.
+    ///  which leaves the binding at `settling` with its marker,
+    ///  the tree digest and the mounted clone.
     fn leave_a_half_filled_worktree(
         &self,
         slot: &str,
@@ -2444,7 +2445,8 @@ fn a_refused_settle_leaves_a_state_the_next_add_continues() {
 /// What:
 ///  T32,
 ///  a settle refused for a missing cache pin leaves the slot in a state `git worktree remove` clears:
-///  the pin is restored and the person's removal takes the clone, its snapshots and its records.
+///  the pin is restored and the person's removal takes the clone,
+///  its snapshots and its records.
 /// Why:
 ///  The removal's own command is the second way out of a half-filled worktree,
 ///  and the refused settle's state must not block it.

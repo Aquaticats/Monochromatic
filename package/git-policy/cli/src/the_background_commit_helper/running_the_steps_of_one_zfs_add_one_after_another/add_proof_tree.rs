@@ -6,7 +6,8 @@
 //!  A person may write into that worktree before a later add resumes the settle,
 //!  and destroying the clone would destroy what they wrote.
 //!  The tree the refused attempt left is digested before the first destructive step and kept in the settle marker;
-//!  a later resume digests the mounted tree again and keeps the clone, its snapshot and the tree when they differ,
+//!  a later resume digests the mounted tree again and keeps the clone,
+//!  its snapshot and the tree when they differ,
 //!  naming the slot and the objects kept.
 //!  Directory times are left out of the digest so a file added and then removed leaves the tree the add made.
 //! Gotcha:
@@ -168,7 +169,8 @@ fn hexadecimal(digest: [u8; 32]) -> String {
 ///  The refusal that keeps a worktree tree holding what the add did not put there.
 /// Why:
 ///  A later resume must not destroy a person's work in a half-filled worktree,
-///  so it names the slot, the clone and the snapshot kept,
+///  so it names the slot,
+///  the clone and the snapshot kept,
 ///  and gives the two commands that get the slot out of its state.
 ///
 /// In TS you'd write (pseudocode):
