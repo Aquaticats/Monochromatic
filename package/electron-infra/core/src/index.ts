@@ -42,6 +42,7 @@ export {
   type ElectronAppStageOptions,
   type StaticAssetMapping,
 } from './stage.js';
+export { waitForSuccessfulExit, } from './wayland-process.js';
 export { type ExpectedObservedState, } from './wayland-state.js';
 export {
   runBoundaryStep,

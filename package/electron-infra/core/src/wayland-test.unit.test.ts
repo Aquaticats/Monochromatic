@@ -5,6 +5,10 @@
  */
 
 import {
+  spawn,
+  type ChildProcess,
+} from 'node:child_process';
+import {
   mkdtemp,
   rm,
   writeFile,
@@ -15,6 +19,7 @@ import {
 } from 'node:net';
 import { once, } from 'node:events';
 import { join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -24,7 +29,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { runBoundaryStep, } from '../dist/final/node/index.mjs';
+import {
+  runBoundaryStep,
+  waitForSuccessfulExit,
+} from '../dist/final/node/index.mjs';
 
 /**
  Commands of one step whose effect only holds when they arrive in this order.
@@ -41,6 +49,26 @@ const orderedStepCommands: readonly string[] = [
  Offset `String.prototype.indexOf` returns when it finds no match.
  */
 const absentOffset = -1;
+
+/**
+ Stand-in child source written for these tests, not captured output of another
+ program: it reports readiness over IPC and ignores SIGTERM while staying alive.
+ */
+const standInIgnoringTerminateSource = [
+  "process.on('SIGTERM', function ignoreTerminate() {});",
+  "process.send('ready');",
+  'setInterval(function stayAlive() {}, 60_000);',
+].join('\n',);
+
+/**
+ Deadline passed to waitForSuccessfulExit in tests so a hung stand-in fails fast.
+ */
+const standInShutdownDeadlineMs = 200;
+
+/**
+ Outer test bound long enough for waitForSuccessfulExit's two deadlines to pass.
+ */
+const standInWaitBoundMs = standInShutdownDeadlineMs * 4;
 
 /**
  Delay before the fake compositor answers one control command, in milliseconds.
@@ -283,6 +311,164 @@ await describe({
         },);
 
         expect(compositor.receivedCommands,).toEqual([],);
+      },
+    },),
+  ],
+},);
+
+/**
+ Stand-in child process with its own shutdown cleanup.
+ */
+type StandInChild = {
+  /** Running stand-in process. */
+  readonly child: ChildProcess;
+  /** Kills and reaps the process if it is still running. */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Spawns a stand-in child and waits until it reports ready over IPC.
+ 
+ @param source - JavaScript source the stand-in evaluates.
+ 
+ @returns Stand-in child fixture.
+ 
+ @example
+ ```ts
+ await using standIn = await spawnStandInChild({ source: standInIgnoringTerminateSource });
+ ```
+ */
+async function spawnStandInChild(
+  { source, }: { readonly source: string; },
+): Promise<StandInChild> {
+  /**
+   Child running the stand-in source.
+   */
+  const child = spawn(
+    process.execPath,
+    ['--eval', source,],
+    {
+      stdio: [
+        'ignore',
+        'ignore',
+        'inherit',
+        'ipc',
+      ],
+    },
+  );
+  await once(
+    child,
+    'message',
+  );
+
+  return {
+    child,
+    [Symbol.asyncDispose]: async function cleanup(): Promise<void> {
+      if ((child.exitCode !== null) || (child.signalCode !== null))
+        return;
+      /**
+       Exit event settlement before the fixture is removed.
+       */
+      const exited = once(
+        child,
+        'exit',
+      );
+      child.kill('SIGKILL',);
+      await exited;
+    },
+  };
+}
+
+await describe({
+  name: waitForSuccessfulExit.name,
+  children: [
+    it({
+      name: 'resolves when the child exits successfully',
+      fn: async () => {
+        await using standIn = await spawnStandInChild({
+          source: "process.on('message', function exitNow() { process.exit(0); }); process.send('ready');",
+        },);
+        /**
+         Completion of the wait, which settles once the child exits.
+         */
+        const waiting = waitForSuccessfulExit({ child: standIn.child, },);
+        standIn.child.send('exit',);
+        await waiting;
+      },
+    },),
+    it({
+      name: 'rejects naming the exit status of a child that fails',
+      fn: async () => {
+        await using standIn = await spawnStandInChild({
+          source: "process.on('message', function exitNow() { process.exit(3); }); process.send('ready');",
+        },);
+        /**
+         Completion of the wait, which rejects once the child exits.
+         */
+        const waiting = waitForSuccessfulExit({ child: standIn.child, },);
+        standIn.child.send('exit',);
+
+        /**
+         Error raised for the nonzero exit.
+         */
+        let caught: unknown;
+        try {
+          await waiting;
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('exited with code 3 signal null',);
+      },
+    },),
+    it({
+      name: 'kills a child that ignores SIGTERM and fails within its deadline',
+      timeout: 10_000,
+      fn: async () => {
+        await using standIn = await spawnStandInChild({
+          source: standInIgnoringTerminateSource,
+        },);
+        /**
+         Marker returned when the test's own bound elapses first.
+         */
+        const testBoundElapsed = Symbol('test bound elapsed');
+        /**
+         Either the wait's error or the test-bound marker.
+         */
+        const outcome = await Promise.race([
+          waitForSuccessfulExit({
+            child: standIn.child,
+            deadlineMs: standInShutdownDeadlineMs,
+          },).then(
+            function waitResolved(): string {
+              return 'resolved';
+            },
+            function waitRejected(error: unknown,): unknown {
+              return error;
+            },
+          ),
+          wait(standInWaitBoundMs,).then(function boundElapsed(): symbol {
+            return testBoundElapsed;
+          },),
+        ],);
+
+        expect(outcome,).toBeInstanceOf(Error,);
+        expect((outcome as Error).message,).toContain(
+          `did not exit within ${standInShutdownDeadlineMs * 2}ms`,
+        );
+        /**
+         Exit payload of the killed stand-in, awaited if the signal just landed.
+         */
+        const exit = ((standIn.child.exitCode !== null)
+          || (standIn.child.signalCode !== null))
+          ? [standIn.child.exitCode, standIn.child.signalCode,]
+          : await once(
+            standIn.child,
+            'exit',
+          );
+        expect(exit[1],).toBe('SIGKILL',);
       },
     },),
   ],
