@@ -136,6 +136,11 @@ not a remaining Podman holder.
 The wrapper now names a holder whose namespace holds only Podman's idle pause process,
 and prints `podman system migrate` with the warning that it stops every running container of the account.
 A namespace with a running container or any second process keeps the refusal it had before.
+Podman's `Runtime.Migrate` stops every running container of the account first,
+and then `stopPauseProcess` removes the namespace handles and `pause.pid`
+and sends `SIGKILL` to the PID that file names
+(`containers/podman` `libpod/runtime_migrate.go` and `libpod/runtime_migrate_linux.go`,
+version 6.2.1).
 
 ## What does not work
 
