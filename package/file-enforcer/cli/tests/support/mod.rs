@@ -61,7 +61,8 @@ impl Harness {
             .join("target")
             .join("test-scratch");
         let home_base = std::env::var("HOME").expect("HOME is set");
-        let runtime_base = Path::new(&home_base).join("temp/agent/file-enforcer-test");
+        // The private session bus adds a long directory name under this path, so the base stays short enough for its socket.
+        let runtime_base = Path::new(&home_base).join("temp/agent/fe-cli-tests");
         let harness = Harness {
             repo: scratch_in(&target_scratch),
             runtime: scratch_in(&runtime_base),
