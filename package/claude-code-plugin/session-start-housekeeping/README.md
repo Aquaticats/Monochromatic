@@ -88,6 +88,12 @@ because `file-enforcer` serializes runs per worktree through its server and repl
 The hook is `async` in the committed plugin manifest and in `.claude/settings.local.json`, so the session starts
 before the write finishes and the first answer can still read an older copy.
 
+Measured in a disposable fixture checkout with stand-in model endpoints and the installed Claude Code 2.1.348:
+with the hook the stale copy was `TODAY` by the first answer in one of two rounds and by the fourth answer in the
+other, while without the hook every answer of both rounds read `OLD`; with a planted two-second delay in front of
+`file-enforcer`, the first answer read `OLD` and the copy on disk changed after the second answer. The turns are
+counts of real host turns; the file reads and writes were the real `file-enforcer` 0.1.4-alpha.3 on the fixture.
+
 ## Sandbox roots
 
 Claude Code lays its sandbox out as `/tmp/claude-<uid>/<workspace>/<session>/scratchpad`,

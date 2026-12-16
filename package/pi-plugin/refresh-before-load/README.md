@@ -162,6 +162,12 @@ does not wait. A configuration that cannot be read, a missing `file-enforcer` pr
 show one warning line in the session through `context.ui.notify`, naming the checkout and the first diagnostic. A
 healthy run shows nothing.
 
+Measured in a disposable fixture checkout with a stand-in model endpoint and the installed Pi 1.10.0: with the
+plugin the first answer of both rounds read the old copy and the second answer read the new one, while without the
+plugin every answer of both rounds read the old copy; with a planted two-second delay in front of `file-enforcer`, the
+answers read the old copy through the third turn and the new one at the fourth. The turns are counts of real host
+turns; the write was the real `file-enforcer` 0.1.4-alpha.3 on the fixture.
+
 ## Where this plugin has to sit
 
 It has to be **loaded** in the session,
