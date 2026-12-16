@@ -1668,6 +1668,29 @@ Nothing but a round's own habit ran that check before this task existed,
 and seventeen files of this crate drifted that way
 (`doc/planning/git-policy-cli-rust-layout-check-in-the-lint-and-the-gate.md`).
 
+## Give a new source file its placement row
+
+After adding or renaming a Rust source file under `package/git-policy/cli/src/`,
+and before committing it,
+run `mise run //package/git-policy/cli:test:unit` naming
+`bin/the-two-readers-of-the-placement-data-place-every-file-alike.unit.test.ts`.
+The placement data is a record a merge cannot update for a file it brings,
+and no push or daily check runs this package's unit suite,
+so this test is the writer's step.
+When it lists a module with no placement or one naming another folder,
+its failure prints the decided row to add,
+word for word,
+to a file under `package/git-policy/cli/layout-placement/decided/`,
+keyed by the path with the data's `native/` level in front.
+Paste the row into the file the failure names,
+and sharpen its `why` when the file's reason is narrower than the folder's sentence.
+Add no row for a sidecar,
+which follows its subject,
+or for an index,
+which follows the files its folder holds.
+A planning row that names another folder than the file stands in is dropped in the same change,
+because a planning row records a move and is never rewritten after it.
+
 ## Run the source checks before reporting
 
 After changing the package's Rust sources,

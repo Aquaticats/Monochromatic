@@ -1,0 +1,20 @@
+{
+  "native/running_every_check_in_order/the_built_in_policies/policy_worktree_place.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "policy_worktree_place",
+    "why": "It checks the optional worktree-place policy on every worktree add and move, which is one of the policies this folder ships."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/policy_worktree_place_messages.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "policy_worktree_place_messages",
+    "why": "It writes the sentences a worktree-place refusal prints, which are the diagnostics the worktree-place policy this folder ships answers with."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/worktree_place_destination.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "worktree_place_destination",
+    "why": "It reads the destination and the repository's worktree place for a worktree add or move, which the worktree-place policy this folder ships refuses against."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "native/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/checking_the_worktree_place_policy_options.rs": {
+    "crate": "cli",
+    "folder": "the_settings_file_cli_git_config_jsonc",
+    "file": "checking_the_worktree_place_policy_options",
+    "why": "It reads and checks the worktree-place policy's options in the settings file this folder holds."
+  }
+}

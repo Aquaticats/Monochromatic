@@ -60,6 +60,7 @@ import {
   levelOfDataPaths,
 } from './the-crate-split-rounds-left-level-a-data-path-carries.ts';
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
+import { placeOf, } from './the-crate-split-rounds-left-placement-rules.ts';
 import {
   type Placements,
   placementTreeOf,
@@ -248,6 +249,74 @@ type OnePlacingsAnswer = {
 };
 
 /**
+ One target folder's row, as the suggestion of a decided row names it.
+ */
+type TargetFolderRow = {
+  readonly crate: string;
+  readonly folder: string;
+  readonly sentence: string;
+};
+
+/**
+ The decided row a writer adds for a file the readers place differently, word for word with the file it goes in.
+
+ No row is suggested for a sidecar, which follows its subject, or an index, which follows the files its folder holds.
+
+ @param options - the file's path under `src/`, the folder the mover places it in, the target folder rows by their path,
+ and the data's level
+
+ @returns the sentence naming the file of `layout-placement/decided/` and the JSON row to add, or nothing for a sidecar,
+ an index, or a file the mover placed in no target folder the group file names
+
+ @example
+ ```ts
+ const suggestion = decidedRowSuggestionOf({ under: 'lock/unknown.rs', folder: 'lock', targetRows, level: 'native' });
+ ```
+ */
+function decidedRowSuggestionOf({ under, folder, targetRows, level }: {
+  readonly under: string;
+  readonly folder: string;
+  readonly targetRows: ReadonlyMap<string, TargetFolderRow>;
+  readonly level: string;
+},): string | undefined {
+  /**
+   The file's own name, which says whether it is an index or a sidecar no decided row holds.
+   */
+  const name = under.split('/',)
+    .at(-1,)
+    ?? '';
+  if ((name === 'mod.rs') || name.endsWith('_tests.rs',)) return undefined;
+  /**
+   The target folder row the mover's folder names, and nothing when the folder is no target folder of the group file.
+   */
+  const target = targetRows.get(folder,);
+  if (target === undefined) return undefined;
+  /**
+   The key the decided row is written under, which spells the data's level before the file's path.
+   */
+  const key = keyOfStandingPath({
+    pathUnderSource: under,
+    level,
+  },);
+  /**
+   The module name the row gives the file.
+   */
+  const { file, } = placeOf({ pathUnderSource: under, },);
+  return `add to layout-placement/decided/${dirname(key,)
+    .split('/',)
+    .join('__',)}.json the row ${
+    JSON.stringify({
+      [key]: {
+        crate: target.crate,
+        folder: target.folder,
+        file,
+        why: `It is one of the files the folder holds: ${target.sentence}`,
+      },
+    },)
+  }`;
+}
+
+/**
  The mover's own placing of every source file of the crate, read the way its every-folder dry run reads it.
 
  The folders are the queue the dry run builds - `namedFolders`, `foldersStanding`, `resolvedSourceFolders`,
@@ -259,10 +328,12 @@ type OnePlacingsAnswer = {
  root is no folder a move visits either, and its `lib.rs` and `main.rs` stand there. A file of a folder the move already
  wrote whose own shelf the plan names no target folder for - the index of a group folder - is named by no placing.
 
- @returns the answer each file is given, and the counts of what the reading reached
+ @returns the answer each file is given, the target folder rows by their path, and the counts of what the reading
+ reached
  */
 async function theMoversPlacingOfEveryFile(): Promise<{
   readonly answers: ReadonlyMap<string, OnePlacingsAnswer>;
+  readonly targetRows: ReadonlyMap<string, TargetFolderRow>;
   readonly queuedFolders: number;
   readonly targetFolders: number;
 }> {
@@ -294,6 +365,24 @@ async function theMoversPlacingOfEveryFile(): Promise<{
   const data = await readPlacementData({ path: dataPath, },);
   const group: TheGroupOfEachTargetFolder = await readGroupRecord({ path: groupPath, },);
   const decided = await readEveryDecidedRow({ path: decidedPath, },);
+  /**
+   Each target folder row by the path under `src/` its folder stands at, which a suggested row names.
+   */
+  const targetRows = new Map<string, TargetFolderRow>();
+  for (const row of group.rows.values()) {
+    const at = targetFolderPath({
+      group,
+      crate: row.crate,
+      folder: row.folder,
+      sourceFolder: layout.sourceFolder,
+    },);
+    if (at.missing !== undefined) continue;
+    targetRows.set(at.path, {
+      crate: row.crate,
+      folder: row.folder,
+      sentence: row.what_it_holds ?? row.why,
+    },);
+  }
   /**
    The folders the dry run's order visits, built the way the dry run builds them.
    */
@@ -454,6 +543,12 @@ async function theMoversPlacingOfEveryFile(): Promise<{
         answer,
       ];
     },),),
+    targetRows: new Map([...targetRows,].map(function belowTheLevelOfTheRow([folder, row]): [string, TargetFolderRow] {
+      return [
+        belowTheLevel({ folder, sourceFolder: layout.sourceFolder, },),
+        row,
+      ];
+    },),),
     queuedFolders: queued.length,
     targetFolders: targetFolders.size,
   };
@@ -599,6 +694,10 @@ async function theThreePlacingsOfEveryFile(): Promise<{
    The folder the mover's own placing names for each file, which the count of placed files is read from.
    */
   const moverFolders: string[] = [];
+  /**
+   The data's level, which a decided row's key spells before its file's path.
+   */
+  const level = levelOfDataPaths({ data, },);
   for (const source of sources.sources) {
     const under = nameInTree({ root: sourceRoot, path: source, },);
     const noTreeAnswer = answerOf({ placements: noTree, under, },);
@@ -613,7 +712,23 @@ async function theThreePlacingsOfEveryFile(): Promise<{
       ? NOWHERE
       : armAnswer.folder;
     if (moverFolder !== NOWHERE) moverFolders.push(moverFolder,);
-    const line = `\`${under}\`: no tree ${noTreeAnswer.folder}; tree ${treeAnswer.folder}; mover ${armAnswer.folder}`;
+    if (
+      (noTreeAnswer.folder === treeAnswer.folder)
+      && (treeAnswer.folder === moverFolder)
+    ) continue;
+    /**
+     The sentence that prints the row a writer adds to place the file where the mover placed it, when the mover's
+     folder is one target folder.
+     */
+    const suggestion = decidedRowSuggestionOf({
+      under,
+      folder: moverFolder,
+      targetRows: mover.targetRows,
+      level,
+    },);
+    const line = `\`${under}\`: no tree ${noTreeAnswer.folder}; tree ${treeAnswer.folder}; mover ${armAnswer.folder}${
+      suggestion === undefined ? '' : `; ${suggestion}`
+    }`;
     if (noTreeAnswer.folder !== treeAnswer.folder) betweenTheReadings.push(line,);
     if (treeAnswer.folder !== moverFolder) theTreeAndTheMover.push(line,);
     if (noTreeAnswer.folder !== moverFolder) theNoTreeAndTheMover.push(line,);
@@ -762,6 +877,48 @@ await describe({
         expect(placings.targetFolders,).toBeGreaterThan(0,);
         expect(placings.decidedRows,).toBeGreaterThan(0,);
         expect(placings.placedByTheMover,).toBeGreaterThan(0,);
+      },
+    },),
+
+    //endregion
+
+    //region The row a writer adds
+
+    it({
+      name: 'prints the decided row a writer adds for a file the mover placed in a target folder, word for word',
+      fn: () => {
+        const line = decidedRowSuggestionOf({
+          under: 'lock/unknown.rs',
+          folder: 'lock',
+          targetRows: new Map([['lock', { crate: 'cli', folder: 'lock', sentence: 'The lock facts.' },],],),
+          level: 'native',
+        },);
+        expect(line,).toBe('add to layout-placement/decided/native__lock.json the row {"native/lock/unknown.rs":{"crate":"cli","folder":"lock","file":"unknown","why":"It is one of the files the folder holds: The lock facts."}}',);
+      },
+    },),
+
+    it({
+      name: 'names no row for a sidecar or an index, and none when the mover placed the file in no target folder the group file names',
+      fn: () => {
+        const targetRows: ReadonlyMap<string, TargetFolderRow> = new Map([['lock', { crate: 'cli', folder: 'lock', sentence: 'The lock facts.' },],],);
+        expect(decidedRowSuggestionOf({
+          under: 'lock/unknown_tests.rs',
+          folder: 'lock',
+          targetRows,
+          level: 'native',
+        },),).toBeUndefined();
+        expect(decidedRowSuggestionOf({
+          under: 'lock/mod.rs',
+          folder: 'lock',
+          targetRows,
+          level: 'native',
+        },),).toBeUndefined();
+        expect(decidedRowSuggestionOf({
+          under: 'lock/unknown.rs',
+          folder: 'elsewhere',
+          targetRows,
+          level: 'native',
+        },),).toBeUndefined();
       },
     },),
 
