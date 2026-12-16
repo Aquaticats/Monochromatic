@@ -129,7 +129,9 @@ fn an_invalid_bin_seconds_or_workers_argument_fails_the_run() {
         ("workers", ["0.1", "6x"]),
     ];
     for (argument, [bin_seconds, workers]) in cases {
-        let directory = scratch(&format!("collect_invalid_{argument}_{bin_seconds}_{workers}"));
+        let directory = scratch(&format!(
+            "collect_invalid_{argument}_{bin_seconds}_{workers}"
+        ));
         let (root, path) = write_measurement_fixture(&directory);
         let out = directory.join("out.jsonl");
         let output = run_collect(
