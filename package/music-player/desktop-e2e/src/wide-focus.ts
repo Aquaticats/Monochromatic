@@ -22,12 +22,15 @@ import {
 import type { RunContext, } from './context.ts';
 import { expect, } from './errors.ts';
 import {
-  diffBox,
+  type Box,
+  diffBoxWithin,
+  type Image,
   loadImage,
 } from './image.ts';
 import {
   UNFOLDED_ORDER,
   WIDE_POINTS,
+  WIDE_RING_AREAS,
 } from './layout.ts';
 import {
   press,
@@ -41,6 +44,50 @@ import { NO_INDEX, } from './ui-state.ts';
  Fewest differing pixels that prove a focus ring moved.
  */
 const MIN_RING_PIXELS = 40;
+
+/**
+ Compares two screenshots of the same page with the focus ring in two positions, in the two ring areas only.
+
+ @param first - screenshot with the ring on the Open folder pill
+
+ @param second - screenshot with the ring on the folder list
+
+ @param areas - the two ring areas the check looks in
+
+ @returns how many pixels differ in each area
+
+ @throws CheckFailureError when either area changed too little for the ring to have left or arrived
+
+ @example
+ ```ts
+ ringMoveDetail({ first, second, areas: [WIDE_RING_AREAS.openPill, WIDE_RING_AREAS.folderListFirstRow], },);
+ ```
+ */
+export function ringMoveDetail(
+  {
+    first,
+    second,
+    areas,
+  }: {
+    readonly areas: readonly Box[];
+    readonly first: Image;
+    readonly second: Image;
+  },
+): string {
+  const details = areas.map(function compareArea(area,): string {
+    const delta = diffBoxWithin({
+      a: first,
+      b: second,
+      area,
+    },);
+    expect({
+      condition: (delta.box !== undefined) && (delta.count > MIN_RING_PIXELS),
+      message: `the focus ring did not move in ${JSON.stringify(area,)} (${delta.count} differing pixels)`,
+    },);
+    return `${delta.count} pixels differ in ${JSON.stringify(delta.box,)}`;
+  },);
+  return details.join('; ',);
+}
 
 /**
  Records the launch check and the focus-model checks of the wide session.
@@ -168,18 +215,14 @@ export async function checkLaunchAndFocus(
        */
       const second = await session.shot('ring-folder-list',);
 
-      /**
-       How the two screenshots differ.
-       */
-      const delta = diffBox({
-        a: await loadImage(first,),
-        b: await loadImage(second,),
+      return ringMoveDetail({
+        first: await loadImage(first,),
+        second: await loadImage(second,),
+        areas: [
+          WIDE_RING_AREAS.openPill,
+          WIDE_RING_AREAS.folderListFirstRow,
+        ],
       },);
-      expect({
-        condition: (delta.box !== undefined) && (delta.count > MIN_RING_PIXELS),
-        message: `the two focus positions look the same (${delta.count} differing pixels)`,
-      },);
-      return `${delta.count} pixels differ, in ${JSON.stringify(delta.box,)}`;
     },
   },);
   await recorder.verify({

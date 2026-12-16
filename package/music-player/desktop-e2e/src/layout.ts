@@ -9,6 +9,8 @@
  @packageDocumentation
  */
 
+import type { Box, } from './image.ts';
+
 /**
  The wide window, in which the folder list and the track list sit side by side.
  */
@@ -56,6 +58,43 @@ export const FOLDED_ORDER: readonly string[] = [
   'search',
   'settings',
 ];
+
+/**
+ Where the focus ring of the Open folder pill is, in pixels of the wide window: the area measured on 2026-12-03 by
+ `src/ring-session.ts` (`PILL_AREA`). The pill sits at the right end of the 500 px left pane, in the 56 px unfolded
+ header (`ui/bars.slint`, `UnfoldedFoldersHeader` and `OpenPill`).
+ */
+const OPEN_PILL_RING_AREA: Box = {
+  x: 330,
+  y: 0,
+  width: 180,
+  height: 60,
+};
+
+/**
+ Where the focus ring of the first folder name row is, in pixels of the wide window.
+
+ Producers: `ui/folders.slint` places the picker under the 56 px header, starts the names 12 px right of the 48 px rail,
+ gives the first heading row 38 px and every name row 48 px; `ui/focus.slint` gives the ring a 3 px reach around the row.
+ The ring starts on the current folder, which is the first folder at launch, so this is the first name row.
+ */
+const FOLDER_LIST_FIRST_ROW_RING_AREA: Box = {
+  x: 48,
+  y: 56 + 38 - 3,
+  width: 240,
+  height: 48 + 6,
+};
+
+/**
+ The two areas in which the wide session's focus-ring check looks for the ring before and after Tab.
+ */
+export const WIDE_RING_AREAS: {
+  readonly folderListFirstRow: Box;
+  readonly openPill: Box;
+} = {
+  openPill: OPEN_PILL_RING_AREA,
+  folderListFirstRow: FOLDER_LIST_FIRST_ROW_RING_AREA,
+};
 
 /**
  Pointer targets in the wide window, in pixels.
