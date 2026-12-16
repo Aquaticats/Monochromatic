@@ -150,7 +150,7 @@ export function createNewTaskDialog(): NewTaskDialog {
         const metadata = detail.getMetadata();
         void (async function saveTask(): Promise<void> {
           await api({
-            path: '/api/tasks',
+            path: 'api/tasks',
             options: {
               method: 'POST',
               body: JSON.stringify({

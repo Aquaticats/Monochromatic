@@ -8,6 +8,7 @@ import type {
   TaskComplexity,
   TaskPriority,
 } from '../../lib/types.ts';
+import { appPath, } from '../lib/app-path.ts';
 import {
   type AutofillResult,
   METADATA_UNSET,
@@ -148,7 +149,7 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
        Server response containing the AI-suggested metadata payload.
        */
       const response = await fetch(
-        '/api/ai/autofill',
+        appPath('api/ai/autofill',),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', },

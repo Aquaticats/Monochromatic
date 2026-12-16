@@ -92,6 +92,10 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
     reads server-embedded JSON from `<script id="page-data">`,
     builds DOM imperatively
 
+## Mount prefix
+
+This variant mirrors the canonical package's mount prefix contract: the proxy sends the stripped browser-visible prefix in `X-Forwarded-Prefix`, the server validates and embeds it, and every page link, client navigation, API request and bundle address is built through the one address builder.
+
 ## Monorepo dependencies
 
 - `@monochromatic-dev/css-cli`:
