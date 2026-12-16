@@ -51,8 +51,9 @@ the CSS Syntax Module Level 3 section 5 structure layer.
    a build pipeline wants loud failures.
 - **Bounded nesting**:
   block nesting deeper than `MAX_DEPTH` (512) throws a positioned `CssParseError` reading `nesting too deep`.
-  CSS Syntax Module Level 3 sections 5.5.8 and 5.5.9 make component-value and simple-block consumption
-  mutually recursive and set no nesting bound;
+  CSS Syntax Module Level 3 section 5.5.8 says "Consume a simple block from input and return the result."
+  for an opening token, and section 5.5.9 says "Consume a component value from input and append the result to
+  block's value." for anything else, making the two algorithms mutually recursive with no nesting bound;
   the cap protects the JavaScript call stack.
   Measured on 2026-12-16 in Node 26.15.0 on an 8 MiB main-thread stack,
   nested `@media` blocks crashed with a `RangeError` at 2,047 levels and nested rule blocks at 4,172;

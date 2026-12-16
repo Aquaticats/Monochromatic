@@ -28,14 +28,17 @@ import {
 /**
  Maximum block nesting depth the recursive consumers descend into.
 
- CSS Syntax Module Level 3 sections 5.5.8 and 5.5.9 define "consume a
- component value" and "consume a simple block" as mutually recursive and
- set no nesting bound. This parser mirrors that recursion in JavaScript
- call frames (consumeContents -> consumeAtRule -> consumeBlock), so the
- bound protects the call stack: on 2026-12-16, Node 26.15.0 with an 8 MiB
- main-thread stack crashed with RangeError at 2,047 nested `@media all{`
- blocks and at 4,172 nested rule blocks. This cap of 512 sits well under
- both failure points and matches `MAX_DEPTH` in `@monochromatic-dev/jsonc-edit`.
+ CSS Syntax Module Level 3 section 5.5.8 says "Consume a simple block
+ from input and return the result." for an opening token, and section
+ 5.5.9 says "Consume a component value from input and append the result
+ to block's value." for anything else, making the two algorithms mutually
+ recursive with no nesting bound. This parser mirrors that recursion in
+ JavaScript call frames (consumeContents -> consumeAtRule -> consumeBlock),
+ so the bound protects the call stack: on 2026-12-16, Node 26.15.0 with an
+ 8 MiB main-thread stack crashed with RangeError at 2,047 nested
+ `@media all{` blocks and at 4,172 nested rule blocks. This cap of 512
+ sits well under both failure points and matches `MAX_DEPTH` in
+ `@monochromatic-dev/jsonc-edit`.
  */
 export const MAX_DEPTH = 512;
 
