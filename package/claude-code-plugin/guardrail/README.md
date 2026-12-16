@@ -626,8 +626,12 @@ This README does not edit that record.
 
 ### Proposal: check that the bundle matches its sources
 
-Not built yet;
-the owner picks.
+Implemented by the `plugin-bundles` push check on 2026-12-16;
+the owner chose the check after push in the decision of 2026-12-16T09:20:34-05:00
+(`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`, section "A check after each push compares each plugin bundle with its source"),
+and the check is described in
+`package/monorepo-task/core-exec/README.md`, "The committed plugin bundle check".
+The options below are the record of the choice.
 Every option needs the same two preconditions,
 and both hold today:
 the rolldown output is byte-for-byte deterministic
