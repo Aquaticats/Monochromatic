@@ -109,3 +109,15 @@ export { PORT, } from './port.ts';
  @internal
  */
 export { js, } from './asset.ts';
+
+/**
+ OPML source URL schema and `.env` discovery markers, exported so tests can
+ exercise the file-URL branch with and without a discoverable `.env`.
+
+ @internal
+ */
+export {
+  DOT_ENV_ABSENT,
+  DOT_ENV_PATH,
+  getOpmls,
+} from './opmls.ts';
