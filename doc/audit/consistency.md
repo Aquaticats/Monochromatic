@@ -80,26 +80,26 @@ No other multi-word category has this singular/plural mismatch.
 
 README `# heading` lines use at least four different conventions for the same kind of thing:
 
-**Full scoped package name:
-** `# @monochromatic-dev/module-es`,
+**Full scoped package name:**
+`# @monochromatic-dev/module-es`,
 `# @monochromatic-dev/config-oxlint`,
 etc.
 
-**Bare package slug (no scope):
-** `# config-dprint`,
+**Bare package slug (no scope):**
+`# config-dprint`,
 `# module-dom`,
 `# file-enforcer`,
 etc.
 
-**Human-readable title:
-** `# Done`,
+**Human-readable title:**
+`# Done`,
 `# RSS Reader`,
 `# Hall Monitor`,
 `# Exa Search Interface`,
 `# Islands Black`
 
-**Mixed / unique:
-** `# Tsconfig-monochromatic` (title-case with slug),
+**Mixed / unique:**
+`# Tsconfig-monochromatic` (title-case with slug),
 `# @monochromatic-dev/build-css` (scope + different slug than directory `build-tool/css`),
 `# cli-vm (mvm)` (parenthetical alias),
 `# clauce-code-plugins-terminal-title` (typo:
@@ -133,7 +133,7 @@ The rest are split across five different versions:
 - `1.0.0` (2):
    webapp-productivity/rss,
    webapp-search/ai-tree
-- missing (13):
+- missing (15):
    config/dprint,
    config/stylelint,
    config/tsdown,
@@ -142,6 +142,8 @@ The rest are split across five different versions:
    oxlint-plugin/no-restricted-syntax,
   oxlint-plugin/stylistic,
    config/oxlint,
+   config/eslint-deprecated,
+   config/vite-deprecated,
   ssg/aquati.
   cat,
    webapp-productivity/done,
@@ -203,7 +205,7 @@ The vast majority omit both.
 
 ### `sideEffects`
 
-Three different states with no clear pattern by package type:
+Four different forms with no clear pattern by package type:
 
 - `false` (4 packages):
    dev-script/file-enforcer,
@@ -214,7 +216,10 @@ Three different states with no clear pattern by package type:
    all CLIs,
    all claude-code-plugin (except hook-types/hook-utils),
    dev-scripts,
+   webapp-productivity/doodle-widget,
    desktop-daemon/hall-monitor
+- `["./src/process-shim.ts"]` (1 package):
+   build-tool/css
 - missing (45 packages):
    everything else
 
@@ -325,8 +330,8 @@ test-fixture/css-importing-filepath.
 
 Two different naming conventions exist:
 
-**Fixed:
-** renamed `BUGREPORT.*` files to `BUG-REPORT.*` for consistency.
+**Fixed:**
+renamed `BUGREPORT.*` files to `BUG-REPORT.*` for consistency.
 
 ### TROUBLESHOOTING subtopic separator
 
