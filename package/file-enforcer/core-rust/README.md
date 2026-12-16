@@ -355,6 +355,9 @@ never `$XDG_RUNTIME_DIR`.
 
 ## Known limits
 
+- A directory entry whose name is not valid UTF-8 cannot be named in a plan:
+  listing its directory fails with `name-not-utf8` naming the directory and the entry's bytes,
+  instead of skipping the entry.
 - Columns count Unicode scalar values and only LF ends a line,
   the rule `monochromatic-jsonc-edit` documents for its spans.
 - `check` of `mise-path-list` depends on installed `node_modules`,
