@@ -1,5 +1,14 @@
 # Staging under `~/.cache` and the wrapper's cleanup
 
+Note added 2026-12-16T16:27:09-05:00:
+[the slot-unmount design](cli-git-zfs-removal-unmounts-at-the-slot-design.md)
+proposes to unmount the clone at its slot and drop the move and the private checkout this design
+rests on, because that private setting is what makes an unmount here miss the copies other programs
+hold (issue 6992).
+It rests on
+[the real-pool trial](cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md).
+This design stands as written until the project accepts the reversal.
+
 Amended 2026-11-20 in the question tool by the project's acceptance,
 answering "Accept,
 boundary (a) (Recommended)";
