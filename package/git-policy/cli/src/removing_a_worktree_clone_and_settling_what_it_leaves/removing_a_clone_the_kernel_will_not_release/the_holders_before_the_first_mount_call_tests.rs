@@ -286,6 +286,20 @@ impl AQuestion {
     }
 }
 
+/// Give one fixture process Podman's own pause marker in both folders a reader checks.
+fn mark_as_podmans_idle_pause(
+    proc: &Path,
+    pid: &str,
+) {
+    let marker: &[u8] = b"_PODMAN_PAUSE=1\0";
+    let process: PathBuf = proc.join(pid);
+    let thread: PathBuf = process.join("task").join(pid);
+    std::fs::write(process.join("environ"), marker)
+        .expect("the fixture process environment is written");
+    std::fs::write(thread.join("environ"), marker)
+        .expect("the fixture thread environment is written");
+}
+
 /// One fixture scan folder,
 /// owned by this account.
 fn a_scan_folder(root: &Path) -> ScanFile {
@@ -722,4 +736,213 @@ fn two_forces_stop_at_a_private_copy_even_if_the_task_holds_no_path() {
             .iter()
             .any(|holder| return holder.namespace == A_NAMESPACE)
     );
+}
+
+/// What:
+///  An ordinary removal held only by Podman's idle pause process names that process and the command that frees it.
+/// Why:
+///  The kernel locked the pause process's copy,
+///  so no unmount reaches it and this removal signals no process;
+///  the person reads what holds the worktree and what to type,
+///  and the refusal does not send them to a two-force removal that still may not signal it.
+#[test]
+fn an_ordinary_removal_names_podmans_idle_pause_process_and_the_command_that_frees_it() {
+    let root: PathBuf = fixture("preflight-ordinary-podman-pause");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    mark_as_podmans_idle_pause(proc.as_path(), HOLDER_PID);
+    let question: AQuestion = AQuestion::ordinary();
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&TheChildThatEntersAHolderNamespace),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join(HOLDER_PID)],
+            holds: TaskHolds::DoesNotHold,
+            locked: true,
+        }),
+    };
+    let refused: UnmountOutcome = preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("Podman's idle pause process holds a copy and refuses an ordinary removal");
+    let UnmountOutcome::Refused {
+        step,
+        said,
+        ..
+    } = refused
+    else {
+        panic!("a refused turn answers with its refusal: {refused:?}");
+    };
+    assert_eq!(step, "holder-held");
+    for part in [
+        "Podman's idle pause process",
+        "process 4242",
+        A_NAMESPACE,
+        SLOT,
+        "mount 77",
+        "podman system migrate",
+        "stops every running container",
+        "Nothing was changed and nothing was ended",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
+    for part in [
+        "git worktree remove --force --force",
+        "end the process or unit named above",
+    ] {
+        assert!(
+            !said.contains(part),
+            "the sentence stops suggesting {part}: {said}"
+        );
+    }
+    let reader: ScanFile = a_scan_folder(root.as_path());
+    reader
+        .read_the_scan_file(question.dataset, &question.nonce)
+        .expect("the scan file stands after the refusal");
+}
+
+/// What:
+///  A two-force removal refuses Podman's idle pause process without ending or signalling it.
+/// Why:
+///  No removal may signal that process,
+///  and the same refusal names it and the command a person runs,
+///  with the state a preflight leaves.
+#[test]
+fn a_two_force_removal_refuses_podmans_idle_pause_process_without_signalling_it() {
+    let root: PathBuf = fixture("preflight-forced-podman-pause");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    mark_as_podmans_idle_pause(proc.as_path(), HOLDER_PID);
+    let question: AQuestion = AQuestion::one();
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&AStatedNamespaceTable {
+            answer: Ok((mount_line(PRIVATE_COPY, SLOT), Some(PRIVATE_COPY))),
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join(HOLDER_PID)],
+            holds: TaskHolds::DoesNotHold,
+            locked: true,
+        }),
+    };
+    let refused: UnmountOutcome = preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("Podman's idle pause process refuses even a two-force removal");
+    let UnmountOutcome::Refused {
+        step,
+        said,
+        ..
+    } = refused
+    else {
+        panic!("a refused turn answers with its refusal: {refused:?}");
+    };
+    assert_eq!(step, "holder-unendable");
+    for part in [
+        "Podman's idle pause process",
+        "process 4242",
+        A_NAMESPACE,
+        "mount 77",
+        "stops and signals no process",
+        "podman system migrate",
+        "Nothing was changed and nothing was ended",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
+}
+
+/// What:
+///  A second process in the pause process's namespace or a container in its own namespace keeps the refusal the scan gave before.
+/// Why:
+///  A namespace with a running container or any process beside the idle one is never treated as Podman's idle holder alone,
+///  so its refusal keeps the generic holder sentence with the two-force line and names no Podman command.
+#[test]
+fn a_container_or_another_process_keeps_the_holder_refusal_as_today() {
+    let root: PathBuf = fixture("preflight-podman-pause-with-other-process");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    mark_as_podmans_idle_pause(proc.as_path(), HOLDER_PID);
+    thread(
+        proc.as_path(),
+        "4343",
+        Some(A_NAMESPACE),
+        Some(mount_line(PRIVATE_COPY, SLOT).as_str()),
+    );
+    let question: AQuestion = AQuestion::ordinary();
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&TheChildThatEntersAHolderNamespace),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join(HOLDER_PID), proc.join("4343")],
+            holds: TaskHolds::DoesNotHold,
+            locked: true,
+        }),
+    };
+    let refused: UnmountOutcome = preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("another process beside the idle one still refuses the removal");
+    let UnmountOutcome::Refused {
+        said,
+        ..
+    } = refused
+    else {
+        panic!("a refused turn answers with its refusal: {refused:?}");
+    };
+    for part in [
+        "a mount namespace keeps a copy of the clone",
+        "fewer than two forces were given",
+        "git worktree remove --force --force",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
+    for part in ["Podman's idle pause process", "podman system migrate"] {
+        assert!(
+            !said.contains(part),
+            "another holder is not named as Podman's pause: {said}"
+        );
+    }
+
+    let container_root: PathBuf = fixture("preflight-podman-pause-with-container");
+    let container_proc: PathBuf = proc_with_one_holder(container_root.as_path());
+    mark_as_podmans_idle_pause(container_proc.as_path(), HOLDER_PID);
+    let container_namespace: &str = "mnt:[4026532002]";
+    thread(
+        container_proc.as_path(),
+        "4343",
+        Some(container_namespace),
+        Some(mount_line(PRIVATE_COPY + 1, SLOT).as_str()),
+    );
+    let container_question: AQuestion = AQuestion::ordinary();
+    let container_preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: container_proc.clone(),
+        scan_file: a_scan_folder(container_root.as_path()),
+        inside: Some(&TheChildThatEntersAHolderNamespace),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![container_proc.join(HOLDER_PID), container_proc.join("4343")],
+            holds: TaskHolds::DoesNotHold,
+            locked: true,
+        }),
+    };
+    let container_refused: UnmountOutcome = container_preflight
+        .before_the_first_mount_call(&container_question.at())
+        .expect("a running container's namespace still refuses the removal");
+    let UnmountOutcome::Refused {
+        said,
+        ..
+    } = container_refused
+    else {
+        panic!("a refused turn answers with its refusal: {container_refused:?}");
+    };
+    for part in [
+        container_namespace,
+        "4343",
+        "fewer than two forces were given",
+        "git worktree remove --force --force",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
+    for part in ["Podman's idle pause process", "podman system migrate"] {
+        assert!(
+            !said.contains(part),
+            "a container is not named as Podman's pause: {said}"
+        );
+    }
 }

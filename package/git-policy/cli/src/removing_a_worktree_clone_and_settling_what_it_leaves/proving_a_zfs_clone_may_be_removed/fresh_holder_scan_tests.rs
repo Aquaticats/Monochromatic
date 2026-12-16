@@ -16,7 +16,11 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::the_holder_lines;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::{
+    the_holder_lines,
+    the_holder_lines_in,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_podman_idle_pause::PODMAN_IDLE_PROCESS_WORD;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
@@ -76,6 +80,79 @@ fn the_scan_names_its_own_mount_and_every_holders_mount() {
     assert!(
         lines[1].contains(&format!("mount {}", holder.mounts[0].mount_id)),
         "{lines:?}"
+    );
+}
+
+/// One fixture process in a namespace with Podman's idle pause marker when `pause` is true.
+fn a_process_in_namespace(
+    proc: &std::path::Path,
+    pid: &str,
+    namespace: &str,
+    pause: bool,
+) {
+    let process = proc.join(pid);
+    let thread = process.join("task").join(pid);
+    std::fs::create_dir_all(thread.join("ns").as_path()).expect("the fixture thread is made");
+    std::os::unix::fs::symlink(namespace, thread.join("ns/mnt"))
+        .expect("the namespace link is made");
+    let environment: &[u8] = if pause {
+        b"_PODMAN_PAUSE=1\0"
+    } else {
+        b"HOME=/home/user\0"
+    };
+    std::fs::write(process.join("environ"), environment)
+        .expect("the process environment is written");
+    std::fs::write(thread.join("environ"), environment).expect("the thread environment is written");
+}
+
+/// What:
+///  A scan whose one holder is Podman's idle pause process alone names it and the command that frees the copy.
+/// Why:
+///  A destroy before which this scan stands still cancels the destination,
+///  and its line names the process and what a person types rather than leaving them to look it up.
+#[test]
+fn a_podman_pause_holder_line_names_the_process_and_the_command() {
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-podman-pause");
+    let proc = root.join("proc");
+    a_process_in_namespace(proc.as_path(), "4242", "mnt:[4026532001]", true);
+    let mut scan = a_scan();
+    scan.own_mounts.clear();
+    scan.holders = vec![NamespaceHolder {
+        namespace: String::from("mnt:[4026532001]"),
+        task: proc.join("4242/task/4242"),
+        mounts: vec![HeldMount {
+            mount_id: 41,
+            root: PathBuf::from("/"),
+            mount_point: PathBuf::from("/srv/holder"),
+        }],
+    }];
+    let lines: Vec<String> = the_holder_lines_in(&scan, proc.as_path());
+    assert_eq!(lines.len(), 1, "one holder line: {lines:?}");
+    for part in [
+        PODMAN_IDLE_PROCESS_WORD,
+        "process 4242",
+        "podman system migrate",
+        "/srv/holder",
+        "mount 41",
+    ] {
+        assert!(lines[0].contains(part), "the line says {part:?}: {lines:?}");
+    }
+
+    a_process_in_namespace(proc.as_path(), "4343", "mnt:[4026532001]", false);
+    let generic: Vec<String> = the_holder_lines_in(&scan, proc.as_path());
+    assert_eq!(generic.len(), 1, "one holder line: {generic:?}");
+    for part in [
+        "namespace mnt:[4026532001] holds it at",
+        "read through task",
+    ] {
+        assert!(
+            generic[0].contains(part),
+            "the generic line says {part:?}: {generic:?}"
+        );
+    }
+    assert!(
+        !generic[0].contains(PODMAN_IDLE_PROCESS_WORD),
+        "a second process keeps the generic line: {generic:?}"
     );
 }
 

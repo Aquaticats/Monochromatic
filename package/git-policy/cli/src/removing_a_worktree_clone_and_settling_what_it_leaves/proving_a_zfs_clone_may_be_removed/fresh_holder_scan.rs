@@ -41,6 +41,10 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::escape_path;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_podman_idle_pause::{
+    the_only_podman_idle_pause,
+    the_podman_pause_holder_line,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::Path;
@@ -140,6 +144,25 @@ impl FreshHolderScan for TheLiveHolderScan {
 /// const names = theHolderLines(scan);
 /// ```
 pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
+    return the_holder_lines_in(scan, Path::new(PROC_ROOT));
+}
+
+/// What:
+///  The names one scan found,
+///  read against the process tree the caller names,
+///  so a control's fixture tree decides which holder is Podman's idle pause process.
+/// Why:
+///  The release reads `/proc` and a control reads a fixture tree,
+///  and the two answer one list the refusal and the report both print.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = theHolderLinesIn(scan, '/proc');
+/// ```
+pub(crate) fn the_holder_lines_in(
+    scan: &HolderScan,
+    records_root: &Path,
+) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for mount in &scan.own_mounts {
         lines.push(format!(
@@ -147,7 +170,7 @@ pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
             escape_path(&mount.mount_point)
         ));
     }
-    add_other_namespaces(&mut lines, scan);
+    add_other_namespaces(&mut lines, scan, records_root);
     return lines;
 }
 
@@ -164,9 +187,37 @@ pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
 fn add_other_namespaces(
     lines: &mut Vec<String>,
     scan: &HolderScan,
+    records_root: &Path,
 ) {
+    // What: one holder namespace whose only process is Podman's idle pause process, and nothing when another holder
+    //  or a second process in that namespace stands.
+    // Why:  the line names Podman's process and the command that frees its copy only where that process alone holds
+    //  the clone; every other holder keeps the line it had before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pausePid = scan.holders.length === 1 ? theOnlyPodmanIdlePause(scan.holders[0], recordsRoot) : undefined;
+    // ```
+    let pause_pid: Option<i32> = match scan.holders.as_slice() {
+        [holder] => the_only_podman_idle_pause(
+            holder.task.as_path(),
+            holder.namespace.as_str(),
+            records_root,
+        ),
+        _ => None,
+    };
     for holder in &scan.holders {
         for mount in &holder.mounts {
+            if let Some(pid) = pause_pid {
+                lines.push(the_podman_pause_holder_line(
+                    holder.namespace.as_str(),
+                    escape_path(&mount.mount_point).as_str(),
+                    mount.mount_id,
+                    escape_path(&holder.task).as_str(),
+                    pid,
+                ));
+                continue;
+            }
             lines.push(format!(
                 "namespace {} holds it at {} (mount {}, read through task {})",
                 holder.namespace,
@@ -270,7 +321,7 @@ fn the_other_mounts_at_unmount(
         }
     };
     let mut lines = Vec::new();
-    add_other_namespaces(&mut lines, &scan);
+    add_other_namespaces(&mut lines, &scan, Path::new(PROC_ROOT));
     if lines.is_empty() {
         return Ok(None);
     }

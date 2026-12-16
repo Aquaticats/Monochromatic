@@ -173,6 +173,9 @@
 //!   the live answer to one holder namespace's tasks:
 //!   every thread group of one mount namespace,
 //!   read from the kernel's own tree under the root the caller names.
+//! - `the_podman_idle_pause.rs`:
+//!   whether a holder namespace is held by Podman's idle pause process alone,
+//!   and the words that name it and the command that frees its copy.
 //! - `the_reads_inside_a_holder_namespace.rs`:
 //!   the read of one holder namespace's mount table from inside it,
 //!   which is one forked child per namespace,
@@ -512,6 +515,10 @@ pub(crate) mod the_holders_before_the_first_mount_call;
 
 /// The live answer to one holder namespace's tasks.
 pub mod the_live_process_table;
+
+/// Whether a holder namespace is held by Podman's idle pause process alone,
+/// and the words that name it and the command that frees its copy.
+pub(crate) mod the_podman_idle_pause;
 
 /// The reads one process of the command's own namespace answers.
 pub mod the_reads_of_one_process_of_the_commands_namespace;
