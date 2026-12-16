@@ -8,11 +8,12 @@
 
  The trim rewrites the log through a temporary file and a rename, so a reader
  either sees the old file or the kept records and never a half-written one. It
- runs under the same lock the appends take, so an append beside it is serialized
- rather than dropped. When that lock cannot be taken in time the section runs
- unlocked anyway, so immediately before the rename the trim asks what the path
- holds now: a log whose size or file changed under the trim is left exactly as
- the other writer left it, and the temporary file this trim wrote is removed.
+ runs only while it holds the same lock the appends take, so an append beside it
+ is serialized rather than dropped. When that lock cannot be taken in time the
+ trim refuses to run and leaves the log as it is; a trim never renames a log it
+ did not lock. Immediately before the rename the trim still asks what the path
+ holds now, so a log another writer changed outside the lock is left exactly as
+ that writer left it and this trim's temporary file is removed.
 
  @module
  */
@@ -30,7 +31,10 @@ import {
 } from 'node:fs/promises';
 import { dirname, } from 'node:path';
 
-import { withShadowLogLock, } from './log-lock.ts';
+import {
+  type ShadowLogLockBounds,
+  withShadowLogLock,
+} from './log-lock.ts';
 
 /**
  Module logger for shadow-log trims.
@@ -335,6 +339,75 @@ function keptRecords(
 }
 
 /**
+ What reading a log for a trim found.
+
+ A log inside the bound needs no window; a larger one carries the kept window.
+ */
+type TrimWindowRead =
+  | {
+    readonly overBound: false;
+    readonly bytesBefore: number;
+  }
+    | {
+      readonly overBound: true;
+      readonly bytesBefore: number;
+      readonly window: KeptWindow;
+    };
+
+/**
+ Reads a log's size and, when it is past the bound, its kept window.
+
+ The open handle is closed before this helper returns, so a later rename does
+ not free the old file's blocks with a live handle on it.
+
+ @param logPath - Shadow log to inspect
+
+ @returns the size read and the window when past the bound
+
+ @example
+ ```ts
+ await readTrimWindow({ logPath: '/state/shadow.jsonl' });
+ ```
+ */
+async function readTrimWindow(
+  {
+    logPath,
+  }: {
+    readonly logPath: string;
+  },
+): Promise<TrimWindowRead> {
+  /**
+   Open log handle, closed by scope exit before this helper returns.
+   */
+  await using handle = await open(
+    logPath,
+    'r',
+  );
+  /**
+   Byte size of the log as it stands, before anything is written.
+   */
+  const { size: bytesBefore, } = await handle.stat();
+  if (bytesBefore <= SHADOW_LOG_MAX_BYTES) {
+    return {
+      overBound: false,
+      bytesBefore,
+    };
+  }
+  /**
+   The log's last kept window, with the offsets it was cut from.
+   */
+  const window = await readKeptWindow({
+    handle,
+    logPath,
+  },);
+  return {
+    overBound: true,
+    bytesBefore,
+    window,
+  };
+}
+
+/**
  Trims an open log to its newest whole records.
 
  @param logPath - Shadow log to trim
@@ -358,17 +431,15 @@ async function trimOpenedLog(
   },
 ): Promise<ShadowLogTrim> {
   /**
-   Open log handle, closed by scope exit.
+   What the log holds and its kept window when past the bound; the handle is
+   closed by the helper before anything is renamed.
    */
-  await using handle = await open(
-    logPath,
-    'r',
-  );
+  const read = await readTrimWindow({ logPath, },);
   /**
    Byte size of the log as it stands, before anything is written.
    */
-  const { size: bytesBefore, } = await handle.stat();
-  if (bytesBefore <= SHADOW_LOG_MAX_BYTES) {
+  const { bytesBefore, } = read;
+  if (!read.overBound) {
     return {
       bytesBefore,
       bytesAfter: bytesBefore,
@@ -378,10 +449,7 @@ async function trimOpenedLog(
   /**
    The log's last kept window, with the offsets it was cut from.
    */
-  const window = await readKeptWindow({
-    handle,
-    logPath,
-  },);
+  const { window, } = read;
   /**
    The newest whole records the window holds.
    */
@@ -508,9 +576,11 @@ async function trimShadowLog(
   {
     logPath,
     readCurrentIdentity = readLogIdentity,
+    bounds,
   }: {
     readonly logPath: string;
     readonly readCurrentIdentity?: ShadowLogIdentityReader;
+    readonly bounds?: ShadowLogLockBounds;
   },
 ): Promise<ShadowLogTrim> {
   try {
@@ -520,6 +590,7 @@ async function trimShadowLog(
     );
     return await withShadowLogLock({
       logPath,
+      ...(bounds === undefined ? {} : { bounds, }),
       work: async function trimUnderTheLogLock() {
         return await trimShadowLogUnderLock({
           logPath,

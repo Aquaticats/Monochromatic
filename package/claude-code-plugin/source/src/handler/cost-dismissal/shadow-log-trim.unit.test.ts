@@ -25,6 +25,7 @@ import {
   readFile,
   readdir,
   rename,
+  rmdir,
   stat,
   writeFile,
 } from 'node:fs/promises';
@@ -434,8 +435,8 @@ await describe({
             const inodeBefore = (await stat(logPath,)).ino;
             /**
              One whole record another writer appends after the trim read its
-             window, appended without the log's lock: a writer that fell back to
-             the unlocked path of `withShadowLogLock` appends exactly this way.
+             window, appended without the log's lock: a writer that ignores the
+             lock appends exactly this way.
              */
             const appendedLine = recordLine(planted.length,);
             /**
@@ -549,6 +550,56 @@ await describe({
 
         //endregion A log that changed under the trim
 
+        it({
+          name: 'leaves a log past the bound untrimmed when another holder keeps the lock past the budget',
+          fn: async () => {
+            /**
+             Folder holding this case's log and its foreign lock.
+             */
+            const folder = join(
+              SCRATCH,
+              'a-lock-kept-past-the-budget',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            /**
+             Planted lines, oldest first.
+             */
+            const planted = await plantLog({ logPath, bytes: PLANTED_LOG_BYTES, },);
+            /**
+             Lock directory a foreign holder keeps, past the short budget but
+             not yet stale.
+             */
+            const lockPath = `${logPath}.lock`;
+            await mkdir(lockPath,);
+
+            const trim = await trimShadowLog({
+              logPath,
+              bounds: {
+                staleMs: 60_000,
+                retryBudgetMs: 40,
+                retryIntervalMs: 5,
+              },
+            },);
+
+            expect(trim.trimmed,)
+              .toBe(false,);
+            expect(await readFile(
+              logPath,
+              'utf8',
+            ),)
+              .toBe(`${planted.join('\n',)}\n`,);
+            expect((await stat(lockPath,)).isDirectory(),)
+              .toBe(true,);
+            await rmdir(lockPath,);
+          },
+        },),
         it({
           name: 'releases the lock it took',
           fn: async () => {

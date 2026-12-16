@@ -8,9 +8,9 @@
  `log-lock.ts` takes, `<log>.lock`, made with an atomic `mkdir`, so the two
  writers serialize with each other and with themselves.
 
- When the lock cannot be taken in time the section runs unlocked, preferring a
- rare duplicate or a lost trim over a dropped observation, as the Claude Code
- handler does for the same reason.
+ When the lock cannot be taken in time the section does not run and the caller
+ is told by {@link ShadowLogLockUnavailableError}. No section runs unlocked, so
+ an append and a trim never race each other.
 
  @module
  */
@@ -23,8 +23,10 @@ import {
 } from 'node:fs/promises';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import { ShadowLogLockUnavailableError, } from './shadow-log-lock-unavailable-error.ts';
+
 /**
- Module logger for lock takes, releases and the unlocked fallback.
+ Module logger for lock takes and releases.
  */
 const loggerForLock = tagged({ tag: 'pi-cost-dismissal-log-lock', },);
 
@@ -40,7 +42,7 @@ const LOCK_PATH_SUFFIX = '.lock' as const;
 const LOCK_STALE_MS = 5_000;
 
 /**
- Longest total wait for the lock before the section runs unlocked.
+ Longest total wait for the lock before the section is refused.
 
  Twice {@link LOCK_STALE_MS} so a waiting run outlives staleness and reclaims an
  abandoned lock instead of degrading.
@@ -51,6 +53,35 @@ const LOCK_RETRY_BUDGET_MS = 10_000;
  Pause between lock take attempts.
  */
 const LOCK_RETRY_INTERVAL_MS = 25;
+
+/**
+ Timing bounds of a lock take.
+ */
+type ShadowLogLockBounds = {
+  /**
+   Age past which an existing lock directory counts as abandoned.
+   */
+  readonly staleMs: number;
+
+  /**
+   Longest total wait before the section is refused.
+   */
+  readonly retryBudgetMs: number;
+
+  /**
+   Pause between lock take attempts.
+   */
+  readonly retryIntervalMs: number;
+};
+
+/**
+ Production lock bounds.
+ */
+const PRODUCTION_LOCK_BOUNDS: ShadowLogLockBounds = {
+  staleMs: LOCK_STALE_MS,
+  retryBudgetMs: LOCK_RETRY_BUDGET_MS,
+  retryIntervalMs: LOCK_RETRY_INTERVAL_MS,
+};
 
 /**
  Handle for one held lock, whose disposal releases the lock directory it names.
@@ -82,8 +113,10 @@ type ShadowLogLockHandle = {
 async function isLockStale(
   {
     lockPath,
+    staleMs,
   }: {
     readonly lockPath: string;
+    readonly staleMs: number;
   },
 ): Promise<boolean> {
   try {
@@ -91,7 +124,7 @@ async function isLockStale(
      Lock directory metadata, whose mtime is the take time.
      */
     const lockStat = await stat(lockPath,);
-    return (Date.now() - lockStat.mtimeMs) > LOCK_STALE_MS;
+    return (Date.now() - lockStat.mtimeMs) > staleMs;
   } catch (error) {
     loggerForLock.debug(`lock vanished while inspected: ${String(error,)}`,);
     return false;
@@ -138,8 +171,10 @@ async function releaseLock(
 async function tryTakeLock(
   {
     lockPath,
+    staleMs,
   }: {
     readonly lockPath: string;
+    readonly staleMs: number;
   },
 ): Promise<boolean> {
   try {
@@ -147,7 +182,10 @@ async function tryTakeLock(
     return true;
   } catch (error) {
     loggerForLock.debug(`lock take failed: ${String(error,)}`,);
-    if (await isLockStale({ lockPath, },)) {
+    if (await isLockStale({
+      lockPath,
+      staleMs,
+    },)) {
       loggerForLock.debug('reclaiming an abandoned log lock',);
       await releaseLock({ lockPath, },);
     }
@@ -176,7 +214,7 @@ async function runSectionUnderLock<TWorkResult,>(
     work,
   }: {
     readonly lockPath: string;
-    readonly work: () => Promise<TWorkResult>;
+    readonly work: () => Promise<TWorkResult> | TWorkResult;
   },
 ): Promise<TWorkResult> {
   /**
@@ -210,9 +248,11 @@ async function withShadowLogLock<TWorkResult,>(
   {
     logPath,
     work,
+    bounds,
   }: {
     readonly logPath: string;
-    readonly work: () => Promise<TWorkResult>;
+    readonly work: () => Promise<TWorkResult> | TWorkResult;
+    readonly bounds?: ShadowLogLockBounds;
   },
 ): Promise<TWorkResult> {
   /**
@@ -220,28 +260,42 @@ async function withShadowLogLock<TWorkResult,>(
    */
   const lockPath = `${logPath}${LOCK_PATH_SUFFIX}`;
   /**
+   Timing bounds in force: production defaults unless a caller overrides.
+   */
+  const activeBounds = bounds ?? PRODUCTION_LOCK_BOUNDS;
+  /**
    When the first take started, for the retry budget check.
    */
   const startedAt = Date.now();
-  while ((Date.now() - startedAt) < LOCK_RETRY_BUDGET_MS) {
+  while ((Date.now() - startedAt) < activeBounds.retryBudgetMs) {
     /* oxlint-disable eslint/no-await-in-loop -- take attempt N+1 must wait for attempt N's stale check and pause. */
     /**
      Whether this attempt now holds the lock.
      */
-    const taken = await tryTakeLock({ lockPath, },);
+    const taken = await tryTakeLock({
+      lockPath,
+      staleMs: activeBounds.staleMs,
+    },);
     /* oxlint-enable eslint/no-await-in-loop */
     if (taken) return runSectionUnderLock({
       lockPath,
       work,
     },);
     // oxlint-disable-next-line eslint/no-await-in-loop -- retry attempt N+1 must wait for attempt N's backoff pause.
-    await delay(LOCK_RETRY_INTERVAL_MS,);
+    await delay(activeBounds.retryIntervalMs,);
   }
   loggerForLock.warn(
-    `log lock still unavailable after ${String(LOCK_RETRY_BUDGET_MS,)}ms; running the section unlocked`,
+    `log lock still unavailable after ${String(activeBounds.retryBudgetMs,)}ms; refusing the section`,
   );
-  return await work();
+  throw new ShadowLogLockUnavailableError({
+    lockPath,
+    retryBudgetMs: activeBounds.retryBudgetMs,
+  },);
 }
+
+export type { ShadowLogLockBounds, };
+
+export { ShadowLogLockUnavailableError, } from './shadow-log-lock-unavailable-error.ts';
 
 export {
   LOCK_RETRY_BUDGET_MS,

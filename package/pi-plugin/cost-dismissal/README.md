@@ -87,10 +87,11 @@ the same directory the Claude Code handler's `log-lock.ts` takes.
 So an append of either writer and a trim of either one serialize with each other,
 and an append beside a trim loses nothing.
 Should that lock time out,
-so that an append or the other trim can still land beside this one,
-the trim asks the path what it holds immediately before its rename
-and stands down,
-leaving the log exactly as the other writer left it.
+both an append and a trim refuse to run rather than run unlocked,
+so no writer can land between another trim's look at the path and its rename.
+The trim still asks the path what it holds immediately before its rename,
+in case a writer outside this repository changed it,
+and stands down leaving the log exactly as that writer left it.
 
 ## What the writer reads back
 
