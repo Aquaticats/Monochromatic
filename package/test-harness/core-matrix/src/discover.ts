@@ -7,7 +7,10 @@
 
 import type { Dirent, } from 'node:fs';
 import { readdir, } from 'node:fs/promises';
-import { resolve, } from 'node:path';
+import {
+  resolve,
+  sep,
+} from 'node:path';
 
 /**
  Glob suffix for matrix test files.
@@ -57,12 +60,16 @@ export async function discoverTestFiles(cwd: string,): Promise<readonly string[]
         .endsWith(MATRIX_TEST_SUFFIX,))
         return false;
       /**
-       Skip node_modules and dist directories.
+       Skip node_modules and dist directories; a directory name must match a whole path segment, so a file directly
+       inside a top-level `dist` is skipped as well as one below `dist/final`.
        */
       const { parentPath, } = entry;
-      if (parentPath.includes('node_modules',)
-        || parentPath
-          .includes('/dist/',))
+      /**
+       Parent directory names, matched whole so a top-level `dist` is skipped like `dist/final`.
+       */
+      const parentSegments = parentPath.split(sep,);
+      if (parentSegments.includes('node_modules',)
+        || parentSegments.includes('dist',))
         return false;
       return true;
     },)
