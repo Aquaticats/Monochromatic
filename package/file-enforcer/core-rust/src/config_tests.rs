@@ -246,6 +246,25 @@ fn two_package_texts_never_name_one_path() {
 }
 
 #[test]
+fn an_empty_edit_path_is_refused_with_its_pointer() {
+    for kind in ["toml-keys", "json-keys"] {
+        let blocks = if kind == "toml-keys" {
+            r#", "blocks": []"#
+        } else {
+            ""
+        };
+        let text = format!(
+            r#"{{"rules": [{{"kind": "{kind}", "id": "k", "manifests": []{blocks}, "edits": [{{"guard": [], "path": [], "value": "x"}}]}}]}}"#
+        );
+        let joined = decode_errors_joined(&text);
+        assert!(
+            joined.contains("/rules/0/edits/0/path: must name at least one key"),
+            "{kind}: {joined}"
+        );
+    }
+}
+
+#[test]
 fn an_integer_above_signed_64_bit_keeps_its_exact_value() {
     // The first unsigned 64-bit integer that no signed 64-bit integer can hold.
     let above_signed = u64::try_from(i64::MAX).expect("i64::MAX fits in u64") + 1;
