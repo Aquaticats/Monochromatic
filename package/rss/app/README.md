@@ -89,10 +89,20 @@ Create a `.env` file in the project root:
 ```bash
 # Comma-separated list of OPML file URLs
 OPMLS=file://package/rss/app/src/monitor.opml
+# TCP port as a decimal integer from 1 to 65535 (default: 4112)
 RSS_PORT=4112
-# Fetch cache interval in milliseconds (default: 300000 = 5 minutes)
+# Fetch cache interval in milliseconds as a positive decimal integer (default: 300000 = 5 minutes)
 RSS_FETCH_INTERVAL_MS=300000
 ```
+
+Both numeric variables are validated when the server module loads.
+Empty text,
+zero,
+negative,
+fractional,
+whitespace-padded,
+and out-of-range values stop startup instead of binding an ephemeral port or
+freezing the fetch cache salt.
 
 ### OPML format
 
