@@ -1,10 +1,11 @@
 /**
  Failure and re-selection controls for the toolbar's background upload handler.
 
- A failed file read must leave the drawing and its pixels untouched, report the
- original error to the person, and not escape as an unhandled rejection. Every
- selection must clear the file input value so the same filename can be chosen
- again.
+ A background is cleaned before it is shown, and a failed file read or cleaning
+ step must leave the drawing, its pixels and the previous background untouched,
+ report the original error to the person, and not escape as an unhandled
+ rejection. Every selection must clear the file input value so the same filename
+ can be chosen again.
 
  @module
  */
@@ -50,9 +51,20 @@ const EXISTING_STROKE: StrokeData = {
 };
 
 /**
- SVG markup returned by a successful upload fixture.
+ Raw SVG markup returned by a successful upload fixture.
  */
 const UPLOADED_SVG = '<svg id="uploaded"><path d="M0 0"></path></svg>';
+
+/**
+ Cleaned markup the fake sanitizer serializes, distinct from the raw upload so
+ the control proves cleaning ran before the background was shown.
+ */
+const CLEANED_SVG = '<svg id="cleaned"><path d="M0 0"></path></svg>';
+
+/**
+ Previous background markup that a failed cleaning must leave in the overlay.
+ */
+const INITIAL_BACKGROUND_SVG = '<svg id="original"><rect width="1" height="1"></rect></svg>';
 
 /**
  Filename stored on the fake file input before a selection.
@@ -63,6 +75,11 @@ const SAME_FILE_NAME = 'background.svg';
  Error text a failed upload fixture rejects with.
  */
 const PLANTED_READ_FAILURE = 'planted upload read failure';
+
+/**
+ Error text a cleaning fixture throws with.
+ */
+const PLANTED_CLEAN_FAILURE = 'planted background cleaning failure';
 
 /**
  Prefix the toolbar would show before an upload failure's original text.
@@ -120,6 +137,17 @@ type FakeTextLayer = {
 type FakeCanvasContext = {
   readonly clearRectCalls: readonly unknown[];
   clearRect: (x: number, y: number, width: number, height: number,) => void;
+};
+
+/**
+ Minimal parsed SVG node stand-in for the sanitizer walk.
+ */
+type FakeSvgNode = {
+  localName: string;
+  readonly attributes: readonly unknown[];
+  querySelectorAll: (selector: string,) => readonly FakeSvgNode[];
+  remove: () => void;
+  removeAttribute: (name: string,) => void;
 };
 
 //endregion Stand-ins
@@ -238,6 +266,76 @@ function createFakeCanvasContext({
         width,
         height,
       ],);
+    },
+  };
+}
+
+/**
+ Builds the minimal parsed SVG root the sanitizer walks.
+
+ @returns fake SVG root node with no attributes or children
+ */
+function createFakeSvgRoot(): FakeSvgNode {
+  return {
+    localName: 'svg',
+    attributes: [],
+    querySelectorAll: function querySelectorAll(_selector: string,) {
+      return [];
+    },
+    remove: function remove(): void {},
+    removeAttribute: function removeAttribute(_name: string,): void {},
+  };
+}
+
+/**
+ Installs fake DOMParser and XMLSerializer globals around one control.
+
+ @param options - serializer output or failure and call counter
+
+ @returns disposable restoring the previous globals, carrying the parse count
+ */
+function installFakeDom({
+  serialize,
+  parseCalls,
+}: {
+  readonly serialize: () => string;
+  readonly parseCalls: { count: number; };
+},): Disposable {
+  const parserDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'DOMParser',);
+  const serializerDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'XMLSerializer',);
+  function FakeDOMParser(this: { parseFromString: (markup: string, mimeType: string,) => unknown; },) {
+    this.parseFromString = function parseFromString(_markup: string, mimeType: string,) {
+      if (mimeType !== 'image/svg+xml')
+        throw new Error(`unexpected MIME type ${mimeType}`,);
+      parseCalls.count += 1;
+      return { documentElement: createFakeSvgRoot(), };
+    };
+  }
+  function FakeXMLSerializer(this: { serializeToString: (node: FakeSvgNode,) => string; },) {
+    this.serializeToString = function serializeToString(_node: FakeSvgNode,): string {
+      return serialize();
+    };
+  }
+  Object.defineProperty(globalThis, 'DOMParser', {
+    configurable: true,
+    writable: true,
+    value: FakeDOMParser,
+  },);
+  Object.defineProperty(globalThis, 'XMLSerializer', {
+    configurable: true,
+    writable: true,
+    value: FakeXMLSerializer,
+  },);
+  return {
+    [Symbol.dispose](): void {
+      if (parserDescriptor === undefined)
+        Reflect.deleteProperty(globalThis, 'DOMParser',);
+      else
+        Object.defineProperty(globalThis, 'DOMParser', parserDescriptor,);
+      if (serializerDescriptor === undefined)
+        Reflect.deleteProperty(globalThis, 'XMLSerializer',);
+      else
+        Object.defineProperty(globalThis, 'XMLSerializer', serializerDescriptor,);
     },
   };
 }
@@ -388,9 +486,16 @@ await describe({
     },),
 
     it({
-      name: 'replaces the background when the file read succeeds',
+      name: 'cleans and replaces the background when the file read succeeds',
       fn: async function applySuccessfulUpload() {
         setStrokes([EXISTING_STROKE,],);
+        const parseCalls = { count: 0, };
+        using _dom = installFakeDom({
+          serialize: function serializeCleaned(): string {
+            return CLEANED_SVG;
+          },
+          parseCalls,
+        },);
         const control = setupUploadControl({
           file: createFakeFile({
             read: async function readSvg(): Promise<string> {
@@ -401,16 +506,59 @@ await describe({
 
         await dispatchFileChange(control.uploadInput,);
 
+        expect(parseCalls.count,).toBe(1,);
         expect(getStrokes(),).toHaveLength(0,);
-        expect(control.overlay.innerHTML,).toBe(UPLOADED_SVG,);
+        expect(control.overlay.innerHTML,).toBe(CLEANED_SVG,);
         expect(control.sizeCanvasMeter.calls,).toBe(1,);
         expect(control.snapshotMeter.calls,).toBe(1,);
       },
     },),
 
     it({
+      name: 'keeps the drawing and background and reports a file that fails in cleaning',
+      fn: async function keepDrawingOnFailedCleaning() {
+        setStrokes([EXISTING_STROKE,],);
+        using rejections = captureUnhandledRejections();
+        const parseCalls = { count: 0, };
+        using _dom = installFakeDom({
+          serialize: function rejectSerialize(): string {
+            throw new Error(PLANTED_CLEAN_FAILURE,);
+          },
+          parseCalls,
+        },);
+        const control = setupUploadControl({
+          file: createFakeFile({
+            read: async function readSvg(): Promise<string> {
+              return UPLOADED_SVG;
+            },
+          },),
+        },);
+        control.overlay.innerHTML = INITIAL_BACKGROUND_SVG;
+
+        await dispatchFileChange(control.uploadInput,);
+
+        expect(parseCalls.count,).toBe(1,);
+        expect(getStrokes(),).toEqual([EXISTING_STROKE,],);
+        expect(control.textLayer.replaceChildrenCalls,).toBe(0,);
+        expect(control.overlay.innerHTML,).toBe(INITIAL_BACKGROUND_SVG,);
+        expect(control.clearRectCalls,).toHaveLength(0,);
+        expect(control.exportError.hidden,).toBe(false,);
+        expect(control.exportError.textContent,).toContain(UPLOAD_ERROR_PREFIX,);
+        expect(control.exportError.textContent,).toContain(PLANTED_CLEAN_FAILURE,);
+        expect(rejections.reasons,).toHaveLength(0,);
+      },
+    },),
+
+    it({
       name: 'resets the file input value after a file is selected',
       fn: async function resetFileInputValue() {
+        const parseCalls = { count: 0, };
+        using _dom = installFakeDom({
+          serialize: function serializeCleaned(): string {
+            return CLEANED_SVG;
+          },
+          parseCalls,
+        },);
         const control = setupUploadControl({
           file: createFakeFile({
             read: async function readSvg(): Promise<string> {
