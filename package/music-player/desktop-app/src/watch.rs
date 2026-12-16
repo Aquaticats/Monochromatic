@@ -235,39 +235,311 @@ impl Drop for SourceWatcher {
 }
 
 /// What:
-///      `fn debounce_loop(quiet_for, on_change)`.
-///  The debounce thread:
+///      `trait QuietEvents` is the two reads the debounce loop makes:
+///  a blocking read for the first change of a burst,
+///  and a bounded wait for the next one.
+/// Why:
+///       Production reads the watcher's channel with real time;
+///  a test scripts both answers so the order of events and the quiet timeout are deterministic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface QuietEvents {
+///   next(): Change;
+///   nextWithin(patience: number): Change | "timeout" | "closed";
+/// }
+/// ```
+trait QuietEvents {
+    /// What:
+    ///      `fn next(&mut self) -> Result<Change, mpsc::RecvTimeoutError>`.
+    ///  Block until the next change arrives,
+    ///  or answer `Disconnected` (the error case of `Result`, sibling of `Ok`) when the sender closed.
+    /// Why:
+    ///       The debounce loop needs the first change of a burst before it can start its quiet window.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// next(): Change;
+    /// ```
+    fn next(&mut self) -> Result<Change, mpsc::RecvTimeoutError>;
+
+    /// What:
+    ///      `fn next_within(&mut self, patience: Duration) -> Result<Change, mpsc::RecvTimeoutError>`.
+    ///  Wait at most `patience` for another change,
+    ///  answering `Timeout` when none came or `Disconnected` when the sender closed.
+    /// Why:
+    ///       This is the quiet window that ends a burst;
+    ///  a test scripts its answer instead of waiting on a clock.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nextWithin(patience: number): Change | "timeout" | "closed";
+    /// ```
+    fn next_within(
+        &mut self,
+        patience: Duration,
+    ) -> Result<Change, mpsc::RecvTimeoutError>;
+}
+
+/// What:
+///      `impl QuietEvents for mpsc::Receiver<Change>`.
+///  Reads a real watcher channel with the real quiet timeout.
+/// Why:
+///       Production passes the channel from `SourceWatcher::new` unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a real channel implementing QuietEvents
+/// ```
+impl QuietEvents for mpsc::Receiver<Change> {
+    /// What:
+    ///      `fn next(&mut self) -> Result<Change, mpsc::RecvTimeoutError>`.
+    ///  Block for the next change,
+    ///  turning the channel's own close error into `Disconnected`.
+    /// Why:
+    ///       The debounce loop distinguishes a close from a timeout.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// next(): Change { /* wait; on close return "closed" */ }
+    /// ```
+    fn next(&mut self) -> Result<Change, mpsc::RecvTimeoutError> {
+        // What:     `return match self.recv() { ... };`. Take the channel's answer:
+        //           `Ok(change)` keeps the change; `Err(_closed)` becomes `Disconnected`.
+        // Why:      All callers need the one `RecvTimeoutError` shape.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return channel.receiveOr("closed");
+        // ```
+        return match self.recv() {
+            // What:     `Ok(change) => Ok(change)`. A real change arrived.
+            // Why:      Hand it to the debounce loop.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return change;
+            // ```
+            Ok(change) => Ok(change),
+            // What:     `Err(_closed) => Err(mpsc::RecvTimeoutError::Disconnected)`. The sender
+            //           is gone.
+            // Why:      The debounce loop ends when the watcher closes.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return "closed";
+            // ```
+            Err(_closed) => Err(mpsc::RecvTimeoutError::Disconnected),
+        };
+    }
+
+    /// What:
+    ///      `fn next_within(&mut self, patience: Duration) -> Result<Change, mpsc::RecvTimeoutError>`.
+    ///  Wait up to `patience` for another change.
+    /// Why:
+    ///       This is the real quiet window of the watcher.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nextWithin(patience: number): Change | "timeout" | "closed" { return channel.receiveWithin(patience); }
+    /// ```
+    fn next_within(
+        &mut self,
+        patience: Duration,
+    ) -> Result<Change, mpsc::RecvTimeoutError> {
+        // What:     `return self.recv_timeout(patience);`. Wait on the channel's own timer.
+        // Why:      The real debounce still ends after the same quiet time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.receiveWithin(patience);
+        // ```
+        return self.recv_timeout(patience);
+    }
+}
+
+/// What:
+///      `fn debounce_loop_with(quiet_for, on_change)`.
+///  The debounce loop over any `QuietEvents` source:
 /// after a change it waits for `DEBOUNCE_MS` without another (at most `MAX_DEBOUNCE_MS`),
 ///  then calls `on_change` once with the union of what it saw.
 /// Why:
-///       A burst of events becomes one refresh,
-/// and a continuous one still produces a refresh every few seconds.
-fn debounce_loop<F: Fn(Change)>(
-    quiet_for: mpsc::Receiver<Change>,
+///       Keeping the loop over a trait lets a test script the events and the timeout
+///  while production and the scripted test run the same merge code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function debounceLoopWith(quietFor: QuietEvents, onChange: (change: Change) => void): void { ... }
+/// ```
+fn debounce_loop_with<E: QuietEvents, F: Fn(Change)>(
+    mut quiet_for: E,
     on_change: F,
 ) {
-    while let Ok(first_change) = quiet_for.recv() {
+    // What:     `loop { ... }`. Read the first change of a burst, or leave when the sender closes.
+    // Why:      The debounce thread lives until the watcher's channel closes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (true) { const first = quietFor.next(); if (first === "closed") return; ... }
+    // ```
+    loop {
+        // What:     `let first_change: Change = match quiet_for.next() { ... };`. Block for the
+        //           first change or leave on a close.
+        // Why:      A burst starts with one change; a close ends the thread cleanly.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = quietFor.next();
+        // if (first === "closed") return;
+        // ```
+        let first_change: Change = match quiet_for.next() {
+            Ok(change) => change,
+            Err(_closed) => return,
+        };
+        // What:     `let mut gathered: Change = first_change;`. Start the union with the first
+        //           change; `mut` allows merging later ones into it.
+        // Why:      The burst's report is one merged change.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let gathered = first;
+        // ```
         let mut gathered: Change = first_change;
+        // What:     `let first: Instant = Instant::now();`. Remember when the quiet wait started.
+        // Why:      The maximum wait is measured from the first change of the burst.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = performance.now();
+        // ```
         let first: Instant = Instant::now();
+        // What:     `loop { ... }`. Wait for more changes until the quiet time passes or the
+        //           maximum wait is reached.
+        // Why:      A burst becomes one change, and a continuous stream still reports now and then.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (true) { ... }
+        // ```
         loop {
+            // What:     `let waited: Duration = first.elapsed();`. Time since the burst began.
+            // Why:      The maximum debounce bound counts from there.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const waited = performance.now() - first;
+            // ```
             let waited: Duration = first.elapsed();
+            // What:     `let patience: Duration = ...`. The shorter of the quiet window and the
+            //           remaining maximum wait.
+            // Why:      A long burst still reports at the maximum wait.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const patience = Math.min(DEBOUNCE_MS, MAX_DEBOUNCE_MS - waited);
+            // ```
             let patience: Duration = Duration::from_millis(DEBOUNCE_MS)
                 .min(Duration::from_millis(MAX_DEBOUNCE_MS).saturating_sub(waited));
+            // What:     `if patience.is_zero() { break; }`. Stop waiting once the maximum is met.
+            // Why:      Emit what was gathered instead of waiting forever.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (patience <= 0) break;
+            // ```
             if patience.is_zero() {
                 break;
             }
-            match quiet_for.recv_timeout(patience) {
+            // What:     `match quiet_for.next_within(patience) { ... }`. Wait for another change;
+            //           merge it, stop on a timeout, or leave on a close.
+            // Why:      This is the quiet-time decision at the heart of the debounce.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const next = quietFor.nextWithin(patience);
+            // if (next === "closed") return;
+            // if (next === "timeout") break;
+            // gathered = merge(gathered, next);
+            // ```
+            match quiet_for.next_within(patience) {
+                // What:     `Ok(change) => gathered = gathered.merge(change)`. Add the new
+                //           paths or "everything" to the union.
+                // Why:      The debounce reports the union of the burst.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // gathered = merge(gathered, change);
+                // ```
                 Ok(change) => gathered = gathered.merge(change),
+                // What:     `Err(mpsc::RecvTimeoutError::Timeout) => break`. No event for the
+                //           patience span, so the burst is over.
+                // Why:      This is the quiet moment that emits the report.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // break;
+                // ```
                 Err(mpsc::RecvTimeoutError::Timeout) => break,
+                // What:     `Err(mpsc::RecvTimeoutError::Disconnected) => return`. The sender
+                //           closed during the burst.
+                // Why:      No watcher remains to report to.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return;
+                // ```
                 Err(mpsc::RecvTimeoutError::Disconnected) => return,
             }
         }
+        // What:     `tracing::debug!(...)`. Log how long the burst took to settle.
+        // Why:      A slow settle explains a delayed refresh in the log.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // logger.debug({ waitedMs: performance.now() - first }, "source change settled; a refresh is requested");
+        // ```
         tracing::debug!(
             waited_ms = first.elapsed().as_millis(),
             "source change settled; a refresh is requested"
         );
+        // What:     `on_change(gathered);`. Report the merged change once.
+        // Why:      One burst becomes one refresh request.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // onChange(gathered);
+        // ```
         on_change(gathered);
     }
+}
+
+/// What:
+///      `fn debounce_loop(quiet_for, on_change)`.
+///  The debounce thread over the watcher's real channel:
+/// after a change it waits for `DEBOUNCE_MS` without another (at most `MAX_DEBOUNCE_MS`),
+///  then calls `on_change` once with the union of what it saw.
+/// Why:
+///       Production uses the real channel; the loop itself lives in `debounce_loop_with`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function debounceLoop(quietFor: Receiver<Change>, onChange: (change: Change) => void): void {
+///   debounceLoopWith(quietFor, onChange);
+/// }
+/// ```
+fn debounce_loop<F: Fn(Change)>(
+    quiet_for: mpsc::Receiver<Change>,
+    on_change: F,
+) {
+    // What:     `debounce_loop_with(quiet_for, on_change);`. Run the shared loop over the
+    //           real channel and its real quiet timeout.
+    // Why:      No behavior differs from the production path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // debounceLoopWith(quiet_for, on_change);
+    // ```
+    debounce_loop_with(quiet_for, on_change);
 }
 
 /// What:

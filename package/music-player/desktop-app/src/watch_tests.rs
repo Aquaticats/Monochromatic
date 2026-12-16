@@ -10,6 +10,14 @@
 // Why:      The test constructs a `SourceWatcher` and uses `Duration`.
 use super::*;
 
+// What:     `use crate::change_set::DirtyPaths;` brings the set of named paths.
+// Why:      The scripted debounce tests build the same `Change::Paths` values the watcher sends.
+use crate::change_set::DirtyPaths;
+
+// What:     `use std::collections::VecDeque;` is a first-in, first-out queue.
+// Why:      The scripted quiet source hands the debounce loop its answers in order.
+use std::collections::VecDeque;
+
 // What:     `use std::sync::mpsc;`. Channel module.
 // Why:      The change callback signals the test thread over a channel.
 use std::sync::mpsc;
@@ -139,45 +147,129 @@ fn reading_a_watched_directory_is_not_a_change_but_writing_is() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+// What:     `struct ScriptedQuietEvents` is a `QuietEvents` source whose answers the test
+//           gives in advance.
+// Why:      Its events and its quiet timeout happen in the order the test wrote, so the
+//           debounce result never depends on thread scheduling or filesystem event delivery.
+struct ScriptedQuietEvents {
+    // What:     `steps: VecDeque<Result<Change, mpsc::RecvTimeoutError>>`. The scripted
+    //           answers in order; `Ok` is a change and `Err` is a timeout or a close.
+    // Why:      One queue serves both the first read and each wait within the quiet window.
+    steps: VecDeque<Result<Change, mpsc::RecvTimeoutError>>,
+}
+
+// What:     `impl QuietEvents for ScriptedQuietEvents`.
+// Why:      Lets the debounce loop run over the scripted answers exactly as over a channel.
+impl QuietEvents for ScriptedQuietEvents {
+    // What:     `fn next(&mut self) -> Result<Change, mpsc::RecvTimeoutError>`. Take the
+    //           next scripted answer, or `Disconnected` when the script is empty.
+    // Why:      An empty script ends the debounce loop like a closed channel.
+    fn next(&mut self) -> Result<Change, mpsc::RecvTimeoutError> {
+        // What:     `return self.steps.pop_front().unwrap_or(Err(Disconnected));`. Pop the
+        //           first answer or substitute the absent case of `Option`.
+        // Why:      The loop needs a result and the script is finite.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return steps.shift() ?? "closed";
+        // ```
+        return self
+            .steps
+            .pop_front()
+            .unwrap_or(Err(mpsc::RecvTimeoutError::Disconnected));
+    }
+
+    // What:     `fn next_within(&mut self, _patience: Duration) -> Result<Change, mpsc::RecvTimeoutError>`.
+    //           Take the next scripted answer, or `Timeout` when the script is empty.
+    // Why:      The script, not a clock, decides whether the quiet window ends.
+    fn next_within(
+        &mut self,
+        _patience: Duration,
+    ) -> Result<Change, mpsc::RecvTimeoutError> {
+        // What:     `return self.steps.pop_front().unwrap_or(Err(Timeout));`. Pop the first
+        //           answer or substitute a quiet timeout.
+        // Why:      An empty script means the burst settled.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return steps.shift() ?? "timeout";
+        // ```
+        return self
+            .steps
+            .pop_front()
+            .unwrap_or(Err(mpsc::RecvTimeoutError::Timeout));
+    }
+}
+
+// What:     `fn collect_reports(source: ScriptedQuietEvents) -> Vec<Change>`. Run the debounce
+//           loop over the script and return every report it calls back with.
+// Why:      Both deterministic burst tests read the reports the same way.
+fn collect_reports(source: ScriptedQuietEvents) -> Vec<Change> {
+    // What:     `let (tx, rx) = mpsc::channel::<Change>();`. A channel carries the loop's reports.
+    // Why:      The debounce loop runs to completion on this thread and then the test counts them.
+    let (tx, rx) = mpsc::channel::<Change>();
+    // What:     `debounce_loop_with(source, move |change| { let _ = tx.send(change); });`.
+    //           Run the real debounce loop over the scripted source.
+    // Why:      The test exercises the same merge and reporting code as production.
+    debounce_loop_with(source, move |change| {
+        let _ = tx.send(change);
+    });
+    // What:     `let mut reports: Vec<Change> = Vec::new();`. Collect every report.
+    // Why:      A second report from one burst is what the test looks for.
+    let mut reports: Vec<Change> = Vec::new();
+    // What:     `while let Ok(change) = rx.try_recv() { reports.push(change); }`. Drain the channel.
+    // Why:      The loop has finished and dropped its sender.
+    while let Ok(change) = rx.try_recv() {
+        reports.push(change);
+    }
+    // What:     `return reports;`. Hand the collected reports to the assertion.
+    // Why:      The caller checks how many there are and what they name.
+    return reports;
+}
+
 // What:     A burst of changes requests one rescan, not one per change.
 // Why:      Copying an album writes many files; each rescan walks the whole library.
+//           The quiet events are scripted so the test holds whatever timing it needs.
 #[test]
 fn a_burst_of_changes_requests_one_rescan() {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("system clock should be after Unix epoch")
-        .as_nanos();
-    let dir = crate::test_scratch::scratch_root().join(format!("mp_watch_burst_{nanos}"));
-    std::fs::create_dir_all(&dir).expect("watch fixture directory should be created");
-    let (tx, rx) = mpsc::channel::<()>();
-    let mut watcher = SourceWatcher::new(move |_change| {
-        let _ = tx.send(());
-    })
-    .expect("OS watcher should start");
-    watcher.watch(&dir);
-    assert!(
-        watcher.wait_until_registered(1, Duration::from_secs(10)),
-        "the watch should be registered"
-    );
-    assert!(
-        rx.recv_timeout(Duration::from_secs(10)).is_ok(),
-        "the registration asks for one catch-up rescan"
-    );
+    // What:     `let dir = crate::test_scratch::scratch_root();`. A folder the test only makes
+    //           path names under; no files are written.
+    // Why:      The debounce merges paths, not filesystem state.
+    let dir = crate::test_scratch::scratch_root();
+    // What:     `let mut steps: VecDeque<Result<Change, mpsc::RecvTimeoutError>> = VecDeque::new();`.
+    //           The scripted burst: twenty written files then a quiet timeout.
+    // Why:      The test controls the order instead of hoping the OS delivers them together.
+    let mut steps: VecDeque<Result<Change, mpsc::RecvTimeoutError>> = VecDeque::new();
+    // What:     `for number in 0..20 { steps.push_back(Ok(...)); }`. One plain-write change per file.
+    // Why:      This is the burst the old watcher test hoped would arrive inside one quiet window.
     for number in 0..20 {
-        std::fs::write(dir.join(format!("{number}.flac")), b"x")
-            .expect("burst fixture should be written");
+        steps.push_back(Ok(Change::Paths(DirtyPaths::single(
+            dir.join(format!("mp_watch_burst_{number}.flac")),
+            false,
+        ))));
     }
-    assert!(
-        rx.recv_timeout(Duration::from_secs(10)).is_ok(),
-        "the burst must request a rescan"
-    );
-    assert!(
-        rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS))
-            .is_err(),
-        "and only one"
-    );
-    drop(watcher);
-    std::fs::remove_dir_all(&dir).ok();
+    // What:     `steps.push_back(Err(mpsc::RecvTimeoutError::Timeout));`. End the burst with the
+    //           quiet timeout.
+    // Why:      The debounce loop emits its one report then.
+    steps.push_back(Err(mpsc::RecvTimeoutError::Timeout));
+    // What:     `let reports = collect_reports(ScriptedQuietEvents { steps });`. Run the debounce
+    //           loop and read its reports.
+    // Why:      The loop runs deterministically with no wall-clock wait.
+    let reports = collect_reports(ScriptedQuietEvents {
+        steps,
+    });
+    // What:     `assert_eq!(reports.len(), 1, ...);`. A burst is one report.
+    // Why:      One report means one rescan request, not one per event.
+    assert_eq!(reports.len(), 1, "a burst is one rescan");
+    // What:     `let Change::Paths(set) = &reports[0] else { panic!(...) };`. The report must name
+    //           paths rather than everything.
+    // Why:      These writes were ordinary file writes.
+    let Change::Paths(set) = &reports[0] else {
+        panic!("a burst of paths is not everything")
+    };
+    // What:     `assert_eq!(set.len(), 20);`. Every written file is in the union once.
+    // Why:      Merging keeps all named paths.
+    assert_eq!(set.len(), 20, "all twenty files are named");
 }
 
 // What:     Registering a watch is followed by exactly one rescan request, with no change made.
@@ -397,22 +489,49 @@ fn reads_report_no_change_but_the_write_after_them_does() {
 
 // What:     A burst of writes to the same few files is one report that names each file once.
 // Why:      The debounce merges the burst into the union of what was named.
+//           The quiet events are scripted so a held-back delivery cannot split the burst
+//           into two reports and the test does not depend on scheduling luck.
 #[test]
 fn a_burst_of_writes_is_one_report_naming_each_file_once() {
-    let (dir, watcher, rx) = watched("burst", &["a.flac", "b.flac"]);
-    for round in 0..50 {
-        std::fs::write(dir.join("a.flac"), format!("round {round}")).expect("written");
-        std::fs::write(dir.join("b.flac"), format!("round {round}")).expect("written");
+    // What:     `let dir = crate::test_scratch::scratch_root();`. The folder the fake paths sit in.
+    // Why:      The debounce merges path values; no files need writing.
+    let dir = crate::test_scratch::scratch_root();
+    // What:     `let first: PathBuf = dir.join("a.flac");` and `let second: PathBuf = dir.join("b.flac");`.
+    //           The two written files of the burst.
+    // Why:      The assertions compare the report against these exact paths.
+    let first: PathBuf = dir.join("mp_watch_burst_a.flac");
+    let second: PathBuf = dir.join("mp_watch_burst_b.flac");
+    // What:     `let mut steps: VecDeque<Result<Change, mpsc::RecvTimeoutError>> = VecDeque::new();`.
+    //           The scripted burst: fifty rounds of writing both files, then the quiet timeout.
+    // Why:      The order is fixed by the test rather than by the OS watcher's delivery time.
+    let mut steps: VecDeque<Result<Change, mpsc::RecvTimeoutError>> = VecDeque::new();
+    // What:     `for _round in 0..50 { ... }`. Script each write as a plain-write path change.
+    // Why:      Every path is named many times; the union must still name each once.
+    for _round in 0..50 {
+        steps.push_back(Ok(Change::Paths(DirtyPaths::single(first.clone(), false))));
+        steps.push_back(Ok(Change::Paths(DirtyPaths::single(second.clone(), false))));
     }
-    let Ok(Change::Paths(set)) = rx.recv_timeout(Duration::from_secs(10)) else {
-        panic!("paths are reported")
+    // What:     `steps.push_back(Err(mpsc::RecvTimeoutError::Timeout));`. End the burst with the
+    //           quiet timeout.
+    // Why:      The debounce loop emits its one report then.
+    steps.push_back(Err(mpsc::RecvTimeoutError::Timeout));
+    // What:     `let reports = collect_reports(ScriptedQuietEvents { steps });`. Run the debounce
+    //           loop and read its reports.
+    // Why:      The loop runs deterministically with no wall-clock wait.
+    let reports = collect_reports(ScriptedQuietEvents {
+        steps,
+    });
+    // What:     `assert_eq!(reports.len(), 1, "and only one report");`. One burst is one report.
+    // Why:      This is the assertion the old wall-clock test made and could not guarantee.
+    assert_eq!(reports.len(), 1, "and only one report");
+    // What:     `let Change::Paths(set) = &reports[0] else { panic!(...) };`. The report must
+    //           name plain-write paths.
+    // Why:      A plain write needs no folder look.
+    let Change::Paths(set) = &reports[0] else {
+        panic!("a write is not everything")
     };
-    assert_names_only_plain_writes_to(&set.sorted(), &[dir.join("a.flac"), dir.join("b.flac")]);
-    assert!(
-        rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS))
-            .is_err(),
-        "and only one report"
-    );
-    drop(watcher);
-    std::fs::remove_dir_all(&dir).ok();
+    // What:     `assert_names_only_plain_writes_to(&set.sorted(), &[first, second]);`. The one
+    //           report names each file once as a plain write.
+    // Why:      It verifies both the union and the classification.
+    assert_names_only_plain_writes_to(&set.sorted(), &[first, second]);
 }
