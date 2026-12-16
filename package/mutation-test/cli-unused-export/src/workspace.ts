@@ -10,8 +10,13 @@
 import {
   glob,
   readFile,
+  stat,
 } from 'node:fs/promises';
-import { posix, } from 'node:path';
+import {
+  dirname,
+  join,
+  posix,
+} from 'node:path';
 import { parse as parseYaml, } from 'yaml';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -49,6 +54,52 @@ export type WorkspacePackage = {
 //region Workspace globs
 
 /**
+ Workspace manifest file name marking the repository root.
+ */
+const WORKSPACE_MANIFEST = 'pnpm-workspace.yaml';
+
+/**
+ Finds the nearest directory holding the workspace manifest at or above a
+ starting directory.
+ 
+ @param startDirectory - Absolute directory to begin the walk from.
+ 
+ @returns Absolute nearest directory holding `pnpm-workspace.yaml`.
+ 
+ @throws Error when no directory up to the filesystem root holds the manifest.
+ 
+ @example
+ ```ts
+ const root = findWorkspaceRoot({ startDirectory: process.cwd() });
+ ```
+ */
+export async function findWorkspaceRoot({
+  startDirectory,
+}: Readonly<{
+  startDirectory: string;
+}>): Promise<string> {
+  /* oxlint-disable eslint/no-await-in-loop -- Walk parents in order until the nearest workspace manifest. */
+  for (let current = startDirectory; ;) {
+    if (await stat(
+      join(
+        current,
+        WORKSPACE_MANIFEST,
+      ),
+      { throwIfNoEntry: false, },
+    ) !== undefined)
+      return current;
+    /**
+     Parent directory, equal to the current directory at the filesystem root.
+     */
+    const parent = dirname(current,);
+    if (parent === current)
+      throw new Error(`no ${WORKSPACE_MANIFEST} in ${startDirectory} or any directory above it`,);
+    current = parent;
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+}
+
+/**
  Reads the pnpm workspace package globs.
  
  @param workspaceRoot - Absolute workspace root holding `pnpm-workspace.yaml`.
@@ -74,7 +125,7 @@ async function workspaceGlobs({
   const manifest: unknown = parseYaml(await readFile(
     posix.join(
       workspaceRoot,
-      'pnpm-workspace.yaml',
+      WORKSPACE_MANIFEST,
     ),
     'utf8',
   ),);
