@@ -74,6 +74,45 @@ function isIpinfoLiteRecord(value: unknown,): value is IpinfoLiteRecord {
 }
 
 /**
+ Parses one IPinfo NDJSON line while wrapping JSON syntax errors as database errors.
+ 
+ @param line - NDJSON line already known to mention the target ASN.
+ 
+ @param targetAsn - ASN named in the syntax diagnostic.
+ 
+ @returns Parsed JSON value before runtime shape validation.
+ 
+ @throws {@link AsnDatabaseError} when the line is not valid JSON.
+ 
+ @example
+ ```ts
+ parseJsonLine({
+   line: '{"asn":"AS64500","network":"192.0.2.0/24"}',
+   targetAsn: 'AS64500',
+ });
+ ```
+ */
+function parseJsonLine(
+  {
+    line,
+    targetAsn,
+  }: {
+    readonly line: string;
+    readonly targetAsn: string;
+  },
+): unknown {
+  try {
+    return JSON.parse(line,);
+  }
+  catch (error) {
+    throw new AsnDatabaseError(
+      `IPinfo Lite record for ${targetAsn} is not valid JSON.`,
+      { cause: error, },
+    );
+  }
+}
+
+/**
  Parses one IPinfo NDJSON line when ASN matches.
  
  @param line - NDJSON line.
@@ -104,7 +143,10 @@ function parseMatchingNetwork(
   /**
    Parsed NDJSON value before runtime shape validation.
    */
-  const entry: unknown = JSON.parse(line,);
+  const entry: unknown = parseJsonLine({
+    line,
+    targetAsn,
+  },);
   if (!isIpinfoLiteRecord(entry,)) {
     if (isRecord(entry,) && (entry.asn === targetAsn)) {
       throw new AsnDatabaseError(
