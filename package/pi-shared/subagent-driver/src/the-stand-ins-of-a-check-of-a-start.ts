@@ -23,6 +23,10 @@ import {
 } from 'node:path';
 import { env, } from 'node:process';
 import { promisify, } from 'node:util';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 //region Constants
 
@@ -177,13 +181,16 @@ export async function makeAThrowawayRepository(repository: string,): Promise<str
    What the repository's `main` names now.
    */
   const { stdout, } = await execFileAsync(
-    'git',
+    standingGitProgram,
     [
       'rev-parse',
       '--verify',
       'main',
     ],
-    { cwd: repository, },
+    {
+      cwd: repository,
+      env: fixtureGitEnvironment(),
+    },
   );
   return stdout.trim();
 }
@@ -267,10 +274,11 @@ async function git({
 },): Promise<void> {
   try {
     await execFileAsync(
-      'git',
+      standingGitProgram,
       [...words,],
       {
         cwd: folder,
+        env: fixtureGitEnvironment(),
         timeout: GIT_SECONDS * MILLISECONDS_PER_SECOND,
         killSignal: 'SIGKILL',
       },

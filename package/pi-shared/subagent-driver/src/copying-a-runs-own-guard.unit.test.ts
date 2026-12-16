@@ -34,6 +34,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
   ARMED_FROM_FILE_NAME,
   copyOfTheGuardMadeIn,
   FILES_THE_GUARDS_COPY_HOLDS,
@@ -151,9 +155,13 @@ async function makeTestFolders(name: string, isARepository: boolean,): Promise<T
       ],
     ]) {
       const git = spawnSync(
-        'git',
+        standingGitProgram,
         words,
-        { cwd: checkoutFolder, encoding: 'utf8', },
+        {
+          cwd: checkoutFolder,
+          env: fixtureGitEnvironment(),
+          encoding: 'utf8',
+        },
       );
       if (git.status !== 0) {
         throw new Error(`the fixture's own repository could not be made: git ${words.join(' ',)} answered ${String(git.status,)}: ${git.stderr}`,);
@@ -426,9 +434,13 @@ await describe({
              The commit of the fixture, asked for by this test rather than by the code under test.
              */
             const asked = spawnSync(
-              'git',
+              standingGitProgram,
               ['rev-parse', 'HEAD',],
-              { cwd: folders.checkoutFolder, encoding: 'utf8', },
+              {
+                cwd: folders.checkoutFolder,
+                env: fixtureGitEnvironment(),
+                encoding: 'utf8',
+              },
             );
             /**
              What the record says.
@@ -470,9 +482,13 @@ await describe({
              A checkout with no commit at all, which is what a folder that was only initialised is.
              */
             const git = spawnSync(
-              'git',
+              standingGitProgram,
               ['init', '--quiet',],
-              { cwd: folders.checkoutFolder, encoding: 'utf8', },
+              {
+                cwd: folders.checkoutFolder,
+                env: fixtureGitEnvironment(),
+                encoding: 'utf8',
+              },
             );
             expect(git.status,).toBe(0,);
             /**

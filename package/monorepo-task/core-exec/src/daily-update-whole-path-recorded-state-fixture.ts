@@ -10,6 +10,10 @@
 
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { run, } from './daily-update-whole-path-programs-fixture.ts';
 
@@ -99,14 +103,17 @@ export async function readCommits({
    The repository's commits, each subject followed by the paths it landed.
    */
   const log = await run({
-    program: 'git',
+    program: standingGitProgram,
     args: [
       'log',
       '--format=@@%s',
       '--name-only',
     ],
     directory: root,
-    environment,
+    environment: {
+      ...environment,
+      ...fixtureGitEnvironment(),
+    },
   },);
   return log.stdout
     .split('@@',)

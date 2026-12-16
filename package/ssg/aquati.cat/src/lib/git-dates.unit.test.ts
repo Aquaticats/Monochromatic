@@ -28,6 +28,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import spawn from 'nano-spawn';
 
 import {
@@ -119,9 +123,10 @@ async function errorFrom(operation: () => unknown,): Promise<unknown> {
 /**
  Runs one git command in a fixture repository.
  
- `HOME` is the fixture's own directory, the system configuration is skipped and
- the session bus is blanked, so the fixture reaches neither the account's git
- configuration nor a service manager of this machine.
+ The shared fixture Git environment names the standing Git, skips the account's
+ Git configuration, omits the session places, and keeps the fixture's own home,
+ so the fixture reaches neither the account's Git configuration nor a service
+ manager of this machine.
  
  @param directory - fixture repository to run in
  
@@ -146,9 +151,8 @@ async function runFixtureGit(
    Environment overrides, merged over the test process's own environment.
   */
   const env = {
+    ...fixtureGitEnvironment(),
     HOME: directory,
-    DBUS_SESSION_BUS_ADDRESS: '',
-    GIT_CONFIG_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     GIT_AUTHOR_NAME: 'Fixture Author',
     GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
@@ -163,7 +167,7 @@ async function runFixtureGit(
    Captured stdout of the git command.
    */
   const { stdout, } = await spawn(
-    'git',
+    standingGitProgram,
     args,
     {
       cwd: directory,
@@ -176,8 +180,8 @@ async function runFixtureGit(
 /**
  Commits the named paths at one author date and returns the new commit's hash.
  
- The paths are named in the commit command itself, because this repository's Git
- policy refuses a commit that does not.
+ Every path is staged and then named on the commit itself, so the fixture's
+ standing Git commits exactly those paths.
  
  @param directory - fixture repository
  
@@ -202,6 +206,15 @@ async function commitFixture(
     readonly paths: readonly string[];
   },
 ): Promise<string> {
+  await runFixtureGit({
+    directory,
+    args: [
+      'add',
+      '--all',
+      '--',
+      '.',
+    ],
+  },);
   await runFixtureGit({
     directory,
     authorDate,

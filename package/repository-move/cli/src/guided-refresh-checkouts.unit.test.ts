@@ -28,6 +28,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   createGuidedConfig,
@@ -182,8 +186,9 @@ async function run(directory: string, args: readonly string[],): Promise<string>
   /**
    What the call returned.
    */
-  const result = await execFileAsync('/usr/bin/git', ['-C', directory, ...args,], {
+  const result = await execFileAsync(standingGitProgram, ['-C', directory, ...args,], {
     encoding: 'utf8',
+    env: fixtureGitEnvironment(),
     timeout: GIT_DEADLINE_SECONDS * 1_000,
   },);
   return result.stdout;
@@ -203,7 +208,10 @@ async function run(directory: string, args: readonly string[],): Promise<string>
  */
 async function makeRepository(path: string,): Promise<void> {
   await mkdir(path, { recursive: true, },);
-  await execFileAsync('/usr/bin/git', ['init', '--quiet', '--initial-branch=main', path,], { encoding: 'utf8', },);
+  await execFileAsync(standingGitProgram, ['init', '--quiet', '--initial-branch=main', path,], {
+    encoding: 'utf8',
+    env: fixtureGitEnvironment(),
+  },);
   await writeFile(join(path, TRACKED_FILE,), 'the fixture repository\n',);
   await run(path, ['add', TRACKED_FILE,],);
   await run(path, [

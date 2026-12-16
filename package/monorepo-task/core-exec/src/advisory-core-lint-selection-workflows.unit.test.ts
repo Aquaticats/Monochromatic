@@ -17,7 +17,7 @@
  One file of each linted kind is committed, then changed, and the diff between the two commits is read through the step's
  own words. The fixture's `git` is the standing one: this machine's `git` on `PATH` is the wrapper, which hands a commit to
  the commit service of its checkout and has this account's manager start one
- (`package/git-policy/cli/bin/fixture-git-environment-for-tests.ts`), so the fixture is given a search path of the
+ (`package/test-harness/core/src/git-fixture-environment-for-tests.ts`), so the fixture is given a search path of the
  system's own directories and neither place that names this session.
  */
 import { execFile, } from 'node:child_process';
@@ -39,6 +39,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { STATIC_PATHSPECS, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
@@ -86,10 +90,8 @@ const scratchParent = join(
  */
 function gitEnvironment({ home, }: { readonly home: string; },): NodeJS.ProcessEnv {
   return {
+    ...fixtureGitEnvironment(),
     HOME: home,
-    PATH: '/usr/bin:/bin',
-    GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_AUTHOR_NAME: 'a fixture of the changed-file control',
     GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
     GIT_COMMITTER_NAME: 'a fixture of the changed-file control',
@@ -138,7 +140,7 @@ async function gitOf({
      What the command printed, which is the answer this reads.
      */
     const done = await execFileAsync(
-      'git',
+      standingGitProgram,
       [...args,],
       {
         cwd: repository,
