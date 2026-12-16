@@ -1672,7 +1672,9 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
   the commit the check's range starts at,
   or `whole-tree` when its range is the whole tree.
 - `check-oxlint-packages-packages`:
-  the package folders the Oxlint check lints, space-separated, or `*` for every package.
+  the package folders the Oxlint check lints,
+  space-separated,
+  or `*` for every package.
 - `check-<id>-record`:
   `on-success`,
   `always`,
