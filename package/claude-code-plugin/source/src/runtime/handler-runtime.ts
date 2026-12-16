@@ -226,6 +226,8 @@ async function runHookPlugin<TInput, TOutput,>(
     parser,
     handler,
     writer,
+    writeClaim = writeHookRunClaim,
+    removeClaim = removeHookRunClaim,
   }: {
     readonly name?: string;
     readonly deadlineMs?: number;
@@ -241,6 +243,21 @@ async function runHookPlugin<TInput, TOutput,>(
     readonly parser: Parser<TInput>;
     readonly handler: HookHandler<TInput, TOutput>;
     readonly writer: Writer<TOutput>;
+    /**
+     Writer that places this deciding run's claim; tests hand in one that never
+     returns to stand for a stalled drive.
+     */
+    readonly writeClaim?: (request: Readonly<{
+      deadlineMs: number;
+      env: Readonly<NodeJS.ProcessEnv>;
+    }>) => Promise<HookRunClaimWritten>;
+    /**
+     Remover that takes this deciding run's claim away; tests hand in one that
+     never returns to stand for a stalled drive.
+     */
+    readonly removeClaim?: (request: Readonly<{
+      claim: HookRunClaimWritten;
+    }>) => Promise<void>;
   },
 ): Promise<void> {
   if ((!Number.isFinite(deadlineMs,)) || (deadlineMs <= 0)) {
@@ -260,7 +277,7 @@ async function runHookPlugin<TInput, TOutput,>(
    */
   const claim: HookRunClaimWritten = deadlineAnswer === undefined
     ? { state: 'unclaimed', }
-    : await writeHookRunClaim({
+    : await writeClaim({
       deadlineMs,
       env: process.env,
     },);
@@ -269,11 +286,11 @@ async function runHookPlugin<TInput, TOutput,>(
    finished the work or threw.
    */
   await using claimLifetime = {
-    remove: async function removeClaim(): Promise<void> {
-      await removeHookRunClaim({ claim, },);
+    remove: async function removeHookClaim(): Promise<void> {
+      await removeClaim({ claim, },);
     },
-    [Symbol.asyncDispose]: async function disposeClaim(): Promise<void> {
-      await removeHookRunClaim({ claim, },);
+    [Symbol.asyncDispose]: async function disposeHookClaim(): Promise<void> {
+      await removeClaim({ claim, },);
     },
   };
   /**
