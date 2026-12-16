@@ -19,6 +19,8 @@
 
 /// Imports `JsonSchema` from `schemars`.
 use schemars::JsonSchema;
+/// Imports `BTreeMap` from `std::collections`.
+use std::collections::BTreeMap;
 
 /// What:
 ///  A value the config can compute:
@@ -98,6 +100,30 @@ pub struct LicenseRequirement {
     pub operand: String,
     /// Text ids (keys of `texts`) the package then needs.
     pub texts: Vec<String>,
+}
+
+/// What:
+///  One license text each package carries itself:
+/// the path inside the package,
+/// the template it is rendered from,
+/// and each package's own copyright line.
+/// Why:
+///  An MIT text names the upstream author of the crate a package forked,
+/// so the copyright line is chosen per package while the license prose stays one template.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PackageText = { path: string; template: string; copyrights: Record<string, string> };
+/// ```
+#[derive(Clone, Debug, JsonSchema, PartialEq)]
+#[schemars(deny_unknown_fields, description = "A per-package license text: its path in each package, its template, and each package's copyright line.")]
+pub struct PackageText {
+    /// Path of the text inside each package directory.
+    pub path: String,
+    /// Repo-relative path of the template whose `{{copyright}}` placeholder is replaced.
+    pub template: String,
+    /// Repo-relative package directory to that package's copyright line.
+    pub copyrights: BTreeMap<String, String>,
 }
 
 /// What:

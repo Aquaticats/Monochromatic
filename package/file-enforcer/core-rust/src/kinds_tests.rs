@@ -154,7 +154,8 @@ fn package_licenses_matches_whole_spdx_ids_not_substrings() {
 }
 
 /// What:
-///  A licenses config whose MIT text is the text each package carries itself.
+///  A licenses config whose MIT text each package renders from one template and its own
+///  copyright line.
 /// Why:
 ///  Every test below drives the same requirement table,
 /// so the difference between them is the fixture,
@@ -168,22 +169,28 @@ fn package_texts_config() -> &'static str {
     return r#"{"rules": [{"kind": "package-licenses", "id": "lic", "directory": "LICENSES",
         "manifests": ["package/*/*/package.json"],
         "texts": {"LGPL-3.0-or-later": "LICENSES/LGPL-3.0-or-later.txt"},
-        "packageTexts": {"MIT": "LICENSES/MIT.txt"},
+        "packageTexts": {"MIT": {
+            "path": "LICENSES/MIT.txt",
+            "template": "templates/MIT.txt",
+            "copyrights": {
+                "package/sindre/conf": "Copyright (c) Sindre Sorhus",
+                "package/other/matcher": "Copyright (c) Another Author"
+            }
+        }},
         "requires": [{"operand": "LGPL-3.0-or-later", "texts": ["LGPL-3.0-or-later"]},
                      {"operand": "MIT", "texts": ["MIT"]}]}]}"#;
 }
 
 #[test]
-fn package_licenses_keeps_each_packages_own_text_and_never_copies_one_across_packages() {
+fn package_licenses_renders_each_packages_own_copyright_line() {
     let dir = scratch_dir();
     write_files(
         dir.path(),
         &[
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
+            ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
             ("package/sindre/conf/package.json", r#"{"license": "LGPL-3.0-or-later AND MIT"}"#),
-            ("package/sindre/conf/LICENSES/MIT.txt", "MIT License\n\nCopyright (c) Sindre Sorhus\n"),
             ("package/other/matcher/package.json", r#"{"license": "LGPL-3.0-or-later AND MIT"}"#),
-            ("package/other/matcher/LICENSES/MIT.txt", "MIT License\n\nCopyright (c) Another Author\n"),
         ],
     );
     let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
@@ -191,7 +198,7 @@ fn package_licenses_keeps_each_packages_own_text_and_never_copies_one_across_pac
     assert_eq!(
         read_text(dir.path(), "package/sindre/conf/LICENSES/MIT.txt"),
         "MIT License\n\nCopyright (c) Sindre Sorhus\n",
-        "a package keeps the text it carries"
+        "the template is filled with this package's author"
     );
     assert_eq!(
         read_text(dir.path(), "package/other/matcher/LICENSES/MIT.txt"),
@@ -204,12 +211,37 @@ fn package_licenses_keeps_each_packages_own_text_and_never_copies_one_across_pac
 }
 
 #[test]
+fn package_licenses_reports_a_package_text_that_differs_from_the_rendered_one() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
+            ("package/sindre/conf/package.json", r#"{"license": "MIT"}"#),
+            ("package/sindre/conf/LICENSES/MIT.txt", "MIT License\n\nCopyright (c) Nobody\n"),
+        ],
+    );
+    let (code1, events1) = run_config(dir.path(), package_texts_config(), check());
+    assert_eq!(code1, 1, "a wrong text is drift that check reports: {events1:?}");
+    assert_eq!(count_code(&events1, "drift-content"), 1, "{events1:?}");
+    let (code2, events2) = run_config(dir.path(), package_texts_config(), RunMode::Write);
+    assert_eq!(code2, 0, "{events2:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/sindre/conf/LICENSES/MIT.txt"),
+        "MIT License\n\nCopyright (c) Sindre Sorhus\n"
+    );
+    let (code3, events3) = run_config(dir.path(), package_texts_config(), check());
+    assert_eq!(code3, 0, "{events3:?}");
+}
+
+#[test]
 fn package_licenses_removes_a_packages_own_text_when_the_expression_drops_the_id() {
     let dir = scratch_dir();
     write_files(
         dir.path(),
         &[
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
+            ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
             ("package/a/b/package.json", r#"{"license": "LGPL-3.0-or-later"}"#),
             ("package/a/b/LICENSES/MIT.txt", "the expression no longer names MIT"),
         ],
@@ -218,18 +250,48 @@ fn package_licenses_removes_a_packages_own_text_when_the_expression_drops_the_id
     assert_eq!(code1, 0, "{events1:?}");
     assert!(
         !dir.path().join("package/a/b/LICENSES/MIT.txt").exists(),
-        "the text a package carries itself is owned, so dropping the id removes it"
+        "the text is owned, so dropping the id removes it"
     );
     assert_eq!(read_text(dir.path(), "package/a/b/LICENSES/LGPL-3.0-or-later.txt"), "lgpl");
 }
 
 #[test]
-fn package_licenses_fails_when_a_package_needs_a_text_it_does_not_carry() {
+fn package_licenses_never_treats_mit_zero_as_mit() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
+            ("package/sindre/conf/package.json", r#"{"license": "MIT"}"#),
+            ("package/zero/pkg/package.json", r#"{"license": "MIT-0"}"#),
+            ("package/zero/pkg/LICENSES/MIT.txt", "stale owned copy"),
+            ("package/zero/fresh/package.json", r#"{"license": "MIT-0"}"#),
+        ],
+    );
+    let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/sindre/conf/LICENSES/MIT.txt"),
+        "MIT License\n\nCopyright (c) Sindre Sorhus\n"
+    );
+    assert!(
+        !dir.path().join("package/zero/pkg/LICENSES/MIT.txt").exists(),
+        "MIT-0 is not MIT, so the owned MIT text is pruned"
+    );
+    assert!(
+        !dir.path().join("package/zero/fresh/LICENSES/MIT.txt").exists(),
+        "MIT-0 never pulls the MIT text"
+    );
+}
+
+#[test]
+fn package_licenses_fails_when_a_package_needs_a_text_with_no_copyright_line() {
     let dir = scratch_dir();
     write_files(
         dir.path(),
         &[
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
+            ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
             ("package/a/b/package.json", r#"{"license": "LGPL-3.0-or-later AND MIT"}"#),
         ],
     );
@@ -238,7 +300,7 @@ fn package_licenses_fails_when_a_package_needs_a_text_it_does_not_carry() {
     let failure = events1
         .iter()
         .find(|event| return event.code == "license-text-missing")
-        .expect("a package without its own text is reported");
+        .expect("a package whose author is unknown is reported");
     assert!(failure.message.contains("package/a/b/LICENSES/MIT.txt"), "{}", failure.message);
     assert!(failure.message.contains("upstream"), "the message says where a text comes from: {}", failure.message);
     assert!(
@@ -248,23 +310,39 @@ fn package_licenses_fails_when_a_package_needs_a_text_it_does_not_carry() {
 }
 
 #[test]
-fn package_licenses_rejects_a_blank_package_text() {
+fn package_licenses_fails_when_the_template_cannot_carry_a_copyright_line() {
     let dir = scratch_dir();
     write_files(
         dir.path(),
         &[
-            ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
-            ("package/a/b/package.json", r#"{"license": "LGPL-3.0-or-later AND MIT"}"#),
-            ("package/a/b/LICENSES/MIT.txt", " \n"),
+            ("templates/MIT.txt", "MIT License\n\nno placeholder here\n"),
+            ("package/sindre/conf/package.json", r#"{"license": "MIT"}"#),
         ],
     );
     let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
     assert_eq!(code1, 1, "{events1:?}");
     let failure = events1
         .iter()
-        .find(|event| return event.code == "license-text-blank")
-        .expect("a text with no license in it is reported");
-    assert!(failure.message.contains("package/a/b/LICENSES/MIT.txt"), "{}", failure.message);
+        .find(|event| return event.code == "license-template-placeholder")
+        .expect("a template without the placeholder is reported");
+    assert!(failure.message.contains("templates/MIT.txt"), "{}", failure.message);
+    assert!(
+        !dir.path().join("package/sindre/conf/LICENSES/MIT.txt").exists(),
+        "a failing run writes nothing"
+    );
+}
+
+#[test]
+fn package_licenses_fails_when_the_template_is_missing() {
+    let dir = scratch_dir();
+    write_files(dir.path(), &[("package/sindre/conf/package.json", r#"{"license": "MIT"}"#)]);
+    let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    let failure = events1
+        .iter()
+        .find(|event| return event.code == "input-missing")
+        .expect("a missing template is reported");
+    assert!(failure.message.contains("templates/MIT.txt"), "{}", failure.message);
 }
 
 #[test]

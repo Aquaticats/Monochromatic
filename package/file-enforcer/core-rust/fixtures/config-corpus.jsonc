@@ -48,7 +48,13 @@
           "manifests": ["package/*/*/package.json"],
           "directory": "LICENSES",
           "texts": { "LGPL-3.0-or-later": "LICENSES/LGPL-3.0-or-later.txt" },
-          "packageTexts": { "MIT": "LICENSES/MIT.txt" },
+          "packageTexts": {
+            "MIT": {
+              "path": "LICENSES/MIT.txt",
+              "template": ".config/mit.template.txt",
+              "copyrights": { "package/a/b": "Copyright (c) An Author" },
+            },
+          },
           "requires": [{ "operand": "MIT", "texts": ["MIT"] }],
         },
       ],
@@ -150,9 +156,35 @@
     "package-licenses texts value not a string": {
       "rules": [{ "kind": "package-licenses", "id": "p", "manifests": [], "directory": "L", "texts": { "A": 1 }, "requires": [] }],
     },
-    "package-licenses packageTexts value not a string": {
+    "package-licenses packageTexts entry not an object": {
       "rules": [
         { "kind": "package-licenses", "id": "p", "manifests": [], "directory": "L", "texts": {}, "packageTexts": { "A": 1 }, "requires": [] },
+      ],
+    },
+    "package-licenses packageTexts entry missing template": {
+      "rules": [
+        {
+          "kind": "package-licenses",
+          "id": "p",
+          "manifests": [],
+          "directory": "L",
+          "texts": {},
+          "packageTexts": { "A": { "path": "LICENSES/A.txt", "copyrights": {} } },
+          "requires": [],
+        },
+      ],
+    },
+    "package-licenses packageTexts entry missing copyrights": {
+      "rules": [
+        {
+          "kind": "package-licenses",
+          "id": "p",
+          "manifests": [],
+          "directory": "L",
+          "texts": {},
+          "packageTexts": { "A": { "path": "LICENSES/A.txt", "template": "t.txt" } },
+          "requires": [],
+        },
       ],
     },
     "package-licenses packageTexts not an object": {
@@ -268,7 +300,9 @@
             "manifests": [],
             "directory": "L",
             "texts": {},
-            "packageTexts": { "MIT": "/etc/MIT.txt" },
+            "packageTexts": {
+              "MIT": { "path": "/etc/MIT.txt", "template": "t.txt", "copyrights": {} },
+            },
             "requires": [],
           },
         ],
@@ -284,7 +318,71 @@
             "manifests": [],
             "directory": "L",
             "texts": {},
-            "packageTexts": { "MIT": "../MIT.txt" },
+            "packageTexts": {
+              "MIT": { "path": "../MIT.txt", "template": "t.txt", "copyrights": {} },
+            },
+            "requires": [],
+          },
+        ],
+      },
+    },
+    "package text path is empty": {
+      "reason": "JSON Schema cannot say a string is not empty",
+      "config": {
+        "rules": [
+          {
+            "kind": "package-licenses",
+            "id": "p",
+            "manifests": [],
+            "directory": "L",
+            "texts": {},
+            "packageTexts": {
+              "MIT": { "path": "", "template": "t.txt", "copyrights": {} },
+            },
+            "requires": [],
+          },
+        ],
+      },
+    },
+    "copyright line is blank": {
+      "reason": "JSON Schema cannot say a string holds a non-whitespace character",
+      "config": {
+        "rules": [
+          {
+            "kind": "package-licenses",
+            "id": "p",
+            "manifests": [],
+            "directory": "L",
+            "texts": {},
+            "packageTexts": {
+              "MIT": {
+                "path": "LICENSES/MIT.txt",
+                "template": "t.txt",
+                "copyrights": { "package/a/b": " \n" },
+              },
+            },
+            "requires": [],
+          },
+        ],
+      },
+    },
+    "copyright package directory has a parent segment": {
+      "reason": "JSON Schema cannot say an object key has no .. segment",
+      "config": {
+        "rules": [
+          {
+            "kind": "package-licenses",
+            "id": "p",
+            "manifests": [],
+            "directory": "L",
+            "texts": {},
+            "packageTexts": {
+              "MIT": {
+                "path": "LICENSES/MIT.txt",
+                "template": "t.txt",
+                "copyrights": { "../a/b": "Copyright (c) A" },
+              },
+            },
             "requires": [],
           },
         ],
@@ -300,7 +398,18 @@
             "manifests": [],
             "directory": "L",
             "texts": {},
-            "packageTexts": { "MIT": "LICENSES/MIT.txt", "MIT-0": "LICENSES/MIT.txt" },
+            "packageTexts": {
+              "MIT": {
+                "path": "LICENSES/MIT.txt",
+                "template": "t.txt",
+                "copyrights": { "package/a/b": "Copyright (c) A" },
+              },
+              "MIT-0": {
+                "path": "LICENSES/MIT.txt",
+                "template": "t.txt",
+                "copyrights": { "package/a/b": "Copyright (c) A" },
+              },
+            },
             "requires": [],
           },
         ],
@@ -316,7 +425,13 @@
             "manifests": [],
             "directory": "LICENSES",
             "texts": { "MIT": "LICENSES/MIT.txt" },
-            "packageTexts": { "MIT-copy": "LICENSES/MIT.txt" },
+            "packageTexts": {
+              "MIT-copy": {
+                "path": "LICENSES/MIT.txt",
+                "template": "t.txt",
+                "copyrights": { "package/a/b": "Copyright (c) A" },
+              },
+            },
             "requires": [],
           },
         ],
@@ -332,7 +447,13 @@
             "manifests": [],
             "directory": "L",
             "texts": { "MIT": "LICENSES/MIT.txt" },
-            "packageTexts": { "MIT": "LICENSES/MIT.txt" },
+            "packageTexts": {
+              "MIT": {
+                "path": "LICENSES/MIT.txt",
+                "template": "t.txt",
+                "copyrights": { "package/a/b": "Copyright (c) A" },
+              },
+            },
             "requires": [{ "operand": "MIT", "texts": ["MIT"] }],
           },
         ],

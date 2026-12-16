@@ -274,37 +274,6 @@ impl<'a> Reader<'a> {
     }
 
     /// What:
-    ///  Read an optional member whose values are all text;
-    /// `null` counts as absent,
-    /// as the schema allows.
-    /// Why:
-    ///  `packageTexts` is optional,
-    /// so a config written before it existed still decodes.
-    ///  A value of the wrong type counts as absent too,
-    /// because the one message it earns is the one naming the type.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// optionalTextMap(object, key, pointer): Record<string, string> | undefined
-    /// ```
-    pub fn optional_text_map(
-        &mut self,
-        object: &Map<String, Value>,
-        key: &str,
-        pointer: &str,
-    ) -> Option<BTreeMap<String, String>> {
-        match object.get(key) {
-            None | Some(Value::Null) => return None,
-            Some(Value::Object(map)) => {
-                let map_pointer = format!("{pointer}/{key}");
-                return Some(self.text_map_of(map, &map_pointer));
-            }
-            Some(_) => self.error(&format!("{pointer}/{key}"), "must be an object"),
-        }
-        return None;
-    }
-
-    /// What:
     ///  Read an optional array of text;
     /// `null` counts as absent.
     /// Why:

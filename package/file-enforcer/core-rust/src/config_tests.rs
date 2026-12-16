@@ -90,14 +90,50 @@ fn a_user_only_kind_is_rejected_in_the_repository_config() {
 fn a_package_text_is_decoded_beside_the_repository_wide_texts() {
     let text = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "LICENSES",
         "texts": {"GPL-3.0-or-later": "LICENSES/GPL-3.0-or-later.txt"},
-        "packageTexts": {"MIT": "LICENSES/MIT.txt"},
+        "packageTexts": {"MIT": {
+            "path": "LICENSES/MIT.txt",
+            "template": ".config/mit.template.txt",
+            "copyrights": {"package/a/b": "Copyright (c) An Author"}
+        }},
         "requires": [{"operand": "MIT", "texts": ["MIT"]}]}]}"#;
     let config = decode_text(text).expect("config decodes");
     let RuleConfig::PackageLicenses { texts, package_texts, .. } = &config.rules[0] else {
         panic!("the rule is a package-licenses rule");
     };
     assert_eq!(texts.len(), 1);
-    assert_eq!(package_texts.as_ref().expect("packageTexts decodes").get("MIT"), Some(&"LICENSES/MIT.txt".to_string()));
+    let mit = package_texts.as_ref().expect("packageTexts decodes").get("MIT").expect("MIT decodes");
+    assert_eq!(mit.path, "LICENSES/MIT.txt");
+    assert_eq!(mit.template, ".config/mit.template.txt");
+    assert_eq!(mit.copyrights.get("package/a/b"), Some(&"Copyright (c) An Author".to_string()));
+}
+
+/// What:
+///  A config whose one `packageTexts` entry is `entry`.
+/// Why:
+///  Each decoder guard below differs from the valid sample in one entry only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withPackageText(entry: string): string
+/// ```
+fn with_package_text(entry: &str) -> String {
+    return format!(
+        r#"{{"rules": [{{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "L",
+        "texts": {{}}, "packageTexts": {{"MIT": {entry}}}, "requires": []}}]}}"#
+    );
+}
+
+#[test]
+fn a_package_text_requires_a_path_a_template_and_non_blank_copyright_lines() {
+    let missing = decode_errors_joined(&with_package_text(r#"{"path": "LICENSES/MIT.txt"}"#));
+    assert!(missing.contains("template"), "{missing}");
+    assert!(missing.contains("copyrights"), "{missing}");
+    let blank = decode_errors_joined(&with_package_text(r#"{"path": "LICENSES/MIT.txt", "template": "t.txt",
+        "copyrights": {"package/a/b": " \n"}}"#));
+    assert!(blank.contains("must name the upstream author's copyright line"), "{blank}");
+    let wrong_dir = decode_errors_joined(&with_package_text(r#"{"path": "LICENSES/MIT.txt", "template": "t.txt",
+        "copyrights": {"../a/b": "Copyright (c) A"}}"#));
+    assert!(wrong_dir.contains("must be a relative package directory"), "{wrong_dir}");
 }
 
 #[test]
@@ -107,7 +143,9 @@ fn a_requirement_names_a_text_from_one_of_the_two_tables() {
     let joined = decode_errors_joined(nowhere);
     assert!(joined.contains("is not a key of texts or packageTexts"), "{joined}");
     let both = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "L",
-        "texts": {"MIT": "LICENSES/MIT.txt"}, "packageTexts": {"MIT": "LICENSES/MIT.txt"},
+        "texts": {"MIT": "LICENSES/MIT.txt"},
+        "packageTexts": {"MIT": {"path": "LICENSES/MIT.txt", "template": "t.txt",
+            "copyrights": {"package/a/b": "Copyright (c) A"}}},
         "requires": [{"operand": "MIT", "texts": ["MIT"]}]}]}"#;
     let joined_both = decode_errors_joined(both);
     assert!(joined_both.contains("is a key of both texts and packageTexts"), "{joined_both}");
@@ -116,7 +154,9 @@ fn a_requirement_names_a_text_from_one_of_the_two_tables() {
 #[test]
 fn a_package_text_never_names_the_path_a_shared_text_lands_on() {
     let text = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "LICENSES",
-        "texts": {"MIT": "LICENSES/MIT.txt"}, "packageTexts": {"MIT-copy": "LICENSES/MIT.txt"},
+        "texts": {"MIT": "LICENSES/MIT.txt"},
+        "packageTexts": {"MIT-copy": {"path": "LICENSES/MIT.txt", "template": "t.txt",
+            "copyrights": {"package/a/b": "Copyright (c) A"}}},
         "requires": []}]}"#;
     let joined = decode_errors_joined(text);
     assert!(joined.contains("both name"), "{joined}");
@@ -125,8 +165,12 @@ fn a_package_text_never_names_the_path_a_shared_text_lands_on() {
 #[test]
 fn two_package_texts_never_name_one_path() {
     let text = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "L",
-        "texts": {}, "packageTexts": {"MIT": "LICENSES/MIT.txt", "MIT-0": "LICENSES/MIT.txt"},
-        "requires": []}]}"#;
+        "texts": {}, "packageTexts": {
+            "MIT": {"path": "LICENSES/MIT.txt", "template": "t.txt",
+                "copyrights": {"package/a/b": "Copyright (c) A"}},
+            "MIT-0": {"path": "LICENSES/MIT.txt", "template": "t.txt",
+                "copyrights": {"package/a/b": "Copyright (c) A"}}
+        }, "requires": []}]}"#;
     let joined = decode_errors_joined(text);
     assert!(joined.contains("both name"), "{joined}");
 }

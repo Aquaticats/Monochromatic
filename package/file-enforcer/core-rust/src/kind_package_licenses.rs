@@ -11,18 +11,21 @@
 //! never a substring of it,
 //! so an `AGPL-3.0-or-later` manifest never pulls the `GPL-3.0-or-later` text.
 //!  A text under `texts` comes from one repository-wide source and serves every package.
-//!  A text under `packageTexts` is the copy each package carries itself:
-//! the rule reads it and never writes one,
-//! because an MIT text names the author of the crate a package forked,
-//! so it only removes that copy once the expression stops naming the id.
+//!  A text under `packageTexts` is rendered for each package from one template and that package's own
+//! copyright line:
+//! the line names the upstream author of the crate the package forked,
+//! so no package receives another author's line.
+//!  A package that needs such a text and has no copyright line fails the run,
+//! and the text is removed once the expression stops naming the id.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function packageLicensesRule(manifests: string[], directory: string, texts: Record<string, string>, packageTexts: Record<string, string>, requires: Requirement[]): Rule
+//! function packageLicensesRule(manifests: string[], directory: string, texts: Record<string, string>, packageTexts: Record<string, PackageText>, requires: Requirement[]): Rule
 //! ```
 
-/// Imports `LicenseRequirement` from `crate::config_parts`.
-use crate::config_parts::LicenseRequirement;
+/// Imports `LicenseRequirement`,
+/// `PackageText` from `crate::config_parts`.
+use crate::config_parts::{LicenseRequirement, PackageText};
 /// Imports `Diagnostic` from `crate::diagnostic`.
 use crate::diagnostic::Diagnostic;
 /// Imports `parent_directory` from `crate::path_text`.
@@ -61,9 +64,8 @@ pub struct PackageLicensesRule {
     pub directory: String,
     /// License id to the repository-wide source path of its text.
     pub texts: BTreeMap<String, String>,
-    /// License id to the path of the text inside each package directory;
-    /// each package's own copy is that text.
-    pub package_texts: BTreeMap<String, String>,
+    /// License id to the text each package renders from one template and its own copyright line.
+    pub package_texts: BTreeMap<String, PackageText>,
     /// Which texts an expression needs.
     pub requires: Vec<LicenseRequirement>,
 }
@@ -149,6 +151,39 @@ fn spdx_operands(expression: &str) -> BTreeSet<&str> {
 }
 
 /// What:
+///  The text a template carries where a package's own copyright line is written.
+/// Why:
+///  One template serves packages with different upstream authors,
+/// so the line that names the author is substituted per package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COPYRIGHT_PLACEHOLDER = '{{copyright}}';
+/// ```
+const COPYRIGHT_PLACEHOLDER: &str = "{{copyright}}";
+
+/// What:
+///  Read one license template and check it can carry a copyright line.
+/// Why:
+///  A template without the placeholder would silently drop the upstream author's line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTemplate(view: View, path: string): string
+/// ```
+fn read_template(view: &mut View, path: &str) -> Result<String, Diagnostic> {
+    let Some(template) = view.read_text(path)? else {
+        let message = format!("the license template {path} does not exist");
+        return Err(Diagnostic::new("input-missing", &message).with_path(path));
+    };
+    if !template.contains(COPYRIGHT_PLACEHOLDER) {
+        let message = format!("the license template {path} has no {COPYRIGHT_PLACEHOLDER} placeholder for a package's copyright line");
+        return Err(Diagnostic::new("license-template-placeholder", &message).with_path(path));
+    }
+    return Ok(template);
+}
+
+/// What:
 ///   How the `package-licenses` kind plugs into the engine:
 /// its id,
 /// its kind name and its plan.
@@ -175,13 +210,12 @@ impl Rule for PackageLicensesRule {
     /// What:
     ///  Work out each package directory's required texts,
     /// copy those with a repository-wide source,
-    /// check those each package carries itself,
+    /// render those each package carries from its template and copyright line,
     /// and prune owned texts that are not required.
     /// Why:
     ///  A package with both a `package.json` and a `Cargo.toml` needs the union of what each asks for.
-    ///  A text a package carries itself is never written here:
-    /// the package's own copy is the text,
-    /// so there is nothing to copy over it.
+    ///  A rendered text names the upstream author of that package,
+    /// so its copyright line is chosen per package and no package receives another's.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -208,6 +242,7 @@ impl Rule for PackageLicensesRule {
             }
         }
         let mut plan = RulePlan::default();
+        let mut templates: BTreeMap<String, String> = BTreeMap::new();
         for (package_dir, wanted) in &required {
             for (license, source) in &self.texts {
                 let target = format!("{package_dir}/{}/{license}.txt", self.directory);
@@ -221,10 +256,25 @@ impl Rule for PackageLicensesRule {
                     plan.changes.push(Change::Remove { path: target });
                 }
             }
-            for (license, relative) in &self.package_texts {
-                let target = format!("{package_dir}/{relative}");
+            for (license, package_text) in &self.package_texts {
+                let target = format!("{package_dir}/{}", package_text.path);
                 if wanted.contains(license) {
-                    own_text(view, &target)?;
+                    let template = match templates.get(license) {
+                        Some(template) => template.clone(),
+                        None => {
+                            let template = read_template(view, &package_text.template)?;
+                            templates.insert(license.clone(), template.clone());
+                            template
+                        }
+                    };
+                    let Some(copyright) = package_text.copyrights.get(package_dir) else {
+                        let message = format!(
+                            "{target} is required by the license expression of {package_dir}, and packageTexts.{license}.copyrights names no copyright line for {package_dir}: add the upstream author's copyright line there."
+                        );
+                        return Err(Diagnostic::new("license-text-missing", &message).with_path(&target));
+                    };
+                    let content = template.replace(COPYRIGHT_PLACEHOLDER, copyright);
+                    plan.changes.push(Change::Write { path: target, content: content.into_bytes(), mode: None });
                 } else if view.mode_of(&target)?.is_some() {
                     plan.changes.push(Change::Remove { path: target });
                 }
@@ -232,48 +282,4 @@ impl Rule for PackageLicensesRule {
         }
         return Ok(plan);
     }
-}
-
-/// What:
-///  Read the text one package carries itself,
-///  and stop the run when the package carries no usable one.
-/// Why:
-///  The rule writes this file only when it removes it,
-/// because the text names the author of the crate the package forked,
-/// and the rule knows no such author.
-/// So a package that needs the text and carries none stops the run,
-/// and so does a text that states nothing,
-/// because either way the package would publish without a usable license text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ownText(view: View, target: string): void
-/// ```
-fn own_text(view: &mut View, target: &str) -> Result<(), Diagnostic> {
-    let Some(content) = view.read_bytes(target)? else {
-        let message = format!(
-            "{target} does not exist, and a package text is the copy its package carries: the copyright line in it names the author of the crate the package forked. Copy that author's license text from the upstream package to {target}."
-        );
-        return Err(Diagnostic::new("license-text-missing", &message).with_path(target));
-    };
-    if is_blank(&content) {
-        let message = format!(
-            "{target} holds no text, so the package would ship a license file that grants nothing. Write the author's license text there."
-        );
-        return Err(Diagnostic::new("license-text-blank", &message).with_path(target));
-    }
-    return Ok(());
-}
-
-/// What:
-///  Whether a text holds nothing but whitespace.
-/// Why:
-///  An empty license file says nothing about the terms it is meant to carry.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isBlank(content: Uint8Array): boolean
-/// ```
-fn is_blank(content: &[u8]) -> bool {
-    return content.iter().all(u8::is_ascii_whitespace);
 }

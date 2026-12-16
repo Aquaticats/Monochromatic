@@ -219,20 +219,21 @@ neither written nor checked.
 - `mode-only`:
   sets a mode on a file that exists and never creates it.
 - `package-licenses`:
-  copies license texts into each package's `LICENSES` directory according to the manifest's license
+  writes or checks the license texts each package's `LICENSES` directory needs according to the manifest's license
   expression and prunes only the texts the rule owns.
   An id under `texts` names one repository-wide source file,
   which is copied into every package that needs it.
   An id under `packageTexts` names a path inside each package directory,
-  and the file there is that package's own text:
-  the rule reads it,
-  fails with `license-text-missing` or `license-text-blank` when a package needs the id and carries no
-  usable text,
-  and removes the file when the expression drops the id.
-  It never writes one package's text into another,
-  because an MIT text names the author of the crate a package forked,
-  so such a file is the package's own to keep correct,
-  and a hand edit to it is not drift.
+  a template whose `{{copyright}}` placeholder is replaced,
+  and a table from each package directory to that package's copyright line:
+  the rule renders the text per package,
+  so an MIT text names the upstream author of the crate that package forked,
+  and a wrong text is drift that `check` reports.
+  A package that needs the id and has no copyright line under `copyrights` fails the run with
+  `license-text-missing`,
+  a missing template fails with `input-missing`,
+  a template without the placeholder fails with `license-template-placeholder`,
+  and the text is removed when the expression drops the id.
   A requirement names one whole SPDX id of the expression,
   so `AGPL-3.0-or-later` never pulls the `GPL-3.0-or-later` text.
   A manifest without a license expression is not managed.

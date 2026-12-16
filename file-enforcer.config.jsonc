@@ -265,10 +265,10 @@
     // Placed after the rules that write manifests: it reads each manifest's license, which the toml-keys rules set.
     // Every package carries the license texts its manifest needs. LGPL-3.0-or-later is an additional-permissions layer
     // over GPL-3.0-or-later, so it needs both. A requirement names one whole SPDX id, so an AGPL expression never pulls
-    // the GPL text. An id under "texts" names one repository-wide file, copied into every package that needs it. An id
-    // under "packageTexts" names a path inside each package directory, and the file there is that package's own text:
-    // the rule reads it and never writes one, because an MIT text names the author of the crate a fork came from, and a
-    // fork of another author must never receive that line.
+    // the GPL text and MIT-0 never pulls MIT. An id under "texts" names one repository-wide file copied into every
+    // package that needs it. An id under "packageTexts" renders one file per package from a shared template and that
+    // package's own copyright line, because an MIT text names the author of the crate a fork came from: a new MIT
+    // package needs its author's line under "copyrights" before the rule can write its text.
     {
       "kind": "package-licenses",
       "id": "package-licenses",
@@ -284,7 +284,22 @@
         "GPL-3.0-or-later": "LICENSES/GPL-3.0-or-later.txt",
         "LGPL-3.0-or-later": "LICENSES/LGPL-3.0-or-later.txt",
       },
-      "packageTexts": { "MIT": "LICENSES/MIT.txt" },
+      "packageTexts": {
+        "MIT": {
+          "path": "LICENSES/MIT.txt",
+          "template": ".config/file-enforcer/mit-license-template.txt",
+          "copyrights": {
+            "package/upstream-fork/conf": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+            "package/upstream-fork/make-asynchronous": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+            "package/upstream-fork/matcher": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+            "package/upstream-fork/p-limit": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+            "package/upstream-fork/p-map": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+            "package/upstream-fork/p-memoize": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+            "package/upstream-fork/pify": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+            "package/upstream-fork/quick-lru": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+          }
+        }
+      },
       "requires": [
         { "operand": "LGPL-3.0-or-later", "texts": ["GPL-3.0-or-later", "LGPL-3.0-or-later"] },
         { "operand": "GPL-3.0-or-later", "texts": ["GPL-3.0-or-later"] },

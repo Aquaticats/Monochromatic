@@ -23,7 +23,7 @@
 /// `TomlBlock`,
 /// `TomlEdit`,
 /// `ValueExpr` from `crate::config_parts`.
-use crate::config_parts::{HarperScopedServer, LicenseRequirement, TomlBlock, TomlEdit, ValueExpr};
+use crate::config_parts::{HarperScopedServer, LicenseRequirement, PackageText, TomlBlock, TomlEdit, ValueExpr};
 /// Imports `JsonSchema` from `schemars`.
 use schemars::JsonSchema;
 /// Imports `BTreeMap` from `std::collections`.
@@ -107,11 +107,10 @@ pub enum RuleConfig {
         /// License id to the repo-relative path of its text;
         /// only these ids are ever pruned.
         texts: BTreeMap<String, String>,
-        /// License id to the path of that text inside each package directory;
-        /// the package's own file is the text,
-        /// so no two packages ever share one copy;
-        /// only these ids are ever pruned.
-        package_texts: Option<BTreeMap<String, String>>,
+        /// License id to the text each package carries itself;
+        /// each package's copyright line is chosen per package,
+        /// and only these ids are ever pruned.
+        package_texts: Option<BTreeMap<String, PackageText>>,
         /// Which texts a license expression needs.
         requires: Vec<LicenseRequirement>,
     },

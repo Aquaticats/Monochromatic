@@ -20,7 +20,7 @@ use crate::config_locations::pointer_segment;
 /// `LicenseRequirement`,
 /// `TomlBlock`,
 /// `TomlEdit` from `crate::config_parts`.
-use crate::config_parts::{HarperScopedServer, LicenseRequirement, TomlBlock, TomlEdit};
+use crate::config_parts::{HarperScopedServer, LicenseRequirement, PackageText, TomlBlock, TomlEdit};
 /// Imports `Reader` from `crate::config_reader`.
 use crate::config_reader::Reader;
 /// Imports `RuleConfig` from `crate::config_types`.
@@ -139,7 +139,7 @@ fn decode_package_licenses(reader: &mut Reader, object: &Map<String, Value>, poi
     let manifests = reader.text_list(object, "manifests", pointer);
     let directory = reader.text(object, "directory", pointer);
     let texts = reader.text_map(object, "texts", pointer);
-    let package_texts = reader.optional_text_map(object, "packageTexts", pointer);
+    let package_texts = decode_package_texts(reader, object, pointer);
     if let Some(map) = &package_texts {
         check_package_text_paths(reader, &texts, map, &directory, pointer);
     }
@@ -161,6 +161,73 @@ fn decode_package_licenses(reader: &mut Reader, object: &Map<String, Value>, poi
 }
 
 /// What:
+///  Decode the `packageTexts` table:
+/// license id to the text spec each package renders from its own copyright line.
+/// Why:
+///  A package text names its file inside the package,
+///  one shared template,
+///  and the copyright line of each package that needs it,
+/// so a fork of another author never receives another author's line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decodePackageTexts(reader: Reader, object: Record<string, unknown>, pointer: string): Record<string, PackageText> | undefined
+/// ```
+fn decode_package_texts(
+    reader: &mut Reader,
+    object: &Map<String, Value>,
+    pointer: &str,
+) -> Option<BTreeMap<String, PackageText>> {
+    let map_pointer = format!("{pointer}/packageTexts");
+    let value = match object.get("packageTexts") {
+        None | Some(Value::Null) => return None,
+        Some(value) => value,
+    };
+    let map = reader.object(value, &map_pointer)?;
+    let mut texts: BTreeMap<String, PackageText> = BTreeMap::new();
+    for (license, raw) in map {
+        let license_pointer = format!("{map_pointer}/{}", pointer_segment(license));
+        let Some(entry) = reader.object(raw, &license_pointer) else {
+            continue;
+        };
+        reader.reject_unknown(entry, &license_pointer, &["path", "template", "copyrights"]);
+        let path = reader.text(entry, "path", &license_pointer);
+        if !is_repo_relative(&path) {
+            let message = format!("{path:?} must be a relative path inside each package without empty, . or .. segments");
+            reader.error(&format!("{license_pointer}/path"), &message);
+        }
+        let template = repo_path(reader, entry, "template", &license_pointer);
+        let copyrights = reader.text_map(entry, "copyrights", &license_pointer);
+        check_copyrights(reader, &copyrights, &license_pointer);
+        texts.insert(license.clone(), PackageText { path, template, copyrights });
+    }
+    return Some(texts);
+}
+
+/// What:
+///  Report a copyright table entry that names no package directory or holds no line.
+/// Why:
+///  A copyright line is looked up by the package's repo-relative directory,
+///  and a blank line would render a license that names no author.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkCopyrights(reader: Reader, copyrights: Record<string, string>, pointer: string): void
+/// ```
+fn check_copyrights(reader: &mut Reader, copyrights: &BTreeMap<String, String>, pointer: &str) {
+    for (package_dir, line) in copyrights {
+        let entry_pointer = format!("{pointer}/copyrights/{}", pointer_segment(package_dir));
+        if !is_repo_relative(package_dir) {
+            let message = format!("{package_dir:?} must be a relative package directory without empty, . or .. segments");
+            reader.error(&entry_pointer, &message);
+        }
+        if line.trim().is_empty() {
+            reader.error(&entry_pointer, "must name the upstream author's copyright line");
+        }
+    }
+}
+
+/// What:
 ///  Report a package text whose path stays outside the package,
 ///  or that lands on a path another text already owns.
 /// Why:
@@ -172,12 +239,12 @@ fn decode_package_licenses(reader: &mut Reader, object: &Map<String, Value>, poi
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkPackageTextPaths(reader: Reader, texts: Record<string, string>, packageTexts: Record<string, string>, directory: string, pointer: string): void
+/// function checkPackageTextPaths(reader: Reader, texts: Record<string, string>, packageTexts: Record<string, PackageText>, directory: string, pointer: string): void
 /// ```
 fn check_package_text_paths(
     reader: &mut Reader,
     texts: &BTreeMap<String, String>,
-    package_texts: &BTreeMap<String, String>,
+    package_texts: &BTreeMap<String, PackageText>,
     directory: &str,
     pointer: &str,
 ) {
@@ -186,15 +253,16 @@ fn check_package_text_paths(
         let target = format!("{directory}/{license}.txt");
         owners.insert(target, license.clone());
     }
-    for (license, relative) in package_texts {
+    for (license, package_text) in package_texts {
         let license_pointer = format!("{pointer}/packageTexts/{}", pointer_segment(license));
+        let relative = &package_text.path;
         if !is_repo_relative(relative) {
             let message = format!("{relative:?} must be a relative path without empty, . or .. segments");
-            reader.error(&license_pointer, &message);
+            reader.error(&format!("{license_pointer}/path"), &message);
         }
         if let Some(previous) = owners.insert(relative.clone(), license.clone()) {
             let message = format!("{previous:?} and {license:?} both name {relative:?}; one path holds one text");
-            reader.error(&license_pointer, &message);
+            reader.error(&format!("{license_pointer}/path"), &message);
         }
     }
 }
@@ -208,12 +276,12 @@ fn check_package_text_paths(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkOneTextSource(reader: Reader, texts: Record<string, string>, packageTexts: Record<string, string> | undefined, license: string, pointer: string): void
+/// function checkOneTextSource(reader: Reader, texts: Record<string, string>, packageTexts: Record<string, PackageText> | undefined, license: string, pointer: string): void
 /// ```
 fn check_one_text_source(
     reader: &mut Reader,
     texts: &BTreeMap<String, String>,
-    package_texts: Option<&BTreeMap<String, String>>,
+    package_texts: Option<&BTreeMap<String, PackageText>>,
     license: &str,
     pointer: &str,
 ) {
