@@ -198,3 +198,27 @@ export {
   NO_ACTION_BUTTON,
   actionButtonOf,
 } from './client/lib/action-button.ts';
+
+/**
+ Task card shadow DOM stylesheet, exported for built-artifact verification that
+ the complete checkbox meets the minimum touch target.
+
+ @internal
+ */
+export { TASK_CARD_STYLES, } from './client/lib/task-card-styles.ts';
+
+/**
+ Toggle switch shadow DOM stylesheet, exported for built-artifact verification
+ that the host meets the minimum touch target and stops motion on request.
+
+ @internal
+ */
+export { TOGGLE_SWITCH_STYLES, } from './client/component/toggle-switch-styles.ts';
+
+/**
+ Minimum touch target size in rem, exported so built-artifact tests derive the
+ expected minimum instead of repeating the value.
+
+ @internal
+ */
+export { TOUCH_TARGET, } from './client/mixins.ts';

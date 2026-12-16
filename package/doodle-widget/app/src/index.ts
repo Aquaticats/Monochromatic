@@ -160,3 +160,10 @@ export { setSvgBackground, } from './client/background.ts';
  @internal
  */
 export { renderPage, } from './page.ts';
+
+/**
+ Zoom toast stylesheet, exported so tests can check its reduced-motion rule.
+
+ @internal
+ */
+export { renderToastStyles, } from './styles-toast.ts';

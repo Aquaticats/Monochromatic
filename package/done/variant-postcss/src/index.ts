@@ -179,3 +179,19 @@ export { TASK_DETAIL_STYLES, } from './client/component/task-detail-styles.ts';
  @internal
  */
 export { renderTaskDetail, } from './client/component/task-detail-render.ts';
+
+/**
+ Task card shadow DOM stylesheet, exported for built-artifact verification that
+ the complete checkbox meets the minimum touch target.
+
+ @internal
+ */
+export { TASK_CARD_STYLES, } from './client/lib/task-card-styles.ts';
+
+/**
+ Toggle switch shadow DOM stylesheet, exported for built-artifact verification
+ that the host meets the minimum touch target and stops motion on request.
+
+ @internal
+ */
+export { TOGGLE_SWITCH_STYLES, } from './client/component/toggle-switch-styles.ts';
