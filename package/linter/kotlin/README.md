@@ -53,7 +53,7 @@ which is what reaches local and nested declarations.
 ## How it runs monorepo-wide
 
 The root `lint:detekt` task (in `mise.toml`,
-a standalone convenience task outside the `lint` aggregate) fans out to each package's own `lint:detekt`,
+part of the `lint` aggregate through each package's `lint` task) fans out to each package's own `lint:detekt`,
 which invokes the detekt CLI over that package's Kotlin source root with this module's jar on `--plugins`.
 Detekt's default config stays active,
 and this package adds `require-kdoc` on top:

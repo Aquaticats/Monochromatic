@@ -720,7 +720,9 @@ class Queue private constructor(private val rng: Random) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.mode === PlaybackMode.IN_ORDER || this.mode === PlaybackMode.REPEAT) { /* find-or-rebuild */ } else { this.rebuildScopeOrder(track); }
+        // if (this.mode === PlaybackMode.IN_ORDER || this.mode === PlaybackMode.REPEAT) {
+        //   /* find-or-rebuild */
+        // } else { this.rebuildScopeOrder(track); }
         // ```
         if (mode == PlaybackMode.IN_ORDER || mode == PlaybackMode.REPEAT) {
             // What:     `val position: Int = order.indexOf(track)` declares a read-only
