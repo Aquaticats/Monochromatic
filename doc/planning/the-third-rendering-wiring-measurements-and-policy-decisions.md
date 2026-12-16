@@ -118,7 +118,7 @@ the contest named neither lane,
 so nothing stands.
 
 Note 2026-12-15T19:24:36-05:00:
-`ConsolidationTerminal` (`package/translation-repair/consolidate/src/consolidate-settle.ts`)
+`ConsolidationTerminal` (`package-paused/translation-repair/consolidate/src/consolidate-settle.ts`)
 declares eight terminals now:
 `incumbent-only`,
 `no-standing-text`,
@@ -127,7 +127,7 @@ declares eight terminals now:
 `slate-declined-standing`,
 `gate-kept-standing`,
 `wrap-erased-difference` and `consolidated`.
-`ArtifactConsolidationTerminal` (`package/translation-repair/artifact/src/corpus-run/artifact-two-lane-consolidate.ts`)
+`ArtifactConsolidationTerminal` (`package-paused/translation-repair/artifact/src/corpus-run/artifact-two-lane-consolidate.ts`)
 also accepts the retired spelling `slate-kept-standing`.
 `consolidated` is still the one terminal that produces wording.
 
@@ -197,7 +197,7 @@ so a failed write costs no bought work.
 
 Note 2026-12-15T19:24:36-05:00:
 `runOneEntry` exists in no source file now.
-The entry shell is `settleEntry` in `package/translation-repair/corpus-pass/src/corpus-run/pass-entry-settle.ts`,
+The entry shell is `settleEntry` in `package-paused/translation-repair/corpus-pass/src/corpus-run/pass-entry-settle.ts`,
 which calls `runEntryPipeline` and then `retireSettledEntryCache` in `pass-entry-caches.ts`,
 and `retireSettledEntryCache` calls `discardSliceCache` after the artifact write.
 
@@ -272,7 +272,7 @@ over `Acheron`,
 
 Note 2026-12-15T19:24:36-05:00:
 `parseSettledArtifactV2` is now `parseSettledTwoLaneArtifact` in
-`package/translation-repair/artifact/src/corpus-run/artifact-two-lane-read.ts`;
+`package-paused/translation-repair/artifact/src/corpus-run/artifact-two-lane-read.ts`;
 `readSettledArtifact` in `artifact-read.ts` dispatches each generation to its reader,
 and `parseSettledArtifact` in `artifact-v1-read.ts` is the version 1 reader.
 

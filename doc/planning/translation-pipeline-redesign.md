@@ -546,11 +546,11 @@ which is the anchoring the introduced-defect probe was moved to the same day.
 
 Note 2026-12-15T19:25:30-05:00:
 `translate-wire.ts` is no longer called by nothing:
-`package/translation-repair/translate-floor/src/index.ts` re-exports it,
+`package-paused/translation-repair/translate-floor/src/index.ts` re-exports it,
 and `translate-candidates.ts`,
 `translator-answer-fold.ts` and `translate-repair.ts`
-import `TranslateReportWire` from it (all in `package/translation-repair/translate-floor/src/`).
-The `translate-probe` task still stands in `package/translation-repair/bench/mise.toml`,
+import `TranslateReportWire` from it (all in `package-paused/translation-repair/translate-floor/src/`).
+The `translate-probe` task still stands in `package-paused/translation-repair/bench/mise.toml`,
 described as a prototype.
 
 ## The contributor-name gap, sized

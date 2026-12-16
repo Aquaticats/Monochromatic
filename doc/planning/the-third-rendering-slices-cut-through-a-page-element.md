@@ -260,7 +260,7 @@ Running the real preparation over the real `Zha_Ke` pair explains why it did not
 
 Note 2026-12-15T19:24:36-05:00:
 the cite moved when `translation-repair` was split into packages on 2026-10-18 (`4bd1aea8d5`):
-`assertSpanContiguity` is called in `package/translation-repair/adjudication/src/document-preparation.ts` at line 535,
+`assertSpanContiguity` is called in `package-paused/translation-repair/adjudication/src/document-preparation.ts` at line 535,
 and line 293 is a comment inside `declinedFindings`.
 
 `parseDocument` returns six nodes for that page,
@@ -422,8 +422,8 @@ because their damage is done before subdivision runs.
 Note 2026-12-15T19:24:36-05:00:
 the cites moved when `translation-repair` was split into packages on 2026-10-18 (`4bd1aea8d5`):
 the offsets are minted in `toChunk` inside `chunkByHeadings` in
-`package/translation-repair/slice-reading/src/chunk-document.ts` at lines 278 and 279,
-and in `runToChunk` in `package/translation-repair/translate-floor/src/slice-pair.ts` at lines 80 and 81.
+`package-paused/translation-repair/slice-reading/src/chunk-document.ts` at lines 278 and 279,
+and in `runToChunk` in `package-paused/translation-repair/translate-floor/src/slice-pair.ts` at lines 80 and 81.
 
 ### Widening at the origin rather than binding at the consumers
 

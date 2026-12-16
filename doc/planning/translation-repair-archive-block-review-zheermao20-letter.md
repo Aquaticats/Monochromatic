@@ -4,7 +4,7 @@ Note 2026-12-15T19:28:31-05:00:
 the three gaps this record found were closed later on 2026-10-21,
 so the fixes are no longer queued.
 The review round is classified as a writer round and runs on the writers' window:
-`package/translation-repair/archive/src/archive-block-review-stage.ts` passes `grace.writerMs`
+`package-paused/translation-repair/archive/src/archive-block-review-stage.ts` passes `grace.writerMs`
 (ledger B713,
 landed in `96d9d0be32`),
 and `doc/decision/translation-repair-straggler-grace.md` records the classification
@@ -13,7 +13,7 @@ A composite candidate of disjoint revisions landed in `46f2959d96`
 (ledger B712;
 `compositeOfDisjointRevisions` in `archive-block-review-stage.ts`).
 And `repairArchiveBlocks` keeps the review stage's findings
-(`package/translation-repair/page-check/src/corpus-run/archive-block-repair.ts`,
+(`package-paused/translation-repair/page-check/src/corpus-run/archive-block-repair.ts`,
 ledger B714,
 landed in `ae37ee5a97`).
 
