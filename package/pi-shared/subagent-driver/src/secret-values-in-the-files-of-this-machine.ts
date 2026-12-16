@@ -69,12 +69,6 @@ const SHELL_START_FILE_NAMES: readonly string[] = [
   '.profile',
 ];
 
-/**
- The name every error of the environment store reader starts with. Those are built for a reader and never hold a value, so their
- message is what a run's own message says when one of them stops the run.
- */
-const SAFE_SECRET_SOURCE_ERROR_NAME_PREFIX = 'EnvLocalJson';
-
 //endregion Constants
 
 

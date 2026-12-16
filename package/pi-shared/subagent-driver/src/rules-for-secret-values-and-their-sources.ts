@@ -14,6 +14,13 @@ import {
 import { errorCodeOf, } from './error-code-of.ts';
 import type { SecretValue, } from './secret-value-masking.ts';
 
+/**
+ The name every error of the environment store reader starts with. Those are built for a reader and never hold a value, so their
+ message is what a run's own message says when one of them stops the run.
+ */
+const SAFE_SECRET_SOURCE_ERROR_NAME_PREFIX = 'EnvLocalJson';
+
+
 //region Failures
 
 /**
