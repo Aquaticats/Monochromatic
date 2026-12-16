@@ -189,6 +189,9 @@ catalogs:
     '@playwright/test':
       specifier: '>=1.66.0'
       version: 1.66.0
+    '@sindresorhus/is':
+      specifier: '>=8.1.0'
+      version: 8.1.0
     '@tursodatabase/database':
       specifier: '>=0.8.4'
       version: 0.8.4
@@ -792,6 +795,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       unbash:
         specifier: 'catalog:'
         version: 6.0.6
@@ -1168,6 +1174,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@optique/core':
         specifier: 'catalog:'
         version: 1.4.0
@@ -1427,6 +1436,9 @@ importers:
 
   package/config/rolldown:
     dependencies:
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       browserslist:
         specifier: 'catalog:'
         version: 4.29.6
@@ -1455,6 +1467,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@monochromatic-dev/wg-core-allowedips':
         specifier: workspace:*
         version: link:../../wg/core-allowedips
@@ -1526,6 +1541,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1786,6 +1804,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       yaml:
         specifier: 'catalog:'
         version: 3.0.0-2
@@ -2295,6 +2316,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -2613,6 +2637,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -2653,6 +2680,9 @@ importers:
       '@monochromatic-dev/test-harness-core-matrix':
         specifier: workspace:*
         version: link:../../test-harness/core-matrix
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -3310,6 +3340,9 @@ importers:
       '@monochromatic-dev/test-harness-core-matrix':
         specifier: workspace:*
         version: link:../../test-harness/core-matrix
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@optique/core':
         specifier: 'catalog:'
         version: 1.4.0
@@ -3433,6 +3466,9 @@ importers:
       '@monochromatic-dev/numeric-format-core':
         specifier: workspace:*
         version: link:../../numeric-format/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@optique/core':
         specifier: 'catalog:'
         version: 1.4.0
@@ -3654,6 +3690,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -4165,6 +4204,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       ignore:
         specifier: 'catalog:'
         version: 7.0.17
@@ -4211,6 +4253,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -4999,6 +5044,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
@@ -5103,6 +5151,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -5593,6 +5644,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       toml-eslint-parser:
         specifier: 'catalog:'
         version: 1.0.3
@@ -5642,6 +5696,28 @@ importers:
       toml-eslint-parser:
         specifier: 'catalog:'
         version: 1.0.3
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+
+  package/type-guard/core:
+    dependencies:
+      '@sindresorhus/is':
+        specifier: 'catalog:'
+        version: 8.1.0
+    devDependencies:
+      '@monochromatic-dev/config-rolldown':
+        specifier: workspace:*
+        version: link:../../config/rolldown
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
@@ -5765,6 +5841,10 @@ importers:
         version: 1.6.0
 
   package/upstream-fork/deepmerge-ts.fuzz:
+    dependencies:
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
     devDependencies:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
@@ -6222,6 +6302,9 @@ importers:
       '@monochromatic-dev/or-throw-core':
         specifier: workspace:*
         version: link:../../or-throw/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@optique/core':
         specifier: 'catalog:'
         version: 1.4.0
@@ -6327,9 +6410,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
-      '@monochromatic-dev/or-throw-core':
+      '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
-        version: link:../../or-throw/core
+        version: link:../../type-guard/core
       '@monochromatic-dev/wg-core-allowedips':
         specifier: workspace:*
         version: link:../core-allowedips
@@ -6358,6 +6441,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       cidr-tools:
         specifier: 'catalog:'
         version: 13.0.4
@@ -8438,6 +8524,10 @@ packages:
 
   '@silvia-odwyer/photon-node@0.3.4':
     resolution: {integrity: sha512-bnly4BKB3KDTFxrUIcgCLbaeVVS8lrAkri1pEzskpmxu9MdfGQTy8b8EgcD83ywD3RPMsIulY8xJH5Awa+t9fA==, tarball: https://registry.npmjs.org/@silvia-odwyer/photon-node/-/photon-node-0.3.4.tgz}
+
+  '@sindresorhus/is@8.1.0':
+    resolution: {integrity: sha512-2SX/1jW6CIMAiebvVv5ZInoCEuWQmMyBoJXXGC6Vjakjp/fpxP5eHs7/V6WKuPEIbuK06+VpjH+vjLQhr98rDQ==, tarball: https://registry.npmjs.org/@sindresorhus/is/-/is-8.1.0.tgz}
+    engines: {node: '>=22'}
 
   '@sindresorhus/merge-streams@4.0.0':
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==, tarball: https://registry.npmjs.org/@sindresorhus/merge-streams/-/merge-streams-4.0.0.tgz}
@@ -12768,6 +12858,8 @@ snapshots:
   '@sec-ant/readable-stream@0.4.1': {}
 
   '@silvia-odwyer/photon-node@0.3.4': {}
+
+  '@sindresorhus/is@8.1.0': {}
 
   '@sindresorhus/merge-streams@4.0.0': {}
 
