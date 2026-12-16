@@ -132,39 +132,83 @@ export class ToolKilledBySignalError extends Error {
 }
 
 /**
- Thrown when one of the wrapped command's own child processes crashed during the
- run, so the diagnostics it reported are those of the analyzers that survived.
+ Thrown when a wrapped analyzer could not judge one or more files, because one
+ of the wrapped command's child processes crashed or a file lost its semantic
+ evidence.
 
  The wrapped tool has an exit status of its own in this case, and that status is
- the reason this class exists: a crashed analyzer contributes no diagnostics, so
- the tool counts what is left and reports a clean run whenever the rest of the
- tree is clean. Treating that status as evidence reads the crash as a clean tree.
+ the reason this class exists: a crashed analyzer or a skipped file contributes
+ no diagnostics, so the tool counts what is left and reports a clean run
+ whenever the rest of the tree is clean. Treating that status as evidence reads
+ lost coverage as a clean tree.
+ */
+export type UnjudgedAnalysisFacts = {
+  /**
+   Task that owns the wrapper, such as `task-oxlint`; it prefixes the message
+   the person reads in the task output.
+   */
+  readonly task: string;
+  /**
+   Command whose analyzer could not judge every file, such as `oxlint`.
+   */
+  readonly tool: string;
+  /**
+   First line of the crash report the child printed, absent when no child crashed.
+   */
+  readonly crashHeader?: string;
+  /**
+   Files whose semantic evidence was unavailable, in the order they were met.
+   */
+  readonly unjudgedFiles?: readonly string[];
+};
+
+/**
+ Thrown when a wrapped analyzer could not judge every file of the run.
 
  @example
  ```ts
- throw new AnalysisCrashError({
+ throw new UnjudgedAnalysisError({
    task: 'task-oxlint',
    tool: 'oxlint',
-   detail: 'panic: runtime error: invalid memory address or nil pointer dereference',
+   crashHeader: 'panic: runtime error: invalid memory address or nil pointer dereference',
  },);
  ```
  */
-export class AnalysisCrashError extends Error {
+export class UnjudgedAnalysisError extends Error {
   /**
-   @param task - task that owns the wrapper, which prefixes the message
-   
-   @param tool - command whose child crashed
-   
-   @param detail - first line of the crash report the child printed
+   @param facts - task, tool, and what the analyzer failed to judge
    */
   constructor({
     task,
     tool,
-    detail,
-  }: ToolFailureFacts,) {
-    super(
-      `[${task}] ${tool} reported a crash in one of its analysis processes, so this run's findings are incomplete: ${detail}. Find or report that crash; a run whose analyzer died cannot say the code is clean.`,
-    );
-    this.name = 'AnalysisCrashError';
+    crashHeader,
+    unjudgedFiles,
+  }: UnjudgedAnalysisFacts,) {
+    /**
+     Files whose evidence was lost, empty when the only failure is a crash.
+     */
+    const files = unjudgedFiles ?? [];
+    /**
+     Clauses naming each way the analyzer failed to judge the run.
+     */
+    const clauses: string[] = [];
+    if (crashHeader !== undefined)
+      clauses.push(`${tool} reported a crash in one of its analysis processes: ${crashHeader}`);
+    if (files.length > 0)
+      clauses.push(`${tool} could not judge these files because their TypeScript semantic evidence was unavailable: ${files.join(', ',)}`);
+    /**
+     Remedy tailored to the failure named.
+     */
+    const remedy = (crashHeader === undefined)
+      ? 'Restore that evidence or fix the analyzer that failed, then run the lint again'
+      : 'Find or report that crash';
+    /**
+     Consequence for the reader deciding whether the tree is clean.
+     */
+    const consequence = (crashHeader === undefined)
+      ? 'a run whose analyzer skipped files cannot say the code is clean'
+      : 'a run whose analyzer died cannot say the code is clean';
+    super(`[${task}] ${clauses.join('; ',)}, so this run's findings are incomplete. ${remedy}; ${consequence}.`,);
+    this.name = 'UnjudgedAnalysisError';
   }
 }

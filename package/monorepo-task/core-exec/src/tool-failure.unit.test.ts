@@ -5,7 +5,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  AnalysisCrashError,
+  UnjudgedAnalysisError,
   isCapturedSubprocessFailure,
   ToolKilledBySignalError,
   ToolNotStartedError,
@@ -93,22 +93,52 @@ await describe({
       ],
     },),
     describe({
-      name: AnalysisCrashError.name,
+      name: UnjudgedAnalysisError.name,
       children: [
         it({
           name: 'names the crash and says the run cannot say the code is clean',
           fn: async () => {
             const crashHeader = 'panic: runtime error: invalid memory address or nil pointer dereference';
-            const error = new AnalysisCrashError({
+            const error = new UnjudgedAnalysisError({
               task: 'task-oxlint',
               tool: 'oxlint',
-              detail: crashHeader,
+              crashHeader,
             },);
-            expect(error.name,).toBe(AnalysisCrashError.name,);
+            expect(error.name,).toBe(UnjudgedAnalysisError.name,);
             expect(error.message,).toContain('[task-oxlint] oxlint',);
             expect(error.message,).toContain('findings are incomplete',);
             expect(error.message,).toContain(crashHeader,);
             expect(error.message,).toContain('cannot say the code is clean',);
+          },
+        },),
+        it({
+          name: 'names every file whose semantic evidence was lost and says the run is incomplete',
+          fn: async () => {
+            const lostFiles = ['/repo/a.ts', '/repo/b.ts'];
+            const error = new UnjudgedAnalysisError({
+              task: 'task-oxlint',
+              tool: 'oxlint',
+              unjudgedFiles: lostFiles,
+            },);
+            expect(error.message,).toContain('[task-oxlint] oxlint',);
+            expect(error.message,).toContain('findings are incomplete',);
+            for (const file of lostFiles) expect(error.message,).toContain(file,);
+            expect(error.message,).toContain('a run whose analyzer skipped files cannot say the code is clean',);
+          },
+        },),
+        it({
+          name: 'names both the crash and the files it left unjudged in one failure',
+          fn: async () => {
+            const crashHeader = 'panic: runtime error: invalid memory address or nil pointer dereference';
+            const error = new UnjudgedAnalysisError({
+              task: 'task-oxlint',
+              tool: 'oxlint',
+              crashHeader,
+              unjudgedFiles: ['/repo/a.ts'],
+            },);
+            expect(error.message,).toContain(crashHeader,);
+            expect(error.message,).toContain('/repo/a.ts',);
+            expect(error.message,).toContain('findings are incomplete',);
           },
         },),
       ],
