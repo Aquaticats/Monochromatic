@@ -52,6 +52,8 @@ type ReshardBucket = {
  
  @returns Non-empty chunks preserving order.
  
+ @throws Error when size is not positive.
+ 
  @example
  ```ts
  chunk({ items: [1, 2, 3], size: 2 });
@@ -62,7 +64,7 @@ export function chunk<const T,>(options: {
   readonly items: readonly T[];
   readonly size: number;
 },): readonly (readonly T[])[] {
-  if (options.size === 0)
+  if (options.size <= 0)
     throw new Error(`chunk size must be positive, received ${String(options.size,)}`,);
 
   return Array.from(
