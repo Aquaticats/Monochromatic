@@ -95,7 +95,7 @@ type FakeElement = {
  File input stand-in carrying the current value and selected files.
  */
 type FakeFileInput = FakeElement & {
-  files: { readonly item: (index: number,) => FakeFile | null; } | null;
+  files: { readonly item: (index: number,) => FakeFile; };
 };
 
 /**
@@ -119,7 +119,7 @@ type FakeTextLayer = {
  */
 type FakeCanvasContext = {
   readonly clearRectCalls: readonly unknown[];
-  clearRect: (...args: unknown[]) => void;
+  clearRect: (x: number, y: number, width: number, height: number,) => void;
 };
 
 //endregion Stand-ins
@@ -226,8 +226,18 @@ function createFakeCanvasContext({
 },): FakeCanvasContext {
   return {
     clearRectCalls: calls,
-    clearRect: function clearRect(...args: unknown[]): void {
-      calls.push(args,);
+    clearRect: function clearRect(
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+    ): void {
+      calls.push([
+        x,
+        y,
+        width,
+        height,
+      ],);
     },
   };
 }

@@ -288,18 +288,34 @@ export function setupToolbarHandlers(deps: ToolbarHandlerDeps,): void {
    @param file - uploaded SVG file
    */
   async function processBackgroundFile(file: File,): Promise<void> {
-    clearStrokes();
-    clearTextEntries();
     /**
-     Raw SVG markup read from the uploaded file
+     Raw SVG markup read from the uploaded file before anything is cleared, so a
+     failed read leaves the drawing, its pixels and its snapshots untouched.
      */
     const svgMarkup = await file.text();
+    clearStrokes();
+    clearTextEntries();
     setSvgBackground({
       svgMarkup,
       overlay: svgOverlay,
     },);
     sizeCanvas();
     pushSnapshot();
+  }
+
+  /**
+   Applies an uploaded background and reports any failure in the alert element.
+   
+   @param file - uploaded SVG file
+   */
+  async function processUploadedFile(file: File,): Promise<void> {
+    try {
+      await processBackgroundFile(file,);
+    }
+    catch (error) {
+      exportError.textContent = `Upload failed: ${String(error,)}`;
+      exportError.hidden = false;
+    }
   }
 
   uploadInput.addEventListener(
@@ -313,7 +329,13 @@ export function setupToolbarHandlers(deps: ToolbarHandlerDeps,): void {
         ?? null;
       if (file === null)
         return;
-      void processBackgroundFile(file,);
+      /**
+       Cleared so choosing the same filename again fires another change event.
+       */
+      uploadInput.value = '';
+      exportError.hidden = true;
+      exportError.textContent = '';
+      void processUploadedFile(file,);
     },
   );
 }

@@ -21,7 +21,6 @@ import {
   setStrokeWidth,
   setStrokes,
   setupPointerHandlers,
-  type StrokeData,
 } from '../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -438,9 +437,8 @@ await describe({
                 lineWidth: CAPTURED_WIDTH_PX,
               },
             ],);
-            const stored: StrokeData | undefined = getStrokes()[0];
-            expect(stored?.color,).toBe(CAPTURED_COLOR,);
-            expect(stored?.width,).toBe(CAPTURED_WIDTH_PX,);
+            expect(getStrokes()[0]?.color,).toBe(CAPTURED_COLOR,);
+            expect(getStrokes()[0]?.width,).toBe(CAPTURED_WIDTH_PX,);
           },
         },),
 

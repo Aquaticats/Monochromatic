@@ -56,7 +56,7 @@ type FakeAnchor = {
  Body stand-in that marks an appended anchor as connected.
  */
 type FakeBody = {
-  appendChild: (node: FakeAnchor,) => void;
+  append: (node: FakeAnchor,) => void;
 };
 
 //endregion Stand-ins
@@ -152,7 +152,7 @@ await describe({
         const observation = createClickObservation();
         const anchors: FakeAnchor[] = [];
         const body: FakeBody = {
-          appendChild: function appendChild(node: FakeAnchor,): void {
+          append: function append(node: FakeAnchor,): void {
             node.isConnected = true;
           },
         };
