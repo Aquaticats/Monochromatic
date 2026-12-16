@@ -1,5 +1,10 @@
 [tasks.build]
-extends = "build"
+description = "Write the KWin script's browser classes from src/browsers.ts, then bundle the package"
+run = ["mise run build:generate", "mise run build:js"]
+
+[tasks."build:generate"]
+description = "Rewrite the KWin script's BROWSERS block from src/browsers.ts"
+run = "node src/generate-kwin-script-browsers.ts"
 
 [tasks."build:js"]
 extends = "build:js"
