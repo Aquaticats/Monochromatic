@@ -154,9 +154,9 @@ fn start_private_bus(socket_directory: &Path) -> PrivateBus {
         .expect("spawn dbus-daemon");
     let stdout = child.stdout.take().expect("dbus-daemon address pipe");
     let mut reader = BufReader::new(stdout);
-    let mut address = String::new();
-    reader.read_line(&mut address).expect("read private bus address");
-    let address = address.trim().to_owned();
+    let mut raw_address = String::new();
+    reader.read_line(&mut raw_address).expect("read private bus address");
+    let address = raw_address.trim().to_owned();
     assert!(!address.is_empty(), "dbus-daemon printed an empty address");
     return PrivateBus {
         _child: KillOnDrop(child),
@@ -243,8 +243,8 @@ fn install_delayed_portal(
             if method == "ReadOne" && !already_delayed.replace(true) {
                 std::thread::sleep(PORTAL_REPLY_DELAY);
             }
-            let reply = reply_tuple(method, DARK_SCHEME_VALUE);
-            invocation.return_value(Some(&reply));
+            let portal_reply = reply_tuple(method, DARK_SCHEME_VALUE);
+            invocation.return_value(Some(&portal_reply));
             if method == "ReadOne" {
                 delayed_done.store(true, Ordering::SeqCst);
             }
@@ -385,7 +385,11 @@ impl BmpFrame {
 fn frame_files(frames_dir: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = fs::read_dir(frames_dir)
         .expect("list captured frames")
-        .filter_map(|entry| return entry.ok().map(|entry| return entry.path()))
+        .filter_map(|directory_entry| {
+            return directory_entry
+                .ok()
+                .map(|frame_entry| return frame_entry.path());
+        })
         .filter(|path| return path.extension().is_some_and(|extension| return extension == "bmp"))
         .collect();
     files.sort();

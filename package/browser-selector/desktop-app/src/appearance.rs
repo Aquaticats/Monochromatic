@@ -38,13 +38,13 @@ pub(crate) fn initial_color_scheme() -> ColorScheme {
     match value {
         // What: A dark preference is forwarded to Slint.
         // Why: The first frame then paints the dark palette.
-        Some(1) => ColorScheme::Dark,
+        Some(1) => return ColorScheme::Dark,
         // What: A light preference is forwarded to Slint.
         // Why: The first frame then paints the light palette.
-        Some(2) => ColorScheme::Light,
+        Some(2) => return ColorScheme::Light,
         // What: Any other or absent answer stays unknown.
         // Why: Slint's winit backend then applies its own portal query.
-        _ => ColorScheme::Unknown,
+        _ => return ColorScheme::Unknown,
     }
 }
 
@@ -88,7 +88,7 @@ fn portal_color_scheme() -> Option<u32> {
     }
     // What: Reads the unboxed value as an unsigned integer.
     // Why: The color-scheme key is defined as a uint32.
-    inner.get::<u32>()
+    return inner.get::<u32>();
 }
 
 /// What: Calls one synchronous portal read method without a timeout.
@@ -110,7 +110,7 @@ fn call_read(
 ) -> Result<gio::glib::Variant, gio::glib::Error> {
     // What: Runs the blocking call with the wait cap.
     // Why: The reply must arrive within the cap or be abandoned.
-    connection.call_sync(
+    return connection.call_sync(
         // What: Addresses the portal service.
         // Why: The portal owns the settings object.
         Some(PORTAL_SERVICE),
@@ -138,7 +138,7 @@ fn call_read(
         // What: Passes no cancellable.
         // Why: The bounded timeout already ends the wait.
         None::<&gio::Cancellable>,
-    )
+    );
 }
 
 /// What: Checks whether an error means the portal lacks the chosen method.
@@ -151,12 +151,12 @@ fn is_unknown_method(
 ) -> bool {
     // What: Reads the error through the D-Bus error domain.
     // Why: The D-Bus name is unavailable through the generic error message.
-    matches!(
+    return matches!(
         // What: Extracts the D-Bus error value.
         // Why: The remote error name lives on that type.
         error.kind::<gio::DBusError>(),
         // What: Only `UnknownMethod` triggers the fallback.
         // Why: Other failures mean the portal cannot answer at all.
         Some(gio::DBusError::UnknownMethod)
-    )
+    );
 }
