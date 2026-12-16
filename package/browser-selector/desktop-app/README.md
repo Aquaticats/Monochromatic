@@ -2,6 +2,8 @@
 
 A Slint picker for links and local web pages on Linux.
 It opens one window per request.
+The window waits for the desktop portal's color-scheme answer before it opens,
+so a slow portal delays the picker instead of showing a white default frame.
 Click a browser or profile to open the target.
 Use the arrow keys and Enter to choose with the keyboard,
 or Escape to close.
