@@ -312,6 +312,32 @@ await describe({
       },
     },),
     it({
+      name: 'leaves a resolution the resolver marked external external with its untagged id',
+      fn: async () => {
+        /**
+         Descriptor a bare external package resolves to; the hook must not tag or bundle it.
+         */
+        const external: ResolvedId = {
+          id: 'external-package-with-attributes',
+          external: true,
+          attributes: {},
+          moduleSideEffects: true,
+          meta: {},
+        };
+        const resolved = await callResolveId({
+          plugin: importAttributesPlugin(),
+          context: contextResolvingTo(external,),
+          importer: '/project/entry.ts',
+          source: `external-package-with-attributes?${ATTR_QUERY_KEY}=text`,
+        },);
+
+        expect(resolved,).toEqual({
+          id: 'external-package-with-attributes',
+          external: true,
+        },);
+      },
+    },),
+    it({
       name: 'reports nothing for an untagged specifier with no importer to scan',
       fn: async () => {
         const resolved = await callResolveId({
