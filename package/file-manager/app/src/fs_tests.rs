@@ -62,6 +62,20 @@ fn sorts_directories_before_files_then_case_insensitive() {
 }
 
 #[test]
+fn names_differing_only_in_case_have_a_deterministic_order() {
+    let mut entries = vec![
+        entry("alpha", EntryKind::File),
+        entry("Alpha", EntryKind::File),
+    ];
+    sort_entries(&mut entries);
+    let names: Vec<&str> = entries
+        .iter()
+        .map(|item| return item.name.as_str())
+        .collect();
+    assert_eq!(names, ["Alpha", "alpha"]);
+}
+
+#[test]
 fn reads_directory_with_kinds_and_metadata() {
     let root = unique_tempdir("read");
     fs::create_dir(root.join("subdir")).expect("create subdir");

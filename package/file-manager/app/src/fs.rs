@@ -142,10 +142,12 @@ fn kind_of(file_type: fs::FileType) -> EntryKind {
 
 /// What:
 ///  sort entries directories-first,
-///  then case-insensitively by name.
+///  then case-insensitively by name,
+///  with an exact-name tiebreak.
 /// Why:
 ///  deterministic,
 ///  stable order so the same directory always renders identically;
+///  names differing only in case fall back to their exact bytes instead of filesystem read order;
 ///  symlinks sort with files since their target is unresolved.
 pub fn sort_entries(entries: &mut [FileEntry]) {
     entries.sort_by(compare_entries);
@@ -153,7 +155,8 @@ pub fn sort_entries(entries: &mut [FileEntry]) {
 
 /// What:
 ///  order two entries directories-first,
-///  then case-insensitively by name.
+///  then case-insensitively by name,
+///  then by exact name.
 /// Why:
 ///  a named comparator lets `sort_by` take it by path instead of through a closure;
 ///  the order is the one `sort_entries` documents.
@@ -164,7 +167,13 @@ fn compare_entries(
     match (is_dir(left), is_dir(right)) {
         (true, false) => return Ordering::Less,
         (false, true) => return Ordering::Greater,
-        _ => return left.name.to_lowercase().cmp(&right.name.to_lowercase()),
+        _ => {
+            return left
+                .name
+                .to_lowercase()
+                .cmp(&right.name.to_lowercase())
+                .then_with(|| return left.name.cmp(&right.name));
+        }
     }
 }
 
