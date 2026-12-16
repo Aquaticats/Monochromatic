@@ -348,6 +348,16 @@ export function githubSlugFromRemoteUrl(url: string,): string | typeof ABSENT {
     ?? ABSENT;
 }
 
+/**
+ Reads `owner/repo` from the `origin` remote URL.
+ 
+ @returns `owner/repo` identifier, or {@link ABSENT} when the remote is not GitHub
+ 
+ @example
+ ```ts
+ const slug = await getGithubSlug(); // 'Aquaticat/Monochromatic'
+ ```
+ */
 async function getGithubSlug(): Promise<string | typeof ABSENT> {
   try {
     /**
