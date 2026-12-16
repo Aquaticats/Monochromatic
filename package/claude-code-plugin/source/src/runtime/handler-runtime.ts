@@ -1,5 +1,15 @@
 import { text, } from 'node:stream/consumers';
 import { setTimeout as delay, } from 'node:timers/promises';
+import {
+  CLAIM_REMOVAL_GRACE_MS,
+  type HookRunClaimLifetime,
+  type HookRunClaimRemover,
+  type HookRunClaimWriter,
+  removeHookRunClaim,
+  startHookRunClaim,
+  waitForClaimRemoval,
+  writeHookRunClaim,
+} from './hook-run-claim.ts';
 
 /**
  Sentinel returned by writers for hook outputs that intentionally emit no stdout.
@@ -24,6 +34,26 @@ const DEFAULT_HOOK_DEADLINE_MS = 45_000;
 type DeadlineCancellation = Disposable & {
   readonly signal: AbortSignal;
 };
+
+/**
+ Outcome of a hook invocation whose handler answered before its deadline.
+ */
+type HookFinishedOutcome = Readonly<{
+  state: 'done';
+  serialized: WriterOutput;
+}>;
+
+/**
+ Outcome of a hook invocation whose handler met the deadline.
+ */
+type HookTimedOutOutcome = Readonly<{
+  state: 'timed-out';
+}>;
+
+/**
+ Outcome of racing one hook invocation against its own deadline.
+ */
+type HookOutcome = HookFinishedOutcome | HookTimedOutOutcome;
 
 /**
  Builds a cancellation handle whose disposal aborts its timer signal.
@@ -192,6 +222,47 @@ function makeJsonWriter<TOutput,>(): JsonWriter<TOutput> {
 }
 
 /**
+ Writes one hook answer to stdout and waits for the host's pipe to take the
+ bytes, so a process that then ends does not cut its answer off.
+
+ @param answer - serialized answer, or {@link NO_STDOUT} for intentional silence
+
+ @example
+ ```ts
+ await writeHookAnswer({ answer: '{"decision":"allow"}', });
+ ```
+ */
+async function writeHookAnswer({ answer, }: Readonly<{ answer: WriterOutput; }>,): Promise<void> {
+  if (answer === NO_STDOUT) return;
+  /**
+   Write completion, awaited before the process ends so the line reaches the host.
+   */
+  const written = Promise.withResolvers<void>();
+  process.stdout
+    .write(
+    answer,
+    function flushed() {
+      written.resolve();
+    },
+    );
+  await written.promise;
+}
+
+/**
+ Ends the hook process with its written answer already out, even if a hung
+ handle of its handler or its claim left the event loop alive.
+
+ @example
+ ```ts
+ exitHookProcess();
+ ```
+ */
+function exitHookProcess(): never {
+  // oxlint-disable-next-line unicorn/no-process-exit -- a hook that met its bound must end even if a hung handle keeps the event loop alive
+  process.exit(0,);
+}
+
+/**
  Runtime shell for a hook plugin entry script.
  
  Reads stdin to EOF, runs the parser, dispatches to the handler,
@@ -221,6 +292,8 @@ async function runHookPlugin<TInput, TOutput,>(
     parser,
     handler,
     writer,
+    writeClaim = writeHookRunClaim,
+    removeClaim = removeHookRunClaim,
   }: {
     readonly name?: string;
     readonly deadlineMs?: number;
@@ -236,11 +309,34 @@ async function runHookPlugin<TInput, TOutput,>(
     readonly parser: Parser<TInput>;
     readonly handler: HookHandler<TInput, TOutput>;
     readonly writer: Writer<TOutput>;
+    /**
+     Writer that places this deciding run's claim; tests hand in one that never
+     returns to stand for a stalled drive.
+     */
+    readonly writeClaim?: HookRunClaimWriter;
+    /**
+     Remover that takes this deciding run's claim away; tests hand in one that
+     never returns to stand for a stalled drive.
+     */
+    readonly removeClaim?: HookRunClaimRemover;
   },
 ): Promise<void> {
   if ((!Number.isFinite(deadlineMs,)) || (deadlineMs <= 0)) {
     throw new TypeError(`hook deadline must be a positive finite number of milliseconds, got ${String(deadlineMs,)}`,);
   }
+  /**
+   Cancellation that clears the deadline timer when this scope exits.
+   */
+  using deadlineCancellation = createDeadlineCancellation();
+  /**
+   The deadline starts before anything touches a file system or awaits input,
+   so a stalled claim write cannot stand in front of the limit.
+   */
+  const deadline = delay(
+    deadlineMs,
+    'timed-out' as const,
+    { signal: deadlineCancellation.signal, },
+  );
   /**
    Console-sink routing for the hook process. The writer's bytes are the host
    protocol on stdout (Codex parses them strictly, so a trailing log line
@@ -250,9 +346,20 @@ async function runHookPlugin<TInput, TOutput,>(
   process.env
     .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
   /**
-   Work one hook invocation does: stdin to EOF, parse, dispatch, write output.
+   The claim this deciding hook writes and removes in the background for the
+   watcher, or a handle that withdraws nothing for an entry that does not decide.
    */
-  const work: Promise<void> = (async function runHookWork(): Promise<void> {
+  const claim: HookRunClaimLifetime = startHookRunClaim({
+    deadlineMs,
+    env: process.env,
+    decides: deadlineAnswer !== undefined,
+    writeClaim,
+    removeClaim,
+  },);
+  /**
+   Work one hook invocation does: stdin to EOF, parse, dispatch, serialize output.
+   */
+  const work: Promise<WriterOutput> = (async function runHookWork(): Promise<WriterOutput> {
     /**
      Full stdin payload from Claude Code, awaited to EOF before parsing.
      */
@@ -265,34 +372,38 @@ async function runHookPlugin<TInput, TOutput,>(
      Handler response; serialized by the writer for stdout.
      */
     const output = await handler(event,);
-    /**
-     Serialized payload from the writer; the sentinel means the hook intentionally
-     emits no stdout bytes.
-     */
-    const serialized = writer(output,);
-    if (serialized !== NO_STDOUT) {
-      process.stdout
-        .write(serialized,);
-    }
+    return writer(output,);
   })();
   /**
-   Cancellation that clears the deadline timer when this scope exits.
+   Race outcome: the hook finished with its serialized payload, or its deadline elapsed.
    */
-  using deadlineCancellation = createDeadlineCancellation();
-  /**
-   Race outcome: the hook finished, or its deadline elapsed.
-   */
-  const outcome = await Promise.race([
-    work.then(function hookFinished() {
-      return 'done' as const;
-    },),
-    delay(
-      deadlineMs,
-      'timed-out' as const,
-      { signal: deadlineCancellation.signal, },
-    ),
-  ],);
-  if (outcome !== 'timed-out') return;
+  const outcome = await (async function raceOutcome(): Promise<HookOutcome> {
+    try {
+      return await Promise.race<HookOutcome>([
+        work.then(function hookFinished(serialized,): HookOutcome {
+          return {
+            state: 'done',
+            serialized,
+          };
+        },),
+        deadline.then(function deadlineReached(): HookOutcome {
+          return { state: 'timed-out', };
+        },),
+      ],);
+    } catch (error) {
+      claim.withdraw();
+      throw error;
+    }
+  })();
+  if (outcome.state === 'done') {
+    claim.withdraw();
+    await writeHookAnswer({ answer: outcome.serialized, },);
+    if (!(await waitForClaimRemoval({
+      lifetime: claim,
+      graceMs: CLAIM_REMOVAL_GRACE_MS,
+    },))) exitHookProcess();
+    return;
+  }
   /**
    Answer the host receives when the entry has no answer of its own: one JSON
    line naming the bound and letting the session continue. An entry that can
@@ -309,22 +420,13 @@ async function runHookPlugin<TInput, TOutput,>(
       hookName: name,
       deadlineMs,
     },),);
-  if (answer !== NO_STDOUT) {
-    /**
-     Write completion, awaited before the process ends so the line reaches the host.
-     */
-    const written = Promise.withResolvers<void>();
-    process.stdout
-      .write(
-      answer,
-      function flushed() {
-        written.resolve();
-      },
-      );
-    await written.promise;
-  }
-  // oxlint-disable-next-line unicorn/no-process-exit -- a hook that met its bound must end even if a hung handle keeps the event loop alive
-  process.exit(0,);
+  claim.withdraw();
+  await writeHookAnswer({ answer, },);
+  await waitForClaimRemoval({
+    lifetime: claim,
+    graceMs: CLAIM_REMOVAL_GRACE_MS,
+  },);
+  exitHookProcess();
 }
 
 export type {

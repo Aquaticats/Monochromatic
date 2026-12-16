@@ -1,0 +1,182 @@
+/**
+ Tests for the image download progress display.
+
+ A failed stream has to stop the progress poller: a self-rescheduling timer left
+ running keeps the process alive after the download error is reported, so the
+ CLI never exits. The case here starts a child of its own, with the number its
+ start answered, and reads whether that child ends after the call rejects.
+
+ No network is reached: the response body is a stand-in stream that fails
+ part-way.
+
+ @module
+ */
+
+import {
+  mkdtemp,
+  open,
+  readFile,
+  rm,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import spawn, { SubprocessError, } from 'nano-spawn';
+
+import { writeWithProgress, } from '../dist/final/node/index.mjs';
+
+//region Fixtures
+
+/**
+ The stand-in child a case starts: it runs the built download writer against a
+ failing response stream, prints its rejection marker, and returns.
+ */
+const CHILD_PATH = join(
+  import.meta.dirname,
+  'fixture.download-progress-failing-response.ts',
+);
+
+/**
+ Marker the child prints once its failing download rejects.
+ */
+const REJECTED_MARKER = 'writeWithProgress-rejected';
+
+/**
+ How long a case lets the child end after the call rejects.
+
+ Aborting the poller lets it end after at most one poll interval; the rest is
+ margin for a loaded host. A child still there at this deadline is killed by the
+ case, which reports the deadline.
+ */
+const CHILD_EXIT_DEADLINE_MS = 5_000;
+
+/**
+ Sentinel for a child that had not ended when its deadline passed, so that a
+ case tells it apart from a clean exit.
+ */
+const STILL_RUNNING = Symbol('the child was still running when its deadline passed',);
+
+//endregion Fixtures
+
+await describe({
+  name: writeWithProgress.name,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'a failed stream stops the progress poller so the process exits',
+      fn: async () => {
+        /**
+         The folder this case's destination, streams and child output live in,
+         removed when the case ends.
+         */
+        const folder = await mkdtemp(join(
+          scratchRoot(),
+          'mvm-download-progress-',
+        ),);
+        /**
+         Destination the failing download writes its partial file to.
+         */
+        const destPath = join(
+          folder,
+          'image.bin',
+        );
+        /**
+         File the child's standard output and standard error are written to,
+         read after the child ends.
+         */
+        const outputPath = join(
+          folder,
+          'child-output.txt',
+        );
+        /**
+         Handle the child's streams are pointed at, released when the case ends.
+         */
+        const output = await open(
+          outputPath,
+          'a',
+        );
+        /**
+         The child this case started, whose process number its start answered.
+         */
+        const child = spawn(
+          process.execPath,
+          [
+            CHILD_PATH,
+            destPath,
+          ],
+          { stdio: [
+            'ignore',
+            output.fd,
+            output.fd,
+          ], },
+        );
+        /**
+         The child process behind it, ended by this case if it does not end on
+         its own.
+         */
+        const childProcess = await child.nodeChildProcess;
+        /**
+         How the child ends, captured as a value whether it exits cleanly or
+         fails.
+         */
+        const ended = (async function settle(): Promise<{ readonly kind: 'answered'; } | { readonly kind: 'failed'; }> {
+          try {
+            await child;
+            return { kind: 'answered', };
+          }
+          catch (error: unknown) {
+            if (!(error instanceof SubprocessError))
+              throw error;
+            return { kind: 'failed', };
+          }
+        })();
+        await using _leavesNothingBehind = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            childProcess.kill('SIGKILL',);
+            await ended;
+            await output.close();
+            await rm(
+              folder,
+              {
+                force: true,
+                recursive: true,
+              },
+            );
+          },
+        };
+
+        /**
+         How the child ended, or the sentinel when the deadline passed first.
+         */
+        const outcome = await Promise.race([
+          ended,
+          delay(CHILD_EXIT_DEADLINE_MS,)
+            .then(function passed(): typeof STILL_RUNNING {
+              return STILL_RUNNING;
+            },),
+        ],);
+        /**
+         What the child printed before this case read it.
+         */
+        const printed = await readFile(
+          outputPath,
+          'utf8',
+        );
+        if (outcome === STILL_RUNNING) {
+          throw new Error(
+            `the child (pid ${String(childProcess.pid,)}) was still running ${String(CHILD_EXIT_DEADLINE_MS,)} ms after writeWithProgress rejected, so this case killed it: the progress poller's timer kept the process alive and the CLI would never exit. Its output was:\n${printed}`,
+          );
+        }
+        expect(outcome.kind,).toBe('answered',);
+        expect(printed,).toContain(REJECTED_MARKER,);
+      },
+      timeout: 30_000,
+    },),
+  ],
+},);

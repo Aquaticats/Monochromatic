@@ -13,8 +13,14 @@ import {
   spawnSync,
 } from 'node:child_process';
 import {
+  mkdtempDisposable,
+  readdir,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import {
   fileURLToPath,
 } from 'node:url';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   describe,
@@ -97,6 +103,73 @@ const HANGING_CHILD_SCRIPT = [
   `  deadlineMs: ${String(HANGING_HANDLER_DEADLINE_MS,)},`,
   `  parser: function parse(raw,) { return JSON.parse(raw,); },`,
   `  handler: function handle() { return new Promise(function neverResolve() {}); },`,
+  `  writer: function write(output,) { return JSON.stringify(output,); },`,
+  `});`,
+].join('\n',);
+
+/**
+ Child script: a deciding entry whose handler answers the claim it can read for
+ its own process, so the control sees the claim exists while the run works.
+ */
+const DECIDING_CLAIM_CHILD_SCRIPT = [
+  `import { readFile } from 'node:fs/promises';`,
+  `import { join } from 'node:path';`,
+  `import { runHookPlugin } from ${JSON.stringify(RUNTIME_PATH,)};`,
+  `await runHookPlugin({`,
+  `  name: 'deciding-probe',`,
+  `  deadlineMs: 5000,`,
+  `  deadlineAnswer: function deadlineAnswer() { return { denied: true }; },`,
+  `  parser: function parse(raw,) { return JSON.parse(raw,); },`,
+  `  handler: async function handle() {`,
+  `    const path = join(process.env.MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR, String(process.pid) + '.json');`,
+  `    for (;;) {`,
+  `      try {`,
+  `        return { claim: JSON.parse(await readFile(path, 'utf8')) };`,
+  `      } catch {`,
+  `        await new Promise(function resume(resolve) { setImmediate(resolve); });`,
+  `      }`,
+  `    }`,
+  `  },`,
+  `  writer: function write(output,) { return JSON.stringify(output,); },`,
+  `});`,
+].join('\n',);
+
+/**
+ Child script: a deciding entry whose handler never settles, so the deadline
+ answer is written and the process exits while its claim must still be removed.
+ */
+const DECIDING_HANGING_CHILD_SCRIPT = [
+  `import { runHookPlugin } from ${JSON.stringify(RUNTIME_PATH,)};`,
+  `await runHookPlugin({`,
+  `  name: 'deciding-hanging-probe',`,
+  `  deadlineMs: ${String(HANGING_HANDLER_DEADLINE_MS,)},`,
+  `  deadlineAnswer: function deadlineAnswer() { return { denied: true }; },`,
+  `  parser: function parse(raw,) { return JSON.parse(raw,); },`,
+  `  handler: function handle() { return new Promise(function neverResolve() {}); },`,
+  `  writer: function write(output,) { return JSON.stringify(output,); },`,
+  `});`,
+].join('\n',);
+
+/**
+ Child script: a non-deciding entry whose handler answers whether its claim
+ file exists, which a run that decides nothing must not write.
+ */
+const NON_DECIDING_CLAIM_CHILD_SCRIPT = [
+  `import { access } from 'node:fs/promises';`,
+  `import { join } from 'node:path';`,
+  `import { runHookPlugin } from ${JSON.stringify(RUNTIME_PATH,)};`,
+  `await runHookPlugin({`,
+  `  name: 'non-deciding-probe',`,
+  `  parser: function parse(raw,) { return JSON.parse(raw,); },`,
+  `  handler: async function handle() {`,
+  `    let exists = true;`,
+  `    try {`,
+  `      await access(join(process.env.MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR, String(process.pid) + '.json'));`,
+  `    } catch {`,
+  `      exists = false;`,
+  `    }`,
+  `    return { claimExists: exists };`,
+  `  },`,
   `  writer: function write(output,) { return JSON.stringify(output,); },`,
   `});`,
 ].join('\n',);
@@ -231,6 +304,91 @@ await describe({
         expect(output.systemMessage,)
           .toContain('the session continues',);
         expect(run.stdout.includes('\n',),)
+          .toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'a deciding entry writes its claim while its handler runs and removes it when it finishes',
+      fn: async () => {
+        await using claims = await mkdtempDisposable(join(
+          scratchRoot(),
+          'hook-run-claim-runtime-',
+        ),);
+        /**
+         Child run whose deciding handler answers the claim it read for itself.
+         */
+        const run = runScript({
+          script: DECIDING_CLAIM_CHILD_SCRIPT,
+          environment: { MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR: claims.path, },
+        },);
+        expect(run.status,)
+          .toBe(0,);
+        /**
+         The handler's output, holding the claim the runtime wrote.
+         */
+        const output = JSON.parse(run.stdout,) as {
+          readonly claim: {
+            readonly pid: number;
+            readonly startTicks: number;
+            readonly deadlineMs: number;
+          };
+        };
+        expect(Number.isSafeInteger(output.claim.pid,),)
+          .toBe(true,);
+        expect(output.claim.pid,)
+          .toBeGreaterThan(0,);
+        expect(Number.isSafeInteger(output.claim.startTicks,),)
+          .toBe(true,);
+        expect(output.claim.deadlineMs,)
+          .toBe(5_000,);
+        expect(await readdir(claims.path,),)
+          .toEqual([],);
+      },
+    },),
+    it({
+      name: 'a deciding entry that meets its deadline writes its refusal and leaves no claim behind',
+      fn: async () => {
+        await using claims = await mkdtempDisposable(join(
+          scratchRoot(),
+          'hook-run-claim-deadline-',
+        ),);
+        /**
+         Child run whose deciding handler never settles.
+         */
+        const run = runScript({
+          script: DECIDING_HANGING_CHILD_SCRIPT,
+          environment: { MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR: claims.path, },
+        },);
+        expect(run.status,)
+          .toBe(0,);
+        expect(run.stdout,)
+          .toBe('{"denied":true}',);
+        expect(await readdir(claims.path,),)
+          .toEqual([],);
+      },
+    },),
+    it({
+      name: 'an entry that decides nothing writes no claim',
+      fn: async () => {
+        await using claims = await mkdtempDisposable(join(
+          scratchRoot(),
+          'hook-run-claim-non-deciding-',
+        ),);
+        /**
+         Child run whose non-deciding handler answers whether a claim exists.
+         */
+        const run = runScript({
+          script: NON_DECIDING_CLAIM_CHILD_SCRIPT,
+          environment: { MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR: claims.path, },
+        },);
+        expect(run.status,)
+          .toBe(0,);
+        /**
+         The handler's answer about its own claim file.
+         */
+        const output = JSON.parse(run.stdout,) as { readonly claimExists: boolean, };
+        expect(output.claimExists,)
           .toBe(false,);
       },
     },),

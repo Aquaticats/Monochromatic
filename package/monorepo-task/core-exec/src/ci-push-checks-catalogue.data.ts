@@ -365,6 +365,22 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     wholeTree: false,
     alwaysRun: true,
   },
+  {
+    id: 'oxlint-packages',
+    title: 'lint the changed TypeScript packages with Oxlint',
+    tier: 'quick',
+    platform: 'linux',
+    job: 'quick',
+    marker: `${MARKER_MASTHEAD}-oxlint-packages-v1`,
+    reads: [
+      '**/*.ts',
+      '**/*.tsx',
+      '**/*.mts',
+      '**/*.cts',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
   ...DRIFT_CHECKS,
   {
     id: 'catalog-specifiers',

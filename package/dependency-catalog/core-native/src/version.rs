@@ -117,8 +117,16 @@ pub fn parse_version(text: &str) -> Result<ParsedVersion, VersionError> {
     };
     let mut numbers: Vec<i64> = Vec::new();
     for part in core.split('.') {
-        // `is_version` already proved every part is digits; a part too long for `i64` saturates instead of failing.
-        numbers.push(part.parse::<i64>().unwrap_or(i64::MAX));
+        // `is_version` proved every part is digits that fit `i64`; a failure here is still reported, never saturated.
+        let number: i64 = match part.parse::<i64>() {
+            Ok(value) => value,
+            Err(_) => {
+                return Err(VersionError {
+                    message: format!("version part {part:?} is too large for a Cargo version."),
+                });
+            }
+        };
+        numbers.push(number);
     }
     return Ok(ParsedVersion {
         major: numbers.first().copied().unwrap_or(0),
@@ -164,9 +172,14 @@ fn compare_identifier(
     let left_numeric: bool = is_numeric_identifier(left);
     let right_numeric: bool = is_numeric_identifier(right);
     if left_numeric && right_numeric {
-        let left_number: i64 = left.parse::<i64>().unwrap_or(i64::MAX);
-        let right_number: i64 = right.parse::<i64>().unwrap_or(i64::MAX);
-        return left_number.cmp(&right_number);
+        // Compare decimal text by value: longer digit run wins, then lexical order, so any length is exact.
+        let left_digits: &str = left.trim_start_matches('0');
+        let right_digits: &str = right.trim_start_matches('0');
+        let length_order: Ordering = left_digits.len().cmp(&right_digits.len());
+        if length_order != Ordering::Equal {
+            return length_order;
+        }
+        return left_digits.cmp(right_digits);
     }
     if left_numeric {
         return Ordering::Less;

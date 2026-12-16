@@ -82,7 +82,7 @@ type NewTaskDialog = {
  ```
  */
 export function createNewTaskDialog(): NewTaskDialog {
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- custom element registered as "task-detail" returns TaskDetail */
+  /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- custom element registered as "task-detail" returns TaskDetail */
   /**
    Detail web component captured so the action handler and open flow can configure it.
    */

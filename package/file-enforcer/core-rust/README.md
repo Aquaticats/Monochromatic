@@ -327,6 +327,10 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   re-checks when something changes,
   warns with `generated-file-edited` when a drifted file was itself among the changed paths,
   and then writes.
+  After it reverts such a hand edit on Linux,
+  one bounded `notify-send --app-name=file-enforcer --urgency=critical "file-enforcer: write protected"`
+  tells the desktop which file was put back;
+  a missing or refusing notification service is ignored and never fails the watch run.
   Access events are ignored,
   because the run reads files.
 

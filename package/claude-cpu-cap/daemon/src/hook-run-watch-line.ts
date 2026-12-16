@@ -52,6 +52,10 @@ export type RefusedSignal = Readonly<{
  
  @param signal - the signal, as node names it
 
+ @param refused - the signals the kernel refused, with its own reason
+
+ @param unjudgedDeadlineMs - the bound a deciding run stood past before it was ended, when its claim named one
+
  @returns the line
 
  @example
@@ -69,6 +73,7 @@ export function endingLine({
   members,
   signal,
   refused = [],
+  unjudgedDeadlineMs,
 }: Readonly<{
   kind: 'ended' | 'would-end' | 'killed' | 'would-kill';
   sessionPid: number;
@@ -78,6 +83,7 @@ export function endingLine({
   members: readonly HookRunMember[];
   signal: NodeJS.Signals;
   refused?: readonly RefusedSignal[];
+  unjudgedDeadlineMs?: number;
 }>,): string {
   /**
    The event name the line starts with, which is the mode's own word.
@@ -109,8 +115,14 @@ export function endingLine({
     },)
       .join(', ',)
   }`;
+  /**
+   The clause a deciding run that stood past its own bound adds, so a reader learns a call went through unjudged.
+   */
+  const unjudgedClause = unjudgedDeadlineMs === undefined ? '' : `; the run stood past its own ${
+    String(unjudgedDeadlineMs,)
+  } ms bound, so ${action === 'sent' ? 'a call went through unjudged by it' : 'a call would go through unjudged by it'}`;
   return `${event} session ${String(sessionPid,)} run ${String(run.pid,)} (${run.program}) ${why}; `
-    + `${action} ${signal} to ${counted}: ${membersText(members,)}${refusedClause}`;
+    + `${action} ${signal} to ${counted}: ${membersText(members,)}${refusedClause}${unjudgedClause}`;
 }
 
 /**

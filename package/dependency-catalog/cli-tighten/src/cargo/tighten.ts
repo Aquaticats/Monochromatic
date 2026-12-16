@@ -185,6 +185,95 @@ export function planCargoTighten(
 //region Rewrite
 
 /**
+ Sentinel returned by {@link replaceRequirement} when neither TOML string spelling holds the token.
+ */
+const REQUIREMENT_NOT_FOUND: unique symbol = Symbol('catalog-tighten/requirement token not found in line',);
+
+/**
+ Replaces the old requirement token in `line`, accepting both TOML string spellings.
+ 
+ @param line - entry line to rewrite
+ 
+ @param from - offset just after the entry's `=`, so a comment before it cannot match
+ 
+ @param oldRequirement - requirement token as parsed from the catalog
+ 
+ @param newRequirement - tightened requirement to write
+ 
+ @returns line with the token replaced, or {@link REQUIREMENT_NOT_FOUND} when neither spelling occurs
+ 
+ @example
+ ```ts
+ replaceRequirement({ line: "anyhow = '>=1'", from: 9, oldRequirement: '>=1', newRequirement: '>=1.0.104', }); // "anyhow = '>=1.0.104'"
+ ```
+ */
+function replaceRequirement(
+  {
+    line,
+    from,
+    oldRequirement,
+    newRequirement,
+  }: {
+    readonly line: string;
+    readonly from: number;
+    readonly oldRequirement: string;
+    readonly newRequirement: string;
+  },
+): string | typeof REQUIREMENT_NOT_FOUND {
+  /**
+   Double-quoted TOML basic-string spelling of the old token.
+   */
+  const doubleOld = JSON.stringify(oldRequirement,);
+  /**
+   Position of the double-quoted old token after the `=`.
+   */
+  const doubleAt = line.indexOf(
+    doubleOld,
+    from,
+  );
+  if (doubleAt !== (-1)) {
+    /**
+     Text before the token.
+     */
+    const before = line.slice(
+      0,
+      doubleAt,
+    );
+    /**
+     Text after the token.
+     */
+    const after = line.slice(doubleAt + doubleOld.length,);
+    return `${before}${JSON.stringify(newRequirement,)}${after}`;
+  }
+  /**
+   Single-quoted TOML literal-string spelling of the old token.
+   */
+  const singleOld = `'${oldRequirement}'`;
+  /**
+   Position of the single-quoted old token after the `=`.
+   */
+  const singleAt = line.indexOf(
+    singleOld,
+    from,
+  );
+  if (singleAt !== (-1)) {
+    /**
+     Text before the token.
+     */
+    const before = line.slice(
+      0,
+      singleAt,
+    );
+    /**
+     Text after the token.
+     */
+    const after = line.slice(singleAt + singleOld.length,);
+    return `${before}'${newRequirement}'${after}`;
+  }
+  return REQUIREMENT_NOT_FOUND;
+}
+
+/**
  Rewrites tightened floors in the `[catalog]` table, replacing only each entry's version token.
 
  @param source - `rust-catalog.toml` text
@@ -223,6 +312,11 @@ export function rewriteCatalogFloors(
    */
   const cursor = { section: '', };
   /**
+   Names of tightened entries whose requirement token could not be found, so
+   the run fails instead of reporting success while the file stays unchanged.
+   */
+  const unwritten: string[] = [];
+  /**
    Lines after rewriting.
    */
   const lines: string[] = [];
@@ -248,10 +342,33 @@ export function rewriteCatalogFloors(
      Planned change for this entry, if any.
      */
     const change = cursor.section === '[catalog]' ? tightened.get(key,) : undefined;
-    lines.push(change === undefined ? line : line.replace(
-      JSON.stringify(change.oldRequirement,),
-      JSON.stringify(change.newRequirement,),
-    ),);
+    if (change === undefined) {
+      lines.push(line,);
+      continue;
+    }
+    /**
+     Rewritten line, or the sentinel when no accepted spelling held the token.
+     */
+    const replaced = replaceRequirement({
+      line,
+      from: Math.max(
+        line.indexOf('=',),
+        0,
+      ) + 1,
+      oldRequirement: change.oldRequirement,
+      newRequirement: change.newRequirement,
+    },);
+    if ((replaced === REQUIREMENT_NOT_FOUND) && (change.oldRequirement !== change.newRequirement)) {
+      unwritten.push(change.name,);
+      lines.push(line,);
+      continue;
+    }
+    lines.push(replaced === REQUIREMENT_NOT_FOUND ? line : replaced,);
+  }
+  if (unwritten.length > 0) {
+    throw new Error(
+      `catalog-tighten could not rewrite ${unwritten.join(', ',)} in rust-catalog.toml: the requirement token is not spelled as a plain TOML string; refusing to report a write that changed nothing`,
+    );
   }
   return lines.join('\n',);
 }

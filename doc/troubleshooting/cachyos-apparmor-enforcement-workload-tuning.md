@@ -4385,9 +4385,25 @@ The clean did its work on every other folder all that time:
 the status says that something was left,
 not that nothing was cleaned.
 
+The run of 2026-12-16 at 07:07 ended with status 73 again,
+after 19 seconds.
+It could not open folders under six scratch folders:
+test fixtures that take the right to read from their owner on purpose,
+a container's files that belong to a subordinate id,
+the mount folder of a container build,
+and a folder of copies that `root` owns.
+A session removed four of the six that morning.
+The folder of `root` stays,
+because removing it takes `root`,
+and so does the mount folder of one build inside the runs folder of the Pi driver,
+where nothing is deleted by hand.
+So the status stays 73 until those two are gone.
+
 Not shown:
-a run that ends with status 0,
-which the one of 2026-12-16 can be.
+a run that ends with status 0.
+Not read on 2026-12-16:
+whether the audit log holds a later denial that names `systemd-tmpfiles` or `pacman`,
+because only `root` can open `/var/log/audit` now.
 
 ## Batch of 2026-12-01T07:26:21-05:00: `systemd-tmpfiles` may read a process confined as `pacman`
 
@@ -6047,3 +6063,25 @@ The parser replaced the policy from `/etc/apparmor.d/git` and the kernel still l
 The before and after files,
 commands,
 results and undo procedure are under `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
+
+## notify-send refused the private notification bus at 2026-12-16T10:00:00-05:00
+
+The installed `notify-send` 0.8.9 profile (`/etc/apparmor.d/notify-send`, owned by `apparmor` 5.0.2-2)
+includes `abstractions/dbus-session-strict`, whose allowed session socket paths are the host bus
+(`owner @{run}/user/@{uid}/bus rw`) and `/tmp/dbus-*`.
+A private `dbus-daemon` started by the repository's notification recorder under an agent runtime directory
+therefore fails with `Failed to show notification: Could not connect: Permission denied`,
+and `strace` shows `connect(...)` on the private socket returning `EACCES`.
+`dbus-send` and `gdbus` are unconfined and succeed on the same bus.
+`doc/troubleshooting/notify-send-apparmor-refuses-a-private-session-bus.md` records the symptom,
+profile excerpts, verification and the test stand-in used meanwhile.
+
+This run did not use `sudo`, so the profile was not changed here.
+The local addition to `/etc/apparmor.d/local/notify-send` for the coordinating session is:
+
+```apparmor
+owner @{run}/user/@{uid}/monochromatic-nested-wayland-session-*/bus rw,
+owner @{HOME}/temp/agent/**/monochromatic-nested-wayland-session-*/bus rw,
+```
+
+It matches only the private-bus socket directory name and was not loaded or tested here.

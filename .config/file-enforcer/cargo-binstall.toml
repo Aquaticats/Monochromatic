@@ -1,0 +1,13 @@
+# cargo-binstall's default release paths probe <version>/ and v<version>/, not this repository's per-crate
+# <name>-v<version>/ tag, so without this table cargo-binstall finds no archive and compiles from source
+# (issue 1031; doc/troubleshooting/mise-cargo-binstall-falls-back-to-compiling.md).
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[package.metadata.binstall.overrides.aarch64-pc-windows-msvc]
+pkg-fmt = "zip"

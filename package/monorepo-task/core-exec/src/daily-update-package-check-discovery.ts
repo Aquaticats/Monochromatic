@@ -37,6 +37,11 @@ export const TYPESCRIPT_CHECK_TASK = 'lint:types';
 export const UNIT_TEST_TASK = 'test:unit';
 
 /**
+ The `mise` task that runs Oxlint over a package, which every package runs after an update that moved the linter.
+ */
+export const OXLINT_TASK = 'lint:oxlint';
+
+/**
  What kind a check of each task name is when its command names neither the Rust toolchain nor `tsc`.
 
  This is the fallback only. On 2026-11-28, 15 of the repository's 266 checks were a Rust compile named `lint:types`,

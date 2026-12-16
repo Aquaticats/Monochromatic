@@ -655,7 +655,7 @@ await describe({
       name: 'reentry guards',
       children: [
         it({
-          name: 'stop() during stopping logs warn and returns without further signals',
+          name: 'stop() during stopping waits for the in-flight escalation without extra signals',
           fn: async () => {
             // Block SIGTERM from auto-exiting; we'll fire the second stop()
             // before the first one's SIGKILL escalation completes.
@@ -687,6 +687,52 @@ await describe({
             // stop() must not have added more signals.
             expect(handle.signalsReceived,).toEqual(['SIGTERM', 'SIGKILL',],);
             expect(child.state,).toBe('idle',);
+          },
+        },),
+        it({
+          name: 'stop() during a restart grace waits for SIGKILL and cancels the respawn',
+          fn: async () => {
+            const stopTimeoutMs = 50;
+            const { spawn, records, } = makeRecordingSpawn({
+              autoExitOnSigterm: false,
+            },);
+            const child = new Child({
+              command: 'node',
+              processGroup: false,
+              stopTimeout: stopTimeoutMs,
+              spawn,
+            },);
+
+            await child.start();
+            const restartPromise = child.restart();
+            await wait(0,);
+            expect(child.state,).toBe('stopping',);
+
+            /**
+             Whether the stop() call has already resolved, which it must not
+             while the SIGTERM grace and SIGKILL escalation are still running.
+             */
+            const observation = { stopResolved: false, };
+            async function observeStop(): Promise<void> {
+              await child.stop();
+              observation.stopResolved = true;
+            }
+            const stopPromise = observeStop();
+            await wait(0,);
+            expect(observation.stopResolved,).toBe(false,);
+
+            await Promise.all([
+              stopPromise,
+              restartPromise,
+            ],);
+
+            const { handle, } = nonNullishOrThrow(records[0],);
+            expect(handle.signalsReceived,).toEqual(['SIGTERM', 'SIGKILL',],);
+            // The stop cancelled the replacement spawn the restart would have
+            // made after the grace expired.
+            expect(records,).toHaveLength(1,);
+            expect(child.state,).toBe('idle',);
+            expect(child.current,).toBe(NO_CHILD,);
           },
         },),
       ],

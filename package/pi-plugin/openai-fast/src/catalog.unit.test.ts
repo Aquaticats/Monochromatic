@@ -138,7 +138,7 @@ await describe({ name: '', children: [
       await using home = await fixtureHome();
       await writeFile(home.modelsStorePath, '{}',);
       /** The lock beside models-store.json that the cache read needs free. */
-      const lockPath = join(home.agentDir, '.models-store.json.lock',);
+      const lockPath = join(home.agentDir, 'models-store.json.lock',);
       /**
        A live lock of this test process, standing in for another running Pi.
        */
@@ -169,7 +169,7 @@ await describe({ name: '', children: [
       await using home = await fixtureHome();
       await writeFile(home.modelsStorePath, '{}',);
       /** The empty lock directory the shim before 2026-11-14 left behind. */
-      const lockPath = join(home.agentDir, '.models-store.json.lock',);
+      const lockPath = join(home.agentDir, 'models-store.json.lock',);
       await mkdir(lockPath,);
       /** Actual loader rejection must carry the clearing command and leave the lock alone. */
       const error = await caughtFailure(async function loadUnjudgeableCatalog() {

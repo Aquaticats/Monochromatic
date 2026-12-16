@@ -255,6 +255,45 @@ async function writeRun({
 }
 
 /**
+ Writes the claim a deciding hook run leaves for the watcher.
+
+ @param fixture - the disposable host
+ 
+ @param deadlineMs - the bound the run's claim names
+ 
+ @param pid - process id the claim names
+ 
+ @param startTicks - start time the claim names
+ */
+async function writeClaim({
+  fixture,
+  deadlineMs,
+  pid = RUN.pid,
+  startTicks = RUN.startTicks,
+}: Readonly<{
+  fixture: Fixture;
+  deadlineMs: number;
+  pid?: number;
+  startTicks?: number;
+}>,): Promise<void> {
+  await mkdir(
+    fixture.paths.hookClaimsDir,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      fixture.paths.hookClaimsDir,
+      `${String(pid,)}.json`,
+    ),
+    JSON.stringify({
+      pid,
+      startTicks,
+      deadlineMs,
+    },),
+  );
+}
+
+/**
  Builds the ending a control hands a pass: one that records every signal instead of sending one, so no control signals any
  process on this machine.
 
@@ -430,6 +469,93 @@ await describe({
         expect(line,).toContain(`run ${String(RUN.pid,)} (node)`,);
         expect(line,).toContain(`no progress for ${String(HOOK_RUN_QUIET_INTERVALS,)} intervals of ${String(TEST_INTERVAL_MS,)} ms`,);
         expect(line,).toContain(`sent SIGTERM to 3 processes: ${String(RUN.pid,)} (node), ${String(RUN_CHILD.pid,)} (sh), ${String(RUN_GRANDCHILD.pid,)} (sleep)`,);
+        expect(line,).not.toContain('unjudged',);
+      },
+    },),
+    it({
+      name: 'a deciding run is not ended while its own bound stands, and past that bound it is ended with a line saying a call went through unjudged',
+      fn: async function decidingRunIsHeldUntilItsBound() {
+        await using fixture = await makeFixture();
+        await writeSession({ root: fixture.root, },);
+        await writeRun({ root: fixture.root, },);
+        /**
+         The bound the run's claim names, above the run's age at the fixture's uptime.
+         */
+        const deadlineMs = 45_000;
+        await writeClaim({
+          fixture,
+          deadlineMs,
+        },);
+        /**
+         The ending every pass hands the session watch, in the mode that ends.
+         */
+        const ending = endingIn('end',);
+        /**
+         The state after the passes that judged the run still inside its bound.
+         */
+        const held = await runPasses({
+          fixture,
+          ending,
+          passes: HOOK_RUN_QUIET_INTERVALS + 1,
+        },);
+        expect(ending.sent,).toEqual([],);
+        expect(endingLines(fixture,),).toEqual([],);
+        // Move the fixture's uptime past the run's bound and one more watcher interval.
+        await writeUptime({
+          root: fixture.root,
+          seconds: UPTIME_SECONDS + 60,
+        },);
+        /**
+         The state after the pass that read the run past its bound.
+         */
+        const pastBound = await runPass({
+          fixture,
+          state: held,
+          ending,
+        },);
+        expect(ending.sent,).toEqual([`SIGTERM ${String(RUN.pid,)}`, `SIGTERM ${String(RUN_CHILD.pid,)}`, `SIGTERM ${String(RUN_GRANDCHILD.pid,)}`,],);
+        expect(fixture.l.messages.warn,).toHaveLength(1,);
+        expect(fixture.l.messages.warn[0],).toContain(`the run stood past its own ${String(deadlineMs,)} ms bound, so a call went through unjudged by it`,);
+        await runPass({
+          fixture,
+          state: pastBound,
+          ending,
+        },);
+        expect(fixture.l.messages.warn[1],).toContain('HOOK-RUN-KILLED',);
+        expect(fixture.l.messages.warn[1],).toContain('a call went through unjudged by it',);
+      },
+    },),
+    it({
+      name: 'in the report mode a deciding run past its bound is named as one a call would go through unjudged by',
+      fn: async function reportModeDecidingPastBound() {
+        await using fixture = await makeFixture();
+        await writeSession({ root: fixture.root, },);
+        await writeRun({ root: fixture.root, },);
+        /**
+         The bound the run's claim names, below the run's age at the fixture's uptime.
+         */
+        const deadlineMs = 45_000;
+        await writeClaim({
+          fixture,
+          deadlineMs,
+        },);
+        await writeUptime({
+          root: fixture.root,
+          seconds: UPTIME_SECONDS + 60,
+        },);
+        /**
+         The ending every pass hands the session watch, in the mode that only reports.
+         */
+        const ending = endingIn('report',);
+        await runPasses({
+          fixture,
+          ending,
+          passes: HOOK_RUN_QUIET_INTERVALS + 1,
+        },);
+        expect(ending.sent,).toEqual([],);
+        expect(fixture.l.messages.info,).toHaveLength(1,);
+        expect(fixture.l.messages.info[0],).toContain('HOOK-RUN-WOULD-END',);
+        expect(fixture.l.messages.info[0],).toContain('a call would go through unjudged by it',);
       },
     },),
     it({

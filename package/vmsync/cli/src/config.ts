@@ -5,6 +5,7 @@
  */
 
 import {
+  lstat,
   mkdir,
   readFile,
   writeFile,
@@ -15,6 +16,7 @@ import { join, } from 'node:path';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { parseVmsyncConfig, } from './config-validation.ts';
 import {
   CONFIG_FILENAME,
   type Hypervisor,
@@ -83,6 +85,38 @@ export function vmConfigPath(name: string,): string {
 }
 
 //endregion Data directories
+
+//region Path presence
+
+/**
+ Reports whether a path exists without following a symbolic link.
+ 
+ @param path - absolute path to inspect
+ 
+ @returns true when the path exists as any entry, false when it is absent
+ 
+ @throws Error when `lstat` fails for any reason other than a missing path
+ 
+ @example
+ ```ts
+ await pathExists('/data/alpine/overlay.qcow2');
+ ```
+ */
+export async function pathExists(path: string,): Promise<boolean> {
+  try {
+    await lstat(path,);
+    return true;
+  }
+  catch (error) {
+    if (!Error.isError(error,))
+      throw error;
+    if (('code' in error) && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
+
+//endregion Path presence
 
 //region Name validation
 
@@ -179,99 +213,7 @@ export function validateName(name: string,): void {
 
 //endregion Name validation
 
-//region JSONC parsing
 
-/**
- Strips single-line (`//`) and multi-line (`/* *\/`) comments from a JSONC string,
- preserving string literals that contain comment-like sequences.
- An unterminated multi-line comment consumes the rest of the input.
- 
- @param text - JSONC source text
- 
- @returns JSON-parseable string with comments removed
- 
- @example
- ```ts
- stripJsoncComments('{ "a": 1 // comment\n}'); // '{ "a": 1 \n}'
- ```
- */
-export function stripJsoncComments(text: string,): string {
-  /**
-   Result accumulator built character-by-character.
-   */
-  const result: string[] = [];
-  /**
-   Current position in the source text.
-   */
-  // oxlint-disable-next-line no-restricted-syntax/no-function-root-let -- parser cursor advances by 1 or 2 depending on which side-effecting branch fires
-  let i = 0;
-  /**
-   Whether we are currently inside a double-quoted string.
-   */
-  // oxlint-disable-next-line no-restricted-syntax/no-function-root-let -- string-mode flag toggled across multiple branches of the parser state machine
-  let inString = false;
-
-  while (i < text
-    .length) {
-    /**
-     Character at the current position.
-     */
-    const ch = nonNullishOrThrow(text[i],);
-
-    if (inString) {
-      if (ch === '\\') {
-        /**
-         Escaped character pair.
-         */
-        const next = nonNullishOrThrow(text[i + 1],);
-        result.push(
-          ch,
-          next,
-        );
-        i += 2;
-      }
-      else {
-        if (ch === '"')
-          inString = false;
-        result.push(ch,);
-        i += 1;
-      }
-    }
-    else if (ch === '"') {
-      inString = true;
-      result.push(ch,);
-      i += 1;
-    }
-    else if ((ch === '/') && (text[i + 1]
-      === '/')) {
-      while ((i < text
-        .length) && (text[i]
-          !== '\n'))
-        i += 1;
-    }
-    else if ((ch === '/')
-      && (text[i + 1]
-        === '*')) {
-      i += 2;
-      while ((i < text
-        .length) && (!((text[i]
-          === '*') && (text[i + 1]
-            === '/'))))
-        i += 1;
-      if (i < text
-        .length)
-        i += 2;
-    }
-    else {
-      result.push(ch,);
-      i += 1;
-    }
-  }
-
-  return result.join('',);
-}
-
-//endregion JSONC parsing
 
 //region Config read/write
 
@@ -282,7 +224,7 @@ export function stripJsoncComments(text: string,): string {
  
  @returns Parsed {@link VmsyncConfig}
  
- @throws Error when the config file does not exist or contains invalid JSON
+ @throws Error when the config file does not exist, is not valid JSONC, or lacks a valid field
  
  @example
  ```ts
@@ -299,17 +241,23 @@ export async function readConfig(name: string,): Promise<VmsyncConfig> {
     l,
   },);
   /**
+   Path of this VM's config file.
+   */
+  const filePath = vmConfigPath(name,);
+  /**
    Raw JSONC content from disk.
    */
   const raw = await readFile(
-    vmConfigPath(name,),
+    filePath,
     'utf8',
   );
   /**
-   Parsed configuration object.
+   Parsed and validated configuration object.
    */
-  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- trusted JSONC config we wrote
-  const config = JSON.parse(stripJsoncComments(raw,),) as VmsyncConfig;
+  const config = parseVmsyncConfig({
+    filePath,
+    source: raw,
+  },);
   rl.info(`loaded config for "${name}"`,);
   return config;
 }

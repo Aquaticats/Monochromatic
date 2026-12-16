@@ -724,8 +724,12 @@ with the plugins `package/config/dprint/index.json` pins (`toml-0.7.0`,
 `g-plane/malva-v0.14.1`,
 `g-plane/pretty_yaml-v0.5.1`,
 `json-0.20.0`).
-No plugin URL has changed since 2025-07-30 and no setting since 2026-05-25,
-so a file's verdict depends only on its content.
+No plugin URL had changed since 2025-07-30 and no setting since 2026-05-25,
+so a file's verdict depended only on its content.
+
+Note 2026-12-16T00:30:37-05:00:
+the TOML plugin pin in `package/config/dprint/index.json` moved from `toml-0.7.0` to `toml-0.8.0` on this day,
+so the plugin list and the measurements below describe the tree before that move.
 
 Reproduce the whole gate,
 and one parse failure alone:
@@ -822,7 +826,7 @@ which on this tree is the whole formatting wave above.
 
 Measured in a throwaway directory
 (`lineWidth` 40,
-the pinned `toml-0.7.0` plugin) with two identical copies of one file whose array exceeds that width:
+the then-pinned `toml-0.7.0` plugin) with two identical copies of one file whose array exceeds that width:
 
 ```sh
 dprint check --list-different long1.toml   # lists it, exit 20, hash unchanged

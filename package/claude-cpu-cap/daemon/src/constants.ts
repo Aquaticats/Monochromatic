@@ -199,8 +199,8 @@ export const MB_TEMPERATURE_INPUTS: readonly number[] = Array.from(
 );
 
 /**
- Marks a sensor directory or file that does not exist on this host; joined with a name it points nowhere,
- so readers return an empty field instead of throwing.
+ Marks a sensor directory or file that does not exist on this host. It is the empty string, so readers check for it before
+ joining a path: an empty string joined with a name is a relative path in the process's working directory, not nowhere.
  */
 export const ABSENT: string = '';
 

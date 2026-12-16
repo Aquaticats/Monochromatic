@@ -1,12 +1,13 @@
 /**
  Creating a Beam machine, and creating a machine where it asks for spot first.
 
- A create asks for spot first. When Beam refuses spot for capacity, it takes a
- tier that cannot be interrupted: shared when the asked size fits shared's 8 vCPU
- and 16 GiB ceiling, performance otherwise. A create handles SIGINT and SIGTERM
- while Beam is making the machine and removes the machine by name when the
- command fails after Beam may have taken the request, so a killed maker does not
- leave a machine behind.
+ A create asks for spot first, then shared, then performance. A capacity refusal
+ on spot or shared tries the next tier; Beam's refusal of the asked size on
+ shared tries performance, while any other refusal is reported with Beam's masked
+ words and asks for no dearer tier. A create handles SIGINT and SIGTERM while
+ Beam is making the machine and removes the machine by name when the command
+ fails after Beam may have taken the request, so a killed maker does not leave a
+ machine behind.
 
  @module
  */
@@ -35,6 +36,7 @@ import {
 import {
   beamFailureText,
   isCapacityRefusal,
+  isSharedSizeRefusal,
   locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';
@@ -184,9 +186,9 @@ export async function beamCreate({
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
-   Tiers to try, spot first then the tiers that cannot be interrupted.
+   Tiers to try, spot first, then shared and performance.
    */
-  const tiers = beamTiersToTry(allocation,);
+  const tiers = beamTiersToTry();
   /**
    Image word passed to Beam, omitting the `ubuntu` shorthand so Beam's own
    pinned Ubuntu 24.04 image is used.
@@ -313,6 +315,16 @@ export async function beamCreate({
       state.refusals
         .push(`${tier}: ${beamFailureText(answer,)}`,);
       rl.info(`${tier} is unavailable for ${fullName}; trying the next tier that cannot be interrupted`,);
+      continue;
+    }
+    if (
+      (!answer.timedOut)
+        && (tier === 'shared')
+        && isSharedSizeRefusal(answer,)
+    ) {
+      state.refusals
+        .push(`${tier}: ${beamFailureText(answer,)}`,);
+      rl.info(`shared cannot take ${fullName} at this size; trying performance`,);
       continue;
     }
     /**

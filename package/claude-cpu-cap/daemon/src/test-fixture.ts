@@ -231,6 +231,10 @@ export async function makeHost({
         root,
         'samples',
       ),
+      hookClaimsDir: join(
+        root,
+        'hook-run-claims',
+      ),
     },
     [Symbol.asyncDispose]: async function removeHostFixture(): Promise<void> {
       await directory.remove();

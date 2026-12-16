@@ -35,14 +35,12 @@ import { performance, } from 'node:perf_hooks';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  DEFAULT_HOOK_DEADLINE_MS,
+} from './handler-runtime.ts';
+import {
   STAND_IN_TEXT,
   startStandIn,
 } from './hook-deadline-probe-stand-in.ts';
-
-/**
- Deadline the guardrail entry uses by default, named by its refusal.
- */
-const GUARDRAIL_DEADLINE_MS = 45_000;
 
 /**
  Longest the whole host probe may take before its process is killed.
@@ -421,7 +419,7 @@ async function verifyGuardrailDeadline(): Promise<{
   /**
    Refusal the guardrail entry must return, naming its bound and the retry.
    */
-  const expectedRefusal = `guardrail met its ${String(GUARDRAIL_DEADLINE_MS,)} ms bound before it finished judging this call, so the call was refused and did not run. Run the call again.`;
+  const expectedRefusal = `guardrail met its ${String(DEFAULT_HOOK_DEADLINE_MS,)} ms bound before it finished judging this call, so the call was refused and did not run. Run the call again.`;
   if (!captured.stdout
     .includes(expectedRefusal,)) {
     throw new Error(

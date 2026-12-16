@@ -196,6 +196,41 @@ const MISE_CASES: readonly MarkerCase[] = [
     tree: miseTree('  [monorepo]\n',),
   },
   {
+    expected: '/repo',
+    name: 'matches [ monorepo ] with spaces around the key',
+    tree: miseTree('[ monorepo ]\nroot = true\n',),
+  },
+  {
+    expected: '/repo',
+    name: 'matches [monorepo ] with a space before the closing bracket',
+    tree: miseTree('[monorepo ]\n',),
+  },
+  {
+    expected: '/repo',
+    name: 'matches [ monorepo] with a space after the opening bracket',
+    tree: miseTree('[ monorepo]\n',),
+  },
+  {
+    expected: '/repo',
+    name: 'matches [\tmonorepo\t] with tabs inside the brackets',
+    tree: miseTree('[\tmonorepo\t]\n',),
+  },
+  {
+    expected: '/repo',
+    name: 'matches [ monorepo ] followed by a comment',
+    tree: miseTree('[ monorepo ] # workspace root\n',),
+  },
+  {
+    expected: NONE,
+    name: 'refuses the array-of-tables header [[monorepo]]',
+    tree: miseTree('[[monorepo]]\n',),
+  },
+  {
+    expected: NONE,
+    name: 'refuses the dotted subtable header [monorepo.tools]',
+    tree: miseTree('[monorepo.tools]\n',),
+  },
+  {
     expected: NONE,
     name: 'refuses [monorepo] quoted inside a value',
     tree: miseTree('description = "[monorepo] later"\n',),
