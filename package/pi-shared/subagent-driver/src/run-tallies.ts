@@ -15,7 +15,10 @@ import {
   processesInToolAnswer,
 } from './processes-a-tool-answer-names.ts';
 import { preview, } from './previews-of-pi-messages.ts';
-import { textOf, } from './read-pi-fields.ts';
+import {
+  isRecord,
+  textOf,
+} from './read-pi-fields.ts';
 import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
 import { wholePathOfACall, } from './whole-path-of-a-call.ts';
 
@@ -146,10 +149,29 @@ export function startRunTallies({
        The calls of this tool that are still open, which this one joins until an end of that tool takes it.
        */
       const open = openByTool.get(tool,) ?? [];
+      /**
+       The call's identifier in Pi, which is what lets the driver name a call it ends to the extension that rewrites its result.
+       */
+      const toolCallId = textOf(event.toolCallId,);
+      /**
+       The command the call named, when its arguments hold one as a string.
+       */
+      /**
+       The call arguments, when they are a record of fields.
+       */
+      const argsRecord = isRecord(event.args,) ? event.args : undefined;
+      /**
+       The command the call named, when its arguments hold one as a string.
+       */
+      const command = ((typeof argsRecord?.command) === 'string')
+        ? argsRecord.command
+        : undefined;
       open.push({
         tool,
         startedMilliseconds: millisecondsSoFar(),
         argumentsPreview: args,
+        ...(toolCallId === '' ? {} : { toolCallId, }),
+        ...(command === undefined ? {} : { command, }),
       },);
       openByTool.set(
         tool,

@@ -1482,7 +1482,9 @@ await describe({
         expect(run.piArguments[3],).toContain('secret-value-masking-extension',);
         expect(run.piArguments[4],).toBe('--extension',);
         expect(run.piArguments[5],).toContain('main-checkout-guard-extension',);
-        expect(run.piArguments.slice(6,),).toEqual([
+        expect(run.piArguments[6],).toBe('--extension',);
+        expect(run.piArguments[7],).toContain('ended-command-notice-extension',);
+        expect(run.piArguments.slice(8,),).toEqual([
           '--provider',
           'stand-in',
           '--model',
