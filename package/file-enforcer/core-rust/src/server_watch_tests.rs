@@ -132,11 +132,26 @@ impl WatchClient {
         options: &ClientOptions,
         config: &Path,
     ) -> WatchClient {
+        return WatchClient::start_with_outputs(options, config, None);
+    }
+
+    /// Connect and send a `watch` request that also carries an `outputs` member when given.
+    /// Why:
+    ///  The guard tests below send a scope the server must refuse.
+    fn start_with_outputs(
+        options: &ClientOptions,
+        config: &Path,
+        outputs: Option<&str>,
+    ) -> WatchClient {
         let mut connection = connect(options).expect("the watch client handshakes");
-        let params = object(&[
+        let mut pairs: Vec<(&str, Value)> = vec![
             ("mode", Value::from("write")),
             ("configPath", Value::from(config.display().to_string())),
-        ]);
+        ];
+        if let Some(scope) = outputs {
+            pairs.push(("outputs", Value::from(scope)));
+        }
+        let params = object(&pairs);
         let (sender, events) = channel();
         let (done_sender, done) = channel();
         let thread = std::thread::spawn(move || {
@@ -492,4 +507,58 @@ fn a_server_that_hangs_up_right_after_the_handshake_is_also_reported() {
     assert_eq!(code, 1);
     assert_eq!(sink.events.len(), 1, "{:?}", sink.events);
     assert_eq!(sink.events[0].code, "server-disconnected");
+}
+
+#[test]
+fn a_watch_request_with_an_outputs_member_is_refused_and_writes_no_outputs() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let text = r#"{"rules": [
+        {"kind": "concat", "id": "c", "output": "out.txt", "parts": ["x"]},
+        {"kind": "concat", "id": "l", "output": "out.local.txt", "parts": ["x"]}]}"#;
+    write_files(
+        dir.path(),
+        &[
+            (".gitignore", "*.local.*\n"),
+            ("file-enforcer.config.jsonc", text),
+        ],
+    );
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start_with_outputs(&server.client(), &config, Some("committed"));
+    let refusal = watch.try_wait_for("server-error", Duration::from_secs(3));
+    stop(server);
+    let code = watch.finish();
+    assert!(
+        !dir.path().join("out.txt").exists(),
+        "a refused watch request writes nothing"
+    );
+    assert!(
+        !dir.path().join("out.local.txt").exists(),
+        "watch never regenerates the local side a refused request did not ask for"
+    );
+    let event = refusal.expect("the watch request is refused with a server-error event");
+    assert!(event.message.contains("no outputs member"), "{}", event.message);
+    assert_eq!(code, 1, "a refused watch request exits 1");
+}
+
+#[test]
+fn a_per_user_watch_request_naming_an_outputs_scope_is_refused() {
+    let runtime = short_runtime_dir();
+    let home = scratch_dir();
+    let config = home.path().join("user.config.jsonc");
+    std::fs::write(&config, r#"{"rules": []}"#).expect("the user config");
+    let server = TestServer::start_scoped(
+        home.path(),
+        runtime.path(),
+        Duration::from_secs(60),
+        ConfigScope::User,
+    );
+    let watch = WatchClient::start_with_outputs(&server.client(), &config, Some("committed"));
+    let refusal = watch.try_wait_for("server-error", Duration::from_secs(3));
+    stop(server);
+    let code = watch.finish();
+    let event = refusal.expect("the per-user watch is refused with a server-error event");
+    assert!(event.message.contains("no outputs member"), "{}", event.message);
+    assert_eq!(code, 1, "a refused per-user watch request exits 1");
 }
