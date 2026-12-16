@@ -3,21 +3,20 @@
  already holds, before anything is written under that name.
 
  A local machine is taken when its folder under the account's `vms` directory is
- already there, or when libvirt defines a domain of its name. Without the refusal
- the create or clone runs `qemu-img create` or `qemu-img convert` straight onto
- the existing `disk.qcow2`, destroying the disk before `virsh define` fails for a
- duplicate name.
+ already there. Without the refusal the create or clone runs `qemu-img create`
+ or `qemu-img convert` straight onto the existing `disk.qcow2`, destroying the
+ disk before `virsh define` fails for a duplicate name. A domain libvirt defines
+ with no folder beside it holds no disk to overwrite, so the folder is the one
+ thing this asks about and no libvirt listing stands in front of a create.
 
  @module
  */
 
-import { VM_PREFIX, } from './config.ts';
 import { pathExists, } from './path-exists.ts';
 import {
   folderHoldsMachineRecords,
   machineFolder,
 } from './vm-folder.ts';
-import { listVms, } from './virsh.ts';
 
 /**
  Refuses a destination name a local machine already holds.
@@ -50,12 +49,6 @@ export async function assertLocalNameIsFree({
       holdsMachine
         ? `VM ${name} already exists: its folder ${folder} holds a machine, and creating another machine under that name would overwrite its disk. End that machine with \`mvm --backend libvirt destroy ${name}\` before creating another of that name.`
         : `VM ${name} already exists: its folder ${folder} is already there, and creating another machine under that name would write into it. End it with \`mvm --backend libvirt destroy ${name}\` before creating another of that name.`,
-    );
-  }
-
-  if ((await listVms()).includes(name,)) {
-    throw new Error(
-      `VM ${name} already exists: libvirt lists the domain ${VM_PREFIX}${name}, and creating another machine under that name would fail after making a new disk. End that machine with \`mvm --backend libvirt destroy ${name}\` before creating another of that name.`,
     );
   }
 }

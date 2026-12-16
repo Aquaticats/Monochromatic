@@ -2,15 +2,15 @@
  What a person meets when a local create or a local clone names a machine the
  host already has: one sentence, no disk written, no machine defined.
 
- A taken name is either a machine folder under the account's `vms` directory or a
- domain libvirt already defines. The stand-in `qemu-img` writes a marker into the
- disk path it is given and logs every invocation, so a case can see whether the
- existing disk was replaced. The stand-in `virsh` in `fixture.fake-virsh.ts`
- answers the rest. No domain, no guest and no real disk exists in any case.
+ A taken name is a machine folder under the account's `vms` directory. The
+ stand-in `qemu-img` writes a marker into the disk path it is given and logs
+ every invocation, so a case can see whether the existing disk was replaced.
+ The stand-in `virsh` in `fixture.fake-virsh.ts` answers the rest. No domain, no
+ guest and no real disk exists in any case.
 
- Each refusal case has its control beside it: the same preparation under a free
- name is let through to `qemu-img`, so a green proves the marker and the log can
- show a disk being written.
+ The control case runs the same preparation under a free name and is let through
+ to `qemu-img`, so a green proves the marker and the log can show a disk being
+ written.
 
  @module
  */
@@ -327,43 +327,6 @@ await describe({
         expect(said[0],).toContain('mvm --backend libvirt destroy taken',);
         expect(await readFile(destinationDisk, 'utf8',),).toBe(EXISTING_DISK,);
         expect(await readFile(sourceDisk, 'utf8',),).toBe(SOURCE_DISK,);
-        expect(await qemuCalls(log,),).toStrictEqual([],);
-      },
-    },),
-
-    it({
-      name: 'a create under a name libvirt defines without a folder refuses and defines nothing',
-      fn: async () => {
-        await using sandbox = await createSandbox({
-          domains: [
-            {
-              name: 'mvm-held',
-              state: 'running',
-            },
-          ],
-        },);
-        await writeTemplate(sandbox,);
-        /**
-         Path the stand-in records its invocations in.
-         */
-        const log = await writeQemuImg(sandbox,);
-
-        const made = await runCli({
-          args: [
-            'create',
-            'held',
-          ],
-          env: fakeVirshEnv(sandbox,),
-          sandbox,
-        },);
-        expect(made.exitCode,).toBe(1,);
-        /**
-         The one sentence the refusal prints.
-         */
-        const said = linesOf({ stderr: made.stderr, },);
-        expect(said,).toHaveLength(1,);
-        expect(said[0],).toContain('VM held already exists',);
-        expect(said[0],).toContain('mvm --backend libvirt destroy held',);
         expect(await qemuCalls(log,),).toStrictEqual([],);
       },
     },),

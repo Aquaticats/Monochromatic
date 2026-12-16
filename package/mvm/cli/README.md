@@ -249,8 +249,7 @@ and a clone that quietly reached the network would be the hole the switch closes
 A create or a clone under a name a machine already holds is refused before
 anything is written under that name.
 On the libvirt backend the name is taken when its folder under
-`~/.local/share/mvm/vms/` is already there or when libvirt defines a domain
-called `mvm-<name>`;
+`~/.local/share/mvm/vms/` is already there;
 on a cloud backend the name is taken when the provider's listing holds a machine
 of it.
 The refusal prints one sentence naming the machine and
