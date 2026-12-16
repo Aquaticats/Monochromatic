@@ -1,4 +1,4 @@
-import { MS_PER_DAY, } from './constants.ts';
+import { ABSENT, MS_PER_DAY, } from './constants.ts';
 
 /**
  Watts per bucket when judging temperature against power.
@@ -373,10 +373,13 @@ export function columnStats({
     const index = header.indexOf(name,);
     if (index === (-1)) return [];
     /**
-     Ascending values of the column inside the range.
+     Ascending finite values of the column inside the range, with empty or non-numeric fields left out.
      */
-    const values = rows.map(function valueOf(row,): number {
-      return Number(row[index],);
+    const values = rows.flatMap(function valueOf(row,): readonly number[] {
+      const field = row[index] ?? ABSENT;
+      if (field.trim() === ABSENT) return [];
+      const value = Number(field,);
+      return Number.isFinite(value,) ? [value,] : [];
     },)
       .toSorted(function ascending(
         a,
