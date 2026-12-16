@@ -211,26 +211,9 @@ fn answer_unmount_under_the_claim(
             );
         }
     };
-    let (recorded_before_recovery, missing): (Option<CloneFolderIdentity>, Option<StoreRefusal>) =
-        match store.slot(verified.slot.as_str()) {
-            Ok(recorded) => (Some(recorded), None),
-            Err(
-                refusal @ StoreRefusal::NoSlotRecord {
-                    ..
-                },
-            ) => (None, Some(refusal)),
-            Err(refusal) => {
-                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-                    context,
-                    verified,
-                    request,
-                    "slot-identity",
-                    refusal.message(),
-                );
-            }
-        };
-    let before_the_staged_finish = |step: &str, said: String| -> CloneOutcome {
-        if let Some(refusal) = missing.as_ref() {
+    let recorded: CloneFolderIdentity = match store.slot(verified.slot.as_str()) {
+        Ok(recorded) => recorded,
+        Err(refusal) => {
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
                 context,
                 verified,
@@ -239,18 +222,14 @@ fn answer_unmount_under_the_claim(
                 refusal.message(),
             );
         }
-        return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-            context,
-            verified,
-            request,
-            step,
-            said,
-        );
     };
     let owner_uid = match std::fs::metadata(context.checkout) {
         Ok(facts) => facts.uid(),
         Err(error) => {
-            return before_the_staged_finish(
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
                 "account-home",
                 format!("the checkout's owner could not be read: {error}"),
             );
@@ -259,19 +238,37 @@ fn answer_unmount_under_the_claim(
     let home = match passwd_home_of(owner_uid) {
         Ok(home) => home,
         Err(refusal) => {
-            return before_the_staged_finish("account-home", refusal.message());
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "account-home",
+                refusal.message(),
+            );
         }
     };
     let cache = match open_cache(home.as_path()) {
         Ok(cache) => cache,
         Err(refusal) => {
-            return before_the_staged_finish("user-cache", refusal.message());
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "user-cache",
+                refusal.message(),
+            );
         }
     };
     let pin: UserCachePin = match read_pin(Path::new(USER_CACHE_PIN_PATH)) {
         Ok(pin) => pin,
         Err(refusal) => {
-            return before_the_staged_finish("user-cache-pin", refusal.message());
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "user-cache-pin",
+                refusal.message(),
+            );
         }
     };
     let canonical_slot = context
@@ -296,6 +293,28 @@ fn answer_unmount_under_the_claim(
         crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id,
         } => {
+            // What: the holder scan of this request is filed beside the receipt, without letting its answer refuse.
+            // Why:  a finished staged unmount is answered done as on main; the wrapper checks the root scan under this
+            //  request's nonce before every delete, so the scan is still filed for it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const preflight = ThePreflightTheUnmountTurnMakes.live();
+            // preflight.fileTheScanForTheRequest({ ...at });
+            // return answerTheUnmount(..., Unmounted);
+            // ```
+            let preflight: ThePreflightTheUnmountTurnMakes<'static> =
+                ThePreflightTheUnmountTurnMakes::live();
+            let at: crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout<'_> =
+                crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout {
+                    slot_path: canonical_slot.as_path(),
+                    dataset: verified.dataset,
+                    dataset_name: verified.dataset_name.as_str(),
+                    nonce: &request.nonce,
+                    forced: false,
+                    mount_id,
+                };
+            let _filed = preflight.file_the_scan_for_the_request(&at);
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
                 context,
                 verified,
@@ -322,22 +341,6 @@ fn answer_unmount_under_the_claim(
             );
         }
     }
-    let recorded: CloneFolderIdentity = match recorded_before_recovery {
-        Some(recorded) => recorded,
-        None => {
-            let said: String = missing
-                .as_ref()
-                .map(|refusal| return refusal.message())
-                .unwrap_or_default();
-            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-                context,
-                verified,
-                request,
-                "slot-identity",
-                said,
-            );
-        }
-    };
     let fresh = match look_again_at_the_slot(&LookAgainAtSlotRequest {
         checkout: context.checkout,
         slot: verified.slot.as_str(),
