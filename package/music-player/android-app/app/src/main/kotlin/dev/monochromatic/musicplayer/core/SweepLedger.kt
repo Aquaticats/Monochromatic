@@ -197,7 +197,7 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
             val sweptHashes = LongArray(sweptSize) { buffer.getLong() }
             /** Declared number of failed hashes. */
             val failedSize: Int = buffer.getInt()
-            if (failedSize < 0 || buffer.remaining() != failedSize * Long.SIZE_BYTES) {
+            if (failedSize < 0 || buffer.remaining().toLong() != failedSize.toLong() * Long.SIZE_BYTES) {
                 return EMPTY
             }
             /** Failed hashes in stored order. */
