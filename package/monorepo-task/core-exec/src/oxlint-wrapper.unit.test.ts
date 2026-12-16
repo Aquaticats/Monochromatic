@@ -47,6 +47,34 @@ const CRASH_REPORT = 'panic: runtime error: invalid memory address or nil pointe
  Text the wrapper must print when the run's analysis crashed, which names the consequence.
  */
 const INCOMPLETE_RUN_NOTE = 'findings are incomplete';
+/**
+ Source file the stand-in reports missing semantic evidence for.
+ */
+const LOST_SOURCE_FILE = '/repo/package/pi-plugin/cost-dismissal/src/credential.ts';
+/**
+ Second source file the stand-in reports missing semantic evidence for.
+ */
+const SECOND_LOST_SOURCE_FILE = '/repo/package/pi-plugin/cost-dismissal/src/index.ts';
+/**
+ File outside every configured project, whose refusal is a known state in a good run.
+ */
+const KNOWN_GAP_FILE = '/repo/package/pi-plugin/cost-dismissal/task.ts';
+/**
+ Warning the plugin prints when the semantic bridge dies, copied from the capture in
+ `doc/troubleshooting/typescript-7-config-registry-nil-panic.md` ("Symptom"), with the checkout path replaced.
+ */
+const LOST_EVIDENCE_WARNING = `[warn] [2026-12-16T03:48:20.949Z] [preference] semantic evidence unavailable for ${LOST_SOURCE_FILE}: api-unavailable: SemanticBridgeError: TypeScript 7.1.0-beta synchronous API stopped accepting requests: Error: Unexpected EOF while reading from child process (unknown reason)\n`;
+/**
+ One warning per file that lost its evidence, as the plugin prints them for a dead bridge.
+ */
+const LOST_EVIDENCE_WARNINGS = LOST_EVIDENCE_WARNING
+  + `[warn] [2026-12-16T03:48:20.950Z] [preference] semantic evidence unavailable for ${SECOND_LOST_SOURCE_FILE}: api-unavailable: SemanticBridgeError: TypeScript 7.1.0-beta synchronous API was retired after a terminal channel failure; this process does not start a replacement channel.\n`;
+/**
+ Warning a good run prints for a task file outside every configured project, copied from the
+ capture in `package/pi-shared/subagent-driver/doc/lint/semantic-evidence-the-readonly-rule-could-not-read.md`,
+ with the checkout path replaced.
+ */
+const KNOWN_GAP_WARNING = `[warn] [2026-12-16T03:43:23.502Z] [preference] semantic evidence unavailable for ${KNOWN_GAP_FILE}: project-not-found: SemanticBridgeError: TypeScript found no configured project for ${KNOWN_GAP_FILE}.\n`;
 
 /**
  Stand-in `oxlint` that imitates one run shape, chosen by `STUB_MODE`.
@@ -54,7 +82,10 @@ const INCOMPLETE_RUN_NOTE = 'findings are incomplete';
  `clean` and `findings` are ordinary runs. `crash-clean` prints a crash report on standard
  error while reporting a clean summary, which is the shape a crashed analyzer leaves behind.
  `crash-findings` adds a diagnostic to that shape. `half-report` prints a crash header with no
- runtime report beside it, which is not a crash.
+ runtime report beside it, which is not a crash. `evidence-loss-clean` and `evidence-loss-findings`
+ print the warnings a dead semantic bridge leaves while reporting the summary of each run shape.
+ `known-gap-clean` prints only the warning a good run gives for a file outside every configured
+ project. `crash-and-evidence` prints both a crash report and the lost-evidence warnings.
  */
 const STUB = `#!/bin/sh
 case "$${STUB_MODE_VARIABLE}" in
@@ -63,6 +94,10 @@ case "$${STUB_MODE_VARIABLE}" in
   crash-clean) printf '%s' '${CRASH_REPORT}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
   crash-findings) printf '%s' '${CRASH_REPORT}' >&2; echo '${FINDINGS_SUMMARY}'; exit ${FINDINGS_EXIT} ;;
   half-report) echo 'panic: runtime error: not a report on its own' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
+  evidence-loss-clean) printf '%s' '${LOST_EVIDENCE_WARNINGS}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
+  evidence-loss-findings) printf '%s' '${LOST_EVIDENCE_WARNINGS}' >&2; echo '${FINDINGS_SUMMARY}'; exit ${FINDINGS_EXIT} ;;
+  known-gap-clean) printf '%s' '${KNOWN_GAP_WARNING}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
+  crash-and-evidence) printf '%s%s' '${CRASH_REPORT}' '${LOST_EVIDENCE_WARNING}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
   echo-args) printf '%s\\n' "$@"; echo '${CLEAN_SUMMARY}'; exit 0 ;;
 esac
 echo "unknown STUB_MODE: $${STUB_MODE_VARIABLE}" >&2
@@ -184,7 +219,54 @@ await describe({
       },
     },),
 
+    it({
+      name: 'fails a clean-looking run that lost a file\'s semantic evidence and names the files it did not judge',
+      fn: async () => {
+        const run = await runWrapper({ mode: 'evidence-loss-clean', },);
+        expect(run.exitCode,).toBe(FINDINGS_EXIT,);
+        expect(run.stdout,).toContain(CLEAN_SUMMARY,);
+        expect(run.stderr,).toContain(LOST_SOURCE_FILE,);
+        expect(run.stderr,).toContain(SECOND_LOST_SOURCE_FILE,);
+        expect(run.stderr,).toContain(INCOMPLETE_RUN_NOTE,);
+      },
+    },),
+    it({
+      name: 'fails a run with diagnostics whose lost evidence left files unjudged',
+      fn: async () => {
+        const run = await runWrapper({ mode: 'evidence-loss-findings', },);
+        expect(run.exitCode,).toBe(FINDINGS_EXIT,);
+        expect(run.stdout,).toContain(FINDINGS_SUMMARY,);
+        expect(run.stderr,).toContain(LOST_SOURCE_FILE,);
+        expect(run.stderr,).toContain(INCOMPLETE_RUN_NOTE,);
+      },
+    },),
+    it({
+      name: 'names the lost files once in one failure when a crash report accompanies them',
+      fn: async () => {
+        const run = await runWrapper({ mode: 'crash-and-evidence', },);
+        expect(run.exitCode,).toBe(FINDINGS_EXIT,);
+        expect(run.stderr,).toContain(LOST_SOURCE_FILE,);
+        expect(run.stderr,).toContain('panic: runtime error: invalid memory address or nil pointer dereference',);
+        expect(run.stderr.match(/^[A-Za-z]+Error: /gm,)?.length,).toBe(1,);
+      },
+    },),
+
     //endregion A crashed analysis fails the run
+
+    //region Known semantic gaps keep a right run green
+
+    it({
+      name: 'passes a run whose only semantic gap is a file outside every configured project',
+      fn: async () => {
+        const run = await runWrapper({ mode: 'known-gap-clean', },);
+        expect(run.exitCode,).toBe(0,);
+        expect(run.stdout,).toContain(CLEAN_SUMMARY,);
+        expect(run.stderr,).toContain(KNOWN_GAP_FILE,);
+        expect(run.stderr,).not.toContain(INCOMPLETE_RUN_NOTE,);
+      },
+    },),
+
+    //endregion Known semantic gaps keep a right run green
 
     //region Runs without a crash keep Oxlint's own status
 
