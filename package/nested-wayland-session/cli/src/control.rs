@@ -27,6 +27,7 @@ use std::{
     io::{
         BufRead,
         BufReader,
+        ErrorKind,
         Write,
     },
     os::unix::net::{
@@ -38,6 +39,7 @@ use std::{
         SyncSender,
         sync_channel,
     },
+    time::Duration,
 };
 
 /// What:
@@ -101,6 +103,22 @@ use crate::{
     screenshot,
     state::Compositor,
 };
+
+/// Pause before retrying accept after a listener-level error.
+///
+/// What:
+///      `const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);`.
+///  A short pause between retries after a failed accept call.
+/// Why:
+///       A persistent shortage such as `EMFILE` would otherwise spin the thread;
+///  10 ms is shorter than one 60 Hz frame (16.7 ms), the refresh interval the
+///  headless timer paces clients at, so a transient error delays acceptance by less than one frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ACCEPT_RETRY_PAUSE = 10; // ms
+/// ```
+const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
 /// A command forwarded from the control thread to the main thread,
 ///  with a reply channel.
@@ -220,9 +238,10 @@ fn control_thread(
     //           `incoming()` yields `Result<UnixStream>` blockingly.
     // Why:      Serve each control client.
     for incoming in listener.incoming() {
-        // What:     `match incoming { Ok(stream) => ..., Err(err) => { warn!; break; } }`.
-        //           Handle a connection or log-and-stop on an accept error.
-        // Why:      Keep serving until a fatal accept error.
+        // What:     `match incoming { Ok(stream) => ..., Err(err) => { warn!; retry; } }`.
+        //           Handle a connection or log and retry on an accept error.
+        // Why:      Accept errors such as an interrupted call or a temporary descriptor
+        //           shortage are transient; ending the thread would lose the control API.
         match incoming {
             Ok(stream) => {
                 // What:     `if let Err(err) = handle_connection(stream, &sender) { warn!(...);
@@ -233,10 +252,17 @@ fn control_thread(
                 }
             }
             Err(err) => {
-                // What:     `warn!(...); break;`. Log and stop accepting.
-                // Why:      A listener-level error is not recoverable.
-                warn!("control accept failed: {err}");
-                break;
+                // What:     `warn!(...)`. Log the accept failure and say the thread keeps
+                //           serving.
+                // Why:      Make the transient failure visible without ending the API.
+                warn!("control accept failed: {err}; retrying");
+                // What:     `if err.kind() != ErrorKind::Interrupted { sleep(ACCEPT_RETRY_PAUSE); }`.
+                //           An interrupted call retries at once; every other error pauses
+                //           first so a persistent failure does not spin the thread.
+                // Why:      Keep the thread alive without burning CPU on repeated errors.
+                if err.kind() != ErrorKind::Interrupted {
+                    std::thread::sleep(ACCEPT_RETRY_PAUSE);
+                }
             }
         }
     }
@@ -585,3 +611,8 @@ pub fn execute(
         }
     }
 }
+
+/// Unit tests for the control thread's acceptance loop.
+#[cfg(test)]
+#[path = "control_tests.rs"]
+mod tests;
