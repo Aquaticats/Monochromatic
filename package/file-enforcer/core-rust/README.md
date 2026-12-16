@@ -220,7 +220,8 @@ and the warning says the rule's outputs are neither written nor checked.
   so an MIT text names the upstream author of the crate that package forked,
   and a wrong text is drift that `check` reports.
   The copyright table owns only the package directories it names:
-  a text naming another author, such as a package directory absent from `copyrights`,
+  a text naming another author,
+  such as a package directory absent from `copyrights`,
   stays byte for byte,
   and only an owned text is removed when the expression drops the id.
   A package that needs the id and has neither a copyright line nor a text of its own fails the run with
@@ -245,7 +246,8 @@ and the warning says the rule's outputs are neither written nor checked.
   rather than silently setting nothing.
   A path whose last key already holds a table,
   an array of tables or an inline table is a `toml-key-shape` finding naming the file,
-  the key and what stands there: `check` fails and `write` writes nothing into that file,
+  the key and what stands there:
+  `check` fails and `write` writes nothing into that file,
   with the hint to name the keys inside the table in the configuration or take the key out.
   A block whose text is not valid TOML fails the run with `manifest-invalid` and writes nothing.
 - `json-keys`:
@@ -294,7 +296,8 @@ and the warning says the rule's outputs are neither written nor checked.
 - `mise-path-list`:
   a Mise config listing the existing non-empty directories matching the globs.
   Each path is quoted as a TOML basic string,
-  with quotes, backslashes and control characters escaped.
+  with quotes,
+  backslashes and control characters escaped.
 - `split-lines`:
   splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)
   into byte-bounded files `<directory>/<prefix><number><suffix>` whose total size including an optional `header`
