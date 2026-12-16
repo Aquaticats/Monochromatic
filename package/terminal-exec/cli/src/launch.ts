@@ -16,6 +16,12 @@ import { buildCommand, } from './build-command.ts';
 import { resolveTerminal, } from './resolve.ts';
 import { NO_TERMINAL, } from './validate.ts';
 
+export {
+  type AccountInstallationResult,
+  type InstallLauncherOptions,
+  installLauncher,
+  InstallLauncherError,
+} from './account-installation.ts';
 export { buildCommand, } from './build-command.ts';
 export { parseConfigFiles, } from './config.ts';
 export { expandEscapes, } from './desktop-entry-types.ts';
