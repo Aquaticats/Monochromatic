@@ -1485,6 +1485,15 @@ or authors.
 
 ### Security
 
+BKU:
+Protections (guards,
+sandboxes,
+hooks,
+permissions):
+when keeping harm out would keep something useful out too,
+prefer to allow it;
+narrow the protection later.
+
 SYB:
 Text crossing syntax boundaries obeys destination grammar:
 encode at final interpolation.
