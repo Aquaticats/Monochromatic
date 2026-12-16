@@ -48,10 +48,6 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_checks::ExpectedMount;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn::unmount_the_clone;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::UnmountOutcome;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::{
-    ThePreflightBeforeTheBind,
-    TheSlotTheBindIsAbout,
-};
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_request::UnmountRequest;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::{
     open_cache,
@@ -110,15 +106,20 @@ pub(super) fn answer_unmount(
 }
 
 /// What:
-///  End the slot's record after a finished unmount,
+///  End the slot's record after an unmount this handler finished,
 ///  once the live slot folder is proved to be the recorded one.
 /// Why:
-///  A removal root served is the one moment a record may end,
-///  and only for the folder the record names;
+///  Any unmount the handler serves ends the record,
+///  whether the account asked for it or a removal did,
+///  because root cannot tell the two apart;
+///  the account gains nothing a fresh name would not give it,
+///  since root reaches the folder only through the walk that follows no link and crosses no mount.
+///  The end runs after the answer is filed and still under the slot's claim,
+///  so a slow drive cannot make the waiting command give up on an unmount that is done.
+///  Only the folder the record names ends it;
 ///  a folder another account put in its place leaves the record standing,
 ///  and a record already gone is the same end state.
-///  A kept record never turns a finished unmount into a refusal,
-///  because the clone is already down and the removal's own settle compares the underlay again.
+///  A kept record never turns a finished unmount into a refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,6 +175,13 @@ pub(super) fn end_the_slot_record_after_unmount(
         Err(StoreRefusal::NoSlotRecord {
             ..
         }) => {}
+        Err(
+            refusal @ StoreRefusal::SlotRecordEndedNotSynced {
+                ..
+            },
+        ) => {
+            warn(TAG, refusal.message().as_str());
+        }
         Err(refusal) => {
             warn(
                 TAG,
@@ -203,26 +211,9 @@ fn answer_unmount_under_the_claim(
             );
         }
     };
-    let (recorded_before_recovery, missing): (Option<CloneFolderIdentity>, Option<StoreRefusal>) =
-        match store.slot(verified.slot.as_str()) {
-            Ok(recorded) => (Some(recorded), None),
-            Err(
-                refusal @ StoreRefusal::NoSlotRecord {
-                    ..
-                },
-            ) => (None, Some(refusal)),
-            Err(refusal) => {
-                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-                    context,
-                    verified,
-                    request,
-                    "slot-identity",
-                    refusal.message(),
-                );
-            }
-        };
-    let before_the_staged_finish = |step: &str, said: String| -> CloneOutcome {
-        if let Some(refusal) = missing.as_ref() {
+    let recorded: CloneFolderIdentity = match store.slot(verified.slot.as_str()) {
+        Ok(recorded) => recorded,
+        Err(refusal) => {
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
                 context,
                 verified,
@@ -231,18 +222,14 @@ fn answer_unmount_under_the_claim(
                 refusal.message(),
             );
         }
-        return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-            context,
-            verified,
-            request,
-            step,
-            said,
-        );
     };
     let owner_uid = match std::fs::metadata(context.checkout) {
         Ok(facts) => facts.uid(),
         Err(error) => {
-            return before_the_staged_finish(
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
                 "account-home",
                 format!("the checkout's owner could not be read: {error}"),
             );
@@ -251,31 +238,39 @@ fn answer_unmount_under_the_claim(
     let home = match passwd_home_of(owner_uid) {
         Ok(home) => home,
         Err(refusal) => {
-            return before_the_staged_finish("account-home", refusal.message());
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "account-home",
+                refusal.message(),
+            );
         }
     };
     let cache = match open_cache(home.as_path()) {
         Ok(cache) => cache,
         Err(refusal) => {
-            return before_the_staged_finish("user-cache", refusal.message());
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "user-cache",
+                refusal.message(),
+            );
         }
     };
     let pin: UserCachePin = match read_pin(Path::new(USER_CACHE_PIN_PATH)) {
         Ok(pin) => pin,
         Err(refusal) => {
-            return before_the_staged_finish("user-cache-pin", refusal.message());
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "user-cache-pin",
+                refusal.message(),
+            );
         }
     };
-    // What: the force word the clone's own force property carries, read under the slot's claim this arm already holds.
-    // Why:  the word is what turns the same request into a forced one, and the read of it is made under the claim so no
-    //       other sweep can change the clone's property between it and the turn.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const force: RequestNonce | undefined = theForceWordACloneCarries(properties, verified.datasetName);
-    // ```
-    let force: Option<RequestNonce> =
-        the_force_word_a_clone_carries(Some(properties), verified.dataset_name.as_str());
     let canonical_slot = context
         .checkout
         .join(".claude/worktrees")
@@ -298,25 +293,6 @@ fn answer_unmount_under_the_claim(
         crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id,
         } => {
-            let preflight: ThePreflightTheUnmountTurnMakes<'static> =
-                ThePreflightTheUnmountTurnMakes::live();
-            let at: TheSlotTheBindIsAbout<'_> = TheSlotTheBindIsAbout {
-                slot_path: canonical_slot.as_path(),
-                dataset: verified.dataset,
-                dataset_name: verified.dataset_name.as_str(),
-                nonce: &request.nonce,
-                forced: force.as_ref() == Some(&request.nonce),
-                mount_id,
-            };
-            if let Some(refusal) = preflight.before_the_first_mount_call(&at) {
-                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
-                    context,
-                    verified,
-                    request,
-                    refusal,
-                );
-            }
-            end_the_slot_record_after_unmount(context, verified, &store);
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
                 context,
                 verified,
@@ -343,22 +319,6 @@ fn answer_unmount_under_the_claim(
             );
         }
     }
-    let recorded: CloneFolderIdentity = match recorded_before_recovery {
-        Some(recorded) => recorded,
-        None => {
-            let said: String = missing
-                .as_ref()
-                .map(|refusal| return refusal.message())
-                .unwrap_or_default();
-            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
-                context,
-                verified,
-                request,
-                "slot-identity",
-                said,
-            );
-        }
-    };
     let fresh = match look_again_at_the_slot(&LookAgainAtSlotRequest {
         checkout: context.checkout,
         slot: verified.slot.as_str(),
@@ -388,6 +348,16 @@ fn answer_unmount_under_the_claim(
         reader: context.reader,
     };
     let walk = LiveSlotWalk;
+    // What: the force word the clone's own force property carries, read under the slot's claim this arm already holds.
+    // Why:  the word is what turns the same request into a forced one, and the read of it is made under the claim so no
+    //       other sweep can change the clone's property between it and the turn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const force: RequestNonce | undefined = theForceWordACloneCarries(properties, verified.datasetName);
+    // ```
+    let force: Option<RequestNonce> =
+        the_force_word_a_clone_carries(Some(properties), verified.dataset_name.as_str());
     // What: the read every removal makes over every holder namespace before the turn's first mount call.
     // Why:  the owner answered on 2026-12-07 that root scans at every removal, so the arm is handed whether or not the
     //       clone carries this request's force word, and the read decides what the count makes of the holders it saw.
@@ -415,8 +385,10 @@ fn answer_unmount_under_the_claim(
         preflight: Some(&preflight),
     };
     let outcome: UnmountOutcome = unmount_the_clone(&turn);
-    if outcome.unmounted() {
+    let unmounted: bool = outcome.unmounted();
+    let answered: CloneOutcome = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(context, verified, request, outcome);
+    if unmounted {
         end_the_slot_record_after_unmount(context, verified, &store);
     }
-    return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(context, verified, request, outcome);
+    return answered;
 }

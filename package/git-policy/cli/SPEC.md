@@ -9662,8 +9662,14 @@ and the refusal reports every field that differs and both recorded and found val
 A changed identity is never permission to adopt the replacement:
 nothing in this route refreshes a slot identity because a new inode,
 a new mode or a new ACL appeared;
-only a removal root served ends it after the unmount,
+any unmount root serves ends it after the unmount,
+whether a removal or the account asked for it,
 and only for the folder it recorded.
+The compare that refuses a folder put in place of the recorded one holds while the record stands,
+from the first observation that publishes it to the unmount that ends it;
+after the record ended,
+a replacement folder is recorded on first observation and root mounts there inside the checkout,
+because the walk follows no link and crosses no mount.
 Nothing re-reads the mode or the ACLs between that compare and `move_mount`,
 so a change made inside that window is not seen:
 the compare catches a substitution made before it,
@@ -9839,11 +9845,17 @@ never read through.
 A missing store folder refuses and names the setup run that makes it;
 a missing `.parent` refuses because there is nothing to compare the parent against;
 and a missing slot record asks for the sweep that first verifies that clone.
-A removal root served ends a slot's record after it has unmounted the clone,
+Any unmount root serves ends a slot's record after it has unmounted the clone,
+whether a removal or the account asked for it,
 only once the live slot folder is the one the record names:
 the record is unlinked relative to the held store folder and the folder flushed,
+a flush that fails after the entry is gone says the entry is removed and only the flush failed,
 a folder that differs keeps the record standing,
 and an absent record is the same end state a retry asks for.
+The end happens after the answer to the request and still under the slot's claim,
+so a slow drive cannot make the waiting command give up on an unmount that is done.
+A removal killed between the unmount and the end of the record leaves the record standing,
+and that one name gets an ordinary checkout until a later removal that root serves ends it.
 The adoption and `doctor` list the folder,
 and a listing refuses an entry that is neither `.parent`,
 nor a slot's name,

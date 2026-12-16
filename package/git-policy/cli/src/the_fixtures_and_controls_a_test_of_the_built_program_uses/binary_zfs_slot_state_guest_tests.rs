@@ -172,6 +172,12 @@ const NONCE_FOR_THE_REPLACED_FOLDER: &str = "3c4d5e6f708192a3b4c5d6e7f8091a2b";
 /// The nonce the killed-record-end scene carries.
 const NONCE_FOR_THE_KILLED_RECORD_END: &str = "4d5e6f708192a3b4c5d6e7f8091a2b3c";
 
+/// The nonce the replaced-after-end scene carries.
+const NONCE_FOR_THE_REPLACED_AFTER_END: &str = "5e6f708192a3b4c5d6e7f8091a2b3c4d";
+
+/// The nonce the replaced-after-end scene's second mount request carries.
+const NONCE_FOR_THE_REPLACED_AFTER_END_REMOUNT: &str = "6f708192a3b4c5d6e7f8091a2b3c4d5e";
+
 /// The slot whose name is used, removed and used again.
 const SLOT_USED_AGAIN: &str = "reused-name";
 
@@ -180,6 +186,9 @@ const SLOT_WITH_REPLACED_FOLDER: &str = "replaced-folder";
 
 /// The slot whose removal is killed between unmount and the record's end.
 const SLOT_WITH_KILLED_RECORD_END: &str = "killed-record-end";
+
+/// The slot whose folder is replaced after an unmount ended its record.
+const SLOT_REPLACED_AFTER_END: &str = "replaced-after-end";
 
 /// Whether this run is inside the guest.
 fn in_the_guest() -> bool {
@@ -1756,6 +1765,109 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         "the next command ended the record it had left"
     );
     println!("SLOT-STATE killed-record-end settled=removed record=ended");
+
+    // A folder the account puts in the recorded one's place after an unmount ended the record is mounted on:
+    // root has no record left to compare it against, the walk that follows no link and crosses no mount reaches it
+    // inside the account's own checkout, the first observation records it, and the mount stands there.
+    let after_end: AScene = ASceneToMake {
+        checkout: checkout.as_path(),
+        pool: pool.as_str(),
+        sbin: sbin.as_str(),
+        checkout_dataset: checkout_dataset.as_str(),
+        container: container.as_str(),
+        slot_name: SLOT_REPLACED_AFTER_END,
+        nonce: NONCE_FOR_THE_REPLACED_AFTER_END,
+    }
+    .make_mounted();
+    let after_end_intent: String = format!("v1:{}:unmount", NONCE_FOR_THE_REPLACED_AFTER_END);
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE_PROPERTY}={after_end_intent}").as_str(),
+            after_end.clone.as_str(),
+        ],
+    );
+    let after_end_unmounted: Run = sweep();
+    assert_eq!(
+        after_end_unmounted.status,
+        Some(0),
+        "the handler served the unmount that ends the record: {}",
+        after_end_unmounted.said
+    );
+    assert!(
+        rows_naming(after_end.clone.as_str()).is_empty(),
+        "the served unmount took the clone down before its record ended"
+    );
+    let after_end_store: SlotIdentityStore =
+        SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH))
+            .expect("the store opens under root control");
+    assert!(
+        matches!(
+            after_end_store.slot(SLOT_REPLACED_AFTER_END),
+            Err(StoreRefusal::NoSlotRecord { .. })
+        ),
+        "the served unmount ended the slot record before the folder is replaced"
+    );
+    let after_end_old_slot: PathBuf = after_end
+        .place
+        .slot
+        .with_file_name("replaced-after-end-old");
+    std::fs::rename(after_end.place.slot.as_path(), after_end_old_slot.as_path())
+        .expect("the recorded folder moves aside after the record ended");
+    std::fs::create_dir(after_end.place.slot.as_path())
+        .expect("the account's replacement folder is made after the record ended");
+    std::fs::set_permissions(
+        after_end.place.slot.as_path(),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .expect("the replacement folder holds its mode");
+    std::fs::write(
+        after_end.place.slot.join(".git"),
+        after_end.place.pointer.as_slice(),
+    )
+    .expect("the replacement folder holds a pointer");
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE_PROPERTY}=v1:{NONCE_FOR_THE_REPLACED_AFTER_END_REMOUNT}:mount")
+                .as_str(),
+            after_end.clone.as_str(),
+        ],
+    );
+    let after_end_attached: Run = sweep();
+    assert_eq!(
+        after_end_attached.status,
+        Some(0),
+        "root records the replacement folder on first observation and mounts there: {}",
+        after_end_attached.said
+    );
+    let after_end_rows: Vec<String> = rows_naming(after_end.clone.as_str());
+    assert!(
+        !after_end_rows.is_empty(),
+        "the clone is mounted at the folder put in the record's place: {}",
+        after_end_attached.said
+    );
+    let after_end_mount_point: String = after_end_rows[0]
+        .split(' ')
+        .nth(4)
+        .expect("the mount row names its mount point")
+        .to_string();
+    assert_eq!(
+        after_end_mount_point,
+        after_end.place.slot.display().to_string(),
+        "the mount stands at the replacement folder"
+    );
+    assert!(
+        Path::new(after_end_mount_point.as_str()).starts_with(checkout.as_path()),
+        "the mount stands inside the account's own checkout: {after_end_mount_point}"
+    );
+    assert!(
+        after_end_store.slot(SLOT_REPLACED_AFTER_END).is_ok(),
+        "the first observation recorded the replacement folder"
+    );
+    println!("SLOT-STATE replaced-after-end class=mounted path=inside-checkout");
 
     // The fixture's own cleanup: the base dataset, the account's cache the scene pinned, and the repository.
     let _unmounted = zfs(

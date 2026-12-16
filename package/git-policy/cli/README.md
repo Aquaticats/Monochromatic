@@ -883,10 +883,22 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
-  A removal root served ends the slot's record after the unmount,
-  only once the live slot folder is the one the record names,
+  Any unmount the handler serves ends the slot's record after the unmount,
+  whether a removal or the account asked for it,
+  because root cannot tell the two apart;
+  the account gains nothing a fresh name would not give it,
+  since root reaches the folder only through the walk that follows no link and crosses no mount.
+  The end runs after the answer to the request and still under the slot's claim,
+  so a slow drive cannot make the waiting command give up on an unmount that is done,
+  and only once the live slot folder is the one the record names,
   so a name used, removed and used again is a ZFS clone again.
-  A record whose folder is gone without such a removal,
+  The compare that refuses a folder put in place of the recorded one holds while the record stands,
+  from the first observation that publishes it to the unmount that ends it;
+  after the record has ended,
+  a replacement folder at that name is recorded on first observation and root mounts there inside the checkout.
+  A removal killed between the unmount and the end of the record leaves the record standing,
+  and that one name gets an ordinary checkout until a later removal that root serves ends it.
+  A record whose folder is gone without such an unmount,
   including one an earlier release left,
   still keeps the slot off the clone route:
   an add to that vacant name uses ordinary Git if no binding,
@@ -3041,9 +3053,20 @@ Stay out of the worktree until the command finishes,
 including when it resumes a previous attempt.
 If the command is interrupted,
 check `git monochromatic-git-policy-cli doctor` before retrying.
-A removal root served ends the slot's record after the unmount,
-only once the live slot folder is the one the record names.
-A record whose folder is gone without such a removal,
+Any unmount the handler serves ends the slot's record after the unmount,
+whether a removal or the account asked for it,
+because root cannot tell the two apart;
+the account gains nothing a fresh name would not give it,
+since root reaches the folder only through the walk that follows no link and crosses no mount.
+The end runs after the answer to the request and still under the slot's claim,
+and only once the live slot folder is the one the record names.
+The compare that refuses a folder put in place of the recorded one holds while the record stands,
+from the first observation that publishes it to the unmount that ends it;
+after the record has ended,
+a replacement folder at that name is recorded on first observation and root mounts there inside the checkout.
+A removal killed between the unmount and the end of the record leaves the record standing,
+and that one name gets an ordinary checkout until a later removal that root serves ends it.
+A record whose folder is gone without such an unmount,
 including one an earlier release left,
 can still stand after its worktree folder has gone.
 The doctor lists every missing path.

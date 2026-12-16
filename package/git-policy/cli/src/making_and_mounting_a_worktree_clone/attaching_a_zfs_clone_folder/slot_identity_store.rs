@@ -65,6 +65,9 @@ thread_local! {
     /// which is where a run that must read nothing stands,
     /// and which catches the attempt even where no folder is there to open.
     pub(crate) static BEFORE_THE_STORE_OPENS: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+    /// A control may answer the folder flush after a removal with this errno,
+    /// which is the state where the entry is gone and only the flush failed.
+    pub(crate) static FAIL_THE_REMOVED_RECORD_SYNC: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
 }
 
 /// What:
@@ -335,14 +338,15 @@ impl SlotIdentityStore {
     }
 
     /// What:
-    ///  End one slot's record after a removal's unmount,
+    ///  End one slot's record after an unmount root served,
     ///  only while the live folder is the one the record names.
     /// Why:
     ///  The record pins the slot folder against a replacement the account could put in its place;
-    ///  a removal root served may end it only after it has seen that the folder at the slot is the recorded one,
+    ///  an unmount root served may end it only after it has seen that the folder at the slot is the recorded one,
     ///  and a record already absent is the same end state.
     ///  The removal is relative to the held store folder and flushed,
-    ///  so a killed remover leaves the record or its absence whole.
+    ///  so a killed remover leaves the record or its absence whole,
+    ///  and a flush that fails after the unlink says that the entry is gone and only the flush failed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -392,7 +396,22 @@ impl SlotIdentityStore {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(error) => return Err(write_refusal(self.path.join(name).as_path(), error)),
         }
-        sync_folder(self.folder()).map_err(|error| return write_refusal(self.path(), error))?;
+        #[cfg(test)]
+        let forced_sync: Option<i32> =
+            FAIL_THE_REMOVED_RECORD_SYNC.with(|answer| return answer.replace(None));
+        #[cfg(test)]
+        let flushed: std::io::Result<()> = match forced_sync {
+            Some(errno) => Err(std::io::Error::from_raw_os_error(errno)),
+            None => sync_folder(self.folder()),
+        };
+        #[cfg(not(test))]
+        let flushed: std::io::Result<()> = sync_folder(self.folder());
+        flushed.map_err(|error| {
+            return StoreRefusal::SlotRecordEndedNotSynced {
+                path: self.path.clone(),
+                reason: error.to_string(),
+            };
+        })?;
         debug(TAG, "ended the recorded identity of a removed clone slot");
         return Ok(());
     }

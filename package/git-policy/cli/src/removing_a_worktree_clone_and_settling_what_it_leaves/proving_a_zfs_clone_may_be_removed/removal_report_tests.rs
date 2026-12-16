@@ -101,7 +101,7 @@ fn a_healthy_removal_names_what_is_gone_the_bookmarks_and_the_slot_it_freed() {
     assert!(text.contains("a scan can miss a mount"));
     assert!(text.contains("the origin cleanup destroyed the snapshot"));
     assert!(text.contains("The worktree name can be used again for a ZFS clone"));
-    assert!(text.contains("A record whose folder is gone without such a removal"));
+    assert!(text.contains("A record whose folder is gone without such an unmount"));
     assert!(text.contains("a new name for a ZFS clone"));
     assert!(done.is_finished());
 }

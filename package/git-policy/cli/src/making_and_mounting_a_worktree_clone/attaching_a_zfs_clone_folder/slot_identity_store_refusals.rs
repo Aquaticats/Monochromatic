@@ -139,6 +139,13 @@ pub enum StoreRefusal {
         /// What the write answered.
         reason: String,
     },
+    /// The slot record was unlinked, and flushing the store folder failed.
+    SlotRecordEndedNotSynced {
+        /// The store folder that could not be flushed.
+        path: PathBuf,
+        /// What the flush answered.
+        reason: String,
+    },
     /// A slot record was asked to end while the live folder is not the one it records.
     SlotIdentity {
         /// The record file that was read.
@@ -206,7 +213,7 @@ impl StoreRefusal {
                 bytes,
                 bound,
             } => format!(
-                "{} is {bytes} bytes, and one record may hold at most {bound} bytes, so it was refused rather than read into memory. That bound is derived from the kernel's own limits on one extended attribute value and one file name, so no folder this route's capture accepts can make a wider record, and nothing was written. Ways forward: restore that file from the administrator's copy, and report a file wider than the bound together with its size; no command in this repository raises the bound, a removal root served ends a slot record only for the folder it recorded, and nobody edits this store by hand.",
+                "{} is {bytes} bytes, and one record may hold at most {bound} bytes, so it was refused rather than read into memory. That bound is derived from the kernel's own limits on one extended attribute value and one file name, so no folder this route's capture accepts can make a wider record, and nothing was written. Ways forward: restore that file from the administrator's copy, and report a file wider than the bound together with its size; no command in this repository raises the bound, an unmount root serves ends a slot record only for the folder it recorded, and nobody edits this store by hand.",
                 path.display()
             ),
             StoreRefusal::RecordUnderAnotherName {
@@ -270,6 +277,13 @@ impl StoreRefusal {
                 reason,
             } => format!(
                 "{} could not be written: {reason}. Nothing is attached on a record the store did not keep. Ways forward: check the store folder's free space and permissions, restore the administrator's copy of any file this write reported, and run the command again; nobody edits this store by hand.",
+                path.display()
+            ),
+            StoreRefusal::SlotRecordEndedNotSynced {
+                path,
+                reason,
+            } => format!(
+                "the slot record was removed from {}, but the store folder could not be flushed: {reason}. The record is gone from the folder and a crash may still bring it back. Ways forward: check the store folder's free space and permissions, and run the command again; nobody edits this store by hand.",
                 path.display()
             ),
             StoreRefusal::SlotIdentity {
