@@ -600,6 +600,10 @@ mod processors_spans;
 /// Virtual shell files for the steps of a workflow or composite action.
 mod processors_workflow;
 
+/// Controls that the package task file passes bare nextest filters to the container runner.
+#[cfg(test)]
+mod task_file_tests;
+
 /// Registers the unit-test scratch root,
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]

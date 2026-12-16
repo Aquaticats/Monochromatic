@@ -1,3 +1,4 @@
+import { execFile, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
@@ -9,6 +10,8 @@ import {
   dirname,
   join,
 } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -23,6 +26,20 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
+ Specialized promisified `execFile`, typed through Node's own adapter contract.
+ The generic `promisify(execFile)` form trips `strict-void-return`;
+ see `doc/troubleshooting/oxlint-promisify-void-return.md`.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+const execFileAsync = promisifyExecFile(execFile,);
+
+/**
+ Built CLI entry, so the test runs the artifact a user runs.
+ */
+const CLI_PATH = fileURLToPath(new URL('../dist/final/node/cli.mjs', import.meta.url,),);
+
+/**
  Disposable fixture workspace rooted in a fresh temp directory.
  */
 type FixtureWorkspace = AsyncDisposable & Readonly<{
@@ -32,6 +49,8 @@ type FixtureWorkspace = AsyncDisposable & Readonly<{
 /**
  Writes one disposable workspace with three scoped fixture packages.
  
+ @param files - Fixture files overriding the default workspace files.
+ 
  @returns Disposable fixture removing itself on dispose.
  
  @example
@@ -39,7 +58,11 @@ type FixtureWorkspace = AsyncDisposable & Readonly<{
  await using fixture = await fixtureWorkspace();
  ```
  */
-async function fixtureWorkspace(): Promise<FixtureWorkspace> {
+async function fixtureWorkspace({
+  files: overrides,
+}: Readonly<{
+  files?: Readonly<Record<string, string>>;
+}> = {},): Promise<FixtureWorkspace> {
   /**
    Fresh fixture root under the platform temp directory.
    */
@@ -59,9 +82,10 @@ async function fixtureWorkspace(): Promise<FixtureWorkspace> {
     'pkg/two/src/index.ts':
       "import { used } from '@monochromatic-dev/fixture-one/ts';\nexport const twoMain = used + 1;\n",
     'pkg/three/package.json': JSON.stringify({ name: '@monochromatic-dev/fixture-three', },),
-    'pkg/three/src/index.ts': 'export const probed = 9;\n',
+    'pkg/three/src/index.ts': 'export const probed = 9;\nexport const bareProbed = 10;\n',
     'pkg/three/src/probed.unit.test.ts':
-      "import { probed } from '../dist/final/node/index.mjs';\nconsole.log(probed);\n",
+      "import { probed } from '../dist/final/node/index.mjs';\nimport { bareProbed } from '@monochromatic-dev/fixture-three';\nconsole.log(probed, bareProbed);\n",
+    ...overrides,
   };
 
   await Promise.all(Object.entries(files,)
@@ -143,6 +167,52 @@ await describe({
             expect(caught,).toBeInstanceOf(Error,);
           },
         },),
+        it({
+          name: 'names the manifest path when a package manifest is malformed',
+          fn: async () => {
+            await using fixture = await fixtureWorkspace({
+              files: { 'pkg/one/package.json': '{ not json', },
+            },);
+            let caught: unknown;
+            try {
+              await discoverWorkspacePackages({ workspaceRoot: fixture.root, },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain(
+              join(
+                fixture.root,
+                'pkg/one/package.json',
+              ),
+            );
+            expect((caught as Error).cause,).toBeInstanceOf(SyntaxError,);
+          },
+        },),
+        it({
+          name: 'names the manifest path when the workspace manifest is malformed',
+          fn: async () => {
+            await using fixture = await fixtureWorkspace({
+              files: { 'pnpm-workspace.yaml': 'packages: [unclosed\n', },
+            },);
+            let caught: unknown;
+            try {
+              await discoverWorkspacePackages({ workspaceRoot: fixture.root, },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain(
+              join(
+                fixture.root,
+                'pnpm-workspace.yaml',
+              ),
+            );
+            expect((caught as Error).cause,).toBeInstanceOf(Error,);
+          },
+        },),
       ],
     },),
     describe({
@@ -178,6 +248,10 @@ await describe({
               'pkg/one/src/index.ts',
             ),).toBe('pkg/one/src/deep/index.ts',);
             expect(resolve(
+              '@monochromatic-dev/fixture-one',
+              'pkg/two/src/index.ts',
+            ),).toBe('pkg/one/src/index.ts',);
+            expect(resolve(
               '@monochromatic-dev/fixture-one/ts',
               'pkg/two/src/index.ts',
             ),).toBe('pkg/one/src/index.ts',);
@@ -195,6 +269,10 @@ await describe({
             ),).toBeNull();
             expect(resolve(
               '@monochromatic-dev/fixture-one/other',
+              'pkg/two/src/index.ts',
+            ),).toBeNull();
+            expect(resolve(
+              '@monochromatic-dev/absent',
               'pkg/two/src/index.ts',
             ),).toBeNull();
           },
@@ -222,7 +300,7 @@ await describe({
           },
         },),
         it({
-          name: 'counts chained and dist-mapped test usage as used',
+          name: 'counts chained, dist-mapped, and bare workspace test usage as used',
           fn: async () => {
             await using fixture = await fixtureWorkspace();
             /**
@@ -234,6 +312,40 @@ await describe({
               },);
             expect(names,).not.toContain('used',);
             expect(names,).not.toContain('probed',);
+            expect(names,).not.toContain('bareProbed',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'cli entry',
+      children: [
+        it({
+          name: 'resolves the workspace root from a nested package directory',
+          fn: async () => {
+            await using fixture = await fixtureWorkspace();
+            const { stdout, } = await execFileAsync(
+              process.execPath,
+              [CLI_PATH, '--json',],
+              {
+                cwd: join(
+                  fixture.root,
+                  'pkg/one',
+                ),
+                encoding: 'utf8',
+              },
+            );
+            const findings = JSON.parse(stdout,) as readonly {
+              readonly file: string;
+              readonly name: string;
+            }[];
+            expect(findings.map(function toFileAndName(finding,) {
+              return `${finding.file} ${finding.name}`;
+            },),).toEqual([
+              'pkg/one/src/lib.ts dead',
+              'pkg/one/src/lib.ts DeadShape',
+              'pkg/two/src/index.ts twoMain',
+            ],);
           },
         },),
       ],

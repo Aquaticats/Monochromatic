@@ -318,7 +318,10 @@ export function maxContextCharsForAdvisorModel(
 
 /**
  Truncate context with stable head and tail preservation.
- 
+
+ When the budget cannot hold the omission marker, returns empty text so the
+ budget still holds; unmarked partial context would read as complete evidence.
+
  @param text - text to truncate
  
  @param maxChars - maximum character budget
@@ -342,22 +345,34 @@ export function truncateContext(
   readonly text: string;
   readonly truncated: boolean;
 } {
+  /**
+   Non-negative character budget that no result may exceed.
+   */
+  const budgetChars = Math.max(
+    0,
+    maxChars,
+  );
   if (text.length
-    <= maxChars) {
+    <= budgetChars) {
     return {
       text,
       truncated: false,
+    };
+  }
+  if (budgetChars
+    < CONTEXT_TRUNCATION_MARKER.length) {
+    return {
+      text: '',
+      truncated: true,
     };
   }
 
   /**
    Character budget left after the omission marker.
    */
-  const remainingChars = Math.max(
-    0,
-    maxChars - CONTEXT_TRUNCATION_MARKER
-      .length,
-  );
+  const remainingChars = budgetChars
+    - CONTEXT_TRUNCATION_MARKER
+      .length;
   /**
    Head segment length.
    */

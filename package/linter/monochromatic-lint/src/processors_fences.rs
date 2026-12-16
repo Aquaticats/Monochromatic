@@ -64,6 +64,26 @@ fn info_string_has_marker(
     return has_marker_word(language) || has_marker_word(meta);
 }
 
+/// What:
+///  Whether a fence's language word names Rust,
+///  either as `rust` or as its `rs` alias,
+///  with optional comma-separated attributes such as `rust,no_run`.
+/// Why:
+///  Rustdoc matches the first comma-separated token exactly,
+///  so a prefix match would check unrelated languages such as `rsx`, `rsync` or `rusty` as Rust.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namesRust(language: string): boolean {
+///   const first = language.split(',')[0] ?? '';
+///   return first === 'rust' || first === 'rs';
+/// }
+/// ```
+fn names_rust(language: &str) -> bool {
+    let first: &str = language.split(',').next().unwrap_or("");
+    return first == "rust" || first == "rs";
+}
+
 /// Extract selected Rust fences;
 ///  unlabeled fences become Rust only inside authored Rustdoc.
 pub(crate) fn fences(
@@ -99,10 +119,7 @@ pub(crate) fn fences(
         let data = decode_code_data(parsed.data(*id));
         // Borrow the decoded info string, not its escaped source spelling.
         let language: &str = parsed.text(data.lang);
-        if !language.starts_with("rust")
-            && !language.starts_with("rs")
-            && !(rustdoc && language.is_empty())
-        {
+        if !names_rust(language) && !(rustdoc && language.is_empty()) {
             continue;
         }
         // Borrow original node coordinates and decoded payload for exact pairing.

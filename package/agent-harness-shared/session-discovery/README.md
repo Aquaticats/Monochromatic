@@ -6,6 +6,7 @@ This package lives under `package/agent-harness-shared/` because Pi spawn and
 Claude Code spawn both resolve the calling parent session with the same deep mechanism:
 walk parent PIDs,
 look up `.by-pid/<pid>` mapping files,
+including a mapping attached to PID 1 because a sandboxed process tree commonly roots the spawned agent there,
 then fall back to the most recently written mapping when sandboxed process trees hide the host PID namespace.
 
 ## Pi dependency trust
