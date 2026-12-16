@@ -9,6 +9,12 @@
 
 import type { CssValue, } from './values.ts';
 
+/**
+ Number of coordinates a CSS `cubic-bezier()` timing function needs: two
+ control points, each with an x and y coordinate.
+ */
+const CUBIC_BEZIER_COORDINATE_COUNT = 4;
+
 //region Length constructors
 
 /**
@@ -453,13 +459,23 @@ export function cssCalc(expr: string,): CssValue {
  
  @returns branded CSS min expression
  
+ @throws When fewer than two values are supplied
+ 
  @example
  ```ts
  cssMin(['100cqi', 'calc(100cqb * 8.5 / 11)'])  // 'min(100cqi, calc(100cqb * 8.5 / 11))'
  cssMin([cssRem(20), cssPercent(100)])           // 'min(20rem, 100%)'
  ```
  */
-export function cssMin(values: readonly string[],): CssValue {
+export function cssMin(
+  values: readonly [
+    string,
+    string,
+    ...string[],
+  ],
+): CssValue {
+  if (values.length < 2)
+    throw new Error('cssMin requires at least two values',);
   return `min(${values.join(', ',)})` as CssValue;
 }
 
@@ -473,13 +489,23 @@ export function cssMin(values: readonly string[],): CssValue {
  
  @returns branded CSS max expression
  
+ @throws When fewer than two values are supplied
+ 
  @example
  ```ts
  cssMax([cssRem(1), cssPercent(10)])              // 'max(1rem, 10%)'
  cssMax(['100cqi', cssCalc('100% - 2rem')])       // 'max(100cqi, calc(100% - 2rem))'
  ```
  */
-export function cssMax(values: readonly string[],): CssValue {
+export function cssMax(
+  values: readonly [
+    string,
+    string,
+    ...string[],
+  ],
+): CssValue {
+  if (values.length < 2)
+    throw new Error('cssMax requires at least two values',);
   return `max(${values.join(', ',)})` as CssValue;
 }
 
@@ -730,13 +756,24 @@ export function cssScale(factor: number,): CssValue {
  
  @returns branded CSS timing function string (e.g. `'cubic-bezier(0.4, 0, 0.2, 1)'`)
  
+ @throws When the array does not hold exactly four coordinates
+ 
  @example
  ```ts
  cssCubicBezier([0.4, 0, 0.2, 1])  // 'cubic-bezier(0.4, 0, 0.2, 1)'
  cssCubicBezier([0, 0, 0.2, 1])    // 'cubic-bezier(0, 0, 0.2, 1)'
  ```
  */
-export function cssCubicBezier(values: readonly number[],): CssValue {
+export function cssCubicBezier(
+  values: readonly [
+    number,
+    number,
+    number,
+    number,
+  ],
+): CssValue {
+  if (values.length !== CUBIC_BEZIER_COORDINATE_COUNT)
+    throw new Error('cssCubicBezier requires exactly four coordinates',);
   return `cubic-bezier(${values.join(', ',)})` as CssValue;
 }
 

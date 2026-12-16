@@ -228,6 +228,26 @@ Our `hHtml` crowds out [`create-html-element`](https://github.com/sindresorhus/c
 as the HTML-string factory here.
 Thanks to [Sindre Sorhus](https://github.com/sindresorhus) for the prior art.
 
+### Invalid input throws instead of being dropped or emitted
+
+The HTML factories validate the syntax they build:
+
+- `hHtml` accepts tag and attribute names made of lowercase ASCII letters,
+  digits,
+  and hyphens,
+  starting with a letter;
+  anything else throws.
+- `hHtml` rejects content on void elements such as `br` and `img`.
+- `hHtml` and `hDom` accept at most one of `text`,
+  `html`,
+  or non-empty `children`;
+  supplying two throws instead of dropping or concatenating content.
+
+The CSS composition constructors enforce their documented arity:
+`cssCubicBezier` takes exactly four coordinates,
+and `cssMin` and `cssMax` take two or more values;
+other lengths throw.
+
 ### Children carry the output type, not the options type
 
 Each factory's `children` field accepts pre-built fragments of whatever the factory produces:
