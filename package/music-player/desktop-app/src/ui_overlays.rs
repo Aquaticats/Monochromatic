@@ -373,11 +373,6 @@ pub(crate) fn project(window: &AppWindow) {
 }
 
 /// What:
-/// `wire_pill_hold` registers the overlay's report that the user is on the pill.
-/// Why:
-/// the report stops and restarts the pill's visible time,
-/// and it is wired on its own so a window test can register it without an engine.
-/// What:
 /// `remember_pill_in_use` forwards the window's pill hold report to the overlay state.
 /// Why:
 /// the pill's timer stops while the pointer is on it and restarts when the pointer leaves;
@@ -395,6 +390,11 @@ fn remember_pill_in_use(
     set_pill_in_use(id.as_str(), in_use);
 }
 
+/// What:
+/// `wire_pill_hold` registers the overlay's report that the user is on the pill.
+/// Why:
+/// the report stops and restarts the pill's visible time,
+/// and it is wired on its own so a window test can register it without an engine.
 pub(crate) fn wire_pill_hold(app: &AppWindow) {
     app.on_feedback_pill_in_use(remember_pill_in_use);
 }
