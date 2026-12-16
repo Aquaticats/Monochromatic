@@ -488,7 +488,8 @@ not a fixed sequence:
      `hooks`,
      `indexLock`,
      `landing`,
-     `discardedCopies` and `keepOrphanedOwedIndexRecords` exist.
+     `discardedCopies`,
+     `keepOrphanedOwedIndexRecords` and `builtFiles` exist.
     `plugins` and `trust` are refused with an explanation of the retirement.
 4.  Validate `policies`:
      each key is a known policy ID,
@@ -660,6 +661,45 @@ A repository whose configuration cannot be loaded settles nothing,
 and neither does a Git directory that no file on disk names a worktree of,
 such as one made with `git init --separate-git-dir`:
 a setting nobody can read is no permission.
+
+### Built files configuration
+
+`builtFiles` is a top-level array of objects and is not inert.
+Each entry has exactly two non-empty string keys,
+`pattern` and `task`.
+`pattern` is gitignore syntax relative to the repository top level,
+is not negated and is not repeated in the array.
+`task` is the task `mise run` is given in the merge's separate build folder.
+An unknown key,
+a wrong type,
+a missing key,
+a pattern that does not compile and a repeated pattern are configuration failures that name the entry and key.
+The absent section is an empty list.
+
+When a merge-tree conflict names only paths that the patterns match,
+the wrapper checks the merge tree out into the program's private per-user scratch folder,
+copies the main checkout's dependency links there,
+runs each matched entry's task there in config order,
+and writes every file that task added or changed inside its pattern into the merge tree as a blob.
+Only entries whose pattern matches a conflicted path run.
+A task's process tree is bounded at 120 seconds of wall time,
+4 GiB of summed resident memory and 64 processes.
+Those figures rest on a measurement of one plugin build through mise on 2026-12-16:
+22,486 ms,
+6 processes and 905,332 KiB of summed resident memory,
+and on the brief's measurement of all nine plugin bundles taking 110 seconds together on a busy machine.
+The merge prints on standard error the task it runs.
+On any failure the main checkout is unchanged before the conflict is handed on,
+and the merge is the real conflict the conflict path makes,
+with the reason printed on standard error.
+Failures are:
+the build folder cannot be made,
+the task cannot start or fails,
+the task passes a bound,
+the task writes a path outside its pattern,
+deletes a built file,
+or leaves a conflicted built file unwritten.
+The separate folder is removed when the attempt ends.
 
 ## Command facts and classification
 
