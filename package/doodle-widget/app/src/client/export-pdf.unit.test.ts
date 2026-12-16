@@ -28,6 +28,7 @@ import {
 
 import {
   initPages,
+  InvalidTextPositionError,
   setupToolbarHandlers,
   switchToPage,
 } from '../../dist/final/node/index.mjs';
@@ -78,8 +79,8 @@ const VALID_PNG_BYTES = new Uint8Array(
 );
 
 /**
- Text entry with a non-numeric horizontal position, so the PDF text composition
- step receives NaN and jsPDF's real doc.text rejects.
+ Text entry with a non-percentage horizontal position, so the PDF text
+ composition step rejects it instead of passing NaN to jsPDF.
  */
 const INVALID_TEXT_ENTRY = {
   value: 'annotation',
@@ -94,11 +95,12 @@ const INVALID_TEXT_ENTRY = {
 };
 
 /**
- Error text thrown by jsPDF 4.2.1 `doc.text` for NaN coordinates, from the
- installed producer at package/doodle-widget/app/node_modules/jspdf/dist/jspdf.node.js:4370
- (browser build dist/jspdf.es.js:3812).
+ Error text the production parser produces for the malformed horizontal
+ position, derived from the exported error type so the control follows it.
  */
-const TEXT_STEP_FAILURE_MESSAGE = 'Invalid arguments passed to jsPDF.text';
+const TEXT_STEP_FAILURE_MESSAGE = new InvalidTextPositionError({
+  rawPosition: INVALID_TEXT_ENTRY.style.insetInlineStart,
+},).message;
 
 /**
  Prefix the widget shows before the caught export error's own text.
