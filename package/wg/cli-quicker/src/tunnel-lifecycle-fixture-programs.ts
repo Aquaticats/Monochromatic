@@ -241,7 +241,12 @@ export async function findProgram({ name, }: { readonly name: string; },): Promi
     }
     catch (error) {
       // This directory has no program of that name; the search goes on.
-      void error;
+      /**
+       Errno code the failed access carried, when it carried one.
+       */
+      const code = (Error.isError(error,) && ('code' in error)) ? error.code : undefined;
+      if (code !== 'ENOENT')
+        throw error;
     }
   }
   throw new Error(`The scenario found no ${name} on its search path.`,);

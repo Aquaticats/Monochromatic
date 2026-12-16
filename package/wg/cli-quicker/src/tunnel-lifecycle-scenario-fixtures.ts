@@ -403,8 +403,13 @@ export async function waitForFile({ path, }: { readonly path: string; },): Promi
       return true;
     }
     catch (error) {
-      // Not there yet; the wait goes on until its bound, and the read's reason is only its absence.
-      void error;
+      // Not there yet; the wait goes on until its bound.
+      /**
+       Errno code the failed read carried, when it carried one.
+       */
+      const code = (Error.isError(error,) && ('code' in error)) ? error.code : undefined;
+      if (code !== 'ENOENT')
+        throw error;
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- The pause is part of the same bounded wait.
     await wait(WAIT_POLL_MILLISECONDS,);

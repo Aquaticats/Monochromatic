@@ -253,8 +253,9 @@ await describe({
         expect(rolledBack.ran,).toBe(true,);
         expect(events.at(-2),).toBe('runPostUp',);
         expect(events.at(-1),).toBe('rollback',);
-        expect(answered.thrown.name,).toBe('UpInterruptedError',);
-        expect((answered.thrown as UpInterruptedError).step,).toBe('run the post-up hooks',);
+        expect(answered.thrown,).toBeInstanceOf(UpInterruptedError,);
+        if (answered.thrown instanceof UpInterruptedError)
+          expect(answered.thrown.step,).toBe('run the post-up hooks',);
       },
     },),
   ],

@@ -20,6 +20,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+
 /**
  Milliseconds the watcher's module load is held, which stands in for a cold start under load.
 
@@ -41,7 +42,12 @@ async function systemManagerIsReachable(): Promise<boolean> {
   }
   catch (error) {
     // No socket means no manager to ask, which is what this scenario needs.
-    void error;
+    /**
+     Errno code the failed access carried, when it carried one.
+     */
+    const code = (Error.isError(error,) && ('code' in error)) ? error.code : undefined;
+    if (code !== 'ENOENT')
+      throw error;
     return false;
   }
 }

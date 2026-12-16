@@ -8,7 +8,6 @@ import {
 import { addExemptRule, } from './tunnel-bypass.ts';
 import { claimBypassAllocationOperation, } from './tunnel-bypass-operation-lock.ts';
 import { BYPASS_ROUTE_PROTOCOL, } from './tunnel-bypass-types.ts';
-import { isAbsentDelete, } from './ip-delete.ts';
 import { addKillSwitch, } from './tunnel-firewall.ts';
 import { readFwmark, } from './tunnel-fwmark.ts';
 import {
@@ -18,7 +17,6 @@ import {
 import {
   POLICY_CLAIM_ABSENT,
   readPolicyClaim,
-  releasePolicyClaim,
   writePolicyClaim,
   type ClaimFamily,
   type PolicyClaim,
@@ -29,6 +27,7 @@ import {
   findFreeTable,
 } from './tunnel-table.ts';
 import { POLICY_RULE_PROTOCOL, } from './tunnel-rule-protocol.ts';
+import { removeClaimedRules, } from './tunnel-route-claimed-removal.ts';
 import { removeRulesFoundByShape, } from './tunnel-suppression-warning.ts';
 import type { UpMadeThing, } from './tunnel-up-made.ts';
 import {
@@ -427,80 +426,6 @@ export async function setupRoutes(
   },);
 }
 
-
-/**
- Removes one rule of one family at an exact preference, tolerating its absence.
- 
- @param proto - Address family.
-
- @param preference - Preference of the rule.
-
- @example
- ```ts
- await removeRuleAtPreference({ proto: '-4', preference: 32764 });
- ```
- */
-async function removeRuleAtPreference(
-  {
-    proto,
-    preference,
-  }: {
-    readonly proto: ClaimFamily;
-    readonly preference: number;
-  },
-): Promise<void> {
-  /**
-   What the delete ended with.
-   */
-  const deletion = await runAllowingFailure({
-    command: 'ip',
-    args: [
-      proto,
-      'rule',
-      'delete',
-      'pref',
-      String(preference,),
-    ],
-  },);
-  if ((deletion.exitCode === 0) || isAbsentDelete({ result: deletion, },))
-    return;
-  l.warn(
-    `could not remove the ${proto} rule at preference ${String(preference,)}: ${deletion.stderr
-      .trim()}`,
-  );
-}
-
-/**
- Removes the policy rules an interface's claim names, and the claim itself.
-
- The preferences are what makes this exact: the suppression rule names no interface
- and no table, so a delete by shape takes whichever rule of that shape comes first,
- which is how the `down` of one tunnel used to delete another tunnel's suppression.
- The families are the ones the tunnel installed rules for, so a tunnel that never
- had an IPv6 rule leaves its neighbour's IPv6 rule alone.
-
- @param claim - What the interface owns.
-
- @example
- ```ts
- await removeClaimedRules({ claim });
- ```
- */
-async function removeClaimedRules({ claim, }: { readonly claim: PolicyClaim; },): Promise<void> {
-  /* oxlint-disable eslint/no-await-in-loop -- Each preference is removed in turn so a failure names it. */
-  for (const proto of claim.families) {
-    await removeRuleAtPreference({
-      proto,
-      preference: claim.suppressionPreference,
-    },);
-    await removeRuleAtPreference({
-      proto,
-      preference: claim.suppressionPreference + 1,
-    },);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  await releasePolicyClaim({ claim, },);
-}
 
 /**
  Removes the policy rules for an interface using its claim, or its live fwmark.
