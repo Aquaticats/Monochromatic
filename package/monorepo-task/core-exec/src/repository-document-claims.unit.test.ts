@@ -100,5 +100,22 @@ await describe({
         expect(sprint,).toContain('closed',);
       },
     },),
+    it({
+      name: 'the true-peak plan calls only policy.rs figures shipped and labels the legacy figures',
+      fn: async () => {
+        const plan = await repositoryText('doc/planning/music-player-shared-truepeak-core.md',);
+        const stageTwo = sectionUnder({
+          text: plan,
+          heading: '### Stage two evidence and the feasible no-classifier finding',
+        },);
+        expect(stageTwo,).not.toContain('The shipped margin is `0.8 dB`',);
+        expect(stageTwo,).not.toContain('one-fifth proportional coverage',);
+        expect(plan,).toContain('PASS1_COVERAGE_FRACTION',);
+        expect(plan,).toContain('BONES_EVEN_COVERAGE_FRACTION',);
+        expect(plan,).toContain('LEGACY_COVERAGE_FRACTION',);
+        expect(plan,).toContain('LEGACY_PROBE_MARGIN_DB',);
+        expect(plan,).toContain('report_proportional.rs',);
+      },
+    },),
   ],
 },);
