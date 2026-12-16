@@ -284,6 +284,8 @@ pub fn watch_connection(
     config_path: &Path,
 ) {
     let root = shared.options.root.clone();
+    // Watch keeps every generated file current, so every cycle covers all outputs; the request layer refuses an
+    // outputs member instead of ignoring it.
     let base = RunRequest {
         root: root.clone(),
         config_path: config_path.to_path_buf(),

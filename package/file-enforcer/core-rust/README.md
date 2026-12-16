@@ -325,6 +325,8 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   then the response carries `exitCode`.
   A connection lost before the response is reported and never replayed.
   `watch` streams events until the client leaves;
+  it always covers all outputs,
+  so a watch request carrying an `outputs` member is refused with `-32002` like any bad request;
   `shutdown` stops the server.
 - All runs execute one at a time under one lock.
 - The server exits after its idle time with no connection,
