@@ -96,13 +96,13 @@ export async function copyIntoBackup(
  
  @param sourcePath - File or directory to copy
  
- @param backupRoot - Existing folder the timestamped folder is created in
+ @param backupRoot - Folder the timestamped folder is created in, created with its parents when missing
  
  @param now - Moment that names the timestamped folder; defaults to the current time
  
  @returns Path of the copy inside the timestamped folder
  
- @throws NodeJS.ErrnoException with code `ENOENT` when `backupRoot` does not exist, because the timestamped folder is created without its parents
+ @throws NodeJS.ErrnoException with code `EEXIST` when the timestamped folder already exists, which is then left untouched
  
  @throws NodeJS.ErrnoException with code `ERR_FS_CP_EEXIST` when the copy destination already exists, which is then left untouched
  
@@ -131,6 +131,10 @@ export async function backupPath(
   const destinationDirectory = join(
     backupRoot,
     backupFolderName({ now, },),
+  );
+  await mkdir(
+    backupRoot,
+    { recursive: true, },
   );
   await mkdir(destinationDirectory,);
   /**
