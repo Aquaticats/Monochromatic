@@ -217,6 +217,17 @@ function buildTestFigmaFile(fileType: FigmaFile['fileType'] = 'fig',): FigmaFile
       strokeAlign: 'CENTER',
       cornerRadius: 8,
     },
+    // NONE node the converter has no Penpot equivalent for
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.NONE',
+      name: 'No Penpot Shape',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+      transform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0, },
+      size: { x: 10, y: 10, },
+    },
     // Text inside the frame
     {
       __type: 'NodeChange',
@@ -989,15 +1000,26 @@ function buildEmptyFigmaFile(fileType: FigmaFile['fileType'],): FigmaFile {
  @returns node type strings in document order
  */
 function fixtureNodeTypes(figmaFile: FigmaFile,): string[] {
-  const document = figmaFile.document;
-  if (typeof document !== 'object')
+  /**
+   Decoded document payload, or the parser's absent-document symbol.
+   */
+  const { document, } = figmaFile;
+  if ((typeof document) !== 'object')
     return [];
-  const nodeChanges = document.nodeChanges;
+  /**
+   Flat node list inside the decoded document.
+   */
+  const { nodeChanges, } = document;
   if (!Array.isArray(nodeChanges,))
     return [];
   return nodeChanges.map((node,) => {
-    if (((typeof node) !== 'object') || (node === null))
+    if ((typeof node) !== 'object')
       return '';
+    if (node === null)
+      return '';
+    /**
+     Node type string carried by this NodeChange entry.
+     */
     const { type, } = node as Record<string, unknown>;
     return ((typeof type) === 'string') ? type : '';
   },);
@@ -1026,9 +1048,14 @@ function firstParagraphOf(content: unknown,): Record<string, unknown> {
  */
 function missingRealExportSkipReason(
   fixture: Parameters<typeof figmaExportFixturePath>[0],
-): false | string {
+): boolean | string {
+  /**
+   Expected location of the catalogue's real Figma export on this machine.
+   */
   const path = figmaExportFixturePath(fixture,);
-  return existsSync(path,) ? false : `real Figma export fixture is absent at ${path}`;
+  if (existsSync(path,))
+    return false;
+  return `real Figma export fixture is absent at ${path}`;
 }
 
 async function decodeFigmaExport(path: string,): Promise<FigmaFile> {
