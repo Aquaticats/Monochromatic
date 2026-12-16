@@ -153,7 +153,7 @@ pub(crate) fn run_proof_attempts(
                     attempt,
                 )? {
                     RetrySettleEnd::Retry => attempt += 1,
-                    RetrySettleEnd::Filled(trash) => return Ok(AttemptEnd::Filled(trash)),
+                    RetrySettleEnd::Filled(trash) => return Ok(AttemptEnd::Filled(*trash)),
                 }
             }
             SettleNext::Fallback => {

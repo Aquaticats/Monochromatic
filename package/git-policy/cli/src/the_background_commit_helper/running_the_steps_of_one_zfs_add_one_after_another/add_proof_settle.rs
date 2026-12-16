@@ -97,7 +97,7 @@ pub(crate) enum RetrySettleEnd {
     /// The clone and snapshot were settled for a new attempt.
     Retry,
     /// The clone could not be put away and now stands as the filled worktree.
-    Filled(Option<PendingTrash>),
+    Filled(Box<Option<PendingTrash>>),
 }
 
 /// What:
@@ -166,7 +166,7 @@ pub(crate) fn settle_this_attempt_for_a_retry(
                     attempt,
                     tree.as_deref(),
                 )?;
-                return Ok(RetrySettleEnd::Filled(trash));
+                return Ok(RetrySettleEnd::Filled(Box::new(trash)));
             }
             if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
                 steps
@@ -269,7 +269,7 @@ pub(crate) fn resume_a_proof_settle(
                 marker.attempt,
             )? {
                 RetrySettleEnd::Retry => Ok(ResumedSettle::Nothing),
-                RetrySettleEnd::Filled(trash) => Ok(ResumedSettle::Filled(trash)),
+                RetrySettleEnd::Filled(trash) => Ok(ResumedSettle::Filled(*trash)),
             },
             SettleNext::Fallback => {
                 match finish_with_gits_own_checkout(steps, record, marker.reason.as_str())? {
@@ -278,7 +278,7 @@ pub(crate) fn resume_a_proof_settle(
                 }
             }
             SettleNext::Fill => match resume_the_kept_clone(steps, record)? {
-                KeptCloneFill::Filled(trash) => Ok(ResumedSettle::Filled(trash)),
+                KeptCloneFill::Filled(trash) => Ok(ResumedSettle::Filled(*trash)),
                 KeptCloneFill::AlreadyFilled => Ok(ResumedSettle::Nothing),
             },
         };

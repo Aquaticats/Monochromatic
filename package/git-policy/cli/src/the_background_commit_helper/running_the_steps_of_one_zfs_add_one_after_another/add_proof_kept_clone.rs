@@ -56,7 +56,7 @@ use std::io::Write as _;
 /// ```
 pub(crate) enum KeptCloneFill {
     /// The fill finished or resumed and left its trash for the add's end.
-    Filled(Option<PendingTrash>),
+    Filled(Box<Option<PendingTrash>>),
     /// The worktree was already whole, and its settle marker has just been removed.
     AlreadyFilled,
 }
@@ -177,5 +177,5 @@ pub(crate) fn resume_the_kept_clone(
     let trash: Option<PendingTrash> = fill_the_kept_clone(steps, record)?;
     remove_settle_marker(steps.home_path, steps.route.slot.as_str())
         .map_err(StepRefusal::refused)?;
-    return Ok(KeptCloneFill::Filled(trash));
+    return Ok(KeptCloneFill::Filled(Box::new(trash)));
 }
