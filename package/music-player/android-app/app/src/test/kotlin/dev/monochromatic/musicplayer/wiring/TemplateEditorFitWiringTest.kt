@@ -147,8 +147,8 @@ class TemplateEditorFitWiringTest {
             /** Bounds of the text field that holds the template. */
             val field = boundsOf(hasSetTextAction())
             assertInsidePane(field, width, "the template field", context)
-            assertTrue("a long template grows the field past one line ($context): ${field.height.value} dp",
-                field.height.value > 56f * scale)
+            assertTrue("a long template grows the field past one line ($context): ${field.bottom.value - field.top.value} dp",
+                field.bottom.value - field.top.value > 56f * scale)
             /** Bounds of the Fields heading that follows the field. */
             val heading = boundsOf(hasText("Fields"))
             assertTrue("the Fields heading at ${heading.top.value} stays below the field ending at ${field.bottom.value} ($context)",
@@ -169,8 +169,8 @@ class TemplateEditorFitWiringTest {
             /** Bounds of the mistake sentence. */
             val mistake = boundsOf(hasText("has no field called", substring = true))
             assertInsidePane(mistake, width, "the mistake sentence", context)
-            assertTrue("the long mistake sentence wraps ($context): ${mistake.height.value} dp",
-                mistake.height.value > 16f * scale)
+            assertTrue("the long mistake sentence wraps ($context): ${mistake.bottom.value - mistake.top.value} dp",
+                mistake.bottom.value - mistake.top.value > 16f * scale)
             /** Bounds of the Fields heading that follows the field. */
             val heading = boundsOf(hasText("Fields"))
             assertTrue("the Fields heading stays below the mistake ending at ${mistake.bottom.value} ($context)",
@@ -196,8 +196,8 @@ class TemplateEditorFitWiringTest {
             /** Bounds of the argument sentence under it. */
             val description = boundsOf(hasText(help.description))
             assertInsidePane(description, width, "the help sentence", context)
-            assertTrue("the long help sentence wraps ($context): ${description.height.value} dp",
-                description.height.value > 16f * scale)
+            assertTrue("the long help sentence wraps ($context): ${description.bottom.value - description.top.value} dp",
+                description.bottom.value - description.top.value > 16f * scale)
             assertTrue("the sentence sits under the signature ($context)",
                 description.top.value >= signature.bottom.value - FIT_SLACK_DP)
             /** Bounds of the Fields heading that follows the field. */
