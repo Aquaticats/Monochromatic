@@ -288,7 +288,8 @@ memory pressure `some avg10` 10,
 `session-hook-run-age-s` 30 seconds for the oldest hook run of one session,
 `memory-taken-percent` 85 percent of the host's memory not available,
 each overridable by a `CPU_WATCH_LIMIT_*` variable
-(`src/paths.ts` holds each value beside the measurement or the record that set it),
+(`src/paths.ts` holds each value beside the measurement or the record that set it);
+an override that is not a finite number is rejected at start with the variable and its value named,
 and any of them at 0 is the positive control that makes it fire,
 
 a thermal throttle shortfall of 300 MHz (the user chose a throttling alert on 2026-10-13,

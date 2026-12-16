@@ -73,7 +73,8 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
   Tctl per package-power bucket from the sample log.
 - `src/analyze-episode.ts`:
   medians,
-  minima and maxima of the sample columns named in its `COLUMNS` list between two UTC times.
+  minima and maxima of the sample columns named in its `COLUMNS` list between two UTC times,
+  leaving out empty fields and any column with no finite value in that range.
 - `systemd/claude-cpu-watch.service`:
   the unit;
   `ExecStart` runs `src/cpu-watch.ts` from this checkout with the `node` on the user manager's `PATH`.
@@ -100,6 +101,8 @@ for the session watch.
 `_SAMPLE_DIR`,
 `_HOOK_CLAIMS_DIR` point the watcher at other locations,
 which is how the tests run it on a disposable host.
+An override must be a finite number; blank or non-numeric text is rejected when the watcher starts with an error naming the
+variable and its value.
 A limit of 0,
 for example `CPU_WATCH_LIMIT_CPU_SOME=0`,
 is the positive control that makes an alert fire.

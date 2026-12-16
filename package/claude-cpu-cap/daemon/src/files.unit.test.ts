@@ -186,6 +186,28 @@ await describe({
           },
         },),
         it({
+          name: 'reads garbage or blank sensor content as an empty field instead of NaN or zero',
+          fn: async function garbageContent() {
+            /**
+             Directory whose three sensor files hold text that is not a finite number.
+             */
+            await using garbage = await sensorDir({ name: 'temp1_input', text: 'not-a-number\n', },);
+            const dir = garbage.path;
+            await writeFile(join(dir, 'fan1_input',), 'not-a-number\n',);
+            await writeFile(join(dir, 'power1_average',), 'not-a-number\n',);
+            expect(await readMilliCelsius({ dir, name: 'temp1_input', },),).toBe(ABSENT,);
+            expect(await readRpm({ dir, name: 'fan1_input', },),).toBe(ABSENT,);
+            expect(await readMicroWatts({ dir, name: 'power1_average', },),).toBe(ABSENT,);
+            await using blank = await sensorDir({ name: 'temp1_input', text: '\n', },);
+            const blankDir = blank.path;
+            await writeFile(join(blankDir, 'fan1_input',), '\n',);
+            await writeFile(join(blankDir, 'power1_average',), 'Infinity\n',);
+            expect(await readMilliCelsius({ dir: blankDir, name: 'temp1_input', },),).toBe(ABSENT,);
+            expect(await readRpm({ dir: blankDir, name: 'fan1_input', },),).toBe(ABSENT,);
+            expect(await readMicroWatts({ dir: blankDir, name: 'power1_average', },),).toBe(ABSENT,);
+          },
+        },),
+        it({
           name: 'textAfterLinePrefix reads the first line that starts with a field name, and firstFieldOf reads its number',
           fn: async function kernelFields() {
             /**

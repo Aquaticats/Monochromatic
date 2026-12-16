@@ -210,8 +210,26 @@ export function coreEnergyFilesFrom(labels: ReadonlyMap<string, string>,): reado
         ];
       },),
   );
+  /**
+   Core numbers present in the label map.
+   */
+  const coreNumbers = Array.from(
+    byCore.keys(),
+  );
+  /**
+   Highest core number present, or -1 when the map holds none.
+   */
+  const maxCore = coreNumbers.reduce(
+    function highest(
+      highestCore,
+      core,
+    ): number {
+      return highestCore > core ? highestCore : core;
+    },
+    -1,
+  );
   return Array.from(
-    { length: byCore.size, },
+    { length: maxCore + 1, },
     function fileOfCore(
       _unused,
       core,
