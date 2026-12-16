@@ -14,14 +14,22 @@ import {
 import { makeTempDir, } from './tempdir.ts';
 import { bringUp, } from './tunnel-up.ts';
 import { cleanup, } from './tunnel-cleanup.ts';
+import {
+  nothingMade,
+  type UpMadeThing,
+} from './tunnel-up-made.ts';
 import { teardownKeepingTunnelOnFailure, } from './tunnel-teardown.ts';
 import { removeTrafficBlock, } from './tunnel-traffic-block.ts';
-import { linkExists, } from './tunnel-link.ts';
+import {
+  createLink,
+  linkExists,
+} from './tunnel-link.ts';
 import {
   installOpenSnitchEndpointAllowance,
   removeOpenSnitchEndpointAllowance,
 } from './opensnitch.ts';
 import { assertNoPolicyRoutingConflict, } from './policy-routing-conflict.ts';
+import { claimLifecycleOperation, } from './tunnel-bypass-operation-lock.ts';
 import { setupRoutes, } from './tunnel-route.ts';
 import {
   deviceChar,
@@ -88,30 +96,6 @@ async function applyPeerConfig({ config, }: { readonly config: WireguardConfig; 
       'addconf',
       config.interfaceName,
       path,
-    ],
-  },);
-}
-
-/**
- Creates the WireGuard kernel link for the interface.
- 
- @param interfaceName - Interface to create.
- 
- @example
- ```ts
- await addLink({ interfaceName: 'wg0' });
- ```
- */
-async function addLink({ interfaceName, }: { readonly interfaceName: string; },): Promise<void> {
-  await run({
-    command: 'ip',
-    args: [
-      'link',
-      'add',
-      'dev',
-      interfaceName,
-      'type',
-      'wireguard',
     ],
   },);
 }
@@ -303,6 +287,25 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
    */
   const iface = config.interfaceName;
   /**
+   What this up made, recorded as it made each thing,
+   so the rollback removes exactly that and nothing another start made.
+   */
+  const made = nothingMade();
+  /**
+   Records one thing this up made.
+
+   @param thing - What the up just began to make.
+   */
+  function recordThing(thing: UpMadeThing,): void {
+    made[thing] = true;
+  }
+  /**
+   Records the link as this up's, which the step asks for once the link is there.
+   */
+  function recordLinkMade(): void {
+    made.link = true;
+  }
+  /**
    Ends this up at the next step boundary when a signal arrives,
    so the rollback below runs and no half-configured tunnel is left behind.
    Disposed when the up ends, whichever way it ended,
@@ -314,7 +317,10 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
     ...(config.exemptMark === undefined ? {} : { exemptMark: config.exemptMark, }),
     steps: {
       addLink: function addLinkStep(): Promise<void> {
-        return addLink({ interfaceName: iface, },);
+        return createLink({
+          interfaceName: iface,
+          recordMade: recordLinkMade,
+        },);
       },
       runPreUp: function runPreUpStep(): Promise<void> {
         return executeHooks({
@@ -326,6 +332,7 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
         return applyPeerConfig({ config, },);
       },
       allowEndpoints: function allowEndpointsStep(): Promise<void> {
+        made.endpointAllowance = true;
         return installOpenSnitchEndpointAllowance({
           interfaceName: iface,
           endpointPorts: config.endpointPorts,
@@ -335,12 +342,17 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
         return addAddressesAndUp({ config, },);
       },
       setDns: function setDnsStep(): Promise<void> {
+        made.dns = true;
         return setDns({ config, },);
       },
       setupRoutes: function setupRoutesStep(): Promise<void> {
-        return setupRoutes({ config, },);
+        return setupRoutes({
+          config,
+          recordThing,
+        },);
       },
       startExemptions: function startExemptionsStep({ mark, }: { readonly mark: number; },): Promise<void> {
+        made.applicationWatcher = true;
         return startExemptionsOrAbort({
           interfaceName: iface,
           mark,
@@ -359,7 +371,10 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
        A failed-up rollback has already failed,
        so the application watcher's report goes to the log and not over the failure that caused the rollback.
        */
-      const exemptions = await cleanup({ config, },);
+      const exemptions = await cleanup({
+        config,
+        made,
+      },);
       if (!exemptions.ok)
         l.error(`rollback of ${iface}: ${exemptions.report}`,);
     },
@@ -396,6 +411,12 @@ export async function up({ config, }: { readonly config: WireguardConfig; },): P
    Interface being brought up.
    */
   const iface = config.interfaceName;
+  /**
+   The whole-lifecycle lock, which a `down` of this interface cannot pass:
+   the two change the same link, rules and tables, and without it a `down`
+   that ran inside an `up` left the `up` reporting success with its link gone.
+   */
+  await using lifecycle = await claimLifecycleOperation({ interfaceName: iface, },);
   fl.debug(`bringing ${iface} up`,);
   if (await linkExists({ interfaceName: iface, },)) {
     throw new CommandError({
@@ -507,6 +528,10 @@ export async function down({ config, }: { readonly config: WireguardConfig; },):
     tag: down.name,
     l,
   },);
+  /**
+   The same whole-lifecycle lock the up takes, so the two never run at once for one interface.
+   */
+  await using lifecycle = await claimLifecycleOperation({ interfaceName: config.interfaceName, },);
   fl.debug(`bringing ${config.interfaceName} down`,);
   await teardown({ config, },);
   fl.debug(`${config.interfaceName} is down`,);

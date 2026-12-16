@@ -137,6 +137,29 @@ Automatic partial routes now use the same source-mark validation and nft ingress
 routes.
 
 Separate automatic tunnels use separate policy tables.
+The choice of a free table and of the preference pair its two rules take is written down in a claim
+under `/run/wg-quicker` before the fwmark is set and before any rule exists,
+and the same global allocation lock covers the claim, the fwmark and the rules that name the table.
+A claim is what keeps a table out of another tunnel's reach in the window between `wg set fwmark` and
+the first `ip rule add`:
+a lifecycle killed there leaves a table the kernel shows as free, and without the claim the next tunnel
+took it, both tunnels then shared one table, and the `down` of the dead one deleted the live one's rules.
+A start that finds another lifecycle allocating fails its step with the conflict and rolls back,
+and the rollback removes only what that start made.
+
+The claim also names the exact preference of this tunnel's `table main suppress_prefixlength 0` rule,
+whose `not fwmark` rule sits at the next preference.
+`down` and a failed `up`'s rollback therefore delete this interface's own two rules by preference,
+for the address families the claim records, and never another tunnel's:
+the shape of a suppression rule names no interface and no table, so a delete by shape removes whichever
+rule of that shape has the lowest preference, which used to be another tunnel's, and its local-network
+traffic then went into the tunnel.
+A tunnel an earlier build set up has no claim, and its rules can only be found from the live fwmark by shape.
+Once any tunnel of this build is running, that shape-based removal could take this build's rules:
+so a teardown of a tunnel without a claim removes no policy rule at all and says so,
+naming the table its fwmark holds and the commands that remove what is left by hand,
+because deleting by shape is how one tunnel's suppression and rules were removed by another's teardown.
+On a machine with no claimed tunnel the removal works as it did before, with the warning about an untagged suppression left in place.
 When their allowed prefixes overlap,
 policy-rule priority chooses the first table before longest-prefix matching can compare routes across tunnels.
 Use explicit routing ownership when simultaneous overlapping automatic tunnels must preserve cross-interface
@@ -561,9 +584,20 @@ It does not flush whole tables and does not depend on current config values,
 so unrelated routes and configuration edits made after `up` are preserved.
 Synchronization refuses a table containing an unrecorded default before mutation.
 
+`up` and `down` of one interface take one whole-lifecycle lock
+(`interface-<key>.lifecycle.lock` under `/run/wg-quicker`) for the whole of their run,
+and it is non-blocking like the others.
+Without it an `up` held just before its kill switch went on after a `down` of the same interface had run to its end,
+exited 0, and left no link, no rules and an orphan kill-switch table.
+A second command for the same interface now refuses with
+`Another wg-quicker lifecycle is running for <interface>: wait for it to end and run the command again.`,
+and the start that holds the lock finishes with everything it made.
+
 ## An interrupted run, and how long a command may take
 
-`up` installs handlers for `SIGINT` and `SIGTERM` before its first step and removes them when it ends.
+`up` installs handlers for `SIGINT`, `SIGTERM` and `SIGHUP` before its first step and removes them when it ends.
+`SIGHUP` is here because a terminal that closes sends it,
+and without a handler its default action ended the process at once, leaving the link without a kill switch or a rule.
 A signal therefore stops the up between two steps,
 runs the same rollback a failing step runs,
 and reports the signal and the step that did not run:
@@ -572,6 +606,10 @@ and reports the signal and the step that did not run:
 The up was interrupted by SIGINT before it could install the routes and rules, so it is rolled back: what this up already created is being removed.
 ```
 
+A signal that arrives while the last step runs is answered after that step:
+the rollback runs,
+and the error names the signal and the step that ran,
+so an `up` never reports success after a person asked it to stop.
 Without those handlers the signal's default action ends the process at once,
 before any rollback,
 and whatever the up had already created stayed behind.
@@ -601,18 +639,48 @@ which is where it has certainly stopped making progress;
 the error names the hook and the limit,
 so a hook that legitimately needs longer can be changed.
 
-The deadline also bounds the wait for a command's output.
+A command's own exit ends the wait for it, not the close of its pipes.
 A command that exits while a process it started still holds its standard output or standard error open,
 as `sh -c 'something &'` does,
-never reports the close of its pipes,
-so the read ends are closed at the deadline and the call answers then.
-That command did exit,
-and its own status is what the call reports:
+reports its exit at once and keeps the output it wrote;
+the output already written has arrived a hundred milliseconds after the exit
+(measured on the host of the review: 64 KiB took 0 to 4 ms),
+and nothing later is waited for.
+
+The pipes stay read and are no longer kept,
+so a program a hook started that writes to the hook's standard output or standard error
+goes on writing instead of dying of a broken pipe:
+the output is discarded, and the write succeeds for as long as `wg-quicker` itself runs.
+That is the limit to know about, and it is the limit `wg-quick` has too:
+`wg-quicker` exits when its lifecycle is done, the pipe closes then,
+and a program that outlives it and writes afterwards gets `EPIPE`.
+A daemon a hook starts should therefore redirect its own output,
+`PostUp = /usr/bin/mydaemon >>/var/log/mydaemon.log 2>&1 </dev/null &`,
+and be stopped by a `PostDown`.
+No command leads its own process group:
+every command, hooks included, runs in the caller's group,
+so the terminal's interrupt reaches a hook the way it reaches `wg-quicker` itself,
+and one Ctrl-C ends the hook and rolls the up back.
+The hook deadline therefore ends the command the hook runs and not the processes it left behind:
+`sh -c 'sleep 30 & wait'` times out after ten minutes and leaves the `sleep` running,
+which the `PostDown` hook is the place to stop.
+A hook that exits is not a timeout:
 a timeout is claimed only for a command the deadline ended,
 because reporting one for a hook that already succeeded would run a rollback for nothing.
-The output the command wrote before it exited is kept,
-a line says that a process it left behind held its output open,
-and anything that process writes later is not waited for.
+
+The operation locks under `/run/wg-quicker` have bounds of their own.
+A claim waits at most ten seconds for its holder's readiness line,
+where the holder answered in 16 to 18 ms over ten measured rounds,
+with one round at 309 ms while the host was busy;
+a holder that does not answer by then is killed,
+and the step fails with the lock path and the bound in its words.
+Releasing a lock waits two seconds for the holder to end after `SIGTERM` and two more after `SIGKILL`,
+where it ended within a millisecond when measured;
+a holder that outlasts the kill is reported with its program number and the lock path,
+so the record of a lock that is still held names what holds it.
+A refusal clears the readiness timer before it is reported,
+so a claim that refuses ends the process at once
+instead of holding it open for the rest of the ten seconds.
 
 ## Taking the tunnel down
 
@@ -690,10 +758,12 @@ not when a step fails,
 and not when `down` is killed or crashes part way,
 because the block is an nft table in the kernel and stays until it is removed.
 It is an nft table of its own,
-`inet wg-quicker-<interface>-blocked`,
+`inet wg-quicker-block-<interface>`,
 that drops everything forwarded and everything leaving through an interface other than loopback,
 except the clearnet traffic described under the heading "Clearnet traffic still flows".
-The tunnel's kill switch (`inet wg-quicker-<interface>`) is a different table and only drops spoofed packets addressed to the tunnel's own addresses;
+The tunnel's kill switch (`inet wg-quicker-kill-<interface>`) is a different table and only drops spoofed packets addressed to the tunnel's own addresses;
+the two names carry `kill-` and `block-` in the same place, so no interface name can make one tunnel's kill switch the other's block:
+with `wg-quicker-<interface>` and `wg-quicker-<interface>-blocked`, a tunnel named `wgq-blocked` had exactly the table the `down` of `wgq` deleted;
 it blocks nothing outbound.
 The rest of the network does not work while the block is in place,
 which is a few moments in a `down` that succeeds.
@@ -838,20 +908,20 @@ then, if the state file is damaged, move it away and run `wg-quicker down fr-par
   sudo mv /run/wg-quicker/interface-<key>.json /run/wg-quicker/interface-<key>.json.damaged
 or take the tunnel down by hand instead, with the route watcher stopped as above, and run these in order (each is what wg-quicker itself runs, except the first and the last; none needs the state file). The first puts the traffic block in place in one nft transaction, as wg-quicker does before it removes any routing, so that a step that fails leaves traffic blocked and not outside the tunnel; the last lifts it:
   # no exceptions could be read, so this block lets nothing through except loopback, the updates slice included, until the last command of this list lifts it
-  sudo nft 'add table inet wg-quicker-fr-par-fr1-blocked; flush table inet wg-quicker-fr-par-fr1-blocked; add chain inet wg-quicker-fr-par-fr1-blocked output { type filter hook output priority -400; policy accept; }; add rule inet wg-quicker-fr-par-fr1-blocked output oifname != "lo" counter drop; add chain inet wg-quicker-fr-par-fr1-blocked forward { type filter hook forward priority -400; policy accept; }; add rule inet wg-quicker-fr-par-fr1-blocked forward counter drop'
+  sudo nft 'add table inet wg-quicker-block-fr-par-fr1; flush table inet wg-quicker-block-fr-par-fr1; add chain inet wg-quicker-block-fr-par-fr1 output { type filter hook output priority -400; policy accept; }; add rule inet wg-quicker-block-fr-par-fr1 output oifname != "lo" counter drop; add chain inet wg-quicker-block-fr-par-fr1 forward { type filter hook forward priority -400; policy accept; }; add rule inet wg-quicker-block-fr-par-fr1 forward counter drop'
   sudo <path of wg-quicker-exempt> watch-stop fr-par-fr1
   sudo ip -4 rule delete table <policy table>
   sudo ip -6 rule delete table <policy table>
   sudo ip -4 rule delete table main suppress_prefixlength 0
   sudo ip -6 rule delete table main suppress_prefixlength 0
-  sudo nft delete table inet wg-quicker-fr-par-fr1
+  sudo nft delete table inet wg-quicker-kill-fr-par-fr1
   sudo ip link delete dev fr-par-fr1
   # only when the config sets DNS
   sudo resolvectl revert fr-par-fr1
 ...the bypass rules and routes that carry protocol 201 (the message says how to find and remove them)
   sudo rm --force /run/wg-quicker/interface-<key>.json /run/wg-quicker/interface-<key>.json.watcher.json
   # lift the traffic block; the network works again
-  sudo nft delete table inet wg-quicker-fr-par-fr1-blocked
+  sudo nft delete table inet wg-quicker-block-fr-par-fr1
 ```
 
 The route watcher is stopped before anything else,
@@ -911,7 +981,7 @@ with the exceptions it was installed with,
 and not replaced by one that has none.
 Sockets that carry the mark keep passing during that window,
 because the kept block still lets them through.
-The kill switch (`inet wg-quicker-<interface>`) has chains only in the prerouting and postrouting hooks (`src/tunnel-firewall.ts`),
+The kill switch (`inet wg-quicker-kill-<interface>`) has chains only in the prerouting and postrouting hooks (`src/tunnel-firewall.ts`),
 so it has nothing that drops marked output packets and does not change this.
 
 An unprivileged process cannot give its packets the mark.
@@ -965,9 +1035,9 @@ the error says the block is in place:
 
 ```text
 error: down fr-par-fr1 failed part way: could not delete the interface (<reason>)
-traffic is BLOCKED (nft table inet wg-quicker-fr-par-fr1-blocked drops everything that leaves the machine except the clearnet traffic it was installed to let through (traffic with the exempt mark, which the updates slice and exempted applications use, and traffic to the update hosts, including forwarded traffic to them, when the interface has an application bypass), and was installed before any routing was removed), so nothing goes outside the tunnel unprotected except what the routing sends around it by design, and the rest of the network will not work until down is finished
+traffic is BLOCKED (nft table inet wg-quicker-block-fr-par-fr1 drops everything that leaves the machine except the clearnet traffic it was installed to let through (traffic with the exempt mark, which the updates slice and exempted applications use, and traffic to the update hosts, including forwarded traffic to them, when the interface has an application bypass), and was installed before any routing was removed), so nothing goes outside the tunnel unprotected except what the routing sends around it by design, and the rest of the network will not work until down is finished
 to finish: run `wg-quicker down fr-par-fr1` again, with this build or with the build that started the tunnel; a down that succeeds removes the block
-to lift the block by hand: sudo nft delete table inet wg-quicker-fr-par-fr1-blocked
+to lift the block by hand: sudo nft delete table inet wg-quicker-block-fr-par-fr1
 ```
 
 A block that cannot be lifted after the interface is gone is the first problem the error names,
@@ -983,7 +1053,7 @@ and each of them shows that it is gone:
 when the table is still there after the delete,
 or cannot be shown gone,
 they stop with an error that names the table and the command that removes it,
-`sudo nft delete table inet wg-quicker-<interface>-blocked`.
+`sudo nft delete table inet wg-quicker-block-<interface>`.
 The table counts as gone only when `nft --json list tables` exits with status zero and its listing has no `inet` table of that name;
 a failed listing,
 such as one run without privilege,
@@ -995,6 +1065,17 @@ because a tunnel brought up behind the block would carry nothing,
 and a `down` of an interface that is already gone fails even though it tolerates a missing interface,
 because the network stays blocked.
 The rollback of a failed `up` does not use this order and does not block.
+It also removes only what that `up` made.
+Each thing a start creates is recorded as it creates it,
+the link after `ip link add` succeeded and the endpoint allowance, the DNS settings, the policy rules,
+the bypass routing, the kill switch and the application watcher before the command that makes each one.
+A link `ip link add` made and then reported failure about is recorded too:
+the failure may be a deadline or an interrupt that arrived after the kernel call,
+so the link is claimed whenever it is there and the refusal was not the kernel's "File exists",
+which is the one answer that proves the link belongs to another start.
+A start that made nothing, because it lost the race for an interface's link,
+removes nothing at all,
+so a failed `up` never takes down the link, the policy rules or the kill switch of an `up` that succeeded.
 
 A program that cannot be started fails its step with a `CommandSpawnError` that names the program and the system's reason,
 for example a host without `wg`:
@@ -1108,7 +1189,7 @@ verbatim:
 as before this branch.
 
 So `up` throws a `WatcherMissingError` from the exemption step,
-the rollback of `up` removes what the earlier steps did,
+the rollback of `up` removes what that up made and nothing another start made,
 and the message names the locations searched,
 the build command `mise run //package/wg/cli-quicker-exempt:build`,
 and the option of installing the program where sudo's `secure_path` finds it.
@@ -1123,6 +1204,18 @@ a found program is run once;
 and any other failing step is rolled back and rethrown.
 The real `up` needs root,
 so only this sequence is covered here.
+
+A watcher that does start is waited for under a bound measured on the registration event.
+The start waits up to ten seconds for the watcher to write its identity record,
+and a cold start that takes a second and a half is accepted
+(measured: 999 to 1489 ms over eight rounds in a container capped to a fifth of one processor,
+and 2104 and 2309 ms on the loaded host of the review).
+The bound is a deadline, not a count of short sleeps,
+because how long a cold start takes is set by the machine and not by the number of probes.
+A watcher that has not registered by then has failed:
+its process group is ended,
+a group whose members have all exited counts as gone,
+and the start rolls back.
 
 ### Every method, one union
 
@@ -1529,6 +1622,10 @@ so a live process at that pid with another start time belongs to another group.
 The record that names the watcher (`<state>.watcher.json`) is written to a temporary file
 beside it and renamed over it,
 so a kill can leave the whole record or none of it and never half of one.
+That temporary file is named after the program number of the watcher that writes it,
+and a watcher killed between the write and the rename leaves it behind;
+the next watcher the kernel gives that number removes the stale file before writing its own,
+instead of failing its registration on a file an earlier start left.
 A record that holds no identity is a fragment of a watcher that was killed while an earlier build wrote it in place,
 and no watcher of it runs.
 `down` and `up` therefore move such a fragment aside instead of refusing for ever:
