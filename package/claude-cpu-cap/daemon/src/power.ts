@@ -192,9 +192,12 @@ export async function samplePower({
   /**
    Per-core energy counters in microjoules, empty unless every core has one.
    */
-  const coreMicrojoules = sensors.coreEnergyFiles
+  const coreMicrojoules = (sensors.coreEnergyFiles
     .length
-    === EXPECTED_CORES
+    === EXPECTED_CORES)
+    && sensors.coreEnergyFiles.every(function hasFile(file,) {
+      return file !== ABSENT;
+    },)
     ? await Promise.all(sensors.coreEnergyFiles
       .map(async function readCore(file,) {
         return Number(await readFile(

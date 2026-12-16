@@ -211,7 +211,7 @@ export function coreEnergyFilesFrom(labels: ReadonlyMap<string, string>,): reado
       },),
   );
   return Array.from(
-    { length: byCore.size, },
+    { length: Math.max(-1, ...byCore.keys(),) + 1, },
     function fileOfCore(
       _unused,
       core,
