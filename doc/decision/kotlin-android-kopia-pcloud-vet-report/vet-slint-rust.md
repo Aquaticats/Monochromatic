@@ -341,11 +341,10 @@ because they disagree:
 - By developer ergonomics / repo-fit (cargo + mise,
    one language,
    no second runtime):
-  **Slint > Tauri v2 > Compose.
-  **
+  **Slint > Tauri v2 > Compose.**
 - By "does it actually run on the user's GrapheneOS Pixel 6 today" (§5):
-   **Tauri v2 ≈ Compose > Slint.
-  ** Slint fails on the device due to its dynamic-code-loading helper;
+   **Tauri v2 ≈ Compose > Slint.**
+   Slint fails on the device due to its dynamic-code-loading helper;
    Compose (pure native Kotlin in `classes.dex`,
    no DCL) and Tauri (Kotlin glue in `classes.dex`;
    system WebView) do not trigger the DCL restriction.

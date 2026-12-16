@@ -501,8 +501,7 @@ Listed in declining order of likelihood:
     it changes shape.
    No instance of this pattern was found in the reachable consumers;
     calling it out for the audit record.
-7. **TypeScript namespace import shape.
-   **
+7. **TypeScript namespace import shape.**
    `index.d.cts` re-exports the `node:stream` namespace via `import Stream = require('node:stream'); export = Stream;`.
    Most TypeScript users of `readable-stream` consume types from `@types/readable-stream`,
     which itself re-exports `node:stream`'s types.

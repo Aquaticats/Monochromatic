@@ -300,8 +300,7 @@ shim package created,
    `pnpm why proper-lockfile` should show resolution through `link:package/pnpm-override/shim-proper-lockfile`,
     not `proper-lockfile@4.1.2`.
    The `node_modules/.pnpm/proper-lockfile@*` directory should no longer exist.
-2. **Shim loads and exports the right shape.
-   **
+2. **Shim loads and exports the right shape.**
    `node -e "const l = require('@monochromatic-dev/pnpm-override-shim-proper-lockfile'); console.log(typeof l.lockSync, typeof l.lock);"` -> `function function`.
 3. **Sync lock works and `release()` cleans up.
    ** Probe:
@@ -320,8 +319,7 @@ shim package created,
    ** Probe:
     call `lockSync(p)` twice;
     second call should throw with `err.code === 'ELOCKED'`.
-6. **pi-coding-agent loads end-to-end.
-   **
+6. **pi-coding-agent loads end-to-end.**
    `node -e "import('@earendil-works/pi-coding-agent').then(m => console.log('AuthStorage:', typeof m.AuthStorage, 'SettingsManager:', typeof m.SettingsManager));"`.
    Expect `AuthStorage: function SettingsManager: function`.
    This proves the shim's resolution unblocks pi-coding-agent's module load,

@@ -213,9 +213,7 @@ plus `.test` (integration) and `.examples`.
   (PR #83,
    opened 2026-03-24) has sat open and unmerged.
    State:
-   **active during 2025 H1,
-  effectively dormant since ~2025 H2.
-  **
+   **active during 2025 H1 and effectively dormant since ~2025 H2.**
 - The tool did genuinely find real bugs when live (`doc/Trophy list.md`:
    multiple kotlinx.
   serialization,
