@@ -67,6 +67,17 @@ type TypedAtRuleOptions = {
 type UntypedAtRuleName = Exclude<StrictAtRuleName, keyof AtRuleDeclsMap>;
 
 /**
+ Declarations for an untyped at-rule descriptor map.
+ 
+ The record stays loose for arbitrary at-rule descriptors, but `inset` is
+ explicitly rejected so the union in `CssOptions` cannot let the banned
+ shorthand pass an inline style rule's declaration check through this branch.
+ */
+type UntypedAtRuleDeclarations = Record<string, string> & {
+  readonly inset?: never;
+};
+
+/**
  At-rule options for at-rules without typed descriptors.
  
  Accepts any `Record<string, string>` for `decls` (if applicable)
@@ -84,7 +95,7 @@ type UntypedAtRuleOptions = {
   /**
    At-rule descriptor declarations (untyped for at-rules without csstype descriptors)
    */
-  decls?: Record<string, string>;
+  decls?: UntypedAtRuleDeclarations;
   /**
    Raw CSS string to inject inside the block (NOT escaped; caller responsible)
    */
