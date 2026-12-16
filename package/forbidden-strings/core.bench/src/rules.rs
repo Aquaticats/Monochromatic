@@ -54,12 +54,12 @@ pub fn load_rules() -> Vec<(String, String)> {
 ///
 /// What:
 ///  mirrors the scanner's loader (`package/forbidden-strings/cli/src/rule/frx/format.rs`,
-///  `significant_line_rule`):
-///  a line of two or more bytes starting with `/` whose last `/` leaves a trailing run of ASCII
-///  letters is a regex rule,
-///  its body sits between the opening `/` and that last `/`,
-///  and only the no-op `m`/`x` flags may appear there;
-///  anything else is `None`.
+///  `significant_line_rule`),
+///  which anchors on the last `/`:
+///  the body sits between the opening `/` and that last `/`,
+///  a trailing run of ASCII letters is its flags slot,
+///  only the no-op `m`/`x` flags are accepted,
+///  and anything else is `None`.
 ///  Why:
 ///  an unescaped `/` inside a URL or scheme (`https://`,
 ///  `mongodb+srv://`) is part of the pattern,
