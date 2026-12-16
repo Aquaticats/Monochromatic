@@ -135,12 +135,15 @@ No shorthand properties that combine unrelated axes or sub-properties:
   `margin: 1rem 2rem 3rem 4rem` hides which value lands on which axis;
   four longhand declarations make it explicit.
 
-`inset` is banned (owner decision, 2026-12-15, issue 2249):
+`inset` is banned (owner decision,
+2026-12-15,
+issue 2249):
 write `inset-block` and `inset-inline` instead.
 Reason in the project's words:
 "-block and -inline is more predictable than setting all 4.
 We frequently need -block and -inline to be different anyway.
-If they need to be the same, then stating it twice makes it more intentional."
+If they need to be the same,
+then stating it twice makes it more intentional."
 
 Single-axis or single-concept shorthands are fine:
 

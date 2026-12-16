@@ -4,7 +4,9 @@
 //! two-form file format (`compile_from_text` in `rule/frx`):
 //!  a line is a bare literal,
 //! a `/PATTERN/FLAGS` regex whose trailing run is all ASCII letters (with `m`/`x`
-//! accepted as no-ops and every other letter, uppercase included, a hard load error),
+//! accepted as no-ops and every other letter,
+//! uppercase included,
+//! a hard load error),
 //!  a `#` comment,
 //!  or a blank.
 //!  This module produces that shape plus a content buffer seeded from the rules' own match bytes,

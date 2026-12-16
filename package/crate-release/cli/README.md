@@ -852,7 +852,9 @@ PUBLISHED monochromatic-git-policy-cli-v0.4.3
 
 and exits 0 only when the run ended with success,
 crates.io has the version and the release holds every expected asset,
-or, for a library crate, on the run and crates.io alone.
+or,
+for a library crate,
+on the run and crates.io alone.
 A run that has not ended is reported as such and looked at again:
 
 ```text

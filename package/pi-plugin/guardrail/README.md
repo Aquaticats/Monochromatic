@@ -324,7 +324,9 @@ or inside a command substitution.
 
 These calls are left exactly as written:
 
-- a call that names `--slice`, `--slice-inherit`, or a `Slice=` property through `--property` or `-p`,
+- a call that names `--slice`,
+  `--slice-inherit`,
+  or a `Slice=` property through `--property` or `-p`,
 - a call whose last manager scope option is `--system`,
 or that names no `--user` at all,
 - a call that only prints help or its version,

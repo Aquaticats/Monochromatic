@@ -21,13 +21,20 @@ Checked on 2026-12-16 against `beam-client` 0.2.245
 (`beam, version 0.2.245`):
 
 - `beam vm new --help` lists `--cpu-tier [spot|shared|performance]` and states no ceiling for any tier;
-- `beam machine --help`, `beam machine list --help` and `beam machine create --help`
-  cover GPU inventory, reserved hardware and cluster-managed pool machines,
+- `beam machine --help`,
+  `beam machine list --help` and `beam machine create --help`
+  cover GPU inventory,
+  reserved hardware and cluster-managed pool machines,
   and state no ceiling for a VM tier;
-- `beam --json vm --help`, `beam --json machine --help` and `beam --json vm new --help`
-  print the same help text, not JSON;
+- `beam --json vm --help`,
+  `beam --json machine --help` and `beam --json vm new --help`
+  print the same help text,
+  not JSON;
 - `beam machine list --format json` printed an `inventory` of GPU offers
-  (`gpu`, `serverless`, `on_demand`, `spot`) and a `machines` list,
+  (`gpu`,
+  `serverless`,
+  `on_demand`,
+  `spot`) and a `machines` list,
   with no VM tier ceiling and no VM tier price.
 
 So Beam's command states no ceiling for a tier.
@@ -48,7 +55,8 @@ beam --no-input --json vm new --cpu 16 --memory 32768 --cpu-tier shared --no-des
 
 A follow-up `beam vm list --json` held no machine with that name and none with the round's prefix.
 The installed `beam-client` 0.2.245 holds no copy of that string
-(`rg` over its `beta9` and `beam` packages), so the gateway answers it.
+(`rg` over its `beta9` and `beam` packages),
+so the gateway answers it.
 
 ## What Beam's command prints about hourly prices
 
@@ -64,17 +72,21 @@ Checked the same day:
   and prints the figure only as a confirmation line during onboarding.
 
 So the published per-tier rates stay in `package/mvm/cli/src/backend/beam/config.ts`
-with the day they were read (`BEAM_RATES_READ_ON`, 2026-12-15),
+with the day they were read (`BEAM_RATES_READ_ON`,
+2026-12-15),
 and every line mvm prints gives that day.
 
 ## What mvm does with them
 
 `package/mvm/cli/src/backend/beam/config.ts` holds no ceiling for shared.
-A create asks for spot, then shared, then performance.
+A create asks for spot,
+then shared,
+then performance.
 A capacity refusal on spot or shared moves to the next tier;
 Beam's shared-size refusal moves from shared to performance;
 any other refusal,
-such as a missing credential, a network failure or a wrong image,
+such as a missing credential,
+a network failure or a wrong image,
 names Beam's masked words to the person and asks for no dearer tier.
 The recogniser in `package/mvm/cli/src/backend/beam/failure.ts` tests the non-numeric words
 `shared tier` and `supports at most`,

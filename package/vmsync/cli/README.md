@@ -25,16 +25,25 @@ vmsync list
 vmsync config alpine --memory 8G --cpus 8
 ```
 
-Every command that takes a machine name (`boot`, `sync`, `status`, `config`, and `import --name`)
+Every command that takes a machine name (`boot`,
+`sync`,
+`status`,
+`config`,
+and `import --name`)
 refuses a name that does not start with an ASCII letter or digit or that contains anything
-other than letters, digits, hyphens, or underscores, before it builds a path or a PowerShell script from it.
+other than letters,
+digits,
+hyphens,
+or underscores,
+before it builds a path or a PowerShell script from it.
 The refusal names the bad value and says what a valid name looks like.
 
 ## How it works
 
 ### Import
 
-1. Refuses a name whose VM directory already exists, before reading the source image,
+1. Refuses a name whose VM directory already exists,
+   before reading the source image,
    so another VM's images and overlay are never overwritten
 2. Detects the source image format via `qemu-img info`
 3. Validates the image contains an EFI System Partition (UEFI-only requirement)
@@ -56,8 +65,10 @@ The refusal names the bad value and says what a valid name looks like.
 5. Changed blocks are copied to `base.vhdx` via NBD block-level patching
 6. The overlay is committed back into `base.qcow2` and deleted
 
-If a previous boot left `overlay.qcow2` in place, `vmsync boot` refuses to start and
-names `vmsync sync <name>`, so guest writes in the old overlay are never overwritten.
+If a previous boot left `overlay.qcow2` in place,
+`vmsync boot` refuses to start and
+names `vmsync sync <name>`,
+so guest writes in the old overlay are never overwritten.
 
 For a 100 GB disk with 2 GB of changes,
 sync takes ~4 seconds instead of ~5 minutes.
@@ -153,8 +164,10 @@ Hyper-V checkpoint-based differencing (`.avhdx`) for incremental sync is a futur
 }
 ```
 
-A config whose text is not valid JSONC, or whose fields do not match the shape above,
-is refused with an error naming the config file and field. `vmsync list` warns about
+A config whose text is not valid JSONC,
+or whose fields do not match the shape above,
+is refused with an error naming the config file and field.
+`vmsync list` warns about
 such a VM and still lists every readable VM.
 
 ## Owner answers of 2026-11-10
