@@ -72,6 +72,41 @@ async function runExport({
 }
 
 /**
+ Runs the selected exporter and shows any failure in the alert element with the
+ original error text, so the person sees why the export failed.
+
+ @param format - validated export format
+
+ @param deps - shared {@link ExportDeps} export dependencies
+
+ @param exportError - alert element that displays the failure
+
+ @mutates exportError - clears the alert before the attempt and shows the caught error when it fails
+ */
+async function runExportReportingFailure({
+  format,
+  deps,
+  exportError,
+}: {
+  readonly format: ExportFormat;
+  readonly deps: ExportDeps;
+  readonly exportError: HTMLDivElement;
+},): Promise<void> {
+  exportError.hidden = true;
+  exportError.textContent = '';
+  try {
+    await runExport({
+      format,
+      deps,
+    },);
+  }
+  catch (error) {
+    exportError.textContent = `Export failed: ${String(error,)}`;
+    exportError.hidden = false;
+  }
+}
+
+/**
  Dependencies for toolbar handler setup.
  */
 type ToolbarHandlerDeps = {
@@ -91,6 +126,10 @@ type ToolbarHandlerDeps = {
    Export button
    */
   readonly exportBtn: HTMLButtonElement;
+  /**
+   Alert element that reports an export failure to the person
+   */
+  readonly exportError: HTMLDivElement;
   /**
    Export format dropdown
    */
@@ -161,6 +200,7 @@ export function setupToolbarHandlers(deps: ToolbarHandlerDeps,): void {
     sizeSlider,
     clearBtn,
     exportBtn,
+    exportError,
     formatSelect,
     uploadBtn,
     uploadInput,
@@ -219,7 +259,7 @@ export function setupToolbarHandlers(deps: ToolbarHandlerDeps,): void {
       const format = formatSelect.value;
       if (!isExportFormat(format,))
         return;
-      void runExport({
+      void runExportReportingFailure({
         format,
         deps: {
           container: page,
@@ -227,6 +267,7 @@ export function setupToolbarHandlers(deps: ToolbarHandlerDeps,): void {
           drawCanvas,
           textLayer,
         },
+        exportError,
       },);
     },
   );

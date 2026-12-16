@@ -10,6 +10,7 @@ import {
   cssMin,
   cssNum,
   cssOklch,
+  cssRem,
   hCss as $,
 } from '@monochromatic-dev/hyperscript-core/ts';
 import {
@@ -143,6 +144,33 @@ export function renderStyles(): string {
     ...renderTextStyles(),
 
     ...renderToastStyles(),
+
+    $({
+      rule: '#export-error',
+      decls: {
+        position: 'fixed',
+        'inset-block-start': cssRem(1,),
+        'inset-inline': cssNum(0,),
+        'inline-size': 'fit-content',
+        'margin-inline': 'auto',
+        'padding-block': cssRem(1 / 2,),
+        'padding-inline': cssRem(1,),
+        'border-radius': cssRem(1 / 2,),
+        'background-color': cssOklch({
+          l: 0.35,
+          c: 0.15,
+          h: 25,
+        },),
+        color: cssOklch({
+          l: 0.98,
+          c: 0,
+          h: 0,
+        },),
+        'font-family': 'sans-serif',
+        'font-size': cssRem(1,),
+        'z-index': cssNum(2,),
+      },
+    },),
 
     ...renderAttributionStyles(),
   ]
