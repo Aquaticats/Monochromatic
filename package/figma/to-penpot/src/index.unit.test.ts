@@ -412,6 +412,115 @@ function buildTextFillFixture(): FigmaFile {
 }
 
 /**
+ First SVG path every geometry fixture carries.
+ */
+const FIRST_FILL_PATH = 'M0 0L10 0L10 10Z';
+
+/**
+ Second SVG path every multi-entry geometry fixture carries.
+ */
+const SECOND_FILL_PATH = 'M2 2L4 2L4 4Z';
+
+/**
+ First stroke SVG path the stroke-geometry fixture carries.
+ */
+const FIRST_STROKE_PATH = 'M0 0L5 5';
+
+/**
+ Second stroke SVG path the stroke-geometry fixture carries.
+ */
+const SECOND_STROKE_PATH = 'M5 5L10 0';
+
+/**
+ Build a FigmaFile whose vector, boolean and line shapes carry geometry entries.
+ 
+ It covers multi-entry fill and stroke geometry, entries without usable path
+ text between valid ones, and shapes with no geometry at all.
+ */
+function buildGeometryFixture(): FigmaFile {
+  const nodeChanges: Record<string, unknown>[] = [
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 0, },
+      type: 'NodeType.DOCUMENT',
+      name: 'Document',
+      phase: 'NodePhase.CREATED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 1, },
+      type: 'NodeType.CANVAS',
+      name: 'Page 1',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 0, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 2, },
+      type: 'NodeType.VECTOR',
+      name: 'Two Fill Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, windingRule: 'NONZERO', },
+        { path: SECOND_FILL_PATH, windingRule: 'EVENODD', },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 3, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Boolean Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, },
+        { path: SECOND_FILL_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.LINE',
+      name: 'Two Stroke Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+      strokeGeometry: [
+        { path: FIRST_STROKE_PATH, },
+        { path: SECOND_STROKE_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 5, },
+      type: 'NodeType.VECTOR',
+      name: 'Mixed Geometry Entries',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, },
+        { windingRule: 'NONZERO', },
+        { path: '', },
+        { path: SECOND_FILL_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 6, },
+      type: 'NodeType.VECTOR',
+      name: 'No Geometry Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      fillGeometry: [],
+    },
+  ];
+  return makeFigmaFile({
+    nodeChanges,
+    fileName: 'Geometry Fixture',
+  },);
+}
+
+/**
  Build a two-canvas FigmaFile, one frame on each canvas.
  
  Each canvas becomes a Penpot page, so the fixture carries two pages whose only
@@ -786,6 +895,74 @@ await describe({
             const content = JSON.stringify(nonNullishOrThrow(text.content,),);
             expect(content,).toContain('#FF00FF',);
             expect(content,).not.toContain('#000000',);
+          },
+        },),
+      ],
+    },),
+    // endregion
+
+    // region path geometry
+    describe({
+      name: 'path geometry',
+      children: [
+        it({
+          name: 'joins every fill geometry path of a vector',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Two Fill Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'joins every fill geometry path of a boolean shape',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Boolean Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'joins every stroke geometry path when no fill geometry exists',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Two Stroke Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_STROKE_PATH} ${SECOND_STROKE_PATH}`,);
+          },
+        },),
+        it({
+          name: 'skips geometry entries without a usable path string',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Mixed Geometry Entries'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'leaves content absent when no geometry path exists',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'No Geometry Paths'
+              ),
+            );
+            expect(shape.content,).toBeUndefined();
           },
         },),
       ],

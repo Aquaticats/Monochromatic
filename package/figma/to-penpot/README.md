@@ -211,3 +211,5 @@ The structural verification above provides confidence the format is correct.
 - Plugin data,
    design tokens,
    and color/typography libraries are not converted
+- Compound geometry paths are joined into one Penpot path string,
+   so each Figma geometry entry's winding rule is not carried
