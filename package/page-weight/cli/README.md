@@ -26,9 +26,18 @@ This matches file servers that serve precompressed variants when the client adve
 
 - **HTML**:
    `<link href>` when its `rel` loads a resource for the page
-   (`stylesheet`, `icon`, `shortcut` icon, `apple-touch-icon`,
-   `mask-icon`, `manifest`, `preload`, `modulepreload`; navigation relations
-   such as `canonical`, `alternate`, `author`, `license` and `shortlink` are
+   (`stylesheet`,
+   `icon`,
+   `shortcut` icon,
+   `apple-touch-icon`,
+   `mask-icon`,
+   `manifest`,
+   `preload`,
+   `modulepreload`;
+   navigation relations such as `canonical`,
+   `alternate`,
+   `author`,
+   `license` and `shortlink` are
    skipped),
    `<script src>`,
    `<img src/srcset>`,
@@ -54,9 +63,10 @@ This matches file servers that serve precompressed variants when the client adve
    `url(...)` references in linked stylesheets **and** inline `<style>` blocks,
   with `@import` chains followed recursively
 
-Media conditions other than `all` and `screen` are not evaluated, and a
-`<source>` `type` is checked against a fixed list of browser-renderable media
-types, so a conditional source is skipped in favour of the first unconditional
+Media conditions other than `all` and `screen` are not evaluated,
+and a `<source>` `type` is checked against a fixed list of browser-renderable media
+types,
+so a conditional source is skipped in favour of the first unconditional
 source or the element's fallback.
 
 The HTML parser converts its tree recursively and can overflow the stack on a

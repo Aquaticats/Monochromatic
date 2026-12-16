@@ -8,8 +8,10 @@ and the walk follows the cycle-free `uses/` symlink folders whose paths expand t
 Unapproved and non-final:
 this record states what was measured and read on 2026-12-15 by the run in this worktree,
 and only the project owner declares completion.
-This revision cites no owner acceptance, rejection or requested edits.
-Open: the upstream comment draft in section `Oxlint 1.97.0 --rules walks every uses/ symlink path before printing its rule list, so it never ends in this checkout` was not posted,
+This revision cites no owner acceptance,
+rejection or requested edits.
+Open:
+the upstream comment draft in section `Oxlint 1.97.0 --rules walks every uses/ symlink path before printing its rule list, so it never ends in this checkout` was not posted,
 no fix prototype was built because this work compiles nothing,
 and no reproduction repository was created.
 
@@ -131,7 +133,8 @@ The same order exists in 1.98.0:
 The walk is built from the command-line paths,
 or from the current directory when no path is given,
 as [`apps/oxlint/src/walk.rs:88-115`][walk-builder-197] shows.
-`configure_walk_builder` enables hidden files, gitignore handling and parent lookup,
+`configure_walk_builder` enables hidden files,
+gitignore handling and parent lookup,
 but no setting there prunes a directory by name
 ([`crates/oxc_config/src/walk.rs:16-35`][oxc-config-walk-197]).
 The call then unconditionally turns on link following and parallel threads:
@@ -174,9 +177,17 @@ fn is_wanted_entry(dir_entry: &DirEntry, extensions: &Extensions) -> bool {
 The default extension list is `Extensions::default()`,
 which wraps `LINTABLE_EXTENSIONS`
 ([`apps/oxlint/src/walk.rs:13-21`][walk-extensions-197]).
-That list is `VALID_EXTENSIONS` (`js`, `mjs`, `cjs`, `jsx`, `ts`, `mts`, `cts`, `tsx`,
+That list is `VALID_EXTENSIONS` (`js`,
+`mjs`,
+`cjs`,
+`jsx`,
+`ts`,
+`mts`,
+`cts`,
+`tsx`,
 at [`crates/oxc_span/src/source_type.rs:103`][valid-ext-197])
-plus `vue`, `astro` and `svelte`
+plus `vue`,
+`astro` and `svelte`
 ([`crates/oxc_linter/src/loader/partial_loader/mod.rs:18-25`][lintable-ext-197]).
 
 A directory entry is not itself wanted,
@@ -187,7 +198,8 @@ and a directory chain of symlinks is traversed even when it contains no such fil
 ### Following links is Oxlint's own choice
 
 `follow_links(true)` is set in Oxlint's walker.
-In the same tag, Oxfmt's walker sets the opposite with a reason
+In the same tag,
+Oxfmt's walker sets the opposite with a reason
 at [`apps/oxfmt/src/cli/walk.rs:419-425`][oxfmt-walk-197]:
 
 ```rust
@@ -259,12 +271,14 @@ A cycle-free fan-out is followed once for every distinct path through it.
 
 On 2026-12-15,
 in this checkout at commit `663c8914892ac4662c959567b817fa29f5d4b47a`,
-reading the symlink entries with `readdir` and `readlink`, without following them,
+reading the symlink entries with `readdir` and `readlink`,
+without following them,
 and summing per-folder path counts over the cycle-free graph,
 gave:
 
 - 569 directories under `package/git-policy/cli/src`,
-- 2,526 symlink entries, all pointing to directories inside that tree,
+- 2,526 symlink entries,
+  all pointing to directories inside that tree,
 - no cycle,
 - 4,120,828,602 distinct directory paths,
 - the widest folder reached by 442,491,085 of those paths:
@@ -276,11 +290,13 @@ is recorded in
 
 ### Why the config's ignorePatterns cannot stop this walk
 
-The repository's shared Oxlint config, spread by `oxlint.config.ts`,
+The repository's shared Oxlint config,
+spread by `oxlint.config.ts`,
 already carries `**/uses` in `ignorePatterns`,
 with a comment saying it keeps Oxlint from descending into symlink chains,
 at `package/config/oxlint/src/config-base.ts:63-72`.
-That entry is applied only after the walk, to the finished path list,
+That entry is applied only after the walk,
+to the finished path list,
 at [`apps/oxlint/src/lint.rs:350-361`][lint-ignore-matcher-197]:
 
 ```rust
@@ -364,7 +380,8 @@ systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
   timeout --signal=KILL 20s node ./node_modules/oxlint/bin/oxlint --rules
 ```
 
-A trace run, bounded at ten seconds inside the 20-second run:
+A trace run,
+bounded at ten seconds inside the 20-second run:
 
 ```sh
 strace --quiet --kill-on-exit -f -e trace=openat -o trace.log \
@@ -377,40 +394,48 @@ kill -KILL "$trace_pid"
 ### Patterns that complete cleanly
 
 - `oxlint --rules` in an empty folder,
-  Oxlint 1.97.0: status 0,
+  Oxlint 1.97.0:
+  status 0,
   0.711 s,
   897 lines,
   first line `## Rules (889 total, 111 enabled)`.
 - `oxlint --rules` in an empty folder,
-  Oxlint 1.98.0 standalone: status 0,
+  Oxlint 1.98.0 standalone:
+  status 0,
   0.321 s,
   897 lines,
   first line `## Rules (889 total, 111 enabled)`.
 - `oxlint --rules /path/to/an-empty-directory`
   from the checkout root,
-  Oxlint 1.97.0: status 0,
+  Oxlint 1.97.0:
+  status 0,
   1.759 s,
   897 lines,
   first line `## Rules (889 total, 404 enabled)`.
 - `oxlint --rules package/git-policy/cli/src/main.rs` from the checkout root,
-  Oxlint 1.97.0: status 0,
+  Oxlint 1.97.0:
+  status 0,
   2.131 s,
   897 lines,
   first line `## Rules (889 total, 404 enabled)`.
 - `oxlint --rules --ignore-pattern '**/uses'` from the checkout root,
-  Oxlint 1.97.0: status 0,
+  Oxlint 1.97.0:
+  status 0,
   3.636 s,
   897 lines,
   first line `## Rules (889 total, 404 enabled)`.
-  Traced, the same run took 8.533 s,
+  Traced,
+  the same run took 8.533 s,
   recorded 3,721 `openat` calls,
   and zero paths under an `/uses/` folder.
 - `oxlint package/monorepo-task/core-exec/src/oxlint-wrapper.ts`
   from the checkout root,
-  Oxlint 1.97.0: status 0,
+  Oxlint 1.97.0:
+  status 0,
   2.319 s,
   no output.
-  Traced, it took 10.913 s,
+  Traced,
+  it took 10.913 s,
   recorded 3,118 `openat` calls,
   zero paths under an `/uses/` folder,
   and opened the named file.
@@ -420,23 +445,29 @@ kill -KILL "$trace_pid"
 Every result here is status 137 at the 20-second bound with empty stdout and stderr.
 
 - `oxlint --rules` from the checkout root,
-  Oxlint 1.97.0: killed at 20.107 s,
+  Oxlint 1.97.0:
+  killed at 20.107 s,
   0 lines.
 - `oxlint --rules --disable-nested-config` from the checkout root,
-  Oxlint 1.97.0: killed at 20.684 s,
+  Oxlint 1.97.0:
+  killed at 20.684 s,
   0 lines.
 - `oxlint --rules --config <empty JSON object>` from the checkout root,
-  Oxlint 1.97.0: killed at 20.148 s,
+  Oxlint 1.97.0:
+  killed at 20.148 s,
   0 lines.
-- `oxlint --rules --config <JSON `{ "ignorePatterns": ["**/uses"] }`>`
-  from the checkout root,
-  Oxlint 1.97.0: killed at 20.292 s,
+- `oxlint --rules --config <JSON `{ "ignorePatterns":
+  ["**/uses"] }`>` from the checkout root,
+  Oxlint 1.97.0:
+  killed at 20.292 s,
   0 lines.
 - Ordinary lint `oxlint .` from the checkout root,
-  Oxlint 1.97.0: killed at 20.227 s,
+  Oxlint 1.97.0:
+  killed at 20.227 s,
   0 output.
 - Ordinary lint `oxlint package/git-policy/cli/src` from the checkout root,
-  Oxlint 1.97.0: killed at 20.299 s,
+  Oxlint 1.97.0:
+  killed at 20.299 s,
   0 output.
 
 ### The newest release still does it
@@ -479,7 +510,8 @@ finishes in 3.636 s on 1.97.0 and 3.296 s on 1.98.0 with a JSON config,
 and keeps the repository config's 404 enabled rules on 1.97.0.
 Tradeoffs:
 
-- the pattern is a name, so any real source folder called `uses` is skipped too,
+- the pattern is a name,
+  so any real source folder called `uses` is skipped too,
 - `--no-ignore` disables it along with Oxlint's other ignore sources,
 - it reaches only callers that pass it,
   so a bare `--rules` invocation has to repeat it,
@@ -525,8 +557,10 @@ Tradeoff:
   the repository config already holds it at `package/config/oxlint/src/config-base.ts:72`,
   and the plain checkout `--rules` run still hung at 20 seconds.
   A separate JSON config holding only that entry also hung at 20.292 s on 1.97.0.
-- `--disable-nested-config`: killed at 20.684 s.
-- `--config <empty JSON object>`: killed at 20.148 s.
+- `--disable-nested-config`:
+  killed at 20.684 s.
+- `--config <empty JSON object>`:
+  killed at 20.148 s.
 - Ordinary lint of the repository or of `package/git-policy/cli/src`:
   both took the same walk and were killed at 20 seconds.
 - The same walk happens with `--rules` in 1.98.0,
@@ -540,12 +574,16 @@ Tradeoff:
 `lightningcss.md`,
 `low-impact-typescript-formatting.md` and
 `typescript-project-references.md`,
-and no entry for Oxc, Oxlint, walker traversal, symlinks or ignore handling.
+and no entry for Oxc,
+Oxlint,
+walker traversal,
+symlinks or ignore handling.
 No exemption applies.
 
 ### Duplicate search and work in progress
 
-All on 2026-12-15, against `oxc-project/oxc`:
+All on 2026-12-15,
+against `oxc-project/oxc`:
 
 - `gh search issues --repo oxc-project/oxc -- '<query>'` returned nothing for each of:
   `--rules symlink`,
@@ -557,16 +595,28 @@ All on 2026-12-15, against `oxc-project/oxc`:
   `walker symlink`,
   `uses symlink`.
 - The same search returned unrelated hits for:
-  `--rules walk` (#31130, #27602),
-  `--rules slow` (#30586, #26095),
-  and `follow_links` (#30853, closed, named pipe).
+  `--rules walk` (#31130,
+  #27602),
+  `--rules slow` (#30586,
+  #26095),
+  and `follow_links` (#30853,
+  closed,
+  named pipe).
 - `gh search prs --repo oxc-project/oxc -- '<query>'`:
   `--rules` returned #29608 and #30458 as the relevant open work,
   among docs and feature PRs;
-  `follow symlinks` returned #12048 (merged, 2025-07-03),
-  #13606, #23824 and #27322;
-  `ignorePatterns` returned #24339, #24341, #24286, #24908, #25356, #25357 and #27307,
-  among others, none about traversal cost;
+  `follow symlinks` returned #12048 (merged,
+  2025-07-03),
+  #13606,
+  #23824 and #27322;
+  `ignorePatterns` returned #24339,
+  #24341,
+  #24286,
+  #24908,
+  #25356,
+  #25357 and #27307,
+  among others,
+  none about traversal cost;
   `walker prune` returned nothing;
   `symlink` returned #30855 and oxfmt symlink PRs.
 - Near miss:
@@ -577,26 +627,31 @@ All on 2026-12-15, against `oxc-project/oxc`:
 - Work in progress:
   #29608 (open since 2026-11-15) wraps the gitignore walk-root check and the
   `Walk` call in an `if self.options.list_rules && !misc_options.print_config` branch
-  that skips the walk for `--rules`; its diff would remove this hang too.
+  that skips the walk for `--rules`;
+  its diff would remove this hang too.
   #30458 (open since 2026-11-28) only skips `Walk::new` when `paths` is already empty,
-  which does not happen in this checkout, so it would not fix this symptom.
+  which does not happen in this checkout,
+  so it would not fix this symptom.
   Neither PR has a comment about symlink walk;
   #29589 has one failed triage bot comment.
 - Commits touching the code path:
   `apps/oxlint/src/lint.rs` latest at `cba4c31e75` and `c2d4d1641d` (2026-12-11,
   `--no-ignore` kinds),
   `4ba48f1b75` (2026-12-08) and
-  `9116f9dc00` (2026-12-06, non-regular files);
+  `9116f9dc00` (2026-12-06,
+  non-regular files);
   `apps/oxlint/src/walk.rs` latest at `c2d4d1641d`,
   `9116f9dc00`,
   `4c9ca72b5f` (2026-05-17) and
-  `5851d2c425` (2025-07-03, always follow symlinks).
+  `5851d2c425` (2025-07-03,
+  always follow symlinks).
   The files are live and no issue or open pull request names this symlink walk.
 
 ### The six constraints
 
 1.  Upstream's fault:
-    yes, as behaviour rather than wording.
+    yes,
+    as behaviour rather than wording.
     `--rules` needs no file list
     ([`apps/oxlint/src/mode/rules.rs:6-22`][rules-run-197]),
     yet the walk is drained before the `list_rules` answer
@@ -617,7 +672,8 @@ All on 2026-12-15, against `oxc-project/oxc`:
     it is expected to work in a checkout,
     and #29589 shows maintainers treating file discovery as unnecessary for it.
 4.  Would the repo welcome our contribution:
-    yes, with disclosure.
+    yes,
+    with disclosure.
     `CONTRIBUTING.md` carries an "AI Usage Policy" that says
     "Please disclose AI usage",
     "You are responsible for all AI-generated issues or PRs you submit",
@@ -658,17 +714,24 @@ Checked on 2026-12-15 against tag `oxlint_v1.97.0` and release `oxlint_v1.98.0`:
     both hang under `--rules` in this checkout.
     No older release line was run in this work.
 2.  Prior art read:
-    #12048 (always follow symlinks), #29589, #29608, #30458 and #30855;
+    #12048 (always follow symlinks),
+    #29589,
+    #29608,
+    #30458 and #30855;
     searches covered the other hits listed under duplicate search.
 3.  Intake fit:
-    the linter issue form asks for Oxlint version, command, config and what happened;
+    the linter issue form asks for Oxlint version,
+    command,
+    config and what happened;
     the repository has no `.github/PULL_REQUEST_TEMPLATE.md`.
-    The kept artifact is an additive comment on #29608, not a new issue.
+    The kept artifact is an additive comment on #29608,
+    not a new issue.
 4.  Automation:
     `.github/workflows/triage.yml` runs an Issue Triage job on issues and issue comments,
     but its condition excludes comments on pull requests;
     `.github/labeler.yml` labels changed files by path.
-5.  Duplicate, work-in-progress and trust searches:
+5.  Duplicate,
+    work-in-progress and trust searches:
     run above on the same day;
     no VOUCHED or trust/blocklist file was found in the repository root or `.github`.
 6.  Draft reproduction run exactly as written:

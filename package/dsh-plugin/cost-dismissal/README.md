@@ -46,7 +46,8 @@ One JSONL line per event at `~/.local/state/monochromatic/cost-dismissal/shadow.
 overridable with `MONOCHROMATIC_COST_DISMISSAL_LOG` for tests.
 
 Each process seeds its seen set once from the log's last 512 KiB (`SEEN_LOG_BYTES` in `index.js`)
-and takes `<log>.lock`, the same cross-process lock the Claude Code handler and Pi extension use,
+and takes `<log>.lock`,
+the same cross-process lock the Claude Code handler and Pi extension use,
 around every append;
 a lock it cannot take inside 10 seconds refuses the append rather than running unlocked,
 so an append cannot land between a trim's look at the path and its rename.

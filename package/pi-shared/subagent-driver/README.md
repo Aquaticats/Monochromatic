@@ -2363,8 +2363,10 @@ and it reads the manager's environment rather than the run's.
 A container is not in the run's unit either,
 so it outlives a stopped or a killed unit;
 the launcher removes what a run left,
-by the label its containers carry, once the unit has ended.
-The rest of the paragraph below is what stood before that program existed, kept for the measurements it names.
+by the label its containers carry,
+once the unit has ended.
+The rest of the paragraph below is what stood before that program existed,
+kept for the measurements it names.
 Any path property makes the unit run in a user namespace of its own that maps one uid,
 because the manager can only mount inside a namespace it owns,
 and that namespace cannot hand `newuidmap` the subuid range rootless containers need:

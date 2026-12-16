@@ -53,5 +53,6 @@ Run `prepare:android` once on a new machine to provision the NDK that `build:nat
   `:format:clippy` applies its machine-applicable suggestions.
 - Its behavior is covered through the Kotlin side (`:test:unit`) and the instrumented tests (`:test:instrumented`).
   The decode loop's persistent I/O error exit and the worker's rejected-seek and failed-output state guards
-  also have Rust unit tests beside their modules (`src/decode_tests.rs`, `src/engine_worker_tests.rs`).
+  also have Rust unit tests beside their modules (`src/decode_tests.rs`,
+  `src/engine_worker_tests.rs`).
   The shared logic it calls is tested in `package/music-player/truepeak-core`.

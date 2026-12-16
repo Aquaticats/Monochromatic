@@ -96,15 +96,19 @@ etc.) that you used to create the VM.
 
 ### beam backend
 
-- The Beam CLI (`beam`) on `PATH`, or `MVM_BEAM_COMMAND` set to a JSON array naming it,
+- The Beam CLI (`beam`) on `PATH`,
+  or `MVM_BEAM_COMMAND` set to a JSON array naming it,
   for example `["beam"]`
-- A Beam account and context that `beam` itself has configured; mvm runs the command and
+- A Beam account and context that `beam` itself has configured;
+  mvm runs the command and
   never reads Beam's configuration file or handles its credential
-- No OpenSSH client is needed: the backend makes every machine with `--no-ssh` and moves
+- No OpenSSH client is needed:
+  the backend makes every machine with `--no-ssh` and moves
   files through `beam vm exec` as base64 over standard input and output
 
-`mvm shell` is refused on this backend because an interactive shell would need SSH, and
-the machines carry no SSH service; use `mvm --backend beam exec` for a command.
+`mvm shell` is refused on this backend because an interactive shell would need SSH,
+and the machines carry no SSH service;
+use `mvm --backend beam exec` for a command.
 
 ### hetzner backend
 
@@ -135,47 +139,91 @@ the machines carry no SSH service; use `mvm --backend beam exec` for a command.
 
 ## The Beam backend
 
-`mvm --backend beam` drives the `beam` command, never Beam's HTTP interface: the
-command owns the account credential in Beam's own configuration file, which mvm may
-not read, and its JSON mode returns a guest command's exit code and both streams
-separately. The command is chosen with `MVM_BEAM_COMMAND` in the same JSON-array
-form as `MVM_VIRSH_COMMAND`, and defaults to `beam`.
+`mvm --backend beam` drives the `beam` command,
+never Beam's HTTP interface:
+the command owns the account credential in Beam's own configuration file,
+which mvm may
+not read,
+and its JSON mode returns a guest command's exit code and both streams
+separately.
+The command is chosen with `MVM_BEAM_COMMAND` in the same JSON-array
+form as `MVM_VIRSH_COMMAND`,
+and defaults to `beam`.
 
-A create asks for Beam's **spot** tier first, then **shared**, then **performance**.
-A capacity refusal on spot or shared tries the next tier; Beam's refusal of the
-machine's size on shared tries performance, while a refusal for any other reason
-is reported with Beam's own masked words and asks for no dearer tier. No ceiling
-for shared is written in mvm: Beam's own refusal is what tells a size refusal
-apart, so a ceiling Beam raises or lowers needs no change here. The line a create
+A create asks for Beam's **spot** tier first,
+then **shared**,
+then **performance**.
+A capacity refusal on spot or shared tries the next tier;
+Beam's refusal of the
+machine's size on shared tries performance,
+while a refusal for any other reason
+is reported with Beam's own masked words and asks for no dearer tier.
+No ceiling for shared is written in mvm:
+Beam's own refusal is what tells a size refusal
+apart,
+so a ceiling Beam raises or lowers needs no change here.
+The line a create
 prints names the tier it got and what an hour costs at Beam's published per-vCPU
-and per-GiB rates, in USD, excluding tax, with the day those rates were read
-(2026-12-15); Beam's command prints no VM tier prices, so they stay written
-here. A machine is made at
-the vCPUs and memory asked for, with the floors 4 vCPUs and 8 GiB when neither
-number is written; `--server-type` is refused because Beam has no named server
-types, `--location` is refused because Beam places machines itself, and
-`--network none` is refused because a Beam machine always has the provider's
-network interface. `--image ubuntu`, the default shorthand, uses Beam's own pinned
-Ubuntu 24.04 image. Every create carries `--ttl` (twelve hours unless
-`MVM_BEAM_TTL_SECONDS` names another positive whole number of idle seconds), so a
-machine whose maker is killed stops by itself.
+and per-GiB rates,
+in USD,
+excluding tax,
+with the day those rates were read
+(2026-12-15);
+Beam's command prints no VM tier prices,
+so they stay written
+here.
+A machine is made at
+the vCPUs and memory asked for,
+with the floors 4 vCPUs and 8 GiB when neither
+number is written;
+`--server-type` is refused because Beam has no named server
+types,
+`--location` is refused because Beam places machines itself,
+and `--network none` is refused because a Beam machine always has the provider's
+network interface.
+`--image ubuntu`,
+the default shorthand,
+uses Beam's own pinned
+Ubuntu 24.04 image.
+Every create carries `--ttl` (twelve hours unless
+`MVM_BEAM_TTL_SECONDS` names another positive whole number of idle seconds),
+so a machine whose maker is killed stops by itself.
 
 `mvm --backend beam destroy <name>` removes the machine by the name mvm gave it and
-returns only after two reads an interval apart find it gone from Beam's listing; a
-destroy that cannot confirm it gone says so, leaves the machine's host folder
-alone and names the commands to check and end it. `--by id` is refused as on
-Hetzner: Beam machines are ended by name here. Files move through `mvm push` and
-`mvm pull` as base64 over `beam vm exec`; `mvm exec` returns the guest command's
-own exit code and both streams, and `mvm --backend beam shell` is refused because
-it would need SSH, which the `--no-ssh` create disables (`beam vm new` without
-`--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`, which this workstation's
+returns only after two reads an interval apart find it gone from Beam's listing;
+a destroy that cannot confirm it gone says so,
+leaves the machine's host folder
+alone and names the commands to check and end it.
+`--by id` is refused as on
+Hetzner:
+Beam machines are ended by name here.
+Files move through `mvm push` and
+`mvm pull` as base64 over `beam vm exec`;
+`mvm exec` returns the guest command's
+own exit code and both streams,
+and `mvm --backend beam shell` is refused because
+it would need SSH,
+which the `--no-ssh` create disables (`beam vm new` without
+`--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`,
+which this workstation's
 AppArmor profile refuses).
 
 A machine whose maker is killed after Beam took the create is removed by SIGINT or
-SIGTERM cleanup; a SIGKILL leaves only the machine Beam stops at its idle `--ttl`.
-The backend reads only a machine's name, state, vCPUs, memory and tier from Beam's
-JSON, and masks addresses, identifiers, UUIDs, links and long identifiers in any
-provider words it repeats, so no key, address, provider identifier or account name
+SIGTERM cleanup;
+a SIGKILL leaves only the machine Beam stops at its idle `--ttl`.
+The backend reads only a machine's name,
+state,
+vCPUs,
+memory and tier from Beam's
+JSON,
+and masks addresses,
+identifiers,
+UUIDs,
+links and long identifiers in any
+provider words it repeats,
+so no key,
+address,
+provider identifier or account name
 reaches mvm's output.
 
 ## Usage
@@ -259,7 +307,8 @@ on a cloud backend the name is taken when the provider's listing holds a machine
 of it.
 The refusal prints one sentence naming the machine and
 `mvm --backend libvirt destroy <name>` (or the cloud backend's own destroy
-command), and `qemu-img` is never asked to recreate or convert over the existing
+command),
+and `qemu-img` is never asked to recreate or convert over the existing
 disk.
 `mvm --backend libvirt leftovers` names folders with no domain behind them,
 which a destroy of their name removes.
@@ -2062,10 +2111,12 @@ and the file it names is in the cache folder now.
 Every file mvm downloads or bakes is written under a temporary name in the same
 folder and renamed into place once it is whole.
 An interrupted download or template bake therefore leaves nothing at the cached
-name, and the next run downloads or bakes it again instead of taking a partial
+name,
+and the next run downloads or bakes it again instead of taking a partial
 file for a complete image.
 A Windows template bake also stops when an installer or service command in the
-guest exits with a failing status, rather than saving a template without
+guest exits with a failing status,
+rather than saving a template without
 `VirtioFsSvc`.
 
 ### Fedora guests and SELinux
