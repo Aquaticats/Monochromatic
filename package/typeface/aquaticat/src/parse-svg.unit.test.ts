@@ -182,6 +182,70 @@ await describe({
 
         //endregion Cells
 
+        //region Transforms
+
+        it({
+          name: 'reads a fractional strip offset from the transform',
+          fn: async () => {
+            /**
+             Parsed cells for one cell whose rect translates by a fraction of a unit.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate(645.5)' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(645.5,);
+          },
+        },),
+
+        it({
+          name: 'reads the offset of a canonical transform that follows a malformed one',
+          fn: async () => {
+            /**
+             Strip offset the canonical transform declares, after one the parser must skip.
+             */
+            const xOffset = 12;
+            /**
+             Parsed cells for one cell whose transform opens with an unparsable candidate.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate(x) translate(${xOffset})' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(xOffset,);
+          },
+        },),
+
+        it({
+          name: 'falls back to offset zero without a canonical translate',
+          fn: async () => {
+            /**
+             Parsed cells for one cell whose transform holds a second point rather than a closing parenthesis.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate(645.5.5)' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(0,);
+          },
+        },),
+
+        it({
+          name: 'reads a leading point as no canonical transform',
+          fn: async () => {
+            /**
+             Parsed cells for one cell whose transform writes the fraction without an integer digit.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate(.5)' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(0,);
+          },
+        },),
+
+        //endregion Transforms
+
         //region Stroke detection
 
         it({
@@ -219,6 +283,64 @@ await describe({
         },),
 
         //endregion Stroke detection
+
+        //region Element boundaries
+
+        it({
+          name: 'needs whitespace between the element name and its attributes',
+          fn: async () => {
+            /**
+             Parsed cells for a rect whose name runs straight into its attributes, beside one real cell.
+             */
+            const cells = parseSvg(svgDocument({
+              elements: `<rectwidth='605' height='1000' fill='white' />${cellRect({ xOffset: '', },)}`,
+            },),);
+
+            expect(cells.length,).toBe(1,);
+          },
+        },),
+
+        it({
+          name: 'reads no cell from an element whose attribute value holds a closing angle bracket',
+          fn: async () => {
+            /**
+             Parsed cells for one rect whose title holds the `>` the terminator search must not cross.
+             */
+            const cells = parseSvg(svgDocument({
+              elements: `<rect title='a>b' width='605' height='1000' fill='white' />`,
+            },),);
+
+            expect(cells,).toStrictEqual([],);
+          },
+        },),
+
+        it({
+          name: 'reads a cell whose attributes start on the following line',
+          fn: async () => {
+            /**
+             Parsed cells for a rect the export wrapped across three lines.
+             */
+            const cells = parseSvg(svgDocument({
+              elements: `<rect\n  width='605' height='1000'\n  fill='white' />`,
+            },),);
+
+            expect(cells.length,).toBe(1,);
+          },
+        },),
+
+        it({
+          name: 'reads no cell from an export truncated before any element terminates',
+          fn: async () => {
+            /**
+             Opener repeated the way a truncated Figma export ends, with no `>` anywhere after it.
+             */
+            const truncated = '<rect '.repeat(2_000,);
+
+            expect(parseSvg(truncated,),).toStrictEqual([],);
+          },
+        },),
+
+        //endregion Element boundaries
 
         //region Unexpected input
 
@@ -334,6 +456,62 @@ await describe({
             },).toThrow('Y coordinate',);
           },
         },),
+        it({
+          name: 'reads a second point as no number',
+          fn: async () => {
+            expect(parseSvgPathD('M0 0 H1.5.5',),).toStrictEqual([
+              {
+                type: 'M',
+                x: 0,
+                y: 0,
+              },
+              {
+                type: 'H',
+                x: 1.5,
+              },
+              {
+                type: 'H',
+                x: 5,
+              },
+            ],);
+          },
+        },),
+
+        it({
+          name: 'skips a sign that no digit follows',
+          fn: async () => {
+            expect(parseSvgPathD('M0 0 H-',),).toStrictEqual([
+              {
+                type: 'M',
+                x: 0,
+                y: 0,
+              },
+            ],);
+          },
+        },),
+
+        it({
+          name: 'keeps the last command in force across a letter it does not read',
+          fn: async () => {
+            expect(parseSvgPathD('M0 0 L10 10 Q1 2',),).toStrictEqual([
+              {
+                type: 'M',
+                x: 0,
+                y: 0,
+              },
+              {
+                type: 'L',
+                x: 10,
+                y: 10,
+              },
+              {
+                type: 'L',
+                x: 1,
+                y: 2,
+              },
+            ],);
+          },
+        },),
       ],
     },),
 
@@ -356,13 +534,12 @@ await describe({
             /**
              Number of `RegExp.prototype.exec` calls the module makes.
              
-             Each tokenizer needs one call per token when it drives the loop
-             itself, so any count above the one-shot translate lookup means a
-             loop is reading its tokens from shared regex state.
+             Both tokenizers read tokens from their own cursor, so a call here
+             means a loop is back on shared regex state.
              */
             const execCalls = source.split('.exec(',).length - 1;
 
-            expect(execCalls,).toBeLessThan(2,);
+            expect(execCalls,).toBe(0,);
           },
         },),
       ],
