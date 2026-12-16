@@ -412,6 +412,18 @@ await describe({
           },
         },),
         it({
+          name: 'recomputes an entry CRC from the content present at build time',
+          fn: async () => {
+            const zip = new ZipWriter();
+            const data = new Uint8Array([1,],);
+            zip.add('retained.bin', data,);
+            data[0] = 9;
+            const bytes = zip.build();
+            const { stdout, } = await verifyZipIntegrity(bytes,);
+            expect(stdout,).toContain('No errors detected',);
+          },
+        },),
+        it({
           name: 'round-trips UTF-8 file names',
           fn: async () => {
             const zip = new ZipWriter();
