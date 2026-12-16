@@ -9720,7 +9720,7 @@ The account reports 59.
 All 160 launcher checks across 32 checkouts resolved to the signed binaries and their own lockfiles.
 The main checkout uses the [published pins][milestone-pins].
 
-- [Git wrapper][git-live] `0.6.1-alpha.107`,
+- [Git wrapper][git-live] `0.6.1-alpha.108`,
   published 2026-12-15T22:13:34Z,
   in the main checkout and the account.
   The root handler stays on `0.6.1-alpha.106`.
@@ -9770,7 +9770,7 @@ The timer still runs `chromapm:update:daily`.
 [milestone-pins]: https://github.com/Aquaticats/Monochromatic/commit/93ea3a3a96132d1cbcf27c6e5d883e5ed197edfd
 [install-contract]: ../../package/chromapm/cli/README.md#adding-a-tool-with-install
 [daily-release-pins]: https://github.com/Aquaticats/Monochromatic/commit/74d42b4b36ded8af72c7940593b3db925e87f3da
-[git-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.107
+[git-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.108
 [manager-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.5
 [cargo-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.54
 [pnpm-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-pnpm-shadow-v0.1.3-alpha.12
