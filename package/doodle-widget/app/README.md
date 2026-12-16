@@ -54,10 +54,12 @@ a successful export clears the alert and downloads `doodle.pdf`.
 
 ## Background upload failure
 
-An uploaded SVG background is read before the current drawing and annotations are cleared.
-If reading the file fails, the drawing, its pixels and its undo history stay as they were,
-the alert shows `Upload failed:` followed by the original error, and the file input clears
-its value so the same filename can be selected again.
+An uploaded SVG background is read and cleaned before the current drawing and annotations
+are cleared.
+If reading the file or cleaning it fails, the drawing, its pixels, the previous background
+and its undo history stay as they were, the alert shows `Upload failed:` followed by the
+original error, and the file input clears its value so the same filename can be selected
+again.
 
 ## Stroke gestures
 

@@ -293,12 +293,17 @@ export function setupToolbarHandlers(deps: ToolbarHandlerDeps,): void {
      failed read leaves the drawing, its pixels and its snapshots untouched.
      */
     const svgMarkup = await file.text();
-    clearStrokes();
-    clearTextEntries();
+    /**
+     Background cleaning and insertion happen before clearing the drawing, so a
+     file that fails in cleaning also leaves the drawing and previous background
+     untouched.
+     */
     setSvgBackground({
       svgMarkup,
       overlay: svgOverlay,
     },);
+    clearStrokes();
+    clearTextEntries();
     sizeCanvas();
     pushSnapshot();
   }
