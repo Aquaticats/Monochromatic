@@ -235,15 +235,12 @@ impl NvList {
         &self,
         name: &str,
     ) -> Option<&NvData> {
-        return self
-            .pairs
-            .iter()
-            .rfind(|pair| {
-                return pair.name == name;
-            })
-            .map(|pair| {
-                return &pair.data;
-            });
+        for pair in self.pairs.iter().rev() {
+            if pair.name == name {
+                return Some(&pair.data);
+            }
+        }
+        return None;
     }
 
     /// The `u64` value of a pair named `name`,

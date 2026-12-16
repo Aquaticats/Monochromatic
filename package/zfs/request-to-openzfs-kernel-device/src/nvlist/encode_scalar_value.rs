@@ -150,9 +150,7 @@ pub fn write_scalar_value(
         NvData::Int8Array {
             value: bytes,
         } => {
-            out.extend(bytes.iter().map(|byte| {
-                return *byte as u8;
-            }));
+            out.extend(bytes.iter().map(unsigned_from_byte));
             (DATA_TYPE_INT8_ARRAY, bytes.len())
         }
         NvData::Int16Array {
@@ -194,9 +192,7 @@ pub fn write_scalar_value(
         NvData::BooleanArray {
             value: values,
         } => {
-            write_array(out, values, |value| {
-                return i32::from(value).to_le_bytes();
-            });
+            write_array(out, values, boolean_to_le_bytes);
             (DATA_TYPE_BOOLEAN_ARRAY, values.len())
         }
         NvData::StrArray {
@@ -228,6 +224,25 @@ pub fn write_scalar_value(
     };
 }
 
+/// What:
+/// `fn unsigned_from_byte(byte: &i8) -> u8` reads one borrowed signed wire byte as an unsigned byte.
+/// Why:
+/// `DATA_TYPE_INT8_ARRAY` stores signed bytes,
+/// and the map takes a named function rather than a closure.
+fn unsigned_from_byte(byte: &i8) -> u8 {
+    return *byte as u8;
+}
+
+/// What:
+/// `fn boolean_to_le_bytes(value: bool) -> [u8; 4]` encodes one boolean array element as a little-endian
+/// 32-bit integer.
+/// Why:
+/// `write_array` takes a function that turns each value into its bytes,
+/// and a named function replaces the closure that would capture nothing.
+fn boolean_to_le_bytes(value: bool) -> [u8; 4] {
+    return i32::from(value).to_le_bytes();
+}
+
 /// Append `values` in `to_bytes` order,
 /// one after another.
 fn write_array<T: Copy, const N: usize>(
@@ -255,9 +270,14 @@ pub(super) fn value_contains_nul(data: &NvData) -> bool {
         } => contains_nul(value),
         NvData::StrArray {
             value: values,
-        } => values.iter().any(|value| {
-            return contains_nul(value);
-        }),
+        } => {
+            for value in values {
+                if contains_nul(value) {
+                    return true;
+                }
+            }
+            return false;
+        }
         _ => false,
     };
 }

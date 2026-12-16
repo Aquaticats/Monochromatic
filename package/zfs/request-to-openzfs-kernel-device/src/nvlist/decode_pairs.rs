@@ -138,13 +138,17 @@ fn decode_value(
 ) -> Result<NvData, NvError> {
     return match data_type {
         super::data_type::DATA_TYPE_NVLIST => {
-            let header: &[u8] = value.get(..NVLIST_STRUCT_SIZE).ok_or_else(|| {
-                return NvError::ValueOverflow {
-                    name: name.to_string(),
-                    need: NVLIST_STRUCT_SIZE,
-                    have: value.len(),
-                };
-            })?;
+            let header_result = value.get(..NVLIST_STRUCT_SIZE);
+            let header: &[u8] = match header_result {
+                Some(header) => header,
+                None => {
+                    return Err(NvError::ValueOverflow {
+                        name: name.to_string(),
+                        need: NVLIST_STRUCT_SIZE,
+                        have: value.len(),
+                    });
+                }
+            };
             let version: i32 = i32::from_le_bytes(le(&header[..4]));
             check_version(version)?;
             let nvflag: u32 = u32::from_le_bytes(le(&header[4..8]));

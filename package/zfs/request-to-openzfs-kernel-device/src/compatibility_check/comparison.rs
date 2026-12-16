@@ -139,9 +139,10 @@ fn match_member<'a>(
     path: &str,
 ) -> Result<&'a DeclaredMember, Mismatch> {
     let index: Option<usize> = covered_index(module, found, wanted);
-    let Some(member): Option<&'a DeclaredMember> = index.and_then(|at| {
-        return found.get(at);
-    }) else {
+    let Some(at): Option<usize> = index else {
+        return Err(not_found(found, wanted, path));
+    };
+    let Some(member): Option<&'a DeclaredMember> = found.get(at) else {
         return Err(not_found(found, wanted, path));
     };
     let field: String = field_path(path, wanted);
@@ -345,9 +346,13 @@ fn first_extra(
     expected: &ExpectedContainer,
 ) -> String {
     for member in found {
-        let covered: bool = expected.members.iter().any(|wanted| {
-            return covers(module, wanted, member);
-        });
+        let mut covered: bool = false;
+        for wanted in expected.members {
+            if covers(module, wanted, member) {
+                covered = true;
+                break;
+            }
+        }
         if !covered {
             return format!(
                 ", and {} at {} bits is one this crate does not expect",

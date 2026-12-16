@@ -50,17 +50,18 @@ pub(crate) const MAXIMUM_READ_ATTEMPTS: usize = 3;
 /// [`DeviceError::UnstableReply`] when the kernel keeps naming a size the buffer already holds,
 /// or names one after [`MAXIMUM_READ_ATTEMPTS`] attempts,
 /// and [`DeviceError::Request`] when the kernel refuses the read or the grown reply is past the cap.
-pub(crate) fn retry_read<F>(
+pub(crate) fn retry_read<State, F>(
+    state: &State,
     request: &mut Request,
     mut attempt: F,
 ) -> Result<Option<NvList>, DeviceError>
 where
-    F: FnMut(&mut Request) -> Result<ReadAttempt, DeviceError>,
+    F: FnMut(&State, &mut Request) -> Result<ReadAttempt, DeviceError>,
 {
     let mut made: usize = 0;
     loop {
         made += 1;
-        match attempt(request)? {
+        match attempt(state, request)? {
             ReadAttempt::End => return Ok(None),
             ReadAttempt::Reply {
                 list,
