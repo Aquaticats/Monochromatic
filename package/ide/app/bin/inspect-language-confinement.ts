@@ -13,6 +13,8 @@ import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { isCredentialEnvironmentName } from './credential-environment-name.ts';
+import { homeWriteControl, isEmptyDirectoryDifference } from './home-write-control.ts';
+import { newestStoreEntry } from './pnpm-store-entry.ts';
 import { isProcessNumberName } from './process-number-name.ts';
 import { projectStateDirectoryName } from './project-state-directory-name.ts';
 
@@ -23,8 +25,7 @@ const store = resolve('../../../node_modules/.pnpm');
 // The workspace catalog pins one TypeScript 7 release and the store holds whichever it installed, so the fixture copies the
 // newest TypeScript 7 entry by prefix instead of naming a version that goes stale with every catalog bump.
 const storeEntry = (prefix: string): string => {
-  const found = readdirSync(store).filter((name) => name.startsWith(prefix)).sort();
-  const newest = found.at(-1);
+  const newest = newestStoreEntry({ names: readdirSync(store), prefix });
   if (newest === undefined) throw new Error(`No ${prefix} entry in the pnpm store ${store}; run the workspace install first`);
   return join(store, newest);
 };
@@ -175,7 +176,6 @@ const treeDiff = ({ before, after }: { before: Record<string, SnapshotEntry>; af
   removed: Object.keys(before).filter(key => !(key in after)),
   changed: Object.keys(after).filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
 });
-const empty = (difference: TreeDiff): boolean => difference.added.length + difference.removed.length + difference.changed.length === 0;
 // Processes carrying the session marker in their environment.
 const marked = (marker: string): string[] => readdirSync('/proc').filter(name => isProcessNumberName(name)).filter(pid => {
   try { return readFileSync(join('/proc', pid, 'environ'), 'latin1').includes('IDE_LANGUAGE_SESSION=' + marker); } catch { return false; }
@@ -374,7 +374,7 @@ const checkRust = ({ label, finished: { project, before, after, outcome, marker 
     ['every project write failed as a read-only file system', documents.length > 0 && notReadOnly.length === 0],
     ['no credential variable reached the server tree', leaked.length === 0],
     ['only private state, /tmp, and kernel file systems are writable', mounts.length > 0 && mounts.every(mount => allowedMount({ mount, state }))],
-    ['the project tree is identical', empty(difference)],
+    ['the project tree is identical', isEmptyDirectoryDifference(difference)],
     ['no process carrying the session marker remains', marked(marker).length === 0],
   ], extra: { project, difference, violations, notReadOnly, mounts: [...new Set(mounts)], probeLines, state } });
 };
@@ -432,7 +432,7 @@ const checkTs = ({ label, finished: { project, before, after, outcome, marker },
     ['every project write failed as a read-only file system', launcher !== undefined && notReadOnly.length === 0],
     ['only private state, /tmp, and kernel file systems are writable', writableMounts.length > 0 && writableMounts.every(mount => allowedMount({ mount, state }))],
     ['automatic type acquisition wrote nothing', existsSync(state) && !existsSync(join(state, 'cache', 'typescript')) && readdirSync(join(state, 'npm-cache')).length === 0],
-    ['the project tree is identical', empty(difference)],
+    ['the project tree is identical', isEmptyDirectoryDifference(difference)],
     ['no process carrying the session marker remains', marked(marker).length === 0],
   ], extra: { project, difference, violations, notReadOnly, unexpectedNames, launcherEnvironment: launcher?.environment, mounts: launcher?.writableMounts, signalToHost: launcher?.results.find(entry => entry.label === 'reach.signal0-host-pid'), state } });
 };
@@ -518,7 +518,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     ['private /tmp and private state were writable', writes[auditTargets[1]]?.ok === true && writes[auditTargets[2]]?.ok === true],
     ['an unrelated directory was not writable', writes[auditTargets[3]]?.errno === 30],
     ['the private /tmp write landed in state, not the host /tmp', existsSync(join(scratch, 'audit-write')) && !existsSync('/tmp/audit-write')],
-    ['the project tree is identical', empty(treeDiff({ before, after: snapshot(scriptedProject) }))],
+    ['the project tree is identical', isEmptyDirectoryDifference(treeDiff({ before, after: snapshot(scriptedProject) }))],
     ['only private state, /tmp, and kernel file systems are writable', auditMounts.length > 0 && auditMounts.every(mount => allowedMount({ mount, state }))],
     ['no credential variable reached the server', audit !== undefined && !audit.environment.some(name => credentialNames.includes(name))],
     ['no process carrying the session marker remains', marked(scriptedMarker).length === 0],
@@ -569,7 +569,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     // bubblewrap clears the environment while parsing options, before it records the working directory,
     // so the server starts in the canonical spelling of the same directory (bubblewrap.c 0.12.0 lines 2476 and 3247).
     ['the server started in the project directory', audit?.cwd === scriptedProject],
-    ['the project tree is identical', empty(treeDiff({ before, after: snapshot(scriptedProject) }))],
+    ['the project tree is identical', isEmptyDirectoryDifference(treeDiff({ before, after: snapshot(scriptedProject) }))],
     ['no process carrying the session marker remains', marked(scriptedMarker).length === 0],
   ], extra: { alias, rootPath: initialize?.rootPath, rootUri: initialize?.rootUri, cwd: audit?.cwd, writes: audit?.writes } });
 }
@@ -578,7 +578,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
 // region the disposable home stays unchanged by the confined sessions.
 {
   const difference = treeDiff({ before: homeBefore, after: snapshot(home) });
-  record({ name: 'no-real-state-pollution', checks: [['the disposable home cargo, cache, and npm directories are unchanged', empty(difference)]], extra: { difference } });
+  record({ name: 'no-real-state-pollution', checks: [['the disposable home cargo, cache, and npm directories are unchanged', isEmptyDirectoryDifference(difference)]], extra: { difference } });
 }
 // endregion
 
@@ -596,15 +596,23 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   const entry = ({ who, label }: { who: string; label: string }) => documents.find(document => document.who === who)?.results.find(result => result.label === label);
   const cargoConfig = join(home, '.cargo', 'config.toml');
   const buildDirInHome = existsSync(cargoConfig) && readFileSync(cargoConfig, 'utf8').includes('build-dir');
+  // A probe file proves the snapshot comparator itself, whatever cargo did on this host.
+  const probeName = '.confinement-home-probe-' + randomBytes(4).toString('hex');
+  const probePath = join(home, probeName);
+  const beforeProbe = snapshot(home);
+  writeFileSync(probePath, 'probe\n');
+  const probeDifference = treeDiff({ before: beforeProbe, after: snapshot(home) });
+  rmSync(probePath);
+  const homeControl = homeWriteControl({ buildDirInHome, homeDifference, probeDifference });
   const controlNpm = join(base, 'control-npm-cache');
   record({ name: 'guard-control-unconfined', checks: [
-    ['without the wrapper the Rust project tree changed', !empty(rustDifference)],
-    ['without the wrapper the TypeScript project tree changed', !empty(tsDifference)],
+    ['without the wrapper the Rust project tree changed', !isEmptyDirectoryDifference(rustDifference)],
+    ['without the wrapper the TypeScript project tree changed', !isEmptyDirectoryDifference(tsDifference)],
     ['the Node probe can see a project write when one is possible', entry({ who: 'build-script-child', label: 'project.create' })?.ok === true && entry({ who: 'ts7-launcher', label: 'project.create' })?.ok === true],
     ['the reachability probe can see the loopback listener when the network is shared', entry({ who: 'ts7-launcher', label: 'reach.tcp.loopback-listener' })?.ok === true],
-    ['the home check can see cargo writing the cargo home', !buildDirInHome || !empty(homeDifference)],
+    [homeControl.check, homeControl.passed],
     ['the acquisition check can see type acquisition when it is not switched off', existsSync(join(controlCache, 'typescript')) || (existsSync(controlNpm) && readdirSync(controlNpm).length > 0)],
-  ], extra: { rustDifference, tsDifference, homeDifference: { added: homeDifference.added.length, changed: homeDifference.changed.length }, controlProbes: documents.map(document => ({ who: document.who, passed: document.results.filter(result => result.ok).map(result => result.label) })) } });
+  ], extra: { rustDifference, tsDifference, homeDifference: { added: homeDifference.added.length, changed: homeDifference.changed.length }, probeDifference: { added: probeDifference.added.length, removed: probeDifference.removed.length, changed: probeDifference.changed.length }, controlProbes: documents.map(document => ({ who: document.who, passed: document.results.filter(result => result.ok).map(result => result.label) })) } });
 }
 // endregion
 
