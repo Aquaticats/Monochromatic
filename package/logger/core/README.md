@@ -216,7 +216,7 @@ and once every sink has answered one `warn` record naming the dropped count is w
   so two sink instances in one tab never overwrite each other's batches;
    one uniform write path on every runtime flushes a batch when it reaches 32 KiB,
    when a record's severity is `warn` or worse,
-   after 250 ms of quiet,
+   after 250 ms of quiet where global timers exist,
   on `pagehide`/document-hidden where those events exist,
    and on `logger.flush()`;
    adopts entries left by earlier runs in the same tab,

@@ -595,7 +595,11 @@ and skips reporting when none exists rather than throwing because a method is ab
 
 Logger timeouts require both global timer primitives.
 When either is missing,
-verification and flush await their actual work with no deadline.
+verification and flush await their actual work with no deadline,
+and the record buffer's quiet-period flush is skipped while its cap,
+severity,
+lifecycle,
+and explicit drains still run.
 This allows the default console sink to work without a QuickJS-only build,
 but a never-settling custom sink can hold initialization or flush forever.
 Hosts with timers keep the existing bounded behavior.
