@@ -2,10 +2,11 @@
  Unit tests for the registry trust probe that runs before any package builds.
 
  pnpr checks a workload credential's exact package list before its publish handler runs
- (`pnpr/crates/pnpr/src/server/authentication.rs:188` and `oidc.rs:147` at pnpm `f38f11e`), and
- rejects the probe's malformed publish body with HTTP 400 before taking the package lock or writing
- storage (`pnpr/crates/pnpr/src/server/publishing/attachments.rs:54` and `publishing.rs:207` at the
- same commit). Those statuses are pnpr's own: `RegistryError::BadRequest` maps to 400 and
+ (`pnpr/crates/pnpr/src/server/authentication.rs:188` and `pnpr/crates/pnpr/src/server/oidc.rs:147`
+ at pnpm `f38f11e`), and rejects the probe's malformed publish body with HTTP 400 before taking the
+ package lock or writing storage (`pnpr/crates/pnpr/src/server/publishing/attachments.rs:56` and
+ `pnpr/crates/storage/src/publish.rs:54`, before `pnpr/crates/pnpr/src/server/publishing.rs:208`
+ at that commit). Those statuses are pnpr's own: `RegistryError::BadRequest` maps to 400 and
  `RegistryError::Forbidden` maps to 403 in `pnpr/crates/error/src/lib.rs:472` and `:483` at that
  commit.
 

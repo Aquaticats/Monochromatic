@@ -7,11 +7,13 @@ import type { PnprPublishTarget, } from './publish-plan.ts';
  Malformed publish body the trust probe sends.
 
  pnpr checks a workload credential's package list before its publish handler runs
- (`pnpr/crates/pnpr/src/server/authentication.rs:188` and `oidc.rs:147` at pnpm `f38f11e`),
- and the handler rejects a non-object `_attachments` value with HTTP 400 before taking the package
- lock or writing storage (`pnpr/crates/pnpr/src/server/publishing/attachments.rs:54` and
- `publishing.rs:207` at the same commit). A trusted name therefore answers 400 and an untrusted one
- answers 403 without changing registry state.
+ (`pnpr/crates/pnpr/src/server/authentication.rs:188` and `pnpr/crates/pnpr/src/server/oidc.rs:147`
+ at pnpm `f38f11e`), and the handler rejects a non-object `_attachments` value in
+ `validate_publish_doc` (`pnpr/crates/pnpr/src/server/publishing/attachments.rs:56` calling
+ `pnpr/crates/storage/src/publish.rs:47`, rejected at `:54`) before taking the package lock or
+ writing storage (`pnpr/crates/pnpr/src/server/publishing.rs:208` and `:210` at the same commit).
+ A trusted name therefore answers 400 and an untrusted one answers 403 without changing registry
+ state.
 
  @example
  ```ts
@@ -48,7 +50,7 @@ const HTTP_FORBIDDEN = 403;
  Error for a package name the running registry refuses to accept from the publishing workload.
 
  The registry answered HTTP 403, which pnpr returns when a workload credential names a package its
- loaded `config.yaml` does not list (`pnpr/crates/pnpr/src/server/oidc.rs:163` at pnpm `f38f11e`).
+ loaded `config.yaml` does not list (`pnpr/crates/pnpr/src/server/oidc.rs:162` at pnpm `f38f11e`).
  */
 export class PnprPublishRefusedError extends Error {
   /**
