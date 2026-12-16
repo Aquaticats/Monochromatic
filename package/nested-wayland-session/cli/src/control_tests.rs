@@ -14,7 +14,9 @@ use std::{
     time::Duration,
 };
 
-/// The control-request channel type, the channel constructor, and the control thread.
+/// The control-request channel type,
+/// the channel constructor,
+/// and the control thread.
 use super::{
     ControlRequest,
     channel,
@@ -58,10 +60,10 @@ impl Drop for Scratch {
 ///
 /// What:
 ///      `const ERROR_SETTLE: Duration = Duration::from_millis(100);`.
-///  Ten times the thread's retry pause, so at least one accept error happened.
+///  Ten times the thread's retry pause,
+///  so at least one accept error happened.
 /// Why:
-///       Without the pause a fixed thread might not have called accept before the
-///       listener was switched back to blocking.
+///       Without the pause a fixed thread might not have called accept before the listener was switched back to blocking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

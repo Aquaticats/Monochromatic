@@ -1,6 +1,7 @@
 //! Unit tests for the owner-only control socket.
 
 use std::{
+    io::ErrorKind,
     os::unix::{
         fs::{
             FileTypeExt,
@@ -17,6 +18,10 @@ use std::{
         PathBuf,
     },
     process::Command,
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 use super::{
@@ -183,17 +188,33 @@ fn a_live_socket_is_refused_and_its_listener_keeps_serving() {
     let scratch = Scratch::new("live-socket");
     let path = scratch.directory.join("control.sock");
     let live = UnixListener::bind(&path).expect("binding the live socket");
+    // A nonblocking accept keeps a failed guard failing with a bounded wait instead of hanging.
+    live.set_nonblocking(true)
+        .expect("making the live listener nonblocking");
     // What: Record the socket file's inode before the refused bind.
     // Why: A replacement renames a new socket over the path, which changes the inode.
     let before = std::fs::symlink_metadata(&path).expect("reading the live socket metadata");
-    let error = bind_listener(&path).expect_err("binding over a live socket");
-    let message = format!("{error:#}");
+    let refusal = bind_listener(&path).expect_err("binding over a live socket");
+    let message = format!("{refusal:#}");
     assert!(message.contains(&path.display().to_string()), "{message}");
     assert!(message.contains("listening"), "{message}");
     let after = std::fs::symlink_metadata(&path).expect("reading the kept socket metadata");
     assert_eq!(after.ino(), before.ino());
     let _client = UnixStream::connect(&path).expect("the live socket still accepts connections");
-    let (_server, _address) = live.accept().expect("the live listener still accepts");
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        match live.accept() {
+            Ok((_server, _address)) => break,
+            Err(accept_error)
+                if accept_error.kind() == ErrorKind::WouldBlock && Instant::now() < deadline =>
+            {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(accept_error) => {
+                panic!("the live listener did not accept the connection: {accept_error}")
+            }
+        }
+    }
 }
 
 /// Nothing is left beside the socket:

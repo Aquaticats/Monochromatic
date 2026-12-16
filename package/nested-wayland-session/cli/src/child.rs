@@ -105,8 +105,8 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
 ///
 /// What:
 ///      `const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;`.
-///  A process killed by signal `n` is reported as `128 + n`, the status shells
-///  return for the same event.
+///  A process killed by signal `n` is reported as `128 + n`,
+///  the status shells return for the same event.
 /// Why:
 ///       A signal-killed hosted client must not be reported as a successful run;
 ///       128 + n is the established non-zero code that names the signal.
@@ -238,8 +238,9 @@ pub fn spawn_child(
 ///
 /// What:
 ///      `pub enum WindowCloseAction { RequestShutdown, StopLoop }`.
-///  `RequestShutdown` asks the hosted client to close and keeps the loop running
-///  until the child exits; `StopLoop` ends the loop at once.
+///  `RequestShutdown` asks the hosted client to close,
+///  and keeps the loop running until the child exits;
+///  `StopLoop` ends the loop at once.
 /// Why:
 ///       A live hosted client must be stopped and waited for;
 ///  only when no child remains may the loop end directly.

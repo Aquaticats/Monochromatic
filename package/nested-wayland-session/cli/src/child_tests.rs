@@ -51,8 +51,7 @@ fn a_normal_exit_keeps_the_childs_code() {
     }
 }
 
-/// Closing the nested window while a hosted app runs asks that app to close instead of
-/// leaving the loop at once.
+/// Closing the nested window while a hosted app runs asks that app to close instead of leaving the loop at once.
 #[test]
 fn closing_the_window_with_a_running_child_requests_its_shutdown() {
     assert!(matches!(

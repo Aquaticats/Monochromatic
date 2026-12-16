@@ -198,10 +198,10 @@ pub struct Recorder {
 ///  any entry is refused with an error naming the directory and the entry,
 ///  and a read error is returned with context.
 /// Why:
-///       The recorder always starts at frame index zero and its workers create frame
-///       files with `File::create`, so recording into a directory that already holds
-///       frames replaces an earlier session's files; refusing a non-empty directory
-///       keeps that recording intact.
+///       The recorder always starts at frame index zero,
+///       and its workers create frame files with `File::create`;
+///       recording into a directory that already holds frames replaces an earlier session's files,
+///       so refusing a non-empty directory keeps that recording intact.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
