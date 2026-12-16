@@ -16,6 +16,11 @@
 const ERROR_CODE_TOKEN = '): error TS';
 
 /**
+ Sentinel returned by {@link diagnosticFilePath} when a line is not a diagnostic.
+ */
+const NO_DIAGNOSTIC_PATH: unique symbol = Symbol('the diagnostic path was not read from this line',);
+
+/**
  Walks the run of ASCII digits in `s` starting at `from`.
  
  @param s - input string
@@ -54,14 +59,14 @@ function endOfDigitRun({
  Returns the file path portion of a tsc diagnostic line.
  
  Scans for the `(<digits>,<digits>): error TS<digits>:` suffix in one linear
- pass and returns the path before it, or `undefined` when the line has no such
- suffix.
+ pass and returns the path before it, or {@link NO_DIAGNOSTIC_PATH} when the
+ line has no such suffix.
  
  @param line - single line of tsc output
  
- @returns file path before the diagnostic location, or undefined for a non-diagnostic line
+ @returns file path before the diagnostic location, or the sentinel for a non-diagnostic line
  */
-function diagnosticFilePath(line: string,): string | undefined {
+function diagnosticFilePath(line: string,): string | typeof NO_DIAGNOSTIC_PATH {
   /**
    Walks digits backwards from `pos - 1` to locate the inclusive start of
    a run, in a single linear pass.
@@ -102,7 +107,7 @@ function diagnosticFilePath(line: string,): string | undefined {
       from,
     );
     if (codeIdx === (-1))
-      return undefined;
+      return NO_DIAGNOSTIC_PATH;
     /**
      Exclusive end of the trailing digit run; must be followed by `:` to match.
      */
@@ -141,7 +146,10 @@ function diagnosticFilePath(line: string,): string | undefined {
       from = codeIdx + 1;
       continue;
     }
-    return line.slice(0, lineStart - 1,);
+    return line.slice(
+      0,
+      lineStart - 1,
+    );
   }
 }
 
@@ -168,7 +176,7 @@ function diagnosticFilePath(line: string,): string | undefined {
  @internal
  */
 export function isDiagnosticLine(line: string,): boolean {
-  return diagnosticFilePath(line,) !== undefined;
+  return diagnosticFilePath(line,) !== NO_DIAGNOSTIC_PATH;
 }
 
 /**
@@ -189,8 +197,11 @@ export function isDiagnosticLine(line: string,): boolean {
  @internal
  */
 export function isNodeModulesDiagnostic(line: string,): boolean {
+  /**
+   File path portion of the diagnostic line, or the non-diagnostic sentinel.
+   */
   const filePath = diagnosticFilePath(line,);
-  if (filePath === undefined)
+  if (filePath === NO_DIAGNOSTIC_PATH)
     return false;
   return filePath.includes('node_modules/',)
     || filePath
@@ -217,8 +228,11 @@ export function isNodeModulesDiagnostic(line: string,): boolean {
  ```
  */
 export function isI18nGeneratedDiagnostic(line: string,): boolean {
+  /**
+   File path portion of the diagnostic line, or the non-diagnostic sentinel.
+   */
   const filePath = diagnosticFilePath(line,);
-  if (filePath === undefined)
+  if (filePath === NO_DIAGNOSTIC_PATH)
     return false;
   // oxlint-disable eslint-plugin-unicorn/prefer-string-raw -- String.raw template literals cannot end with `\` (the trailing backtick is consumed as an escape target); plain '\\' string escapes are the only option for these path separators.
   return filePath.includes('/i18n/',)

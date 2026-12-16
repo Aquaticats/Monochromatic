@@ -116,10 +116,13 @@ function splitGlob(pattern: string,): readonly [
  @returns true when the error carries `ENOENT`
  */
 function isMissingPathError(error: unknown,): boolean {
-  return (typeof error === 'object')
-    && (error !== null)
-    && ('code' in error)
-    && (error.code === 'ENOENT');
+  if ((typeof error) !== 'object')
+    return false;
+  if (error === null)
+    return false;
+  if (!('code' in error))
+    return false;
+  return error.code === 'ENOENT';
 }
 
 /**
