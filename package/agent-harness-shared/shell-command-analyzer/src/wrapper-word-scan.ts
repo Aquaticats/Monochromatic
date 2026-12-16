@@ -80,6 +80,10 @@ type WrapperScan = {
    `xargs` spells them.
    */
   readonly wrapperNames: string[];
+  /**
+   Indexes in the input words of each stripped wrapper's program word, paired with {@link wrapperNames}.
+   */
+  readonly wrapperWordIndexes?: number[];
 };
 
 //endregion Types

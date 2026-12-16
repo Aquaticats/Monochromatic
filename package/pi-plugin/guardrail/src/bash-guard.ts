@@ -1,12 +1,13 @@
 /**
  Bash command guardrails adopted from Claude Code guardrail.
  
- Four guards run on every Bash tool call:
+ Five guards run on every Bash tool call:
  `bun test` is refused because it reads no package task,
  a command that starts an interactive editor is refused because under this tool its call would never end,
  a mutating Git subcommand spelled as a path to the real Git binary is refused
  because that path skips the repository's Git wrapper,
- and a deletion whose path the shell computes is refused.
+ a deletion whose path the shell computes is refused,
+ and a slice-less `systemd-run --user` call gets `--slice=agent.slice` or is refused when that word cannot be placed without doubt.
  Read-only Git probes through the same path stay allowed.
  
  @module
@@ -26,6 +27,7 @@ import {
   editorsACommandStarts,
   editorThatWaitsRefusal,
 } from './editor-that-waits-in-command.ts';
+import { systemdRunSliceRewrite, } from './systemd-run-slice.ts';
 import {
   GUARDRAIL_NOT_BLOCKED,
   type GuardrailDecision,
@@ -58,6 +60,27 @@ type BashGuardCheck = {
 
 //endregion Types
 
+//region Input narrowing
+
+/**
+ Returns whether a record carries a string `command`, so the guard can both read and
+ rewrite the Bash tool input it was handed.
+
+ @param value - record read defensively from external tool input
+
+ @returns whether the record carries a writable string `command` property
+
+ @example
+ ```typescript
+ isCommandRecord({ command: 'true' });
+ ```
+ */
+function isCommandRecord(value: Readonly<Record<string, unknown>>,): value is { command: string } {
+  return (typeof value.command) === 'string';
+}
+
+//endregion Input narrowing
+
 //region Bash guard evaluation
 
 /**
@@ -65,7 +88,7 @@ type BashGuardCheck = {
  
  The real-Git check resolves the host's real Git executable, so the answer is asynchronous.
  Ordering is the guards' precedence: `bun test` first, then the editor that would wait,
- then the absolute real-Git path, then a computed deletion path.
+ then the absolute real-Git path, then a computed deletion path, then the `systemd-run` slice rule.
  
  @param input - pi Bash tool input
  
@@ -86,15 +109,13 @@ async function evaluateBashGuard({
   realGitBasenames,
   cwd,
 }: BashGuardCheck,): Promise<GuardrailDecision> {
-  if (!isRecord(input,))
+  if ((!isRecord(input,)) || (!isCommandRecord(input,)))
     return GUARDRAIL_NOT_BLOCKED;
 
   /**
-   Command candidate read defensively from external tool input.
+   Command read defensively from external tool input.
    */
   const { command, } = input;
-  if ((typeof command) !== 'string')
-    return GUARDRAIL_NOT_BLOCKED;
 
   if (hasNotUnderstoodShellSyntax(command,)) {
     return {
@@ -144,13 +165,26 @@ async function evaluateBashGuard({
     command,
     cwd,
   },);
-  if (literalRmPathFindings.length === 0)
-    return GUARDRAIL_NOT_BLOCKED;
+  if (literalRmPathFindings.length > 0) {
+    return {
+      block: true,
+      reason: literalRmPathRefusal({ findings: literalRmPathFindings, },),
+    };
+  }
 
-  return {
-    block: true,
-    reason: literalRmPathRefusal({ findings: literalRmPathFindings, },),
-  };
+  /**
+   Decision about slice-less `systemd-run --user` calls and the command with each slice added.
+   */
+  const sliceOutcome = systemdRunSliceRewrite({ command, },);
+  if (sliceOutcome.kind === 'refused') {
+    return {
+      block: true,
+      reason: sliceOutcome.reason,
+    };
+  }
+  if (sliceOutcome.kind === 'rewritten')
+    input.command = sliceOutcome.command;
+  return GUARDRAIL_NOT_BLOCKED;
 }
 
 //endregion Bash guard evaluation

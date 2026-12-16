@@ -18,6 +18,7 @@ import type {
   ShellEnvAssignment,
   ShellRedirect,
   ShellRedirectKind,
+  ShellSourceSpan,
   ShellWordSource,
 } from './types.ts';
 
@@ -356,6 +357,20 @@ function assignmentToEnvAssignment(assignment: ForeignBorrowed<UnbashAssignmentP
 }
 
 /**
+ One argument word's source spelling and source span, before the record splits them.
+ */
+type ArgumentSourceWithSpan = {
+  /**
+   Source spelling of the argument word.
+   */
+  readonly source: ShellWordSource;
+  /**
+   Source span of the argument word.
+   */
+  readonly span: ShellSourceSpan;
+};
+
+/**
  Convert one simple command node to analyzer command info.
  
  @param command - simple command node to convert
@@ -399,10 +414,36 @@ function commandToInfo(
       return redirectToInfo(redirect,);
     },);
   /**
+   Suffix argument values paired with exact shell source spelling and spans.
+   */
+  const argWords = command.args
+    .flatMap(function sourceWordsOfArgument(word,) {
+      /**
+       Source spellings of this argument word, empty for a process-substitution placeholder.
+       */
+      const sources = wordToSource(word,);
+      return sources.map(function sourceWithSpan(source,): ArgumentSourceWithSpan {
+        return {
+          source,
+          span: {
+            start: word.pos,
+            end: word.end,
+          },
+        };
+      },);
+    },);
+  /**
    Suffix argument values paired with exact shell source spelling.
    */
-  const argSources = command.args
-    .flatMap(wordToSource,);
+  const argSources = argWords.map(function sourceOfWord(entry: ArgumentSourceWithSpan,): ShellWordSource {
+    return entry.source;
+  },);
+  /**
+   Source spans of the argument words, aligned with {@link argSources}.
+   */
+  const argSourceSpans = argWords.map(function spanOfWord(entry: ArgumentSourceWithSpan,): ShellSourceSpan {
+    return entry.span;
+  },);
 
   return {
     name: command.name
@@ -417,6 +458,20 @@ function commandToInfo(
       return source.value;
     },),
     argSources,
+    argSourceSpans,
+    ...(command.name === undefined
+      ? {}
+      : {
+        nameSourceText: command.name
+          .text,
+        nameSpan: {
+          start: command.name
+            .pos,
+          end: command.name
+            .end,
+        },
+      }),
+    sourceEnd: command.end,
     redirects,
     redirectTargets: redirectTargets(redirects,),
     redirectTargetSources: redirectTargetSources(redirects,),
@@ -464,6 +519,7 @@ function redirectOnlyCommand(
     envAssignments: [],
     args: [],
     argSources: [],
+    argSourceSpans: [],
     redirects: convertedRedirects,
     redirectTargets: redirectTargets(convertedRedirects,),
     redirectTargetSources: redirectTargetSources(convertedRedirects,),
