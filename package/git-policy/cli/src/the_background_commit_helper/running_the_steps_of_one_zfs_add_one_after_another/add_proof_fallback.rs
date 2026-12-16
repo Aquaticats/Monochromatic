@@ -26,7 +26,11 @@ use super::add_proof_retry::{
     remove_settle_marker,
     write_settle_marker,
 };
-use super::add_proof_kept_clone::keep_the_clone_and_finish_the_worktree;
+use super::add_proof_kept_clone::{
+    a_verified_mounted_clone_is_held,
+    keep_the_clone_and_finish_the_worktree,
+    keep_the_clone_whose_tree_was_just_recorded,
+};
 use super::add_proof_objects::{
     AddedCloneUnmount,
     destroy_the_added_objects,
@@ -301,16 +305,27 @@ pub(crate) fn finish_with_gits_own_checkout(
         record.settle_reason = Some(SettleReason::Proof);
         write_the_record(steps, record)?;
     }
-    let tree: Option<String> = settle_marker_tree(
-        steps,
-        record,
-        SettleNext::Fallback,
-        PROOF_ATTEMPT_BOUND,
-        reason,
-    )?;
     let result: Result<FallbackEnd, StepRefusal> = end_step_with(
         begin_step("zfsProofFallback"),
         (|| -> Result<FallbackEnd, StepRefusal> {
+            let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
+            let tree: Option<String> = settle_marker_tree(
+                steps,
+                record,
+                SettleNext::Fallback,
+                PROOF_ATTEMPT_BOUND,
+                reason,
+            )?;
+            if held_clone {
+                let trash: Option<PendingTrash> = keep_the_clone_whose_tree_was_just_recorded(
+                    steps,
+                    record,
+                    reason,
+                    PROOF_ATTEMPT_BOUND,
+                    tree.as_deref(),
+                )?;
+                return Ok(FallbackEnd::Filled(trash));
+            }
             keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
             if let AddedCloneUnmount::HeldByAnotherNamespace =
                 unmount_the_added_clone(steps, record)?

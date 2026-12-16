@@ -5752,6 +5752,16 @@ and every step reads the state a kill at the step before it leaves:
   times,
   execute bit and link target,
   with directory times left out so a file added and then removed restores the digest.
+  The settle enters `zfsProofRetrySettle` or `zfsProofFallback` before it checks for a holder
+  and before it digests the mounted tree,
+  so a long digest is named by the standing notice and not left between two steps.
+  When the clone is mounted and answers the record's GUID,
+  the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
+  a task of this account in another mount namespace holding a mount of the exact clone dataset
+  answers that the clone is held before the add writes an unmount intent or asks the handler,
+  and the digest just recorded is used for the fill without a second walk.
+  A process of another account is skipped by that read,
+  and its holder still reaches the handler's root scan and refusal.
   The attempt then makes the staging folder and takes its claim before it writes the unmount intent,
   through the same staged unmount protocol a removal uses,
   and cleans the repository's staging evidence after the attempt.
@@ -5794,9 +5804,10 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
-  When the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
+  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
   the add cannot put the clone away and does not wait for that process:
-  it rechecks the tree digest the settle marker recorded,
+  it records or rechecks the tree digest for the fill,
+  reusing a digest just recorded for a fresh held clone without a second walk,
   publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
   writes the binding back at `mounted` without a settle reason,
   rewrites the settle marker at `next=fill`,
@@ -5810,7 +5821,7 @@ and every step reads the state a kill at the step before it leaves:
   nothing is unmounted while the holder keeps its mount,
   the person reads a line saying the clone stays mounted and Git's own checkout finishes the worktree from it,
   and a kill during that fill leaves the marker and the fill's own state for the next add to resume.
-  The same refusal in either the retry or the fallback settle takes this path.
+  The same holder answer in either the retry or the fallback settle takes this path.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;

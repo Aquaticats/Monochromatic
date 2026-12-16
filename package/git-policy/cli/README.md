@@ -861,12 +861,21 @@ run the real Git unchanged.
   so a later resume keeps the tree,
   the clone and its snapshot when a person wrote into the half-filled worktree,
   and names them.
+  Each settle enters its timing step before it scans for a holder or digests the tree,
+  so a long digest is named rather than standing between two steps.
+  When the clone is mounted and answers the record's GUID,
+  the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
+  a mount of the exact clone dataset in another mount namespace of this account
+  answers that the clone is held before the add asks the handler for an unmount.
+  A process of another account is skipped by that read,
+  and its holder still reaches the handler's root scan and refusal.
   If both attempts are refused,
   the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
-  When the handler refuses the unmount because another mount namespace holds the clone's mount,
+  When another mount namespace holds the clone's mount,
+  whether this account's own task table found it or the handler refused the unmount,
   the clone stays mounted and the add finishes the worktree from it with Git's own checkout,
   checking the same tree,
   keeping the clone and its snapshot as the worktree's own,

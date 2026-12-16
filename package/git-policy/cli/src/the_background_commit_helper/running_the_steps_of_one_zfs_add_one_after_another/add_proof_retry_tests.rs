@@ -176,3 +176,46 @@ fn the_lines_name_the_attempt_the_reason_and_the_route_that_finished() {
         "{retry_refused}"
     );
 }
+
+/// What:
+///  Each settle enters its named step before it scans for a holder and before it digests the tree,
+///  and a held clone goes straight to the fill without a second tree digest.
+/// Why:
+///  The 2026-12-16 add spent 118.6 s between two steps inside `digest_of_the_tree`,
+///  and then asked the handler for an unmount before reading the account's own mount tables.
+///  A change that moves either call out of the step, or drops the early held branch,
+///  would put the long wait back in front of the person.
+#[test]
+fn each_settle_names_its_work_and_checks_this_account_before_asking_the_handler() {
+    for (source, step) in [
+        (include_str!("add_proof_settle.rs"), "zfsProofRetrySettle"),
+        (include_str!("add_proof_fallback.rs"), "zfsProofFallback"),
+    ] {
+        let quoted: String = format!("begin_step(\"{step}\")");
+        let entered: usize = source
+            .find(quoted.as_str())
+            .unwrap_or_else(|| panic!("{step} is entered by its settle"));
+        let scan: usize = source
+            .find("a_verified_mounted_clone_is_held(steps, record)")
+            .unwrap_or_else(|| panic!("{step} asks whether this account holds the clone"));
+        let digest: usize = source
+            .find("settle_marker_tree(")
+            .unwrap_or_else(|| panic!("{step} computes the settle marker's tree digest"));
+        let fresh_fill: usize = source
+            .find("keep_the_clone_whose_tree_was_just_recorded(")
+            .unwrap_or_else(|| panic!("{step} finishes a held clone with its fresh digest"));
+        assert!(
+            entered < scan,
+            "{step} enters before it asks whether the clone is held"
+        );
+        assert!(entered < digest, "{step} enters before it digests the tree");
+        assert!(
+            scan < digest,
+            "{step} asks about the holder before it digests the tree"
+        );
+        assert!(
+            fresh_fill > scan,
+            "{step} uses the fresh tree digest for a held clone"
+        );
+    }
+}
