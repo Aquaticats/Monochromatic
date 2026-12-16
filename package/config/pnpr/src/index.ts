@@ -25,6 +25,12 @@ export {
   type RenderedPnprConfig,
 } from './generated-config-sync.ts';
 export {
+  inspectPackedTarball,
+  missingEntryTargets,
+  PackedTarballEntryError,
+  type MissingEntryTarget,
+} from './packed-tarball.ts';
+export {
   isTypeScriptSourcePath,
   orderForPublishing,
   PnprConfigShapeError,

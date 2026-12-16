@@ -24,6 +24,11 @@ import {
   PackedTarballEntryError,
 } from '../dist/final/node/index.mjs';
 
+/**
+ Command-line checker the npm release workflows run after packing.
+ */
+const CHECK_COMMAND = join(import.meta.dirname, 'check-packed-tarballs.ts',);
+
 //region Fixtures
 
 /**
@@ -33,7 +38,7 @@ import {
 
  @param files - Package-relative file paths and contents.
 
- @returns Absolute tarball path and a cleanup callback.
+ @returns Absolute tarball path with disposable cleanup.
  */
 async function makeArchive(
   {
@@ -45,7 +50,7 @@ async function makeArchive(
   },
 ): Promise<{
   readonly tarball: string;
-  readonly remove: () => Promise<void>;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
    Folder holding `package/` and the created archive.
@@ -81,8 +86,8 @@ async function makeArchive(
   ],);
   return {
     tarball,
-    async remove(): Promise<void> {
-      await rm(root, {
+    [Symbol.asyncDispose](): Promise<void> {
+      return rm(root, {
         recursive: true,
         force: true,
       },);
@@ -113,16 +118,11 @@ async function withArchive(
   /**
    Fixture archive for this case.
    */
-  const archive = await makeArchive({
+  await using archive = await makeArchive({
     manifest,
     files,
   },);
-  try {
-    await body(archive.tarball,);
-  }
-  finally {
-    await archive.remove();
-  }
+  await body(archive.tarball,);
 }
 
 /**
@@ -302,6 +302,54 @@ await describe({
                 expect(error.message,).toContain('./dist/final/node/index.mjs',);
                 expect(error.message,).toContain('./dist/final/node/index.d.mts',);
                 expect(error.tarball,).toBe(tarball,);
+              },
+            },);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the packed-tarball check command',
+      children: [
+        it({
+          name: 'exits zero for a pack directory whose archive names only files it holds',
+          fn: async () => {
+            await withArchive({
+              manifest: {
+                name: '@monochromatic-dev/fixture-good',
+                version: '0.0.1',
+                exports: { '.': './dist/index.mjs', },
+              },
+              files: { 'dist/index.mjs': 'export const value = 1;\n', },
+              body: async (tarball,) => {
+                const result = await nanoSpawn(process.execPath, [CHECK_COMMAND,], {
+                  env: { NPM_PACK_DIR: dirname(tarball,), },
+                },);
+                expect(result.output,).toContain('checked 1 packed tarball(s)',);
+              },
+            },);
+          },
+        },),
+        it({
+          name: 'fails naming the package and missing target for a bad archive',
+          fn: async () => {
+            await withArchive({
+              manifest: {
+                name: '@monochromatic-dev/fixture-bad',
+                version: '0.0.1',
+                exports: { '.': './dist/index.mjs', },
+              },
+              files: {},
+              body: async (tarball,) => {
+                const caught = await caughtBy(async () => {
+                  await nanoSpawn(process.execPath, [CHECK_COMMAND,], {
+                    env: { NPM_PACK_DIR: dirname(tarball,), },
+                  },);
+                },);
+                expect(caught,).toBeInstanceOf(Error,);
+                const output = (caught as { readonly output?: string; }).output ?? '';
+                expect(output,).toContain('@monochromatic-dev/fixture-bad@0.0.1',);
+                expect(output,).toContain('./dist/index.mjs',);
               },
             },);
           },
