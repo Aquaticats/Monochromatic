@@ -77,8 +77,8 @@ fn blob_contents() -> Vec<Vec<u8>> {
 fn pack_files_in(objects: &Path) -> Vec<(String, Vec<u8>)> {
     let folder: PathBuf = objects.join("pack");
     let mut names: Vec<String> = Vec::new();
-    for entry in std::fs::read_dir(folder.as_path()).expect("the pack folder") {
-        let entry: std::fs::DirEntry = entry.expect("an entry of the pack folder");
+    for found in std::fs::read_dir(folder.as_path()).expect("the pack folder") {
+        let entry: std::fs::DirEntry = found.expect("an entry of the pack folder");
         names.push(entry.file_name().to_string_lossy().into_owned());
     }
     names.sort();
