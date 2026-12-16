@@ -95,13 +95,13 @@ await describe({
              The parsed account.
              */
             const account = parseAccount({
-              text: 'root:x:0:0:Root:/root:/bin/sh\nbuilder:x:1234:1235:Builder:/home/builder:/bin/sh\n',
+              text: 'root:x:0:0:Root:/root:/bin/sh\nbuilder:x:1234:1235:Builder:/var/tmp/builder-home:/bin/sh\n',
               userName: 'builder',
             },);
             expect(account,).toEqual({
               uid: 1_234,
               gid: 1_235,
-              home: '/home/builder',
+              home: '/var/tmp/builder-home',
             },);
           },
         },),
@@ -116,7 +116,7 @@ await describe({
             },).toThrow('names no account',);
             expect(function malformed() {
               parseAccount({
-                text: 'builder:x:not-a-number:1:Builder:/home/builder:/bin/sh\n',
+                text: 'builder:x:not-a-number:1:Builder:/var/tmp/builder-home:/bin/sh\n',
                 userName: 'builder',
               },);
             },).toThrow('names no account',);

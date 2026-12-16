@@ -189,7 +189,7 @@ await describe({
              */
             const result = await runMakepkgAsUser({
               buildUser: 'builder',
-              home: '/home/builder',
+              home: '/var/tmp/builder-home',
               recipeDir: fixture.recipeDir,
               treeDir: '/new/tree',
               shimDir: '/shim',

@@ -376,7 +376,7 @@ await describe({
               `recipe_dir=${ownerFixture.recipeDir}\nbuild_user=other\n`,
               'utf8',
             );
-            await writeFile(ownerFixture.paths.passwdPath, 'other:x:54321:54321:Other:/home/other:/bin/sh\n', 'utf8',);
+            await writeFile(ownerFixture.paths.passwdPath, 'other:x:54321:54321:Other:/var/tmp/other-home:/bin/sh\n', 'utf8',);
             /**
              The lines printed for the person about the owner.
              */

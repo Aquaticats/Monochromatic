@@ -54,7 +54,7 @@ const OBJECT_NAMES = ['opensnitch.o', 'opensnitch-procs.o', 'opensnitch-dns.o'];
 /**
  The local recipe folder the program builds.
  */
-const RECIPE_DIR = '/home/builder/aur/opensnitch-ebpf-module-git';
+const RECIPE_DIR = '/var/tmp/builder-home/aur/opensnitch-ebpf-module-git';
 /**
  The ordinary account that owns the recipe.
  */
@@ -66,11 +66,11 @@ const BUILDER_ID = '12345';
 /**
  The build account's home folder.
  */
-const BUILDER_HOME = '/home/builder';
+const BUILDER_HOME = '/var/tmp/builder-home';
 /**
  A file whose line count proves how many successful builds ran.
  */
-const BUILD_COUNT = '/home/builder/rebuild-count';
+const BUILD_COUNT = '/var/tmp/builder-home/rebuild-count';
 /**
  A scratch folder inside the disposable container.
  */
