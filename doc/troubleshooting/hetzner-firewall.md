@@ -108,6 +108,8 @@ tr ',' '\n' < package/config/tofu/src/cache_tor_relays.txt | grep -c .
 
 The script caches Onionoo responses for one hour at `package/config/tofu/src/cache_tor_relays.txt`;
 delete to force a fresh fetch.
+An Onionoo response with no ORPort 443 relay addresses is treated as a failed fetch,
+so the script keeps the stale cache instead of writing an empty pool.
 
 #### Verified workaround (the design itself)
 
