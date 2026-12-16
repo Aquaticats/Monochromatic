@@ -9,10 +9,12 @@ import {
   mkdtempDisposable,
   readFile,
   realpath,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
+import { fileURLToPath, } from 'node:url';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -39,6 +41,16 @@ const OWNED_PACKAGE = 'package/fixture/owned';
  Fixture package with no `test` task, so root discovery must keep its unit files.
  */
 const FALLBACK_PACKAGE = 'package/fixture/fallback';
+
+/**
+ The default owned package configuration: a `test` task declared as a table header.
+ */
+const DEFAULT_OWNED_MISE_TOML = '[tasks.test]\nrun = "node owned-suite.ts"\n';
+
+/**
+ The real repository's TOML reader source, made reachable under the disposable monorepo root.
+ */
+const TOML_EDIT_SOURCE = fileURLToPath(new URL('../../../../package/toml-edit/core/src', import.meta.url,),);
 
 //region Fixture producers
 
@@ -83,14 +95,18 @@ if (${JSON.stringify(fails,)}) { throw new Error(${JSON.stringify(`fixture ${nam
 
  @param ownedTestFails - whether the owned package's own suite fails
 
+ @param ownedMiseToml - the owned package's `mise.toml` text
+
  @throws Error when a fixture directory cannot be created
  */
 async function writePackages({
   root,
   ownedTestFails,
+  ownedMiseToml = DEFAULT_OWNED_MISE_TOML,
 }: {
   readonly root: string;
   readonly ownedTestFails: boolean;
+  readonly ownedMiseToml?: string;
 },): Promise<void> {
   await Promise.all([
     mkdir(
@@ -115,7 +131,7 @@ async function writePackages({
         OWNED_PACKAGE,
         'mise.toml',
       ),
-      '[tasks.test]\nrun = "node owned-suite.ts"\n',
+      ownedMiseToml,
     ),
     writeFile(
       join(
@@ -176,6 +192,10 @@ async function writePackages({
 
  @param ownedTestFails - whether the fake package suite throws after recording execution
 
+ @param ownedMiseToml - the owned package's `mise.toml` text
+
+ @param task - the root task to run
+
  @returns exit status, diagnostic output and the file-backed suite trace
 
  @throws Error if mise is unavailable, a section under test is absent, or the child cannot exit normally
@@ -188,6 +208,8 @@ async function writePackages({
 export async function runRootTestAggregateFixture({
   browserFails = false,
   ownedTestFails = false,
+  ownedMiseToml = DEFAULT_OWNED_MISE_TOML,
+  task = 'test',
 }: RootTestAggregateFixture,): Promise<RootTestAggregateResult> {
   /**
    Disposable resource removes configuration and outputs after the child has closed.
@@ -230,8 +252,18 @@ export async function runRootTestAggregateFixture({
   await writePackages({
     root,
     ownedTestFails,
+    ownedMiseToml,
   },);
   await Promise.all([
+    mkdir(
+      join(
+        root,
+        'package',
+        'toml-edit',
+        'core',
+      ),
+      { recursive: true, },
+    ),
     /**
      The extracted sections are read here so a missing aggregate fails this case, not the import.
      */
@@ -263,6 +295,16 @@ export async function runRootTestAggregateFixture({
       },),
     ),
   ],);
+  await symlink(
+    TOML_EDIT_SOURCE,
+    join(
+      root,
+      'package',
+      'toml-edit',
+      'core',
+      'src',
+    ),
+  );
   /**
    Child output is drained concurrently so diagnostics cannot block process completion.
    */
@@ -270,7 +312,7 @@ export async function runRootTestAggregateFixture({
     mise,
     [
       'run',
-      'test',
+      task,
     ],
     {
       cwd: root,

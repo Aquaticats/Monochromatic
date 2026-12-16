@@ -125,6 +125,14 @@ export type RootTestAggregateFixture = {
    One package suite failing must fail the aggregate and name that package.
    */
   readonly ownedTestFails?: boolean;
+  /**
+   The owned package's `mise.toml` text, when a case exercises a spelling other than the default table header.
+   */
+  readonly ownedMiseToml?: string;
+  /**
+   The root task to run, defaulting to the whole aggregate.
+   */
+  readonly task?: string;
 };
 
 /**
