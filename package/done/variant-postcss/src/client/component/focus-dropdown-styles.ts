@@ -47,6 +47,7 @@ export const FOCUS_DROPDOWN_STYLES: string = css(`
     border-style: solid;
     border-color: var(--fg);
     background-color: var(--bg);
+    color: var(--fg);
     padding-block: 0.25rem;
     padding-inline: 0;
     margin-block: 0;

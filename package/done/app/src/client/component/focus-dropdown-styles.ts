@@ -85,6 +85,7 @@ export const FOCUS_DROPDOWN_STYLES: string = [
       'border-style': 'solid',
       'border-color': cssVar('fg',),
       'background-color': cssVar('bg',),
+      color: cssVar('fg',),
       'padding-block': cssRem(MENU_PADDING,),
       'padding-inline': 0,
       'margin-block': 0,

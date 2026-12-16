@@ -714,6 +714,7 @@ await describe({
             expect(options[2]?.attributes.has('aria-current')).toBe(false);
 
             const styles = styleTextOf(element);
+            expect(ruleBody(styles, '.menu').split(';')).toContain('color:var(--fg)');
             expect(ruleBody(styles, '.option:focus-visible')).toContain('outline-style:solid');
             expect(ruleBody(styles, '.option[aria-current="true"]')).toContain('font-weight:700');
             expect(ruleBody(styles, '.option[aria-current="true"]::before')).toContain('content:');
