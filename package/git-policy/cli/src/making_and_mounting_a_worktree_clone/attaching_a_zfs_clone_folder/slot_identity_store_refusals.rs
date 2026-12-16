@@ -206,7 +206,7 @@ impl StoreRefusal {
                 bytes,
                 bound,
             } => format!(
-                "{} is {bytes} bytes, and one record may hold at most {bound} bytes, so it was refused rather than read into memory. That bound is derived from the kernel's own limits on one extended attribute value and one file name, so no folder this route's capture accepts can make a wider record, and nothing was written. Ways forward: restore that file from the administrator's copy, and report a file wider than the bound together with its size; no command in this repository raises the bound or removes a record, and nobody edits this store by hand.",
+                "{} is {bytes} bytes, and one record may hold at most {bound} bytes, so it was refused rather than read into memory. That bound is derived from the kernel's own limits on one extended attribute value and one file name, so no folder this route's capture accepts can make a wider record, and nothing was written. Ways forward: restore that file from the administrator's copy, and report a file wider than the bound together with its size; no command in this repository raises the bound, a removal root served ends a slot record only for the folder it recorded, and nobody edits this store by hand.",
                 path.display()
             ),
             StoreRefusal::RecordUnderAnotherName {

@@ -874,9 +874,15 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
-  After removal the old folder's identity can still be recorded by root.
-  An add to that vacant name uses ordinary Git if no binding,
-  destruction plan or clone dataset remains.
+  A removal root served ends the slot's record after the unmount,
+  only once the live slot folder is the one the record names,
+  so a name used, removed and used again is a ZFS clone again.
+  A record whose folder is gone without such a removal,
+  including one an earlier release left,
+  still keeps the slot off the clone route:
+  an add to that vacant name uses ordinary Git if no binding,
+  destruction plan or clone dataset remains,
+  and a folder put in the place of the recorded one is refused.
   This ordinary add keeps Git's own lock and checkout options.
   For a ZFS clone use a fresh folder name such as `topic-2`.
   Use lowercase ASCII letters and digits with hyphens only inside the name.
@@ -3026,7 +3032,11 @@ Stay out of the worktree until the command finishes,
 including when it resumes a previous attempt.
 If the command is interrupted,
 check `git monochromatic-git-policy-cli doctor` before retrying.
-A completed removal can leave a protected slot record after its worktree folder has gone.
+A removal root served ends the slot's record after the unmount,
+only once the live slot folder is the one the record names.
+A record whose folder is gone without such a removal,
+including one an earlier release left,
+can still stand after its worktree folder has gone.
 The doctor lists every missing path.
 The first missing folder with a matching record gets the recovery instructions for that report.
 A missing folder alone cannot confirm a successful removal.
