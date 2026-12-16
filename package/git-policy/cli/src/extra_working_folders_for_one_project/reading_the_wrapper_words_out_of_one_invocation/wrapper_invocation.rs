@@ -717,10 +717,35 @@ fn optional_locks_are_disabled(environment: &[(OsString, OsString)]) -> bool {
 }
 
 /// What:
-///  Whether one invocation's whole answer touches no lock of the repository it runs in,
-///  so the pass over the repository's lock files changes nothing it could say.
-///  `arguments` is the borrowed list this function neither owns nor changes,
-///  and `bool` is the answer.
+///  Which locks one invocation may take of the repository it runs in.
+///  `None` is an answer that touches no lock,
+///  `OptionalIndexOnly` Git's `status` with optional locks enabled,
+///  and `Required` every other answer, including one whose words this reader cannot place.
+/// Why:
+///  A command that takes only Git's optional `index.lock` goes on when it cannot take that lock,
+///  so it needs no walk of every Git directory before it starts;
+///  the full walk stays for every command that must take a lock,
+///  so an abandoned lock is still found by the command it would stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LocksAnAnswerMayTake = 'none' | 'optionalIndexOnly' | 'required';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum LocksAnAnswerMayTake {
+    /// The invocation's whole answer touches no lock of the repository.
+    None,
+    /// Git's `status` asks only for its optional `index.lock` and goes on without it.
+    OptionalIndexOnly,
+    /// The invocation may take or meet a lock of the repository, so the full pass stays.
+    Required,
+}
+
+/// What:
+///  Which locks one invocation may take:
+///  none for the namespace's help question and Git's global queries,
+///  Git's optional `index.lock` only for `status` with optional locks enabled,
+///  and required for every other answer.
 /// Why:
 ///  The wrapper's start meets the locks a killed command left before the command reaches Git,
 ///  and that pass costs what the repository holds:
@@ -728,38 +753,43 @@ fn optional_locks_are_disabled(environment: &[(OsString, OsString)]) -> bool {
 ///  which in this repository is 1,756,015 records costing about 1.2 s of every Git command
 ///  (issue 6923,
 ///  measured 2026-12-05T01:06:42-05:00).
-///  An invocation whose answer is a constant of the program,
-///  or one of a read-only command that takes no lock and meets none,
-///  gains nothing from that pass,
+///  An invocation whose answer touches no lock gains nothing from that pass,
 ///  so it skips it whole and reads no record and lists no directory.
+///  A `status` with optional locks enabled asks only for the index lock,
+///  which Git skips when it cannot take it,
+///  so its start looks only where its own index lock stands and reads records only when that lock exists.
+///  The full walk stays for every command that must take a lock,
+///  so an abandoned lock is still found by the command it would stop.
 ///  This is the one question the start asks,
-///  so a later invocation that may skip the pass is added here and nowhere else,
+///  so a later invocation that may skip part of the pass is added here and nowhere else,
 ///  and the namespace's own help question keeps its answer inside this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theAnswerTakesNoLock(args: string[], environment: Environment): boolean {
-///   if (asksForTheNamespaceHelp(args)) return true;
+/// function locksAnAnswerMayTake(args: string[], environment: Environment): LocksAnAnswerMayTake {
+///   if (asksForTheNamespaceHelp(args)) return 'none';
 ///   const clean = stripGlobalControls(args);
 ///   const layout = globalLayout(clean);
-///   if (layout.outcome === 'query') return true;
-///   if (layout.outcome !== 'command') return false;
+///   if (layout.outcome === 'query') return 'none';
+///   if (layout.outcome !== 'command') return 'required';
 ///   if (clean[layout.prefixLen] === 'status') {
-///     return optionTokens(clean.slice(0, layout.prefixLen)).includes('--no-optional-locks') || optionalLocksAreDisabled(environment);
+///     const disabled = optionTokens(clean.slice(0, layout.prefixLen)).includes('--no-optional-locks')
+///       || optionalLocksAreDisabled(environment);
+///     return disabled ? 'none' : 'optionalIndexOnly';
 ///   }
-///   return SUBCOMMANDS_THAT_TAKE_NO_LOCK.includes(clean[layout.prefixLen]);
+///   return SUBCOMMANDS_THAT_TAKE_NO_LOCK.includes(clean[layout.prefixLen]) ? 'none' : 'required';
 /// }
 /// ```
-pub(crate) fn the_answer_takes_no_lock(
+pub(crate) fn locks_an_answer_may_take(
     arguments: &[OsString],
     environment: &[(OsString, OsString)],
-) -> bool {
+) -> LocksAnAnswerMayTake {
     // A control record for the wrapper-only tokens `strip_global_controls` removes, which this answer has nothing else to
     //  say about.
     let mut controls: Controls = no_controls();
     // Whether the invocation is the namespace's own help question, whose whole answer is a constant.
     if asks_for_the_namespace_help(arguments) {
-        return true;
+        return LocksAnAnswerMayTake::None;
     }
     // The words with the wrapper-only tokens removed, which is where Git's own reading of the options begins.
     let clean: Vec<OsString> = strip_global_controls(arguments, &mut controls);
@@ -768,18 +798,18 @@ pub(crate) fn the_answer_takes_no_lock(
     // A global query is answered by Git before it reads any repository: `--version`, `--help`, `--exec-path`, a path of the
     //  documentation or the command inventory. None of them writes a file, so none can meet a lock.
     if layout.outcome == GlobalOutcome::Query {
-        return true;
+        return LocksAnAnswerMayTake::None;
     }
     // A missing value, an option Git refuses and a list with no subcommand all end in Git's own words, which the start
-    //  cannot decide from here; they keep the pass.
+    //  cannot decide from here; they keep the full pass.
     if layout.outcome != GlobalOutcome::Command {
-        return false;
+        return LocksAnAnswerMayTake::Required;
     }
     // The words from the subcommand on, which is the whole region this answer reads.
     let words: &[OsString] = clean.get(layout.prefix_len..).unwrap_or_default();
     // A command layout with no word after it cannot happen, and a list with none is no command this answer knows.
     let Some(word) = words.first() else {
-        return false;
+        return LocksAnAnswerMayTake::Required;
     };
     // Git compares the command name as raw bytes.
     let bytes: &[u8] = word.as_encoded_bytes();
@@ -787,13 +817,65 @@ pub(crate) fn the_answer_takes_no_lock(
     // Read only global option names. A directory after -C and a path after status
     // can both be named --no-optional-locks without disabling the index write.
     if bytes == b"status" {
-        return option_tokens(&clean[..layout.prefix_len])
+        // Whether the global option or the environment told Git to skip its optional index lock.
+        let disabled: bool = option_tokens(&clean[..layout.prefix_len])
             .into_iter()
             .any(|option| return option.as_encoded_bytes() == b"--no-optional-locks")
             || optional_locks_are_disabled(environment);
+        if disabled {
+            return LocksAnAnswerMayTake::None;
+        }
+        // Ordinary status asks only for Git's optional index lock, which Git goes on without when it cannot take it.
+        return LocksAnAnswerMayTake::OptionalIndexOnly;
     }
     // Whether the subcommand is one of the words that take no lock; `contains` compares the borrowed bytes of each.
-    return SUBCOMMANDS_THAT_TAKE_NO_LOCK.contains(&bytes);
+    if SUBCOMMANDS_THAT_TAKE_NO_LOCK.contains(&bytes) {
+        return LocksAnAnswerMayTake::None;
+    }
+    // Every other answer may take or meet a lock, so it keeps the full pass.
+    return LocksAnAnswerMayTake::Required;
+}
+
+/// What:
+///  Whether one invocation's whole answer touches no lock of the repository it runs in,
+///  so the pass over the repository's lock files changes nothing it could say.
+/// Why:
+///  A command that takes no lock meets none and leaves none,
+///  so the start can skip both the full walk and the optional index lock lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theAnswerTakesNoLock(args: string[], environment: Environment): boolean {
+///   return locksAnAnswerMayTake(args, environment) === 'none';
+/// }
+/// ```
+pub(crate) fn the_answer_takes_no_lock(
+    arguments: &[OsString],
+    environment: &[(OsString, OsString)],
+) -> bool {
+    // The answer is true only when the parsed invocation asks for no lock at all.
+    return locks_an_answer_may_take(arguments, environment) == LocksAnAnswerMayTake::None;
+}
+
+/// What:
+///  Whether one invocation asks only for Git's optional `index.lock`.
+/// Why:
+///  Such a command goes on when it cannot take that lock,
+///  so its start looks only where its own index lock stands instead of walking every Git directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theAnswerTakesOnlyAnOptionalLock(args: string[], environment: Environment): boolean {
+///   return locksAnAnswerMayTake(args, environment) === 'optionalIndexOnly';
+/// }
+/// ```
+pub(crate) fn the_answer_takes_only_an_optional_lock(
+    arguments: &[OsString],
+    environment: &[(OsString, OsString)],
+) -> bool {
+    // The answer is true only for ordinary status with optional locks enabled.
+    return locks_an_answer_may_take(arguments, environment)
+        == LocksAnAnswerMayTake::OptionalIndexOnly;
 }
 
 /// Position,

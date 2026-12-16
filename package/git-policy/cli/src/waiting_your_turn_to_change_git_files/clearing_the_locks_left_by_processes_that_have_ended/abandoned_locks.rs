@@ -113,6 +113,9 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
 const LINKED_WORKTREES_FOLDER: &str = "worktrees";
 
+/// The name Git gives the index lock that a status asks for only when optional locks are enabled.
+const INDEX_LOCK_FILE: &str = "index.lock";
+
 /// Match a data path with either name of this program's folder.
 /// Both can exist at once.
 /// Looking at the spelling avoids opening either folder.
@@ -353,32 +356,30 @@ fn stands_in_the_way(
 }
 
 /// What:
-///  Judge every lock of the Git directories `roots`,
+///  Judge the lock files `candidates` of the Git directory `first`,
 ///  remove the ones whose holder is proven gone,
-///  and say what was removed.
+///  and sweep the one window of records this pass read.
 /// Why:
-///  Every command that may meet a lock calls this once,
-///  so the proof,
-/// the sequence and the words are one rule everywhere.
+///  A full walk and a pass over one command's own optional index lock share the same proof,
+///  the same standing lines and the same record sweep,
+///  so both call this one loop and cannot diverge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function clearAbandonedLocks(roots: string[]): Outcome;
+/// function clearLocksAgainstRecords(first: string, commonDir: string, candidates: string[]): Outcome;
 /// ```
-pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
+fn clear_locks_against_records(
+    first: &Path,
+    common_dir: &Path,
+    candidates: Vec<PathBuf>,
+) -> Outcome {
     let mut outcome: Outcome = Outcome::default();
-    let searched: Walked = walked(roots);
-    let candidates: Vec<PathBuf> = searched.locks;
-    let Some(first) = roots.first() else {
-        return outcome;
-    };
-    let common_dir: PathBuf = common_directory_of(first.as_path());
     // One read of the records serves every lock of this pass, so a Git start costs what one window of the folder of
     //  records lists and not once per lock file a repository keeps.
     let records: RecordedHolders = if candidates.is_empty() {
-        RecordedHolders::for_cleanup_only(common_dir.as_path())
+        RecordedHolders::for_cleanup_only(common_dir)
     } else {
-        RecordedHolders::read(common_dir.as_path())
+        RecordedHolders::read(common_dir)
     };
     for lock in &candidates {
         match proving::clear_one_against(lock.as_path(), &records) {
@@ -388,7 +389,7 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
                 //  it cannot release itself, and nothing here may remove it.
                 //  Words stay where the person is: a lock of another linked worktree's own state is that worktree's,
                 //  and a command of this one neither waits for it nor reports it.
-                if stands_in_the_way(lock.as_path(), first.as_path(), common_dir.as_path())
+                if stands_in_the_way(lock.as_path(), first, common_dir)
                     && let Some(line) = standing_lock_line_against(lock.as_path(), &records)
                 {
                     outcome.unexplained.push(line);
@@ -411,7 +412,94 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
     //  number into the PID file, and a PID file left over from an earlier holder (the one case a record would be read for)
     //  is a lock no pass may remove.
     records.sweep(standing_lock_pids(outcome.standing.as_slice()).as_slice());
+    // The whole answer of this pass, with every removed lock and every standing line in order.
     return outcome;
+}
+
+/// What:
+///  Judge every lock of the Git directories `roots`,
+///  remove the ones whose holder is proven gone,
+///  and say what was removed.
+/// Why:
+///  Every command that may meet a lock calls this once,
+///  so the proof,
+/// the sequence and the words are one rule everywhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearAbandonedLocks(roots: string[]): Outcome;
+/// ```
+pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
+    let searched: Walked = walked(roots);
+    // A root list with no Git directory has no lock to judge and no record to sweep here.
+    let Some(first) = roots.first() else {
+        return Outcome::default();
+    };
+    // The common Git directory supplies the records of every worktree of this repository.
+    let common_dir: PathBuf = common_directory_of(first.as_path());
+    // The walk's candidates go through the same proof and sweep every full pass uses.
+    return clear_locks_against_records(first.as_path(), common_dir.as_path(), searched.locks);
+}
+
+/// What:
+///  Judge and clear the one lock a command that takes only Git's optional index lock may meet.
+/// Why:
+///  `git status` asks for `index.lock` only when optional locks are enabled and goes on without it when it cannot take it.
+///  It meets no reference lock, no `HEAD` lock and no other worktree's lock,
+///  so looking at its own index lock keeps an abandoned one clearable by the command that would meet it
+///  without walking every Git directory or reading a record window when no index lock stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearAbandonedLocksOfTheOptionalIndexLock(gitDir: string): Outcome {
+///   const lock = join(gitDir, 'index.lock');
+///   if (!existsNoFollow(lock)) return emptyOutcome;
+///   return clearLocksAgainstRecords(gitDir, commonDirectoryOf(gitDir), [lock]);
+/// }
+/// ```
+pub(crate) fn clear_abandoned_locks_of_the_optional_index_lock(git_dir: &Path) -> Outcome {
+    // The only lock an ordinary status can meet is its own worktree's index lock.
+    let lock: PathBuf = git_dir.join(INDEX_LOCK_FILE);
+    // A missing lock is the state of every ordinary status and costs one lookup, no record reading and no walk.
+    if std::fs::symlink_metadata(lock.as_path()).is_err() {
+        return Outcome::default();
+    }
+    // Linked worktrees share the common Git directory's records, so the proof reads that folder.
+    let common_dir: PathBuf = common_directory_of(git_dir);
+    // The one candidate is judged by the same proof and sweep every full pass uses.
+    return clear_locks_against_records(git_dir, common_dir.as_path(), vec![lock]);
+}
+
+/// What:
+///  Write one pass outcome's lines to `out` and return how many locks it removed.
+/// Why:
+///  Both the full pass and the optional index lock pass tell the person the same way,
+///  and a stream whose reader has gone is not a reason to stop the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tellWhatWasCleared(outcome: Outcome, out: Writable): number {
+///   const notice = outcome.notice();
+///   if (notice.length > 0) out.write(notice);
+///   return outcome.cleared.length;
+/// }
+/// ```
+fn tell_what_was_cleared(
+    outcome: Outcome,
+    out: &mut dyn std::io::Write,
+) -> usize {
+    // The lines one removal and one unexplained standing lock each contribute.
+    let notice: String = outcome.notice();
+    if !notice.is_empty() {
+        // A failed write leaves the command to go on; the proof already removed what it removed.
+        let written: std::io::Result<()> = out.write_all(notice.as_bytes());
+        if written.is_ok() {
+            // Flushing is best effort because the stream may already be gone.
+            let _flushed = out.flush();
+        }
+    }
+    // The caller counts only locks removed, not standing lines.
+    return outcome.cleared.len();
 }
 
 /// What:
@@ -428,15 +516,9 @@ pub fn clear_abandoned_locks_telling(
     roots: &[PathBuf],
     out: &mut dyn std::io::Write,
 ) -> usize {
+    // The full walk's outcome is told to the person the one way.
     let outcome: Outcome = clear_abandoned_locks(roots);
-    let notice: String = outcome.notice();
-    if !notice.is_empty() {
-        let written: std::io::Result<()> = out.write_all(notice.as_bytes());
-        if written.is_ok() {
-            let _flushed = out.flush();
-        }
-    }
-    return outcome.cleared.len();
+    return tell_what_was_cleared(outcome, out);
 }
 
 /// What:
@@ -484,15 +566,71 @@ pub fn roots_of_git_directory(git_dir: &Path) -> Vec<PathBuf> {
 }
 
 /// What:
+///  The Git directory of the worktree this command runs in, or nothing outside a repository.
+/// Why:
+///  Both the full lock pass and the optional index lock pass find their repository the same way,
+///  by reading a few small files and never by starting Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitDirectoryOfThisCommand(env: Environment, start: StartDirectory): string | undefined {
+///   const working = start.path() ?? '';
+///   const named = last(env.filter(([name]) => name === 'GIT_DIR')).map(([, value]) => join(working, value));
+///   return named ?? gitDirectoryOf(working);
+/// }
+/// ```
+fn git_directory_of_this_command(
+    environment: &[(std::ffi::OsString, std::ffi::OsString)],
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
+) -> Option<PathBuf> {
+    let working: PathBuf = start.path().map_or_else(PathBuf::new, Path::to_path_buf);
+    // `GIT_DIR` from the environment wins over the working directory's repository.
+    let mut named: Option<PathBuf> = None;
+    for (name, value) in environment.iter().rev() {
+        if name == std::ffi::OsStr::new("GIT_DIR") {
+            named = Some(working.join(value));
+            break;
+        }
+    }
+    // The named directory stands alone, and otherwise the working directory's repository supplies one.
+    let found: Option<PathBuf> = match named {
+        Some(directory) => Some(directory),
+        None => git_directory_of(working.as_path()),
+    };
+    return found;
+}
+
+/// What:
+///  Remember this command's repository and note this process in its record once.
+/// Why:
+///  A later start of a Git child or a killed command's lock proof reads the record,
+///  and a command that runs the pass twice in one process adds no second line of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteThisCommandInTheRepository(commonDir: string): void {
+///   rememberRepository(commonDir);
+///   if (recordedSelfOnce()) recordThisProcess(commonDir);
+/// }
+/// ```
+fn note_this_command_in_the_repository(common_dir: &Path) {
+    remember_repository(common_dir);
+    // One record per process: a command that runs the pass twice adds no second self line.
+    if the_self_record_is_this_processs() {
+        record_this_process(common_dir);
+    }
+}
+
+/// What:
 ///  Meet the locks of the repository the working directory is in,
 ///  before this command reaches Git:
 ///  remember the repository,
 ///  note this process in its record,
-///  and clear the locks whose holder is proven gone.
+///  and clear every lock whose holder is proven gone.
 /// Why:
-///  This is the one place a client command passes,
-///  so every command of any kind meets a clear repository,
-///  and a `git status` after a kill is enough to repair what the killed command left.
+///  This is the one place a command that must take a lock passes,
+///  so it meets a clear repository,
+///  and an abandoned lock is still found by the command it would stop.
 ///  The Git directory is found by reading a few small files,
 /// never by starting Git,
 ///  and a directory outside any repository costs one failed look.
@@ -505,33 +643,54 @@ pub fn meet_the_locks_of_the_working_directory(
     environment: &[(std::ffi::OsString, std::ffi::OsString)],
     start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) {
-    let working: PathBuf = start.path().map_or_else(PathBuf::new, Path::to_path_buf);
-    let mut named: Option<PathBuf> = None;
-    for (name, value) in environment.iter().rev() {
-        if name == std::ffi::OsStr::new("GIT_DIR") {
-            named = Some(working.join(value));
-            break;
-        }
-    }
-    let found: Option<PathBuf> = match named {
-        Some(directory) => Some(directory),
-        None => git_directory_of(working.as_path()),
-    };
-    let Some(git_dir) = found else {
+    // Outside any repository there is neither a record to write nor a lock to judge.
+    let Some(git_dir) = git_directory_of_this_command(environment, start) else {
         return;
     };
+    // The common Git directory holds the records for every worktree of this repository.
     let common: PathBuf = common_directory_of(git_dir.as_path());
-    remember_repository(common.as_path());
-    // One record per process: a command that runs the pass twice (a client, then a forward that meets another repository)
-    //  adds no second line and costs one atomic read.
-    if !the_self_record_is_this_processs() {
-        return;
-    }
-    record_this_process(common.as_path());
-    clear_abandoned_locks_telling(
+    // This process is noted before Git can take a lock, so a later command can prove a killed holder gone.
+    note_this_command_in_the_repository(common.as_path());
+    // Every lock of this worktree and the shared directory is judged and cleared.
+    let _cleared: usize = clear_abandoned_locks_telling(
         roots_of_git_directory(git_dir.as_path()).as_slice(),
         &mut std::io::stderr(),
     );
+}
+
+/// What:
+///  Meet the one optional index lock of the worktree this command runs in,
+///  before Git starts:
+///  remember the repository,
+///  note this process in its record,
+///  and clear the index lock when its holder is proven gone.
+/// Why:
+///  `git status` asks for the index lock only when optional locks are enabled and goes on when it cannot take it,
+///  so its start walks no Git directory and reads no record window when no index lock stands.
+///  The process still writes its own record, so a status that is killed while holding its optional index lock
+///  leaves a lock a later command that must take it can prove abandoned and clear.
+///  The full walk stays for every command that must take a lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// meetTheOptionalLocks(env, start) // own record, then only gitDir/index.lock when it stands
+/// ```
+pub(crate) fn meet_the_optional_locks_of_the_working_directory(
+    environment: &[(std::ffi::OsString, std::ffi::OsString)],
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
+) {
+    // Outside any repository there is no optional index lock to meet.
+    let Some(git_dir) = git_directory_of_this_command(environment, start) else {
+        return;
+    };
+    // The common Git directory holds the records for every worktree of this repository.
+    let common: PathBuf = common_directory_of(git_dir.as_path());
+    // This process is noted before Git can take its optional lock, so a later command can prove a killed holder gone.
+    note_this_command_in_the_repository(common.as_path());
+    // Only this worktree's index lock is judged, and no record window is read when it does not stand.
+    let outcome: Outcome = clear_abandoned_locks_of_the_optional_index_lock(git_dir.as_path());
+    // The lines for a cleared or standing index lock go to the person's standard error.
+    let _written: usize = tell_what_was_cleared(outcome, &mut std::io::stderr());
 }
 
 /// Controls of the answer that decides which locks are named stay out of the release executable.

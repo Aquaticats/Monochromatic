@@ -23,6 +23,7 @@ use super::{
     Outcome,
     Walked,
     clear_abandoned_locks,
+    clear_abandoned_locks_of_the_optional_index_lock,
     stands_in_the_way,
     walked,
 };
@@ -368,6 +369,86 @@ fn a_record_of_a_number_given_to_another_process_keeps_its_lock_and_goes_once_th
 }
 
 //endregion
+
+/// What:
+///  An abandoned `index.lock` of a recorded dead holder is cleared by the optional index lock pass,
+///  and an abandoned lock of another name is left to the full pass.
+/// Why:
+///  `git status` asks only for its optional `index.lock` and goes on when it cannot take it,
+///  so its start judges that lock alone without walking every Git directory.
+///  A full pass still judges every lock, and an index lock of a living process is never removed by either proof.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = clearAbandonedLocksOfTheOptionalIndexLock(gitDir);
+/// expect(outcome.cleared).toHaveLength(1);
+/// expect(indexLock).not.toExist();
+/// expect(otherLock).toExist();
+/// ```
+#[test]
+fn the_optional_index_lock_pass_clears_only_its_own_dead_lock() {
+    let root: PathBuf = fixture("optional-index-lock");
+    let repository_root: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repository_root.join(".git");
+    // A helper this control owns, whose birth identity is read while it waits, and which is then ended and collected.
+    let mut helper: Child =
+        spawn_owned_quiet(Command::new("sleep").arg(HELPER_HOLD_SECONDS)).expect("a helper starts");
+    let number: i64 = i64::from(helper.id());
+    let identity: String =
+        identity_of_process(number).expect("the helper's identity while it waits");
+    helper.kill().expect("the helper is ended");
+    wait_within(
+        helper,
+        Duration::from_secs(THE_CEILING_OF_THE_CONTROLS_WAIT),
+    )
+    .expect("the helper is collected once it ended");
+    // The record of the process that has just ended, in the folder this repository's commands write.
+    let folder: PathBuf = folder_of(git_dir.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the folder of records");
+    let record: PathBuf = folder.join(format!("{number}.finished"));
+    std::fs::write(
+        record.as_path(),
+        record_text(&[(SELF_KIND, number, identity)]).as_bytes(),
+    )
+    .expect("the record of a process that ended");
+    // The index lock this status would meet, with the PID file a killed Git leaves beside it.
+    let index_lock: PathBuf = git_dir.join("index.lock");
+    std::fs::write(index_lock.as_path(), b"").expect("the index lock");
+    std::fs::write(
+        pid_file_beside(index_lock.as_path()).as_path(),
+        format!("pid {number}\n").as_bytes(),
+    )
+    .expect("the PID file beside the index lock");
+    // Another abandoned lock of the same dead holder, which only the full pass may judge.
+    let other_lock: PathBuf = git_dir.join("packed-refs.lock");
+    std::fs::write(other_lock.as_path(), b"").expect("another lock");
+    std::fs::write(
+        pid_file_beside(other_lock.as_path()).as_path(),
+        format!("pid {number}\n").as_bytes(),
+    )
+    .expect("the PID file beside the other lock");
+    // The optional pass judges the index lock and leaves every other lock to the full pass.
+    let outcome: Outcome = clear_abandoned_locks_of_the_optional_index_lock(git_dir.as_path());
+    assert_eq!(
+        outcome.cleared.len(),
+        1,
+        "the optional pass clears its own index lock"
+    );
+    assert!(!index_lock.exists(), "the dead holder's index lock goes");
+    assert!(
+        !pid_file_beside(index_lock.as_path()).exists(),
+        "the index lock's PID file goes with it"
+    );
+    assert!(
+        other_lock.exists(),
+        "the optional pass leaves a lock of another name to the full pass"
+    );
+    assert!(
+        pid_file_beside(other_lock.as_path()).exists(),
+        "and leaves that lock's PID file too"
+    );
+    remove(root.as_path());
+}
 
 /// What:
 ///  A lock the pass cannot place below the common directory is named.
