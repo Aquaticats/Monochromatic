@@ -41,6 +41,11 @@ export type CoverageSummary = {
 const shardSeparator = '/';
 
 /**
+ Characters a scope option's name may use after the leading `--`, so its evidence file name stays inside the evidence directory.
+ */
+const evidenceNameCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+
+/**
  List one scope's mutant names on the host, exactly as a campaign of that scope would select them.
 
  @param select - cargo-mutants options that select the scope's mutants, such as `--file` pairs
@@ -173,6 +178,24 @@ export async function checkScopeCoverage({
   readonly additionalExclusions: readonly string[];
   readonly evidenceRoot: string;
 }): Promise<void> {
+  /**
+   Evidence file name of each scope, by scope option, checked before anything is listed or written.
+   */
+  const evidenceNames = new Map<string, string>();
+  for (const [option] of scopes) {
+    const name = option.slice(2);
+    if ((!option.startsWith('--')) || (name.length === 0) || (!usesOnly({
+      text: name,
+      allowed: evidenceNameCharacters,
+    })))
+      throw new CargoMutantsToolingError(`A scope option name must be -- followed by letters, digits, hyphens or underscores, got ${JSON.stringify(option)}.`);
+    if (evidenceNames.has(name))
+      throw new CargoMutantsToolingError(`Scope option ${option} is listed more than once; both would write ${name}.txt.`);
+    evidenceNames.set(
+      name,
+      option
+    );
+  }
   await mkdir(
     evidenceRoot,
     { recursive: true },
