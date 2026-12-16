@@ -1,5 +1,9 @@
 # Review of the documentation issues of round 031 of 098
 
+Note 2026-12-15T19:44:05-05:00:
+`package/hall-monitor/daemon` is now `package-paused/hall-monitor/daemon`
+(paused 2026-11-16).
+
 This file records the verdict and the lost-while-it-stays class for the twenty open review issues of round 031 of 098,
 labelled `documentation`,
 read against `origin/main` at commit `b87ee88560d92dbdfa008ccc16e43d6927376950` on 2026-12-15.

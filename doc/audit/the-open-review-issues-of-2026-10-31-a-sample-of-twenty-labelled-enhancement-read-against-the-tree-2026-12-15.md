@@ -1,5 +1,9 @@
 # The open review issues of 2026-10-31: twenty labelled `enhancement` read against the tree, 2026-12-15
 
+Note 2026-12-15T19:44:05-05:00:
+`package/hall-monitor/daemon` is now `package-paused/hall-monitor/daemon`
+(paused 2026-11-16).
+
 This document reads twenty open review issues labelled `enhancement` against
 `origin/main` at commit `d49a2ab2e6` on 2026-12-15,
 to measure on a sample what share of the 3,964 issues a review of the whole repository filed on 2026-10-31 still holds,

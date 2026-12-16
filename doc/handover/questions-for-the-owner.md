@@ -2608,12 +2608,6 @@ Each record is cited so the context is one read away.
   a copy still staging records no destination,
   so it is not detected until the record written before Git is on `main`;
   and the snapshot and clone routes can still carry a half-filled set from a busy source.
-- `package/hall-monitor/daemon` fails its own `lint:oxlint` on `test-import(require-eventual-artifact)`,
-  two findings before and four now that it has the tests issue 1297 asked for.
-  The rule needs an import from a built artifact,
-  and that package has none.
-  Should it gain a `dist` build,
-  or an exemption?
 - `mpm-shadow` launcher records named a folder carrying the version,
   so any newer install left them dangling (299 of 1051 records at 2026-11-08T18:17:00-05:00).
   The fix on `fix/mpm-shadow-launcher-records-and-lock-warning` records a path that names no version.

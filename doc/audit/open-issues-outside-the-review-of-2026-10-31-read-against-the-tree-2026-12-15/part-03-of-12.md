@@ -1,5 +1,9 @@
 # Open issues outside the 2026-10-31 review, part 03 of 12, read against the tree of 2026-12-15
 
+Note 2026-12-15T19:44:05-05:00:
+`package/hall-monitor/daemon` is now `package-paused/hall-monitor/daemon`
+(paused 2026-11-16).
+
 This file is an unapproved and non-final reading of 95 open issues,
 part 03 of 12 of the issues the whole-repository review of 2026-10-31 did not file,
 for the coordinating session's cut-the-backlog work.

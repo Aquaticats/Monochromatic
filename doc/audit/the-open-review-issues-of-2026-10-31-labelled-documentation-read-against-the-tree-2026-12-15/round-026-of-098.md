@@ -1,5 +1,9 @@
 # Open review issues of round 026 of 098, labelled documentation, read against the tree of 2026-12-15
 
+Note 2026-12-15T19:44:05-05:00:
+`package/hall-monitor/daemon` is now `package-paused/hall-monitor/daemon`
+(paused 2026-11-16).
+
 This file is a reading of twenty open issues labelled `documentation` from the 2026-10-31 repository review,
 round 026 of 098 of the documentation pass.
 Unapproved and non-final:
