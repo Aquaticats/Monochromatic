@@ -3515,7 +3515,8 @@ It ends at the first pass in which something came true,
 or at its bound,
 when it prints `none of 2 items came true before the bound of 600 seconds` and exits non-zero.
 Every git call a wait makes is bounded by what remains of the wait's own bound and runs in a process group of its own,
-which the bound ends; the sleep between two looks takes no more than what remains of the bound as well.
+which the bound ends;
+the sleep between two looks takes no more than what remains of the bound as well.
 So a wait ends at its own bound and leaves neither the command it started nor a child of that command behind.
 An item kind it does not read is refused rather than read as a merge,
 which is how the session's own script read every unknown kind.
@@ -5166,8 +5167,10 @@ the branch is pushed,
 and these lines are of the report the run ended with.
 ```
 
-The summary keeps `lastAssistantText` as the last assistant message the driver heard, whole,
-and `longestAssistantText` as the longest message the run said since its last prompt when a later short message replaced it,
+The summary keeps `lastAssistantText` as the last assistant message the driver heard,
+whole,
+and `longestAssistantText` as the longest message the run said since its last prompt
+when a later short message replaced it,
 so the report survives an answer to a later notice.
 This reads the longest assistant message since the last prompt the driver delivered,
 out of the Pi session file the summary names:
