@@ -220,3 +220,28 @@ fn ripgrep_configuration_following_is_seen() {
     };
     assert!(!configuration_follows_links(&words_off));
 }
+
+/// A link to a file inside a walked root is not added as a second path, because the root already reaches that file.
+#[test]
+fn an_inside_file_link_is_not_added() {
+    let scratch = crate::test_scratch::scratch();
+    let root = scratch.path().join("root");
+    fs::create_dir_all(root.join("sub")).expect("make root/sub");
+    fs::write(root.join("sub").join("file.txt"), "needle\n").expect("write file");
+    std::os::unix::fs::symlink("sub/file.txt", root.join("link.txt")).expect("make link");
+
+    let rewrite: FollowingRewrite = rewrite_following_walk(
+        "grep",
+        &arguments(&["-R", "needle", "root"]),
+        scratch.path(),
+    )
+    .expect("a following grep is rewritten");
+
+    assert!(
+        !rewrite.arguments.iter().any(|word| {
+            return word == &OsString::from("root/link.txt");
+        }),
+        "an inside link must not be added: {:?}",
+        rewrite.arguments
+    );
+}
