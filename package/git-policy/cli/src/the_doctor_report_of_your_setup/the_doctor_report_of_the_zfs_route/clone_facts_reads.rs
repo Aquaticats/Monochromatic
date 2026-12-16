@@ -45,6 +45,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Classification;
 /// The pool's own GUID for one dataset.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 /// The holders one all-namespace scan found,
 /// as the removal folder that owns the scan reports them.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_report::TheHoldersOfOneClone;
@@ -214,17 +215,20 @@ pub trait CloneFactsReads {
         object: &str,
     ) -> Reading<AccountingFacts>;
 
-    /// One fresh all-namespace scan for the clone,
-    /// or the reason the scan could not be made.
+    /// The holders root's scan file names for the clone,
+    /// or the reason its file did not answer.
     ///
     /// # Errors
     ///
-    /// The scan's own run nonce could not be made,
-    /// so its answer would be bound to nothing.
+    /// The root scan file is absent,
+    /// unreadable,
+    /// older than the clone's standing request,
+    /// or not a holder scan result.
     fn holder_scan(
         &self,
         clone: &str,
         clone_guid: DatasetGuid,
+        last_request: Option<&RequestNonce>,
     ) -> Result<TheHoldersOfOneClone, String>;
 
     /// Which of these tasks the caller's own session holds.

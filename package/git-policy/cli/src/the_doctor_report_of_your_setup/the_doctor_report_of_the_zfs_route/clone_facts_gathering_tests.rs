@@ -241,6 +241,7 @@ impl CloneFactsReads for ScriptedReads {
         &self,
         _clone: &str,
         _clone_guid: DatasetGuid,
+        _last_request: Option<&crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce>,
     ) -> Result<TheHoldersOfOneClone, String> {
         self.scan_reads.set(self.scan_reads.get() + 1);
         return self.scan.clone();
@@ -527,6 +528,32 @@ fn a_holder_is_named_by_its_namespace_and_its_task() {
         gathered.blocked.holders.holders == gathered.holders.holders,
         "the blocked line reads the same scan"
     );
+}
+
+/// What:
+///  An absent root scan file is unknown, said as absent, and never called no holder.
+/// Why:
+///  Doctor reads the file root publishes at every removal,
+///  and a missing file is a missing answer rather than a clear scan.
+#[test]
+fn an_absent_root_scan_file_is_unknown_and_says_absent() {
+    let healthy: CloneFacts = healthy_clone();
+    let mut reads: ScriptedReads = reads_of_the_healthy_clone(&healthy);
+    reads.scan = Err(String::from(
+        "the holders of `tank/clone` are unknown because the root holder scan file at `/run/git-worktree-clone-mount-results/7.holder-scan` is absent",
+    ));
+    let gathered: CloneFacts = gather_clone_facts(&request(&healthy), &reads);
+    assert!(gathered.holders.holders.is_empty());
+    let holders: CheckOutcome = check_holders(&gathered.holders);
+    let CheckOutcome::Unknown {
+        reason,
+    } = &holders
+    else {
+        panic!("an absent root scan file is unknown: {holders:?}");
+    };
+    assert!(reason.contains("is absent"), "{reason}");
+    assert!(!reason.contains("no holder"), "{reason}");
+    assert!(!reason.contains("found no holder"), "{reason}");
 }
 
 /// What:

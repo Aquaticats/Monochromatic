@@ -84,6 +84,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 /// The pool's own GUID for one dataset.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 /// The snapshots and bookmarks one clone holds.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory;
 /// The intent the clone's own property carries,
@@ -149,7 +150,22 @@ pub fn gather_clone_facts(
         plan.reading,
         PlanFileReading::Standing { .. } | PlanFileReading::Unreadable { .. }
     );
-    let holders: HolderFacts = holders_of(reads, clone.as_str(), clone_guid, request.caller_task);
+    // What: the last unmount request this clone carries, from its standing plan or its intent.
+    // Why:  `doctor` reads the root scan file for that request,
+    //  and a file answering an earlier request of this clone is said to be older.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lastRequest = lastUnmountRequestOf(&plan, &readings);
+    // ```
+    let last_request: Option<RequestNonce> = the_last_unmount_request(&plan, &readings);
+    let holders: HolderFacts = holders_of(
+        reads,
+        clone.as_str(),
+        clone_guid,
+        request.caller_task,
+        last_request.as_ref(),
+    );
     let snapshots: CloneSnapshotFacts = CloneSnapshotFacts {
         clone: clone.clone(),
         clone_createtxg: the_group_the_pool_answered(&identity),
@@ -262,6 +278,54 @@ fn recorded_outcomes_of(reading: &PlanFileReading) -> Vec<RecordedSnapshot> {
         | PlanFileReading::Unreadable {
             ..
         } => Vec::new(),
+    };
+}
+
+/// What:
+///  The unmount request this clone last carries,
+///  from its standing plan or its own unmount intent.
+/// Why:
+///  Root's scan file answers the request that wrote it,
+///  and `doctor` names the holders for that request alone,
+///  so a file from an earlier request is reported as older.
+///  No request standing leaves any last filed scan readable as the clone's last scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLastUnmountRequest(plan, readings): RequestNonce | undefined {
+///   if (plan.reading.kind === 'standing') return plan.reading.plan.facts.unmountNonce;
+///   if (readings.intent.kind === 'unmounting') return readings.intent.nonce;
+///   return undefined;
+/// }
+/// ```
+fn the_last_unmount_request(
+    plan: &RemovalPlanFacts,
+    readings: &SlotReadings,
+) -> Option<RequestNonce> {
+    return match &plan.reading {
+        PlanFileReading::Standing {
+            plan,
+            ..
+        } => Some(plan.facts.unmount_nonce.clone()),
+        PlanFileReading::NoPlan
+        | PlanFileReading::Unreadable {
+            ..
+        } => match &readings.intent {
+            IntentFacts::Unmounting {
+                nonce,
+            } => RequestNonce::parse(nonce.as_str()).ok(),
+            IntentFacts::Unasked
+            | IntentFacts::Absent
+            | IntentFacts::Mounting {
+                ..
+            }
+            | IntentFacts::Inherited {
+                ..
+            }
+            | IntentFacts::Unreadable {
+                ..
+            } => None,
+        },
     };
 }
 

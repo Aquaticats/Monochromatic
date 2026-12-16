@@ -122,6 +122,70 @@ fn a_result_for_another_request_is_stale() {
     ));
 }
 
+/// What:
+///  `doctor` reads the last scan for a clone with no request nonce or with its standing request's nonce,
+///  and an older request's nonce is refused as older.
+/// Why:
+///  Doctor has no request of its own to match, while a standing request makes another nonce an older file.
+#[test]
+fn the_last_request_reads_any_nonce_or_refuses_an_older_one() {
+    let (tree, scan_file) = a_folder("scan-file-last-request");
+    let (dataset, nonce) = a_request();
+    let scan: HolderScan = a_clear_scan(dataset, nonce.clone());
+    let path: PathBuf = tree.join(scan_file.entry_name(dataset));
+    std::fs::write(&path, scan.text()).expect("the result is written");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644))
+        .expect("the file's mode");
+    let without_a_request: HolderScan = scan_file
+        .read_the_scan_file_for_last_request(dataset, None)
+        .expect("doctor reads the last filed scan with no request nonce");
+    assert_eq!(without_a_request, scan);
+    let under_its_request: HolderScan = scan_file
+        .read_the_scan_file_for_last_request(dataset, Some(&nonce))
+        .expect("the file answers its own request");
+    assert_eq!(under_its_request, scan);
+    let other: RequestNonce =
+        RequestNonce::parse("fedcba9876543210fedcba9876543210").expect("a nonce");
+    let refusal = scan_file
+        .read_the_scan_file_for_last_request(dataset, Some(&other))
+        .expect_err("a file answering another request is older");
+    assert!(matches!(refusal, ScanFileRefusal::Stale { .. }));
+    let words: String = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_words_of_a_scan_file_refusal::the_words_of_a_scan_file_refusal(&refusal);
+    assert!(
+        words.contains("is older than the request at hand"),
+        "{words}"
+    );
+    assert!(!words.contains("no holder"), "{words}");
+}
+
+/// What:
+///  An absent file and an unreadable file are said as absent and unreadable,
+///  never as a clear answer that no holder exists.
+/// Why:
+///  A person must look at the file or the account's permission rather than trust a clear holder list.
+#[test]
+fn a_missing_or_unreadable_file_is_said_as_that() {
+    let (tree, scan_file) = a_folder("scan-file-words");
+    let (dataset, nonce) = a_request();
+    let absent: ScanFileRefusal = scan_file
+        .read_the_scan_file(dataset, &nonce)
+        .expect_err("a missing file is a refusal");
+    let absent_words: String = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_words_of_a_scan_file_refusal::the_words_of_a_scan_file_refusal(&absent);
+    assert!(absent_words.contains("is absent"), "{absent_words}");
+    assert!(!absent_words.contains("no holder"), "{absent_words}");
+    let path: PathBuf = tree.join(scan_file.entry_name(dataset));
+    std::fs::write(&path, a_clear_scan(dataset, nonce.clone()).text())
+        .expect("the result is written");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))
+        .expect("a mode the design does not give");
+    let wrong_mode: ScanFileRefusal = scan_file
+        .read_the_scan_file(dataset, &nonce)
+        .expect_err("a wrong mode is a refusal");
+    let mode_words: String = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_words_of_a_scan_file_refusal::the_words_of_a_scan_file_refusal(&wrong_mode);
+    assert!(mode_words.contains("is unreadable"), "{mode_words}");
+    assert!(!mode_words.contains("no holder"), "{mode_words}");
+}
+
 /// A file of another mode,
 /// and a text that is not a result,
 /// are refused before anything in it is used.

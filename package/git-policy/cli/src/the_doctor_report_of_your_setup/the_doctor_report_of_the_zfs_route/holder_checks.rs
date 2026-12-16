@@ -55,6 +55,9 @@ pub struct NamespaceHold {
     pub source: String,
     /// Where the mount stands in that namespace.
     pub mount_point: PathBuf,
+    /// The program, process number and start time of the process the scan read it through,
+    /// in the words a person acts on.
+    pub(crate) process_words: String,
 }
 
 /// What:
@@ -112,12 +115,20 @@ pub fn check_holders(facts: &HolderFacts) -> CheckOutcome {
             .holders
             .iter()
             .map(|holder| {
+                // What: one holder named by its namespace, source, path, and the process behind its task.
+                // Why:  a namespace number and a task number alone leave a person without the program to act on,
+                //  so the holder's process words name the program, its process number and when it started.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return `${holder.namespace} mounts ${holder.source} at ${holder.mountPoint}: ${holder.processWords}`;
+                // ```
                 return format!(
-                    "{} (task {}) mounts {} at {}",
+                    "{} mounts {} at {}: {}",
                     holder.namespace,
-                    holder.representative_pid,
                     holder.source,
-                    holder.mount_point.display()
+                    holder.mount_point.display(),
+                    holder.process_words
                 );
             })
             .collect();
@@ -133,8 +144,17 @@ pub fn check_holders(facts: &HolderFacts) -> CheckOutcome {
         return finding("holder", detail);
     }
     if !facts.incomplete.is_empty() {
+        // What: an unknown answer that names the reason the scan did not answer,
+        //       without saying the scan found no holder.
+        // Why:  a root scan file that is absent, unreadable or older is said as exactly that,
+        //  and a person must not read it as a clear answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return unknown(`Whether any namespace holds ${clone} is unproved. ${incompleteReport(incomplete)}`);
+        // ```
         return unknown(format!(
-            "The scan found no holder of `{clone}`. {}. Absence in every namespace is unproved.",
+            "Whether any namespace holds `{clone}` is unproved. {}",
             facts.incomplete_read_report()
         ));
     }

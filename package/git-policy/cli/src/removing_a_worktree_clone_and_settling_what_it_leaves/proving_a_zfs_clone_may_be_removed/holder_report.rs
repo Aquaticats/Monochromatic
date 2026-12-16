@@ -33,6 +33,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     FreshHolderScan,
     TheLiveHolderScan,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::the_process_number_of_a_scan_task;
 use std::path::{
     Path,
     PathBuf,
@@ -150,20 +151,56 @@ pub fn holders_of(scan: &HolderScan) -> TheHoldersOfOneClone {
 }
 
 /// What:
-///  The task number one scan row names,
-///  and zero when the row's task name is not a number.
+///  The process number one scan row names,
+///  and zero when the row's task path names no process.
 /// Why:
 ///  The scan prints a task as the path it read,
-///  so the last component is the kernel's own number,
-///  and a name that is not one is a task no person can look at:
-///  the namespace is still named and the row is not dropped,
+///  such as `/proc/1234/task/1235`,
+///  and the process a person acts on is the number before `task`,
+///  not its thread's number;
+///  a path naming no number is a holder no person can look at,
+///  and the namespace is still named and the row is not dropped,
 ///  because a holder whose task nobody can read still blocks a removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pid = theProcessNumberOfAScanTask(task) ?? 0;
+/// ```
 fn a_task_number(task: &Path) -> u32 {
-    return task
-        .file_name()
-        .and_then(|name| return name.to_str())
-        .and_then(|text| return text.parse().ok())
-        .unwrap_or(0);
+    return the_process_number_of_a_scan_task(task).unwrap_or(0);
+}
+
+/// What:
+///  One scan root's file holds,
+///  in the shape doctor reads:
+///  every other namespace that holds the clone and every read that fell short,
+///  without the root handler's own mounts.
+/// Why:
+///  Root's scan runs in the handler's own mount namespace,
+///  where the clone's slot mount is expected and not a holder another namespace keeps,
+///  so the file's other namespaces are the holders `doctor` names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = theHoldersTheRootScanFiled(scan);
+/// ```
+pub(crate) fn the_holders_the_root_scan_filed(scan: &HolderScan) -> TheHoldersOfOneClone {
+    let mut holders: Vec<AProvenHolder> = Vec::new();
+    for holder in &scan.holders {
+        for mount in &holder.mounts {
+            holders.push(AProvenHolder {
+                namespace: String::from(holder.namespace()),
+                task: a_task_number(holder.task.as_path()),
+                mount_point: mount.mount_point.clone(),
+            });
+        }
+    }
+    return TheHoldersOfOneClone {
+        holders,
+        own_mounts: Vec::new(),
+        own_namespace: None,
+        incomplete: describe_incomplete_reads(&scan.incomplete),
+    };
 }
 
 /// What:
