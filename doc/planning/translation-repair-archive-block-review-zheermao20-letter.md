@@ -1,5 +1,22 @@
 # Translation repair: the archive block review and the zheermao20 letter
 
+Note 2026-12-15T19:25:30-05:00:
+the three gaps this record found were closed later on 2026-10-21,
+so the fixes are no longer queued.
+The review round is classified as a writer round and runs on the writers' window
+(`doc/decision/translation-repair-straggler-grace.md`,
+Addendum 2026-10-21;
+`package/translation-repair/archive/src/archive-block-review-stage.ts` passes `grace.writerMs`,
+ledger B713,
+landed in `84710a6fc1`).
+A composite candidate of disjoint revisions landed in `46f2959d96`
+(ledger B712;
+`compositeOfDisjointRevisions` in `archive-block-review-stage.ts`).
+And `repairArchiveBlocks` keeps the review stage's findings
+(`package/translation-repair/page-check/src/corpus-run/archive-block-repair.ts`,
+ledger B714,
+landed in `ae37ee5a97`).
+
 On 2026-10-21 the read of run `zheermao20`
 ([the pass log of 2026-10-21](translation-repair-openrouter-2026-09-03-2026-10-21.md))
 found the email letter of entry `zheermao101` worse than in `zheermao19`.
