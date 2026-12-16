@@ -167,9 +167,12 @@ export function formatTooltipHtml(
    */
   const name = escapeHtml(probe.npmName,);
   /**
-   Escaped resolved version paired with the name in the tooltip header.
+   Escaped resolved version suffix paired with the name in the tooltip header; omitted when the probe failed before version resolution.
    */
-  const version = escapeHtml(probe.resolvedVersion,);
+  const version = probe.resolvedVersion
+    === undefined
+    ? ''
+    : `@${escapeHtml(probe.resolvedVersion,)}`;
   /**
    Escaped license-class label rendered in the table.
    */
@@ -189,7 +192,7 @@ export function formatTooltipHtml(
     ? ''
     : `<div class="tooltip-unknown">unknown: ${escapeHtml(probe.unknownReason,)}</div>`;
   return `<div class="tooltip">
-      <div class="tooltip-name">${name}@${version}</div>
+      <div class="tooltip-name">${name}${version}</div>
       <table class="tooltip-table">
         <tr><th>leaf</th><td>${formatBool(probe.isLeaf,)}</td></tr>
         <tr><th>TS ratio</th><td>${formatNum(probe.tsRatioOrNull,)}</td></tr>

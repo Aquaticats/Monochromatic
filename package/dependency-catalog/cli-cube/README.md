@@ -140,6 +140,11 @@ Packages without a parseable GitHub `repository.url` (gitlab-hosted,
 private,
 missing) render with their TS/size/maintenance dims marked unknown.
 Their glyph lives in a separate "unknown" cluster at the edge of the scene.
+A probe whose registry fetch fails is marked `unknown: fetch-failed` rather than
+`private-or-404` and carries no fabricated version,
+leaf flag,
+or download count;
+a failed downloads request leaves only the download count unknown.
 
 ## Verification checklist (manual)
 

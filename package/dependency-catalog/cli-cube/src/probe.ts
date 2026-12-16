@@ -26,6 +26,7 @@ import type { Cache, } from './cache.ts';
 import type { CatalogEntry, } from './catalog.ts';
 import {
   classifyLicense,
+  DOWNLOADS_UNKNOWN,
   LANGUAGES_UNKNOWN,
   LAST_COMMIT_UNKNOWN,
   parseRepository,
@@ -46,7 +47,12 @@ import { probeTransitive, } from './probe-transitive.ts';
 /**
  Reason an attribute resolved to "unknown".
  */
-export type UnknownReason = 'no-repo' | 'non-github' | 'monorepo' | 'private-or-404';
+export type UnknownReason =
+  | 'no-repo'
+  | 'non-github'
+  | 'monorepo'
+  | 'private-or-404'
+  | 'fetch-failed';
 
 /**
  Re-exported license-class type for downstream consumers.
@@ -72,38 +78,38 @@ export type PackageProbe = Readonly<{
    */
   npmName: string;
   /**
-   Concrete version used for all measurements.
+   Concrete version used for all measurements; absent when the registry probe failed.
    */
-  resolvedVersion: string;
+  resolvedVersion?: string;
 
   /**
-   `true` when `dependencies` is empty / absent; package has no runtime deps.
+   `true` when `dependencies` is empty / absent; package has no runtime deps; absent when the registry probe failed.
    */
-  isLeaf: boolean;
+  isLeaf?: boolean;
   /**
-   Weekly downloads from npm registry; 0 for niche packages, never null.
+   Weekly downloads from npm registry; absent when the downloads probe failed.
    */
-  weeklyDownloads: number;
+  weeklyDownloads?: number;
   /**
-   Self install size (unpacked tarball) in bytes; from `dist.unpackedSize`.
+   Self install size (unpacked tarball) in bytes; from `dist.unpackedSize`, absent when the registry probe failed.
    */
-  installSizeBytes: number;
+  installSizeBytes?: number;
   /**
-   Days since the package was first published.
+   Days since the package was first published; absent when the registry probe failed.
    */
-  packageAgeDays: number;
+  packageAgeDays?: number;
   /**
    License class inferred from the `license` field.
    */
   licenseClass: LicenseClass;
   /**
-   Count of `dependencies` entries in the version manifest.
+   Count of `dependencies` entries in the version manifest; absent when the registry probe failed.
    */
-  runtimeDepCount: number;
+  runtimeDepCount?: number;
   /**
-   Best-effort transitive dep count via depth-bounded registry walk; capped at depth 5.
+   Best-effort transitive dep count via depth-bounded registry walk; capped at depth 5; absent when the registry probe failed.
    */
-  transitiveDepCount: number;
+  transitiveDepCount?: number;
 
   /**
    TS bytes / total bytes per GitHub Linguist; absent when unknown.
@@ -195,7 +201,7 @@ function computeUnknownReason(
  
  @param err - The underlying error.
  
- @returns A {@link PackageProbe} with zeroed continuous fields and `unknownReason: 'private-or-404'`.
+ @returns A {@link PackageProbe} carrying `unknownReason: 'fetch-failed'` and no fabricated measured fields.
  */
 function failedProbe(
   {
@@ -210,16 +216,9 @@ function failedProbe(
   return {
     catalogKey: entry.catalogKey,
     npmName: entry.npmName,
-    resolvedVersion: entry.range,
-    isLeaf: true,
-    weeklyDownloads: 0,
-    installSizeBytes: 0,
-    packageAgeDays: 0,
     licenseClass: 'unknown',
-    runtimeDepCount: 0,
-    transitiveDepCount: 0,
     isMonorepoHoused: false,
-    unknownReason: 'private-or-404',
+    unknownReason: 'fetch-failed',
   };
 }
 
@@ -310,7 +309,7 @@ async function probeOne(
         .getTime()) / MS_PER_DAY,);
 
   /**
-   Weekly download count from the npm registry; surfaces popularity as a visual channel.
+   Weekly download count from the npm registry, or {@link DOWNLOADS_UNKNOWN}; surfaces popularity as a visual channel.
    */
   const weeklyDownloads = await probeDownloads({
     npmName: entry.npmName,
@@ -442,7 +441,7 @@ async function probeOne(
     npmName: entry.npmName,
     resolvedVersion,
     isLeaf,
-    weeklyDownloads,
+    ...(weeklyDownloads === DOWNLOADS_UNKNOWN ? {} : { weeklyDownloads, }),
     installSizeBytes,
     packageAgeDays,
     licenseClass,

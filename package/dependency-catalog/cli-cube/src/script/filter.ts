@@ -205,12 +205,16 @@ export function extractDim(
     ),);
   }
   if (dim === 'logInstallSize') {
+    if (probe.installSizeBytes === undefined)
+      return DIM_UNKNOWN;
     return Math.log10(Math.max(
       probe.installSizeBytes,
       LOG_FLOOR,
     ),);
   }
   if (dim === 'logDownloads') {
+    if (probe.weeklyDownloads === undefined)
+      return DIM_UNKNOWN;
     return Math.log10(Math.max(
       probe.weeklyDownloads,
       LOG_FLOOR,
@@ -220,17 +224,21 @@ export function extractDim(
     return probe.tsRatioOrNull
       ?? DIM_UNKNOWN;
   if (dim === 'runtimeDepCount')
-    return probe.runtimeDepCount;
+    return probe.runtimeDepCount
+      ?? DIM_UNKNOWN;
   if (dim === 'transitiveDepCount')
-    return probe.transitiveDepCount;
+    return probe.transitiveDepCount
+      ?? DIM_UNKNOWN;
   if (dim === 'logPackageAge') {
+    if (probe.packageAgeDays === undefined)
+      return DIM_UNKNOWN;
     return Math.log10(Math.max(
       probe.packageAgeDays,
       LOG_FLOOR,
     ),);
   }
   if (dim === 'isLeafNumeric')
-    return probe.isLeaf ? 1 : 0;
+    return probe.isLeaf === undefined ? DIM_UNKNOWN : (probe.isLeaf ? 1 : 0);
   if (dim === 'licenseClassNumeric')
     return LICENSE_CODES[probe.licenseClass];
   throw new Error(`Unknown dim: ${dim as string}`,);
@@ -279,7 +287,8 @@ export function derivedBool(
   },
 ): boolean | typeof DERIVED_BOOL_UNKNOWN {
   if (key === 'isLeaf')
-    return probe.isLeaf;
+    return probe.isLeaf
+      ?? DERIVED_BOOL_UNKNOWN;
   if (key === 'tsMajority') {
     if (probe.tsRatioOrNull
       === undefined)

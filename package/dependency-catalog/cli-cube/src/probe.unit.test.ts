@@ -474,11 +474,12 @@ await describe({
     },),
 
     it({
-      name: 'probeAll handles failed entries via the failedProbe stub (private-or-404)',
+      name: 'probeAll marks failed entries as fetch-failed without fabricated fields',
       fn: async ({ sinon, },) => {
         // No cache entries for this package; manifest fetch will fail because
         // the test runs without network credentials. The orchestrator catches
-        // the failure and emits a failedProbe with unknownReason='private-or-404'.
+        // the failure and emits a failedProbe with unknownReason='fetch-failed'
+        // and no measured-looking values.
         await using cacheDir = await tempPopulatedCache({ entries: {}, },);
         const cache = createCache({ rootDir: cacheDir.rootDir, },);
         sinon.stub(globalThis, 'fetch',).rejects(
@@ -491,9 +492,59 @@ await describe({
           ],
           cache,
         },);
-        expect(probe?.unknownReason,).toBe('private-or-404',);
+        expect(probe?.unknownReason,).toBe('fetch-failed',);
         expect(probe?.tsRatioOrNull,).toBeUndefined();
-        expect(probe?.weeklyDownloads,).toBe(0,);
+        expect(probe?.resolvedVersion,).toBeUndefined();
+        expect(probe?.isLeaf,).toBeUndefined();
+        expect(probe?.weeklyDownloads,).toBeUndefined();
+      },
+      timeout: 10_000,
+    },),
+
+    it({
+      name: 'probeAll leaves downloads absent when the downloads endpoint fails',
+      fn: async ({ sinon, },) => {
+        await using cacheDir = await tempPopulatedCache({
+          entries: {
+            'preact/_pkg': [
+              {
+                field: 'registry',
+                value: {
+                  'dist-tags': { latest: '10.26.0', },
+                  time: { created: '2014-01-01T00:00:00.000Z', },
+                  versions: {
+                    '10.26.0': {
+                      license: 'MIT',
+                      repository: 'https://github.com/preactjs/preact',
+                      dependencies: {},
+                      dist: { unpackedSize: 250_000, },
+                    },
+                  },
+                },
+              },
+            ],
+            'preactjs/preact/_repo': [
+              { field: 'languages', value: { TypeScript: 900, JavaScript: 100, }, },
+              { field: 'pushed_at',
+                value: new Date(Date.now() - (14 * 86_400_000),).toISOString(), },
+            ],
+            'preact/10.26.0': [
+              { field: 'transitive', value: 0, },
+            ],
+          },
+        },);
+        const cache = createCache({ rootDir: cacheDir.rootDir, },);
+        sinon.stub(globalThis, 'fetch',).rejects(
+          new Error('downloads endpoint unavailable',),
+        );
+        const [probe,] = await probeAll({
+          entries: [
+            { catalogKey: 'preact', npmName: 'preact', range: '^10.26.0', },
+          ],
+          cache,
+        },);
+        expect(probe?.unknownReason,).toBeUndefined();
+        expect(probe?.weeklyDownloads,).toBeUndefined();
       },
       timeout: 10_000,
     },),
