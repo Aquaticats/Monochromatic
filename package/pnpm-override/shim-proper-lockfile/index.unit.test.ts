@@ -723,6 +723,28 @@ await describe({
             expect((thrown as Error).message,).toContain(fixture.lockPath,);
           },
         },),
+        it({
+          name: 'names the process that holds the lock in the ELOCKED message of both entry points',
+          fn: async () => {
+            await using fixture = await makeTarget();
+
+            const held = lockfile.lockSync(fixture.target,);
+            const syncThrown = caughtFrom(() => {
+              lockfile.lockSync(fixture.target,);
+            },);
+            const asyncThrown = await rejectionFrom(async () => {
+              await lockfile.lock(fixture.target, { retries: 0, },);
+            },);
+            held();
+
+            for (const thrown of [syncThrown, asyncThrown,]) {
+              expect(thrown,).toHaveProperty('code', HELD_CODE,);
+              expect((thrown as Error).message,).toContain(fixture.lockPath,);
+              expect((thrown as Error).message,).toContain(String(process.pid,),);
+            }
+          },
+          timeout: ASYNC_CASE_TIMEOUT_MS,
+        },),
       ],
     },),
     //endregion lockSync
