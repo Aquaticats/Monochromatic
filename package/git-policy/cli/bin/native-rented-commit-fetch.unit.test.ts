@@ -553,10 +553,11 @@ await describe({
             if (run.error !== undefined)
               throw run.error;
             expect(run.status,).not.toBe(0,);
-            expect(existsSync(join(
+            const trackedPath = join(
               repositoryDir,
               'tracked.txt',
-            ),),).toBe(false,);
+            );
+            expect(existsSync(trackedPath,),).toBe(false,);
           },
         },),
       ],

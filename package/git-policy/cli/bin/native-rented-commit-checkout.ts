@@ -122,6 +122,9 @@ export function commitCheckoutLinesOf({
       '--quiet',
     ],
   },);
+  /**
+   The line that asks whether the repository has an origin remote.
+   */
   const getUrlLine = gitLineOf({
     prefix: gitPrefix,
     repositoryDir,
@@ -131,6 +134,9 @@ export function commitCheckoutLinesOf({
       'origin',
     ],
   },);
+  /**
+   The line that adds the anonymous origin remote when none exists.
+   */
   const addRemoteLine = gitLineOf({
     prefix: gitPrefix,
     repositoryDir,
@@ -141,6 +147,9 @@ export function commitCheckoutLinesOf({
       quotedRemoteUrl,
     ],
   },);
+  /**
+   The line that points an existing origin remote at the anonymous URL.
+   */
   const setUrlLine = gitLineOf({
     prefix: gitPrefix,
     repositoryDir,
@@ -151,6 +160,9 @@ export function commitCheckoutLinesOf({
       quotedRemoteUrl,
     ],
   },);
+  /**
+   The line that reads the commit `HEAD` names.
+   */
   const headLine = gitLineOf({
     prefix: gitPrefix,
     repositoryDir,
@@ -159,6 +171,9 @@ export function commitCheckoutLinesOf({
       'HEAD',
     ],
   },);
+  /**
+   The line that fetches the full commit shallowly from the anonymous remote.
+   */
   const fetchLine = gitLineOf({
     prefix: gitPrefix,
     repositoryDir,
@@ -170,6 +185,9 @@ export function commitCheckoutLinesOf({
       quotedCommit,
     ],
   },);
+  /**
+   The line that detaches `HEAD` at the full commit.
+   */
   const checkoutLine = gitLineOf({
     prefix: gitPrefix,
     repositoryDir,
@@ -181,6 +199,9 @@ export function commitCheckoutLinesOf({
       quotedCommit,
     ],
   },);
+  /**
+   The line that resets tracked files and the index to the full commit.
+   */
   const resetLine = gitLineOf({
     prefix: gitPrefix,
     repositoryDir,
@@ -191,6 +212,9 @@ export function commitCheckoutLinesOf({
       quotedCommit,
     ],
   },);
+  /**
+   The line that removes untracked and ignored files left from another tree.
+   */
   const cleanLine = gitLineOf({
     prefix: gitPrefix,
     repositoryDir,
