@@ -5649,6 +5649,28 @@ Commands without a table of their own (`rm`,
 `read-tree`,
 `restore` and the `--abort` commands) take the hatch directly after the subcommand.
 
+#### States the guards do not cover
+
+Each was seen or read in the code on 2026-12-15,
+is rare,
+and costs less than a guard for it would.
+They are known limits and not faults to mend:
+
+- The executable bit of a file marked `assume-unchanged`:
+  a forced checkout sets it back to what the index holds and says nothing.
+  `chmod +x` brings it back (issue 6980).
+- A file outside the worktree that `git checkout-index -f --prefix=<path>` or `git read-tree -u --prefix=<path>` names:
+  it is overwritten as you typed it (issue 6981).
+- A removal typed inside a container or a sandbox with a process namespace of its own:
+  it sees the programs of that namespace alone,
+  so it takes a worktree a program outside works in.
+  Uncommitted files still stop it;
+  that program's folder and the ignored files go (issue 6982).
+  Remove worktrees from an ordinary shell of the machine.
+- A btrfs subvolume you made inside a worktree and named `cli-git-deleting-` and sixteen hexadecimal digits:
+  that is the wrapper's own name for a subvolume it deletes,
+  and a removal takes yours for one.
+
 ### The remote settings every worktree shares
 
 The owner chose "Refuse in worktrees (Recommended)" on 2026-11-10
