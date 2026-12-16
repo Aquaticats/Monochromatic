@@ -200,9 +200,11 @@ impl ReplyBuffer {
         &mut self,
         requested: u64,
     ) -> Result<usize, ReplyRefusal> {
-        if usize::try_from(requested).is_ok_and(|size| {
-            return size <= self.bytes.len();
-        }) {
+        let fits: bool = match usize::try_from(requested) {
+            Ok(size) => size <= self.bytes.len(),
+            Err(_) => false,
+        };
+        if fits {
             return Ok(self.bytes.len());
         }
         if requested > MAXIMUM_REPLY_SIZE as u64 {
@@ -264,13 +266,13 @@ impl ReplyBuffer {
                 capacity: self.bytes.len(),
             });
         }
-        return NvList::unpack(&self.bytes[..length])
-            .map(Some)
-            .map_err(|error| {
-                return ReplyError::Decode {
-                    value: error,
-                };
-            });
+        let unpacked = NvList::unpack(&self.bytes[..length]);
+        return match unpacked {
+            Ok(list) => Ok(Some(list)),
+            Err(error) => Err(ReplyError::Decode {
+                value: error,
+            }),
+        };
     }
 }
 

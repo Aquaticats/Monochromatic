@@ -225,10 +225,24 @@ fn places_of(
             });
         }
     }
-    places.sort_by_key(|place| {
-        return place.offset;
-    });
+    places.sort_by_key(place_offset);
     return places;
+}
+
+/// What:
+/// `fn place_offset(place: &Placed) -> usize` reads the byte offset of one placed section.
+/// Why:
+/// `sort_by_key` needs a named function so the sort passes no closure;
+/// `usize` is the unsigned index sibling of `u32` and `u64` that `slice` indexing uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function placeOffset(place: Placed): number {
+///   return place.offset;
+/// }
+/// ```
+fn place_offset(place: &Placed) -> usize {
+    return place.offset;
 }
 
 /// Refuse a section list with a gap,
@@ -320,9 +334,13 @@ fn place_of<'a>(
     path: &Path,
     step: Step,
 ) -> Result<&'a Placed, Refusal> {
-    let found: Option<&Placed> = places.iter().find(|place| {
-        return place.which == which;
-    });
+    let mut found: Option<&Placed> = None;
+    for place in places {
+        if place.which == which {
+            found = Some(place);
+            break;
+        }
+    }
     let Some(place): Option<&Placed> = found else {
         return Err(refusal_at(
             step,

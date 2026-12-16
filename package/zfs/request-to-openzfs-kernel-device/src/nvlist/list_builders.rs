@@ -39,9 +39,13 @@ impl NvList {
     ) -> &mut NvList {
         let pair_name: String = name.into();
         if self.nvflag & NV_UNIQUE_NAME != 0 {
-            self.pairs.retain(|pair| {
-                return pair.name != pair_name;
-            });
+            let mut kept: Vec<NvPair> = Vec::with_capacity(self.pairs.len());
+            for pair in self.pairs.drain(..) {
+                if pair.name != pair_name {
+                    kept.push(pair);
+                }
+            }
+            self.pairs = kept;
         }
         self.pairs.push(NvPair {
             name: pair_name,

@@ -65,12 +65,17 @@ fn control(
     name: &str,
 ) -> io::Result<String> {
     let path = parent.join(name);
-    // What: `map_err` calls the closure `|error|` on a read failure. `format!` fills the braces with values.
+    // What: a `match` turns the read's `Err` into one naming the path, and `format!` fills the braces with values.
     // Why: Reading the missing control must tell the operator which file to check.
     // TypeScript equivalent: `try { return readFileSync(path); } catch (error) { throw explain(path, error); }`
-    return fs::read_to_string(&path).map_err(|error| {
-        return io::Error::other(format!("Could not read {}. {error}", path.display()));
-    });
+    let read_result = fs::read_to_string(&path);
+    return match read_result {
+        Ok(text) => Ok(text),
+        Err(error) => Err(io::Error::other(format!(
+            "Could not read {}. {error}",
+            path.display()
+        ))),
+    };
 }
 
 /// Include the installed path because the libexec directory is outside the shell search path.

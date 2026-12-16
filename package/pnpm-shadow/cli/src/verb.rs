@@ -217,6 +217,91 @@ fn short_value(word: &[u8]) -> Option<(u8, &[u8])> {
 }
 
 /// What:
+/// `fn is_not_script_separator(word: &&OsStr) -> bool` answers whether one borrowed argument word is anything but
+/// the literal `--` that ends pnpm's own options.
+/// `&&OsStr` is a reference to a borrowed operating-system string,
+/// with `&OsStr` and `OsString` as its siblings;
+/// `take_while` hands its predicate a reference to the iterator's item.
+/// Why:
+/// `take_while` needs a named function rather than a closure that captures nothing,
+/// and the walk must stop before the words pnpm hands to a script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isNotScriptSeparator(word: string): boolean {
+///   return word !== '--';
+/// }
+/// ```
+fn is_not_script_separator(word: &&OsStr) -> bool {
+    // What: `*word` reads the borrowed word the reference points at, and `!= "--"` compares it with the separator text.
+    // Why: everything after a literal `--` belongs to a script and is never read as a pnpm option or verb.
+    return *word != "--";
+}
+
+/// What:
+/// `fn is_help_or_version_word(name: &str) -> bool` answers whether one `text` word of an argument is a help or version
+/// word that makes pnpm print and stop.
+/// `&str` is the borrowed UTF-8 text sibling of owned `String`.
+/// Why:
+/// `Option::is_some_and` needs a named function rather than a closure,
+/// and a help or version word cancels the manifest warning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isHelpOrVersionWord(name: string): boolean {
+///   return HELP_OR_VERSION_WORDS.includes(name);
+/// }
+/// ```
+fn is_help_or_version_word(name: &str) -> bool {
+    // What: `HELP_OR_VERSION_WORDS` is the fixed list of the four help and version words,
+    //       and `.contains(&name)` asks whether the list holds this borrowed text.
+    // Why: such a word before `--` means pnpm installs nothing and needs no scan.
+    return HELP_OR_VERSION_WORDS.contains(&name);
+}
+
+/// What:
+/// `fn is_value_option_word(name: &str) -> bool` answers whether one `text` word of an argument is an option whose value
+/// is the next word.
+/// `&str` is the borrowed UTF-8 text sibling of owned `String`.
+/// Why:
+/// `Option::is_some_and` needs a named function rather than a closure,
+/// and an option's value must not be mistaken for the verb.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isValueOptionWord(name: string): boolean {
+///   return VALUE_OPTIONS.includes(name);
+/// }
+/// ```
+fn is_value_option_word(name: &str) -> bool {
+    // What: `VALUE_OPTIONS` is the fixed list of options that consume a following argument,
+    //       and `.contains(&name)` asks whether the list holds this borrowed text.
+    // Why: `--filter install` means the verb is one word later.
+    return VALUE_OPTIONS.contains(&name);
+}
+
+/// What:
+/// `fn is_recursive_verb_word(name: &str) -> bool` answers whether one `text` word of an argument is a prefix that runs
+/// the next command over every project.
+/// `&str` is the borrowed UTF-8 text sibling of owned `String`.
+/// Why:
+/// `Option::is_some_and` needs a named function rather than a closure,
+/// and one such prefix is looked through without becoming the verb.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isRecursiveVerbWord(name: string): boolean {
+///   return RECURSIVE_VERBS.includes(name);
+/// }
+/// ```
+fn is_recursive_verb_word(name: &str) -> bool {
+    // What: `RECURSIVE_VERBS` is the fixed list of commands that run another command over every project,
+    //       and `.contains(&name)` asks whether the list holds this borrowed text.
+    // Why: a recursive prefix is not the verb itself, so the verb is the next word.
+    return RECURSIVE_VERBS.contains(&name);
+}
+
+/// What:
 /// Read the verb and pnpm's directory in a single walk up to the script separator.
 /// Why:
 /// pnpm accepts `--dir` anywhere on either side of the verb,
@@ -234,11 +319,11 @@ fn invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
     let mut words = arguments
         .iter()
         .map(OsString::as_os_str)
-        .take_while(|word| return *word != "--");
+        .take_while(is_not_script_separator);
     while let Some(word) = words.next() {
         let bytes = word.as_bytes();
         let text = word.to_str();
-        if text.is_some_and(|name| return HELP_OR_VERSION_WORDS.contains(&name)) {
+        if text.is_some_and(is_help_or_version_word) {
             result.help_or_version = true;
             continue;
         }
@@ -257,10 +342,10 @@ fn invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
             }
             value
         } else {
-            if text.is_some_and(|name| return VALUE_OPTIONS.contains(&name)) {
+            if text.is_some_and(is_value_option_word) {
                 words.next()?;
             } else if result.verb.is_none() && !bytes.starts_with(b"-") {
-                if !recursive && text.is_some_and(|name| return RECURSIVE_VERBS.contains(&name)) {
+                if !recursive && text.is_some_and(is_recursive_verb_word) {
                     recursive = true;
                 } else {
                     result.verb = Some(word);

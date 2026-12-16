@@ -134,13 +134,17 @@ impl Request {
         &mut self,
         list: &NvList,
     ) -> Result<(), Error> {
-        let packed: Vec<u8> = list.pack().map_err(|source| {
-            return Error::Encode {
-                operation: self.operation,
-                target: self.target.clone(),
-                source,
-            };
-        })?;
+        let packed_result = list.pack();
+        let packed: Vec<u8> = match packed_result {
+            Ok(packed) => packed,
+            Err(source) => {
+                return Err(Error::Encode {
+                    operation: self.operation,
+                    target: self.target.clone(),
+                    source,
+                });
+            }
+        };
         self.input = packed;
         self.reply = ReplyBuffer::new(reply_use(self.operation), self.input.len());
         self.refresh_addresses();
@@ -158,13 +162,17 @@ impl Request {
         &mut self,
         requested: u64,
     ) -> Result<usize, Error> {
-        let size: usize = self.reply.grow_to_requested(requested).map_err(|source| {
-            return Error::Refuse {
-                operation: self.operation,
-                target: self.target.clone(),
-                source,
-            };
-        })?;
+        let grown = self.reply.grow_to_requested(requested);
+        let size: usize = match grown {
+            Ok(size) => size,
+            Err(source) => {
+                return Err(Error::Refuse {
+                    operation: self.operation,
+                    target: self.target.clone(),
+                    source,
+                });
+            }
+        };
         self.refresh_reply_address();
         return Ok(size);
     }
@@ -177,19 +185,18 @@ impl Request {
     /// than the buffer holds.
     pub fn take_reply(&self) -> Result<Option<NvList>, Error> {
         let command: &ZfsCmd = self.command();
-        return self
-            .reply
-            .decode(
-                command.zc_nvlist_dst_filled != 0,
-                command.zc_nvlist_dst_size,
-            )
-            .map_err(|source| {
-                return Error::Reply {
-                    operation: self.operation,
-                    target: self.target.clone(),
-                    source,
-                };
-            });
+        let decoded = self.reply.decode(
+            command.zc_nvlist_dst_filled != 0,
+            command.zc_nvlist_dst_size,
+        );
+        return match decoded {
+            Ok(list) => Ok(list),
+            Err(source) => Err(Error::Reply {
+                operation: self.operation,
+                target: self.target.clone(),
+                source,
+            }),
+        };
     }
 
     /// Rewrite the command's input and reply addresses from the owned buffers.
@@ -260,13 +267,15 @@ pub fn checked_name(
     field: NameField,
     text: &str,
 ) -> Result<CheckedName, Error> {
-    return CheckedName::new(field, text).map_err(|source| {
-        return Error::Name {
+    let checked = CheckedName::new(field, text);
+    return match checked {
+        Ok(name) => Ok(name),
+        Err(source) => Err(Error::Name {
             operation,
             target: target.to_string(),
             source,
-        };
-    });
+        }),
+    };
 }
 
 /// Build a list whose only pairs are boolean flags named by `names`,

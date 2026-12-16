@@ -84,16 +84,16 @@ impl ZfsDevice {
     ///
     /// [`DeviceError::Open`] when the device is absent or refuses the open.
     pub fn open_at(path: &Path) -> Result<ZfsDevice, DeviceError> {
-        let file: File = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(path)
-            .map_err(|source| {
-                return DeviceError::Open {
+        let opened = OpenOptions::new().read(true).write(true).open(path);
+        let file: File = match opened {
+            Ok(file) => file,
+            Err(source) => {
+                return Err(DeviceError::Open {
                     path: path.to_path_buf(),
                     source,
-                };
-            })?;
+                });
+            }
+        };
         return Ok(ZfsDevice {
             path: path.to_path_buf(),
             descriptor: OwnedFd::from(file),
@@ -168,9 +168,7 @@ impl ZfsDevice {
         &self,
         request: &mut Request,
     ) -> Result<Option<NvList>, DeviceError> {
-        return retry_read(request, |asking| {
-            return self.attempt_read(asking);
-        });
+        return retry_read(self, request, ZfsDevice::attempt_read);
     }
 
     /// Send `request` once and decode the list the kernel wrote,

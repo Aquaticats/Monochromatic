@@ -665,6 +665,28 @@ fn is_a_program(path: &Path) -> bool {
 }
 
 /// What:
+/// `fn is_path_list_separator(byte: &u8) -> bool` answers whether one byte of `PATH` is the colon between two entries.
+/// A `u8` is the unsigned 8-bit byte,
+/// with `u16`,
+/// `u32` and `usize` as wider siblings;
+/// a byte is the unit `PATH` is read in.
+/// Why:
+/// `[u8]::split` asks a predicate over each byte by reference,
+/// and naming the test keeps the loop that walks `PATH` readable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isPathListSeparator(byte: number): boolean {
+///   return byte === 0x3a;
+/// }
+/// ```
+fn is_path_list_separator(byte: &u8) -> bool {
+    // What: `*byte` reads the byte the reference points at, and `b':'` is the ASCII colon byte literal.
+    // Why: `PATH` lists its folders between colons, and a borrowed byte must be dereferenced to compare it.
+    return *byte == b':';
+}
+
+/// What:
 /// `pub fn programs_on_path(path_variable: &OsStr, tool: &str) -> Vec<PathBuf>` is every program called `tool`
 /// that one `PATH` text holds,
 /// in the order that text lists its folders.
@@ -685,13 +707,11 @@ pub fn programs_on_path(
     // Why:      The candidates are found one at a time and the line names all of them.
     let mut found: Vec<PathBuf> = Vec::new();
     // What:     `.as_bytes()` lends the `PATH` as the bytes it is made of, and
-    // `split(|byte| return *byte == b':')` walks those bytes in the pieces between colons,
-    // each piece borrowed and none of them copied;
-    // the `return` is this repository's `clippy::implicit-return` rule, which wants a closure's value handed back by a
-    // statement.
+    // `split(is_path_list_separator)` walks those bytes in the pieces between colons using the named predicate,
+    // each piece borrowed and none of them copied.
     // Why:      A `PATH` entry need not be text, and a walk over characters would have to put something in place of a
     // byte that is none first.
-    for directory in path_variable.as_bytes().split(|byte| return *byte == b':') {
+    for directory in path_variable.as_bytes().split(is_path_list_separator) {
         // What:     `directory.is_empty()` asks whether this piece holds no byte at all.
         // Why:      An empty entry means the current directory to a shell, and a directory that changes with where the
         // program is started is not one the line can tell a person to act on.

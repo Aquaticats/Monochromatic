@@ -119,6 +119,32 @@ pub fn keeper_is_live(
     return command_process_is_live(process.pid, process.start_time, &expected, "keeper");
 }
 
+/// What:
+///     `fn parse_process_group_field(field: &str) -> Option<i32>` reads one whitespace-separated field of a
+///     `/proc/<pid>/stat` tail as a signed 32-bit process group number,
+///     or `None` when the field is not a number.
+/// Why:
+///     `split_whitespace().nth(2)` hands one field at a time,
+///     and `and_then` needs a named function that returns an `Option`;
+///     `i32` is the signed 32-bit sibling of `u32`,
+///     `i64` and `isize`,
+///     matching `pid` and `libc::pid_t`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseProcessGroupField(field: string): number | undefined {
+///   const parsed = Number.parseInt(field, 10);
+///   return Number.isNaN(parsed) ? undefined : parsed;
+/// }
+/// ```
+fn parse_process_group_field(field: &str) -> Option<i32> {
+    // What: `.parse::<i32>()` reads the whole field as a signed 32-bit integer and returns a `Result`; `.ok()`
+    //       keeps the success value as `Some` and drops the error into `None`.
+    // Why:  a non-numeric field means the stat file does not have the shape this parser expects, which `and_then`
+    //       reports as a missing process group.
+    return field.parse::<i32>().ok();
+}
+
 /// The process group a process belongs to,
 /// read from the `pgrp` field of its `/proc` stat file.
 pub fn process_group_of(pid: i32) -> io::Result<i32> {
@@ -139,7 +165,7 @@ pub fn process_group_of(pid: i32) -> io::Result<i32> {
     let Some(group) = tail
         .split_whitespace()
         .nth(2)
-        .and_then(|field| return field.parse::<i32>().ok())
+        .and_then(parse_process_group_field)
     else {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
