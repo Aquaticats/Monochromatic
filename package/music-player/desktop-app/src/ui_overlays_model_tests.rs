@@ -132,15 +132,23 @@ fn feedback_rows_keep_order_kind_and_action_label() {
             FeedbackMessage::new("undo-1", "Moved to trash", FeedbackKind::Undo, Some("Undo"))
                 .expect("valid message"),
             0,
+        )
+        .show(
+            FeedbackMessage::new("notice-1", "Copied a.wav", FeedbackKind::Notice, None)
+                .expect("valid message"),
+            0,
         );
     let rows = feedback_rows(&queue);
-    assert_eq!(rows.len(), 2);
+    assert_eq!(rows.len(), 3);
     assert_eq!(rows[0].id, "undo-1");
     assert_eq!(rows[0].kind, 1);
     assert_eq!(rows[0].action_label, "Undo");
-    assert_eq!(rows[1].id, "error-1");
-    assert_eq!(rows[1].kind, 0);
+    assert_eq!(rows[1].id, "notice-1");
+    assert_eq!(rows[1].kind, 1);
     assert_eq!(rows[1].action_label, "");
+    assert_eq!(rows[2].id, "error-1");
+    assert_eq!(rows[2].kind, 0);
+    assert_eq!(rows[2].action_label, "");
 }
 
 #[test]

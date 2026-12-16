@@ -132,10 +132,10 @@ fn add_message(
 ) -> Option<String> {
     let mut state = overlays().borrow_mut();
     state.next_id += 1;
-    let prefix = if kind == FeedbackKind::Undo {
-        "undo"
-    } else {
-        "error"
+    let prefix = match kind {
+        FeedbackKind::Undo => "undo",
+        FeedbackKind::Notice => "notice",
+        FeedbackKind::Error => "error",
     };
     let id = format!("{prefix}-{}", state.next_id);
     let message = FeedbackMessage::new(&id, text, kind, action_label).ok()?;
@@ -219,7 +219,7 @@ pub(crate) fn show_trash_notice(
     window: &AppWindow,
     text: &str,
 ) {
-    add_message(FeedbackKind::Undo, text, Hold::Brief, None, None);
+    add_message(FeedbackKind::Notice, text, Hold::Brief, None, None);
     project(window);
 }
 
@@ -233,7 +233,7 @@ pub(crate) fn show_notice(
     window: &AppWindow,
     text: &str,
 ) {
-    add_message(FeedbackKind::Undo, text, Hold::Brief, None, None);
+    add_message(FeedbackKind::Notice, text, Hold::Brief, None, None);
     project(window);
 }
 
@@ -247,7 +247,7 @@ pub(crate) fn show_long_notice(
     window: &AppWindow,
     text: &str,
 ) {
-    add_message(FeedbackKind::Undo, text, Hold::Long, None, None);
+    add_message(FeedbackKind::Notice, text, Hold::Long, None, None);
     project(window);
 }
 
