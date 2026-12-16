@@ -123,12 +123,12 @@ pub fn claim_from_text(
     // ```
     let attempt: Option<String> = match crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&map, "attempt") {
         None | Some("none") => None,
-        Some(text) if text.is_empty() => {
+        Some(spelling) if spelling.is_empty() => {
             return Err(ClaimRefusal::Malformed {
                 said: String::from("`attempt` is empty"),
             });
         }
-        Some(text) => Some(String::from(text)),
+        Some(spelling) => Some(String::from(spelling)),
     };
     // What: `attempt-ended` must be the text `true` or `false` when present.
     // Why:  an unreadable state cannot decide whether an attempt is at work, and a claim of an earlier release has no field and is active.

@@ -113,9 +113,9 @@ pub(crate) fn prepare_claim(
     // ```ts
     // const sameAttempt = previous?.owner === owner && previous?.attempt === attemptId;
     // ```
-    let same_attempt = previous
-        .as_ref()
-        .is_some_and(|claim| claim.owner == owner && claim.attempt.as_deref() == Some(attempt_id));
+    let same_attempt = previous.as_ref().is_some_and(|claim| {
+        return claim.owner == owner && claim.attempt.as_deref() == Some(attempt_id);
+    });
     if let Some(claim) = &previous
         && !same_attempt
         && !owner_has_ended(claim, &staging_claim_path(common, guid))?
