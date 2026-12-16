@@ -964,7 +964,8 @@ fn ellipsis_widths(app: &AppWindow) -> Vec<f32> {
 }
 
 /// What:
-/// `drawn_shuffle_width` gives the width the Shuffle segment's label, ellipsis and tail take together,
+/// `drawn_shuffle_width` gives the width the Shuffle segment's label,
+/// ellipsis and tail take together,
 /// left to right.
 fn drawn_shuffle_width(app: &AppWindow) -> f32 {
     // The deck on screen is the only one built visible, so its four segments are the four labels; the folder segment is third.

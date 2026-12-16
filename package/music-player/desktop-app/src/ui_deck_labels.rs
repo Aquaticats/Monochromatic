@@ -6,7 +6,8 @@
 //! `fit_shuffle_label_with` chooses the balanced head and tail of a folder name around D1's middle ellipsis.
 //! Why:
 //! D1 cuts the folder name only when the whole `Shuffle <name>` label does not fit its segment,
-//! keeps the `Shuffle` prefix complete, and ends the name with as much text as the room allows;
+//! keeps the `Shuffle` prefix complete,
+//! and ends the name with as much text as the room allows;
 //! issue 6942 showed a fixed three-cluster tail leaving a long head and a short tail,
 //! so the cut must measure the same glyphs Slint draws and balance the two ends as drawn.
 
@@ -23,27 +24,18 @@
 use std::borrow::Cow;
 
 /// What:
-///      `use std::cell::RefCell;` brings the single-threaded mutable cell that holds the parley layout context.
-/// Why:
-///      Slint runs every callback on the UI thread,
-///  so a thread-local `RefCell` reuses parley scratch space without a lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A module-level variable stands in for the thread-local cell.
-/// ```
-use std::cell::RefCell;
-
-/// What:
-///      `use i_slint_core::context::with_existing_context;` reaches the current Slint context without creating a platform.
+///      `use i_slint_core::context::{SlintContext, with_existing_context};` reaches the current Slint context without creating a platform.
 /// Why:
 ///      The label width must come from the same font context Slint uses to draw the Shuffle label.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { withExistingContext } from "i_slint_core/context";
+/// import { SlintContext, withExistingContext } from "i_slint_core/context";
 /// ```
-use i_slint_core::context::with_existing_context;
+use i_slint_core::context::{
+    SlintContext,
+    with_existing_context,
+};
 
 /// What:
 ///      `use i_slint_core::textlayout::sharedparley::{FontContext, fontique, parley};` brings Slint's shared parley font context and types.
@@ -107,43 +99,115 @@ use crate::DeckLabels;
 /// ```
 use crate::ShuffleSplit;
 
-thread_local! {
+/// What:
+/// `FragmentMeasure` reports the drawn width of one label fragment in whole logical pixels.
+/// Why:
+/// the balance search only asks for widths,
+/// so a trait lets the app measure with Slint's font context while unit tests pass fixed per-character widths.
+trait FragmentMeasure {
     /// What:
-    /// this thread's reusable parley layout context for measuring label fragments.
+    /// `measure` returns the rounded-up drawn width of `fragment`.
     /// Why:
-    /// the callback runs many measurements per split,
-    /// and reusing the scratch space avoids allocating it for every fragment.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const layoutContext = new ParleyLayoutContext();
-    /// ```
-    static SHUFFLE_LAYOUT_CONTEXT: RefCell<parley::LayoutContext<()>> = RefCell::new(parley::LayoutContext::new());
+    /// every fragment width the split compares must match the whole-pixel width Slint gives a no-wrap Text.
+    fn measure(&mut self, fragment: &str) -> f32;
+}
+
+/// What:
+/// `SlintFragmentMeasure` shapes fragments with the window's Slint parley font context and the label's font settings.
+/// Why:
+/// the split must measure the exact family,
+/// weight and size Slint draws,
+/// so its chosen cut fits the drawn Text boxes.
+struct SlintFragmentMeasure<'a> {
+    /// Shared parley font context borrowed from the Slint window context.
+    font_context: &'a mut FontContext,
+    /// Reusable parley layout scratch space for all fragment shapes of one split.
+    layout_context: &'a mut parley::LayoutContext<()>,
+    /// Label font size in logical pixels,
+    /// already multiplied by the deck text scale.
+    font_size: f32,
+    /// Requested label font family;
+    /// empty selects Slint's generic fallback families.
+    font_family: &'a str,
+}
+
+/// What:
+/// `FragmentMeasure` for the real Slint font context.
+/// Why:
+/// the split callback passes this measurer to `fit_shuffle_label_with` without any closure.
+impl FragmentMeasure for SlintFragmentMeasure<'_> {
+    /// What:
+    /// `measure` forwards one fragment to `measure_text` with this measurer's font context and settings.
+    /// Why:
+    /// every width the split uses comes from the same context that draws the label.
+    fn measure(&mut self, fragment: &str) -> f32 {
+        return measure_text(
+            self.font_context,
+            self.layout_context,
+            fragment,
+            self.font_size,
+            self.font_family,
+        );
+    }
 }
 
 /// What:
 /// `wire_deck_labels` installs the Shuffle-label split callback on `labels`.
 /// Why:
-/// the app window, the window tests and the deck geometry window all ask the same global callback,
+/// the app window,
+/// the window tests and the deck geometry window all ask the same global callback,
 /// so each window gets the measuring implementation once in its Rust setup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function wireDeckLabels(labels: DeckLabels): void {
-///   labels.onSplitShuffleLabel((folder, prefix, width, size, family) =>
-///     splitShuffleLabel(folder, prefix, width, size, family));
+///   labels.onSplitShuffleLabel(splitShuffleLabelCallback);
 /// }
 /// ```
 pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
-    labels.on_split_shuffle_label(|folder_name, prefix, label_width, font_size, font_family| {
-        return split_shuffle_label(
-            folder_name.as_str(),
-            prefix.as_str(),
-            label_width,
-            font_size,
-            font_family.as_str(),
-        );
-    });
+    labels.on_split_shuffle_label(split_shuffle_label_callback);
+}
+
+/// What:
+/// `split_shuffle_label_callback` adapts the generated Slint callback types to `split_shuffle_label`.
+/// Why:
+/// a named function satisfies the callback type without a closure,
+/// and the generated global keeps the function pointer past the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function splitShuffleLabelCallback(folder: string, prefix: string, labelWidth: number,
+///   fontSize: number, fontFamily: string): ShuffleSplit {
+///   return splitShuffleLabel(folder, prefix, labelWidth, fontSize, fontFamily);
+/// }
+/// ```
+fn split_shuffle_label_callback(
+    folder_name: SharedString,
+    prefix: SharedString,
+    label_width: f32,
+    font_size: f32,
+    font_family: SharedString,
+) -> ShuffleSplit {
+    return split_shuffle_label(
+        folder_name.as_str(),
+        prefix.as_str(),
+        label_width,
+        font_size,
+        font_family.as_str(),
+    );
+}
+
+/// What:
+/// `existing_context_clone` clones a Slint context reference so it can outlive the callback that reached it.
+/// Why:
+/// cloning at the `with_existing_context` call avoids a closure that would capture the label arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const existingContextClone = (context: SlintContext): SlintContext => context.clone();
+/// ```
+fn existing_context_clone(context: &SlintContext) -> SlintContext {
+    return context.clone();
 }
 
 /// What:
@@ -165,53 +229,92 @@ fn split_shuffle_label(
     font_family: &str,
 ) -> ShuffleSplit {
     // What:
-    // `with_existing_context` runs the closure with this thread's Slint context and returns `Err` only when no platform exists.
+    // `context` is a clone of this thread's Slint context;
+    // `with_existing_context` returns `Err` only when no platform exists.
     // Why:
-    // most windows in the app and the window tests have a platform already, while a preview without one falls back to the whole name.
+    // most windows in the app and the window tests have a platform already,
+    // while a preview without one falls back to the whole name.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const result = withExistingContext((context) => fitThroughFontContext(context));
+    // const context = withExistingContext(existingContextClone);
     // ```
-    let measured = with_existing_context(|context| {
-        // What:
-        // `font_context` is a mutable borrow of the shared parley font context for the duration of the measurements.
-        // Why:
-        // parley needs `&mut FontContext` to resolve fonts and shape text.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const fontContext = context.fontContext.borrowMut();
-        // ```
-        let mut font_context = context.font_context().borrow_mut();
-        // What:
-        // the closure measures one candidate fragment with the label's font size and family in that font context.
-        // Why:
-        // every prefix, head and tail candidate is drawn with the same typeface Slint uses for the label.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const measure = (fragment: string): number => measureText(fontContext, fragment, fontSize, fontFamily);
-        // ```
-        let mut measure = |fragment: &str| {
-            return measure_text(&mut font_context, fragment, font_size, font_family);
-        };
-        return fit_shuffle_label_with(folder_name, prefix, label_width, &mut measure);
-    });
-    // What:
-    // the successful measurement is unpacked into `(head, tail, cut)`; a missing context keeps the whole name and draws no middle ellipsis.
-    // Why:
-    // an unwired preview cannot measure,
-    // and showing the folder name whole is safer than hiding its characters.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [head, tail, cut] = result.ok ? result.value : [folderName, "", false];
-    // ```
-    let (head, tail, cut) = match measured {
-        Ok(parts) => parts,
-        Err(_) => (folder_name.to_owned(), String::new(), false),
+    let context = match with_existing_context(existing_context_clone) {
+        Ok(context) => context,
+        Err(_) => {
+            return ShuffleSplit {
+                head: SharedString::from(folder_name),
+                tail: SharedString::from(""),
+                cut: false,
+            };
+        }
     };
+    // What:
+    // `font_context_guard` is a mutable borrow of the shared parley font context for the duration of the measurements.
+    // Why:
+    // parley needs `&mut FontContext` to resolve fonts and shape text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fontContext = context.fontContext.borrowMut();
+    // ```
+    let mut font_context_guard = context.font_context().borrow_mut();
+    // What:
+    // `layout_context` is parley scratch space shared by every fragment shaped for this split.
+    // Why:
+    // reusing one layout context across the prefix,
+    // head and tail candidates avoids reallocating parley state for each fragment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const layoutContext = new ParleyLayoutContext();
+    // ```
+    let mut layout_context = parley::LayoutContext::new();
+    // What:
+    // `measure` is the fragment measurer that carries the borrowed font context,
+    // layout context and label font settings into the pure fit search.
+    // Why:
+    // a struct satisfies the trait without a closure,
+    // and every candidate is shaped with the label's font size and family.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const measure = {
+    //   fontContext,
+    //   layoutContext,
+    //   fontSize,
+    //   fontFamily,
+    //   measure(fragment: string): number { return measureText(...); },
+    // };
+    // ```
+    let mut measure = SlintFragmentMeasure {
+        font_context: &mut font_context_guard,
+        layout_context: &mut layout_context,
+        font_size,
+        font_family,
+    };
+    // What:
+    // `(head, tail, cut)` is the pure search's decision for the label's room.
+    // Why:
+    // the search owns the fit,
+    // balance and cluster-boundary rules,
+    // while this function only supplies the drawn font measurements.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [head, tail, cut] = fitShuffleLabelWith(folderName, prefix, labelWidth, measure);
+    // ```
+    let (head, tail, cut) = fit_shuffle_label_with(folder_name, prefix, label_width, &mut measure);
+    // What:
+    // `ShuffleSplit` carries the chosen strings and cut flag back across the Slint callback boundary.
+    // Why:
+    // the markup draws the head,
+    // explicit ellipsis and tail from these values.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { head: sharedString(head), tail: sharedString(tail), cut };
+    // ```
     return ShuffleSplit {
         head: SharedString::from(head),
         tail: SharedString::from(tail),
@@ -228,140 +331,123 @@ fn split_shuffle_label(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function measureText(fontContext: FontContext, text: string, fontSize: number,
-///   fontFamily: string): number {
-///   const layout = buildParleyLayout(fontContext, text, fontSize, fontFamily);
+/// function measureText(fontContext: FontContext, layoutContext: LayoutContext,
+///   text: string, fontSize: number, fontFamily: string): number {
+///   const layout = buildParleyLayout(layoutContext, fontContext, text, fontSize, fontFamily);
 ///   layout.breakAllLines(null);
 ///   return Math.ceil(layout.fullWidth());
 /// }
 /// ```
 fn measure_text(
     font_context: &mut FontContext,
+    layout_context: &mut parley::LayoutContext<()>,
     text: &str,
     font_size: f32,
     font_family: &str,
 ) -> f32 {
     // What:
-    // `SHUFFLE_LAYOUT_CONTEXT.with` borrows the thread-local parley layout context and runs the closure with it.
+    // `builder` is parley's ranged builder for one line of `text` at scale 1 and without coordinate quantization.
     // Why:
-    // the layout context owns reusable parley scratch buffers and is not shared across threads.
+    // Slint shapes at the renderer scale with quantization off;
+    // scale 1 gives logical pixels,
+    // and the no-wrap modes below make the result the single label line.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const width = layoutContext.with((layoutContext) => { ... });
+    // const builder = layoutContext.rangedBuilder(fontContext.inner, text, 1, false);
     // ```
-    let width = SHUFFLE_LAYOUT_CONTEXT.with(|layout_context| {
-        // What:
-        // `layout_context_guard` is the mutable borrow of this thread's parley layout context.
-        // Why:
-        // `ranged_builder` needs mutable scratch space to build the layout.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const layoutContext = threadLocalLayoutContext.borrowMut();
-        // ```
-        let mut layout_context_guard = layout_context.borrow_mut();
-        // What:
-        // `builder` is parley's ranged builder for one line of `text` at scale 1 and without coordinate quantization.
-        // Why:
-        // Slint shapes at the renderer scale with quantization off; scale 1 gives logical pixels,
-        // and the no-wrap modes below make the result the single label line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const builder = layoutContext.rangedBuilder(fontContext.inner, text, 1, false);
-        // ```
-        let mut builder = layout_context_guard.ranged_builder(&mut font_context.inner, text, 1.0, false);
-        // What:
-        // `families` holds the requested label family followed by Slint's two fallback generic families.
-        // Why:
-        // Slint's shaping builder uses the same family list (`SystemUi` then `SansSerif` after the named family),
-        // so CJK and other missing glyphs measure through the same fallback faces.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const families: FontFamilyName[] = [];
-        // if (fontFamily !== "") families.push(FontFamilyName.named(fontFamily));
-        // families.push(FontFamilyName.generic("system-ui"), FontFamilyName.generic("sans-serif"));
-        // ```
-        let mut families: Vec<parley::style::FontFamilyName> = Vec::new();
-        if !font_family.is_empty() {
-            families.push(parley::style::FontFamilyName::named(font_family));
-        }
-        families.push(parley::style::FontFamilyName::Generic(
-            fontique::GenericFamily::SystemUi,
-        ));
-        families.push(parley::style::FontFamilyName::Generic(
-            fontique::GenericFamily::SansSerif,
-        ));
-        // What:
-        // the next style pushes match the mode segment's Text properties: family list, weight 500, normal style and the label size.
-        // Why:
-        // any difference in family, weight or size would shape different advances than the drawn label.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // builder.pushDefault(StyleProperty.fontFamily(families));
-        // builder.pushDefault(StyleProperty.fontWeight(500));
-        // builder.pushDefault(StyleProperty.fontStyle("normal"));
-        // builder.pushDefault(StyleProperty.fontSize(fontSize));
-        // ```
-        builder.push_default(parley::style::FontFamily::List(Cow::Borrowed(
-            families.as_slice(),
-        )));
-        builder.push_default(parley::StyleProperty::FontWeight(
-            parley::style::FontWeight::new(500.0),
-        ));
-        builder.push_default(parley::StyleProperty::FontStyle(
-            parley::style::FontStyle::Normal,
-        ));
-        builder.push_default(parley::StyleProperty::FontSize(font_size));
-        // What:
-        // the wrap properties keep every fragment on one line without breaking at spaces.
-        // Why:
-        // Slint's label Text uses `wrap: no-wrap`, which sets parley's `WordBreak::KeepAll`,
-        // `OverflowWrap::Normal` and `TextWrapMode::NoWrap`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // builder.pushDefault(StyleProperty.wordBreak("keep-all"));
-        // builder.pushDefault(StyleProperty.overflowWrap("normal"));
-        // builder.pushDefault(StyleProperty.textWrapMode("no-wrap"));
-        // ```
-        builder.push_default(parley::StyleProperty::WordBreak(
-            parley::style::WordBreak::KeepAll,
-        ));
-        builder.push_default(parley::StyleProperty::OverflowWrap(
-            parley::style::OverflowWrap::Normal,
-        ));
-        builder.push_default(parley::StyleProperty::TextWrapMode(
-            parley::style::TextWrapMode::NoWrap,
-        ));
-        // What:
-        // the brush value is the unit type because only glyph advances matter here.
-        // Why:
-        // parley requires a brush type for the layout but the color never changes text width.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // builder.pushDefault(StyleProperty.brush(undefined));
-        // ```
-        builder.push_default(parley::StyleProperty::Brush(()));
-        // What:
-        // `layout` is the shaped paragraph for `text`.
-        // Why:
-        // `break_all_lines(None)` lays out the whole fragment on one line before its width is read.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const layout = builder.build(text);
-        // layout.breakAllLines(null);
-        // return layout.fullWidth();
-        // ```
-        let mut layout = builder.build(text);
-        layout.break_all_lines(None);
-        return layout.full_width();
-    });
+    let mut builder = layout_context.ranged_builder(&mut font_context.inner, text, 1.0, false);
+    // What:
+    // `families` holds the requested label family followed by Slint's two fallback generic families.
+    // Why:
+    // Slint's shaping builder uses the same family list (`SystemUi` then `SansSerif` after the named family),
+    // so CJK and other missing glyphs measure through the same fallback faces.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const families: FontFamilyName[] = [];
+    // if (fontFamily !== "") families.push(FontFamilyName.named(fontFamily));
+    // families.push(FontFamilyName.generic("system-ui"), FontFamilyName.generic("sans-serif"));
+    // ```
+    let mut families: Vec<parley::style::FontFamilyName> = Vec::new();
+    if !font_family.is_empty() {
+        families.push(parley::style::FontFamilyName::named(font_family));
+    }
+    families.push(parley::style::FontFamilyName::Generic(
+        fontique::GenericFamily::SystemUi,
+    ));
+    families.push(parley::style::FontFamilyName::Generic(
+        fontique::GenericFamily::SansSerif,
+    ));
+    // What:
+    // the next style pushes match the mode segment's Text properties: family list, weight 500, normal style and the label size.
+    // Why:
+    // any difference in family,
+    // weight or size would shape different advances than the drawn label.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // builder.pushDefault(StyleProperty.fontFamily(families));
+    // builder.pushDefault(StyleProperty.fontWeight(500));
+    // builder.pushDefault(StyleProperty.fontStyle("normal"));
+    // builder.pushDefault(StyleProperty.fontSize(fontSize));
+    // ```
+    builder.push_default(parley::style::FontFamily::List(Cow::Borrowed(
+        families.as_slice(),
+    )));
+    builder.push_default(parley::StyleProperty::FontWeight(
+        parley::style::FontWeight::new(500.0),
+    ));
+    builder.push_default(parley::StyleProperty::FontStyle(
+        parley::style::FontStyle::Normal,
+    ));
+    builder.push_default(parley::StyleProperty::FontSize(font_size));
+    // What:
+    // the wrap properties keep every fragment on one line without breaking at spaces.
+    // Why:
+    // Slint's label Text uses `wrap: no-wrap`,
+    // which sets parley's `WordBreak::KeepAll`,
+    // `OverflowWrap::Normal` and `TextWrapMode::NoWrap`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // builder.pushDefault(StyleProperty.wordBreak("keep-all"));
+    // builder.pushDefault(StyleProperty.overflowWrap("normal"));
+    // builder.pushDefault(StyleProperty.textWrapMode("no-wrap"));
+    // ```
+    builder.push_default(parley::StyleProperty::WordBreak(
+        parley::style::WordBreak::KeepAll,
+    ));
+    builder.push_default(parley::StyleProperty::OverflowWrap(
+        parley::style::OverflowWrap::Normal,
+    ));
+    builder.push_default(parley::StyleProperty::TextWrapMode(
+        parley::style::TextWrapMode::NoWrap,
+    ));
+    // What:
+    // the brush value is the unit type because only glyph advances matter here.
+    // Why:
+    // parley requires a brush type for the layout but the color never changes text width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // builder.pushDefault(StyleProperty.brush(undefined));
+    // ```
+    builder.push_default(parley::StyleProperty::Brush(()));
+    // What:
+    // `layout` is the shaped paragraph for `text`.
+    // Why:
+    // `break_all_lines(None)` lays out the whole fragment on one line before its width is read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const layout = builder.build(text);
+    // layout.breakAllLines(null);
+    // return layout.fullWidth();
+    // ```
+    let mut layout = builder.build(text);
+    layout.break_all_lines(None);
+    let width = layout.full_width();
     // What:
     // rounding the shaped width up matches the whole-pixel `preferred-width` Slint reports for a no-wrap Text.
     // Why:
@@ -376,21 +462,22 @@ fn measure_text(
 }
 
 /// What:
-/// `fit_shuffle_label_with` decides whether `folder_name` fits in `label_width` after `prefix`, or splits it into a balanced drawn head and tail around an ellipsis.
+/// `fit_shuffle_label_with` decides whether `folder_name` fits in `label_width` after `prefix`,
+/// or splits it into a balanced drawn head and tail around an ellipsis.
 /// Why:
-/// taking measurement as a closure keeps the cluster and balance rules pure and testable with fixed widths,
+/// taking measurement through a trait keeps the cluster and balance rules pure and testable with fixed widths,
 /// while the app passes the glyph measurement from Slint's font context.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function fitShuffleLabelWith(folder: string, prefix: string, labelWidth: number,
-///   measure: (fragment: string) => number): [string, string, boolean] { ... }
+///   measure: FragmentMeasure): [string, string, boolean] { ... }
 /// ```
 fn fit_shuffle_label_with(
     folder_name: &str,
     prefix: &str,
     label_width: f32,
-    measure: &mut dyn FnMut(&str) -> f32,
+    measure: &mut dyn FragmentMeasure,
 ) -> (String, String, bool) {
     // What:
     // an empty folder name needs no cut and no ellipsis.
@@ -426,7 +513,7 @@ fn fit_shuffle_label_with(
     // ```ts
     // const fullWidth = measure(fullLabel);
     // ```
-    let full_width = measure(&full_label);
+    let full_width = measure.measure(&full_label);
     // What:
     // a label that fits is returned whole, with no tail and no cut.
     // Why:
@@ -449,7 +536,7 @@ fn fit_shuffle_label_with(
     // ```ts
     // const ellipsisWidth = measure("…");
     // ```
-    let ellipsis_width = measure("…");
+    let ellipsis_width = measure.measure("…");
     // What:
     // `starts` lists the byte offsets where each Unicode cluster of the folder name starts.
     // Why:
@@ -480,7 +567,7 @@ fn fit_shuffle_label_with(
     // ```ts
     // const prefixWidth = measure(prefix);
     // ```
-    let prefix_width = measure(prefix);
+    let prefix_width = measure.measure(prefix);
     // What:
     // `head_combined_widths[k]` is the drawn width of `prefix + first k clusters`, and `head_name_widths[k]` is that width less the prefix.
     // Why:
@@ -535,7 +622,7 @@ fn fit_shuffle_label_with(
         // ```ts
         // const combinedWidth = measure(combined);
         // ```
-        let combined_width = measure(&combined);
+        let combined_width = measure.measure(&combined);
         head_combined_widths[head_index] = combined_width;
         let name_width = combined_width - prefix_width;
         head_name_widths[head_index] = if name_width > 0.0 {
@@ -587,7 +674,7 @@ fn fit_shuffle_label_with(
         // ```ts
         // const tailWidth = measure(folderName.slice(tailStart));
         // ```
-        let tail_width = measure(&folder_name[tail_start..]);
+        let tail_width = measure.measure(&folder_name[tail_start..]);
         tail_widths[tail_count] = tail_width;
     }
     // What:

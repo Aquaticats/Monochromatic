@@ -69,7 +69,8 @@ fn last_range_boundaries_are_respected() {
 /// What:
 /// `clusters` slices `text` at the cluster starts `cluster_starts` reports.
 /// Why:
-/// the tests compare whole clusters, so a byte-offset change cannot make them assert the wrong boundary.
+/// the tests compare whole clusters,
+/// so a byte-offset change cannot make them assert the wrong boundary.
 fn clusters(text: &str) -> Vec<&str> {
     let starts = cluster_starts(text);
     let mut clusters: Vec<&str> = Vec::new();

@@ -284,7 +284,8 @@ use main_startup_helpers::{
 mod ui_font_scale;
 
 /// What:
-///      `mod ui_deck_labels;` loads the sibling `ui_deck_labels.rs`, which measures and middle-cuts the Shuffle label.
+///      `mod ui_deck_labels;` loads the sibling `ui_deck_labels.rs`,
+///      which measures and middle-cuts the Shuffle label.
 /// Why:
 ///       The label is measured in Slint's shared parley font context,
 ///  so the split belongs beside the window wiring rather than in the pure library.
