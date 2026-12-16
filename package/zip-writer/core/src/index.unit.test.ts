@@ -286,6 +286,21 @@ await describe({
           },
         },),
         it({
+          name: 'rejects path containing an unpaired surrogate',
+          fn: async () => {
+            const zip = new ZipWriter();
+            expect(() => zip.add('bad\uD800name.txt', 'x',),).toThrow('well-formed',);
+          },
+        },),
+        it({
+          name: 'accepts a path with a valid surrogate pair',
+          fn: async () => {
+            const zip = new ZipWriter();
+            zip.add('emoji-\u{1F30D}.txt', 'x',);
+            expect(zip.size,).toBe(1,);
+          },
+        },),
+        it({
           name: 'rejects duplicate entry',
           fn: async () => {
             const zip = new ZipWriter();

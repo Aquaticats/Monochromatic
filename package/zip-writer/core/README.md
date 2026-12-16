@@ -87,7 +87,8 @@ import {
 - Path validation (no NUL,
    no backslash,
    no leading slash,
-   no `..`)
+   no `..`,
+   no unpaired UTF-16 surrogates)
 - Insertion-order preservation
 - Up to 65 535 entries and 4 GiB total
 
