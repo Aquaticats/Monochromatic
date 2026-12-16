@@ -155,6 +155,7 @@ d=$(mktemp --directory "${HOME}/temp/agent/dylint-library-build-repro.XXXXXXXX")
 mkdir -p "$d/lib/src" "$d/lib/.cargo" "$d/pkg/src"
 printf '%s\n' '[package]' 'name = "tiny-lint-library"' 'version = "0.1.0"' 'edition = "2024"' '' '[lib]' 'crate-type = ["cdylib"]' '' '[workspace]' > "$d/lib/Cargo.toml"
 printf '%s\n' 'pub fn one() -> u32 { return 1; }' > "$d/lib/src/lib.rs"
+printf '%s\n' '[toolchain]' 'channel = "nightly-2026-12-16"' 'components = ["llvm-tools-preview", "rustc-dev"]' > "$d/lib/rust-toolchain.toml"
 printf '%s\n' "[target.'cfg(all())']" 'rustflags = ["-C", "linker=dylint-link"]' > "$d/lib/.cargo/config.toml"
 printf '%s\n' '[package]' 'name = "tiny-lint-target"' 'version = "0.1.0"' 'edition = "2024"' '' '[workspace]' > "$d/pkg/Cargo.toml"
 printf '%s\n' 'pub fn one() -> u32 { return 1; }' > "$d/pkg/src/lib.rs"
@@ -169,8 +170,10 @@ RUSTUP_TOOLCHAIN=nightly-2026-12-16 RUSTUP_AUTO_INSTALL=0 \
 cargo dylint --path "$d/lib" --manifest-path "$d/pkg/Cargo.toml" -- --locked
 ```
 
-The failing arm prints `error: linking with dylint-link failed` and ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`;
-the working arm builds the tiny library.
+The failing arm prints `error: linking with dylint-link failed` and ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`.
+The working arm builds the tiny library and then stops at the check step,
+because the stand-in is not a Dylint library and exports no `dylint_version` symbol;
+that is after the library build this page concerns.
 
 ## Verified workarounds
 
@@ -183,8 +186,8 @@ after the package setup's variables.
 The directory holding the first executable `rustup` on `PATH` goes first,
 and every other entry stays in order.
 `run_dylint` takes the inherited search path from the closure step.
-The inclusive directory holding the rustup proxy is `dylint_internal`'s assumed `cargo`;
-the child's own other variables are inherited unchanged.
+The directory holding the rustup proxy is the one `dylint_internal` assumes holds `cargo`;
+the child's other variables are inherited unchanged.
 
 What it gives up:
 Dylint's library build no longer runs through `cargo-shadow`,
