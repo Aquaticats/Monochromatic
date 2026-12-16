@@ -213,7 +213,7 @@ export function renderStyles(): string {
           / 2,),
         'padding-inline': cssRem(1 / 2
           / 2,),
-        'overflow-wrap': 'break-word',
+        'overflow-wrap': 'normal',
       },
     },),
 
