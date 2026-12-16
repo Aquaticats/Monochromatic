@@ -30,6 +30,13 @@ sized beside the 40,000 ms daily-update notice wait (`NOTICE_TIMEOUT_MS`) and a
 measured housekeeping run of 21.74 ms;
 when the bound is met it writes one JSON line with `systemMessage` naming the
 bound and exits 0, so the session goes on with no decision output.
+An entry whose silence would let an action run unjudged passes `deadlineAnswer`.
+For such an entry the runtime also writes a claim file about the run before its
+handler works, at `<folder>/<pid>.json` with `pid`, `startTicks` and `deadlineMs`,
+where `<folder>` is `~/.local/state/monochromatic/hook-run-claims` or
+`MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR`, and removes it when the run ends. The watcher
+`package/claude-cpu-cap/daemon` reads that claim and does not end the run before
+its own bound is over.
 It also exports `makeHookInputParser` (the trusted-JSON parser used by every hook plugin),
 `makeOwnedFileParser`,
 `makeJsonWriter`,

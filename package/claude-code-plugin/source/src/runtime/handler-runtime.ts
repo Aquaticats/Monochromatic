@@ -1,5 +1,10 @@
 import { text, } from 'node:stream/consumers';
 import { setTimeout as delay, } from 'node:timers/promises';
+import {
+  type HookRunClaimWritten,
+  removeHookRunClaim,
+  writeHookRunClaim,
+} from './hook-run-claim.ts';
 
 /**
  Sentinel returned by writers for hook outputs that intentionally emit no stdout.
@@ -250,6 +255,28 @@ async function runHookPlugin<TInput, TOutput,>(
   process.env
     .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
   /**
+   The claim this deciding hook writes about itself for the watcher, or that no
+   claim was written.
+   */
+  const claim: HookRunClaimWritten = deadlineAnswer === undefined
+    ? { state: 'unclaimed', }
+    : await writeHookRunClaim({
+      deadlineMs,
+      env: process.env,
+    },);
+  /**
+   Removes this run's claim when the hook function leaves its scope, whether it
+   finished the work or threw.
+   */
+  await using claimLifetime = {
+    remove: async function removeClaim(): Promise<void> {
+      await removeHookRunClaim({ claim, },);
+    },
+    [Symbol.asyncDispose]: async function disposeClaim(): Promise<void> {
+      await removeHookRunClaim({ claim, },);
+    },
+  };
+  /**
    Work one hook invocation does: stdin to EOF, parse, dispatch, write output.
    */
   const work: Promise<void> = (async function runHookWork(): Promise<void> {
@@ -323,6 +350,7 @@ async function runHookPlugin<TInput, TOutput,>(
       );
     await written.promise;
   }
+  await claimLifetime.remove();
   // oxlint-disable-next-line unicorn/no-process-exit -- a hook that met its bound must end even if a hung handle keeps the event loop alive
   process.exit(0,);
 }
