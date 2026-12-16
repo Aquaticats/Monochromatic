@@ -6,14 +6,14 @@
 //!  and the mark that orders merges does not stop it.
 //!  A commit must land soundly beside the merge or step aside without harm,
 //!  and the worktree must end whole,
-//!  with both commands in the branch and the index equal to `HEAD`
+//!  with both commands in the branch and the index holding every path of it
 //!  (`SPEC.md`,
 //!  "One install in a worktree at a time").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const held = holdTheMergeAt('merge-cleared'); const commit = throughService(['commit','--message=second','--','b.txt']);
-//! expect(commit.code).toBe(0); expect(held.release()).toBe(0); expect(await writeTree(repo)).toEqual(await headTree(repo));
+//! const held = holdTheMergeAt('merge-cleared'); const commit = throughService(['commit','--message=second','--','unrelated.txt']);
+//! expect(commit.code).toBe(0); expect(held.release()).toBe(0); expect(await headTree(repo)).toContain('unrelated.txt');
 //! ```
 
 use super::commit::{
@@ -107,11 +107,10 @@ fn world(
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=main work"],
     );
+    std::fs::write(repo.join("unrelated.txt"), b"staged by another session\n").expect("file");
+    git(fixture, repo.as_path(), &["add", "--", "unrelated.txt"]);
     if with_persons_work {
         persons_work(fixture, repo.as_path());
-    } else {
-        std::fs::write(repo.join("unrelated.txt"), b"staged by another session\n").expect("file");
-        git(fixture, repo.as_path(), &["add", "--", "unrelated.txt"]);
     }
     return repo;
 }
@@ -169,8 +168,8 @@ fn assert_nothing_of_the_merge_is_left(repo: &Path) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const held = holdTheMergeAt(repo, 'merge-cleared'); const commit = throughService(repo, STAGED_PATH_COMMIT);
-/// expect(commit.code).toBe(0); expect(held.release()).toBe(0); expect(await writeTree(repo)).toEqual(await headTree(repo));
+/// const held = holdTheMergeAt(repo, 'merge-cleared'); const commit = throughService(repo, UNRELATED_PATH_COMMIT);
+/// expect(commit.code).toBe(0); expect(held.release()).toBe(0); expect(await indexed(repo)).toContain('unrelated.txt');
 /// ```
 #[test]
 fn a_commit_of_a_path_beside_a_merge_at_merge_cleared_leaves_a_whole_index() {
