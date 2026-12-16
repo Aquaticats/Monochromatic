@@ -343,8 +343,9 @@ After it all 1,793 end with the marker.
   and the one `run` array entry that is `{{vars.fanout_packages}}`.
   Those 15 single-line lines carry the marker themselves rather than the vars,
   because mise renders a var with only the vars declared above it and the marker is declared below them.
-- 70 package task files gained the marker at the end of 237 own bodies,
-  and two single-line bodies in `package/music-player/design/mise.toml` gained it on their `run` lines.
+- 71 package task files gained 239 marker lines:
+  237 multi-line bodies,
+  and the 2 single-line bodies of `package/music-player/design/mise.toml` on their `run` lines.
 - The 63 package tasks that declare a `usage` spec and read no shared parser gained a recovery:
   - the 10 whose spec takes `var=#true` words interpolate `vars.parse_usage_args` and read
     `parseUsageArgs(usageArgWords())` instead of splitting the shell-escaped `usage_args` on a space;
