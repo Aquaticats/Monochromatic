@@ -671,6 +671,13 @@ Tradeoffs:
 - `package/monorepo-task/core-exec/src/dprint-toml-inline-table.unit.test.ts`
   guards the accepted forms and the rejected control.
 
+Status:
+unapproved and non-final;
+recorded 2026-12-16T00:30:37-05:00 by this run;
+checked by the red and green `dprint` runs and the unit test above;
+no owner acceptance is cited;
+the repository-wide formatting drift and the fixture exclusions remain open.
+
 ### Emit TOML 1.0-valid inline tables
 
 Writing `clap = { version = "4", features = [ "derive", ] }`
