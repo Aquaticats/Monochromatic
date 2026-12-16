@@ -93,16 +93,13 @@ fn task_blocks(source: &str) -> Vec<(String, Vec<String>)> {
     let mut blocks: Vec<(String, Vec<String>)> = Vec::new();
     let mut current: Option<(String, Vec<String>)> = None;
     for line in source.lines() {
-        if let Some(rest) = line.strip_prefix("  ") {
-            if let (Some(name), true) = (
-                rest.strip_suffix(": {"),
-                name_is_quoted(rest),
-            )
-            {
-                let task_name: String = name.trim_matches('"').to_string();
-                current = Some((task_name, Vec::new()));
-                continue;
-            }
+        if let Some(rest) = line.strip_prefix("  ")
+            && name_is_quoted(rest)
+            && let Some(name) = rest.strip_suffix(": {")
+        {
+            let task_name: String = name.trim_matches('"').to_string();
+            current = Some((task_name, Vec::new()));
+            continue;
         }
         if line == "  }," {
             if let Some((name, lines)) = current.take() {
