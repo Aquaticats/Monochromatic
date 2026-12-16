@@ -1,0 +1,790 @@
+/**
+ Stand-in for the `beam` command, for the Beam backend's unit tests.
+
+ It is a stand-in written by hand from the JSON the real `beam` CLI was measured
+ printing on 2026-12-16 (`beam --json vm new`, `vm list`, `vm exec`, `vm rm` in
+ issue 6977 and the probe kept in that run's scratch), not a capture of a
+ provider answer: no claim about what Beam really answers rests on these shapes.
+ It reaches no provider; every machine and file lives in the state directory named
+ by `MVM_FAKE_BEAM_DIR`.
+
+ @module
+ */
+
+import {
+  access,
+  appendFile,
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+//region State
+
+/**
+ Directory holding this stand-in's state.
+ */
+const stateDirectory = process.env
+  .MVM_FAKE_BEAM_DIR
+  ?? '';
+
+/**
+ File holding the stand-in's world.
+ */
+const worldPath = join(
+  stateDirectory,
+  'world.json',
+);
+
+/**
+ File holding the guest files the push and pull commands write and read.
+ */
+const guestFilesPath = join(
+  stateDirectory,
+  'guest-files.json',
+);
+
+/**
+ Every argument vector the stand-in was invoked with, one JSON line each.
+ */
+const callsPath = join(
+  stateDirectory,
+  'calls.jsonl',
+);
+
+/**
+ One machine record as the stand-in's world holds it.
+ */
+type StandInMachine = {
+  readonly name: string;
+  readonly status: string;
+  readonly id: string;
+  readonly container_id: string;
+  readonly public_ipv6: string;
+  readonly spec: {
+    readonly cpu: number;
+    readonly memory: number;
+    readonly cpu_tier: string;
+    readonly ssh: boolean;
+    readonly desktop: boolean;
+    readonly idle_timeout: number;
+    readonly disk_size: string;
+  };
+};
+
+/**
+ One scenario a case writes into the world.
+ */
+type StandInWorld = {
+  readonly machines: Readonly<Record<string, StandInMachine>>;
+  readonly unavailableTiers?: readonly string[];
+  readonly newHangs?: boolean;
+  readonly rmFails?: boolean;
+  readonly rmLeaves?: boolean;
+  readonly execReply?: {
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  };
+};
+
+//endregion State
+
+//region Reads and writes
+
+/**
+ Whether a parsed value carries a machines object.
+
+ @param value - parsed JSON value
+ 
+ @returns whether the value has the world's machines shape
+ */
+function isStandInWorld(value: unknown,): value is StandInWorld {
+  if ((typeof value) !== 'object')
+    return false;
+  if (value === null)
+    return false;
+  if (!('machines' in value))
+    return false;
+  if ((typeof value.machines) !== 'object')
+    return false;
+  if (value.machines === null)
+    return false;
+  return !Array.isArray(value.machines,);
+}
+
+/**
+ Reads the world the case wrote, or an empty one.
+
+ @returns the world
+ */
+async function readWorld(): Promise<StandInWorld> {
+  try {
+    /**
+     Parsed value of the world file, before its shape is checked.
+     */
+    const parsed: unknown = JSON.parse(await readFile(
+      worldPath,
+      'utf8',
+    ),);
+    if (!isStandInWorld(parsed,))
+      throw new Error('the stand-in world file holds no machines object',);
+    return parsed;
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return { machines: {}, };
+    throw error;
+  }
+}
+
+/**
+ Writes the world back.
+
+ @param world - the world to write
+ */
+async function writeWorld(world: StandInWorld,): Promise<void> {
+  await writeFile(
+    worldPath,
+    JSON.stringify(world,),
+  );
+}
+
+/**
+ Whether a parsed value is a map of path maps.
+
+ @param value - parsed JSON value
+ 
+ @returns whether the value is a map of records of strings
+ */
+function isGuestFileMap(value: unknown,): value is Record<string, Record<string, string>> {
+  if ((typeof value) !== 'object')
+    return false;
+  if (value === null)
+    return false;
+  if (Array.isArray(value,))
+    return false;
+  for (const entry of Object.values(value,)) {
+    if ((typeof entry) !== 'object')
+      return false;
+    if (entry === null)
+      return false;
+    if (Array.isArray(entry,))
+      return false;
+  }
+  return true;
+}
+
+/**
+ Reads the guest files the push and pull commands share.
+
+ @returns full machine name mapped to guest path mapped to base64 content
+ */
+async function readGuestFiles(): Promise<Record<string, Record<string, string>>> {
+  try {
+    /**
+     Parsed value of the guest files file, before its shape is checked.
+     */
+    const parsed: unknown = JSON.parse(await readFile(
+      guestFilesPath,
+      'utf8',
+    ),);
+    if (!isGuestFileMap(parsed,))
+      throw new Error('the stand-in guest files file holds no path map',);
+    return parsed;
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return {};
+    throw error;
+  }
+}
+
+/**
+ Writes the guest files back.
+
+ @param files - files to write
+ */
+async function writeGuestFiles(files: Record<string, Record<string, string>>,): Promise<void> {
+  await writeFile(
+    guestFilesPath,
+    JSON.stringify(files,),
+  );
+}
+
+/**
+ Records one invocation.
+
+ @param args - arguments after the script path
+ */
+async function record(args: readonly string[],): Promise<void> {
+  await mkdir(
+    stateDirectory,
+    { recursive: true, },
+  );
+  await appendFile(
+    callsPath,
+    `${JSON.stringify({ args, },)}\n`,
+  );
+}
+
+/**
+ Writes one JSON answer on standard output and exits with a status.
+
+ @param value - JSON value to print
+ 
+ @param status - exit status
+ */
+function answerJson({
+  status = 0,
+  value,
+}: {
+  readonly value: unknown;
+  readonly status?: number;
+},): void {
+  process.stdout
+    .write(`${JSON.stringify(value,)}\n`,);
+  process.exitCode = status;
+}
+
+/**
+ Builds one machine record as the real command's JSON was measured to carry it.
+
+ @param cpu - millicores
+ 
+ @param memory - MiB
+ 
+ @param name - full machine name
+ 
+ @param tier - CPU tier word
+ 
+ @param ttl - idle timeout in seconds
+ 
+ @returns the record
+ */
+function recordOf({
+  cpu,
+  memory,
+  name,
+  tier,
+  ttl,
+}: {
+  readonly cpu: number;
+  readonly memory: number;
+  readonly name: string;
+  readonly tier: string;
+  readonly ttl: number;
+},): StandInMachine {
+  return {
+    container_id: 'vm-standin-container-0123456789abcdef',
+    id: 'vm-standin-0123456789abcdef',
+    name,
+    public_ipv6: '2001:db8::1',
+    spec: {
+      cpu,
+      cpu_tier: tier,
+      desktop: false,
+      disk_size: '53687091200',
+      idle_timeout: ttl,
+      memory,
+      ssh: false,
+    },
+    status: 'running',
+  };
+}
+
+//endregion Reads and writes
+
+/**
+ Reads this process's standard input to its end.
+
+ @returns the bytes read as UTF-8 text, empty when the input is at its end
+
+ @example
+ ```ts
+ const input = await readStdin();
+ ```
+ */
+async function readStdin(): Promise<string> {
+  /**
+   Chunks read so far.
+   */
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.isBuffer(chunk,) ? chunk : Buffer.from(String(chunk,),),);
+  }
+  return Buffer.concat(chunks,)
+    .toString('utf8',);
+}
+
+//region Commands
+
+/**
+ The flags and name one `vm new` invocation carries.
+ */
+type NewWords = {
+  readonly cpu: number;
+  readonly memory: number;
+  readonly tier: string;
+  readonly ttl: number;
+  readonly name: string;
+};
+
+/**
+ Reads the flags and last positional name of `vm new`.
+
+ @param args - words after `vm new`
+ 
+ @returns the parsed words
+ */
+function newWordsOf(args: readonly string[],): NewWords {
+  return (function parse(): NewWords {
+    /**
+     Millicores the command asks for.
+     */
+    let cpu = 4_000;
+    /**
+     MiB of memory the command asks for.
+     */
+    let memory = 8_192;
+    /**
+     CPU tier word.
+     */
+    let tier = '';
+    /**
+     Idle timeout in seconds.
+     */
+    let ttl = 0;
+    /**
+     Full machine name.
+     */
+    let name = '';
+    /**
+     Where the scan of `args` stands.
+     */
+    let index = 0;
+    while (index < args.length) {
+      /**
+       Current word.
+       */
+      const word = args[index] ?? '';
+      if ((word === '--no-desktop') || (word === '--no-ssh')) {
+        index += 1;
+        continue;
+      }
+      if (word === '--cpu') {
+        cpu = Number(args[index + 1] ?? '0',) * 1_000;
+        index += 2;
+        continue;
+      }
+      if (word === '--memory') {
+        memory = Number(args[index + 1] ?? '0',);
+        index += 2;
+        continue;
+      }
+      if (word === '--cpu-tier') {
+        tier = args[index + 1] ?? '';
+        index += 2;
+        continue;
+      }
+      if (word === '--ttl') {
+        ttl = Number(args[index + 1] ?? '0',);
+        index += 2;
+        continue;
+      }
+      if (word === '--image') {
+        index += 2;
+        continue;
+      }
+      name = word;
+      index += 1;
+    }
+    return {
+      cpu,
+      memory,
+      name,
+      tier,
+      ttl,
+    };
+  })();
+}
+
+/**
+ Runs the stand-in's `vm new`.
+
+ @param args - words after `vm new`
+ */
+async function vmNew(args: readonly string[],): Promise<void> {
+  /**
+   Parsed flags and name.
+   */
+  const words = newWordsOf(args,);
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  if (world.unavailableTiers
+    ?.includes(words.tier,)
+    === true) {
+    process.stderr
+      .write(`Error: no spare capacity for the ${words.tier} tier\n`,);
+    process.exitCode = 1;
+    return;
+  }
+  /**
+   The machine this create makes.
+   */
+  const machine = recordOf({
+    cpu: words.cpu,
+    memory: words.memory,
+    name: words.name,
+    tier: words.tier,
+    ttl: words.ttl,
+  },);
+  await writeWorld({
+    ...world,
+    machines: {
+      ...world.machines,
+      [words.name]: machine,
+    },
+  },);
+  if (world.newHangs === true) {
+    await writeFile(
+      join(
+        stateDirectory,
+        'new-started',
+      ),
+      '',
+    );
+    // The create answers only long after a test has interrupted it, so a test
+    // that kills the maker outright leaves no stand-in running for ever.
+    setTimeout(
+      function endHangingCreate() {
+        // The create never answered; this keeps the stand-in's life bounded.
+      },
+      5_000,
+    );
+    return;
+  }
+  answerJson({ value: machine, },);
+}
+
+/**
+ Runs the stand-in's `vm list`.
+
+ @param world - the world to print
+ */
+function vmList(world: StandInWorld,): void {
+  answerJson({ value: Object.values(world.machines,), },);
+}
+
+/**
+ Runs the stand-in's `vm rm`.
+
+ @param args - words after `vm rm`
+ 
+ @param world - the world to update
+ */
+async function vmRemove({
+  args,
+  world,
+}: {
+  readonly args: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  if (world.rmFails === true) {
+    process.stderr
+      .write('Error: deleting the machine was refused\n',);
+    process.exitCode = 1;
+    return;
+  }
+  if (world.rmLeaves === true) {
+    process.stdout
+      .write('Removing VM...\n✓ VM removed\n',);
+    return;
+  }
+  /**
+   Machines left after this remove.
+   */
+  const machines: Record<string, StandInMachine> = { ...world.machines, };
+  for (const name of args) {
+    Reflect.deleteProperty(
+      machines,
+      name,
+    );
+  }
+  await writeWorld({
+    ...world,
+    machines,
+  },);
+  process.stdout
+    .write('Removing VM...\n✓ VM removed\n',);
+}
+
+/**
+ The machine name and guest command words parsed from `vm exec`.
+
+ @param args - words after `vm exec`
+ 
+ @returns the machine's full name and the command words
+ */
+function execWordsOf(args: readonly string[],): {
+  readonly name: string;
+  readonly command: readonly string[];
+} {
+  return (function parse(): {
+    readonly name: string;
+    readonly command: readonly string[];
+  } {
+    /**
+     Where the option scan stands.
+     */
+    let index = 0;
+    /**
+     The machine's full name.
+     */
+    let name = '';
+    while (index < args.length) {
+      /**
+       Current word.
+       */
+      const word = args[index] ?? '';
+      if ((word === '--cwd') || (word === '--timeout')) {
+        index += 2;
+        continue;
+      }
+      if (word === '--') {
+        index += 1;
+        break;
+      }
+      if (word.startsWith('--',)) {
+        index += 1;
+        continue;
+      }
+      name = word;
+      index += 1;
+      if (args[index] === '--') {
+        index += 1;
+      }
+      break;
+    }
+    return {
+      command: args.slice(index,),
+      name,
+    };
+  })();
+}
+
+/**
+ Runs the stand-in's `vm exec`.
+
+ @param args - words after `vm exec`
+ */
+async function vmExec(args: readonly string[],): Promise<void> {
+  /**
+   Machine name and guest command words.
+   */
+  const {
+    command,
+    name,
+  } = execWordsOf(args,);
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  /**
+   Whatever this command wrote on standard input.
+   */
+  const input = await readStdin();
+  /**
+   The guest files shared by push and pull.
+   */
+  const files = await readGuestFiles();
+  if ((command[0] === 'sh')
+    && ((command[1] === '-c')
+      && ((command[2] === 'base64 --decode > "$1"')
+        && ((command[3] === 'sh') && ((typeof command[4]) === 'string'))))) {
+    /**
+     Guest path the push writes.
+     */
+    const guestPath = (command[4] as string);
+    /**
+     This machine's file map.
+     */
+    const forMachine = files[name] ?? {};
+    forMachine[guestPath] = Buffer.from(
+      input.trim(),
+      'base64',
+    )
+      .toString('base64',);
+    files[name] = forMachine;
+    await writeGuestFiles(files,);
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: '',
+      },
+    },);
+    return;
+  }
+  /**
+   First word, second word and third word of the command.
+   */
+  const [firstWord, secondWord, guestPathWord,] = command;
+  if ((firstWord === 'base64') && ((secondWord === '--') && ((typeof guestPathWord) === 'string'))) {
+    /**
+     Guest path the pull reads.
+     */
+    const guestPath = guestPathWord;
+    /**
+     Content saved by an earlier push.
+     */
+    const saved = files[name]?.[guestPath];
+    if (saved === undefined) {
+      answerJson({
+        status: 1,
+        value: {
+          exit_code: 1,
+          stderr: `base64: ${guestPath}: No such file or directory\n`,
+          stdout: '',
+        },
+      },);
+      return;
+    }
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: `${saved}\n`,
+      },
+    },);
+    return;
+  }
+  /**
+   Reply scenario for a general command.
+   */
+  const reply = world.execReply ?? {
+    exit_code: 0,
+    stderr: '',
+    stdout: '',
+  };
+  answerJson({
+    status: reply.exit_code,
+    value: {
+      exit_code: reply.exit_code,
+      stderr: reply.stderr,
+      stdout: reply.stdout,
+    },
+  },);
+}
+
+/**
+ Runs the stand-in's `vm fork`.
+
+ @param args - words after `vm fork`
+ */
+async function vmFork(args: readonly string[],): Promise<void> {
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  /**
+   Source and destination names.
+   */
+  const [source, destination,] = args;
+  if ((source === undefined) || (destination === undefined)) {
+    process.stderr
+      .write('Error: vm fork needs a source and a destination\n',);
+    process.exitCode = 1;
+    return;
+  }
+  /**
+   Source record, which the fork copies.
+   */
+  const original = world.machines[source];
+  if (original === undefined) {
+    process.stderr
+      .write('Error: no such VM\n',);
+    process.exitCode = 1;
+    return;
+  }
+  /**
+   Forked record.
+   */
+  const forked: StandInMachine = {
+    ...original,
+    id: 'vm-standin-forked-0123456789ab',
+    name: destination,
+  };
+  await writeWorld({
+    ...world,
+    machines: {
+      ...world.machines,
+      [destination]: forked,
+    },
+  },);
+  answerJson({ value: forked, },);
+}
+
+//endregion Commands
+
+//region Main
+
+/**
+ Every word after the script path.
+ */
+const argv = process.argv
+  .slice(2,);
+await record(argv,);
+/**
+ Where the `vm` subcommand stands.
+ */
+const at = argv.indexOf('vm',);
+if (at === (-1)) {
+  process.stderr
+    .write('Error: the stand-in answers only vm commands\n',);
+  process.exitCode = 1;
+}
+else {
+  /**
+   The subcommand word.
+   */
+  const subcommand = argv[at + 1] ?? '';
+  /**
+   Words after the subcommand.
+   */
+  const rest = argv.slice(at + 2,);
+  /**
+   The world the case wrote.
+   */
+  const world = await readWorld();
+  if (subcommand === 'list') {
+    vmList(world,);
+  }
+  else if (subcommand === 'new') {
+    await vmNew(rest,);
+  }
+  else if (subcommand === 'rm') {
+    await vmRemove({
+      args: rest,
+      world,
+    },);
+  }
+  else if (subcommand === 'exec') {
+    await vmExec(rest,);
+  }
+  else if (subcommand === 'fork') {
+    await vmFork(rest,);
+  }
+  else {
+    process.stderr
+      .write(`Error: the stand-in does not answer vm ${subcommand}\n`,);
+    process.exitCode = 1;
+  }
+}
+
+//endregion Main

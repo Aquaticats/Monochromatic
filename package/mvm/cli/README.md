@@ -17,7 +17,7 @@ a command that names neither is refused before any backend is asked anything,
 with the words
 
 ```text
-no backend named: mvm drives hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those
+no backend named: mvm drives beam, hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those
 ```
 
 The owner's answer of 2026-11-28 refused to let a guest start by omission
@@ -45,6 +45,11 @@ the local backend's images,
 serial console,
 and guest agent.
 
+- **beam**:
+   Beam machines provisioned through the `beam` command.
+   Runs on any platform;
+   asks for spot capacity first and falls back to a tier that cannot be interrupted,
+   and spends real money.
 - **libvirt**:
    local QEMU/KVM virtual machines.
    Linux only.
@@ -89,6 +94,18 @@ etc.) that you used to create the VM.
   without it VMs get no shared directory and files move through the guest agent
   (see [File transfer](#file-transfer))
 
+### beam backend
+
+- The Beam CLI (`beam`) on `PATH`, or `MVM_BEAM_COMMAND` set to a JSON array naming it,
+  for example `["beam"]`
+- A Beam account and context that `beam` itself has configured; mvm runs the command and
+  never reads Beam's configuration file or handles its credential
+- No OpenSSH client is needed: the backend makes every machine with `--no-ssh` and moves
+  files through `beam vm exec` as base64 over standard input and output
+
+`mvm shell` is refused on this backend because an interactive shell would need SSH, and
+the machines carry no SSH service; use `mvm --backend beam exec` for a command.
+
 ### hetzner backend
 
 - `HCLOUD_TOKEN` set to a Hetzner Cloud API token (read/write),
@@ -115,6 +132,46 @@ etc.) that you used to create the VM.
    recommended in [The project](#the-project)
 - Cross-platform:
    no local hypervisor required
+
+## The Beam backend
+
+`mvm --backend beam` drives the `beam` command, never Beam's HTTP interface: the
+command owns the account credential in Beam's own configuration file, which mvm may
+not read, and its JSON mode returns a guest command's exit code and both streams
+separately. The command is chosen with `MVM_BEAM_COMMAND` in the same JSON-array
+form as `MVM_VIRSH_COMMAND`, and defaults to `beam`.
+
+A create asks for Beam's **spot** tier first. When Beam refuses spot for capacity,
+the create takes a tier that cannot be interrupted: **shared** when the requested
+vCPUs and memory fit shared's 8 vCPU and 16 GiB ceiling, **performance** otherwise.
+The line a create prints names the tier it got and what an hour costs at Beam's
+published per-vCPU and per-GiB rates (in USD, excluding tax). A machine is made at
+the vCPUs and memory asked for, with the floors 4 vCPUs and 8 GiB when neither
+number is written; `--server-type` is refused because Beam has no named server
+types, `--location` is refused because Beam places machines itself, and
+`--network none` is refused because a Beam machine always has the provider's
+network interface. `--image ubuntu`, the default shorthand, uses Beam's own pinned
+Ubuntu 24.04 image. Every create carries `--ttl` (twelve hours unless
+`MVM_BEAM_TTL_SECONDS` names another positive whole number of idle seconds), so a
+machine whose maker is killed stops by itself.
+
+`mvm --backend beam destroy <name>` removes the machine by the name mvm gave it and
+returns only after two reads an interval apart find it gone from Beam's listing; a
+destroy that cannot confirm it gone says so, leaves the machine's host folder
+alone and names the commands to check and end it. `--by id` is refused as on
+Hetzner: Beam machines are ended by name here. Files move through `mvm push` and
+`mvm pull` as base64 over `beam vm exec`; `mvm exec` returns the guest command's
+own exit code and both streams, and `mvm --backend beam shell` is refused because
+it would need SSH, which the `--no-ssh` create disables (`beam vm new` without
+`--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`, which this workstation's
+AppArmor profile refuses).
+
+A machine whose maker is killed after Beam took the create is removed by SIGINT or
+SIGTERM cleanup; a SIGKILL leaves only the machine Beam stops at its idle `--ttl`.
+The backend reads only a machine's name, state, vCPUs, memory and tier from Beam's
+JSON, and masks addresses, identifiers, UUIDs, links and long identifiers in any
+provider words it repeats, so no key, address, provider identifier or account name
+reaches mvm's output.
 
 ## Usage
 

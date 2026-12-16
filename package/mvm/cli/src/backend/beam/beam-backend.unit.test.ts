@@ -1,0 +1,1499 @@
+/**
+ Controls for the Beam backend through the built `mvm` and the stand-in `beam`
+ command.
+
+ Every case runs with a disposable `HOME`, a `PATH` holding only the sandbox's
+ stand-ins, and `MVM_BEAM_COMMAND` naming `fixture.beam-cli-stand-in.ts`: no
+ provider is asked anything, and no machine exists anywhere. The stand-in's
+ records stand in for Beam's answers and rest on no claim about what Beam really
+ answers.
+
+ @module
+ */
+
+import { spawn as startProcess, } from 'node:child_process';
+import { once, } from 'node:events';
+import {
+  access,
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  BACKENDS,
+  resolveBackendKind,
+  selectBackend,
+} from '../../../dist/final/node/index.mjs';
+import {
+  createSandbox,
+  runCli,
+  type Sandbox,
+} from '../../fixture.cli-harness.ts';
+import {
+  beamCalls,
+  beamEnv,
+  prepareBeamWorld,
+  readBeamWorld,
+  standInMachine,
+} from './fixture.beam-world.ts';
+
+//region Helpers
+
+/**
+ The backend words every case names.
+ */
+const BEAM_WORDS: readonly string[] = [
+  '--backend',
+  'beam',
+];
+
+/**
+ Runs one command of the built `mvm` against the stand-in.
+
+ @param args - words after the backend words
+ @param env - variables naming the stand-in and its state
+ @param sandbox - sandbox whose home and PATH the child gets
+ @returns the exit status and both streams
+
+ @example
+ ```ts
+ const result = await runBeamCli({ args: ['list'], env, sandbox });
+ ```
+ */
+async function runBeamCli({
+  args,
+  env,
+  sandbox,
+}: {
+  readonly args: readonly string[];
+  readonly env: Readonly<Record<string, string>>;
+  readonly sandbox: Sandbox;
+},) {
+  return await runCli({
+    args,
+    backendWords: BEAM_WORDS,
+    env,
+    sandbox,
+  },);
+}
+
+/**
+ The words after the `vm` subcommand of one recorded call.
+
+ @param call - one recorded call
+ @returns the words after `vm` and the subcommand, or none when it names no `vm`
+
+ @example
+ ```ts
+ const words = afterVmSubcommand({ call });
+ ```
+ */
+function afterVmSubcommand({ call, }: { readonly call: readonly string[]; },): readonly string[] {
+  /**
+   Where `vm` stands in the recorded call.
+   */
+  const at = call.indexOf('vm',);
+  return (at === (-1)) ? [] : call.slice(at + 2,);
+}
+
+/**
+ Every invocation of `vm new` the stand-in recorded.
+
+ @param calls - every recorded call
+ @returns the calls that are `vm new`, oldest first
+
+ @example
+ ```ts
+ const creations = newCalls({ calls });
+ ```
+ */
+function newCalls({
+  calls,
+}: {
+  readonly calls: readonly (readonly string[])[];
+},): readonly (readonly string[])[] {
+  return calls.filter(function isNew(call,) {
+    /**
+     Index of `vm` in this call.
+     */
+    const at = call.indexOf('vm',);
+    return (at !== (-1)) && (call[at + 1] === 'new');
+  },);
+}
+
+/**
+ The tier word one `vm new` call carries.
+
+ @param call - a recorded `vm new` call
+ @returns the word after `--cpu-tier`, or empty text
+
+ @example
+ ```ts
+ const tier = tierOfNewCall({ call });
+ ```
+ */
+function tierOfNewCall({ call, }: { readonly call: readonly string[]; },): string {
+  /**
+   Where `--cpu-tier` stands.
+   */
+  const at = call.indexOf('--cpu-tier',);
+  return (at === (-1)) ? '' : (call[at + 1] ?? '');
+}
+
+/**
+ Spawns one `mvm create` case that the test itself interrupts, waiting until the
+ stand-in reports it has created the machine.
+
+ @param args - words after the backend words
+ @param env - variables naming the stand-in and its state
+ @param sandbox - sandbox whose home and PATH the child gets
+ @param state - state directory whose marker shows the create ran
+ @returns the child process and a promise of its ending and streams
+
+ @example
+ ```ts
+ const child = startInterruptedCreate({ args, env, sandbox, state });
+ ```
+ */
+async function startInterruptedCreate({
+  args,
+  env,
+  sandbox,
+  state,
+}: {
+  readonly args: readonly string[];
+  readonly env: Readonly<Record<string, string>>;
+  readonly sandbox: Sandbox;
+  readonly state: string;
+},): Promise<{
+  readonly child: ReturnType<typeof startProcess>;
+  readonly ended: Promise<{
+    readonly signal: unknown;
+    readonly status: unknown;
+    readonly stdout: string;
+    readonly stderr: string;
+  }>;
+}> {
+  /**
+   The child process running `mvm create`.
+   */
+  const child = startProcess(
+    process.execPath,
+    [
+      join(
+        import.meta.dirname,
+        '..',
+        '..',
+        '..',
+        'dist',
+        'final',
+        'node',
+        'cli.mjs',
+      ),
+      '--backend',
+      'beam',
+      ...args,
+    ],
+    {
+      env: {
+        ...process.env,
+        HOME: sandbox.home,
+        PATH: sandbox.bin,
+        ...env,
+      },
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Both streams collected as the child writes them.
+   */
+  const stdout: Buffer[] = [];
+  /**
+   Standard error chunks.
+   */
+  const stderr: Buffer[] = [];
+  child.stdout?.on(
+    'data',
+    function collectStdout(chunk: Buffer,) {
+      stdout.push(chunk,);
+    },
+  );
+  child.stderr?.on(
+    'data',
+    function collectStderr(chunk: Buffer,) {
+      stderr.push(chunk,);
+    },
+  );
+  /**
+   Promise of the child's close event, taken before the marker wait so an early
+   ending is never missed.
+   */
+  const closed = once(
+    child,
+    'close',
+  );
+  /**
+   Waits for the stand-in to report that the create made its machine.
+   */
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- a bounded wait for the child to reach the marker
+      await access(join(
+        state,
+        'new-started',
+      ),);
+      break;
+    }
+    catch (error: unknown) {
+      if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
+        throw error;
+      // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
+      await wait(20,);
+    }
+  }
+  /**
+   Resolves when the child ends with its status, signal and streams.
+   */
+  const ended = (async function waitForEnding() {
+    /**
+     Exit status and signal the child ended with.
+     */
+    const closedResult: readonly unknown[] = await closed;
+    const [status, signal,] = closedResult;
+    return {
+      signal,
+      status,
+      stderr: Buffer.concat(stderr,).toString('utf8',),
+      stdout: Buffer.concat(stdout,).toString('utf8',),
+    };
+  })();
+  return { child, ended, };
+}
+
+//endregion Helpers
+
+await describe({
+  name: 'Beam backend registry',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'is a registered kind, resolves from a word and loads a full backend',
+      fn: async () => {
+        expect(resolveBackendKind('beam',),).toBe('beam',);
+        expect(typeof BACKENDS.beam.load,).toBe('function',);
+        /**
+         Loaded Beam backend.
+         */
+        const backend = await selectBackend('beam',);
+        for (const member of [
+          'clone',
+          'create',
+          'destroy',
+          'destroyAll',
+          'exec',
+          'leftovers',
+          'list',
+          'pullFile',
+          'pushFile',
+          'run',
+          'shell',
+          'sizes',
+          'update',
+        ] as const) {
+          expect(typeof backend[member],).toBe('function',);
+        }
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'Beam create',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'asks for spot first, prints the tier and hourly cost, and keeps provider ids and addresses out of its output',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '2',
+            '--memory',
+            '4',
+            'dev-01',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('on Beam\'s spot tier',);
+        expect(result.stdout,).toContain('0.0180 USD per hour',);
+        expect(result.stdout,).not.toContain('vm-standin',);
+        expect(result.stdout,).not.toContain('2001:db8',);
+        expect(result.stderr,).not.toContain('vm-standin',);
+        expect(result.stderr,).not.toContain('2001:db8',);
+        /**
+         Calls the stand-in recorded.
+         */
+        const calls = await beamCalls({ state, },);
+        /**
+         The create call.
+         */
+        const [createCall] = newCalls({ calls, },);
+        expect(createCall,).toBeDefined();
+        expect(tierOfNewCall({ call: createCall ?? [], },),).toBe('spot',);
+        expect(createCall,).toContain('--no-ssh',);
+        expect(createCall,).toContain('--no-desktop',);
+        expect(createCall,).toContain('--ttl',);
+        expect(createCall,).toContain('--cpu',);
+        expect(createCall,).toContain('--memory',);
+        expect(createCall?.at(-1),).toBe('mvm-dev-01',);
+        /**
+         World after the create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-01']?.spec.cpu_tier,).toBe('spot',);
+        expect(world.machines['mvm-dev-01']?.spec.cpu,).toBe(2_000,);
+        expect(world.machines['mvm-dev-01']?.spec.memory,).toBe(4_096,);
+      },
+    },),
+    it({
+      name: 'a create without numbers names the default floors',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+        },);
+        /**
+         What this default create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            'dev-default',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)',);
+        expect(result.stdout,).toContain('on Beam\'s spot tier',);
+        /**
+         World after the create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-default']?.spec.cpu,).toBe(4_000,);
+        expect(world.machines['mvm-dev-default']?.spec.memory,).toBe(8_192,);
+      },
+    },),
+    it({
+      name: 'takes shared when spot is unavailable and the size fits shared, and says so',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory where spot is unavailable.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: {
+            unavailableTiers: ['spot',],
+          },
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '4',
+            '--memory',
+            '8',
+            'dev-shared',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('on Beam\'s shared tier',);
+        expect(result.stdout,).toContain('spot was unavailable, so shared, which cannot be interrupted, was taken',);
+        expect(result.stdout,).toContain('0.0880 USD per hour',);
+        /**
+         Tiers this create tried, in order.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual([
+          'spot',
+          'shared',
+        ],);
+        /**
+         World after the create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-shared']?.spec.cpu_tier,).toBe('shared',);
+      },
+    },),
+    it({
+      name: 'takes performance when spot is unavailable and the size is beyond shared\'s ceiling',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory where spot is unavailable.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: {
+            unavailableTiers: ['spot',],
+          },
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '16',
+            '--memory',
+            '32',
+            'dev-large',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('on Beam\'s performance tier',);
+        expect(result.stdout,).toContain('not limited to shared\'s 8 vCPUs and 16 GiB',);
+        expect(result.stdout,).toContain('1.1200 USD per hour',);
+        /**
+         Tiers this create tried, in order.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual([
+          'spot',
+          'performance',
+        ],);
+        expect(tiers,).not.toContain('shared',);
+      },
+    },),
+    it({
+      name: 'takes performance when shared also refuses',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory where both spot and shared are unavailable.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: {
+            unavailableTiers: [
+              'spot',
+              'shared',
+            ],
+          },
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '2',
+            '--memory',
+            '4',
+            'dev-fallback',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('on Beam\'s performance tier',);
+        /**
+         Tiers this create tried, in order.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual([
+          'spot',
+          'shared',
+          'performance',
+        ],);
+      },
+    },),
+    it({
+      name: 'refuses a location before any Beam call, because Beam places machines itself',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--location',
+            'bhs5',
+            'dev-located',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('drop --location "bhs5"',);
+        expect(await beamCalls({ state, },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'refuses a guest with no network device and a named size before any Beam call',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+        },);
+        /**
+         The network refusal.
+         */
+        const network = await runBeamCli({
+          args: [
+            'create',
+            '--network',
+            'none',
+            'dev-quiet',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(network.exitCode,).not.toBe(0,);
+        expect(network.stderr,).toContain('network',);
+        /**
+         The named-size refusal.
+         */
+        const named = await runBeamCli({
+          args: [
+            'create',
+            '--server-type',
+            'b3-8',
+            'dev-named',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(named.exitCode,).not.toBe(0,);
+        expect(named.stderr,).toContain('Beam has no server types to name',);
+        expect(await beamCalls({ state, },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'removes the machine when the create is ended by SIGTERM midway',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose create never answers.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: { newHangs: true, },
+          sandbox,
+        },);
+        /**
+         Child process and its ending.
+         */
+        const { child, ended, } = await startInterruptedCreate({
+          args: [
+            'create',
+            'dev-sigterm',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+          state,
+        },);
+        child.kill('SIGTERM',);
+        /**
+         How the child ended.
+         */
+        const ending = await ended;
+        expect((ending.status === 0) && (ending.signal === null),).toBe(false,);
+        /**
+         World after the interrupted create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-sigterm'],).toBeUndefined();
+        /**
+         Calls recorded after the interruption.
+         */
+        const calls = await beamCalls({ state, },);
+        expect(calls.some(function removed(call,) {
+          /**
+           The words after `vm`.
+           */
+          const after = call.slice(call.indexOf('vm',),);
+          return (after[1] === 'rm') && (after[2] === 'mvm-dev-sigterm');
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'asks Beam for a TTL on every create, so a machine whose maker is killed stops by itself',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose create never answers.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: { newHangs: true, },
+          sandbox,
+        },);
+        /**
+         Child process and its ending.
+         */
+        const { child, ended, } = await startInterruptedCreate({
+          args: [
+            'create',
+            'dev-sigkill',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+          state,
+        },);
+        child.kill('SIGKILL',);
+        await ended;
+        /**
+         World after the maker was killed without a chance to clean up.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-sigkill'],).toBeDefined();
+        /**
+         The create call the stand-in recorded.
+         */
+        const [createCall] = newCalls({ calls: await beamCalls({ state, },), },);
+        expect(createCall,).toBeDefined();
+        /**
+         Where `--ttl` stands in that call.
+         */
+        const at = createCall?.indexOf('--ttl',) ?? (-1);
+        expect(at,).toBeGreaterThanOrEqual(0,);
+        /**
+         The TTL the create asked for.
+         */
+        const ttl = Number(createCall?.[at + 1] ?? '0',);
+        expect(ttl,).toBeGreaterThan(0,);
+        expect(world.machines['mvm-dev-sigkill']?.spec.idle_timeout,).toBe(ttl,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'Beam exec, file transfer and list',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'returns the guest command\'s exit code and both streams',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory with one machine and an exec reply.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          scenario: {
+            execReply: {
+              exit_code: 7,
+              stderr: 'err-line\n',
+              stdout: 'out-line\n',
+            },
+          },
+          sandbox,
+        },);
+        /**
+         What this exec printed and its status.
+         */
+        const result = await runBeamCli({
+          args: [
+            'exec',
+            'dev',
+            '--',
+            'uname -a',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(7,);
+        expect(result.stdout,).toContain('out-line',);
+        expect(result.stderr,).toContain('err-line',);
+        /**
+         Calls this exec made.
+         */
+        const calls = await beamCalls({ state, },);
+        expect(calls.some(function isExec(call,) {
+          /**
+           The words after `vm exec`.
+           */
+          const after = afterVmSubcommand({ call, },);
+          return (after[0] === '--cwd')
+            && (after[2] === 'mvm-dev')
+            && (after[4] === 'sh')
+            && (after[5] === '-c')
+            && (after[6] === 'uname -a');
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'refuses an interactive shell, which would need SSH, before any Beam call',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         What this shell printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'shell',
+            'dev',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('interactive shell',);
+        expect(result.stderr,).toContain('--no-ssh',);
+        expect(await beamCalls({ state, },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'pushes a binary file into the guest and pulls the same bytes back',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory with one machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         Bytes pushed and expected back.
+         */
+        const payload = Buffer.from([
+          0x00,
+          0x01,
+          0x7F,
+          0x80,
+          0xFF,
+          0x0A,
+        ],);
+        /**
+         Host path the bytes are read from.
+         */
+        const hostPath = join(
+          sandbox.home,
+          'in.bin',
+        );
+        /**
+         Host path the bytes are written to.
+         */
+        const outPath = join(
+          sandbox.home,
+          'out.bin',
+        );
+        await writeFile(
+          hostPath,
+          payload,
+        );
+        /**
+         The push's result.
+         */
+        const pushed = await runBeamCli({
+          args: [
+            'push',
+            'dev',
+            hostPath,
+            '/root/in.bin',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pushed.exitCode,).toBe(0,);
+        /**
+         The pull's result.
+         */
+        const pulled = await runBeamCli({
+          args: [
+            'pull',
+            'dev',
+            '/root/in.bin',
+            outPath,
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pulled.exitCode,).toBe(0,);
+        expect(await readFile(outPath,),).toEqual(payload,);
+      },
+    },),
+    it({
+      name: 'lists mvm machines with their size and state and prints no foreign machine, id or address',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one mvm machine and one foreign machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+            'foreign-machine': standInMachine({
+              memoryGiB: 2,
+              name: 'foreign-machine',
+              tier: 'shared',
+              vcpus: 1,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         What this listing printed.
+         */
+        const result = await runBeamCli({
+          args: ['list',],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('dev',);
+        expect(result.stdout,).toContain('running',);
+        expect(result.stdout,).toContain('4 vCPUs, 8 GiB',);
+        expect(result.stdout,).not.toContain('foreign-machine',);
+        expect(result.stdout,).not.toContain('vm-standin',);
+        expect(result.stdout,).not.toContain('2001:db8',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'Beam destroy',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'ends the machine and confirms it gone from two listing reads after the rm',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one machine to end.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         What this destroy printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'destroy',
+            'dev',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('VM dev destroyed',);
+        /**
+         World after the destroy.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev'],).toBeUndefined();
+        /**
+         Calls recorded after the rm, which show the confirmation read.
+         */
+        const calls = await beamCalls({ state, },);
+        /**
+         Where the rm call stands.
+         */
+        const rmAt = calls.findIndex(function isRm(call,) {
+          /**
+           The words after `vm`.
+           */
+          const after = call.slice(call.indexOf('vm',),);
+          return (after[1] === 'rm') && (after[2] === 'mvm-dev');
+        },);
+        expect(rmAt,).toBeGreaterThanOrEqual(0,);
+        /**
+         Listing calls after the rm.
+         */
+        const listsAfter = calls.slice(rmAt + 1,)
+          .filter(function isList(call,) {
+            /**
+             The words after `vm`.
+             */
+            const after = call.slice(call.indexOf('vm',),);
+            return after[1] === 'list';
+          },);
+        expect(listsAfter.length,).toBeGreaterThanOrEqual(2,);
+      },
+    },),
+    it({
+      name: 'a destroy whose rm fails says so and leaves the machine and its host folder',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose rm refuses.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          scenario: { rmFails: true, },
+          sandbox,
+        },);
+        /**
+         Folder this host kept under the machine's name.
+         */
+        const folder = join(
+          sandbox.vms,
+          'dev',
+        );
+        await mkdir(
+          folder,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            folder,
+            'kept.txt',
+          ),
+          'kept',
+        );
+        /**
+         What this destroy printed and its status.
+         */
+        const result = await runBeamCli({
+          args: [
+            'destroy',
+            'dev',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('did not confirm it gone',);
+        expect(result.stderr,).toContain('mvm --backend beam destroy dev',);
+        expect(await readFile(
+          join(
+            folder,
+            'kept.txt',
+          ),
+          'utf8',
+        ),).toBe('kept',);
+        /**
+         World after the failed destroy.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev'],).toBeDefined();
+      },
+    },),
+    it({
+      name: 'refuses the identifier reading and does not remove anything',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         What this destroy printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'destroy',
+            '--by',
+            'id',
+            'dev',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('looks no machine up by an identifier',);
+        /**
+         World after the refusal.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev'],).toBeDefined();
+      },
+    },),
+    it({
+      name: 'refuses a name no machine and no folder carries',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding no machines.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+        },);
+        /**
+         What this destroy printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'destroy',
+            'missing',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('no mvm-managed Beam machine named missing',);
+      },
+    },),
+    it({
+      name: 'destroy --all ends every mvm machine, leaves a foreign one standing and sweeps the host folders',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding two mvm machines and one foreign machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-a': standInMachine({
+              memoryGiB: 4,
+              name: 'mvm-a',
+              tier: 'spot',
+              vcpus: 2,
+            },),
+            'mvm-b': standInMachine({
+              memoryGiB: 4,
+              name: 'mvm-b',
+              tier: 'spot',
+              vcpus: 2,
+            },),
+            'foreign-c': standInMachine({
+              memoryGiB: 4,
+              name: 'foreign-c',
+              tier: 'spot',
+              vcpus: 2,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         Folder this host kept under one machine's name.
+         */
+        const folder = join(
+          sandbox.vms,
+          'a',
+        );
+        await mkdir(
+          folder,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            folder,
+            'kept.txt',
+          ),
+          'kept',
+        );
+        /**
+         What this sweep printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'destroy',
+            '--all',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        /**
+         World after the sweep.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-a'],).toBeUndefined();
+        expect(world.machines['mvm-b'],).toBeUndefined();
+        expect(world.machines['foreign-c'],).toBeDefined();
+        /**
+         Whether the folder under the machine's name is still there.
+         */
+        let folderError = '';
+        try {
+          await access(folder,);
+        }
+        catch (error: unknown) {
+          folderError = caughtValueText(error,);
+        }
+        expect(folderError,).not.toBe('',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'Beam one-shot run, clone, sizes and update',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'runs one command in a fresh machine and destroys it after',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory with an exec reply.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: {
+            execReply: {
+              exit_code: 0,
+              stderr: '',
+              stdout: 'guest-said-hello\n',
+            },
+          },
+          sandbox,
+        },);
+        /**
+         What this one-shot run printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'run',
+            '--',
+            'echo hello',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('guest-said-hello',);
+        /**
+         World after the run.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(Object.keys(world.machines,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'a run whose destroy is not confirmed says so on standard error and ends 3',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose rm refuses.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: {
+            execReply: {
+              exit_code: 0,
+              stderr: '',
+              stdout: 'guest-said-hello\n',
+            },
+            rmFails: true,
+          },
+          sandbox,
+        },);
+        /**
+         What this one-shot run printed and its status.
+         */
+        const result = await runBeamCli({
+          args: [
+            'run',
+            '--',
+            'echo hello',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(3,);
+        expect(result.stdout,).toContain('guest-said-hello',);
+        expect(result.stderr,).toContain('did not confirm it gone',);
+        expect(result.stderr,).toContain('mvm --backend beam destroy',);
+        /**
+         World after the run.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(Object.keys(world.machines,).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'clones by Beam fork and refuses a named size or no-network clone before any call',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding a source machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-source': standInMachine({
+              memoryGiB: 4,
+              name: 'mvm-source',
+              tier: 'spot',
+              vcpus: 2,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         The clone's result.
+         */
+        const cloned = await runBeamCli({
+          args: [
+            'create',
+            '--from',
+            'source',
+            'dest',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(cloned.exitCode,).toBe(0,);
+        /**
+         World after the clone.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dest'],).toBeDefined();
+        /**
+         The clone refused for no network device.
+         */
+        const noNetwork = await runBeamCli({
+          args: [
+            'create',
+            '--from',
+            'source',
+            '--network',
+            'none',
+            'dest-quiet',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(noNetwork.exitCode,).not.toBe(0,);
+        /**
+         The clone refused for a named size.
+         */
+        const named = await runBeamCli({
+          args: [
+            'create',
+            '--from',
+            'source',
+            '--server-type',
+            'b3-8',
+            'dest-named',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(named.exitCode,).not.toBe(0,);
+        expect(named.stderr,).toContain('clone',);
+      },
+    },),
+    it({
+      name: 'sizes prints the allocation and each tier\'s hourly cost without asking Beam anything, and refuses a named size',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+        },);
+        /**
+         What sizes printed for an explicit size.
+         */
+        const result = await runBeamCli({
+          args: [
+            'sizes',
+            '--vcpus',
+            '4',
+            '--memory',
+            '8',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('* on Beam\'s spot tier',);
+        expect(result.stdout,).toContain('<- the one a create would take',);
+        expect(result.stdout,).toContain('on Beam\'s shared tier',);
+        expect(result.stdout,).toContain('on Beam\'s performance tier',);
+        /**
+         What sizes printed with no numbers.
+         */
+        const defaulted = await runBeamCli({
+          args: ['sizes',],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(defaulted.stdout,).toContain('the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)',);
+        /**
+         The named-size refusal.
+         */
+        const named = await runBeamCli({
+          args: [
+            'sizes',
+            '--server-type',
+            'b3-8',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(named.exitCode,).not.toBe(0,);
+        expect(named.stderr,).toContain('Beam has no server types to name',);
+        /**
+         The location refusal.
+         */
+        const located = await runBeamCli({
+          args: [
+            'sizes',
+            '--location',
+            'bhs5',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(located.exitCode,).not.toBe(0,);
+        expect(located.stderr,).toContain('drop --location "bhs5"',);
+        expect(await beamCalls({ state, },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'update reads the listing and reports that Beam manages images server-side',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of this case.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         What update printed.
+         */
+        const result = await runBeamCli({
+          args: ['update',],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('Beam manages images server-side',);
+      },
+    },),
+  ],
+},);

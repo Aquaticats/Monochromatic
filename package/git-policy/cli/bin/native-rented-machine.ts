@@ -342,15 +342,27 @@ export { makeTheMachineWhenNoneIsListed, } from './native-rented-machine-create-
  ```
  */
 export function asTheAccount({ backend, }: { readonly backend: GuestBackend; },): GuestBackend {
+  /**
+   Words that run the action script as the machine's account.
+   */
+  const accountWords: readonly string[] = [
+    ...backend.rootWords,
+    'runuser',
+    '--user',
+    RENTED_MACHINE_ACCOUNT,
+    '--',
+  ];
+  if (backend.commandsRunAsRoot === true) {
+    // A backend whose commands already start as root keeps the launcher and step file as root and drops only the
+    // action script; `runuser` cannot be nested as the account, and the Beam image's account has no passwordless sudo.
+    return {
+      ...backend,
+      actionWords: accountWords,
+    };
+  }
   return {
     ...backend,
-    rootWords: [
-      ...backend.rootWords,
-      'runuser',
-      '--user',
-      RENTED_MACHINE_ACCOUNT,
-      '--',
-    ],
+    rootWords: accountWords,
   };
 }
 

@@ -36,6 +36,13 @@ type ExpectedFacts = {
  A table rather than one expectation per claim, so a new backend is one row here.
  */
 const EXPECTED_FACTS: Readonly<Record<string, ExpectedFacts>> = {
+  beam: {
+    hostname: 'mvm-guest-a',
+    rootWords: [],
+    sharedFolder: '/mnt/shared',
+    pushDestination: '/mnt/shared/a.tar.gz',
+    makesTheFolder: true,
+  },
   libvirt: {
     hostname: 'guest-a',
     rootWords: [],
