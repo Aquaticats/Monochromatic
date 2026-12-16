@@ -13,15 +13,15 @@
 import type {
   IgnoredMutant,
 } from '../engine/enumerate.ts';
-import type { MutantStatus, } from '../engine/types.ts';
 import type { RunOutcome, } from './orchestrate.ts';
+import type { FinalMutantStatus, } from './orchestrate-types.ts';
 
 //region Report shape
 
 /**
  Current run-report schema version.
  */
-export const RUN_REPORT_SCHEMA_VERSION = 1;
+export const RUN_REPORT_SCHEMA_VERSION = 2;
 
 /**
  Raw totals per final status plus suppressions.
@@ -29,6 +29,7 @@ export const RUN_REPORT_SCHEMA_VERSION = 1;
 export type RunTotals = {
   readonly killed: number;
   readonly survived: number;
+  readonly untested: number;
   readonly timeout: number;
   readonly compileError: number;
   readonly runtimeError: number;
@@ -47,21 +48,23 @@ export type RunMutantRecord = {
   readonly original: string;
   readonly replacement: string;
   readonly description: string;
-  readonly status: MutantStatus;
+  readonly status: FinalMutantStatus;
   readonly position: number;
   readonly rerunCount: number;
   readonly confirmed: boolean;
+  readonly detail: string;
 };
 
 /**
  Reports whether one mutant record needs a person's attention.
 
- A survivor and a timeout are both actionable: the test suite either did not
- catch the mutation or did not finish, and neither is a passing outcome.
+ A survivor, an untested mutant, and a timeout are all actionable: the test
+ suite either did not catch the mutation, no selected test reached it, or it
+ did not finish, and none is a passing outcome.
 
  @param record - Final mutant record under test.
 
- @returns true for `survived` and `timeout` only.
+ @returns true for `survived`, `untested`, and `timeout` only.
 
  @example
  ```ts
@@ -69,7 +72,8 @@ export type RunMutantRecord = {
  ```
  */
 export function isActionableMutation(record: RunMutantRecord,): boolean {
-  return (record.status === 'survived') || (record.status === 'timeout');
+  return (record.status === 'survived') || (record.status === 'untested')
+    || (record.status === 'timeout');
 }
 
 /**
@@ -118,6 +122,7 @@ export function buildRunReport(options: {
       return {
         killed: accumulated.killed + (result.status === 'killed' ? 1 : 0),
         survived: accumulated.survived + (result.status === 'survived' ? 1 : 0),
+        untested: accumulated.untested + (result.status === 'untested' ? 1 : 0),
         timeout: accumulated.timeout + (result.status === 'timeout' ? 1 : 0),
         compileError: accumulated.compileError
           + (result.status === 'compileError' ? 1 : 0),
@@ -129,6 +134,7 @@ export function buildRunReport(options: {
     {
       killed: 0,
       survived: 0,
+      untested: 0,
       timeout: 0,
       compileError: 0,
       runtimeError: 0,
@@ -166,6 +172,7 @@ export function buildRunReport(options: {
           position: result.position,
           rerunCount: result.rerunCount,
           confirmed: result.confirmed,
+          detail: result.detail,
         };
       },),
     ignored: options.outcome
@@ -182,7 +189,7 @@ export function buildRunReport(options: {
 //region Terminal summary
 
 /**
- Formats terminal output: totals plus survivor and timeout findings.
+ Formats terminal output: totals plus survivor, timeout, and untested-file findings.
  
  @param report - Completed run report.
  
@@ -200,9 +207,12 @@ export function formatTerminalSummary(report: RunReport,): string {
   const findings = report.mutants
     .filter(isActionableMutation,)
     .map(function toLine(record,): string {
-      return `${record.status === 'survived' ? 'Survived' : 'Timeout'}: ${record.file}:${
-        String(record.line,)
-      }:${String(record.column,)} ${record.operator} ${record.description}${
+      return `${record.status === 'survived'
+        ? 'Survived'
+        : record.status === 'untested'
+          ? 'Untested'
+          : 'Timeout'}: ${record.file}:${String(record.line,)}:${
+        String(record.column,)} ${record.operator} ${record.description}${
         record.confirmed ? '' : ' (unconfirmed)'
       }`;
     },);
@@ -213,14 +223,43 @@ export function formatTerminalSummary(report: RunReport,): string {
     .map(function toLine(message,): string {
       return `Infra: ${message}`;
     },);
+  /**
+   Mutants no selected test could reach.
+   */
+  const untested = report.mutants
+    .filter(function isUntested(record,): boolean {
+      return record.status === 'untested';
+    },);
+  /**
+   Mutant count per file whose mutants were never tested.
+   */
+  const untestedByFile = new Map<string, number>();
+
+  for (const record of untested) {
+    untestedByFile.set(
+      record.file,
+      (untestedByFile.get(record.file,) ?? 0) + 1,
+    );
+  }
+  /**
+   One line per file whose mutants were never tested.
+   */
+  const untestedFiles: string[] = [];
+
+  for (const [file, count,] of untestedByFile) {
+    untestedFiles.push(`No test selected: ${file} (${String(count,)} mutants)`);
+  }
 
   return [
     ...findings,
+    ...untestedFiles,
     ...infra,
     `Killed: ${String(report.totals
       .killed,)}`,
     `Survived: ${String(report.totals
       .survived,)}`,
+    `Untested: ${String(report.totals
+      .untested,)}`,
     `Timeout: ${String(report.totals
       .timeout,)}`,
     `CompileError: ${String(report.totals

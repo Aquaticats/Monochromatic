@@ -32,14 +32,18 @@ no mutation score.
 Statuses:
 killed,
 survived,
+untested,
 timeout,
 compileError,
 runtimeError.
 A test process that could not start is reported as `runtimeError`, never `killed`:
 the shard aborts its remainder,
 and the run carries the spawn diagnostic in its infrastructure errors.
-Each mutant record carries provenance:
-shard id,
+Mutants of a file no selected test reaches are reported as `untested`,
+counted apart from `survived`,
+and named by the terminal summary;
+they never enter a container.
+Each mutant record carries its `detail` and provenance:
 position,
 rerun count,
 confirmed flag.
@@ -104,7 +108,7 @@ Test selection:
 `<stem>.unit.test.ts` plus dot-sidecars
 (`<stem>.regression.unit.test.ts`) plus package-level `src/integration.unit.test.ts` when present.
 Files no test selects skip containers entirely;
-their mutants report as confirmed survivors.
+their mutants report as confirmed `untested` mutants.
 
 ## Suppression
 
