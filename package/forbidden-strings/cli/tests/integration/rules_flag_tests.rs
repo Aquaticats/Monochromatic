@@ -259,8 +259,7 @@ fn all_with_positional_files_exits_with_usage_error() {
     let dir = unique_tmp("all-positional-conflict");
     let rules = dir.join("rules.txt");
     fs::write(&rules, "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write rules");
-    fs::write(dir.join("target.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n")
-        .expect("write target");
+    fs::write(dir.join("target.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write target");
     let output = Command::configured(BIN)
         .current_dir(&dir)
         .args(["--rules", "rules.txt", "--all", "target.txt"])

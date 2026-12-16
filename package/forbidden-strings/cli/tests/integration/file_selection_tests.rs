@@ -281,8 +281,11 @@ fn default_rules_and_all_resolve_from_repository_root_from_a_subdirectory() {
     .expect("write root target");
     let sub = root.join("sub");
     fs::create_dir(&sub).expect("create subdirectory");
-    fs::write(sub.join("sub-target.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n")
-        .expect("write sub target");
+    fs::write(
+        sub.join("sub-target.txt"),
+        "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n",
+    )
+    .expect("write sub target");
 
     let output = Command::configured(BIN)
         .current_dir(&sub)
@@ -316,8 +319,7 @@ fn relative_rules_path_resolves_from_repository_root_from_a_subdirectory() {
     fs::write(root.join("rules.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write rules");
     let sub = root.join("sub");
     fs::create_dir(&sub).expect("create subdirectory");
-    fs::write(sub.join("target.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n")
-        .expect("write target");
+    fs::write(sub.join("target.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write target");
 
     let output = Command::configured(BIN)
         .current_dir(&sub)
@@ -334,6 +336,31 @@ fn relative_rules_path_resolves_from_repository_root_from_a_subdirectory() {
     assert!(
         stderr.contains("sub/target.txt:1 rule=0"),
         "positional target must be scanned; stderr: {stderr}",
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// `compile-rules` resolves a relative `--rules` entry from the repository root
+/// when started in a subdirectory.
+#[test]
+fn compile_rules_resolves_relative_rules_from_repository_root_from_a_subdirectory() {
+    let root = unique_tmp("root-resolution-compile");
+    fs::create_dir(root.join(".git")).expect("create repository marker");
+    fs::write(root.join("rules.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write rules");
+    let sub = root.join("sub");
+    fs::create_dir(&sub).expect("create subdirectory");
+
+    let output = Command::configured(BIN)
+        .current_dir(&sub)
+        .env_remove("FORBIDDEN_STRINGS_RULES")
+        .args(["compile-rules", "--rules", "rules.txt"])
+        .output()
+        .expect("spawn binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "compile-rules must resolve the relative rules path from the repository root; stderr: {stderr}",
     );
     let _ = fs::remove_dir_all(&root);
 }
