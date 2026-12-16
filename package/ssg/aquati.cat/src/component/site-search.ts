@@ -182,6 +182,8 @@ export function css(): string {
       rule: 'site-search .search-results, site-search .search-status',
       decls: {
         position: 'absolute',
+        // The old shorthand's four sides: block start at the search size,
+        // block end auto, inline start auto, inline end 0.
         'inset-block': cssCompounded([
           cssRem(SEARCH_COLLAPSED,),
           'auto',
