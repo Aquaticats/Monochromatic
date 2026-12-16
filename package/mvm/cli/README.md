@@ -156,13 +156,13 @@ number is written; `--server-type` is refused because Beam has no named server
 types, `--location` is refused because Beam places machines itself, and
 `--network none` is refused because a Beam machine always has the provider's
 network interface. `--image ubuntu`, the default shorthand, uses Beam's own pinned
-Ubuntu 24.04 image. Every create carries `--ttl` (four seconds unless
+Ubuntu 24.04 image. Every create carries `--ttl` (fifteen minutes unless
 `MVM_BEAM_TTL_SECONDS` names another positive whole number of idle seconds),
 `--idle-action pause` and `--auto-resume`, so an idle machine pauses with its
 memory after the limit, costs no compute while paused, and wakes by itself for
 the next `mvm exec`, `mvm push` and `mvm pull` (see
 [What a paused Beam machine keeps and costs](doc/what-a-paused-beam-machine-keeps-and-costs.md)
-for the measurements behind the four seconds).
+for the measurements and why the limit is not shorter).
 
 `mvm --backend beam destroy <name>` removes the machine by the name mvm gave it and
 returns only after two reads an interval apart find it gone from Beam's listing; a

@@ -259,7 +259,7 @@ export const TTL_ENV = 'MVM_BEAM_TTL_SECONDS';
 
 /**
  How many idle seconds a Beam machine waits before Beam pauses it when the
- environment names none: four seconds.
+ environment names none: fifteen minutes.
 
  Measured on 2026-12-16 against a 1 vCPU, 1 GiB spot machine with
  `beam-client` 0.2.245, in
@@ -272,19 +272,22 @@ export const TTL_ENV = 'MVM_BEAM_TTL_SECONDS';
  `--ttl 4` held a ninety-second command and a ten-minute silent command, which
  exited 0.
 
- Four seconds is the shortest whole second that held the ten-minute silent
- command. Its heartbeat interval is 1.33 s against the 0.9 s to 1.5 s steady
- control-plane round trip measured on `beam vm get`, so a single touch stalled
- longer than about 2.7 s could still let the machine pause; a host with a slower
- round trip should raise `MVM_BEAM_TTL_SECONDS`. An idle machine paused 17.9 s
- after its last command at `--ttl 10` and 63.6 s after it at `--ttl 60`.
+ Four seconds is the shortest limit that held the ten-minute silent command, and
+ it is not the default: a connection that stalls for three seconds would pause the
+ machine under a running command, and a program started in the background of the
+ guest holds no lease at all. The owner decided on 2026-12-16 that a protection
+ prefers to allow when it would keep something useful out. Fifteen minutes lets a
+ touch fail several minutes long and a background job be asked after at leisure,
+ and an idle machine still costs a quarter of an hour at most, where the limit
+ before was twelve hours. An idle machine paused 17.9 s after its last command at
+ `--ttl 10` and 63.6 s after it at `--ttl 60`.
 
  A paused machine keeps its files, its processes and its build folder, wakes
  for the next `mvm exec`, `mvm push` and `mvm pull`, and costs no compute on
  Beam's price page. `MVM_BEAM_TTL_SECONDS` replaces this limit with another
  positive whole number of seconds; `mvm destroy` removes a paused machine whole.
  */
-export const DEFAULT_TTL_SECONDS = 4;
+export const DEFAULT_TTL_SECONDS = 900;
 
 /**
  Reads how many idle seconds a Beam machine may run before Beam pauses it.
@@ -295,7 +298,7 @@ export const DEFAULT_TTL_SECONDS = 4;
 
  @example
  ```ts
- beamTtlSeconds(); // 4 unless MVM_BEAM_TTL_SECONDS says otherwise
+ beamTtlSeconds(); // 900 unless MVM_BEAM_TTL_SECONDS says otherwise
  ```
  */
 export function beamTtlSeconds(): number {

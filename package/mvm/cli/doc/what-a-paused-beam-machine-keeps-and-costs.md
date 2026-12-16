@@ -6,7 +6,7 @@ A Pi run wrote this on 2026-12-16T21:30:00-05:00,
 and its report cites no owner acceptance.
 What is done:
 every Beam machine `mvm` makes now carries `--idle-action pause`,
-`--auto-resume` and a four-second idle limit,
+`--auto-resume` and an idle limit of fifteen minutes,
 so an idle machine pauses with its memory,
 releases compute,
 wakes by itself for the next `mvm exec`, `mvm push` and `mvm pull`,
@@ -20,8 +20,7 @@ and the package's built tests and lints.
 What is open:
 whether a later Beam release bills the planned storage price for a paused
 machine,
-and whether a longer control-plane stall than any measured here can pause a
-silent command at four seconds.
+and how a machine behaves when its connection is gone for longer than the idle limit.
 
 ## What the machine did while idle (2026-12-16T20:45:00-05:00)
 
@@ -78,13 +77,20 @@ Each ten-minute run started from a paused machine:
 the first status read before the wake completed still said `paused`,
 and every later read said `running`.
 
-`mvm` therefore takes four seconds as its default idle limit,
-the shortest whole second that held the ten-minute silent command above.
+Four seconds is the shortest whole second that held the ten-minute silent command above,
+and `mvm` does not take it.
 Its heartbeat interval `ttl / 3` is 1.33 s against the 0.9 s to 1.5 s steady
 control-plane round trip measured on `beam vm get`,
-so a host with a slower round trip or a touch stalled longer than about 2.7 s
-should raise `MVM_BEAM_TTL_SECONDS`;
-at two and three seconds a silent command was paused and failed.
+so a touch stalled longer than about 2.7 s would pause the machine and fail the command,
+as a silent command was paused and failed at two and three seconds.
+A program started in the background of the guest holds no lease,
+so a short limit freezes it as well.
+
+Since 2026-12-16T16:50:16-05:00 the default is fifteen minutes.
+The owner decided that day:
+"Protection: prefer allow when something useful has to be blocked too."
+An idle machine costs a quarter of an hour at most before it pauses,
+where the limit before this page was twelve hours.
 
 ## What a wake kept and how long it took (2026-12-16T20:50:00-05:00)
 
@@ -142,7 +148,7 @@ the idle limit.
 
 `package/mvm/cli/src/backend/beam/create.ts` passes `--idle-action pause` and
 `--auto-resume` beside `--ttl` on every create,
-with `DEFAULT_TTL_SECONDS = 4` in
+with `DEFAULT_TTL_SECONDS = 900` in
 `package/mvm/cli/src/backend/beam/config.ts` and
 `MVM_BEAM_TTL_SECONDS` overriding it.
 `beam vm exec` wakes a paused machine on its own while that machine carries
