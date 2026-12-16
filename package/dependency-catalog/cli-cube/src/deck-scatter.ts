@@ -49,6 +49,7 @@ import {
   type ScatterDatum,
 } from './deck-scatter-helpers.ts';
 import {
+  beginTextureCacheGeneration,
   makeProbeTexture,
   type MeshShape,
   type Rgba,
@@ -248,6 +249,10 @@ export function buildLeafScatterLayer(
     readonly visibleIndices: ReadonlySet<number>;
   },
 ): readonly Layer[] {
+  beginTextureCacheGeneration({
+    colorDim: state.dimMapping.color,
+    colorBounds: bounds.color,
+  },);
   /**
    Leaf-only partition; non-leaf and unknown probes are handled by sibling factories.
    */
@@ -309,6 +314,10 @@ export function buildNonLeafScatterLayer(
     readonly visibleIndices: ReadonlySet<number>;
   },
 ): readonly Layer[] {
+  beginTextureCacheGeneration({
+    colorDim: state.dimMapping.color,
+    colorBounds: bounds.color,
+  },);
   /**
    Non-leaf partition; leaves and unknown probes are handled by sibling factories.
    */
@@ -370,6 +379,10 @@ export function buildUnknownClusterLayer(
     readonly visibleIndices: ReadonlySet<number>;
   },
 ): readonly Layer[] {
+  beginTextureCacheGeneration({
+    colorDim: state.dimMapping.color,
+    colorBounds: bounds.color,
+  },);
   /**
    Unknown-bucket partition; leaves and non-leaves are handled by sibling factories.
    */

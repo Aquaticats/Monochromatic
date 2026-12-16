@@ -190,6 +190,7 @@ export {
  @internal
  */
 export {
+  beginTextureCacheGeneration,
   makeProbeTexture,
 } from './deck-textures.ts';
 
