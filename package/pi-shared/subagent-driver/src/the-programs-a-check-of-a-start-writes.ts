@@ -9,6 +9,7 @@
  */
 
 import { join, } from 'node:path';
+import { shellWordOf, } from './shell-word-of-a-path.ts';
 import { writeProgram, } from './the-stand-ins-of-a-check-of-a-start.ts';
 import { STAND_IN_PI_BEHAVIOUR_VARIABLE, } from './what-the-stand-in-pi-of-a-check-answers.ts';
 
@@ -96,6 +97,10 @@ exit 0
  (`START_UP_ANSWER_MILLISECONDS_VARIABLE`), so the arm whose stand-in Pi never answers is refused inside this check's own bound rather
  than after the shipped two minutes for each answer.
 
+ The unit runs inside a private user and mount namespace of its own exactly when the launcher's unit command carries a path property
+ (`ReadOnlyPaths=` or `ReadWritePaths=`), as a real systemd unit does: the launcher's own switch decides whether the checkout is
+ enclosed, and this stand-in reads that same unit's words rather than keeping a second switch of its own.
+
  @param folder - the folder to write it in
 
  @example
@@ -112,11 +117,14 @@ unitHome=''
 unitLimits=''
 startUpAnswers=''
 unitWords=''
+enclosesTheCheckout=0
 for word in "$@"; do
   case "$word" in
     --setenv=PATH=*) unitPath="\${word#--setenv=PATH=}" ;;
     --setenv=HOME=*) unitHome="\${word#--setenv=HOME=}" ;;
     --setenv=PI_RUNS_POOL_LIMITS=*) unitLimits="\${word#--setenv=PI_RUNS_POOL_LIMITS=}" ;;
+    --setenv=XDG_RUNTIME_DIR=*) ;;
+    --property=ReadOnlyPaths=*|--property=ReadWritePaths=*) enclosesTheCheckout=1 ;;
     --user|--wait|--collect|--quiet|--pipe|--expand-environment=no|--slice=*|--unit=*|--property=*) ;;
     *) unitWords="\${unitWords} \${word}" ;;
   esac
@@ -125,6 +133,9 @@ done
 startUpAnswers="\${PI_RUNS_START_UP_ANSWER_MILLISECONDS:-}"
 # The unit inherits nothing else, which is what a systemd unit gets.
 # shellcheck disable=SC2086
+if [ "\${enclosesTheCheckout}" = 1 ]; then
+  exec unshare --user --map-current-user --mount --propagation private env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_LIMITS="\${unitLimits}"} \${startUpAnswers:+PI_RUNS_START_UP_ANSWER_MILLISECONDS="\${startUpAnswers}"} \${unitWords}
+fi
 exec env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_LIMITS="\${unitLimits}"} \${startUpAnswers:+PI_RUNS_START_UP_ANSWER_MILLISECONDS="\${startUpAnswers}"} \${unitWords}
 `,
   },);
@@ -141,9 +152,11 @@ exec env -i PATH="\${unitPath}" HOME="\${unitHome}" \${unitLimits:+PI_RUNS_POOL_
 
  @param behaviour - the behaviour this start's stand-in Pi gets
 
+ @param sessionBusAddress - the session-bus address the account's `gh` reaches its keyring through, when the check has one
+
  @example
  ```ts
- await writePi({ folder: bin, node: '/bin/node', standIn: '/pkg/src/a-stand-in-pi-that-takes-a-turn.ts', behaviour: 'a-turn' },);
+ await writePi({ folder: bin, node: '/bin/node', standIn: '/pkg/src/a-stand-in-pi-that-takes-a-turn.ts', behaviour: 'a-turn', sessionBusAddress: 'unix:path=/run/user/1000/bus' },);
  ```
  */
 export async function writePi({
@@ -151,11 +164,13 @@ export async function writePi({
   node,
   standIn,
   behaviour,
+  sessionBusAddress,
 }: {
   readonly folder: string;
   readonly node: string;
   readonly standIn: string;
   readonly behaviour: string;
+  readonly sessionBusAddress?: string;
 },): Promise<void> {
   await writeProgram({
     folder,
@@ -164,7 +179,7 @@ export async function writePi({
   printf '%s\\n' 'Usage: pi [options]'
   exit 0
 fi
-exec env ${STAND_IN_PI_BEHAVIOUR_VARIABLE}='${behaviour}' '${node}' '${standIn}' "$@"
+exec env ${STAND_IN_PI_BEHAVIOUR_VARIABLE}=${shellWordOf({ word: behaviour, })} ${((sessionBusAddress === undefined) ? '' : `DBUS_SESSION_BUS_ADDRESS=${shellWordOf({ word: sessionBusAddress, })} `)}'${node}' '${standIn}' "$@"
 `,
   },);
 }

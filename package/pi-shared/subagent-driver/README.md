@@ -741,12 +741,25 @@ against a `pi` on `PATH` that is a stand-in for Pi,
 with a stand-in for the system manager,
 in a throwaway repository and a runs folder of its own.
 The stand-in `systemd-run` runs the unit's own command in the check's process tree,
-so the driver really runs and really talks to the stand-in Pi;
+inside a private user and mount namespace of its own exactly when the launcher's unit command carries a path property:
+`ReadOnlyPaths=` or `ReadWritePaths=`,
+as a real systemd unit does;
+the launcher's own `theCheckoutStaysOpen` switch is the one place that decides whether the checkout is enclosed,
+so the check reads that switch through the unit words it is handed.
+Today the checkout is open,
+so the run has no mount namespace of its own;
+with the enclosure switched on again the check judges the enclosed run,
+and its `gh issue view` question fails until the host's AppArmor profile is widened
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`).
+The driver really runs and really talks to the stand-in Pi;
 the stand-in `systemctl` names no unit at all.
 Nothing the check starts asks this machine's service manager for a unit:
 its `PATH` holds stand-ins for both manager tools,
 and `DBUS_SESSION_BUS_ADDRESS` is deleted from the check's own process before anything is started,
-so no program it starts inherits this machine's session bus.
+then handed to the stand-in Pi alone so its `gh` can reach the keyring.
+The check links the account's `gh` configuration folder into the run's disposable home,
+without copying or printing a token,
+and asks `gh issue view 6998 --repo Aquaticats/Monochromatic --json number` from the stand-in Pi inside that mount namespace.
 Nothing reads or writes this machine's real runs folder either:
 every path a start is given lies under `${HOME}/temp/agent/check-a-start-after-a-merge-to-the-drivers-source-<stamp>/`,
 which holds the repository,
@@ -754,7 +767,8 @@ the runs folder,
 a home of its own,
 and the stand-ins.
 
-It reads the run folder the launcher made and passes only when Pi took a turn in it.
+It reads the run folder the launcher made and passes only when Pi took a turn in it
+and its `gh issue view` reached the issue with the run's login.
 A run folder is refused,
 with a non-zero status and a sentence naming the file it read and what that file held,
 when it:
@@ -769,7 +783,9 @@ when it:
   or whose turn count is zero;
 - holds a feed whose records include no `turn_start`;
 - is not there at all,
-  in which case the refusal also quotes the launcher's own last line.
+  in which case the refusal also quotes the launcher's own last line;
+- has no `gh-login.json`,
+  or one whose `gh issue view` ended non-zero or named no issue.
 
 A pass prints the clock,
 the lines the launcher printed,
@@ -785,6 +801,7 @@ the-start-after-a-merge: the launcher that started this run is ending with statu
 the-start-after-a-merge: the scratch folder <check>/home/temp/agent/the-start-after-a-merge-scratch held no keep/, so it was removed: nothing was removed
 the-start-after-a-merge: the launcher ended with status 0 after 2.2 s
 a round started: <check>/runs/the-start-after-a-merge-1/summary.json holds endReason "idle" over 1 turn(s), so Pi took a turn and this round started
+gh login: <check>/runs/the-start-after-a-merge-1/temporary-files-pi-wrote/gh-login.json holds gh issue view of issue 6998 answering "{\"number\":6998}", so the run's gh reached GitHub with its login
 the scratch folder <check> was removed
 ```
 
@@ -2264,6 +2281,16 @@ its Git directory,
 the Git directory every worktree shares,
 the checkout's `.cache`,
 and the run's folder.
+A unit with a path property runs in a private mount namespace,
+where AppArmor's local `gh` profile refuses the session bus socket with `EACCES`:
+`/run/user/<uid>/bus` is a disconnected path there,
+so `gh` loses its keyring login,
+and an enclosed `git` cannot fill a GitHub password through `gh auth git-credential` either.
+The remedy is a widened host profile,
+not a wrapper around `gh`
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`);
+until that is applied,
+the launcher keeps the checkout open (`theCheckoutStaysOpen`).
 A write a run makes anywhere else under the checkout is refused by the operating system with `Read-only file system`,
 which is what a run's agent sees when it tries.
 The folders are Git's own answers about the checkout,
@@ -6123,7 +6150,9 @@ The rule costs the names whose own tools were shown to manage without them:
 `SSH_AUTH_SOCK`,
 `ICEAUTHORITY`,
 `GIT_AUTHOR_NAME` and `STARSHIP_SESSION_KEY` all match and all go.
-`gh` reads its token from the keyring,
+`gh` reads its token from the keyring;
+inside an enclosed run that needs the host profile widened
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`);
 Git's configured `gh auth git-credential` helper answers `git credential fill` with a password
 under the stripped environment,
 commit signing here signs with the key file (a throwaway commit signed with and without `SSH_AUTH_SOCK`),
