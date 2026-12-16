@@ -154,6 +154,9 @@ jobs:
       - name: Inspect packed tarballs
         run: task-run //package/config/pnpr:inspect:tarballs
 
+      - name: Smoke-test packed tarballs
+        run: task-run //package/config/pnpr:smoke:tarballs
+
   publish:
     needs:
       - select-mode
