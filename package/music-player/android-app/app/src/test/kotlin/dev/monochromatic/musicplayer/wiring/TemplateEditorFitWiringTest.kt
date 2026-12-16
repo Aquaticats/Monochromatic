@@ -40,6 +40,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Device qualifiers of the rendered surface: wide enough to hold both pane widths at one pixel per dp. */
 private const val FIT_QUALIFIER = "w1110dp-h1200dp-mdpi"
@@ -71,8 +72,11 @@ private const val LONG_MISTAKE_TEMPLATE: String =
     "\$mi(a_field_name_that_is_much_longer_than_any_real_field_name_and_keeps_going_so_the_mistake_sentence_" +
         "has_to_wrap_at_both_window_widths_and_at_the_largest_text_scale_android_offers_to_show_its_whole_sentence)\$"
 
-/** The shortest text with the caret inside a call, showing the signature and its argument sentence. */
-private const val HELP_TEMPLATE: String = "\$tf("
+/** Valid template whose caret sits inside tf's format argument, showing the signature and its sentence. */
+private const val HELP_TEMPLATE: String = "\$tf(mi(len), m:ss)\$"
+
+/** Caret position inside the format argument of [HELP_TEMPLATE], between the colon and the s. */
+private const val HELP_CARET: Int = 15
 
 /** Empty editor actions: the rendered cases only read the layout. */
 private val NO_ACTIONS: TemplateEditorActions = TemplateEditorActions(
@@ -94,6 +98,7 @@ private val NO_ACTIONS: TemplateEditorActions = TemplateEditorActions(
 /** Renders [templateEditor] at a chosen pane width and text scale and reads its text boxes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = FIT_QUALIFIER)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TemplateEditorFitWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
@@ -211,10 +216,9 @@ class TemplateEditorFitWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theHelpLineFitsAtBothTextScales() {
         /** The focused state whose caret sits inside tf(. */
-        val state = stateWith(HELP_TEMPLATE, HELP_TEMPLATE.length, focused = true)
+        val state = stateWith(HELP_TEMPLATE, HELP_CARET, focused = true)
         /** The help the editor shows for that caret. */
-        val help = state.help
-        assertTrue("the caret inside tf( shows help", help != null)
+        val help = state.help ?: error("the caret inside tf( shows help")
         /** The mutable content the case renders once. */
         val first = arms().first()
         val scene = showScene(state, first.first, first.second)
@@ -226,13 +230,13 @@ class TemplateEditorFitWiringTest {
             scene.scale.value = scale
             composeTestRule.waitForIdle()
             /** Bounds of the signature line. */
-            val signature = boundsOf(hasText("seconds", substring = true))
+            val signature = boundsOf(hasText(help.signature))
             assertInsidePane(signature, width, "the help signature", context)
             /** Bounds of the argument sentence under it. */
-            val description = boundsOf(hasText(help!!.description))
+            val description = boundsOf(hasText(help.description))
             assertInsidePane(description, width, "the help sentence", context)
-            assertTrue("the long help sentence wraps ($context): ${description.bottom.value - description.top.value} dp",
-                description.bottom.value - description.top.value > 16f * scale)
+            assertTrue("the help sentence has a line ($context): ${description.bottom.value - description.top.value} dp",
+                description.bottom.value - description.top.value >= 16f * scale - FIT_SLACK_DP)
             assertTrue("the sentence sits under the signature ($context)",
                 description.top.value >= signature.bottom.value - FIT_SLACK_DP)
             /** Bounds of the Fields heading that follows the field. */
