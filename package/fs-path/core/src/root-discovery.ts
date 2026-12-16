@@ -14,7 +14,10 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { dirname, } from '#posix-path';
+import {
+  dirname,
+  resolve,
+} from '#posix-path';
 import {
   defaultRootSearchCwd,
   resolveRootFilesystem,
@@ -170,12 +173,14 @@ const MEMO_KEY_SEPARATOR = '\0';
 //region Walk
 
 /**
- Start directory for a walk: the caller's `cwd`, or the runtime default
- resolved now, not at module load.
+ Start directory for a walk: the caller's `cwd` resolved against the runtime
+ base, or the runtime default resolved now, not at module load. A relative
+ path therefore climbs past the process working directory instead of stopping
+ at `.`.
 
  @param cwd - caller-provided start directory
 
- @returns directory the walk begins at
+ @returns absolute directory the walk begins at
 
  @example
  ```ts
@@ -183,7 +188,7 @@ const MEMO_KEY_SEPARATOR = '\0';
  ```
  */
 function startDirectory(cwd?: string,): string {
-  return cwd ?? defaultRootSearchCwd();
+  return resolve([cwd ?? defaultRootSearchCwd(),],);
 }
 
 /**
@@ -245,11 +250,11 @@ async function walkUp({
 
  @param marker - kind of root sought
 
- @param cwd - start directory; defaults to the runtime working directory
+ @param cwd - start directory; defaults to the runtime working directory, and a relative path resolves against it
 
  @param fs - filesystem to walk; defaults to the runtime adapter
 
- @returns matching root directory, spelled as the caller spelled `cwd`
+ @returns matching absolute root directory, preserving the caller's logical spelling
 
  @throws RootNotFoundError when no ancestor satisfies the marker
 
@@ -293,8 +298,8 @@ export async function findRoot({
 /**
  Memoised {@link findRoot} over the runtime filesystem.
 
- The memo key is the marker name plus the start directory, resolved at call
- time, so callers that name their directory never receive another
+ The memo key is the marker name plus the absolute start directory, resolved
+ at call time, so callers that name their directory never receive another
  directory's answer, and a walk after `process.chdir` starts from the new
  directory. Concurrent first callers share one in-flight walk; a rejection
  stays memoised for its key.
