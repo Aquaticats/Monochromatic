@@ -3,17 +3,18 @@
 Zero-runtime TypeScript ownership marker used by semantic readonly analysis.
 
 ```typescript
-import type {
-  ForeignBorrowed,
-  ForeignHostCapability,
-} from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
+import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
-function inspectNode(node: ESTree.Node,): void {
+type AstNode = {
+  readonly type: string;
+};
+
+function inspectNode(node: AstNode,): void {
   void node.type;
 }
 
 export function acceptForeignAst(
-  root: ForeignBorrowed<ESTree.Node>,
+  root: ForeignBorrowed<AstNode>,
 ): void {
   inspectNode(root,);
 }

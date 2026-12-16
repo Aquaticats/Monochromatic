@@ -29,6 +29,7 @@ import {
   createMcpServer,
   defineTool,
   serve,
+  strictArguments,
 } from '@monochromatic-dev/mcp-stdio';
 import * as v from 'valibot';
 
@@ -45,7 +46,7 @@ const server = createMcpServer({
         description: 'Greets by name.',
         // Declared once: this becomes the JSON Schema clients see in `tools/list`, and
         // gates every call, so the advertised contract cannot drift from the enforced one.
-        schema: v.strictObject({
+        schema: strictArguments({
           name: v.pipe(v.string(), v.description('Who to greet',),),
         },),
         handler: async args => ({
