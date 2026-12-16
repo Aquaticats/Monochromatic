@@ -1484,6 +1484,13 @@ by a command this package carries beside `mvm`:
 mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh
 ```
 
+That is the command of the session that merges the branch,
+because a named backend is asked which machines stand.
+An agent's round asks no provider:
+it gives `--live-listing <a file that names no machine>` in place of the backend,
+and its report says that the class of live labels is unverified
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
+
 It is started from any folder of the checkout a round works in,
 which is the folder a round is already in,
 and it asks Git at that checkout's top:
