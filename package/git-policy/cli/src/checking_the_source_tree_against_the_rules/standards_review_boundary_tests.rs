@@ -69,9 +69,6 @@ const SERVICE_ONLY_FILE_PREFIXES: &[&str] = &[
 /// their own files and tests,
 /// the module declarations,
 /// the service's work consumer (which owns the handler that calls the review),
-/// the pin of the release code's lint-level attributes,
-/// whose list names the file of every such attribute
-/// and so names the client's own file,
 /// this test with its fixture controls (`standards_review_boundary_*`),
 /// which name the library and the modules on purpose,
 /// and the rules of the scan that keeps blocked work off the runtime,
@@ -81,7 +78,6 @@ const SERVICE_ONLY_FILE_PREFIXES: &[&str] = &[
 /// which names the runner and the type its reader must declare and imports neither.
 fn may_name_service_modules(file: &str) -> bool {
     return file == "lib.rs"
-        || file == "checking_the_source_tree_against_the_rules/lint_attribute_tests.rs"
         || file
             .starts_with("checking_the_source_tree_against_the_rules/standards_review_boundary_")
         || file.starts_with(
