@@ -23,12 +23,12 @@ export const REPORT_FILE_NAME = 'report.md';
 /**
  The code the operating system gives a path that is not there.
  */
-const MISSING_PATH_CODE = 'ENOENT';
+export const MISSING_PATH_CODE = 'ENOENT';
 
 /**
  What a path in a report is written with: the separator between its folders and its file name.
  */
-const PATH_SEPARATOR = '/';
+export const PATH_SEPARATOR = '/';
 
 /**
  The runs of text a report is broken into before one is read as a path: a path's own characters, and nothing that ends a path in a
@@ -172,7 +172,7 @@ type TheReport =
  const report = await theReportOf({ keptFolder: '/home/a/temp/agent/a-scratch/keep' },);
  ```
  */
-async export async function theReportOf({ keptFolder, }: { readonly keptFolder: string },): Promise<TheReport> {
+export async function theReportOf({ keptFolder, }: { readonly keptFolder: string },): Promise<TheReport> {
   try {
     return {
       kind: 'text',
