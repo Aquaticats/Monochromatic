@@ -24,6 +24,21 @@ For SVG backgrounds,
 the SVG is rendered as a `pointer-events: none` overlay
 above the canvas so that SVG strokes visually sit on top of doodle strokes.
 
+## PDF export failure
+
+PDF export temporarily replaces the live `#svg-overlay` markup with each page's background.
+The active page's overlay is restored when the export finishes and when any step fails:
+image decode,
+canvas conversion,
+blob reading,
+PDF image composition,
+text composition,
+or saving.
+The failure keeps its original error text,
+is shown to the person in the `#export-error` alert prefixed with `Export failed:`,
+and is rethrown by `exportAsPdf`;
+a successful export clears the alert and downloads `doodle.pdf`.
+
 ## Build
 
 ```sh
@@ -36,7 +51,10 @@ Output:
 The build also writes `dist/final/node/index.mjs`,
 which re-exports the DOM-free stroke state,
 drawing configuration,
-and eraser modules of `src/index.ts`.
+eraser,
+PDF export,
+page-state,
+and toolbar-handler modules of `src/index.ts`.
 No consumer imports it:
 it exists so unit tests load a bundle rather than sibling source.
 
@@ -49,3 +67,5 @@ mise run //package/doodle-widget/app:test:unit
 Unit tests live beside the modules they cover as `*.unit.test.ts`
 and import `dist/final/node/index.mjs`,
 which the task rebuilds first.
+`src/client/export-pdf.unit.test.ts` plants one failure at each export step,
+and checks overlay restoration and the `#export-error` alert.

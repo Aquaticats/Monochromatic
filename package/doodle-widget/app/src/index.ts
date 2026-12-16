@@ -40,3 +40,29 @@ export { getStrokeWidth, } from './client/drawing-config.ts';
  @internal
  */
 export { eraseStrokesAt, } from './client/eraser-strokes.ts';
+
+/**
+ PDF export whose overlay replacement is restored on every exit path.
+
+ @internal
+ */
+export { exportAsPdf, } from './client/export-pdf.ts';
+
+/**
+ Page-state initialization and switching, which the PDF export failure tests
+ use to make the active page differ from the page a failing export renders first.
+
+ @internal
+ */
+export {
+  initPages,
+  switchToPage,
+} from './client/pages.ts';
+
+/**
+ Toolbar handler wiring, exported so the failure tests exercise the export button's
+ catch path that reports a failed export to the person.
+
+ @internal
+ */
+export { setupToolbarHandlers, } from './client/toolbar-handlers.ts';
