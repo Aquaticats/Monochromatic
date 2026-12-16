@@ -851,7 +851,7 @@ fn only_ordinary_status_asks_only_for_the_optional_index_lock() {
         &["-C", "--no-optional-locks", "-C", "..", "status"],
     ] {
         assert!(
-            the_answer_takes_only_an_optional_lock(os_arguments(*words).as_slice(), &[]),
+            the_answer_takes_only_an_optional_lock(os_arguments(words).as_slice(), &[]),
             "{words:?} asks only for Git's optional index lock"
         );
     }
@@ -866,7 +866,7 @@ fn only_ordinary_status_asks_only_for_the_optional_index_lock() {
         &["-C"],
     ] {
         assert!(
-            !the_answer_takes_only_an_optional_lock(os_arguments(*words).as_slice(), &[]),
+            !the_answer_takes_only_an_optional_lock(os_arguments(words).as_slice(), &[]),
             "{words:?} does not ask only for Git's optional index lock"
         );
     }
