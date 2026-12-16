@@ -11,6 +11,7 @@
  @module
  */
 
+import type { Dirent, } from 'node:fs';
 import {
   readdir,
   readFile,
@@ -363,6 +364,9 @@ export function importSpecifiersOf({ text, }: { readonly text: string; },): read
     if (character === '\''
       || character === '"')
     {
+      /**
+       The literal read from this quote and the cursor after its closing quote.
+       */
       const literal = literalTextAt({
         text,
         start: index,
@@ -477,6 +481,40 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 }
 
 /**
+ Reads one folder's entries, treating a folder that does not exist as empty.
+
+ @param path - the folder to list
+
+ @returns its entries, empty when it cannot be read
+ */
+async function folderEntriesOf({ path, }: { readonly path: string; },): Promise<readonly Dirent[]> {
+  try {
+    return await readdir(path, { withFileTypes: true, },);
+  }
+  catch (error) {
+    if (!Error.isError(error,)) throw error;
+    return [];
+  }
+}
+
+/**
+ Reads one file's text, treating a missing file as empty.
+
+ @param path - the file to read
+
+ @returns the text, empty when it cannot be read
+ */
+async function textIfPresent({ path, }: { readonly path: string; },): Promise<string> {
+  try {
+    return await readFile(path, 'utf8',);
+  }
+  catch (error) {
+    if (!Error.isError(error,)) throw error;
+    return '';
+  }
+}
+
+/**
  The workspace packages of one checkout, read from `package/<category>/<name>/package.json`.
 
  @param cwd - the checkout root
@@ -484,6 +522,9 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
  @returns the packages, in folder order
  */
 async function workspacePackagesOf({ cwd, }: { readonly cwd: string; },): Promise<readonly WorkspacePackage[]> {
+  /**
+   The packages already read for this checkout root.
+   */
   const cached = workspaceCache.get(cwd,);
   if (cached !== undefined) return cached;
   /**
@@ -493,26 +534,20 @@ async function workspacePackagesOf({ cwd, }: { readonly cwd: string; },): Promis
   /**
    The categories under `package/`.
    */
-  const categories = await readdir(join(
+  const categories = await folderEntriesOf({ path: join(
     cwd,
     'package',
-  ), { withFileTypes: true, },)
-    .catch(function noPackageFolder() {
-      return [];
-    },);
+  ), },);
   for (const category of categories) {
     if (!category.isDirectory()) continue;
     /**
      The packages under this category.
      */
-    const entries = await readdir(join(
+    const entries = await folderEntriesOf({ path: join(
       cwd,
       'package',
       category.name,
-    ), { withFileTypes: true, },)
-      .catch(function noCategoryFolder() {
-        return [];
-      },);
+    ), },);
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       /**
@@ -522,14 +557,11 @@ async function workspacePackagesOf({ cwd, }: { readonly cwd: string; },): Promis
       /**
        The manifest text, empty when the folder is not a package.
        */
-      const text = await readFile(join(
+      const text = await textIfPresent({ path: join(
         cwd,
         folder,
         'package.json',
-      ), 'utf8',)
-        .catch(function noManifest() {
-          return '';
-        },);
+      ), },);
       if (text === '') continue;
       /**
        The parsed manifest, when it is JSON.
@@ -538,7 +570,8 @@ async function workspacePackagesOf({ cwd, }: { readonly cwd: string; },): Promis
       try {
         manifest = JSON.parse(text,);
       }
-      catch {
+      catch (error) {
+        if (!Error.isError(error,)) throw error;
         continue;
       }
       if (!isRecord(manifest,)) continue;
@@ -666,7 +699,8 @@ async function isFile({ path, }: { readonly path: string; },): Promise<boolean> 
     const stats = await stat(path,);
     return stats.isFile();
   }
-  catch {
+  catch (error) {
+    if (!Error.isError(error,)) throw error;
     return false;
   }
 }
@@ -683,16 +717,13 @@ async function moduleExists({ path, }: { readonly path: string; },): Promise<boo
    The TypeScript source candidates for an emitted JavaScript extension, which TypeScript ESM imports spell with `.js`.
    */
   const emittedExtensionSource = path.endsWith('.js',)
-    ? [
-      path.replace(/\.js$/u, '.ts',),
-      path.replace(/\.js$/u, '.tsx',),
-      path.replace(/\.js$/u, '.mts',),
-      path.replace(/\.js$/u, '.cts',),
-    ]
+    ? ['.ts', '.tsx', '.mts', '.cts',].map(function sourceForJs(extension,) {
+      return `${path.slice(0, -'.js'.length)}${extension}`;
+    },)
     : path.endsWith('.mjs',)
-      ? [path.replace(/\.mjs$/u, '.mts',),]
+      ? [`${path.slice(0, -'.mjs'.length)}.mts`,]
       : path.endsWith('.cjs',)
-        ? [path.replace(/\.cjs$/u, '.cts',),]
+        ? [`${path.slice(0, -'.cjs'.length)}.cts`,]
         : [];
   /**
    The candidates a TypeScript import resolves to.
@@ -717,7 +748,17 @@ async function moduleExists({ path, }: { readonly path: string; },): Promise<boo
 /**
  Resolves one relative import specifier against its file and updates the need.
 
- @param options - the importing file, package folder and workspace packages
+ @param specifier - the relative import specifier
+
+ @param file - the absolute importing file path
+
+ @param folderAbs - the package's absolute folder
+
+ @param cwd - the checkout root
+
+ @param packages - the workspace packages whose manifests resolve bare imports
+
+ @param need - the need accumulated while scanning imports
  */
 async function noteRelativeImport({
   specifier,
@@ -789,7 +830,13 @@ async function noteRelativeImport({
 /**
  Resolves one bare workspace import specifier and updates the need when its published target is built output.
 
- @param options - the specifier, package folder, workspace packages and need
+ @param specifier - the bare import specifier
+
+ @param folder - the importing package's repository-relative folder
+
+ @param packages - the workspace packages whose manifests resolve bare imports
+
+ @param need - the need accumulated while scanning imports
  */
 function noteBareImport({
   specifier,
@@ -885,10 +932,7 @@ async function typescriptFilesOf({ folderAbs, }: { readonly folderAbs: string; }
     /**
      Its entries, empty when it cannot be read.
      */
-    const entries = await readdir(current, { withFileTypes: true, },)
-      .catch(function unreadableFolder() {
-        return [];
-      },);
+    const entries = await folderEntriesOf({ path: current, },);
     for (const entry of entries) {
       if (entry.isSymbolicLink()) continue;
       if (entry.isDirectory()) {
@@ -919,6 +963,7 @@ async function typescriptFilesOf({ folderAbs, }: { readonly folderAbs: string; }
  Computes what one package's linted TypeScript imports need built before oxlint can judge it.
 
  @param folder - repository-relative package folder
+
  @param cwd - the checkout root
 
  @returns what to build, empty when the package is linted from its sources
@@ -962,10 +1007,7 @@ export async function oxlintBuildNeeds({
     /**
      The file's text, empty when it cannot be read.
      */
-    const text = await readFile(file, 'utf8',)
-      .catch(function unreadableFile() {
-        return '';
-      },);
+    const text = await textIfPresent({ path: file, },);
     if (text === '') continue;
     for (const specifier of importSpecifiersOf({ text, },)) {
       if (specifier.startsWith('.',)) {
@@ -999,7 +1041,9 @@ export async function oxlintBuildNeeds({
 /**
  Whether one package's lint needs its own build output or generated source.
 
- @param options - the package folder and checkout root
+ @param folder - repository-relative package folder
+
+ @param cwd - the checkout root
 
  @returns whether the package's own build is needed
  */
@@ -1023,7 +1067,9 @@ export async function packageNeedsOwnBuild({
 /**
  The workspace package folders whose built output one package's linted imports read.
 
- @param options - the package folder and checkout root
+ @param folder - repository-relative package folder
+
+ @param cwd - the checkout root
 
  @returns the dependency folders, ordered
  */

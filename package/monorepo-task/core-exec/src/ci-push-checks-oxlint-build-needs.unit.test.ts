@@ -167,14 +167,18 @@ await describe({
             await fixture.write('package/a/text-only/src/index.ts', "// import x from '../dist/final/node/index.mjs';\nconst words = \"from '../dist/final/node/index.mjs'\";\n",);
 
             /**
-             The need of one fixture package.
+             Reads one fixture package's need.
+
+             @param folder - repository-relative package folder
+
+             @returns its build need
              */
-            const needsOf = async function needsOf(folder: string,): Promise<OxlintBuildNeeds> {
+            async function needsOf(folder: string,): Promise<OxlintBuildNeeds> {
               return await oxlintBuildNeeds({
                 folder,
                 cwd: fixture.root,
               },);
-            };
+            }
 
             expect(await needsOf('package/a/own',),).toStrictEqual({
               ownOutput: true,
