@@ -223,11 +223,6 @@ pub(crate) fn project(app: &AppWindow) {
     app.set_deck_folder(screen.deck_folder.as_str().into());
     app.set_deck_subtitle(screen.deck_subtitle.as_str().into());
     app.set_shuffle_folder_label(screen.shuffle_folder_label.as_str().into());
-    // D1 shortens a long name in the middle; the deck draws the head with an ellipsis and then the last three characters.
-    let (shuffle_head, shuffle_tail) =
-        music_player::non_spacing_mark::split_tail_clusters(&screen.shuffle_folder_label, 3);
-    app.set_shuffle_folder_head(shuffle_head.as_str().into());
-    app.set_shuffle_folder_tail(shuffle_tail.as_str().into());
     app.global::<DeckState>()
         .set_disabled(read_state(ScreenState::deck_disabled));
     app.set_picker_open(read_screen().picker_open);

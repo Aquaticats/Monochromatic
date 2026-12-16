@@ -66,61 +66,57 @@ fn last_range_boundaries_are_respected() {
     assert!(!is_non_spacing_mark('\u{E01F0}'));
 }
 
+/// What:
+/// `clusters` slices `text` at the cluster starts `cluster_starts` reports.
+/// Why:
+/// the tests compare whole clusters, so a byte-offset change cannot make them assert the wrong boundary.
+fn clusters(text: &str) -> Vec<&str> {
+    let starts = cluster_starts(text);
+    let mut clusters: Vec<&str> = Vec::new();
+    for (index, start) in starts.iter().enumerate() {
+        let end = starts.get(index + 1).copied().unwrap_or(text.len());
+        clusters.push(&text[*start..end]);
+    }
+    return clusters;
+}
+
 // What:     `#[test]` marks the next function as a test case.
-// Why:      D1's example: `ExtraordinarilyLongDirectory` shows as `Extr...ory`, so the last three characters are the tail.
+// Why:      Every plain letter is its own cluster, so a middle cut can fall between any two letters.
 #[test]
-fn split_tail_clusters_takes_the_last_characters() {
-    let (head, tail) = split_tail_clusters("ExtraordinarilyLongDirectory", 3);
-    assert_eq!(head, "ExtraordinarilyLongDirect");
-    assert_eq!(tail, "ory");
+fn cluster_starts_marks_every_letter() {
+    assert_eq!(clusters("abc"), vec!["a", "b", "c"]);
+    assert!(cluster_starts("").is_empty());
 }
 
-// Why:      A name no longer than the tail has no start, so the whole name is the tail and nothing is cut.
+// What:     `#[test]` marks the next function as a test case.
+// Why:      A letter and its combining accent are one cluster, so a cut never leaves an accent at the start of the tail.
 #[test]
-fn split_tail_clusters_of_a_short_name_is_all_tail() {
+fn cluster_starts_keeps_a_combining_mark_with_its_letter() {
     assert_eq!(
-        split_tail_clusters("abc", 3),
-        (String::new(), "abc".to_owned())
+        clusters("Bjo\u{0308}rk Gudmundsdo\u{0301}ttir"),
+        vec!["B", "j", "o\u{0308}", "r", "k", " ", "G", "u", "d", "m", "u", "n", "d", "s", "d", "o\u{0301}", "t", "t", "i", "r"]
     );
-    assert_eq!(
-        split_tail_clusters("ab", 3),
-        (String::new(), "ab".to_owned())
-    );
-    assert_eq!(split_tail_clusters("", 3), (String::new(), String::new()));
 }
 
-// Why:      A letter and its combining accent are one cluster, so the cut never leaves an accent at the start of the tail.
-#[test]
-fn split_tail_clusters_keeps_a_combining_mark_with_its_letter() {
-    let (head, tail) = split_tail_clusters("Bjo\u{0308}rk Gudmundsdo\u{0301}ttir", 5);
-    assert_eq!(head, "Bjo\u{0308}rk Gudmundsd");
-    assert_eq!(tail, "o\u{0301}ttir");
-}
-
+// What:     `#[test]` marks the next function as a test case.
 // Why:      A Hangul syllable written as separate jamo is one cluster; a cut between its jamo would draw them apart.
 #[test]
-fn split_tail_clusters_keeps_hangul_jamo_together() {
+fn cluster_starts_keeps_hangul_jamo_together() {
     let name = "\u{1109}\u{1169}\u{1102}\u{1167}\u{11AB}\u{1103}\u{1161}\u{11AB}";
-    let (head, tail) = split_tail_clusters(name, 1);
-    assert_eq!(head, "\u{1109}\u{1169}\u{1102}\u{1167}\u{11AB}");
-    assert_eq!(tail, "\u{1103}\u{1161}\u{11AB}");
+    assert_eq!(
+        clusters(name),
+        vec![
+            "\u{1109}\u{1169}\u{1102}\u{1167}\u{11AB}",
+            "\u{1103}\u{1161}\u{11AB}"
+        ]
+    );
 }
 
+// What:     `#[test]` marks the next function as a test case.
 // Why:      An emoji joined with a zero width joiner is one cluster, so the cut never splits the sequence.
 #[test]
-fn split_tail_clusters_keeps_a_joined_emoji_sequence_together() {
-    let (head, tail) = split_tail_clusters("ab\u{1F469}\u{200D}\u{1F4BB}", 1);
-    assert_eq!(head, "ab");
-    assert_eq!(tail, "\u{1F469}\u{200D}\u{1F4BB}");
-}
-
-// Why:      A tail of zero clusters keeps the whole text as the start.
-#[test]
-fn split_tail_clusters_with_a_zero_count_keeps_everything_in_the_head() {
-    assert_eq!(
-        split_tail_clusters("abc", 0),
-        ("abc".to_owned(), String::new())
-    );
+fn cluster_starts_keeps_a_joined_emoji_sequence_together() {
+    assert_eq!(clusters("ab\u{1F469}\u{200D}\u{1F4BB}"), vec!["a", "b", "\u{1F469}\u{200D}\u{1F4BB}"]);
 }
 
 // What:     `#[test]` marks the next function as a test case.

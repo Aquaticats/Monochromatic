@@ -125,6 +125,7 @@ pub(crate) fn wire_host_callbacks(
     app: &AppWindow,
     host: &Rc<dyn Host>,
 ) {
+    crate::ui_deck_labels::wire_deck_labels(app.global::<crate::DeckLabels>());
     wire_transport(app, host);
     wire_library(app, host);
     wire_keys(app, host);
