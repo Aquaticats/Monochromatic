@@ -1041,9 +1041,7 @@ no reviewer from another vendor has read it.
   (see "The history the plan deepens"),
   then the scan,
   then the lint of the changed static files,
-  then after the pnpm dependencies are prepared,
-  the Oxlint package check,
-  the four drift checks,
+  then the four drift checks,
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
   which reads every tracked file.
@@ -1074,6 +1072,16 @@ no reviewer from another vendor has read it.
   and the last job's comparison all read that one name.
   Then the frozen-lockfile check
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
+  The Oxlint package check is its own job,
+  `oxlint-packages`,
+  which needs only `quick`.
+  No quick check and no heavy job waits behind the linter;
+  the last job reads its outcome like any other heavy job.
+  The Oxlint package check is its own job,
+  `oxlint-packages`,
+  which needs only `quick`.
+  No quick check and no heavy job waits behind the linter;
+  the last job reads its outcome like any other heavy job.
   The other jobs are `env-local-json-host`,
   `env-local-json-container`,
   and one per operating system the two host-evidence checks use.
@@ -1305,17 +1313,55 @@ and the step treats it as a run it cannot judge.
 Status:
 unapproved and non-final,
 written by the round of issue 6986 on 2026-12-15,
+amended by the round of 2026-12-16 that lints only what changed and what was red,
 no review by another vendor has read it.
 
-`oxlint-packages` is a quick check that runs after `Prepare the pnpm dependencies and the gitignored local outputs`
-and before the local-file drift check.
-`ci-push-checks-oxlint-changed.ts` reads the plan's `SINCE` value and hands it to
+`oxlint-packages` is a check of its own job,
+`oxlint-packages`,
+which needs only `quick`.
+
+No other check and no heavy job waits on it.
+
+`ci-push-checks-oxlint-package-selection.ts` decides which packages a push lints:
+the packages changed since the check's record commit,
+every package whose lint reads a changed package through the workspace dependency graph,
+every package when the root Oxlint configuration,
+the shared configuration package,
+a rule plugin,
+the lint wrapper,
+the lock files or the TypeScript configuration changed,
+and every package the record says was red.
+
+A package that passed and has not changed since is not looked at again.
+
+A lost,
+unreadable or malformed record lints every package,
+so a package can never drop out unseen.
+
+The plan writes the selected package list in `check-oxlint-packages-packages`,
+or `*` when every package is selected,
+and the lint step reads `SINCE` and `PACKAGES` from the plan.
+
+The check's marker is `ci-push-checks-oxlint-packages-v3`.
+Its record step name carries a state token after the marker:
+`state=0` when no package is red,
+and `state=<count>:<folder>,...` when some are.
+The record step runs even when a package is red,
+so the packages that passed are recorded at this head while the red ones stay selected for the next push.
+
+The check fails while any selected package is red;
+its error lines name every red package,
+including those this push did not touch.
+
+The known-red list that used to leave packages out of the failure list was removed from this check.
+`src/known-red-oxlint-packages.ts` remains for the daily update's linter-move report.
+
+`ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to
 `ci-push-checks-oxlint-packages.ts`,
-whose `reads` patterns are the four TypeScript extensions,
-so a push that changes no TypeScript path does not select it
-(`ci-push-checks-paths.ts` `folderOfPath` maps each changed file to its package folder).
-A range that changes TypeScript files in packages without `lint:oxlint` runs no task.
-For every package with the task it runs Oxlint once,
+whose `reads` pattern is `package/`,
+so a push that changes no package path does not select it.
+A changed path under a package maps through `folderOfPath` to its package folder.
+For every selected package with the task it runs Oxlint once,
 through `oxlint-wrapper` with the package folder as its working directory,
 after building the Oxlint config once with `task-run //package/config/oxlint:build:js:node`.
 `ci-push-checks-oxlint-build-needs.ts` reads every linted TypeScript import of a package before deciding whether to build
@@ -1337,29 +1383,24 @@ so a needed build task must be declared there with no `mise run` words in its bo
 a package whose needed build has no `task.ts` or task is named by the check as not looked at,
 which fails the check and is neither a pass nor a finding of the package.
 A failed build fails the check without linting stale output,
-and a listed package whose build fails is left out.
+and the package is recorded red.
 The lint itself needs no task entry,
 because only the wrapper body the root `lint:oxlint` template runs is invoked.
 Each run's exit status and its last `Found <warnings> warnings and <errors> errors.` summary line decide the verdict:
 a run not exiting zero or with no summary fails the check,
 and its full output is printed.
 
-Packages already red under `lint:oxlint` on `main` stand in one list,
-`KNOWN_RED_OXLINT_PACKAGES` in `src/known-red-oxlint-packages.ts`,
-each with the warnings and errors its run reported.
-Every run of the check prints the list and says it leaves those packages out.
-A listed package's changed run that still reports anything is left out and said;
-a listed package that exits zero with no warning and no error fails the check with the words that remove it from the
-list.
 The measurement of each package's lint and the cost of a TypeScript push are in the round's report and in
 `doc/planning/toolchain-always-latest.md`,
 section "Linting every package when the linter moves".
+`src/ci-push-checks-oxlint-package-selection.unit.test.ts` controls the state token and the per-package selection;
 `src/ci-push-checks-oxlint-packages.unit.test.ts` controls the selection,
 the summary reading,
-the known-red verdict,
+the red verdict,
 the build-before-lint order,
 the imported-dependency build order,
 the not-looked-at line,
+the recorded red list,
 and the preparation order;
 `src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice.
 
@@ -1570,6 +1611,8 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
 - `check-<id>-since`:
   the commit the check's range starts at,
   or `whole-tree` when its range is the whole tree.
+- `check-oxlint-packages-packages`:
+  the package folders the Oxlint check lints, space-separated, or `*` for every package.
 - `check-<id>-record`:
   `on-success`,
   `always`,
@@ -1612,11 +1655,16 @@ and the wiring round must keep all five:
 1. A record is written after the result is known,
    never from the selection:
    `on-success` asks the step to write it only when the check passed.
+   The Oxlint package check is the one exception:
+   its record step name carries the packages that are red after its lint step wrote its state,
+   and the step runs even when the check is red,
+   because the packages that passed must be recorded at this head while the red ones stay selected.
 1. A check the push did not need is recorded as passing at that head (`always`),
    because nothing it reads changed since its last pass,
    so an unselected check never ages out of the window the store is read from.
    A check that FAILED writes nothing,
-   so it stays selected until it passes.
+   so it stays selected until it passes,
+   except the Oxlint package check whose record names its red packages as above.
 1. A check on macOS or Windows writes nothing when something it reads changed (`never`),
    so the daily run still finds the older anchor and starts it.
 
@@ -1633,7 +1681,11 @@ it carries no `continue-on-error`,
 and its own `if:` tests the check's outcome
 (`success() && steps.<id>.outcome == 'success'`,
 or the outcome of the loop that ran the heavy job's tasks),
-so a run of a check that failed writes nothing at all.
+so a run of a check that failed writes nothing at all,
+except the Oxlint package check,
+whose record step runs when the lint step wrote its state,
+whose token names the red packages,
+and whose check's own outcome the last job still reads as failed.
 
 The store also needs the checkout's history,
 and the depth-one clone the workflow checks out does not hold it:
@@ -1726,12 +1778,14 @@ and the id in the step's name is what tells their records apart:
   `v3` is the bump the exemptions took,
   first by coming in and then by losing the family of the closure rule:
   they change what a pass means.
-- `ci-push-checks-oxlint-packages-v2`:
+- `ci-push-checks-oxlint-packages-v3`:
   `oxlint-packages`,
-  the changed TypeScript packages of the range,
-  or the whole tree when the plan's range is the whole tree.
+  the packages the plan selected or every package when the record is absent or unreadable,
+  and the state token the record step carries.
   `v2` is the bump the build-need rule took:
   a `v1` record was written by a check that built every changed package before linting.
+  `v3` is the bump the per-package selection and its record state took:
+  a `v2` record has no state token and its check linted the whole range.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:

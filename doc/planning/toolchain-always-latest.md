@@ -1043,12 +1043,11 @@ and the list has 28 entries,
 all with their recorded warnings and errors
 (`monorepo-task/core-exec` now 564 warnings and 69 errors after the merge's additions).
 
-`oxlint-packages` is one quick check in `push-checks.yml`,
-run after `Prepare the pnpm dependencies and the gitignored local outputs`.
-Its `reads` patterns are `*.ts`,
-`*.tsx`,
-`*.mts` and `*.cts`,
-so a push that changes no TypeScript path does not select it and pays nothing for it.
+`oxlint-packages` is one check in its own `oxlint-packages` job in `push-checks.yml`,
+which needs `quick` and runs in parallel with the other quick checks and the heavy jobs,
+so no other check waits behind the linter.
+Its `reads` pattern is `package/`,
+so a push that changes no package path does not select it and pays nothing for it.
 The changed files map through `folderOfPath` to their package folders;
 `ci-push-checks-oxlint-build-needs.ts` reads each folder's linted TypeScript imports and builds only what they read:
 its own `dist` output,
@@ -1070,9 +1069,47 @@ A package's verdict is clean only when the run exited zero and its last
 `Found <warnings> warnings and <errors> errors.` line reported zero of each;
 a missing summary fails,
 so a lost answer cannot look clean.
-A failed build fails an unlisted package without linting stale output
-and leaves a listed package out.
-The check's marker moved to `ci-push-checks-oxlint-packages-v2` with this rule.
+A failed build fails the check without linting stale output,
+and the package is recorded red.
+The check's marker moved to `ci-push-checks-oxlint-packages-v3` with the per-package selection and its record state.
+
+Amended on 2026-12-16 by the round of the push lint check that lints what it changed and what was red:
+a push lints the packages it changed since its record,
+the packages whose lint reads a changed package through the workspace dependency graph,
+every package when the Oxlint configuration,
+rules,
+wrapper or lock changed,
+and the packages the record says were red at the last run that looked at them.
+A package that passed and has not changed since is not looked at again.
+The record step name carries `state=0` or `state=<count>:<folder>,...` of the red packages after the run.
+Its step runs even when a package is red,
+so the packages that passed are recorded at that head while the red ones stay selected until they pass.
+A lost,
+unreadable or malformed record lints every package.
+The check still fails while any package is red and names every red package,
+including ones this push did not touch.
+The `KNOWN_RED_OXLINT_PACKAGES` list no longer leaves packages out of this check;
+it stays for the daily update's linter-move report.
+
+Measured on 2026-12-16:
+the 17 completed quick jobs of the 20:40 to 20:53 UTC hour each ran the old check over 197 packages,
+taking 695 to 1,432 s,
+with a median of 953 s;
+run 49900520002 took 1,304 s in a 1,461 s quick job.
+Every one failed to record a pass.
+A captured run of that day's 14:45 UTC push logged per-package build plus lint durations summing to 1,015 s
+for the 197 packages and 73 packages red at its end:
+28 on the old known-red list,
+27 lint failures,
+and 18 build failures.
+Under this rule the first push after the marker bump still lints all 197 once:
+1,015 s by those timings,
+and 1,304 s in run 49900520002.
+After the first no-record run the 16 later pushes of that hour would have taken 480.6 to 608.9 s each
+from the red set and their changed packages,
+except one push that changed a package every package depends on at 1,015.1 s,
+and the quick job's other steps no longer wait behind the linter.
+The red set after the build-task merge of 2026-12-16 was not remeasured here.
 
 What the check costs a TypeScript push,
 from the measured table:
