@@ -106,7 +106,7 @@ const UNKNOWN_CLUSTER_OFFSET = 2;
  */
 const UNKNOWN_CLUSTER_JITTER = 0.5;
 /**
- Binary "is filled" threshold: shape dim values below this render filled, otherwise stroked.
+ Binary "is filled" threshold: shape dim values at or above this render filled, otherwise stroked.
  */
 const SHAPE_FILLED_THRESHOLD = 0.5;
 
@@ -290,7 +290,7 @@ export function unknownClusterPosition(
     ,
     zMax,
   ] = bounds.z;
-  /* oxlint-disable eslint/no-magic-numbers, eslint-plugin-unicorn/number-literal-case, eslint-plugin-unicorn/prefer-math-trunc -- Knuth-multiplicative-hash constant + per-byte shift offsets are intrinsic to the algorithm; the `>>> 0` is the canonical unsigned-32-bit coercion (Math.trunc returns signed); named consts would obscure the bit layout. */
+  /* oxlint-disable eslint/no-magic-numbers, eslint-plugin-unicorn/number-literal-case -- Knuth-multiplicative-hash constant + per-byte shift offsets are intrinsic to the algorithm; the `>>> 0` is the canonical unsigned-32-bit coercion (Math.trunc returns signed); named consts would obscure the bit layout. */
   /**
    Knuth multiplicative hash on the probe index, giving a deterministic 32-bit
    value to derive three independent jitter offsets from.
@@ -311,7 +311,7 @@ export function unknownClusterPosition(
    */
   const jz = ((((hash >> 16) & 0xff) / 0xff) - 0.5) * 2
     * UNKNOWN_CLUSTER_JITTER;
-  /* oxlint-enable eslint/no-magic-numbers, eslint-plugin-unicorn/number-literal-case, eslint-plugin-unicorn/prefer-math-trunc */
+  /* oxlint-enable eslint/no-magic-numbers, eslint-plugin-unicorn/number-literal-case */
   return [
     xMax + UNKNOWN_CLUSTER_OFFSET
       + jx,
@@ -591,8 +591,10 @@ export function probeRadiusWorld(
 
 /**
  Returns `true` if the probe should be rendered as a filled glyph
- (vs stroked / hollow). Filled = shape-dim value below
- {@link SHAPE_FILLED_THRESHOLD}; hollow otherwise. Unknown shape
+ (vs stroked / hollow). Filled = shape-dim value at or above
+ {@link SHAPE_FILLED_THRESHOLD}; hollow otherwise. Under the default
+ `isLeafNumeric` mapping leaf packages carry 1 and render as filled
+ spheres, while non-leaves carry 0 and render hollow. Unknown shape
  value defaults to hollow so partially-unknown glyphs are visually
  distinguishable from the all-known set.
  
@@ -627,7 +629,7 @@ export function probeIsFilled(
   },);
   if (value === DIM_UNKNOWN)
     return false;
-  return value < SHAPE_FILLED_THRESHOLD;
+  return value >= SHAPE_FILLED_THRESHOLD;
 }
 
 //endregion Shape

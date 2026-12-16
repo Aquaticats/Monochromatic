@@ -587,6 +587,7 @@ await describe({
             const { refs } = buildTaskDetailTree({
               task: SAMPLE_TASK,
               isCreate: false,
+              hasUnresolvedBlockers: false,
               styles: TASK_DETAIL_STYLES,
             });
             const title = refs.titleInput as unknown as FakeElement;

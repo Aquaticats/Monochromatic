@@ -22,6 +22,45 @@ export function deepCloneNode<const T extends Node,>(element: T,): T {
 }
 
 /**
+ Replaces a parent's children with clones of a template element in one insertion.
+ 
+ Clones are collected in a DocumentFragment in a loop so no call receives one
+ argument per clone, which would hit an engine's argument limit on large counts.
+ 
+ @param parentElement - parent whose children are replaced
+ 
+ @param templateElement - template element cloned for each slot
+ 
+ @param targetCount - number of clones to create
+ 
+ @mutates parentElement - `replaceChildren` replaces its child list
+ */
+function replaceChildrenWithClones(
+  {
+    parentElement,
+    templateElement,
+    targetCount,
+  }: Readonly<{
+    parentElement: HTMLElement;
+    templateElement: HTMLElement;
+    targetCount: number;
+  }>,
+): void {
+  /**
+   Number of whole clones to create for the target count.
+   */
+  const cloneCount = Math.trunc(targetCount,);
+  /**
+   Fragment collecting every clone before the single parent insertion.
+   */
+  const fragment = templateElement.ownerDocument
+    .createDocumentFragment();
+  for (let index = 0; index < cloneCount; index += 1)
+    fragment.append(deepCloneNode(templateElement,));
+  parentElement.replaceChildren(fragment,);
+}
+
+/**
  Replaces an element's parent's content with clones of that element, each
  produced via {@link deepCloneNode}.
  Any other sibling elements will be removed.
@@ -75,18 +114,12 @@ export function replicateElementAsParentContent(
     );
   }
 
-  /**
-   Independent deep clones of the template; one per slot in the parent.
-   */
-  const clones = Array.from(
-    { length: targetCount, },
-    function wrapper() {
-      return deepCloneNode(templateElement,);
-    },
-  );
-
   // Replace all children of the parent element with the newly created clones.
-  parent.replaceChildren(...clones,);
+  replaceChildrenWithClones({
+    parentElement: parent,
+    templateElement,
+    targetCount,
+  },);
 }
 
 /**
@@ -126,15 +159,9 @@ export function replicateElementAsContentOf(
     targetCount: number;
   }>>,
 ): void {
-  /**
-   Independent deep clones of the template; one per slot in the explicit parent.
-   */
-  const clones = Array.from(
-    { length: targetCount, },
-    function wrapper() {
-      return deepCloneNode(templateElement,);
-    },
-  );
-
-  parentElement.replaceChildren(...clones,);
+  replaceChildrenWithClones({
+    parentElement,
+    templateElement,
+    targetCount,
+  },);
 }

@@ -182,6 +182,11 @@ jobs:
       check-unit-forbidden-strings-cli-record: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-record }}
       check-unit-forbidden-strings-cli-fail: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-fail }}
       check-unit-forbidden-strings-cli-reason: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-reason }}
+      check-unit-git-policy-cli-runs: ${{ steps.plan.outputs.check-unit-git-policy-cli-runs }}
+      check-unit-git-policy-cli-since: ${{ steps.plan.outputs.check-unit-git-policy-cli-since }}
+      check-unit-git-policy-cli-record: ${{ steps.plan.outputs.check-unit-git-policy-cli-record }}
+      check-unit-git-policy-cli-fail: ${{ steps.plan.outputs.check-unit-git-policy-cli-fail }}
+      check-unit-git-policy-cli-reason: ${{ steps.plan.outputs.check-unit-git-policy-cli-reason }}
       check-unit-logger-core-runs: ${{ steps.plan.outputs.check-unit-logger-core-runs }}
       check-unit-logger-core-since: ${{ steps.plan.outputs.check-unit-logger-core-since }}
       check-unit-logger-core-record: ${{ steps.plan.outputs.check-unit-logger-core-record }}
@@ -422,6 +427,9 @@ jobs:
       - name: record unit-forbidden-strings-cli ci-push-checks-task-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-forbidden-strings-cli-record == 'always' }}
         run: echo unit-forbidden-strings-cli was not needed at this commit
+      - name: record unit-git-policy-cli ci-push-checks-task-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-git-policy-cli-record == 'always' }}
+        run: echo unit-git-policy-cli was not needed at this commit
       - name: record unit-logger-core ci-push-checks-task-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-logger-core-record == 'always' }}
         run: echo unit-logger-core was not needed at this commit
@@ -439,7 +447,7 @@ jobs:
     needs: quick
 # It starts only for what the plan selected, and never for a failed quick check: the quick job hands every result to the
 # last job instead of failing on one.
-    if: ${{ !cancelled() && (needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
 # One of these runs at a time and one waiting, so a push queues behind the push before it instead of billing two
@@ -459,6 +467,7 @@ jobs:
       rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
       toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
       unit-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.unit-forbidden-strings-cli-outcome }}
+      unit-git-policy-cli-outcome: ${{ steps.tasks.outputs.unit-git-policy-cli-outcome }}
       unit-logger-core-outcome: ${{ steps.tasks.outputs.unit-logger-core-outcome }}
       unit-monochromatic-lint-outcome: ${{ steps.tasks.outputs.unit-monochromatic-lint-outcome }}
       unit-p-map-outcome: ${{ steps.tasks.outputs.unit-p-map-outcome }}
@@ -478,10 +487,11 @@ jobs:
 # (doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md). The wrapper fuzz
 # sidecar's type check is a Clippy run, which the replaced git-policy-cli-fuzz.yml installed with
 # `--component clippy`, and the minimal profile carries no component: run 47671949236 ended that check with
-# "'cargo-clippy' is not installed for the toolchain".
+# "'cargo-clippy' is not installed for the toolchain". The wrapper package's TypeScript unit tests run the real
+# `rustfmt` over the files a fixture move rewrote, so the job carries `rustfmt` too.
         uses: ./.github/actions/rust-toolchain-setup
         with:
-          components: rust-src clippy
+          components: rust-src clippy rustfmt
       - name: Restore Rust trust cache
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -493,9 +503,11 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
       - name: Install the repository tools this job runs
+# The wrapper package's TypeScript unit tests start the repository linter on fixture trees, as the quick job's lint
+# check does, so this job installs it beside the tools its own steps run.
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: cargo-shadow nextest
+          tools: cargo-shadow nextest monochromatic-lint
       - name: Run the fast-subset tasks this push selected
 # One loop, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every selected task
 # starts whatever the tasks before it did, and the step publishes which of them passed, so each task keeps its own
@@ -523,6 +535,9 @@ jobs:
       - name: record unit-forbidden-strings-cli ci-push-checks-task-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-unit-forbidden-strings-cli-record == 'on-success' && needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' && steps.tasks.outputs.unit-forbidden-strings-cli-outcome == 'success' }}
         run: echo unit-forbidden-strings-cli passed at this commit
+      - name: record unit-git-policy-cli ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-git-policy-cli-record == 'on-success' && needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' && steps.tasks.outputs.unit-git-policy-cli-outcome == 'success' }}
+        run: echo unit-git-policy-cli passed at this commit
       - name: record unit-logger-core ci-push-checks-task-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-unit-logger-core-record == 'on-success' && needs.quick.outputs.check-unit-logger-core-runs == 'true' && steps.tasks.outputs.unit-logger-core-outcome == 'success' }}
         run: echo unit-logger-core passed at this commit

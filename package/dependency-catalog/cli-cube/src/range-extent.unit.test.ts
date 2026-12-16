@@ -20,6 +20,15 @@ import {
 
 //region Catalog fixtures shared by boundary checks
 
+/** Runtime dependency count of the low endpoint fixture. */
+const LOW_RUNTIME_DEP_COUNT = 0;
+
+/** Runtime dependency count of the high endpoint fixture; differs from the low one so the extent is observable. */
+const HIGH_RUNTIME_DEP_COUNT = (2 ** 18) - 1;
+
+/** Exceeds V8's call-argument ceiling: the spread implementation throws on Node 26.13.0. */
+const LARGE_CATALOG_SIZE = HIGH_RUNTIME_DEP_COUNT + 1;
+
 /** Known probe whose readings remain valid for every selectable dimension. */
 const PROBE: PackageProbe = {
   catalogKey: 'range-fixture',
@@ -30,7 +39,7 @@ const PROBE: PackageProbe = {
   installSizeBytes: 1,
   packageAgeDays: 1,
   licenseClass: 'permissive',
-  runtimeDepCount: 0,
+  runtimeDepCount: LOW_RUNTIME_DEP_COUNT,
   transitiveDepCount: 0,
   tsRatioOrNull: 0.5,
   sourceBytesOrNull: 1,
@@ -38,11 +47,8 @@ const PROBE: PackageProbe = {
   isMonorepoHoused: false,
 };
 
-/** Exceeds V8's call-argument ceiling: the spread implementation throws on Node 26.13.0. */
-const LARGE_CATALOG_SIZE = 2 ** 18;
-
 /** Upper endpoint differs from the first probe, so dropping later readings is observable. */
-const HIGH_PROBE: PackageProbe = { ...PROBE, runtimeDepCount: LARGE_CATALOG_SIZE - 1, };
+const HIGH_PROBE: PackageProbe = { ...PROBE, runtimeDepCount: HIGH_RUNTIME_DEP_COUNT, };
 
 /** Reuses immutable fixtures to test catalog cardinality without duplicating probe payloads. */
 const LARGE_PROBES: readonly PackageProbe[] = Array.from(
@@ -51,7 +57,7 @@ const LARGE_PROBES: readonly PackageProbe[] = Array.from(
 );
 
 /** Expected extent derived from the catalog endpoints. */
-const LARGE_EXTENT: readonly [number, number,] = [PROBE.runtimeDepCount, HIGH_PROBE.runtimeDepCount,];
+const LARGE_EXTENT: readonly [number, number,] = [LOW_RUNTIME_DEP_COUNT, HIGH_RUNTIME_DEP_COUNT,];
 
 //endregion Catalog fixtures shared by boundary checks
 

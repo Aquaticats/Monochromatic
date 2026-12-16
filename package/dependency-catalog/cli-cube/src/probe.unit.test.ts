@@ -33,15 +33,15 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
-import { createCache, } from './cache.ts';
-import type { CatalogEntry, } from './catalog.ts';
 import {
+  type CatalogEntry,
   classifyLicense,
+  createCache,
   parseRepository,
+  probeAll,
   REPO_UNPARSEABLE,
   resolveVersion,
-} from './probe-fields.ts';
-import { probeAll, } from './probe.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Builds an isolated cache root and pre-populates the JSON files
@@ -175,6 +175,41 @@ await describe({
     },),
 
     it({
+      name: 'parseRepository treats a lookalike host containing github.com as another host',
+      fn: async () => {
+        for (const url of [
+          'https://mygithub.com/evil/evil',
+          'https://api.github.com/repos/evil/evil',
+          'https://not-github.com/evil/evil',
+        ]) {
+          const info = parseRepository(url,);
+          expect(info,).not.toBe(REPO_UNPARSEABLE,);
+          if (info === REPO_UNPARSEABLE)
+            continue;
+          expect(info.host,).toBe('other',);
+        }
+      },
+    },),
+
+    it({
+      name: 'parseRepository accepts a real GitHub host after a delimiter',
+      fn: async () => {
+        for (const url of [
+          'git@github.com:owner/repo.git',
+          'github.com/owner/repo',
+          'ssh://git@github.com:owner/repo.git',
+        ]) {
+          const info = parseRepository(url,);
+          expect(info,).toMatchObject({
+            host: 'github',
+            owner: 'owner',
+            repo: 'repo',
+          },);
+        }
+      },
+    },),
+
+    it({
       name: 'parseRepository returns REPO_UNPARSEABLE for undefined and empty',
       fn: async () => {
         expect(parseRepository(undefined,),).toBe(REPO_UNPARSEABLE,);
@@ -196,7 +231,13 @@ await describe({
     it({
       name: 'classifyLicense maps GPL/LGPL/AGPL to copyleft',
       fn: async () => {
-        for (const lic of ['GPL-3.0', 'LGPL-2.1', 'AGPL-3.0-or-later',])
+        for (const lic of [
+          'GPL-3.0',
+          'LGPL-2.1',
+          'AGPL-3.0-or-later',
+          'SEE LGPL-3.0-OR-LATER.TXT',
+          'SEE LGPL-3.0-or-later.txt IN LGPL-3.0-or-later.txt.md',
+        ])
           expect(classifyLicense(lic,),).toBe('copyleft',);
       },
     },),
@@ -209,7 +250,6 @@ await describe({
           'PROPRIETARY Foo',
           'SEE LICENSE IN LICENSE.md',
           'see license in license.md',
-          'SEE LGPL-3.0-or-later.txt IN LGPL-3.0-or-later.txt.md',
         ])
           expect(classifyLicense(lic,),).toBe('non-oss',);
       },
@@ -434,11 +474,12 @@ await describe({
     },),
 
     it({
-      name: 'probeAll handles failed entries via the failedProbe stub (private-or-404)',
+      name: 'probeAll marks failed entries as fetch-failed without fabricated fields',
       fn: async ({ sinon, },) => {
         // No cache entries for this package; manifest fetch will fail because
         // the test runs without network credentials. The orchestrator catches
-        // the failure and emits a failedProbe with unknownReason='private-or-404'.
+        // the failure and emits a failedProbe with unknownReason='fetch-failed'
+        // and no measured-looking values.
         await using cacheDir = await tempPopulatedCache({ entries: {}, },);
         const cache = createCache({ rootDir: cacheDir.rootDir, },);
         sinon.stub(globalThis, 'fetch',).rejects(
@@ -451,9 +492,59 @@ await describe({
           ],
           cache,
         },);
-        expect(probe?.unknownReason,).toBe('private-or-404',);
+        expect(probe?.unknownReason,).toBe('fetch-failed',);
         expect(probe?.tsRatioOrNull,).toBeUndefined();
-        expect(probe?.weeklyDownloads,).toBe(0,);
+        expect(probe?.resolvedVersion,).toBeUndefined();
+        expect(probe?.isLeaf,).toBeUndefined();
+        expect(probe?.weeklyDownloads,).toBeUndefined();
+      },
+      timeout: 10_000,
+    },),
+
+    it({
+      name: 'probeAll leaves downloads absent when the downloads endpoint fails',
+      fn: async ({ sinon, },) => {
+        await using cacheDir = await tempPopulatedCache({
+          entries: {
+            'preact/_pkg': [
+              {
+                field: 'registry',
+                value: {
+                  'dist-tags': { latest: '10.26.0', },
+                  time: { created: '2014-01-01T00:00:00.000Z', },
+                  versions: {
+                    '10.26.0': {
+                      license: 'MIT',
+                      repository: 'https://github.com/preactjs/preact',
+                      dependencies: {},
+                      dist: { unpackedSize: 250_000, },
+                    },
+                  },
+                },
+              },
+            ],
+            'preactjs/preact/_repo': [
+              { field: 'languages', value: { TypeScript: 900, JavaScript: 100, }, },
+              { field: 'pushed_at',
+                value: new Date(Date.now() - (14 * 86_400_000),).toISOString(), },
+            ],
+            'preact/10.26.0': [
+              { field: 'transitive', value: 0, },
+            ],
+          },
+        },);
+        const cache = createCache({ rootDir: cacheDir.rootDir, },);
+        sinon.stub(globalThis, 'fetch',).rejects(
+          new Error('downloads endpoint unavailable',),
+        );
+        const [probe,] = await probeAll({
+          entries: [
+            { catalogKey: 'preact', npmName: 'preact', range: '^10.26.0', },
+          ],
+          cache,
+        },);
+        expect(probe?.unknownReason,).toBeUndefined();
+        expect(probe?.weeklyDownloads,).toBeUndefined();
       },
       timeout: 10_000,
     },),

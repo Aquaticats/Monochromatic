@@ -104,6 +104,8 @@ function report(
   group
 ) {
   console.log(`\n${label} (${group.length} tracks)`);
+  // The corpus loader defaults a missing width to one whole second.
+  const binSecs = group[0]?.binSecs ?? 1;
   for (const d of [
     1,
     2,
@@ -116,7 +118,7 @@ function report(
   ]) {
     const gaps = group.map((t) => t.decay[d]);
     console.log(
-      `  decay within ±${(d * 0.1).toFixed(1)}s: median=${quantile(
+      `  decay within ±${(d * binSecs).toFixed(1)}s: median=${quantile(
         gaps,
         0.5
       )
@@ -185,7 +187,7 @@ report(
 );
 
 // For the tail: how many probe-visible hints exist? A pass-1 probe at coverage c1 samples
-// every (0.1/c1) seconds; the crest is found by zoom only if some pass-1 sample within the
+// every (bin width / c1) seconds; the crest is found by zoom only if some pass-1 sample within the
 // zoom reach ranks near the top. Report, per tail track, the number of DISTINCT 2s-separated
 // regions whose peak is within 1 dB of the crest (how many places a zoom would try first).
 console.log('\nper-tail-track detail:');
@@ -195,8 +197,8 @@ for (const t of tail.slice()
     b
   ) => b.underRead - a.underRead)) {
   const crestDb = db(t.bins[t.crestIndex]);
-  // Count 2s regions (20 bins) whose max is within 1 dB of crest.
-  const regionSize = 20;
+  // Count 2s regions whose max is within 1 dB of crest.
+  const regionSize = Math.max(1, Math.round(2 / t.binSecs));
   let regions = 0;
   for (let start = 0; start
     < t.bins
@@ -216,9 +218,9 @@ for (const t of tail.slice()
     `  ur=${t.underRead
       .toFixed(2)} dur=${t.dur
         .toFixed(0)}s crest@${(t.crestPos * 100).toFixed(0)}% ` +
-      `decay(0.1s)=${t.decay[1]
-        .toFixed(2)} (0.5s)=${t.decay[5]
-          .toFixed(2)} (2s)=${t.decay[20]
+      `decay(${(1 * t.binSecs).toFixed(1)}s)=${t.decay[1]
+        .toFixed(2)} (${(5 * t.binSecs).toFixed(1)}s)=${t.decay[5]
+          .toFixed(2)} (${(20 * t.binSecs).toFixed(0)}s)=${t.decay[20]
             .toFixed(2)} `
       +
       `near1dB=${t.near10} hotRegions=${regions} :: ${t.path

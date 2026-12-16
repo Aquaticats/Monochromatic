@@ -138,7 +138,8 @@ struct Shared {
 /// class TileWorker { busy = false; waiting?: TileJob; passOpen = false }
 /// ```
 pub(super) struct TileWorker {
-    /// Taking this sender closes the request channel; Drop then detaches the thread.
+    /// Taking this sender closes the request channel;
+    /// Drop then detaches the thread.
     requests: Option<SyncSender<Command>>,
     /// The window thread polls this receiver without blocking.
     replies: Receiver<WorkerReply>,

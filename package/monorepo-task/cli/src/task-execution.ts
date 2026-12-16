@@ -1,3 +1,4 @@
+import { availableParallelism, } from 'node:os';
 import {
   delimiter,
   dirname,
@@ -188,6 +189,7 @@ async function runStep({
   });
 }
 
+/* oxlint-disable eslint/no-await-in-loop -- Bounded template child workers; see README.md#ordered-task-execution. */
 /**
  Runs immediate template children through the same task invocation.
 
@@ -253,28 +255,50 @@ async function runChildren(
       status: 'no child tasks',
     },);
   /**
-   All concurrent children settle before their parent reports aggregate failure.
+   Workers claim child names synchronously from one shared iterator, bounded like the other fanouts.
    */
-  const settled = await Promise.allSettled(children.map(async function startChild(name) {
-    await runTask({
-      name: `//${packagePath}:${name}`,
-      environment,
-    },);
-  }),);
+  const limit = Math.max(
+    1,
+    Math.min(
+      availableParallelism(),
+      children.length,
+    ),
+  );
   /**
-   Rejections keep their original errors for the parent diagnostic.
+   All active children settle before their parent reports aggregate failure.
    */
   const failures: unknown[] = [];
-  for (const result of settled) {
-    if (result.status === 'rejected')
-      failures.push(result.reason,);
+  /**
+   Child names claimed synchronously by the bounded workers.
+   */
+  const remaining = children.values();
+  /**
+   Runs one child at a time and retains its failure for the parent diagnostic.
+   */
+  async function worker(): Promise<void> {
+    for (const name of remaining) {
+      try {
+        await runTask({
+          name: `//${packagePath}:${name}`,
+          environment,
+        },);
+      }
+      catch (error) {
+        failures.push(error,);
+      }
+    }
   }
+  await Promise.all(Array.from(
+    { length: limit, },
+    worker,
+  ),);
   if (failures.length > 0)
     throw new TaskChildrenFailedError({
       name: `//${packagePath}:${suffix}`,
       failures,
     },);
 }
+/* oxlint-enable eslint/no-await-in-loop */
 
 /* oxlint-disable eslint/no-await-in-loop -- Dependencies and body steps preserve declared order; see README.md#ordered-task-execution. */
 /**

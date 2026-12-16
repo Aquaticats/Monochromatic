@@ -260,12 +260,13 @@ depends = ["lint:detekt"]
 run = "./gradlew :app:lintDebug --no-daemon --console=plain"
 
 # Enforce KDoc on this app's Kotlin via the shared kotlin-linter (package/linter/kotlin).
-# Scans only this app's main source root so detekt never walks node_modules/build.
+# Scans the whole app/src tree (main and debug) while detekt's excludes drop test roots, so
+# debug-only sources are covered and detekt never walks node_modules/build.
 # Picked up by this package's `lint` and the root `lint:detekt` fanout.
 [tasks."lint:detekt"]
 description = "Enforce KDoc on this app's Kotlin via the shared kotlin-linter"
 dir = "{{config_root}}"
-run = "../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck -PdetektInput={{config_root}}/app/src/main/kotlin --no-daemon --console=plain"
+run = "../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck -PdetektInput={{config_root}}/app/src --no-daemon --console=plain"
 
 [tasks."format:clippy"]
 description = "Apply Clippy's machine-applicable suggestions to every Android-native Rust target"

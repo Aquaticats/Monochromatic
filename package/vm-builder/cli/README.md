@@ -170,7 +170,8 @@ A run the account stops with `SIGKILL` cannot run that step,
 so the folder can hold root-owned files until the next run hands it back,
 and the same `sudo chown --recursive` repairs it in between.
 
-The owner is resolved from the environment, not fixed as a constant:
+The owner is resolved from the environment,
+not fixed as a constant:
 `resolveCurrentUser` in `src/output-ownership.ts` returns `$USER` when it is set and `user` when it is unset.
 Both entry points resolve the owner through that one function:
 `:run` for the cache folder it hands back,

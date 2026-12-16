@@ -1,8 +1,19 @@
 import {
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
+
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   findRootCached,
   MISE_MONOREPO,
@@ -11,6 +22,18 @@ import spawn, { type SubprocessError, } from 'nano-spawn';
 
 /** Mise monorepo root for the spawn cwd, so the bin path is invariant to the task's launch directory. */
 const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
+
+/** Built cli-fy entry point, named absolutely so a fixture's working directory can sit anywhere. */
+const CLI_ENTRY = join(
+  REPO_ROOT,
+  'package',
+  'fy',
+  'cli',
+  'dist',
+  'final',
+  'node',
+  'index.mjs',
+);
 
 /** Prefix emitted by the tagged logger on info-level lines */
 const LOG_PREFIX = '[info]';
@@ -43,6 +66,8 @@ function stripLogLines({ raw, }: { raw: string; },): string {
  raw stderr, and exit code.
  
  @param args - CLI arguments to pass after `cli-fy`
+ @param cwd - Working directory the CLI runs in, normally the repository root
+ @param env - Environment the CLI reads, normally inherited
  @returns Cleaned stdout text, raw stderr text, and numeric exit code
  
  @example
@@ -51,14 +76,25 @@ function stripLogLines({ raw, }: { raw: string; },): string {
  // result.stdout === '/tmp/test'
  ```
  */
-async function runCliFy({ args, }: { args: readonly string[]; },): Promise<{
+async function runCliFy(
+  {
+    args,
+    cwd = REPO_ROOT,
+    env,
+  }: {
+    readonly args: readonly string[];
+    readonly cwd?: string;
+    readonly env?: Readonly<NodeJS.ProcessEnv>;
+  },
+): Promise<{
   stdout: string;
   stderr: string;
   exitCode: number;
 }> {
   try {
-    const result = await spawn('node', ['package/fy/cli/dist/final/node/index.mjs', ...args,], {
-      cwd: REPO_ROOT,
+    const result = await spawn('node', [CLI_ENTRY, ...args,], {
+      cwd,
+      ...(env === undefined ? {} : { env, }),
     },);
     return {
       exitCode: 0,
@@ -74,6 +110,37 @@ async function runCliFy({ args, }: { args: readonly string[]; },): Promise<{
       stdout: stripLogLines({ raw: spawnError.stdout, },),
     };
   }
+}
+
+/**
+ Writes a fixture package tree, making every parent folder each file needs.
+ 
+ @param directory - Root folder the fixture package stands under
+ @param files - Relative path and content of each file
+ */
+async function writeFixtureFiles(
+  {
+    directory,
+    files,
+  }: {
+    readonly directory: string;
+    readonly files: Readonly<Record<string, string>>;
+  },
+): Promise<void> {
+  await Promise.all(
+    Object.entries(files,)
+      .map(async ([relativePath, content,],) => {
+        /**
+         Absolute path of the file being written.
+         */
+        const filePath = join(
+          directory,
+          relativePath,
+        );
+        await mkdir(dirname(filePath,), { recursive: true, },);
+        await writeFile(filePath, content,);
+      },),
+  );
 }
 
 await describe({
@@ -224,5 +291,146 @@ await describe({
       },
     },),
     //endregion Missing arguments
+
+    //region ESM and global resolution
+
+    it({
+      name: 'resolves an ESM-only package whose exports map has only an import condition',
+      fn: async () => {
+        await using fixture = await mkdtempDisposable(join(
+          scratchRoot(),
+          'cli-fy-esm-only-',
+        ),);
+        await writeFixtureFiles({
+          directory: join(
+            fixture.path,
+            'node_modules',
+            'esm-only-fixture',
+          ),
+          files: {
+            'package.json': JSON.stringify({
+              name: 'esm-only-fixture',
+              version: '1.0.0',
+              type: 'module',
+              exports: { import: './index.mjs', },
+            },),
+            'index.mjs': 'export function origin() { return "esm-only"; }\n',
+          },
+        },);
+        const result = await runCliFy({
+          args: ['esm-only-fixture', 'origin',],
+          cwd: fixture.path,
+        },);
+        expect(result.stdout,).toBe('esm-only',);
+        expect(result.exitCode,).toBe(0,);
+      },
+    },),
+
+    it({
+      name: 'resolves a dual package to its import condition rather than its require build',
+      fn: async () => {
+        await using fixture = await mkdtempDisposable(join(
+          scratchRoot(),
+          'cli-fy-dual-package-',
+        ),);
+        await writeFixtureFiles({
+          directory: join(
+            fixture.path,
+            'node_modules',
+            'dual-fixture',
+          ),
+          files: {
+            'package.json': JSON.stringify({
+              name: 'dual-fixture',
+              version: '1.0.0',
+              exports: {
+                '.': {
+                  import: './index.mjs',
+                  require: './index.cjs',
+                },
+              },
+            },),
+            'index.mjs': 'export default function origin() { return "import-condition"; }\n',
+            'index.cjs': 'module.exports = function origin() { return "require-condition"; };\n',
+          },
+        },);
+        const result = await runCliFy({
+          args: ['dual-fixture', 'default',],
+          cwd: fixture.path,
+        },);
+        expect(result.stdout,).toBe('import-condition',);
+        expect(result.exitCode,).toBe(0,);
+      },
+    },),
+
+    it({
+      name: 'resolves a package from a pnpm global root outside the npm and Bun locations',
+      fn: async () => {
+        await using fixture = await mkdtempDisposable(join(
+          scratchRoot(),
+          'cli-fy-pnpm-global-',
+        ),);
+        /**
+         Disposable home directory holding the pnpm global root.
+         */
+        const home = join(
+          fixture.path,
+          'home',
+        );
+        /**
+         Directory without a project, so only the global fallback can resolve the package.
+         */
+        const work = join(
+          fixture.path,
+          'work',
+        );
+        await mkdir(work, { recursive: true, },);
+        await writeFixtureFiles({
+          directory: join(
+            home,
+            '.local',
+            'share',
+            'pnpm',
+            'global',
+            'v11',
+            'fixture-entry',
+            'node_modules',
+            'pnpm-global-fixture',
+          ),
+          files: {
+            'package.json': JSON.stringify({
+              name: 'pnpm-global-fixture',
+              version: '1.0.0',
+              type: 'module',
+              exports: { import: './index.mjs', },
+            },),
+            'index.mjs': 'export function origin() { return "pnpm-global"; }\n',
+          },
+        },);
+        const result = await runCliFy({
+          args: ['pnpm-global-fixture', 'origin',],
+          cwd: work,
+          env: {
+            ...process.env,
+            HOME: home,
+            PNPM_HOME: join(
+              home,
+              '.local',
+              'share',
+              'pnpm',
+            ),
+            XDG_DATA_HOME: join(
+              home,
+              '.local',
+              'share',
+            ),
+          },
+        },);
+        expect(result.stdout,).toBe('pnpm-global',);
+        expect(result.exitCode,).toBe(0,);
+      },
+    },),
+
+    //endregion ESM and global resolution
   ],
 },);

@@ -12,6 +12,7 @@ import {
 import { parseParentIndex, } from './geometry.ts';
 import {
   asString,
+  enumMember,
   type FigmaRecord,
   isRecord,
   numberOr,
@@ -34,6 +35,71 @@ import {
   guidKey,
   nextUuid,
 } from './uuid.ts';
+
+/**
+ Penpot boolType for each Figma BooleanOperation member.
+ */
+const BOOL_TYPE_BY_FIGMA_MEMBER: Readonly<Record<string, string>> = {
+  UNION: 'union',
+  SUBTRACT: 'difference',
+  INTERSECT: 'intersection',
+  EXCLUDE: 'exclude',
+  XOR: 'exclude',
+};
+
+/**
+ Resolve one geometry field for a Penpot shape type.
+ 
+ Penpot's schema requires numbers on every type except bool and path, whose
+ geometry may be null when bounds are absent.
+ 
+ @param value - measured position or extent
+ 
+ @param hasGeometry - whether the node had measurable bounds
+ 
+ @param allowsNull - whether Penpot permits null geometry for this shape type
+ 
+ @returns measured value, or null only when the type allows it
+ 
+ @example
+ ```ts
+ geometryValue({ value: 0, hasGeometry: false, allowsNull: false }); // 0
+ ```
+ */
+function geometryValue(
+  {
+    value,
+    hasGeometry,
+    allowsNull,
+  }: Readonly<{
+    value: number;
+    hasGeometry: boolean;
+    allowsNull: boolean;
+  }>,
+): PenpotShape['x'] {
+  return ((!hasGeometry) && allowsNull) ? null : value;
+}
+
+/**
+ Map Figma's boolean operation mode onto Penpot's boolType.
+ 
+ @param nc - Figma boolean NodeChange record
+ 
+ @returns Penpot boolType string, union when absent or unknown
+ 
+ @example
+ ```ts
+ boolTypeOf({ booleanOperation: 'BooleanOperation.EXCLUDE', }); // "exclude"
+ ```
+ */
+function boolTypeOf(nc: FigmaRecord,): string {
+  /**
+   Uppercased Figma boolean-operation member independent of namespace prefix.
+   */
+  const member = enumMember(nc.booleanOperation,)
+    .toUpperCase();
+  return BOOL_TYPE_BY_FIGMA_MEMBER[member] ?? 'union';
+}
 
 /**
  Shared lookup tables threaded unchanged through the conversion recursion.
@@ -186,7 +252,7 @@ function applyTypeSpecific(
     shape.shapes = [];
   if (penpotType === 'bool') {
     shape.shapes = [];
-    shape.boolType = 'union';
+    shape.boolType = boolTypeOf(nc,);
     /**
      Joined fill-geometry paths, used as the boolean shape's content.
      */
@@ -295,6 +361,10 @@ export function convertNode(
   const childFrameUuid = penpotType === 'frame' ? shapeUuid : frameId;
 
   /**
+   Whether Penpot's schema permits null geometry for this shape type.
+   */
+  const geometryAllowsNull = (penpotType === 'bool') || (penpotType === 'path');
+  /**
    Penpot shape record; type-specific fields are layered on below.
    */
   const shape: PenpotShape = {
@@ -304,10 +374,26 @@ export function convertNode(
       fallback: 'Unnamed',
     },),
     type: penpotType,
-    x: geom.hasGeometry ? geom.x : null,
-    y: geom.hasGeometry ? geom.y : null,
-    width: geom.hasGeometry ? geom.width : null,
-    height: geom.hasGeometry ? geom.height : null,
+    x: geometryValue({
+      value: geom.x,
+      hasGeometry: geom.hasGeometry,
+      allowsNull: geometryAllowsNull,
+    },),
+    y: geometryValue({
+      value: geom.y,
+      hasGeometry: geom.hasGeometry,
+      allowsNull: geometryAllowsNull,
+    },),
+    width: geometryValue({
+      value: geom.width,
+      hasGeometry: geom.hasGeometry,
+      allowsNull: geometryAllowsNull,
+    },),
+    height: geometryValue({
+      value: geom.height,
+      hasGeometry: geom.hasGeometry,
+      allowsNull: geometryAllowsNull,
+    },),
     rotation: 0,
     selrect: geom.selrect,
     points: geom.points,

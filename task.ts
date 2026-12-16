@@ -28,10 +28,7 @@ import {
   relative,
   resolve,
 } from 'node:path';
-import {
-  loadPackageTasks,
-  runTaskCli,
-} from './package/monorepo-task/cli/src/load.ts';
+import { runTaskCli, } from './package/monorepo-task/cli/src/load.ts';
 import type {
   RootTaskFile,
   TaskDefinition,
@@ -195,36 +192,6 @@ function parseUsageArgs(raw: string): string[] {
   }
   if (current !== null) { argv.push(current); }
   return argv;
-}
-
-/**
- Runs every direct child task of a package task like `build:js` in parallel.
-
- @param taskName - Full task name like `//package/logger/core:build:js`.
- @throws When a child task is missing or any child fails.
- */
-async function fanoutChildren(taskName: string): Promise<void> {
-  const separator = taskName.indexOf(':', 2);
-  const packagePath = taskName.slice(2, separator);
-  const suffix = taskName.slice(separator + 1);
-  const tasks = await loadPackageTasks(join(REPO_ROOT, packagePath, 'task.ts'));
-  const prefix = `${suffix}:`;
-  const depth = prefix.split(':').length;
-  const children = Object.keys(tasks)
-    .filter((name) => name.startsWith(prefix) && name.split(':').length === depth)
-    .toSorted();
-  if (children.length === 0) { throw new Error(`task.ts: no child tasks for ${taskName}`); }
-  const failures: string[] = [];
-  const processes = children.map((name) => spawn(
-    process.execPath,
-    [join(REPO_ROOT, 'package', 'monorepo-task', 'cli', 'src', 'run.ts'), `//${packagePath}:${name}`,],
-    { stdio: 'inherit', env: { ...process.env, TASK_CLI_CHILD: '1', }, },
-  ),);
-  const exits = await Promise.all(processes.map((proc) => once(proc, 'exit',),));
-  for (const [index, [code]] of exits.entries()) {
-    if (code !== 0) { failures.push(children[index]!); }
-  }
-  if (failures.length > 0) { throw new Error(`task.ts: fanout child tasks failed: ${failures.join(', ')}`); }
 }
 
 //endregion

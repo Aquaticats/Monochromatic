@@ -218,9 +218,11 @@ The owner decided this on 2026-12-15 (issue 2249),
 in the owner's words:
 
 > Ban it.
-> The reason: -block and -inline is more predictable than setting all 4.
+> The reason:
+> -block and -inline is more predictable than setting all 4.
 > We frequently need -block and -inline to be different anyway.
-> If they need to be the same, then stating it twice makes it more intentional.
+> If they need to be the same,
+> then stating it twice makes it more intentional.
 
 ### Prior art
 

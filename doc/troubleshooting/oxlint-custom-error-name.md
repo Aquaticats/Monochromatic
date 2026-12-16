@@ -1,7 +1,9 @@
 # Oxlint rejects custom error names that are not string literals
 
-Tested on `1.88.0`, the version this note was first written against, and on
-`1.92.0`, where the same rule refuses a shared base class.
+Tested on `1.88.0`,
+the version this note was first written against,
+and on `1.92.0`,
+where the same rule refuses a shared base class.
 
 ## Symptom
 
@@ -182,7 +184,8 @@ There is nothing additive to file and no external message was sent.
 ### Symptom
 
 `package/named-error/core` holds one base class that assigns
-`this.name = new.target.name`, so a subclass whose message is all it carries
+`this.name = new.target.name`,
+so a subclass whose message is all it carries
 declares no constructor at all.
 Linting that package with oxlint `1.92.0` reported one finding per error class:
 
@@ -191,19 +194,24 @@ Linting that package with oxlint `1.92.0` reported one finding per error class:
  ,-[src/named-error.unit.test.ts:22:1]
 ```
 
-The base class itself is reported too, with `NamedError` in place of a
-subclass name, because the rule inspects every class whose superclass
+The base class itself is reported too,
+with `NamedError` in place of a
+subclass name,
+because the rule inspects every class whose superclass
 identifier ends in
-`Error`, whatever the constructor body holds.
+`Error`,
+whatever the constructor body holds.
 
 ### Root cause
 
 `node_modules/oxlint/package.json` identifies version `1.92.0`,
 and the rule source is
 `crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs`
-at tag `oxlint_v1.92.0`, commit `29daf901a1ea6b0a7a56c2b9d488bd2850d0abd4`.
+at tag `oxlint_v1.92.0`,
+commit `29daf901a1ea6b0a7a56c2b9d488bd2850d0abd4`.
 
-Which classes the rule inspects, from
+Which classes the rule inspects,
+from
 [`is_valid_super_class_name`](https://github.com/oxc-project/oxc/blob/29daf901a1ea6b0a7a56c2b9d488bd2850d0abd4/crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs#L308-L326)
 at line 312:
 
@@ -215,10 +223,12 @@ fn is_valid_super_class_name(name: &str) -> bool {
     };
 ```
 
-`NamedError` ends in `Error`, so `class TabbyMissingError extends NamedError {}`
+`NamedError` ends in `Error`,
+so `class TabbyMissingError extends NamedError {}`
 is inspected exactly like `class TabbyMissingError extends Error {}`.
 
-What the rule accepts, from
+What the rule accepts,
+from
 [`is_expected_string_literal`](https://github.com/oxc-project/oxc/blob/29daf901a1ea6b0a7a56c2b9d488bd2850d0abd4/crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs#L385-L389)
 at line 387:
 
@@ -230,10 +240,13 @@ fn is_expected_string_literal(expr: &Expression, expected: &str) -> bool {
 ```
 
 A constructor assignment must be a string literal equal to the class
-identifier, and the class-field form must be one as well:
-`new.target.name`, `NamedError.name` and `this.constructor.name` are all
+identifier,
+and the class-field form must be one as well:
+`new.target.name`,
+`NamedError.name` and `this.constructor.name` are all
 rejected.
-The rule's stated reason, from its documentation comment at line 81:
+The rule's stated reason,
+from its documentation comment at line 81:
 
 ```javascript
 // crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs
@@ -273,10 +286,12 @@ $ mise run //package/named-error/core:lint:oxlint
 
 A positive control showed the rule was still on once the disables landed:
 a file holding only `export class ProbeMissingError extends Error {}` reported
-the same diagnostic with `ProbeMissingError` as the expected name, and exited 1,
+the same diagnostic with `ProbeMissingError` as the expected name,
+and exited 1,
 and deleting that file returned `Found 0 warnings and 0 errors`.
 
-The passing catalog wraps only the error-class block, with the rule enabled on
+The passing catalog wraps only the error-class block,
+with the rule enabled on
 the line after the last class:
 
 ```ts
@@ -293,9 +308,11 @@ Found 0 warnings and 0 errors.
 ### Verified workaround and its tradeoff
 
 Disable the rule around the error classes of a file that derives its names,
-with the reason naming this document, and enable it again on the line after the
+with the reason naming this document,
+and enable it again on the line after the
 last such class.
-Every other file keeps the rule, so a hand-written error class that forgets its
+Every other file keeps the rule,
+so a hand-written error class that forgets its
 name is still reported.
 
 The tradeoff is that the minification guarantee moves from the literal to the
@@ -306,40 +323,52 @@ Every rolldown config sets `mangle: false`:
 with the same setting at `package/config/rolldown/src/index.client.ts:125` and
 `package/config/rolldown/src/index.node.ts:138`.
 What keeps that honest per package is a unit test that asserts an error's `name`
-against the built bundle, which
-`package/cloudflare-worker/rand/src/errors.unit.test.ts`,
+against the built bundle,
+which `package/cloudflare-worker/rand/src/errors.unit.test.ts`,
 `package/search-fetch/core/src/tool-exec.unit.test.ts` and
 `package/upstream-fork/conf/src/errors.unit.test.ts` do.
 A migrated package without such an assertion has no automatic check:
-`package/css/cli`, `package/mvm/cli`, `package/android-exempt-unused/cli` and
-`package/open-code-review-issue/cli` carry none today.
+`package/css/cli`,
+`package/mvm/cli`,
+`package/android-exempt-unused/cli` and `package/open-code-review-issue/cli` carry none today.
 
 One family cannot use the base class at all.
 The `TypeError` subclasses of `package/upstream-fork/conf` must keep extending
-`TypeError`, because upstream `conf` throws `TypeError` there and a caller's
+`TypeError`,
+because upstream `conf` throws `TypeError` there and a caller's
 `instanceof TypeError` has to keep its answer.
 They take the name from their own identifier instead
-(`this.name = InvalidKeyError.name`), which cannot drift from the class, and
-`package/upstream-fork/conf/src/errors.unit.test.ts` asserts both the base type
+(`this.name = InvalidKeyError.name`),
+which cannot drift from the class,
+and `package/upstream-fork/conf/src/errors.unit.test.ts` asserts both the base type
 and the name for every one of them.
 
 ### What does not work
 
-- Rule options or an allow-list: the installed schema declares the rule
-  `RuleNoConfig`, quoted in section `What does not work`.
+- Rule options or an allow-list:
+  the installed schema declares the rule
+  `RuleNoConfig`,
+  quoted in section `What does not work`.
 - A file-pattern override in `package/config/oxlint/src/overrides.ts` for
-  subclasses of `NamedError`: no glob expresses "extends NamedError", so the
-  override would have to name every migrated file, and the list would grow with
+  subclasses of `NamedError`:
+  no glob expresses "extends NamedError",
+  so the override would have to name every migrated file,
+  and the list would grow with
   each package the migration reaches.
-- Keeping the literal in new code: that reintroduces the drift between the
+- Keeping the literal in new code:
+  that reintroduces the drift between the
   identifier and the name string that the base class exists to remove.
-- Turning the rule off repo-wide: that is a lint loosening nobody approved, and
-  it would let a hand-written error class report `Error` silently.
+- Turning the rule off repo-wide:
+  that is a lint loosening nobody approved,
+  and it would let a hand-written error class report `Error` silently.
 
 ### Upstream filing decision
 
-Nothing to file, and the version bump changes nothing: the rule documents and
-tests this rejection, its stated reason is minification safety, and the
-substrate is our own bundler configuration.
+Nothing to file,
+and the version bump changes nothing:
+the rule documents and
+tests this rejection,
+its stated reason is minification safety,
+and the substrate is our own bundler configuration.
 The six-constraint walk in the first section of this file answers the same way
 for `1.92.0`.

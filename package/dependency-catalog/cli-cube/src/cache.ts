@@ -8,8 +8,9 @@
  different TTLs (language data is cached per repository and never expires,
  last-commit data only fresh for 30 days).
  
- Writes are atomic: render to a sibling `.tmp` file, then rename; readers
- never see torn JSON even if the process is killed mid-write.
+ Writes are atomic and serialised per path within the process: render to a
+ sibling `.tmp` file, then rename, after any earlier write to the same file
+ has finished; readers never see torn JSON and sibling fields are not lost.
  
  @example
  ```ts
@@ -223,6 +224,62 @@ async function readFileOrEmpty(path: string,): Promise<CacheFile> {
 }
 
 /**
+ Pending write gate per absolute cache-file path; a write awaits the previous
+ gate before reading the file so read-merge-rename cycles cannot interleave
+ and drop sibling fields.
+ */
+const pendingWritesByPath = new Map<string, Promise<void>>();
+
+/**
+ Runs one cache-file write after every earlier write to the same path has
+ finished, then releases the next waiting write whether this write succeeded
+ or failed.
+ 
+ @param path - Absolute cache-file path whose writes are serialised.
+ 
+ @param write - Write body that reads, merges, writes the temp file and renames.
+ 
+ @returns The write body's result.
+ */
+async function withFileWriteTurn<T,>(
+  {
+    path,
+    write,
+  }: {
+    readonly path: string;
+    readonly write: () => Promise<T>;
+  },
+): Promise<T> {
+  /**
+   Previous turn still holding this path, or `undefined` when no write is in flight.
+   */
+  const previous = pendingWritesByPath.get(path,);
+  /**
+   Gate this turn resolves in its cleanup; the next writer awaits its promise.
+   */
+  const turn = Promise.withResolvers<void>();
+  pendingWritesByPath.set(
+    path,
+    turn.promise,
+  );
+  if (previous !== undefined)
+    await previous;
+  /**
+   Scope guard that releases this write turn when the write body returns or throws.
+   */
+  await using release = {
+    [Symbol.asyncDispose]: function dispose(): Promise<void> {
+      turn.resolve();
+      if (pendingWritesByPath.get(path,)
+        === turn.promise)
+        pendingWritesByPath.delete(path,);
+      return Promise.resolve();
+    },
+  };
+  return await write();
+}
+
+/**
  Creates a cache handle bound to `rootDir`.
  
  @param rootDir - Optional cache root override. Defaults to {@link defaultRootDir}.
@@ -287,7 +344,8 @@ export function createCache(
 
   /**
    Writes a single field, updating any existing fields in the same file.
-   Uses atomic tmp+rename so torn reads are impossible.
+   Writes to one path run one at a time and use atomic tmp+rename so neither
+   torn reads nor lost sibling fields are possible in this process.
    */
   async function write(
     {
@@ -307,41 +365,46 @@ export function createCache(
       version,
       rootDir: resolvedRoot,
     },);
-    /**
-     Current file contents preserved across the write so sibling fields aren't clobbered.
-     */
-    const existing = await readFileOrEmpty(path,);
-    /**
-     Merged file body to be serialised; new value plus a fresh `fetchedAt` overwrites the matching field.
-     */
-    const next: CacheFile = {
-      ...existing,
-      [field]: {
-        value,
-        fetchedAt: Date.now(),
-      },
-    };
-    await mkdir(
-      dirname(path,),
-      { recursive: true, },
-    );
-    /**
-     Sibling temp path used for the atomic write; pid and timestamp avoid collisions between concurrent writes.
-     */
-    const tmpPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-    await writeFile(
-      tmpPath,
-      JSON.stringify(
-        next,
-        null,
-        2,
-      ),
-      'utf8',
-    );
-    await rename(
-      tmpPath,
+    await withFileWriteTurn({
       path,
-    );
+      write: async function writeField(): Promise<void> {
+        /**
+         Current file contents preserved across the write so sibling fields aren't clobbered.
+         */
+        const existing = await readFileOrEmpty(path,);
+        /**
+         Merged file body to be serialised; new value plus a fresh `fetchedAt` overwrites the matching field.
+         */
+        const next: CacheFile = {
+          ...existing,
+          [field]: {
+            value,
+            fetchedAt: Date.now(),
+          },
+        };
+        await mkdir(
+          dirname(path,),
+          { recursive: true, },
+        );
+        /**
+         Sibling temp path used for the atomic write; pid and timestamp keep sibling paths distinct.
+         */
+        const tmpPath = `${path}.${process.pid}.${Date.now()}.tmp`;
+        await writeFile(
+          tmpPath,
+          JSON.stringify(
+            next,
+            null,
+            2,
+          ),
+          'utf8',
+        );
+        await rename(
+          tmpPath,
+          path,
+        );
+      },
+    },);
   }
 
   return {

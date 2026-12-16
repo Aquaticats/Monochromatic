@@ -35,11 +35,6 @@ export function buildNav(): HTMLElement {
         attrs: { href: appPath('in-progress'), },
         text: 'In Progress',
       },),
-      h({
-        tag: 'a',
-        attrs: { href: appPath('settings'), },
-        text: 'Settings',
-      },),
     ],
   },);
 }

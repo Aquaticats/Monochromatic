@@ -478,6 +478,61 @@ await describe({
               ],);
           },
         },),
+        it({
+          name: 'reports an eslint-disable block directive naming the banned rule id',
+          fn: async () => {
+            using fixture = createGeneratedSource({
+              fileName: 'eslint-block-directive.ts',
+              source: [
+                '/* eslint-disable no-restricted-syntax/no-switch -- intentional. */',
+                'export const PLACEHOLDER = 0;',
+                '',
+              ].join('\n',),
+            },);
+            const diagnostics = await runOxlint(fixture.filePath,);
+            expect(banRuleLines({ diagnostics, code: NO_SWITCH_BAN_CODE, },),)
+              .toEqual([1],);
+          },
+        },),
+        it({
+          name: 'reports an eslint-disable-next-line directive naming the banned rule id',
+          fn: async () => {
+            using fixture = createGeneratedSource({
+              fileName: 'eslint-next-line-directive.ts',
+              source: [
+                '// eslint-disable-next-line no-restricted-syntax/no-switch -- intentional.',
+                'export const PLACEHOLDER = 0;',
+                '',
+              ].join('\n',),
+            },);
+            const diagnostics = await runOxlint(fixture.filePath,);
+            expect(banRuleLines({ diagnostics, code: NO_SWITCH_BAN_CODE, },),)
+              .toEqual([1],);
+          },
+        },),
+        it({
+          name: 'reports the registered and short prefer-regexp-exec rule ids',
+          fn: async () => {
+            using fixture = createGeneratedSource({
+              fileName: 'prefer-regexp-exec-ids.ts',
+              source: [
+                '// oxlint-disable-next-line typescript/prefer-regexp-exec -- intentional.',
+                '// oxlint-disable-next-line prefer-regexp-exec -- intentional.',
+                'export const PLACEHOLDER = 0;',
+                '',
+              ].join('\n',),
+            },);
+            const diagnostics = await runOxlint(fixture.filePath,);
+            expect(banRuleLines({
+              diagnostics,
+              code: 'no-restricted-syntax(no-disable-prefer-regexp-exec)',
+            },),)
+              .toEqual([
+                1,
+                2,
+              ],);
+          },
+        },),
       ],
     },),
     describe({
@@ -809,6 +864,19 @@ await describe({
           },
         },),
         it({
+          name: 'leaves arrows that read this inside a class member decorator unfixed',
+          fn: async () => {
+            const source = [
+              'const decorate = () => class {',
+              '  @(this.tag) method() { return 1; }',
+              '};',
+              '',
+            ].join('\n',);
+            const fixed = await fixGeneratedSource({ source, },);
+            expect(fixed,).toBe(source,);
+          },
+        },),
+        it({
           name: 'fixes an arrow whose this, arguments, and super reads sit in a nested function or class member',
           fn: async () => {
             const source = [
@@ -938,6 +1006,34 @@ await describe({
             ].join('\n',),);
           },
         },),
+        it({
+          name: 'keeps a string literal containing > inside a type-parameter constraint intact',
+          fn: async () => {
+            const source = [
+              'const fromString = <T extends "a>(b">(x: T) => x;',
+              '',
+            ].join('\n',);
+            const fixed = await fixGeneratedSource({ source, },);
+            expect(fixed,).toBe([
+              'function fromString<T extends "a>(b">(x: T) { return x }',
+              '',
+            ].join('\n',),);
+          },
+        },),
+        it({
+          name: 'keeps a comment containing > and parens inside type parameters out of the parameter scan',
+          fn: async () => {
+            const source = [
+              'const fromComment = <T /* > (wrong) */>(x: T) => x;',
+              '',
+            ].join('\n',);
+            const fixed = await fixGeneratedSource({ source, },);
+            expect(fixed,).toBe([
+              'function fromComment<T /* > (wrong) */>(x: T) { return x }',
+              '',
+            ].join('\n',),);
+          },
+        },),
       ],
     },),
     describe({
@@ -953,6 +1049,33 @@ await describe({
               },
             );
             expect(arrayCallbackReference.length,).toBe(3,);
+          },
+        },),
+        it({
+          name: 'reports direct callbacks on member-expression receivers',
+          fn: async () => {
+            using fixture = createGeneratedSource({
+              fileName: 'member-receivers.ts',
+              source: [
+                'function hasIndexFootgun(value: number, index: number): boolean { return value > index; }',
+                'declare const state: { readonly items: readonly number[]; };',
+                'declare const rows: readonly (readonly number[])[];',
+                'export const fromState = state.items.map(hasIndexFootgun,);',
+                'export const fromComputed = rows[0].map(hasIndexFootgun,);',
+                'void fromState;',
+                'void fromComputed;',
+                '',
+              ].join('\n',),
+            },);
+            const diagnostics = await runOxlint(fixture.filePath,);
+            expect(banRuleLines({
+              diagnostics,
+              code: 'no-restricted-syntax(no-array-callback-reference)',
+            },),)
+              .toEqual([
+                4,
+                5,
+              ],);
           },
         },),
       ],

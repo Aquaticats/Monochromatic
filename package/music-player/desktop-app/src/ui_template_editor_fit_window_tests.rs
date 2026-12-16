@@ -43,13 +43,16 @@ use crate::ui_test_support::{
     load_library,
 };
 
-/// Height of the window in every test, tall enough for the whole editor page.
+/// Height of the window in every test,
+/// tall enough for the whole editor page.
 const WINDOW_HEIGHT: f32 = 1400.0;
 
-/// Width of a narrow window, below the 600 px switch.
+/// Width of a narrow window,
+/// below the 600 px switch.
 const NARROW_WIDTH: f32 = 443.0;
 
-/// Width of a wide window, showing the editor in Settings' right pane.
+/// Width of a wide window,
+/// showing the editor in Settings' right pane.
 const WIDE_WIDTH: f32 = 1200.0;
 
 /// Slack in px for two edges that must meet or stay inside a bound.
@@ -67,10 +70,12 @@ const LONG_MISTAKE_TEMPLATE: &str = "$mi(a_field_name_that_is_much_longer_than_a
 name_and_keeps_going_so_the_mistake_sentence_has_to_wrap_at_both_window_widths_and_at_the_largest_\
 text_size_the_settings_page_offers_to_show_its_whole_sentence)$";
 
-/// Valid template whose caret sits inside tf's format argument, showing the signature and its sentence.
+/// Valid template whose caret sits inside tf's format argument,
+/// showing the signature and its sentence.
 const HELP_TEMPLATE: &str = "$tf(mi(len), m:ss)$";
 
-/// Caret position inside the format argument of [HELP_TEMPLATE], between the colon and the s.
+/// Caret position inside the format argument of [HELP_TEMPLATE],
+/// between the colon and the s.
 const HELP_CARET: i32 = 15;
 
 /// What:
@@ -83,7 +88,8 @@ fn read_ui(file: &str) -> String {
 }
 
 /// What:
-/// `slint_files` lists every `.slint` file under the ui folder, including the preview helpers.
+/// `slint_files` lists every `.slint` file under the ui folder,
+/// including the preview helpers.
 /// Why:
 /// a font family named anywhere there is a family the package does not ship unless it is the bundled one.
 fn slint_files(dir: &Path) -> Vec<std::path::PathBuf> {
@@ -102,7 +108,8 @@ fn slint_files(dir: &Path) -> Vec<std::path::PathBuf> {
 /// What:
 /// `quoted_families` lists the quoted strings on the lines of `text` that set a font family.
 /// Why:
-/// a literal family name is what asks the renderer for a font; a property reference asks the window's own.
+/// a literal family name is what asks the renderer for a font;
+/// a property reference asks the window's own.
 fn quoted_families(text: &str) -> Vec<String> {
     let mut families = Vec::new();
     for line in text.lines() {
@@ -146,7 +153,8 @@ fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
 /// What:
 /// `editor_pane` gives the box of the one `TemplateEditor` on screen.
 /// Why:
-/// a wide window embeds it in Settings' right pane, so its left edge is not the window's.
+/// a wide window embeds it in Settings' right pane,
+/// so its left edge is not the window's.
 fn editor_pane(app: &AppWindow) -> (f32, f32, f32, f32) {
     let editor = ElementHandle::find_by_element_type_name(app, "TemplateEditor")
         .next()
@@ -331,7 +339,9 @@ fn a_mistake_line_fits_at_both_ends_of_the_text_size_range() {
     }
 }
 
-/// The help signature and its sentence stay inside the pane, wrapped, above the field list.
+/// The help signature and its sentence stay inside the pane,
+/// wrapped,
+/// above the field list.
 #[test]
 fn the_help_line_fits_at_both_ends_of_the_text_size_range() {
     for width in [NARROW_WIDTH, WIDE_WIDTH] {

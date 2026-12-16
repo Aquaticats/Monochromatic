@@ -1254,7 +1254,8 @@ The shim now uses upstream `getLockFile`'s path,
 `options.lockfilePath` when passed and `<file>.lock` otherwise,
 and `@earendil-works/pi-coding-agent@1.10.0`'s `dist/bundle/cli.js` chunk still inlines upstream proper-lockfile
 while the library entry resolves to this shim;
-both implementations now name the same lock path, so they exclude each other on one file.
+both implementations now name the same lock path,
+so they exclude each other on one file.
 
 The upstream `proper-lockfile@4.1.2` (moxystudio/node-proper-lockfile,
 last commit 2021-01) is abandoned.

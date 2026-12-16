@@ -132,6 +132,53 @@ await describe({
               expect(args.filter((argument,) => argument === option,),).toHaveLength(1,);
           },
         },),
+        it({
+          name: 'disables SELinux label separation only when no relabel was asked, so --selinux-relabel is coherent',
+          fn: async () => {
+            /**
+             Argv with relabeling off.
+             */
+            const off = fixtureArgs();
+            /**
+             Argv with relabeling on.
+             */
+            const on = buildShardArgs({
+              repoRoot: '/repo',
+              image: fixtureImage,
+              manifestDir: '/manifest',
+              reportDir: '/report',
+              resources: {
+                memory: '1g',
+                cpus: '1',
+                pidsLimit: 1,
+                sessionTimeoutSeconds: 1,
+                workTmpfsSize: '1g',
+              },
+              selinuxRelabel: true,
+            },);
+            /**
+             Values that follow a `--volume` flag.
+             */
+            const volumesOf = (args: readonly string[]): readonly string[] => args.filter(function followsVolume(
+              _argument: string,
+              index: number,
+            ): boolean {
+              return args[index - 1] === '--volume';
+            },);
+            expect(off,).toContain('--security-opt=label=disable',);
+            expect(volumesOf(off,),).toEqual([
+              '/repo:/src-ro:ro',
+              '/manifest:/manifest:ro',
+              '/report:/out:rw',
+            ],);
+            expect(on,).not.toContain('--security-opt=label=disable',);
+            expect(volumesOf(on,),).toEqual([
+              '/repo:/src-ro:ro,z',
+              '/manifest:/manifest:ro,z',
+              '/report:/out:rw,z',
+            ],);
+          },
+        },),
       ],
     },),
   ],

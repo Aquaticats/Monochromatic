@@ -291,8 +291,10 @@ await describe({
           [['--file', 'src/native//x.rs'], '--file must be a src/native/*.rs glob, got src/native//x.rs.'],
           [['--file', 'src/native/a/.rs'], '--file must be a src/native/*.rs glob, got src/native/a/.rs.'],
           [['--file', 'src/native/a b/x.rs'], '--file must be a src/native/*.rs glob, got src/native/a b/x.rs.'],
-          [['--file'], 'Only repeated --file <glob> options are accepted.'],
-          [['--bogus', '1'], 'Only repeated --file <glob> options are accepted.'],
+          [['--file'], 'Only repeated --file <glob> options are accepted, got --file.'],
+          [['--bogus', '1'], 'Only repeated --file <glob> options are accepted, got --bogus 1.'],
+          [['--bogus'], 'Only repeated --file <glob> options are accepted, got --bogus.'],
+          [['--file', 'src/native/a.rs', '--bogus', '1'], 'Only repeated --file <glob> options are accepted, got --bogus 1.'],
         ].map(function rejection([options, message]) {
           return it({
             name: `rejects ${JSON.stringify(options)} with its message`,

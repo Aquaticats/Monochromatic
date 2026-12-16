@@ -139,6 +139,7 @@ freezing the fetch cache salt.
 
 - Built with h3's `H3` router and `serve()` helper for the HTTP server
 - Uses h-html for string-based HTML generation
-- Supports both HTTP and file-based OPML sources; relative file URLs use
+- Supports both HTTP and file-based OPML sources;
+   relative file URLs use
    `file://./` or `file://../` and need a discoverable `.env`
 - Salted memoize caching with automatic invalidation

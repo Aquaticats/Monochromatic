@@ -3,10 +3,10 @@ import type { LauncherOptions } from './options.ts';
 /**
  Build the `NAME=value` entries every unit of a launch runs with, in the order they are applied.
 
- The launcher's own assignments come last for TMPDIR, PATH and HOME, so a `--setenv` of those names cannot break the
- unit's tools; the image tag comes first, so a caller's `--setenv` of the tag variable still wins. A product that adds
- coordination entries for some units appends them to `extraEnvironment` of the options it plans from, which puts them
- after the person's entries and before the launcher's.
+ The launcher's own assignments come last for TMPDIR, PATH and HOME, so the launcher's values win and its tools keep
+ working; `--setenv` refuses those names when the launcher's options are parsed. The image tag comes first, so a caller's
+ `--setenv` of the tag variable still wins. A product that adds coordination entries for some units appends them to
+ `extraEnvironment` of the options it plans from, which puts them after the person's entries and before the launcher's.
 
  @param options - validated launcher options
  

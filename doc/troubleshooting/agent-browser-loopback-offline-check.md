@@ -286,10 +286,14 @@ Measured behaviour at that version:
 
 - `agent-browser batch --json --session <name>` fails with
   `Pass global flags on the outer batch invocation, not inside a batch item.`
-  Global flags (`--session`, `--allowed-domains`, `--color-scheme`) go before `batch`.
-- A batch item carrying `--json` (`["errors", "--json"]`, `["network", "requests", "--json"]`)
+  Global flags (`--session`,
+  `--allowed-domains`,
+  `--color-scheme`) go before `batch`.
+- A batch item carrying `--json` (`["errors", "--json"]`,
+  `["network", "requests", "--json"]`)
   is refused with the same message.
-  The batch's own `--json` already gives each entry a JSON result, so those commands omit it.
+  The batch's own `--json` already gives each entry a JSON result,
+  so those commands omit it.
 - `agent-browser close --session <name>` answers `No session running` and leaves the chosen session open;
   `agent-browser --session <name> close` closes it.
 

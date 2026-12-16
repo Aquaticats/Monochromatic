@@ -445,7 +445,7 @@ export function convertFigmaToPenpot(
       {
         id: pageId,
         name: 'Page 1',
-        background: PAGE_BACKGROUND_DECK,
+        background: isDeck ? PAGE_BACKGROUND_DECK : PAGE_BACKGROUND_FIG,
         index: 0,
       },
     );

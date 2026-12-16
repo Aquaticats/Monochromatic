@@ -36,7 +36,8 @@ untested,
 timeout,
 compileError,
 runtimeError.
-A test process that could not start is reported as `runtimeError`, never `killed`:
+A test process that could not start is reported as `runtimeError`,
+never `killed`:
 the shard aborts its remainder,
 and the run carries the spawn diagnostic in its infrastructure errors.
 Mutants of a file no selected test reaches are reported as `untested`,
@@ -93,7 +94,9 @@ Flags:
 default 2),
 `--memory`/`--cpus`/`--pids-limit`/`--work-tmpfs-size`/ `--session-timeout-seconds` (per-container caps),
 `--timeout-ms` (per-mutant floor) and `--timeout-factor` (multiple of baseline test time),
-`--selinux-relabel`,
+`--selinux-relabel`
+(off by default, which turns SELinux label separation off with `--security-opt=label=disable`;
+on, it keeps label separation and adds `,z` to every mount so podman relabels them),
 `--skip-image-build`,
 `--report <file>`.
 

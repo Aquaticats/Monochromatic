@@ -114,7 +114,10 @@ Both appendixes and the secret must obey it:
 - `FLAGS` accepts only `m` and `x`,
   which the always-multiline,
    always-verbose engine treats as no-ops and drops.
-  Any other flag letter, uppercase included (for example `i`, `s` or `I`), is a hard,
+  Any other flag letter,
+  uppercase included (for example `i`,
+  `s` or `I`),
+  is a hard,
    fail-closed load error;
   the loader rejects the whole ruleset rather than silently change match semantics.
   For case-insensitivity,

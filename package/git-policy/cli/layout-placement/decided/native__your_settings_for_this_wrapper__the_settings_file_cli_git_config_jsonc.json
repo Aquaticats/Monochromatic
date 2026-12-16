@@ -3,6 +3,6 @@
     "crate": "cli",
     "folder": "the_settings_file_cli_git_config_jsonc",
     "file": "checking_the_worktree_place_policy_options",
-    "why": "It reads and checks the worktree-place policy's options in the settings file this folder holds."
+    "why": "It reads the worktree-place settings of the wrapper's configuration file, which the settings readers of this folder share."
   }
 }

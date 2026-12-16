@@ -42,6 +42,11 @@ type TypedAtRuleOptions = {
      */
     at: K;
     /**
+     Discriminates this arm from {@link RuleOptions} so a rule call cannot
+     reach an at-rule declaration branch.
+     */
+    rule?: never;
+    /**
      At-rule prelude/parameters (e.g. `'--color-fg'` for `@property`)
      */
     params?: string;
@@ -70,8 +75,8 @@ type UntypedAtRuleName = Exclude<StrictAtRuleName, keyof AtRuleDeclsMap>;
  Declarations for an untyped at-rule descriptor map.
  
  The record stays loose for arbitrary at-rule descriptors, but `inset` is
- explicitly rejected so the union in `CssOptions` cannot let the banned
- shorthand pass an inline style rule's declaration check through this branch.
+ explicitly rejected so an at-rule declaration map cannot carry the banned
+ shorthand either.
  */
 type UntypedAtRuleDeclarations = Record<string, string> & {
   readonly inset?: never;
@@ -80,14 +85,20 @@ type UntypedAtRuleDeclarations = Record<string, string> & {
 /**
  At-rule options for at-rules without typed descriptors.
  
- Accepts any `Record<string, string>` for `decls` (if applicable)
- and `(string & {})` as an escape hatch for non-standard at-rule names.
+ Accepts any `Record<string, string>` for `decls` (if applicable).
+ `at` names a standard CSS at-rule outside {@link DisallowedAtRules} and
+ outside the typed descriptor map.
  */
 type UntypedAtRuleOptions = {
   /**
-   At-rule name: standard names get autocomplete, arbitrary strings accepted via `(string & {})`
+   At-rule name: standard names without the `@` prefix, excluding disallowed at-rules
    */
-  at: UntypedAtRuleName | (string & {});
+  at: UntypedAtRuleName;
+  /**
+   Discriminates this arm from {@link RuleOptions} so a rule call cannot
+   reach an at-rule declaration branch.
+   */
+  rule?: never;
   /**
    At-rule prelude/parameters (e.g. `'(prefers-color-scheme: dark)'` for `@media`)
    */

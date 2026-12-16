@@ -255,14 +255,15 @@ export function makeEnglishFragmentRenderer<
       === 'fragment.verbPhrase')
       return renderVerbPhraseFragment(fragment,);
     /**
-     Rendered sequence parts space-joined.
+     Rendered sequence parts boundary-joined, dropping empty slots.
      */
-    const joined = fragment
-      .parts
-      .map(function mapPart(part,): string {
-        return renderPart(part,);
-      },)
-      .join(' ',);
+    const joined = joinTokens(
+      fragment
+        .parts
+        .map(function mapPart(part,): string {
+          return renderPart(part,);
+        },),
+    );
     return capitalize({
       text: joined,
       mode: fragment.capitalization
