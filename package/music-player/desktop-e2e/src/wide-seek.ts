@@ -17,7 +17,6 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   chordKeys,
   holdKey,
-  isPaused,
   positionNear,
   releaseKey,
   tapKey,
@@ -33,6 +32,7 @@ import type { UiState, } from './ui-state.ts';
 import {
   isAtStart,
   isFarForward,
+  pauseForSeekChecks,
   seekBarMovedBack,
   seekBarMovedForward,
 } from './wide-seek-waits.ts';
@@ -162,12 +162,7 @@ export async function checkSeeking(
    The recorder of the run.
    */
   const { recorder, } = context;
-  await press({
-    session,
-    act: tapKey('space',),
-    until: isPaused,
-    what: 'pause for the seek checks',
-  },);
+  await pauseForSeekChecks({ session, },);
   await press({
     session,
     act: chordKeys({

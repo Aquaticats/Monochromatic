@@ -14,6 +14,13 @@
  @packageDocumentation
  */
 
+import {
+  isPaused,
+  isPlaying,
+  tapKey,
+} from './actions.ts';
+import { press, } from './press.ts';
+import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
 
 /**
@@ -115,4 +122,38 @@ export function isAtStart(state: UiState,): boolean {
  */
 export function isFarForward(state: UiState,): boolean {
   return state.position > FAR_FORWARD_S;
+}
+
+/**
+ Pauses the session for the seek checks. Run alone under the filter, no earlier check has started a track, so Space
+ would start playback instead of pausing it; the guard starts a track first and then pauses it, so the position holds
+ still between the key presses the checks make.
+ 
+ @param session - the wide session
+ 
+ @example
+ ```ts
+ await pauseForSeekChecks({ session, },);
+ ```
+ */
+export async function pauseForSeekChecks(
+  {
+    session,
+  }: {
+    readonly session: Session;
+  },
+): Promise<void> {
+  if (!(await session.last()).playing)
+    await press({
+      session,
+      act: tapKey('space',),
+      until: isPlaying,
+      what: 'playback for the seek checks',
+    },);
+  await press({
+    session,
+    act: tapKey('space',),
+    until: isPaused,
+    what: 'pause for the seek checks',
+  },);
 }

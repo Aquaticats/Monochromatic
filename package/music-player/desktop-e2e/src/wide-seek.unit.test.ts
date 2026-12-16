@@ -10,8 +10,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import type { Session, } from './session.ts';
+import type { UiState, } from './ui-state.ts';
 import {
   BAR_STEP_S,
+  pauseForSeekChecks,
   seekBarMovedBack,
   seekBarMovedForward,
 } from './wide-seek-waits.ts';
@@ -83,6 +86,68 @@ await describe({
           from: START_S + APP_ARROW_STEP_S,
           to: START_S + 0.5,
         },),).toBe(false,);
+      },
+    },),
+  ],
+},);
+
+/**
+ A stand-in session that starts with nothing playing and toggles playback on each Space press.
+ 
+ @returns its session, the keys it received and the latest playback state
+ */
+function standInSeeking(): {
+  readonly keys: readonly string[];
+  readonly session: Session;
+  readonly state: () => { readonly playing: boolean; readonly seq: number; };
+} {
+  const keys: string[] = [];
+  const states = [{ playing: false, seq: 1, },];
+  function current(): { readonly playing: boolean; readonly seq: number; } {
+    return states.at(-1) as { readonly playing: boolean; readonly seq: number; };
+  }
+  function log(playing: boolean,): void {
+    states.push({ playing, seq: states.length + 1, },);
+  }
+  const session = {
+    async last() {
+      return current() as unknown as UiState;
+    },
+    async seq() {
+      return current().seq;
+    },
+    async tap(key: string,) {
+      keys.push(key,);
+      if (key === 'space')
+        log(!current().playing,);
+    },
+    async waitState({ after, predicate, what, }: { readonly after?: number; readonly predicate: (state: UiState,) => boolean; readonly what: string; },) {
+      const match = states.find(function newerAndWanted(state,): boolean {
+        return ((after ?? 0) < state.seq)
+          && predicate(state as unknown as UiState,);
+      },);
+      if (match === undefined)
+        throw new Error(`timed out waiting for ${what}`,);
+      return match as unknown as UiState;
+    },
+  } as unknown as Session;
+  return {
+    keys,
+    session,
+    state: current,
+  };
+}
+
+await describe({
+  name: pauseForSeekChecks.name,
+  children: [
+    it({
+      name: 'starts a track and then pauses when nothing plays, so the seek keys move a still position',
+      fn: async ({ expect, }) => {
+        const stand = standInSeeking();
+        await pauseForSeekChecks({ session: stand.session, },);
+        expect(stand.keys,).toEqual(['space', 'space',],);
+        expect(stand.state().playing,).toBe(false,);
       },
     },),
   ],
