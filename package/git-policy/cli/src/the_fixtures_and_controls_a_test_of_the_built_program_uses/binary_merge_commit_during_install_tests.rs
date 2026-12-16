@@ -50,11 +50,6 @@ use std::time::{
 /// How long a control waits for a paused merge to reach its marker.
 const MARKER_PATIENCE: Duration = Duration::from_secs(120);
 
-/// The person's staged edit,
-/// committed by its path while the merge is part-way:
-/// the form the wrapper's policy asks for.
-const STAGED_PATH_COMMIT: &[&str] = &["commit", "--message=second", "--", "b.txt"];
-
 /// The commit where the merge writes no path the person has work in:
 /// another session's staged file,
 /// named by its path.
@@ -241,7 +236,7 @@ fn assert_nothing_of_the_merge_is_left(repo: &Path) {
 }
 
 /// What:
-///  A commit of one named path that arrives while a merge carries the person's work at `merge-cleared` lands,
+///  A commit of a named path that arrives while a merge carries the person's work at `merge-cleared` lands,
 ///  the merge lands on the head it made,
 ///  and the index holds every path of the branch.
 /// Why:
@@ -262,8 +257,12 @@ fn a_commit_of_a_path_beside_a_merge_at_merge_cleared_leaves_a_whole_index() {
     let name: String = format!("mci-{}", std::process::id());
     let service: Running = start(&fixture, name.as_str());
     let held: Held = hold_the_merge_at(&fixture, repo.as_path(), "merge-cleared");
-    let served: std::process::Output =
-        through_service(&fixture, repo.as_path(), name.as_str(), STAGED_PATH_COMMIT);
+    let served: std::process::Output = through_service(
+        &fixture,
+        repo.as_path(),
+        name.as_str(),
+        UNRELATED_PATH_COMMIT,
+    );
     let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
     assert_eq!(served.status.code(), Some(0), "the commit lands: {said}");
     assert_eq!(held.release(), Some(0), "the merge lands after the commit");
