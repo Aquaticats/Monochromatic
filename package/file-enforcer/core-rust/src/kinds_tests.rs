@@ -605,8 +605,12 @@ fn mirror_reports_a_source_entry_whose_name_is_not_valid_utf8() {
     let dir = scratch_dir();
     write_files(dir.path(), &[("src/good.md", "good")]);
     let bad_name = std::ffi::OsString::from_vec(vec![b'b', b'a', b'd', 0xff]);
-    fs::write(dir.path().join("src").join(&bad_name), "bad")
-        .expect("the undecodable fixture is writable");
+    match fs::write(dir.path().join("src").join(&bad_name), "bad") {
+        Ok(()) => {}
+        // ZFS with utf8only=on refuses such a name; the guard runs on a filesystem that allows one.
+        Err(error) if error.raw_os_error() == Some(libc::EILSEQ) => return,
+        Err(error) => panic!("the undecodable fixture is writable: {error}"),
+    }
     let config = r#"{"rules": [{"kind": "mirror", "id": "m", "from": "src", "to": "dst"}]}"#;
     let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code1, 1, "{events1:?}");
