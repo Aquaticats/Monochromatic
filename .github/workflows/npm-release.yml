@@ -151,6 +151,9 @@ jobs:
         with:
           publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
 
+      - name: Inspect packed tarballs
+        run: task-run //package/config/pnpr:inspect:tarballs
+
   publish:
     needs:
       - select-mode

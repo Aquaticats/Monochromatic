@@ -49,6 +49,10 @@ run = "node src/generate-config.ts"
 description = "Fail with a diagnostic naming every differing package when config.yaml differs from the generator"
 run = "node src/generate-config.ts --check"
 
+[tasks."inspect:tarballs"]
+description = "Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* lacks a file its manifest names"
+run = "node src/check-packed-tarballs.ts"
+
 [tasks."check:docs"]
 description = "Render the registry README and any additional Markdown paths as HTML for inspection"
 run = "pandoc --from=gfm --to=html --fail-if-warnings README.md"
