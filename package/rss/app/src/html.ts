@@ -11,6 +11,10 @@ import {
   parseIgnoredLinks,
 } from './ignore.ts';
 import type { ItemWDate, } from './item-type.ts';
+import {
+  FALLBACK_FEED_LINK,
+  normalizeFeedLink,
+} from './link.ts';
 
 /**
  Logger root for rss after removing the package log shim.
@@ -81,14 +85,21 @@ export async function getIndexHtmlBody(
    Items remaining after the ignore-link filter, before the page limit slice.
    */
   const filteredItems = items.filter(function notIgnored(item,) {
-    if ((item.item
-      .link
-      === undefined) || (item.item
-        .link
-        === ''))
+    /**
+     Raw feed link before normalization.
+     */
+    const rawLink = item
+      .item
+      .link;
+    if (rawLink === undefined)
       return true;
-    return !ignoredLinks.has(item.item
-      .link,);
+    /**
+     Normalized link compared against the normalized ignore records.
+     */
+    const link = normalizeFeedLink(rawLink,);
+    if (link === FALLBACK_FEED_LINK)
+      return true;
+    return !ignoredLinks.has(link,);
   },);
 
   innerL.debug(

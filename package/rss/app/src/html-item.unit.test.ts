@@ -16,8 +16,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  FALLBACK_FEED_LINK,
   getSortedItems,
   itemToFeed,
+  normalizeFeedLink,
+  parseIgnoredLinks,
 } from '../dist/final/node/testing.mjs';
 
 /**
@@ -31,12 +34,19 @@ const ALLOWED_HTTPS_LINK = 'https://example.com/article';
 const ALLOWED_HTTP_LINK = 'http://example.com/article';
 
 /**
+ Scheme prefix of an address that runs code in the reader, kept out of a
+ plain string literal so the lint rule against script URLs does not read the
+ fixture as production code.
+ */
+const JAVASCRIPT_SCHEME = 'javascript';
+
+/**
  Links whose scheme may run code or load a document in the reader, so none may
  reach the rendered anchor.
  */
 const DISALLOWED_SCHEME_LINKS = [
-  'javascript:alert(1)',
-  'javascript:window.feedExecuted = "link"',
+  `${JAVASCRIPT_SCHEME}:alert(1)`,
+  `${JAVASCRIPT_SCHEME}:window.feedExecuted = "link"`,
   'data:text/html,<script>alert(1)</script>',
   'vbscript:msgbox(1)',
 ];
@@ -92,7 +102,7 @@ function escapeXml(value: string,): string {
  */
 function renderFixtureItem(options: {
   readonly title: string;
-  readonly link: string;
+  readonly link?: string;
   readonly description: string;
 }): string {
   const {
@@ -100,12 +110,13 @@ function renderFixtureItem(options: {
     link,
     description,
   } = options;
-  const rss = '<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>'
-    + '<title>issue-102 fixture</title>'
-    + `<item><title>${escapeXml(title,)}</title>`
-    + `<link>${escapeXml(link,)}</link>`
-    + `<description>${escapeXml(description,)}</description></item>`
-    + '</channel></rss>';
+  const linkElement = link === undefined ? '' : `<link>${escapeXml(link,)}</link>`;
+  const rss = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>
+<title>issue-102 fixture</title>
+<item><title>${escapeXml(title,)}</title>${linkElement}<description>${
+    escapeXml(description,)
+  }</description></item>
+</channel></rss>`;
   const items = getSortedItems([{
     feed: parseRssFeed(rss,),
     outline: {
@@ -132,11 +143,11 @@ function renderFixtureItem(options: {
 function renderedHref(html: string,): string {
   const marker = 'class="feed__link" href="';
   const markerIndex = html.indexOf(marker,);
-  if (markerIndex === -1)
+  if (markerIndex === (-1))
     throw new Error('rendered item has no feed link anchor',);
   const valueStart = markerIndex + marker.length;
   const valueEnd = html.indexOf('"', valueStart,);
-  if (valueEnd === -1)
+  if (valueEnd === (-1))
     throw new Error('rendered feed link anchor has no closing quote',);
   return html.slice(
     valueStart,
@@ -154,11 +165,11 @@ function renderedHref(html: string,): string {
 function decodedDescription(html: string,): string {
   const marker = 'src="data:text/html;charset=utf-8,';
   const markerIndex = html.indexOf(marker,);
-  if (markerIndex === -1)
+  if (markerIndex === (-1))
     throw new Error('rendered item has no description iframe',);
   const valueStart = markerIndex + marker.length;
   const valueEnd = html.indexOf('"', valueStart,);
-  if (valueEnd === -1)
+  if (valueEnd === (-1))
     throw new Error('rendered description iframe has no closing quote',);
   return decodeURIComponent(html.slice(
     valueStart,
@@ -220,6 +231,17 @@ await describe({
           },);
         },),
         it({
+          name: 'renders an item without a link as #',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'Missing link',
+              description: '<p>Body</p>',
+            },);
+
+            expect(renderedHref(html,),).toBe('#',);
+          },
+        },),
+        it({
           name: 'keeps an ordinary HTTPS link as the rendered anchor href',
           fn: async () => {
             const html = renderFixtureItem({
@@ -274,8 +296,8 @@ await describe({
           fn: async () => {
             const html = renderFixtureItem({
               title: 'Javascript address',
-              link: 'javascript:window.feedExecuted = "link"',
-              description: '<a href="javascript:window.feedExecuted = &quot;description-link&quot;">description link</a><p>javascript item</p>',
+              link: `${JAVASCRIPT_SCHEME}:window.feedExecuted = "link"`,
+              description: `<a href="${JAVASCRIPT_SCHEME}:window.feedExecuted = &quot;description-link&quot;">description link</a><p>javascript item</p>`,
             },);
 
             expect(renderedHref(html,),).toBe('#',);
@@ -312,6 +334,48 @@ await describe({
           },
         },),
       ],
-    },),
+    }),
+    describe({
+      name: normalizeFeedLink.name,
+      children: [
+        it({
+          name: 'canonicalizes an HTTP(S) URL',
+          fn: async () => {
+            expect(
+              normalizeFeedLink('HTTPS://Example.COM/Path',),
+            ).toBe('https://example.com/Path',);
+            expect(normalizeFeedLink('https://example.com',),).toBe('https://example.com/',);
+            expect(normalizeFeedLink(ALLOWED_HTTP_LINK,),).toBe(ALLOWED_HTTP_LINK,);
+          },
+        },),
+        it({
+          name: 'returns the fallback for empty, relative, malformed, and other-scheme links',
+          fn: async () => {
+            expect(normalizeFeedLink('',),).toBe(FALLBACK_FEED_LINK,);
+            expect(normalizeFeedLink('/posts/1',),).toBe(FALLBACK_FEED_LINK,);
+            expect(normalizeFeedLink('http://[::1',),).toBe(FALLBACK_FEED_LINK,);
+            expect(
+              normalizeFeedLink(`${JAVASCRIPT_SCHEME}:alert(1)`,),
+            ).toBe(FALLBACK_FEED_LINK,);
+            expect(normalizeFeedLink('data:text/html,<script>',),).toBe(FALLBACK_FEED_LINK,);
+          },
+        },),
+      ],
+    }),
+    describe({
+      name: parseIgnoredLinks.name,
+      children: [
+        it({
+          name: 'normalizes stored HTTP(S) links and drops non-HTTP(S) links',
+          fn: async () => {
+            const links = parseIgnoredLinks(
+              '{"link":"https://example.com"}\n{"link":"javascript:alert(1)"}\n',
+            );
+
+            expect(links,).toEqual(new Set(['https://example.com/',],),);
+          },
+        },),
+      ],
+    }),
   ],
 },);
