@@ -136,10 +136,7 @@ pub(crate) fn settle_this_attempt_for_a_retry(
                 steps
                     .device
                     .destroy_the_added_snapshot(
-                        record
-                            .origin_dataset
-                            .as_deref()
-                            .unwrap_or(steps.route.checkout_dataset.as_str()),
+                        steps.route.pool.as_str(),
                         record.origin_snapshot.as_str(),
                         guid,
                         txg,

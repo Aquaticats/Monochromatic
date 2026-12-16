@@ -338,9 +338,10 @@ impl Fixture {
     /// What:
     ///  Publish the root-owned store's `.parent` record for this fixture's `.claude/worktrees` folder.
     /// Why:
-    ///  A fresh add at a slot the mount handler has not recorded declines to Git's own checkout unless the store
-    ///  holds the parent identity the boot gate writes;
-    ///  the guest fixture is the boot setup's stand-in, so it writes the same record with the product's own writer.
+    ///  A fresh add at a slot the mount handler has not recorded declines to Git's own checkout,
+    ///  unless the store holds the parent identity the boot gate writes;
+    ///  the guest fixture is the boot setup's stand-in,
+    ///  so it writes the same record with the product's own writer.
     fn publish_the_worktrees_parent_record(&self) {
         let store: &Path = Path::new(SLOT_IDENTITY_STORE_PATH);
         let container: &Path = store.parent().expect("the store has a containing folder");
