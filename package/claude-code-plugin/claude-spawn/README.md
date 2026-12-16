@@ -62,14 +62,16 @@ claude plugin install claude-spawn@Monochromatic
 
 ## Building
 
-The hooks run from the committed bundle (`bundle/node/index.mjs`) with no build step;
+The hooks and the CLI run from the committed bundles (`bundle/node/index.mjs` and `bundle/node/cli.mjs`)
+with no build step;
 rebuild only after editing sources:
 
 ```bash
 mise run //package/claude-code-plugin/claude-spawn:build:js:node
 ```
 
-The CLI (`src/cli.ts`) runs from raw TypeScript source via Node and does not need building.
+The SessionStart hook symlinks `bundle/node/cli.mjs`, a self-contained bundle of `src/cli.ts`,
+so marketplace installs without `node_modules` get a working `spawn-claude`.
 
 ## Usage
 
@@ -175,7 +177,8 @@ the child session self-reports its state through the shared hook infrastructure:
   claims spawn ownership by filling in `sessionId` on the pre-created spawn file
   (only if `sessionId` is empty,
    preventing stale `CLAUDE_SPAWN_ID` env vars from hijacking unrelated sessions);
-   auto-symlinks `spawn-claude` CLI
+   auto-symlinks `spawn-claude` CLI;
+  a missing PATH entry or a symlink failure is reported to the user through `systemMessage`
 - **Stop**:
    updates the child's `lastMessage` and sets `status: "stopped"` (child sessions,
   guarded by `sessionId` match);
