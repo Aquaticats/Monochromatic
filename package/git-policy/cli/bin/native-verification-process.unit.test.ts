@@ -610,7 +610,7 @@ await describe({
       children: [
         it({
           name: 'sets TMPDIR to shared memory and keeps the other environment variables',
-          fn: () => {
+          fn: async () => {
             expect(podmanBuildEnvironment().TMPDIR,).toBe(PODMAN_BUILD_TEMP_DIRECTORY,);
             expect(podmanBuildEnvironment().PATH,).toBe(process.env.PATH,);
           },
