@@ -18,10 +18,14 @@ use std::fs;
 ///  `read_directory` surfaces the directory-open error to the caller.
 use std::io;
 /// What:
-///  imports the borrowed filesystem-path type.
+///  imports the borrowed and owned filesystem-path types.
 /// Why:
-///  `read_directory` takes the directory to list by reference.
-use std::path::Path;
+///  `read_directory` takes the directory to list by reference;
+///  the entry builder owns the path it stores.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  imports the domain entry,
@@ -49,7 +53,11 @@ pub fn read_directory(
     let mut entries = Vec::new();
     for entry in fs::read_dir(path)? {
         match entry {
-            Ok(dir_entry) => entries.push(to_file_entry(&dir_entry)),
+            Ok(dir_entry) => {
+                if let Some(file_entry) = to_file_entry(&dir_entry) {
+                    entries.push(file_entry);
+                }
+            }
             Err(error) => tracing::warn!(%error, "skipping unreadable directory entry"),
         }
     }
@@ -62,19 +70,50 @@ pub fn read_directory(
 }
 
 /// What:
-///  convert one `read_dir` entry into a `FileEntry`.
+///  convert one `read_dir` entry into a `FileEntry`,
+///  or nothing when its type cannot be read.
 /// Why:
 ///  resolves kind without following symlinks (`file_type`) and reads size/modified best-effort (`metadata`),
-///  lossily decoding the name so non-UTF-8 entries still show.
-fn to_file_entry(entry: &fs::DirEntry) -> FileEntry {
+///  lossily decoding the name so non-UTF-8 entries still show;
+///  a failed type lookup is logged and skipped rather than folded into a click-driving kind.
+fn to_file_entry(entry: &fs::DirEntry) -> Option<FileEntry> {
     let metadata = entry.metadata().ok();
-    return FileEntry {
-        name: entry.file_name().to_string_lossy().into_owned(),
-        path: entry.path(),
-        kind: entry.file_type().map(kind_of).unwrap_or(EntryKind::File),
+    return file_entry_from(
+        entry.file_name().to_string_lossy().into_owned(),
+        entry.path(),
+        entry.file_type(),
+        metadata,
+    );
+}
+
+/// What:
+///  assemble a `FileEntry` from its name,
+///  path,
+///  type lookup result,
+///  and optional metadata.
+/// Why:
+///  splitting the type lookup out lets the failure path be unit-tested without a real `DirEntry`;
+///  an error is logged with the path and yields no row.
+pub(crate) fn file_entry_from(
+    name: String,
+    path: PathBuf,
+    file_type: io::Result<fs::FileType>,
+    metadata: Option<fs::Metadata>,
+) -> Option<FileEntry> {
+    let kind = match file_type {
+        Ok(file_type) => kind_of(file_type),
+        Err(error) => {
+            tracing::warn!(%error, path = %path.display(), "skipping entry whose type could not be read");
+            return None;
+        }
+    };
+    return Some(FileEntry {
+        name,
+        path,
+        kind,
         size: metadata.as_ref().map(fs::Metadata::len),
         modified: metadata.as_ref().and_then(modified_of),
-    };
+    });
 }
 
 /// What:

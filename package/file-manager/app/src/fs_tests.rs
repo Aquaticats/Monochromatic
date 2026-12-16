@@ -81,6 +81,21 @@ fn reads_directory_with_kinds_and_metadata() {
 }
 
 #[test]
+fn an_entry_whose_type_lookup_fails_is_skipped() {
+    let error = std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        "type lookup failed",
+    );
+    let entry = crate::fs::file_entry_from(
+        "unreadable".to_owned(),
+        PathBuf::from("unreadable"),
+        Err(error),
+        None,
+    );
+    assert!(entry.is_none());
+}
+
+#[test]
 fn missing_directory_is_an_error() {
     let missing = crate::test_scratch::scratch_root()
         .join(format!("fm-missing-{}", std::process::id()))
