@@ -16,6 +16,7 @@ const config: NodeFlavorConfigs = perEntryNodeConfig({
     './src/policy-routing-conflict.ts',
     './src/exempt-mark-reservation.ts',
     './src/opensnitch.ts',
+    './src/opensnitch-state.ts',
     './src/opensnitch-config-tree.ts',
     './src/opensnitch-live.ts',
     './src/opensnitch-daemon-config.ts',
