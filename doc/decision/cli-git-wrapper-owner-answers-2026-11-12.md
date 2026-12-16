@@ -276,6 +276,9 @@ Each pick is quoted as the owner gave it.
   the exemption is from the linked-worktree rule only;
   a discarding command there is refused with an opt-out like anywhere else,
   by the rule restated at 10:33.
+  (Replaced on 2026-12-15:
+  the folder stays exempt from every worktree policy,
+  `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`.)
 - Item 3.2,
   how long an add may take:
   "60s is fine for adding worktrees" and "nothing should ever wait forever or indefinitely" already decide that a 600-second window does not fit;
