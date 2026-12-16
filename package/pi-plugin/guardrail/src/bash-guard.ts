@@ -26,6 +26,7 @@ import {
   editorsACommandStarts,
   editorThatWaitsRefusal,
 } from './editor-that-waits-in-command.ts';
+import { systemdRunSliceRewrite, } from './systemd-run-slice.ts';
 import {
   GUARDRAIL_NOT_BLOCKED,
   type GuardrailDecision,
@@ -144,13 +145,31 @@ async function evaluateBashGuard({
     command,
     cwd,
   },);
-  if (literalRmPathFindings.length === 0)
-    return GUARDRAIL_NOT_BLOCKED;
+  if (literalRmPathFindings.length > 0) {
+    return {
+      block: true,
+      reason: literalRmPathRefusal({ findings: literalRmPathFindings, },),
+    };
+  }
 
-  return {
-    block: true,
-    reason: literalRmPathRefusal({ findings: literalRmPathFindings, },),
-  };
+  /**
+   Decision about slice-less `systemd-run --user` calls and the command with each slice added.
+   */
+  const sliceOutcome = systemdRunSliceRewrite({ command, },);
+  if (sliceOutcome.kind === 'refused') {
+    return {
+      block: true,
+      reason: sliceOutcome.reason,
+    };
+  }
+  if (sliceOutcome.kind === 'rewritten') {
+    /**
+     Tool input whose command the guard changes in place, as Pi reads the event after the hook.
+     */
+    const mutableInput = input as { command: string; };
+    mutableInput.command = sliceOutcome.command;
+  }
+  return GUARDRAIL_NOT_BLOCKED;
 }
 
 //endregion Bash guard evaluation

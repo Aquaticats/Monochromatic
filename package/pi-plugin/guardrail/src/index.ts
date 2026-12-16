@@ -264,6 +264,19 @@ export type { RegisterGuardrailOptions, };
 export { evaluateBashGuard, } from './bash-guard.ts';
 
 /**
+ Slice-less `systemd-run --user` rewrite, exported so built-artifact tests can drive the
+ same function a Pi tool call reaches.
+
+ @internal
+ */
+export {
+  EXAMPLE_CALL,
+  SLICE_A_RUNS_UNIT_LANDS_IN,
+  SLICE_WORD,
+  systemdRunSliceRewrite,
+} from './systemd-run-slice.ts';
+
+/**
  Code-mode script guard, exported so built-artifact tests can drive the same
  function a Pi tool call reaches.
 
