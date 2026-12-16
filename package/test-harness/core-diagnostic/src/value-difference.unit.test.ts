@@ -288,6 +288,34 @@ await describe({
           },
         },),
         it({
+          name: 'keeps duplicate deep-equal expected map keys instead of losing one',
+          fn: async () => {
+            expect(valueDifferenceLines({
+              actual: new Map([[{ k: 1, }, 'a',],],),
+              expected: new Map([
+                [{ k: 1, }, 'a',],
+                [{ k: 1, }, 'a',],
+              ],),
+            },),).toEqual([
+              'only in expected: { "k": 1 } => "a"',
+            ],);
+          },
+        },),
+        it({
+          name: 'keeps duplicate deep-equal actual map keys instead of losing one',
+          fn: async () => {
+            expect(valueDifferenceLines({
+              actual: new Map([
+                [{ k: 1, }, 'a',],
+                [{ k: 1, }, 'b',],
+              ],),
+              expected: new Map([[{ k: 1, }, 'a',],],),
+            },),).toEqual([
+              'only in actual: { "k": 1 } => "b"',
+            ],);
+          },
+        },),
+        it({
           name: 'pairs deep-equal map keys without shared identity',
           fn: async () => {
             expect(valueDifferenceLines({
@@ -387,6 +415,28 @@ await describe({
               },),
             },),).toEqual([
               'actual Error: m { "code": 1 } and expected Error: m { "code": 2 }',
+            ],);
+          },
+        },),
+        it({
+          name: 'renders a throwing getter as unrepresentable in the differing record',
+          fn: async () => {
+            /**
+             Compared record whose getter throws on read.
+             */
+            const actual: Record<string, unknown> = {};
+            Object.defineProperty(actual, 'bad', {
+              get: function throwOnRead(): never {
+                throw new Error('getter exploded',);
+              },
+              enumerable: true,
+              configurable: true,
+            },);
+            expect(valueDifferenceLines({
+              actual,
+              expected: { bad: 2, },
+            },),).toEqual([
+              'key "bad": actual [unrepresentable] and expected 2',
             ],);
           },
         },),

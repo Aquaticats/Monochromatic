@@ -1,154 +1,27 @@
 /**
- Value kinds and one-line renders for the failure difference walker in
- `value-difference.ts`.
+ One-line renders and enumerable-key reads for the failure difference
+ walker in `value-difference.ts`.
 
- A "role" is how the differ compares two values of one kind:
- text by lines,
- ordered lists and typed buffers copy-for-copy with order,
- unordered collections copy-for-copy without order,
- records key by key,
- and leaves by identity or scalar equality.
- Kinds outside their role's reach render as leaves.
+ Value kinds and comparison roles live in `value-kind.ts`;
+ side summaries for kind mismatches live in `value-side-summary.ts`.
 
  @module
  */
 
 import {
   readProperty,
+  readPropertyOutcome,
 } from './harness-frames.ts';
+import {
+  BYTE_KINDS,
+  valueKind,
+} from './value-kind.ts';
 
 /**
- Characters before the kind name inside `Object.prototype.toString`
- output (`'[object '.length`),
- sized as a named constant so tag slicing names what it cuts.
+ Marker rendered in place of a value whose read or rendering throws,
+ so one hostile getter or proxy trap never derails the failure formatter.
  */
-const TYPED_TAG_PREFIX_LENGTH = 8;
-
-/**
- Kinds whose values carry bytes rather than entries:
- an `ArrayBuffer` holds bytes directly,
- a `DataView` holds a window onto them.
- */
-const BYTE_KINDS: ReadonlySet<string> = new Set([
-  'ArrayBuffer',
-  'DataView',
-],);
-
-/**
- Kinds compared as one opaque value rather than walked key by key:
- time and pattern kinds by their payload,
- errors by name,
- message,
- and own enumerable keys,
- boxed primitives by their inner value alone
- (chai ignores extra boxed props),
- and reference kinds by identity.
- */
-const LEAF_KINDS: ReadonlySet<string> = new Set([
-  'null',
-  'Date',
-  'RegExp',
-  'Error',
-  'String',
-  'Number',
-  'Boolean',
-  'Promise',
-  'WeakMap',
-  'WeakSet',
-],);
-
-//region Value kinds
-
-/**
- The display kind of a value, matching how chai's deep equality groups it:
- boxed primitives keep their box kind,
- class instances read as `Object` since chai ignores constructor identity,
- and errors get their own kind since chai compares their message.
-
- @param value - value read
-
- @returns Kind label such as `Array`,
-   `Uint8Array`,
-   `Object`,
-   or `number`
-
- @mutates value - Tag reads may invoke `Symbol.toStringTag` getters or proxy traps.
-
- @example
- ```ts
- valueKind([1,]);       // 'Array'
- valueKind(new Map(,),); // 'Map'
- ```
- */
-export function valueKind(value: unknown,): string {
-  if (value === null)
-    return 'null';
-  if ((typeof value) !== 'object')
-    return typeof value;
-  if (Array.isArray(value,))
-    return 'Array';
-  /**
-   Object tag of the value,
-   read after the real-array check since an object inheriting
-   `Array.prototype` claims `Array` without being one.
-   */
-  const tag = Object.prototype
-    .toString
-    .call(value,)
-    .slice(
-    TYPED_TAG_PREFIX_LENGTH,
-    -1,
-    );
-  return tag === 'Array'
-    ? 'ArrayLike'
-    : tag;
-}
-
-/**
- How the differ walks two values of the same kind.
- `text` splits into lines,
- `ordered` compares entries copy-for-copy with order,
- `unordered` compares entries copy-for-copy without order,
- `record` compares keys,
- and `leaf` renders both values on one line.
-
- @param value - value read
-
- @returns Role name for the value's kind
-
- @example
- ```ts
- valueRole(new Set([1,],),); // 'unordered'
- ```
- */
-export function valueRole(value: unknown,): 'text' | 'ordered' | 'unordered' | 'record' | 'leaf' {
-  /**
-   Kind of the value read once,
-   so each family below names its member kinds in one place.
-   */
-  const kind = valueKind(value,);
-  if (kind === 'string')
-    return 'text';
-  if ((kind === 'Array') || (kind === 'Arguments'))
-    return 'ordered';
-  /**
-   Whether the kind names a typed-array class,
-   checked by suffix since each element type brings its own class name.
-   */
-  const isTypedArray = kind
-    .endsWith('Array',);
-  if (BYTE_KINDS.has(kind,) || isTypedArray)
-    return 'ordered';
-  if ((kind === 'Map') || (kind === 'Set'))
-    return 'unordered';
-  if ((typeof value) !== 'object')
-    return 'leaf';
-  if (LEAF_KINDS.has(kind,))
-    return 'leaf';
-  return 'record';
-}
-
-//endregion Value kinds
+export const UNREPRESENTABLE = '[unrepresentable]';
 
 //region One-line value render
 
@@ -175,10 +48,17 @@ export function valueRole(value: unknown,): 'text' | 'ordered' | 'unordered' | '
  ```
  */
 export function renderValue(value: unknown,): string {
-  return renderValueInner({
-    value,
-    open: [],
-  },);
+  try {
+    return renderValueInner({
+      value,
+      open: [],
+    },);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return UNREPRESENTABLE;
+  }
 }
 
 /**
@@ -681,15 +561,59 @@ function recordText({
     parts.push(`${renderValueInner({
       value: key,
       open,
-    },)}: ${renderValueInner({
-      value: Reflect.get(
-        value,
-        key,
-      ),
+    },)}: ${propertyValueText({
+      source: value,
+      key,
       open,
     },)}`);
   }
   return `{ ${parts.join(', ',)} }`;
+}
+
+/**
+ Renders one own property value of a record,
+ degrading a throwing getter to the unrepresentable marker
+ so sibling fields still render.
+
+ @param source - record holding the property
+
+ @param key - own enumerable key to read
+
+ @param open - containers still being rendered above the record
+
+ @returns Rendering of the property value or the marker
+
+ @mutates source - Reading the property may invoke getters or proxy traps.
+ */
+function propertyValueText({
+  source,
+  key,
+  open,
+}: {
+  readonly source: object;
+  readonly key: string | symbol;
+  readonly open: readonly unknown[];
+},): string {
+  /**
+   Defensive read separating an unreadable getter from a readable value.
+   */
+  const read = readPropertyOutcome({
+    source,
+    key,
+  },);
+  if (!read.readable)
+    return UNREPRESENTABLE;
+  try {
+    return renderValueInner({
+      value: read.value,
+      open,
+    },);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return UNREPRESENTABLE;
+  }
 }
 
 /**
@@ -727,110 +651,3 @@ export function enumerableKeys(value: object,): (string | symbol)[] {
 }
 
 //endregion One-line value render
-
-//region Side summary for kind mismatches
-
-/**
- Describes one side of a kind mismatch.
- Scalars render whole since they are small by nature;
- containers name their kind and size so a large container never floods a line
- that already answers how the kinds differ.
-
- @param value - mismatched side
-
- @returns Side description
-
- @mutates value - Kind and size reads may invoke getters or proxy traps.
-
- @example
- ```ts
- describeSide([1, 2,],); // 'Array of 2 items'
- describeSide(3,);       // '3'
- ```
- */
-export function describeSide(value: unknown,): string {
-  /**
-   Kind of the mismatched side,
-   read once so the size lookup below names one unit per family.
-   */
-  const kind = valueKind(value,);
-  if ((typeof value) === 'string')
-    return `String of ${value.length} characters`;
-  if (((typeof value) !== 'object') || (value === null))
-    return renderValue(value,);
-  if ((kind === 'Array') || (kind === 'Arguments'))
-    return sizedText({
-      value,
-      kind,
-      sizeKey: 'length',
-      unit: 'items',
-    },);
-  if (BYTE_KINDS.has(kind,))
-    return sizedText({
-      value,
-      kind,
-      sizeKey: 'byteLength',
-      unit: 'bytes',
-    },);
-  if (kind.endsWith('Array',))
-    return sizedText({
-      value,
-      kind,
-      sizeKey: 'length',
-      unit: 'items',
-    },);
-  if ((kind === 'Map') || (kind === 'Set'))
-    return sizedText({
-      value,
-      kind,
-      sizeKey: 'size',
-      unit: 'entries',
-    },);
-  if (kind === 'Object')
-    return `Object with ${enumerableKeys(value,)
-      .length} keys`;
-  return renderValue(value,);
-}
-
-/**
- Names a container's kind and size,
- keeping the size read defensive so a malformed value degrades to its bare
- kind instead of throwing mid-diagnosis.
-
- @param value - container to size
-
- @param kind - kind label already read
-
- @param sizeKey - property holding the count
-
- @param unit - what the count counts
-
- @returns `Kind of N unit` or the bare kind
-
- @mutates value - The size read may invoke a getter or proxy trap.
- */
-function sizedText({
-  value,
-  kind,
-  sizeKey,
-  unit,
-}: {
-  readonly value: object;
-  readonly kind: string;
-  readonly sizeKey: string;
-  readonly unit: string;
-},): string {
-  /**
-   Container size read defensively,
-   absent when the property is missing or not a number.
-   */
-  const size = readProperty({
-    source: value,
-    key: sizeKey,
-  },);
-  return (typeof size) === 'number'
-    ? `${kind} of ${size} ${unit}`
-    : kind;
-}
-
-//endregion Side summary for kind mismatches

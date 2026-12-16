@@ -19,13 +19,19 @@
  */
 
 import {
+  readProperty,
+} from './harness-frames.ts';
+import {
   arrayLikeEntries,
   byteEntries,
+  enumerableKeys,
   mapEntries,
   renderValue,
   setEntries,
-  valueKind,
 } from './value-representation.ts';
+import {
+  valueKind,
+} from './value-kind.ts';
 
 //region Identity registry
 
@@ -341,25 +347,17 @@ function objectKey({
    One `key=value` part per own enumerable key,
    sorted so record key order never changes a record's key.
    */
-  const parts = Reflect.ownKeys(value,)
-    .filter(function isRelevant(key,) {
-      return Object.prototype
-        .propertyIsEnumerable
-        .call(
-        value,
-        key,
-        );
-    },)
+  const parts = enumerableKeys(value,)
     .map(function keyOfMember(key,) {
       return `${entryKeyInner({
         value: key,
         registry,
         open,
       },)}=${entryKeyInner({
-        value: Reflect.get(
-          value,
+        value: readProperty({
+          source: value,
           key,
-        ),
+        },),
         registry,
         open,
       },)}`;
