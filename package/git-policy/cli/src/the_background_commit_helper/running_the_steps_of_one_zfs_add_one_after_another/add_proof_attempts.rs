@@ -70,6 +70,16 @@ fn say_while_running(line: &str) {
 }
 
 /// What:
+///  Whether a fill refusal earns another attempt.
+/// Why:
+///  Only the frozen proof's refusal can get better by taking a new record and snapshot;
+///  a refused restore,
+///  leave-out or check keeps its answer and its records.
+fn another_attempt_earns_the_refusal(refusal: &StepRefusal) -> bool {
+    return refusal.proof;
+}
+
+/// What:
 ///  Run snapshot,
 ///  clone,
 ///  mount and fill,
@@ -105,7 +115,7 @@ pub(crate) fn run_proof_attempts(
             Some(Err(refusal)) => refusal,
             None => return Ok(AttemptEnd::Filled(None)),
         };
-        if !refusal.proof {
+        if !another_attempt_earns_the_refusal(&refusal) {
             return Err(refusal);
         }
         match next_after_proof_refusal(attempt, PROOF_ATTEMPT_BOUND) {
@@ -139,3 +149,8 @@ pub(crate) fn run_proof_attempts(
         }
     }
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_proof_attempts_tests.rs"]
+mod tests;

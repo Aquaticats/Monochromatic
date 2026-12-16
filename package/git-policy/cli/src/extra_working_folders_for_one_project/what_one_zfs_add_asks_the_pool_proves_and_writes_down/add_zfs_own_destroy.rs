@@ -78,6 +78,30 @@ fn refuse_another_object(
     ));
 }
 
+/// What:
+///  Why a clone whose origin is not the recorded snapshot is not the clone this add made.
+/// Why:
+///  A clone of another snapshot at the same name is another object,
+///  and destroying it would destroy what this add did not make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// refuseAnotherOrigin(name, origin, recorded); // throws naming both origins
+/// ```
+fn refuse_another_origin(
+    name: &str,
+    origin: Option<&str>,
+    recorded: &str,
+) -> Result<(), String> {
+    if origin == Some(recorded) {
+        return Ok(());
+    }
+    return Err(format!(
+        "the clone `{name}` is made from `{}` and the record names `{recorded}`, so nothing destroys it",
+        origin.unwrap_or("nothing")
+    ));
+}
+
 impl OpenedDevice {
     /// What:
     ///  Destroy the clone this add recorded,
@@ -119,12 +143,7 @@ impl OpenedDevice {
             true => None,
             false => Some(origin_text.as_str()),
         };
-        if origin != Some(origin_snapshot) {
-            return Err(format!(
-                "the clone `{name}` is made from `{}` and the record names `{origin_snapshot}`, so nothing destroys it",
-                origin.unwrap_or("nothing")
-            ));
-        }
+        refuse_another_origin(name, origin, origin_snapshot)?;
         self.device.destroy(name, false).map_err(|error| {
             return format!("the clone `{name}` was not destroyed ({error})");
         })?;
