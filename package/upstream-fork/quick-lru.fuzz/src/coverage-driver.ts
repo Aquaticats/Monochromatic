@@ -13,6 +13,7 @@ import {
 import { installFakeClock, } from '@monochromatic-dev/upstream-fork-quick-lru/ts/test-support.ts';
 
 import { renderPair, } from './cache-workload.ts';
+import { STORED_PAIRS, } from './stored-pairs-of-the-coverage-workload.ts';
 
 //region Fixtures
 
@@ -30,27 +31,6 @@ const FRACTIONAL_EVICT_COUNT = 2.5;
  Eviction events recorded by every notified cache below, as `key=value`.
  */
 const evicted: string[] = [];
-
-/**
- Pairs every notified cache in this driver stores, kept in step with the
- storage calls in the scenarios below.
- */
-const STORED_PAIRS: readonly (readonly [string, string])[] = [
-  ['a', 'alpha',],
-  ['b', 'beta',],
-  ['c', 'gamma',],
-  ['a', 'alpha-2',],
-  ['d', 'delta',],
-  ['e', 'epsilon',],
-  ['f', 'zeta',],
-  ['b', 'beta-2',],
-  ['c', 'c-computed',],
-  ['a', 'a-unused',],
-  ['a', 'a',],
-  ['b', 'b',],
-  ['c', 'c',],
-  ['d', 'd',],
-];
 
 /**
  Builds one eviction callback appending to {@link evicted}.
@@ -319,8 +299,8 @@ function assertEvictionsDescribeStoredPairs(): void {
    Pairs the workload stored, rendered the way the recorder renders them.
    */
   const stored = new Set<string>();
-  for (const [key, value] of STORED_PAIRS)
-    stored.add(renderPair({ key, value, },),);
+  for (const pair of STORED_PAIRS)
+    stored.add(renderPair(pair,),);
   for (const report of evicted) {
     if (!stored.has(report,))
       throw new EvictionReportError(`the cache reported evicting ${report}, which the workload never stored`,);
