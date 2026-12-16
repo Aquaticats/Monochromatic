@@ -6,7 +6,10 @@
  because the `\<task-detail\>` component provides its own back-button header.
  */
 import styles from '../../dist/css/styles.css' with { type: 'text', };
-import type { Task, } from '../lib/types.ts';
+import type {
+  Task,
+  TaskStatus,
+} from '../lib/types.ts';
 import { appPath, } from './lib/app-path.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
@@ -63,7 +66,7 @@ type BlockerSummary = {
   /**
    Current status of the blocking task.
    */
-  status: string;
+  status: TaskStatus;
 };
 
 /**

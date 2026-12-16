@@ -102,8 +102,8 @@ Generate the side files in this order:
 
 - `node analysis/tags-sweep.mjs` writes `out/tags-full.jsonl`.
 - `node analysis/flac-bones.mjs extract` writes `out/flac-profiles.jsonl`.
-- `node analysis/bones-extract.mjs` writes `out/byte-profiles.jsonl` from the path list `analysis/bones-targets.txt`,
-  which is not tracked.
+- `node analysis/bones-extract.mjs` writes `out/byte-profiles.jsonl` for every lossy track in
+  `out/tracks-fine.jsonl`.
 
 `out/metadata.jsonl` is the provenance side file the scripts that split safe provenance read (`path`,
 `lossless`,

@@ -19,6 +19,11 @@
 ///  the state file is written to a unique temp path and renamed into place.
 use std::fs;
 /// What:
+///  imports the borrowed filesystem-path type.
+/// Why:
+///  the publish helper takes the destination path by reference.
+use std::path::Path;
+/// What:
 ///  imports the process-id accessor.
 /// Why:
 ///  the temp filename embeds the pid so concurrent apps never collide.
@@ -117,11 +122,97 @@ pub(crate) fn write_observed_state(inputs: &ObservedInputs) {
         temp
     };
     let body = format!("{snapshot_value:#}\n");
-    if let Err(error) = fs::write(&temp, body) {
+    publish_state(Path::new(&path), Path::new(&temp), &body);
+}
+
+/// What:
+///  write `body` through `temp` and rename it onto `path` in the same folder.
+/// Why:
+///  readers poll `path` continuously,
+///  so a partial write must never be visible under the destination name;
+///  keeping the publish step separate lets tests drive a failing rename without touching the process environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function publishState(path: string, temp: string, body: string): void {
+///   try { fs.writeFileSync(temp, body); }
+///   catch (error) { log(error); return; }
+///   try { fs.renameSync(temp, path); }
+///   catch (error) { log(error); }
+/// }
+/// ```
+fn publish_state(
+    path: &Path,
+    temp: &Path,
+    body: &str,
+) {
+    // What: `fs::write` creates or truncates the temporary file with `body`.
+    // Why: the destination stays untouched until the complete JSON exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.writeFileSync(temp, body);
+    // ```
+    if let Err(error) = fs::write(temp, body) {
         tracing::error!(%error, "failed to write observed-state temp file");
+        discard_temp(temp);
         return;
     }
-    if let Err(error) = fs::rename(&temp, &path) {
+    // What: `fs::rename` atomically replaces `path` with the finished temp file.
+    // Why: a reader sees either the old snapshot or the new one, never half a document.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.renameSync(temp, path);
+    // ```
+    if let Err(error) = fs::rename(temp, path) {
         tracing::error!(%error, "failed to move observed-state file into place");
+        discard_temp(temp);
     }
 }
+
+/// What:
+///  delete a temporary state file whose write or rename failed.
+/// Why:
+///  every scroll and model mutation attempts a write,
+///  so a repeated failure would otherwise leave one leaked `.tmp` sibling per attempt in the state folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function discardTemp(temp: string): void {
+///   try { fs.unlinkSync(temp); }
+///   catch (error) {
+///     if (error.code !== 'ENOENT') log(error);
+///   }
+/// }
+/// ```
+fn discard_temp(temp: &Path) {
+    // What: `fs::remove_file` unlinks the temporary path.
+    // Why: the failed publish must leave no orphan beside the state file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.unlinkSync(temp);
+    // ```
+    if let Err(error) = fs::remove_file(temp) {
+        // What: `ErrorKind::NotFound` means the failed write never created a file.
+        // Why: only other cleanup failures need a warning; a missing file is already clean.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.code !== 'ENOENT') warn(error);
+        // ```
+        if error.kind() != std::io::ErrorKind::NotFound {
+            tracing::warn!(%error, path = %temp.display(), "failed to remove observed-state temp file");
+        }
+    }
+}
+
+/// What:
+///  unit tests for the observed-state writer's error paths.
+/// Why:
+///  compiled only under test;
+///  kept in an exempt `_tests.rs` sibling.
+#[cfg(test)]
+#[path = "state_out_tests.rs"]
+mod tests;

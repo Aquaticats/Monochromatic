@@ -414,7 +414,8 @@ and throws before the next body line.
 It is interpolated into 204 body sections:
 27 sections in the root `mise.toml` (the no-usage templates and root own-body tasks)
 and 177 sections in 53 `package/*/*/mise.toml` files.
-`lint:monochromatic-lint`, the one no-usage body that reads its words,
+`lint:monochromatic-lint`,
+the one no-usage body that reads its words,
 does not interpolate the check.
 A body inheriting a root template gets the check with the template body;
 a package task that adds a `usage` spec overrides the body and its own recovery instead.

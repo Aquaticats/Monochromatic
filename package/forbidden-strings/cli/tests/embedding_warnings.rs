@@ -33,6 +33,15 @@ use std::process::Command;
 #[path = "support/blocked_root.rs"]
 mod blocked_root;
 
+/// Env var selecting the child consumer and carrying its fixture mode.
+const EMBEDDING_WARNING_MODE: &str = "EMBEDDING_WARNING_MODE";
+/// Env var carrying the child consumer's fixture root.
+const EMBEDDING_WARNING_ROOT: &str = "EMBEDDING_WARNING_ROOT";
+/// Exact libtest result line of one passing test.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+/// Marker the child prints only after it ran its warning-mode assertions.
+const WARNING_CONSUMER_PROBE_RAN: &str = "WARNING CONSUMER PROBE RAN";
+
 /// Find only the artifact generated in this disposable fixture,
 ///  never a user's cache.
 fn artifact(root: &Path) -> PathBuf {
@@ -55,11 +64,11 @@ fn artifact(root: &Path) -> PathBuf {
 /// The exported loader returns structured recovery evidence while remaining silent itself.
 #[test]
 fn warning_consumer_probe() {
-    let Ok(mode) = std::env::var("EMBEDDING_WARNING_MODE") else {
+    let Ok(mode) = std::env::var(EMBEDDING_WARNING_MODE) else {
         return;
     };
     let root: PathBuf =
-        PathBuf::from(std::env::var_os("EMBEDDING_WARNING_ROOT").expect("fixture root"));
+        PathBuf::from(std::env::var_os(EMBEDDING_WARNING_ROOT).expect("fixture root"));
     let rules: PathBuf = root.join("rules");
     if mode == "relative" {
         let error = match Scanner::load(rules.as_path(), false, true) {
@@ -71,6 +80,7 @@ fn warning_consumer_probe() {
                 .to_string()
                 .contains("FORBIDDEN_STRINGS_CACHE_DIR must be an absolute path")
         );
+        eprintln!("{WARNING_CONSUMER_PROBE_RAN}");
         return;
     }
     if mode == "corrupt" {
@@ -118,6 +128,7 @@ fn warning_consumer_probe() {
                 .is_empty()
         );
     }
+    eprintln!("{WARNING_CONSUMER_PROBE_RAN}");
 }
 
 /// Every warning mode runs with a separate cache/home and is proven to execute,
@@ -135,8 +146,8 @@ fn public_warning_paths_preserve_scan_results_without_emitting_terminal_json() {
         let mut command = Command::new(std::env::current_exe().expect("consumer executable"));
         command
             .args(["--exact", "warning_consumer_probe", "--nocapture"])
-            .env("EMBEDDING_WARNING_MODE", mode)
-            .env("EMBEDDING_WARNING_ROOT", &root)
+            .env(EMBEDDING_WARNING_MODE, mode)
+            .env(EMBEDDING_WARNING_ROOT, &root)
             .env("HOME", &root)
             .env("FORBIDDEN_STRINGS_CACHE_DIR", root.join("cache"));
         if mode == "relative" {
@@ -155,14 +166,10 @@ fn public_warning_paths_preserve_scan_results_without_emitting_terminal_json() {
         }
         let output = command.output().expect("isolated warning consumer");
         std::fs::remove_dir_all(&root).expect("remove only disposable fixture");
-        assert!(
-            output.status.success(),
-            "{mode}: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
-        assert!(
-            !String::from_utf8_lossy(&output.stderr).contains("forbidden-strings/cache-warning")
-        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{mode}: {stderr}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains(ONE_TEST_PASSED));
+        assert!(stderr.contains(WARNING_CONSUMER_PROBE_RAN), "{mode}: {stderr}");
+        assert!(!stderr.contains("forbidden-strings/cache-warning"));
     }
 }

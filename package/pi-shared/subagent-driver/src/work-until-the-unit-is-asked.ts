@@ -58,6 +58,15 @@ export type StartAfterTheWorktree = {
   readonly readOnlyInMain: boolean;
 
   /**
+   Whether the unit may write the whole checkout, so that nothing is closed to it.
+
+   Why: a unit with closed folders works in a user namespace of its own, where `gh` finds no login (issue 6998), and it holds a copy
+   of every worktree's mount (issue 6992). The owner, 2026-12-16: "Protection: prefer allow when something useful has to be blocked
+   too."
+   */
+  readonly theCheckoutStaysOpen?: boolean;
+
+  /**
    How one git question is run.
    */
   readonly git: GitRunner;
@@ -83,6 +92,8 @@ export async function workUntilTheUnitIsAsked(request: StartAfterTheWorktree,): 
     // path that is not there out of the unit's namespace, so a tool that made the folder under the run's read-only checkout would
     // be refused. The folder is made here, right before the unit is asked for, so a start refused earlier makes nothing.
     await makeTheFoldersAToolMakesIn({ checkoutFolder: request.checkoutFolder, },);
+    if (request.theCheckoutStaysOpen === true)
+      return { foldersAUnitCannotWrite: [], foldersAUnitMustWrite: [], };
     return await fileSystemOfARun({
       git: request.git,
       checkoutFolder: request.checkoutFolder,

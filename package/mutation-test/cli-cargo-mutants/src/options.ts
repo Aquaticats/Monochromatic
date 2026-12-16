@@ -44,6 +44,24 @@ import {
 export type Environment = NodeJS.ProcessEnv;
 
 /**
+ Environment variables the launcher sets for every unit, and cannot take from `--setenv`.
+ */
+const launcherOwnedEnvironment: ReadonlyMap<string, string> = new Map([
+  [
+    'TMPDIR',
+    'the launcher sets TMPDIR for every unit and --tmp-dir chooses it',
+  ],
+  [
+    'PATH',
+    'the launcher forwards its own PATH to every unit',
+  ],
+  [
+    'HOME',
+    'the launcher sets HOME for every unit',
+  ],
+]);
+
+/**
  Everything one launch needs, with every default and environment fallback already applied.
  */
 export type LauncherOptions = {
@@ -250,7 +268,24 @@ export function parseLauncherOptions({
       value: values['tag-template'] ?? defaultTagTemplate,
     }),
     extraEnvironment: (values.setenv ?? []).map(function checkEntry(entry) {
-      return environmentEntry(entry);
+      /**
+       Accepted `NAME=value` entry.
+       */
+      const accepted = environmentEntry(entry);
+      /**
+       Name of the variable the entry sets.
+       */
+      const name = accepted.slice(
+        0,
+        accepted.indexOf('='),
+      );
+      /**
+       Why the launcher owns that variable, or absent when the entry may set it.
+       */
+      const owner = launcherOwnedEnvironment.get(name);
+      if (owner !== undefined)
+        throw new CargoMutantsToolingError(`--setenv cannot set ${name}; ${owner}, got ${JSON.stringify(accepted)}.`);
+      return accepted;
     }),
     scopePrefix: values['scope-prefix'] ?? '',
     scopeFlag: nonEmptyText({

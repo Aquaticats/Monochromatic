@@ -30,7 +30,11 @@ import {
 
 import type { CostDismissalHit, } from './detect.ts';
 
-import { NOT_PARSED, } from './jsonl.ts';
+import {
+  isRecord,
+  NOT_PARSED,
+} from './jsonl.ts';
+import { readTailWindow, } from './read-tail-bytes.ts';
 import { withShadowLogLock, } from './log-lock.ts';
 import { trimShadowLogUnderLock, } from './shadow-log-trim.ts';
 
@@ -135,7 +139,15 @@ const parseShadowRecord: OwnedFileParser<CostDismissalRecord> = makeOwnedFilePar
  */
 function parseRecord(line: string,): CostDismissalRecord | typeof NOT_PARSED {
   try {
-    return parseShadowRecord(line,);
+    /**
+     Parsed value, which must be an object to count as a shadow record.
+     */
+    const parsed = parseShadowRecord(line,);
+    if (!isRecord(parsed,)) {
+      loggerForRecord.warn('skipping a shadow line that is not a JSON object',);
+      return NOT_PARSED;
+    }
+    return parsed;
   } catch (error) {
     loggerForRecord.warn(`skipping an unparseable shadow line: ${String(error,)}`,);
     return NOT_PARSED;
@@ -235,15 +247,13 @@ async function readShadowLogTail(
     size - maxBytes,
   );
   /**
-   Buffer holding the tail bytes and nothing before them.
+   Tail bytes the file actually delivered and nothing before them.
    */
-  const buffer = Buffer.alloc(size - start,);
-  await handle.read(
-    buffer,
-    0,
-    buffer.length,
+  const buffer = await readTailWindow({
+    handle,
     start,
-  );
+    length: size - start,
+  },);
   /**
    Tail text as the file holds it.
    */

@@ -593,14 +593,11 @@ await describe({
                 // Action clicks are not under test here.
               },
             };
-            const host = {
-              dispatchEvent: (): boolean => true,
-            };
             const { titleInput, descInput } = renderTaskDetail({
               shadow: shadow as unknown as ShadowRoot,
               task: SAMPLE_TASK,
               mode: 'edit',
-              host: host as unknown as HTMLElement,
+              hasUnresolvedBlockers: false,
             });
             const title = titleInput as unknown as FakeElement;
             const description = descInput as unknown as FakeElement;

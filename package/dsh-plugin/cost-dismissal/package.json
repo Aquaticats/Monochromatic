@@ -12,6 +12,8 @@
   },
   "files": [
     "index.js",
+    "shadow-log-lock.cjs",
+    "shadow-log-lock-owner.cjs",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg"

@@ -14,7 +14,8 @@ so one dismissal can be observed from three angles:
   and it is where a graduated gate could demand a proof first.
 - `PostToolUse` proves the action actually ran,
   since a denial at `PreToolUse` never produces one.
-- `Stop` is the only event that sees a turn's last thinking and reply, with no tool call after them.
+- `Stop` is the only event that sees a turn's last thinking and reply,
+  with no tool call after them.
 
 Each observation is tagged with its event
 and kept once per event type,
@@ -112,8 +113,17 @@ so turning that writer on is calling `recordCostDismissals` from it.
 A third package writes the same file,
 `package/dsh-plugin/cost-dismissal`,
 whose tracked `index.js` now reads the log's tail and takes the same
-`<log>.lock` around every append; neither log counted below holds a record of
+`<log>.lock` around every append;
+neither log counted below holds a record of
 its events.
+
+All three writers use the same lock protocol.
+The lock directory holds an `owner.json` record naming the process that took it,
+and a lock is taken over only when that recorded process is proven gone,
+never because its age passed a bound.
+A removal renames the lock directory aside and compares its inode and owner
+record with the one judged gone before discarding it, so a peer's freshly taken
+lock is put back rather than deleted.
 
 ### What one record costs
 
@@ -245,7 +255,8 @@ rg --line-number --no-heading \
 Every hit finds a writer's `mkdir` of the folder and its `appendFile` of one line,
 and each trim writes a temporary file with `writeFile` and puts it in place with `rename`,
 or removes it with `unlink` when the log changed under the trim;
-the two lock modules only make and remove `<log>.lock`.
+the lock modules only create and remove `<log>.lock`, its owner and takeover
+records, and private aside files used to compare an entry before removal.
 The bound is in `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-log-trim.ts`:
 
 - `SHADOW_LOG_MAX_BYTES` is 1,450,440 bytes:

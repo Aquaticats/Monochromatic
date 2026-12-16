@@ -83,9 +83,9 @@ startSpreadEvidenceBridge();
  a full AST selector engine. This plugin provides individual rules
  for each banned syntax pattern instead.
  
- Also includes `no-disable-*` rules that prevent inline `oxlint-disable`
- comments from suppressing specific rules. These enforce that certain
- conventions cannot be sidestepped with disable comments.
+ Also includes `no-disable-*` rules that prevent inline `oxlint-disable` and
+ `eslint-disable` comments from suppressing specific rules. These enforce that
+ certain conventions cannot be sidestepped with disable comments.
  
  @example
  ```typescript

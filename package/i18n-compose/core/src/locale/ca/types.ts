@@ -29,6 +29,11 @@ export type CatalanVerbEntry = {
    */
   readonly imperative?: string;
   /**
+   Gerund form, e.g. `desant`. Falls back to regular derivation from the
+   infinitive; irregular verbs such as `veure` (`veient`) supply it here.
+   */
+  readonly gerund?: string;
+  /**
    Sparse table of finite forms by tense and person/number. A `Map` models
    the genuine sparseness directly (absent keys are simply not set) instead
    of `Partial<Record>`, which fakes optionality at the type level. Missing

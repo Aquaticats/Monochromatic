@@ -21,8 +21,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import type { PackageProbe, } from './probe.ts';
-import { renderHtml, } from './render-html.ts';
+import {
+  type PackageProbe,
+  renderHtml,
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 const FIXTURE_BUNDLE = 'console.log("stubbed-controller");';
 

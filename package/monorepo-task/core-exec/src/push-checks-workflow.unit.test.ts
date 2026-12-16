@@ -1288,7 +1288,7 @@ await describe({
       name: 'the setup that only the heavy jobs need',
       children: [
         it({
-          name: 'runs in the heavy Linux job alone, and asks the toolchain action for the components its checks read: the linter\'s rust-src and the wrapper fuzz type check\'s clippy',
+          name: 'runs in the heavy Linux job alone, and asks the toolchain action for the components its checks read: the linter\'s rust-src, the wrapper fuzz type check\'s clippy and the wrapper unit tests\' rustfmt',
           fn: async () => {
             /**
              The heavy Linux job's text.
@@ -1297,8 +1297,10 @@ await describe({
             expect(heavy,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
             // The linter's semantic rule reads the standard library source, and `//package/git-policy/cli.fuzz:lint:types`
             // is a Clippy run: the minimal profile carries neither, and run 47671949236 ended that check with
-            // "'cargo-clippy' is not installed for the toolchain".
-            expect(heavy,).toContain('components: rust-src clippy',);
+            // "'cargo-clippy' is not installed for the toolchain". The wrapper's TypeScript unit tests run `rustfmt` on
+            // the files a fixture move rewrote and start `monochromatic-lint` on fixture trees.
+            expect(heavy,).toContain('components: rust-src clippy rustfmt',);
+            expect(heavy,).toContain('tools: cargo-shadow nextest monochromatic-lint',);
             expect(heavy,).toContain('pkg-config',);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('rust-toolchain-setup',);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('pkg-config',);

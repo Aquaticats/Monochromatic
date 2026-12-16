@@ -170,10 +170,10 @@ export function usageEnvironment({
       continue;
     }
     /**
-     A missing value is distinct from a present empty string.
+     A missing value is distinct from a present empty string, and another flag is not a value.
      */
     const value = argv[index + 1];
-    if (value === undefined)
+    if ((value === undefined) || value.startsWith('--'))
       throw new TaskUsageError(`task-cli: option --${name} needs <${option.valueName}>`,);
     env[variable] = value;
     index += 2;

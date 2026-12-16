@@ -15,6 +15,7 @@ import {
   applyCapitalization,
   joinTokens,
 } from '../../render-helpers.ts';
+import { catalanGerund, } from './morphology.ts';
 import {
   CA_CASE_INVARIANTS,
   type CatalanVerbEntry,
@@ -58,7 +59,8 @@ function nonFiniteSurface(
         .infinitive;
   if (form === 'infinitive')
     return entry.infinitive;
-  return `${entry.infinitive}ant`;
+  return entry.gerund
+    ?? catalanGerund({ infinitive: entry.infinitive, },);
 }
 
 /**
@@ -218,14 +220,15 @@ export function makeCatalanFragmentRenderer<
       === 'fragment.verbPhrase')
       return renderVerbPhraseFragment(fragment,);
     /**
-     Rendered sequence parts space-joined.
+     Rendered sequence parts boundary-joined, dropping empty slots.
      */
-    const joined = fragment
-      .parts
-      .map(function mapPart(part,): string {
-        return renderPart(part,);
-      },)
-      .join(' ',);
+    const joined = joinTokens(
+      fragment
+        .parts
+        .map(function mapPart(part,): string {
+          return renderPart(part,);
+        },),
+    );
     return capitalize({
       text: joined,
       mode: fragment.capitalization

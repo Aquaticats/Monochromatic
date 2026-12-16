@@ -31,21 +31,52 @@ if (versionLine === undefined) { throw new Error('gradle.properties has no versi
 const version = versionLine.slice('version='.length).trim()
 const consumerRoot = join(packageRoot, 'build', 'publication-consumer')
 const repositoryRoot = join(packageRoot, 'build', 'central-staging')
-const { rmSync, mkdirSync, writeFileSync } = await import('node:fs')
+const { mkdirSync, rmSync, writeFileSync } = await import('node:fs')
+const { pathToFileURL } = await import('node:url')
 rmSync(consumerRoot, { force: true, recursive: true })
 mkdirSync(consumerRoot, { recursive: true })
 writeFileSync(join(consumerRoot, 'settings.gradle'), "rootProject.name = 'publication-consumer'\\n")
-writeFileSync(join(consumerRoot, 'build.gradle'), [
-  "plugins { id 'java' }",
-  'repositories {',
-  '  maven { url = uri(' + JSON.stringify(repositoryRoot) + ') }',
-  '  mavenCentral()',
-  '}',
-  'dependencies {',
-  "  implementation 'com.monochromatic.linter:kotlin:" + version + "'",
-  '}',
-].join('\\n'))
-execFileSync('./gradlew', ['--project-dir', consumerRoot, 'compileJava', '--no-daemon', '--console=plain'], { stdio: 'inherit', cwd: packageRoot })
+writeFileSync(join(consumerRoot, 'build.gradle'), \`
+plugins { id 'java' }
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = uri(System.getenv('PUBLICATION_REPOSITORY')) }
+        }
+        filter {
+            includeGroup 'cat.aquati.monochromatic'
+        }
+    }
+    mavenCentral()
+}
+dependencies {
+    runtimeOnly 'cat.aquati.monochromatic:detekt-rules:\${version}'
+}
+tasks.register('resolvePublication') {
+    doLast {
+        def artifact = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.find {
+            it.moduleVersion.id.group == 'cat.aquati.monochromatic' && it.moduleVersion.id.name == 'detekt-rules'
+        }
+        if (artifact == null || !artifact.file.isFile()) {
+            throw new GradleException('Published detekt-rules artifact did not resolve')
+        }
+        println('resolved-publication=' + artifact.file.name)
+    }
+}
+\`)
+execFileSync(
+  join(packageRoot, 'gradlew'),
+  ['--project-dir', consumerRoot, 'resolvePublication', '--no-daemon', '--console=plain'],
+  {
+    cwd: packageRoot,
+    env: {
+      ...process.env,
+      GRADLE_USER_HOME: join(consumerRoot, 'gradle-user-home'),
+      PUBLICATION_REPOSITORY: pathToFileURL(repositoryRoot).href,
+    },
+    stdio: 'inherit',
+  },
+)
 `,
     },
   },

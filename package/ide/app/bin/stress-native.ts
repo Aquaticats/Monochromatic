@@ -37,6 +37,7 @@ import {
   summarize,
   type Tally
 } from './stress-native-report.ts';
+import { registerStopHandlers } from './stress-native-signals.ts';
 
 /**
  The options of one stress run, from the command line.
@@ -245,20 +246,7 @@ function cleanUp(): void {
     buildName
   ]);
 }
-process.on(
-  'SIGINT',
-  () => {
-    cleanUp();
-    process.exit(130);
-  }
-);
-process.on(
-  'SIGTERM',
-  () => {
-    cleanUp();
-    process.exit(143);
-  }
-);
+registerStopHandlers(cleanUp);
 
 /**
  The video memory of the largest card, read from sysfs, or nothing when no card reports it.

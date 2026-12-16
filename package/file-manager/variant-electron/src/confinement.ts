@@ -45,7 +45,15 @@ function isWithinRoot(
     readonly root: string;
   },
 ): boolean {
-  return (candidate === root) || candidate.startsWith(`${root}${sep}`,);
+  /**
+   Root prefix with exactly one trailing separator, so the filesystem root
+   `/` does not turn into a doubled separator no path starts with.
+   */
+  const rootPrefix = root.endsWith(sep,)
+    ? root
+    : `${root}${sep}`;
+
+  return (candidate === root) || candidate.startsWith(rootPrefix,);
 }
 
 /**

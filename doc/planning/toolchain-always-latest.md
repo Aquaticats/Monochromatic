@@ -893,7 +893,8 @@ and no check saw it (issue 6984).
 - Which packages run:
   after the groups commit and `pnpm-lock.yaml` is among the committed paths,
   every package whose task listing has `test:unit` has its `package.json` read
-  (`src/daily-update-fork-test-packages.ts`, `forkOriginalsOf`).
+  (`src/daily-update-fork-test-packages.ts`,
+  `forkOriginalsOf`).
   A package compares a fork with its original when its declaration names both
   `@monochromatic-dev/upstream-fork-<name>` as a workspace dependency and `<name>` as a dependency or devDependency.
   That read needs no list of names:
@@ -906,9 +907,12 @@ and no check saw it (issue 6984).
   (`movedForkTests`).
   A lock move that touches none of them runs no suite and opens nothing.
 - What it reports:
-  the suites run after the second check pass, inside the same check comparison and issue publishing
+  the suites run after the second check pass,
+  inside the same check comparison and issue publishing
   (`src/daily-update-fork-test-issues.ts`).
-  A failed suite, or one stopped at its time bound after printing an error, is newly red and becomes the same
+  A failed suite,
+  or one stopped at its time bound after printing an error,
+  is newly red and becomes the same
   fix-forward issue a red type check becomes:
   label `needs-triage`,
   the same marker and search phrase,
@@ -916,7 +920,9 @@ and no check saw it (issue 6984).
   the first error and `mise run //<package>:test:unit` to reproduce it.
   The body says the original moved in the update and places the baseline before the update rather than at an earlier
   passing run.
-  A suite stopped at its bound without printing an error, or one that never started, is unknown:
+  A suite stopped at its bound without printing an error,
+  or one that never started,
+  is unknown:
   named in the notification,
   never an issue.
 - First error:
@@ -929,11 +935,14 @@ and no check saw it (issue 6984).
 - Never stops the update:
   a throw anywhere in this step is logged,
   pushed to the one notification,
-  and leaves the update's commits, exit status and the type-check report as they were
+  and leaves the update's commits,
+  exit status and the type-check report as they were
   (`forkTestComparisons`).
 - Bounds and measurement (2026-12-15,
   this worktree,
-  scopes capped at `CPUQuota=200%`, `MemoryMax=8G`, `TasksMax=2048` and `IOWeight=10`,
+  scopes capped at `CPUQuota=200%`,
+  `MemoryMax=8G`,
+  `TasksMax=2048` and `IOWeight=10`,
   host load average 19 to 26):
   each suite has 3 minutes,
   two run at once,
@@ -944,7 +953,8 @@ and no check saw it (issue 6984).
   7.5 s (`p-limit.fuzz`),
   7.2 s (`p-map.fuzz`),
   4.3 s (`p-memoize.fuzz`) and 3.4 s (`quick-lru.fuzz`);
-  six times the longest isolated run, rounded to three minutes,
+  six times the longest isolated run,
+  rounded to three minutes,
   as the TypeScript check bound is six times its longest.
   All seven moved at two at once took 50.1 s wall,
   their own reports 4.5 to 33.2 s,
@@ -952,9 +962,11 @@ and no check saw it (issue 6984).
   The 15-minute step ceiling covers seven suites at the 3-minute bound two at a time (10.5 minutes)
   and keeps the update's measured 21 minutes,
   two 90-minute check passes and this step inside the service's four-hour start bound.
-  On the real daily update `06e1a74edd`, whose lock moved none of the seven originals,
+  On the real daily update `06e1a74edd`,
+  whose lock moved none of the seven originals,
   reading 177 declarations and both lock texts took 22.3 ms and ran no suite.
-  On the real daily update `7406a1aa3a`, which moved `quick-lru` 7.3.0 to 8.0.0,
+  On the real daily update `7406a1aa3a`,
+  which moved `quick-lru` 7.3.0 to 8.0.0,
   the one suite ran in 3.8 s and passed.
   The all-seven figure used stand-in lock texts that moved all seven originals;
   the suites were the real ones.
@@ -969,7 +981,8 @@ and no check saw it (issue 6984).
   the step's own catch (the failure message was lost into the outer check step),
   and the `[error] ` first-error line (the issue body lost the failing line).
 - Not built:
-  the wider form issue 6984 names, running the unit tests of every package that names a moved dependency.
+  the wider form issue 6984 names,
+  running the unit tests of every package that names a moved dependency.
   The issue asks for what each adds to the daily run to be measured before choosing;
   only the smallest form is measured and built here,
   because between readings that differ only in how far they go the narrower is done and the broader is proposed.
@@ -986,7 +999,8 @@ recorded 2026-12-15 by the round of issue 6986,
 citing no owner acceptance.
 
 The issue's finding still held on `main` at `107ac2cc0e`:
-`push-checks.yml` ran the repository linter over Markdown, Rust and workflow files and ran `lint:oxlint` for no package.
+`push-checks.yml` ran the repository linter over Markdown,
+Rust and workflow files and ran `lint:oxlint` for no package.
 The thirteen packages that `a3637a605e` cleaned on 2026-12-15 were clean,
 yet a fresh package-by-package baseline after each package's build found 52 more red packages:
 37 with findings,
@@ -1036,7 +1050,8 @@ Its `reads` pattern is `package/`,
 so a push that changes no package path does not select it and pays nothing for it.
 The changed files map through `folderOfPath` to their package folders;
 `ci-push-checks-oxlint-build-needs.ts` reads each folder's linted TypeScript imports and builds only what they read:
-its own `dist` output, a generated source module the checkout lacks,
+its own `dist` output,
+a generated source module the checkout lacks,
 or a workspace dependency whose published export target lies under `dist`.
 A folder whose imports reach none of those is linted from its sources with no build.
 Where a build is needed the check runs it through mise-free `task-run`:
@@ -1044,7 +1059,8 @@ Where a build is needed the check runs it through mise-free `task-run`:
 otherwise `build:js` when declared,
 otherwise `build` for a package without a `Cargo.toml`
 (a `Cargo.toml` package with no JavaScript build task runs no build),
-after building imported workspace dependencies first, each folder once per run.
+after building imported workspace dependencies first,
+each folder once per run.
 A package whose needed build has no `task.ts` or task is named as not looked at,
 which fails the check and is neither a pass nor a finding of the package.
 Then it runs `oxlint-wrapper` once with the package folder as its working directory,
@@ -1105,16 +1121,21 @@ and a maximum of 55 seconds (`ssg/aquati.cat`,
 45 seconds of build and 10 of lint);
 the 148 built packages have a median build of 6 seconds and a maximum of 45,
 and lint has a median of 3 seconds and a maximum of 39.
-The table's named examples are 8 seconds for `named-error/core` (6 build, 2 lint),
-11 seconds for `search-fetch/core` (6 build, 5 lint),
-and 27 seconds for `pi-shared/subagent-driver` (6 build, 21 lint);
-the issue's lint-only measurements on a built tree were 3.2, 4.1 and 24.8 seconds.
+The table's named examples are 8 seconds for `named-error/core` (6 build,
+2 lint),
+11 seconds for `search-fetch/core` (6 build,
+5 lint),
+and 27 seconds for `pi-shared/subagent-driver` (6 build,
+21 lint);
+the issue's lint-only measurements on a built tree were 3.2,
+4.1 and 24.8 seconds.
 The Oxlint config build is one more 6-second row (`config/oxlint`),
 and the check runs only one package at a time:
 the whole 197-package table took 1817 seconds of build plus lint.
 A push without TypeScript runs no step of this check.
 
-When a daily update commits `pnpm-lock.yaml` and the root importer moves `oxlint`, `oxlint-tsgolint` or an
+When a daily update commits `pnpm-lock.yaml` and the root importer moves `oxlint`,
+`oxlint-tsgolint` or an
 `@oxlint/*` package,
 the daily update runs `lint:oxlint` for every package whose task listing declares it
 (`daily-update-linter-move.ts`),
@@ -1125,7 +1146,9 @@ a listed package is reported as already red and opens no issue,
 and a stop at the bound or a check that did not start is unknown and opens no issue.
 The pass is bounded to 15 minutes,
 uses the four-at-a-time TypeScript pool and the ten-minute TypeScript check bound,
-and a failure of this step is logged, told to the owner, and never stops the update or undoes its commits.
+and a failure of this step is logged,
+told to the owner,
+and never stops the update or undoes its commits.
 A lock move that touches no linter package runs no Oxlint task.
 The check and the daily update have controls in
 `src/ci-push-checks-oxlint-packages.unit.test.ts`,
@@ -1197,7 +1220,8 @@ in a transient unit with `CPUQuota=400%`,
   4 hours,
   up from 2 hours:
   the update (21 minutes in the rehearsal) plus two passes of at most 90 minutes plus the 15-minute moved-original
-  suite step (216 minutes, inside the bound).
+  suite step (216 minutes,
+  inside the bound).
   The installed unit still says 2 hours until `mise run toolchain:timer:install` runs from the main checkout.
 - `gh`:
   60 seconds per call;

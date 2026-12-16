@@ -169,6 +169,7 @@ fn a_tail_file_after_a_legacy_file_is_refused() {
         error.contains("tail.txt") && error.contains("legacy.txt"),
         "{error}"
     );
+    assert!(error.contains("one format"), "{error}");
 }
 
 #[test]

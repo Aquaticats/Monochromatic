@@ -15,6 +15,9 @@ import {
  The separate `src/range-verification.ts` entry exposes the range regression
  boundaries without initializing browser dependencies from the normal library entry.
  
+ `src/exports-for-built-artifact-tests.ts` is the built entry the unit tests
+ import so they exercise built output instead of sibling source.
+
  The browser-side `src/script/controller.ts` is NOT a rolldown entry:
  it is bundled at run time by rolldown inside `render-html.ts`,
  with the source path resolved from `PACKAGE_ROOT`. The package's
@@ -22,11 +25,12 @@ import {
  still see the controller source after a build.
  */
 const config: NodeFlavorConfig = nodeConfig({
-  input: [
-    './src/index.ts',
-    './src/cli.ts',
-    './src/range-verification.ts',
-  ],
+  input: {
+    'index': './src/index.ts',
+    'cli': './src/cli.ts',
+    'range-verification': './src/range-verification.ts',
+    'exports-for-built-artifact-tests': './src/exports-for-built-artifact-tests.ts',
+  },
 },);
 
 export default config;

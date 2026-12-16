@@ -9,12 +9,12 @@
  *
  * @module @monochromatic-dev/dsh-plugin-cost-dismissal
  */
-import { appendFile, mkdir, open, rmdir, stat } from 'node:fs/promises';
+import { appendFile, mkdir, open } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
+import { withShadowLogLock } from './shadow-log-lock.cjs';
 
 /** Cordis plugin name. */
 export const name = 'cost-dismissal';
@@ -156,13 +156,6 @@ const SHADOW_LOG_ENV = 'MONOCHROMATIC_COST_DISMISSAL_LOG';
  */
 const SEEN_LOG_BYTES = 524_288;
 
-/** How long a held lock must live before it counts as abandoned by a killed process. */
-const LOCK_STALE_MS = 5_000;
-/** Longest total wait for the shared log lock before the section is refused. */
-const LOCK_RETRY_BUDGET_MS = 10_000;
-/** Pause between lock take attempts. */
-const LOCK_RETRY_INTERVAL_MS = 25;
-
 /**
  * Reads the shared log's last {@link SEEN_LOG_BYTES} bytes, dropping a partial
  * leading record, so seeding costs a fixed read whatever the log's size.
@@ -179,7 +172,11 @@ async function readShadowLogTail(logPath) {
     ({ size } = await handle.stat());
     start = Math.max(0, size - SEEN_LOG_BYTES);
     buffer = Buffer.alloc(size - start);
-    await handle.read(buffer, 0, buffer.length, start);
+    /**
+     * Bytes this read actually delivered, so a file that shrank leaves no zero padding.
+     */
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, start);
+    buffer = buffer.subarray(0, bytesRead);
   } finally {
     await handle.close();
   }
@@ -187,54 +184,6 @@ async function readShadowLogTail(logPath) {
   return (start === 0 ? lines : lines.slice(1)).filter(function isNonEmpty(line) {
     return line !== '';
   });
-}
-
-/**
- * Runs one shadow-log section under the shared log's cross-process lock.
- *
- * The lock is `<log>.lock`, the same directory the Claude Code handler and the
- * Pi extension take. A section that cannot take it inside the retry budget is
- * refused and does not run, so no append or trim runs unlocked.
- *
- * @param {string} logPath - shadow log whose section to serialize
- * @param {() => Promise<void>} work - critical section to serialize
- * @returns {Promise<void>} resolved when the critical section finished
- */
-async function withShadowLogLock(logPath, work) {
-  const lockPath = `${logPath}.lock`;
-  const startedAt = Date.now();
-  const takeAttempt = async function takeAttempt() {
-    try {
-      await mkdir(lockPath);
-      return true;
-    } catch {
-      try {
-        const lockStat = await stat(lockPath);
-        if ((Date.now() - lockStat.mtimeMs) > LOCK_STALE_MS) {
-          await rmdir(lockPath);
-        }
-      } catch {
-        // The lock vanished while inspected; the next attempt takes it.
-      }
-      return false;
-    }
-  };
-  while ((Date.now() - startedAt) < LOCK_RETRY_BUDGET_MS) {
-    if (await takeAttempt()) {
-      try {
-        await work();
-      } finally {
-        try {
-          await rmdir(lockPath);
-        } catch {
-          // A peer already reclaimed and released the lock.
-        }
-      }
-      return;
-    }
-    await delay(LOCK_RETRY_INTERVAL_MS);
-  }
-  throw new Error(`the shadow log lock ${lockPath} was still unavailable after ${String(LOCK_RETRY_BUDGET_MS)}ms`);
 }
 
 /**

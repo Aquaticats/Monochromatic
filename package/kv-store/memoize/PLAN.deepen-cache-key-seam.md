@@ -53,7 +53,8 @@ so the entire cache-management surface has a test-only blast radius.
 
 ## Phase 1: injective encoder, kept internal
 
-- [x] Rewrite `buildCacheKey` to a length-prefixed, colon-free form:
+- [x] Rewrite `buildCacheKey` to a length-prefixed,
+       colon-free form:
        `` `${String(argKey.length)}x${encodePart(argKey)}${encodePart(salt)}` ``,
        where `encodePart` replaces `%` with `%25` and `:` with `%3A`.
       A colon separator was rejected after this plan was written:

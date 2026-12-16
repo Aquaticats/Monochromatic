@@ -88,6 +88,30 @@ await describe({
         },),
 
         //endregion Every spliced value is entity escaped
+
+        it({
+          name: 'renders a failed probe without a fabricated version, leaf flag or download count',
+          fn: async () => {
+            /**
+             Probe left with no measured fields after the registry fetch failed.
+             */
+            const failed: PackageProbe = {
+              catalogKey: 'failed',
+              npmName: 'failed',
+              licenseClass: 'unknown',
+              isMonorepoHoused: false,
+              unknownReason: 'fetch-failed',
+            };
+            /**
+             Rendered tooltip fragment for the failed probe.
+             */
+            const html = formatTooltipHtml({ probe: failed, },);
+            expect(html,).toContain('<div class="tooltip-name">failed</div>',);
+            expect(html,).toContain('unknown: fetch-failed',);
+            expect(html,).toContain('<th>leaf</th><td>unknown</td>',);
+            expect(html,).toContain('<th>downloads/week</th><td>unknown</td>',);
+          },
+        },),
       ],
     },),
   ],

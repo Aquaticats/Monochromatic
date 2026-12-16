@@ -30,7 +30,7 @@ import {
 import {
   CACHE_MISS,
   createCache,
-} from './cache.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Allocates a fresh temp directory for one cache invocation and
@@ -158,6 +158,40 @@ await describe({
     },),
 
     it({
+      name: 'concurrent writes of sibling fields keep every field',
+      fn: async () => {
+        await using temp = await tempCacheRoot();
+        const cache = createCache({ rootDir: temp.rootDir, },);
+        const fields = [
+          'languages',
+          'pushed_at',
+          'commits:packages/a',
+          'transitive',
+          'downloads',
+          'registry',
+        ] as const;
+        await Promise.all(fields.map(function writeField(field,) {
+          return cache.write({
+            name: 'preact',
+            version: '10.0.0',
+            field,
+            value: { field, },
+          },);
+        },),);
+        const stored = await Promise.all(fields.map(function readField(field,) {
+          return cache.read({
+            name: 'preact',
+            version: '10.0.0',
+            field,
+          },);
+        },),);
+        expect(stored,).toEqual(fields.map(function expected(field,) {
+          return { field, };
+        },),);
+      },
+    },),
+
+    it({
       name: 'rootDir is exposed for diagnostics',
       fn: async () => {
         await using temp = await tempCacheRoot();
@@ -178,15 +212,8 @@ await describe({
           value: 7,
         },);
         const expectedFile = join(temp.rootDir, '@scope', 'pkg', '1.2.3.json',);
-        const exists = await stat(expectedFile,).then(
-          function ok() {
-            return true;
-          },
-          function fail() {
-            return false;
-          },
-        );
-        expect(exists,).toBe(true,);
+        const fileStat = await stat(expectedFile,);
+        expect(fileStat.isFile(),).toBe(true,);
         expect(dirname(expectedFile,),).toBe(join(temp.rootDir, '@scope', 'pkg',),);
       },
     },),

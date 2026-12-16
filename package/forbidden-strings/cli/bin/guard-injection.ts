@@ -12,14 +12,19 @@ import { ScannerVerificationError } from './container-snapshot.ts';
 /**
  The control variants: the protected scanner, then one with each panic guard disabled.
  */
-export const guardVariants: readonly string[] = [
+export const guardVariants = [
   'protected',
   'without-output-hook',
   'without-process-catch',
   'without-load-catch',
   'without-content-catch',
   'without-name-catch',
-];
+] as const;
+
+/**
+ One control variant name.
+ */
+export type GuardVariant = (typeof guardVariants)[number];
 
 /**
  Exact replacement fails if the production source moves rather than silently testing an unmodified guard.

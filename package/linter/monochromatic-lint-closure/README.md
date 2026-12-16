@@ -256,12 +256,16 @@ Added on 2026-12-15 for `nightly-2026-12-15`:
 - `dylint_linting` 6.6.0's combined `declare_late_lint!` passes the lint description to
   rustc's `declare_lint!` without the comma after it that the compiler's macro requires
   (`dylint_linting-6.6.0/src/lib.rs:322`).
-  `src/declaration.rs` calls `dylint_library!`, `declare_lint!`, and `declare_lint_pass!`
-  separately and writes the comma, then registers the pass through `register_lints`.
-- `Ty::kind()` returns the `DefId` by value, so `src/placement.rs` passes it to `def_kind`
+  `src/declaration.rs` calls `dylint_library!`,
+  `declare_lint!`,
+  and `declare_lint_pass!` separately and writes the comma,
+  then registers the pass through `register_lints`.
+- `Ty::kind()` returns the `DefId` by value,
+  so `src/placement.rs` passes it to `def_kind`
   and returns it without dereferencing.
 - The compiler's E0658 diagnostic for an expression attribute gained the note
-  `attributes can be applied to statements`; the golden output of
+  `attributes can be applied to statements`;
+  the golden output of
   `suppression_let_initializer.rs` carries that note.
 
 The driver the tests and the linter build can fail before either reaches this package's code;
