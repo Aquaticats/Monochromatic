@@ -23,17 +23,24 @@ import {
 } from '../dist/app/renderer-keys.js';
 
 /**
- Marker property telling this file's element stand-ins apart from real DOM
- elements.
+ Value `indexOf` returns when the searched text is absent.
  */
-const FAKE_ELEMENT_MARKER = Symbol('fake element created by this test file',);
+const NOT_FOUND = -1;
+
+/**
+ Sentinel returned when no fake ancestor matches a selector.
+ */
+const NO_MATCHING_ANCESTOR: unique symbol = Symbol('fake DOM selector matched no ancestor',);
+
+/**
+ Sentinel stored as a fake element's parent when it has no parent.
+ */
+const NO_PARENT: unique symbol = Symbol('fake DOM element parent is absent',);
 
 /**
  Element stand-in carrying the selector API the keyboard target guard reads.
  */
 type FakeElement = {
-  readonly [FAKE_ELEMENT_MARKER]: true;
-
   /**
    Attribute values the element carries.
    */
@@ -47,7 +54,7 @@ type FakeElement = {
   /**
    Closest matching ancestor, including the element itself.
    */
-  readonly closest: (selector: string,) => FakeElement | null;
+  readonly closest: (selector: string,) => FakeElement | typeof NO_MATCHING_ANCESTOR;
 
   /**
    Whether one attribute is present.
@@ -57,7 +64,7 @@ type FakeElement = {
   /**
    Parent element in the stand-in tree.
    */
-  readonly parent: FakeElement | null;
+  readonly parent: FakeElement | typeof NO_PARENT;
 
   /**
    Tag the element stands for.
@@ -68,7 +75,6 @@ type FakeElement = {
 /**
  Options for one fake element.
  */
-
 type FakeElementOptions = {
   /**
    Attribute values the element carries.
@@ -83,13 +89,38 @@ type FakeElementOptions = {
   /**
    Parent element in the stand-in tree.
    */
-  readonly parent?: FakeElement | null;
+  readonly parent?: FakeElement;
 
   /**
    Tag the element stands for.
    */
   readonly tagName: string;
 };
+
+/**
+ Whether a character is an ASCII letter.
+ 
+ @param character - One-character string to classify.
+ 
+ @returns Whether the character is A to Z or a to z.
+ */
+function isAsciiLetter(character: string,): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= 'A') && (character <= 'Z'));
+}
+
+/**
+ Whether a character belongs to a tag or class name token.
+ 
+ @param character - One-character string to classify.
+ 
+ @returns Whether the character is a letter, digit, or hyphen.
+ */
+function isSelectorNameCharacter(character: string,): boolean {
+  return isAsciiLetter(character,)
+    || ((character >= '0') && (character <= '9'))
+    || (character === '-');
+}
 
 /**
  Whether one selector token matches one fake element.
@@ -118,17 +149,17 @@ function matchesSelectorPart(
   const selector = part.trim();
 
   /**
-   Offset currently being parsed.
+   Parse cursor shared across the token scan.
    */
-  let index = 0;
+  const cursor = { index: 0, };
 
-  if (/^[a-z]/iu.test(selector,)) {
+  if (isAsciiLetter(selector.charAt(0,),)) {
     /**
      End of the leading tag name.
      */
-    let end = index;
+    let end = cursor.index;
 
-    while ((end < selector.length) && /[a-z0-9-]/iu.test(selector.charAt(end,),))
+    while ((end < selector.length) && isSelectorNameCharacter(selector.charAt(end,),))
       end += 1;
 
     if (element.tagName.toLowerCase() !== selector.slice(
@@ -137,33 +168,33 @@ function matchesSelectorPart(
     ).toLowerCase())
       return false;
 
-    index = end;
+    cursor.index = end;
   }
 
-  while (index < selector.length) {
+  while (cursor.index < selector.length) {
     /**
      Current selector character.
      */
-    const marker = selector.charAt(index,);
+    const marker = selector.charAt(cursor.index,);
 
     if (marker === '.') {
       /**
        End of the class name.
        */
-      let end = index + 1;
+      let end = cursor.index + 1;
 
-      while ((end < selector.length) && /[a-z0-9-]/iu.test(selector.charAt(end,),))
+      while ((end < selector.length) && isSelectorNameCharacter(selector.charAt(end,),))
         end += 1;
 
       if (!element.className
         .split(' ',)
         .includes(selector.slice(
-          index + 1,
+          cursor.index + 1,
           end,
         ),))
         return false;
 
-      index = end;
+      cursor.index = end;
       continue;
     }
 
@@ -171,16 +202,16 @@ function matchesSelectorPart(
       /**
        Offset of the closing bracket.
        */
-      const closeBracket = selector.indexOf(']', index,);
+      const closeBracket = selector.indexOf(']', cursor.index,);
 
-      if (closeBracket === -1)
+      if (closeBracket === NOT_FOUND)
         return false;
 
       /**
        Attribute selector body without its brackets.
        */
       const body = selector.slice(
-        index + 1,
+        cursor.index + 1,
         closeBracket,
       );
 
@@ -189,7 +220,7 @@ function matchesSelectorPart(
        */
       const equals = body.indexOf('=',);
 
-      if (equals === -1) {
+      if (equals === NOT_FOUND) {
         if (!element.attributes
           .has(body.trim(),))
           return false;
@@ -198,12 +229,7 @@ function matchesSelectorPart(
         /**
          Attribute name being compared.
          */
-        const name = body
-          .slice(
-            0,
-            equals,
-          )
-          .trim();
+        const name = body.slice(0, equals,).trim();
 
         /**
          Raw attribute value text with optional quotes removed.
@@ -213,10 +239,15 @@ function matchesSelectorPart(
           .trim();
 
         /**
+         Whether the raw value is wrapped in quotes.
+         */
+        const quoted = ((rawValue.startsWith('"',) && rawValue.endsWith('"',))
+          || (rawValue.startsWith('\'',) && rawValue.endsWith('\'',)));
+
+        /**
          Attribute value the selector asks for.
          */
-        const value = ((rawValue.startsWith('"',) && rawValue.endsWith('"',))
-          || (rawValue.startsWith('\'',) && rawValue.endsWith('\'',)))
+        const value = quoted
           ? rawValue.slice(
             1,
             -1,
@@ -229,7 +260,7 @@ function matchesSelectorPart(
           return false;
       }
 
-      index = closeBracket + 1;
+      cursor.index = closeBracket + 1;
       continue;
     }
 
@@ -250,7 +281,7 @@ function createFakeElement(
   {
     attributes = {},
     className = '',
-    parent = null,
+    parent,
     tagName,
   }: FakeElementOptions,
 ): FakeElement {
@@ -260,41 +291,52 @@ function createFakeElement(
   const attributeMap = new Map(Object.entries(attributes,),);
 
   /**
+   Parent link stored as the sentinel when the element has no parent.
+   */
+  const elementParent = parent ?? NO_PARENT;
+
+  /**
    Element being built, so its `closest` walks from itself upward.
    */
   const element: FakeElement = {
-    [FAKE_ELEMENT_MARKER]: true,
     attributes: attributeMap,
     className,
-    closest(selector: string,): FakeElement | null {
+    closest(selector: string,): FakeElement | typeof NO_MATCHING_ANCESTOR {
       /**
        Comma-separated selector tokens.
        */
       const parts = selector.split(',',);
 
-      /**
-       Ancestor currently being tested, starting at the element itself.
-       */
-      let current: FakeElement | null = element;
+      return (function findMatchingAncestor(): FakeElement | typeof NO_MATCHING_ANCESTOR {
+        /**
+         Ancestor currently being tested, starting at the element itself.
+         */
+        let current: FakeElement | typeof NO_PARENT = element;
 
-      while (current !== null) {
-        if (parts.some(function matchesPart(part,): boolean {
-          return matchesSelectorPart({
-            element: current,
-            part,
-          },);
-        },))
-          return current;
+        while (current !== NO_PARENT) {
+          /**
+           Non-sentinel ancestor for this iteration's closure.
+           */
+          const candidate: FakeElement = current;
 
-        current = current.parent;
-      }
+          if (parts.some(function matchesPart(part,): boolean {
+            return matchesSelectorPart({
+              element: candidate,
+              part,
+            },);
+          },))
+            return candidate;
 
-      return null;
+          current = candidate.parent;
+        }
+
+        return NO_MATCHING_ANCESTOR;
+      })();
     },
     hasAttribute(name: string,): boolean {
       return attributeMap.has(name,);
     },
-    parent,
+    parent: elementParent,
     tagName,
   };
 
@@ -316,10 +358,10 @@ function createFakeElement(
 function fakeKeydown(
   {
     key,
-    target = null,
+    target,
   }: {
     readonly key: string;
-    readonly target?: EventTarget | null;
+    readonly target?: EventTarget;
   },
 ): {
   readonly event: KeyboardEvent;
@@ -337,7 +379,9 @@ function fakeKeydown(
       preventDefault(): void {
         state.prevented = true;
       },
-      target,
+      ...((target === undefined)
+        ? {}
+        : { target, }),
     } as unknown as KeyboardEvent,
     wasPrevented(): boolean {
       return state.prevented;
@@ -476,9 +520,9 @@ await describe({
               readonly runs: number;
             } {
               /**
-               Count of action runs the dispatch triggered.
+               Dispatch state the handler mutates, held in a record.
                */
-              let runs = 0;
+              const state = { runs: 0, };
               const { event, wasPrevented, } = fakeKeydown({
                 key,
                 target: closeButton as unknown as EventTarget,
@@ -487,7 +531,7 @@ await describe({
               handleStripKey({
                 actions: {
                   [key](): void {
-                    runs += 1;
+                    state.runs += 1;
                   },
                 },
                 event,
@@ -496,7 +540,7 @@ await describe({
               return {
                 key,
                 prevented: wasPrevented(),
-                runs,
+                runs: state.runs,
               };
             },),).toEqual(keys.map(function ignoredKey(key,): {
               readonly key: string;
@@ -579,7 +623,9 @@ await describe({
                Native control that owns its keyboard behavior.
                */
               const control = createFakeElement({
-                attributes: fixture.attributes,
+                ...(fixture.attributes === undefined
+                  ? {}
+                  : { attributes: fixture.attributes, }),
                 parent: strip,
                 tagName: fixture.tagName,
               },);
@@ -642,9 +688,9 @@ await describe({
               readonly runs: number;
             } {
               /**
-               Count of action runs the dispatch triggered.
+               Dispatch state the handler mutates, held in a record.
                */
-              let runs = 0;
+              const state = { runs: 0, };
               const { event, wasPrevented, } = fakeKeydown({
                 key,
                 target: entry as unknown as EventTarget,
@@ -653,7 +699,7 @@ await describe({
               handleStripKey({
                 actions: {
                   [key](): void {
-                    runs += 1;
+                    state.runs += 1;
                   },
                 },
                 event,
@@ -662,7 +708,7 @@ await describe({
               return {
                 key,
                 prevented: wasPrevented(),
-                runs,
+                runs: state.runs,
               };
             },),).toEqual(keys.map(function handledKey(key,): {
               readonly key: string;

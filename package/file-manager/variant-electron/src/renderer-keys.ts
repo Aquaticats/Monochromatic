@@ -318,7 +318,7 @@ const NATIVE_CONTROL_SELECTOR = [
  isElementTarget(event.target);
  ```
  */
-function isElementTarget(target: EventTarget | null,): target is Element {
+function isElementTarget(target: unknown,): target is Element {
   return ((typeof target) === 'object')
     && (target !== null)
     && ('closest' in target)
@@ -343,7 +343,7 @@ function isElementTarget(target: EventTarget | null,): target is Element {
  isStripShortcutTarget(event.target);
  ```
  */
-function isStripShortcutTarget(target: EventTarget | null,): boolean {
+function isStripShortcutTarget(target: unknown,): boolean {
   if (!isElementTarget(target,))
     return true;
 
@@ -356,15 +356,20 @@ function isStripShortcutTarget(target: EventTarget | null,): boolean {
   if ((tagName === 'body') || (tagName === 'html'))
     return true;
 
-  if (target.closest<Element>('.strip',) === null)
+  /**
+   Closest strip container around the target.
+   */
+  const strip = target.closest<HTMLElement>('.strip',);
+
+  if (!isElementTarget(strip,))
     return false;
 
   /**
    Closest native interactive or editable control around the target.
    */
-  const control = target.closest<Element>(NATIVE_CONTROL_SELECTOR,);
+  const control = target.closest<HTMLElement>(NATIVE_CONTROL_SELECTOR,);
 
-  return (control === null)
+  return (!isElementTarget(control,))
     || control.hasAttribute(STRIP_SHORTCUTS_OPT_IN_ATTRIBUTE,);
 }
 
