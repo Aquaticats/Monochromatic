@@ -386,7 +386,10 @@ process.stdout.write(JSON.stringify(listing))
 const rentedCallDriverProgram = `
 const { main } = await import(process.env.RENTED_MODULE_URL)
 try {
-  process.exitCode = await main({ argv: process.env.CALL_WORDS.split(' ') })
+  process.exitCode = await main({
+    argv: process.env.CALL_WORDS.split(' '),
+    commitSource: { kind: 'push', reason: 'this fixture names its own commit source' },
+  })
 } catch (error) {
   process.stderr.write('refusal ' + String(error.name) + ': ' + String(error.message) + String.fromCharCode(10))
   process.exitCode = 1

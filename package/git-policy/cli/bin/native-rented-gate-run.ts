@@ -36,6 +36,9 @@ import {
 import {
   RentedMachineError,
 } from './native-rented-machine-error.ts';
+import type {
+  RentedFetchedCommit,
+} from './native-rented-commit-source.ts';
 import {
   callTokenOf,
   gateStreamLogOf,
@@ -163,11 +166,13 @@ export async function runTheGate({
   checksDeadlineSeconds,
   backend,
   callToken = callTokenOf(),
+  fetchedCommit,
 }: {
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
   readonly backend: GuestBackend;
   readonly callToken?: string;
+  readonly fetchedCommit?: RentedFetchedCommit;
 },): Promise<number> {
   // The gate's steps read the vendored sources out of the machine's own Cargo cache, and they run offline, so the
   // machine's cache is filled once by the script's first step rather than by any step of the gate.
@@ -177,6 +182,7 @@ export async function runTheGate({
     script: gateScriptOf({
       archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
       checksDeadlineSeconds,
+      ...(fetchedCommit === undefined ? {} : { fetchedCommit, }),
     },),
     log: gateStreamLogOf({ callToken, },),
     timeoutMilliseconds: GATE_ACTION_TIMEOUT_MS,
@@ -209,11 +215,13 @@ export async function runTheChecks({
   checksDeadlineSeconds,
   backend,
   callToken = callTokenOf(),
+  fetchedCommit,
 }: {
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
   readonly backend: GuestBackend;
   readonly callToken?: string;
+  readonly fetchedCommit?: RentedFetchedCommit;
 },): Promise<number> {
   return await runInTheMachine({
     chosen,
@@ -221,6 +229,7 @@ export async function runTheChecks({
     script: checksScriptOf({
       archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
       checksDeadlineSeconds,
+      ...(fetchedCommit === undefined ? {} : { fetchedCommit, }),
     },),
     log: gateStreamLogOf({ callToken, },),
     timeoutMilliseconds: CHECKS_ACTION_TIMEOUT_MS,
