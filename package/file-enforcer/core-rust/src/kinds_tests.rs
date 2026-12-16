@@ -531,6 +531,30 @@ fn mirror_rejects_a_symlink_in_the_source_and_removes_one_in_the_target() {
 }
 
 #[test]
+fn mirror_replaces_a_target_symlink_at_a_path_the_source_holds_with_the_file() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[("src/x.md", "source"), ("outside.txt", "outside")],
+    );
+    fs::create_dir_all(dir.path().join("dst")).expect("target directory");
+    std::os::unix::fs::symlink("../outside.txt", dir.path().join("dst/x.md")).expect("symlink");
+    let config = r#"{"rules": [{"kind": "mirror", "id": "m", "from": "src", "to": "dst"}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let metadata = fs::symlink_metadata(dir.path().join("dst/x.md"))
+        .expect("the target file exists after one write run");
+    assert!(
+        metadata.file_type().is_file(),
+        "the link is replaced by the regular file the source holds"
+    );
+    assert_eq!(read_text(dir.path(), "dst/x.md"), "source");
+    assert_eq!(read_text(dir.path(), "outside.txt"), "outside");
+    let (code2, events2) = run_config(dir.path(), config, check());
+    assert_eq!(code2, 0, "{events2:?}");
+}
+
+#[test]
 fn toml_keys_sets_guarded_keys_appends_blocks_and_keeps_comments() {
     let dir = scratch_dir();
     let manifest = "# my crate\n[package]\nname = \"a\"\nedition = \"2021\" # old\nlicense = \"MIT\"\n\n[lints.clippy]\nimplicit_return = \"warn\"\n";
