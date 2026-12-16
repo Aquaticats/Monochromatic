@@ -50,7 +50,12 @@ const DEFAULT_OWNED_MISE_TOML = '[tasks.test]\nrun = "node owned-suite.ts"\n';
 /**
  The real repository's TOML reader source, made reachable under the disposable monorepo root.
  */
-const TOML_EDIT_SOURCE = fileURLToPath(new URL('../../../../package/toml-edit/core/src', import.meta.url,),);
+const TOML_EDIT_SOURCE = fileURLToPath(
+  new URL(
+    '../../../../package/toml-edit/core/src',
+    import.meta.url,
+  ),
+);
 
 //region Fixture producers
 
