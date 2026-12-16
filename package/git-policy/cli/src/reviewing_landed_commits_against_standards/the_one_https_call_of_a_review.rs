@@ -351,6 +351,10 @@ fn client_config(trusted_pem: Option<&[u8]>) -> Result<rustls::ClientConfig, Str
         }
         None => roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()),
     }
+    #[expect(
+        deprecated,
+        reason = "planted to show the lint-attribute pin fails on an unpinned attribute"
+    )]
     let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
