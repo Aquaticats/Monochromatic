@@ -14,6 +14,14 @@ run = ["cargo clippy --all-targets -- --deny warnings", "desktop-file-validate s
 description = "Run browser selector tests through nextest"
 run = "cargo nextest run"
 
+[tasks."test:wayland"]
+description = "Drive the picker inside the nested Wayland compositor with a delayed color-scheme portal"
+run = [
+  "cargo build --release",
+  "mise run //package/nested-wayland-session/cli:build",
+  "cargo nextest run --release --test wayland_boundary --run-ignored ignored-only",
+]
+
 [tasks.install]
 description = "Install the picker and register its per-user desktop entry"
 depends = ["build"]
