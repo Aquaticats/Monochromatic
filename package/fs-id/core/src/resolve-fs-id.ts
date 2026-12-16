@@ -336,8 +336,8 @@ const callerReportedResolver = createFsIdResolver({
     canonicalizePath: productionAdapters.canonicalizePath,
     run: productionAdapters.run,
     deviceNumber: productionAdapters.deviceNumber,
-    warn: function deferDegradedWarning(input,): void {
-      void input;
+    warn: function deferDegradedWarning(): void {
+      // Degraded warnings are left to the caller that requested this resolver.
     },
   },
 },);
@@ -351,8 +351,8 @@ const callerReportedHandleTargetResolver = createFsIdResolver({
     canonicalizePath: preserveHandlePath,
     run: productionAdapters.run,
     deviceNumber: productionAdapters.deviceNumber,
-    warn: function deferHandleDegradedWarning(input,): void {
-      void input;
+    warn: function deferHandleDegradedWarning(): void {
+      // Handle degraded warnings are left to the caller that requested this resolver.
     },
   },
 },);

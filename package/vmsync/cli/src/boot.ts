@@ -19,6 +19,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   detectHypervisor,
+  pathExists,
   readConfig,
   validateName,
   vmDir,
@@ -175,6 +176,13 @@ async function bootKvm(name: string,): Promise<void> {
     OVERLAY_FILENAME,
   );
 
+  if (await pathExists(overlayPath,)) {
+    throw new Error(
+      `cannot boot "${name}": an overlay from a previous boot still exists at ${overlayPath} `
+        + `and may hold unsynced guest writes; run "vmsync sync ${name}" to apply them before booting again`,
+    );
+  }
+
   rl.info('creating boot overlay',);
   await createOverlay({
     overlayPath,
@@ -244,6 +252,87 @@ async function bootKvm(name: string,): Promise<void> {
 
 //endregion KVM boot
 
+//region Hyper-V boot script
+
+/**
+ Escapes text for a PowerShell single-quoted literal by doubling each apostrophe.
+ 
+ @param value - literal text to place between single quotes
+ 
+ @returns text safe inside a PowerShell single-quoted string
+ 
+ @example
+ ```ts
+ quotePowerShellLiteral("C:\\Users\\O'Brien"); // "C:\\Users\\O''Brien"
+ ```
+ */
+function quotePowerShellLiteral(value: string,): string {
+  return value.replaceAll(
+    "'",
+    "''",
+  );
+}
+
+/**
+ Builds the PowerShell script that creates, boots, waits for, and removes one Hyper-V VM.
+ Every interpolated name and path is a PowerShell single-quoted literal so `$`,
+ backticks, and quotes stay data inside the value.
+ 
+ @param hvName - Hyper-V VM name
+ 
+ @param memoryBytes - VM memory in bytes
+ 
+ @param vhdxPath - path of the vhdx disk image
+ 
+ @param cpus - virtual processor count
+ 
+ @returns PowerShell script text for `powershell -Command`
+ 
+ @example
+ ```ts
+ buildHypervBootScript({
+   hvName: 'vmsync-alpine',
+   memoryBytes: 4_294_967_296,
+   vhdxPath: '/data/alpine/base.vhdx',
+   cpus: 4,
+ });
+ ```
+ */
+export function buildHypervBootScript(
+  {
+    hvName,
+    memoryBytes,
+    vhdxPath,
+    cpus,
+  }: {
+    readonly hvName: string;
+    readonly memoryBytes: number;
+    readonly vhdxPath: string;
+    readonly cpus: number;
+  },
+): string {
+  /**
+   Single-quoted PowerShell literal for the Hyper-V VM name.
+   */
+  const hvNameLiteral = `'${quotePowerShellLiteral(hvName,)}'`;
+  /**
+   Single-quoted PowerShell literal for the vhdx path.
+   */
+  const vhdxPathLiteral = `'${quotePowerShellLiteral(vhdxPath,)}'`;
+  return [
+    `New-VM -Name ${hvNameLiteral} -MemoryStartupBytes ${String(memoryBytes,)} -VHDPath ${vhdxPathLiteral} -Generation 2`,
+    `Set-VMProcessor -VMName ${hvNameLiteral} -Count ${String(cpus,)}`,
+    `Set-VMFirmware -VMName ${hvNameLiteral} -EnableSecureBoot Off`,
+    `Connect-VMNetworkAdapter -VMName ${hvNameLiteral} -SwitchName 'Default Switch'`,
+    `Start-VM -Name ${hvNameLiteral}`,
+    `Wait-VM -Name ${hvNameLiteral} -For Stopped`,
+    `Remove-VM -Name ${hvNameLiteral} -Force`,
+  ]
+    .join('; ',);
+}
+
+//endregion Hyper-V boot script
+
 //region Hyper-V boot
 
 /**
@@ -305,19 +394,13 @@ async function bootHyperv(name: string,): Promise<void> {
   /**
    PowerShell script that creates, configures, boots, waits, and cleans up the VM.
    */
-  const psScript = [
-    `New-VM -Name "${hvName}" -MemoryStartupBytes ${
-      String(memoryBytes,)
-    } -VHDPath "${vhdxPath}" -Generation 2`,
-    `Set-VMProcessor -VMName "${hvName}" -Count ${String(config.boot
-      .cpus,)}`,
-    `Set-VMFirmware -VMName "${hvName}" -EnableSecureBoot Off`,
-    `Connect-VMNetworkAdapter -VMName "${hvName}" -SwitchName "Default Switch"`,
-    `Start-VM -Name "${hvName}"`,
-    `Wait-VM -Name "${hvName}" -For Stopped`,
-    `Remove-VM -Name "${hvName}" -Force`,
-  ]
-    .join('; ',);
+  const psScript = buildHypervBootScript({
+    hvName,
+    memoryBytes,
+    vhdxPath,
+    cpus: config.boot
+      .cpus,
+  },);
 
   //region Update state before boot
   config.state

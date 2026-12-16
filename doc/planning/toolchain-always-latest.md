@@ -978,6 +978,113 @@ and no check saw it (issue 6984).
   so a red suite whose original moved is reported without comparison and a suite already red is reported the first
   night its original moves.
 
+### Linting every package when the linter moves
+
+Status:
+unapproved and non-final,
+recorded 2026-12-15 by the round of issue 6986,
+citing no owner acceptance.
+
+The issue's finding still held on `main` at `107ac2cc0e`:
+`push-checks.yml` ran the repository linter over Markdown, Rust and workflow files and ran `lint:oxlint` for no package.
+The thirteen packages that `a3637a605e` cleaned on 2026-12-15 were clean,
+yet a fresh package-by-package baseline after each package's build found 52 more red packages:
+37 with findings,
+and 15 crash-only whose run printed `Found 0 warnings and 0 errors.` before the TypeScript semantic bridge crashed
+(one more crashed after reporting 2 warnings;
+issue 6268,
+worked on by another run,
+not touched here).
+The table of all 197 packages,
+built and then linted one at a time under four CPUs,
+is in the round's scratch `keep/`,
+in `lint-after-build-correct-2026-12-15/table.tsv`.
+The two Rust `build` tasks of `git-policy/cli` and `git-policy/cli.fuzz` were skipped for this lint baseline,
+because their Oxlint check reads no JavaScript output;
+their lint runs passed.
+
+Ten of the 37 finding packages took a small change and are clean again:
+`array-at/core`,
+`async-iter/core`,
+`claude-cpu-cap/daemon`,
+`config/tofu`,
+`done/app`,
+`done/variant-postcss`,
+`electron-infra/core`,
+`fs-id/core`,
+`logger/core`,
+and `test-harness/core-expect`.
+The remaining 42 stood in one list in
+`package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts`,
+including the 15 crash-only entries with 0 and 0.
+`oxlint-packages` prints the list and says that it leaves those packages out on every run;
+a listed package that has become clean fails the check with the words that remove it.
+
+After `main` moved and issue 6268 merged,
+a recheck of those 42 packages on 2026-12-16
+(table in the round's scratch `keep/known-red-after-main-merge-2026-12-16/table.tsv`)
+found 14 clean and removed them;
+`claude-code-plugin/guardrail` now reports its one warning instead of crashing,
+and the list has 28 entries,
+all with their recorded warnings and errors
+(`monorepo-task/core-exec` now 564 warnings and 69 errors after the merge's additions).
+
+`oxlint-packages` is one quick check in `push-checks.yml`,
+run after `Prepare the pnpm dependencies and the gitignored local outputs`.
+Its `reads` patterns are `*.ts`, `*.tsx`, `*.mts` and `*.cts`,
+so a push that changes no TypeScript path does not select it and pays nothing for it.
+The changed files map through `folderOfPath` to their package folders;
+each folder that declares `lint:oxlint` builds its JavaScript output once
+(`build:js` when declared,
+otherwise `build`,
+except a `Cargo.toml` package with no JavaScript build task),
+then runs `oxlint-wrapper` once with the package folder as its working directory,
+after building the Oxlint config once.
+A package's verdict is clean only when the run exited zero and its last
+`Found <warnings> warnings and <errors> errors.` line reported zero of each;
+a missing summary fails,
+so a lost answer cannot look clean.
+A failed build fails an unlisted package without linting stale output
+and leaves a listed package out.
+
+What the check costs a TypeScript push,
+from the measured table:
+for one changed package,
+build plus lint has a median of 9 seconds,
+a mean of 9.2 seconds,
+a 95th percentile of 18 seconds,
+and a maximum of 55 seconds (`ssg/aquati.cat`,
+45 seconds of build and 10 of lint);
+the 148 built packages have a median build of 6 seconds and a maximum of 45,
+and lint has a median of 3 seconds and a maximum of 39.
+The table's named examples are 8 seconds for `named-error/core` (6 build, 2 lint),
+11 seconds for `search-fetch/core` (6 build, 5 lint),
+and 27 seconds for `pi-shared/subagent-driver` (6 build, 21 lint);
+the issue's lint-only measurements on a built tree were 3.2, 4.1 and 24.8 seconds.
+The Oxlint config build is one more 6-second row (`config/oxlint`),
+and the check runs only one package at a time:
+the whole 197-package table took 1817 seconds of build plus lint.
+A push without TypeScript runs no step of this check.
+
+When a daily update commits `pnpm-lock.yaml` and the root importer moves `oxlint`, `oxlint-tsgolint` or an
+`@oxlint/*` package,
+the daily update runs `lint:oxlint` for every package whose task listing declares it
+(`daily-update-linter-move.ts`),
+after the update's groups commit.
+A failed run outside the known-red list becomes the existing fix-forward issue,
+whose "What moved" section names the root importer's linter moves;
+a listed package is reported as already red and opens no issue,
+and a stop at the bound or a check that did not start is unknown and opens no issue.
+The pass is bounded to 15 minutes,
+uses the four-at-a-time TypeScript pool and the ten-minute TypeScript check bound,
+and a failure of this step is logged, told to the owner, and never stops the update or undoes its commits.
+A lock move that touches no linter package runs no Oxlint task.
+The check and the daily update have controls in
+`src/ci-push-checks-oxlint-packages.unit.test.ts`,
+`src/daily-update-linter-move.unit.test.ts`,
+and `src/push-checks-workflow.unit.test.ts`;
+each guard was shown red and restored.
+
 ### Bounds and measurements
 
 Every value is a ceiling that stops a hung check,

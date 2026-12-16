@@ -91,5 +91,16 @@ await describe({
         ).toEqual(['/a', '/b',],);
       },
     },),
+    it({
+      name: 'keeps an ABSENT hole where a core label is missing and keeps later cores at their own index',
+      fn: async function sparseCores() {
+        expect(
+          coreEnergyFilesFrom(new Map([['Ecore001', '/x/energy3_input',],],),),
+        ).toEqual([ABSENT, '/x/energy3_input',],);
+        expect(
+          coreEnergyFilesFrom(new Map([['Ecore000', '/a',], ['Ecore002', '/c',],],),),
+        ).toEqual(['/a', ABSENT, '/c',],);
+      },
+    },),
   ],
 },);

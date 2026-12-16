@@ -63,6 +63,7 @@ fn every_policy_declares_the_incumbent_triggers() {
         (PolicyId::LinkedWorktreeOnly, &[Trigger::PreForward]),
         (PolicyId::BranchWorktreeOnly, &[Trigger::PreForward]),
         (PolicyId::NameDescription, &[Trigger::PreForward]),
+        (PolicyId::WorktreePlace, &[Trigger::PreForward]),
         (PolicyId::AddExplicit, &[Trigger::PreForward]),
         (PolicyId::FinalNewline, ALL),
         (PolicyId::MarkdownAutofix, ALL),

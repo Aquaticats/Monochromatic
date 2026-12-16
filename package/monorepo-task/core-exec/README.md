@@ -606,6 +606,25 @@ the update tells the owner what the update broke:
   the detail and the wider form left out are in
   `doc/planning/toolchain-always-latest.md`,
   section "Fuzz package unit tests whose original moved".
+- After the groups commit,
+  when `pnpm-lock.yaml` was committed and the update moved `oxlint`, `oxlint-tsgolint` or an `@oxlint/*` package in
+  the root importer,
+  every package whose task listing declares `lint:oxlint` runs that task
+  (`src/daily-update-linter-move.ts`).
+  A failing package outside the known-red list in `src/known-red-oxlint-packages.ts` becomes the same fix-forward
+  issue a red type check becomes,
+  whose "What moved" section names the root importer's linter moves;
+  a package on the known-red list is reported as already red and opens no issue;
+  a run that does not end or does not start without printing an error is unknown and opens no issue.
+  A lock move that touches no linter package runs no Oxlint task.
+  The step is bounded to 15 minutes and shares the four-at-a-time TypeScript pool and the ten-minute check bound.
+  A failure of this step is logged, told to the owner, and never stops the update or undoes its commits.
+  Status:
+  unapproved and non-final,
+  recorded 2026-12-15 by the round of issue 6986,
+  citing no owner acceptance;
+  the measurement is in `doc/planning/toolchain-always-latest.md`,
+  section "Linting every package when the linter moves".
 - A `gh` failure is logged with its reason and the issue is kept in
   `.cache/toolchain-daily-update-pending-issues.json` for the next run;
   it never changes the exit status.
@@ -1022,6 +1041,8 @@ no reviewer from another vendor has read it.
   (see "The history the plan deepens"),
   then the scan,
   then the lint of the changed static files,
+  then after the pnpm dependencies are prepared,
+  the Oxlint package check,
   the four drift checks,
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
@@ -1278,6 +1299,53 @@ Status 3 is the linter's `DRIVER_GAP_STATUS`,
 a rule left out because its Dylint driver is missing where `cargo-dylint` exists
 (`package/linter/monochromatic-lint/src/run_output.rs`),
 and the step treats it as a run it cannot judge.
+
+### The Oxlint package check
+
+Status:
+unapproved and non-final,
+written by the round of issue 6986 on 2026-12-15,
+no review by another vendor has read it.
+
+`oxlint-packages` is a quick check that runs after `Prepare the pnpm dependencies and the gitignored local outputs`
+and before the local-file drift check.
+`ci-push-checks-oxlint-changed.ts` reads the plan's `SINCE` value and hands it to
+`ci-push-checks-oxlint-packages.ts`,
+whose `reads` patterns are the four TypeScript extensions,
+so a push that changes no TypeScript path does not select it
+(`ci-push-checks-paths.ts` `folderOfPath` maps each changed file to its package folder).
+A range that changes TypeScript files in packages without `lint:oxlint` runs no task.
+For every package with the task it runs Oxlint once,
+through `oxlint-wrapper` with the package folder as its working directory,
+after building the Oxlint config once with `task-run //package/config/oxlint:build:js:node`.
+A package whose `mise.toml` declares `build:js` is first built with `task-run //<folder>:build:js`,
+and another package without a `Cargo.toml` with `task-run //<folder>:build`,
+because a fresh checkout has no `dist` for its tests to import;
+a `Cargo.toml` package with no JavaScript build task runs no build in this check;
+a failed build fails the check without linting stale output,
+and a listed package whose build fails is left out.
+The package's `task.ts` needs no new entry,
+because CI runs mise-free (`doc/decision/mise-free-ci.md`)
+and only the wrapper body the root `lint:oxlint` template runs is invoked.
+Each run's exit status and its last `Found <warnings> warnings and <errors> errors.` summary line decide the verdict:
+a run not exiting zero or with no summary fails the check,
+and its full output is printed.
+
+Packages already red under `lint:oxlint` on `main` stand in one list,
+`KNOWN_RED_OXLINT_PACKAGES` in `src/known-red-oxlint-packages.ts`,
+each with the warnings and errors its run reported.
+Every run of the check prints the list and says it leaves those packages out.
+A listed package's changed run that still reports anything is left out and said;
+a listed package that exits zero with no warning and no error fails the check with the words that remove it from the
+list.
+The measurement of each package's lint and the cost of a TypeScript push are in the round's report and in
+`doc/planning/toolchain-always-latest.md`,
+section "Linting every package when the linter moves".
+`src/ci-push-checks-oxlint-packages.unit.test.ts` controls the selection,
+the summary reading,
+the known-red verdict,
+the build-before-lint order,
+and the preparation order.
 
 ### The family this check stops counting
 
@@ -1568,6 +1636,52 @@ A read that fails is retried three times and told apart from an empty read:
 - Checks that were already settled by an earlier run keep their record:
   a partial read is still evidence.
 
+### The committed plugin bundle check
+
+Status:
+unapproved and non-final,
+written by the round of issue 6265 on 2026-12-16,
+citing no owner acceptance;
+no review by another vendor has read it.
+
+`plugin-bundles` is one quick check,
+run after `Prepare the pnpm dependencies and the gitignored local outputs`.
+Its program is `src/ci-push-checks-plugin-bundles-changed.ts`;
+discovery, range selection and report lines live in the `src/ci-push-checks-plugin-bundles-*.ts` siblings.
+
+The subjects come from `git ls-files`, not from a list:
+every tracked file under a package's `bundle/node/` or `dist/` folder marks that package as a committed build.
+Today that finds the nine Claude Code plugin bundle folders and twenty files,
+and a plugin added later is found the same way.
+For each package the program runs its own `build` task through the workflow's `task-run`,
+then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
+A red line names the plugin, the file and `mise run //<package>:build`.
+A build failure prints the task's output and names the plugin and the same command.
+
+The build is deterministic across folders and machines:
+all twenty committed files built byte for byte the same in a second checkout at another path,
+where the build ran again against a copy of the workspace packages and their node_modules links,
+and every bundle file's SHA-256 matched the worktree.
+No path, time or order appears in a bundle.
+A push whose range changes no plugin package, no workspace dependency and no root build input runs no build:
+the program exits after `git ls-files`, `git diff` and the manifest reads.
+Measured on 2026-12-16 in a 400% CPU scope on this worktree,
+a `SINCE=HEAD` run (one `git ls-files` and one empty `git diff`) took 1086 ms and 1210 ms on two of three arms
+(the third, under load, took 255 ms),
+and a document-only range (adding the manifest reads and matching) took 291, 341 and 383 ms;
+node startup alone was 21 to 34 ms.
+Its `reads` patterns name the plugin cluster, its source package, the rolldown config,
+`.browserslistrc`, `**/bundle/node/**` and `**/dist/**`,
+so a push that changes none of them does not start the step.
+
+The controls are in `src/ci-push-checks-plugin-bundles.unit.test.ts`.
+Each guard was shown red and restored:
+discovery from Git's tracked paths,
+the dependency reads of the plugin source package,
+the range's no-build decision,
+the plugin, file and command in a red line,
+and the workflow's step order and record.
+
 ### The semantics markers
 
 A marker is the handshake a record must carry.
@@ -1596,6 +1710,10 @@ and the id in the step's name is what tells their records apart:
   `v3` is the bump the exemptions took,
   first by coming in and then by losing the family of the closure rule:
   they change what a pass means.
+- `ci-push-checks-oxlint-packages-v1`:
+  `oxlint-packages`,
+  the changed TypeScript packages of the range,
+  or the whole tree when the plan's range is the whole tree.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:
@@ -1604,6 +1722,8 @@ and the id in the step's name is what tells their records apart:
   `local-file-drift`.
 - `ci-push-checks-pnpr-config-v1`:
   `pnpr-config-drift`.
+- `ci-push-checks-plugin-bundles-v1`:
+  `plugin-bundles`.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:

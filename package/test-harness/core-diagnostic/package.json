@@ -37,5 +37,14 @@
     "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/test-harness/core-diagnostic"
   },
-  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/test-harness/core-diagnostic"
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/test-harness/core-diagnostic",
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/final/neutral/index.d.mts",
+        "node": "./dist/final/node/index.mjs",
+        "default": "./dist/final/neutral/index.mjs"
+      }
+    }
+  }
 }

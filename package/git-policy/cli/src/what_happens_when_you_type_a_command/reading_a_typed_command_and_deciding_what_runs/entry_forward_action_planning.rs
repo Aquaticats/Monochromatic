@@ -39,7 +39,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// Whether an add's own words ask for quiet.
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::add_is_quiet;
 /// Whether Git will print usage instead of making a new worktree.
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::add_requests_help;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::add_requests_help;
 /// The facts a forward carries,
 /// and whether the copy applies to its words.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{

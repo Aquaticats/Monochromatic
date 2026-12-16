@@ -403,3 +403,18 @@ the public manifest has no binstall metadata
 and the workflow uses a namespaced tag the default paths do not include.
 The unresolved scanner repair is tracked in
 [repository issue 1031](https://github.com/Aquaticats/Monochromatic/issues/1031).
+
+### Update 2026-12-16T09:58:42-05:00: the source carries the metadata
+
+`package/forbidden-strings/cli/Cargo.toml` now carries `[package.metadata.binstall]`,
+with `zip` overrides for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`.
+The table is generated and owned by the `cargo-binstall` rule in `file-enforcer.config.jsonc`,
+which lists every crate whose publish workflow creates GitHub release archives.
+A disposable dry-run against the checked-out manifest and the published `forbidden-strings-v0.6.2` assets exited 0 for `x86_64-unknown-linux-gnu` (tgz) and `x86_64-pc-windows-msvc` (zip),
+with `Found metadata` naming that `pkg-url` and `pkg-fmt`.
+The published `0.6.2` registry manifest still lacks the table because `0.6.2` was published before this change;
+the next publication carries it.
+With `cargo-binstall` 1.30.0 from `chromapm.lock.json`,
+a registry dry-run of `forbidden-strings@0.6.2` without the metadata already resolved both targets through that version's default templates;
+the 1.25.3 of the investigation probed only the `<version>` and `v<version>` directories and failed.
+Issue 1031 remains open for the publication and registry-manifest verification.

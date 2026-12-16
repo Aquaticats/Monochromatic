@@ -97,6 +97,110 @@ function ruleFromFields({
 }
 
 /**
+ Advances the cursor past one rule's sub-table body while respecting strings and arrays.
+
+ @param lines - configuration split into lines
+
+ @param cursor - shared line cursor, left on the next top-level table line or at the end
+ */
+function skipSubTableBody({
+  lines,
+  cursor,
+}: {
+  readonly lines: readonly string[];
+  readonly cursor: { at: number };
+},): void {
+  /**
+   Scanner state across lines: the open triple-quoted delimiter (empty outside one),
+   the open array depth, the current line index, and the open single-line delimiter.
+   */
+  const state: {
+    triple: string;
+    bracketDepth: number;
+    index: number;
+    simple: string;
+  } = {
+    triple: '',
+    bracketDepth: 0,
+    index: 0,
+    simple: '',
+  };
+  while (cursor.at < lines.length) {
+    /**
+     Current sub-table line being scanned for quote and bracket state.
+     */
+    const line = nonNullishOrThrow(lines[cursor.at],);
+    if ((state.triple === '') && (state.bracketDepth === 0)
+      && line.startsWith('[',))
+      break;
+    state.index = 0;
+    state.simple = '';
+    while (state.index < line.length) {
+      /**
+       Current character of the sub-table line.
+       */
+      const ch = line.charAt(state.index,);
+      if (state.triple !== '') {
+        if (line.startsWith(
+          state.triple,
+          state.index,
+        )) {
+          state.index += state.triple
+            .length;
+          state.triple = '';
+        } else {
+          state.index += 1;
+        }
+        continue;
+      }
+      if (state.simple !== '') {
+        if ((ch === '\\') && (state.simple === '"')) {
+          state.index += 2;
+          continue;
+        }
+        if (ch === state.simple)
+          state.simple = '';
+        state.index += 1;
+        continue;
+      }
+      if (
+        line.startsWith(
+          "'''",
+          state.index,
+        )
+          || line.startsWith(
+            '"""',
+            state.index,
+          )
+      ) {
+        state.triple = line.startsWith(
+          "'''",
+          state.index,
+        )
+          ? "'''"
+          : '"""';
+        state.index += state.triple
+          .length;
+        continue;
+      }
+      if ((ch === '"') || (ch === "'")) {
+        state.simple = ch;
+        state.index += 1;
+        continue;
+      }
+      if (ch === '#')
+        break;
+      if (ch === '[')
+        state.bracketDepth += 1;
+      else if ((ch === ']') && (state.bracketDepth > 0))
+        state.bracketDepth -= 1;
+      state.index += 1;
+    }
+    cursor.at += 1;
+  }
+}
+
+/**
  Parse the betterleaks TOML and yield the subset of fields we care about,
  one {@link RawRule} per parsed entry.
  
@@ -228,16 +332,10 @@ export function parseRules({ toml, }: { readonly toml: string; },): readonly Raw
         if (subTableName?.name === 'required')
           hasRequired = true;
         cursor.at += 1;
-        while (cursor.at < lines
-          .length) {
-          /**
-           Line inside the sub-table body, tested for its end.
-           */
-          const subTableLine = nonNullishOrThrow(lines[cursor.at],);
-          if (subTableLine.startsWith("[",))
-            break;
-          cursor.at += 1;
-        }
+        skipSubTableBody({
+          lines,
+          cursor,
+        },);
         continue;
       }
       // Top-level table marker (next `[[rules]]` or `[other]`): end of rule.

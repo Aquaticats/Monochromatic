@@ -17,7 +17,7 @@ export default {
   },
   'test:scripts': {
     description: 'Check the porter field-line readers and the walker that uses them with node:test',
-    run: 'node --test bin/port-betterleaks-parse.test.ts',
+    run: 'node --test bin/port-betterleaks-parse.test.ts bin/task-scan-all.test.ts',
   },
   'dependencies:fetch': {
     description: 'Fetch the existing locked dependency archives before offline container verification',
@@ -123,9 +123,17 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', paths)
     run: 'cargo nextest run --release',
   },
   'scan:all': {
-    description: 'Scan the repository with the built scanner',
+    description: 'Scan the complete repository with the release forbidden-strings binary',
     depends: ['build',],
-    run: 'cargo run --release -- scan .',
+    run: {
+      shell: 'node --input-type=module-typescript -e',
+      run: `
+if (process.env.usage_args !== undefined) { throw new Error('scan:all takes no arguments; remove the words after --') }
+// No --rules flag: the root mise [env] exports FORBIDDEN_STRINGS_RULES pointing at the two
+// appendixes. --builtin-rules mirrors how the commit gate and CI invoke the scanner.
+execFileSync(join(REPO_ROOT, 'package', 'forbidden-strings', 'cli', 'target', 'release', 'forbidden-strings'), ['--builtin-rules', '--all'], { cwd: REPO_ROOT, stdio: 'inherit' })
+`,
+    },
   },
   'lock:members': {
     description: 'Refresh the workspace lockfile offline',

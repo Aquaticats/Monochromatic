@@ -43,6 +43,30 @@ export {
   pathMatches,
 } from './ci-push-checks-paths.ts';
 export {
+  changedTypeScriptFiles,
+  isCleanOxlintRun,
+  knownRedLines,
+  OxlintSelectionError,
+  oxlintChangedPackages,
+  packagesOfTypeScriptFiles,
+  parseOxlintFindings,
+  pathsOfListing,
+  TYPESCRIPT_PATHSPECS,
+  type OxlintFindings,
+} from './ci-push-checks-oxlint-packages.ts';
+export {
+  type OxlintProgramAnswer,
+  type OxlintProgramRunner,
+  type OxlintTaskLookup,
+  type OxlintTaskRunner,
+} from './ci-push-checks-oxlint-program.ts';
+export {
+  KNOWN_RED_OXLINT_PACKAGES,
+  knownRedOxlintPackageOf,
+  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
+  type KnownRedOxlintPackage,
+} from './known-red-oxlint-packages.ts';
+export {
   outputLinesOf,
   planOf,
   runKindOf,
@@ -164,6 +188,31 @@ export {
   HISTORY_MARGIN_MILLISECONDS,
   type HistoryDeepening,
 } from './ci-push-checks-history.ts';
+export {
+  checkCommittedPluginBundles,
+  type PluginBundleCheckOptions,
+  type PluginBundleCheckOptionsWithRange,
+  type PluginBundleProgramAnswer,
+  type PluginBundleProgramRequest,
+  type PluginBundleProgramRunner,
+} from './ci-push-checks-plugin-bundles.ts';
+export {
+  committedPluginBundlesOf,
+  pluginBuildCommandOf,
+  pluginBuildTaskOf,
+  pluginNameOf,
+  type CommittedPluginBundle,
+} from './ci-push-checks-plugin-bundles-discovery.ts';
+export {
+  pathsOfNullSeparatedListing,
+  statusEntriesOf,
+  type GitStatusEntry,
+} from './ci-push-checks-plugin-bundles-git.ts';
+export {
+  BUILD_ROOT_INPUTS,
+  buildsAffectedByChangedPaths,
+  trackedManifestsOf,
+} from './ci-push-checks-plugin-bundles-range.ts';
 export {
   type Absence,
   type Ancestry,

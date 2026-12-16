@@ -978,7 +978,7 @@ fn zfs_removal_refusal_guest() {
         "the bookmark the head took is named as a loss: {said}"
     );
     assert!(
-        said.contains("the removal's plan, its binding and both inventories are removed"),
+        said.contains("The removal's plan, binding and inventories are gone."),
         "the records are removed and the slot is free for the next add: {said}"
     );
     let clone_gone: (bool, String, String) = zfs(

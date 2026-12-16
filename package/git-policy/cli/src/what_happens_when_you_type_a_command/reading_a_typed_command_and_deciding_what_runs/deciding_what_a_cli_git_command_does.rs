@@ -21,6 +21,7 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
     no_filesystem_section,
     no_owed_index_records_section,
     no_route_section,
+    no_worktree_place_section,
 };
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::{
     Action,
@@ -187,6 +188,7 @@ pub fn plan_management(
         filesystem: &no_filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        worktree_place: &no_worktree_place_section,
     };
     return plan_management_with_sections(
         arguments,
@@ -227,6 +229,7 @@ pub fn plan_management_with_section(
         filesystem: filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        worktree_place: &no_worktree_place_section,
     };
     return plan_management_with_sections(
         arguments,

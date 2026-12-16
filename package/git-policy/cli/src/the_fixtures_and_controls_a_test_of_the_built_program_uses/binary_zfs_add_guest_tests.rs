@@ -2476,7 +2476,7 @@ impl Fixture {
             .args(["--mount", "sh", "-c", "exec sleep 600"])
             .env("PATH", "/usr/bin:/bin")
             .stdout(Stdio::null())
-            .stderr(Stdio::inherit());
+            .stderr(Stdio::null());
         let mut child: Option<Child> =
             Some(spawn_owned(&mut command).expect("the holder's unshare starts"));
         let pid: u32 = child.as_ref().expect("the holder was just started").id();

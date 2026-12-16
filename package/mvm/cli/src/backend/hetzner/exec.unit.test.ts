@@ -63,6 +63,12 @@ const CHEAPEST_TYPE = 'cx11';
 const GUEST_COMMAND = 'uname -a';
 
 /**
+ A source name Hetzner's hostname rules refuse, because an underscore is not a
+ hostname character, so a clone can check it before reading the project.
+ */
+const INVALID_HETZNER_NAME = 'dev_01';
+
+/**
  Public key line this stand-in's project holds, so the managed keypair matches a
  key already uploaded and the run uploads nothing.
  */
@@ -467,6 +473,33 @@ await describe({
         const message = caughtValueText(caught,);
         expect(message,).toContain(FITTING_TYPE,);
         expect(message,).toContain('MVM_HCLOUD_SERVER_TYPE',);
+        // A refused clone reads nothing, so it snapshots nothing that would bill.
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a clone given an invalid source name refuses it as a name before anything is read',
+      fn: async () => {
+        using _token = withEnv({
+          name: 'HCLOUD_TOKEN',
+          value: 'tok-test',
+        },);
+        using standIn = installStandIn();
+        /**
+         The refusal this call threw, when it threw one.
+         */
+        const caught = await thrownBy(
+          () => hetznerClone({
+            destination: 'dev-02',
+            source: INVALID_HETZNER_NAME,
+          },),
+        );
+        /**
+         What the refusal says: the invalid source name itself, refused as a name
+         rather than reported as a missing server.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain(`invalid VM name "${INVALID_HETZNER_NAME}"`,);
         // A refused clone reads nothing, so it snapshots nothing that would bill.
         expect(standIn.calls,).toHaveLength(0,);
       },

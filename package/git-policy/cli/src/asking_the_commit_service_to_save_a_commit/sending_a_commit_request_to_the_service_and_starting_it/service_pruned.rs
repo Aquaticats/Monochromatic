@@ -367,7 +367,8 @@ pub fn reach_service_phase(phase: Phase) -> Result<(), PhaseMarkerError> {
         | Phase::MergeCarriedBack
         | Phase::ServicePrepared
         | Phase::KeptReferencesListed
-        | Phase::PushRecordWritten => &PREPARED_REACHED,
+        | Phase::PushRecordWritten
+        | Phase::ZfsSlotRecordBeforeEnd => &PREPARED_REACHED,
     };
     let number: u64 = counter.fetch_add(1, Ordering::SeqCst) + 1;
     return reach_transaction_phase(phase, Some(number));

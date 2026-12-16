@@ -4,10 +4,15 @@
  the options, or see the README.
  */
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { runCli } from '../src/cli-main.ts';
+import {
+  type CrateRegistry,
+  loadCrateRegistry,
+} from '../src/crate-registry.ts';
 import { findRepositoryRoot } from '../src/repository-root.ts';
 import {
   type ProgramCall,
@@ -30,6 +35,35 @@ function findRoot(): string {
       '..',
     ),
     exists: existsSync,
+  });
+}
+
+/**
+ Read a file as text.
+
+ @param path - absolute path
+
+ @returns the file's text
+ */
+async function readUtf8(path: string): Promise<string> {
+  return await readFile(
+    path,
+    'utf8'
+  );
+}
+
+/**
+ Read the registry of releasable crates that sits in this package.
+
+ @returns the validated registry
+ */
+async function readRegistry(): Promise<CrateRegistry> {
+  return await loadCrateRegistry({
+    packageDirectory: resolve(
+      import.meta.dirname,
+      '..'
+    ),
+    readText: readUtf8,
   });
 }
 
@@ -64,10 +98,17 @@ async function sleepFor(milliseconds: number): Promise<void> {
  @returns the exit status
  */
 async function execute(argv: readonly string[]): Promise<number> {
+  /**
+   The registry, read before the arguments so the parse can stay synchronous.
+   */
+  const registry = await readRegistry();
   return await waitForPublish({
     options: parseWaitArguments({
       argv,
       root: findRoot,
+      registry: function knownRegistry() {
+        return registry;
+      },
     }),
     run,
     sleep: sleepFor,

@@ -36,6 +36,7 @@ fn registry_order_and_names_are_stable() {
             "linked-worktree-only",
             "branch-worktree-only",
             "name-description",
+            "worktree-place",
             "add-explicit",
             "final-newline",
             "markdown/autofix",
@@ -59,7 +60,7 @@ fn registry_order_and_names_are_stable() {
 #[test]
 fn every_identity_resolves_to_its_declared_row() {
     // (identity, name, TypeScript defaultSeverity, warnSafe, accepts options, off unless listed)
-    let expected: [(PolicyId, &str, Severity, bool, bool, bool); 11] = [
+    let expected: [(PolicyId, &str, Severity, bool, bool, bool); 12] = [
         (
             PolicyId::RequireRoot,
             "require-root",
@@ -90,6 +91,14 @@ fn every_identity_resolves_to_its_declared_row() {
             Severity::Error,
             false,
             false,
+            true,
+        ),
+        (
+            PolicyId::WorktreePlace,
+            "worktree-place",
+            Severity::Error,
+            false,
+            true,
             true,
         ),
         (

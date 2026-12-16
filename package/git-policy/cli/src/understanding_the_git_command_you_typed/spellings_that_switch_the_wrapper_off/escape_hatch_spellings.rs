@@ -40,3 +40,6 @@ pub const BRANCH_WORKTREE_ESCAPE_HATCH: &str = "--no-enforce-worktree-branch";
 ///  (`package/git-policy/cli/README.md`,
 ///  "name-description").
 pub const NAME_DESCRIPTION_ESCAPE_HATCH: &str = "--no-enforce-name-description";
+
+/// Wrapper-only flag suppressing the worktree-place policy for one `worktree add` or `worktree move` invocation.
+pub(crate) const WORKTREE_PLACE_ESCAPE_HATCH: &str = "--no-enforce-worktree-place";

@@ -76,26 +76,22 @@ export type BeamTier = 'spot' | 'shared' | 'performance';
 export const PREFERRED_TIER: BeamTier = 'spot';
 
 /**
- The most virtual CPUs a shared-tier machine may have.
+ The day the published hourly rates in {@link BEAM_TIER_RATES_USD} were read.
 
- `beam vm new`'s `--cpu-tier shared` is "Shared vCPUs, not preemptible. Up to 8
- vCPU / 16 GiB" (`https://docs.beam.cloud/v2/compute/capacity-tiers`, read
- 2026-12-16; issue 6977).
+ Beam's command prints no hourly VM tier price, checked on 2026-12-16 against
+ `beam-client` 0.2.245 (`package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`), so the
+ rates stay written here and every line mvm prints names the day they were read.
  */
-export const SHARED_MAX_VCPUS = 8;
-
-/**
- The most memory a shared-tier machine may have, in gibibytes.
-
- `beam vm new`'s `--cpu-tier shared` is "Shared vCPUs, not preemptible. Up to 8
- vCPU / 16 GiB" (`https://docs.beam.cloud/v2/compute/capacity-tiers`, read
- 2026-12-16; issue 6977).
- */
-export const SHARED_MAX_MEMORY_GIB = 16;
+export const BEAM_RATES_READ_ON = '2026-12-15';
 
 /**
  The hourly price of one vCPU and one GiB of memory on each tier, in USD,
- excluding tax, as Beam's price page published them on 2026-12-15 (issue 6977).
+ excluding tax, as Beam's price page published them on {@link BEAM_RATES_READ_ON}
+ (issue 6977).
+
+ Beam's command prints no hourly VM tier price, checked on 2026-12-16 against
+ `beam-client` 0.2.245 (`package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`), so
+ these published rates stay with the day they were read.
 
  A figure mvm prints is these rates times the machine's own vCPUs and GiB; Beam
  bills by the millisecond, and an hour of the machine is the whole bill stated in

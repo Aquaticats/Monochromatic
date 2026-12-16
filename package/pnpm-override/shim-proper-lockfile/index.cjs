@@ -12,7 +12,7 @@ const {
 } = require('node:fs',);
 const { randomUUID, } = require('node:crypto',);
 const { setTimeout: sleep, } = require('node:timers/promises',);
-const { basename, dirname, resolve, } = require('node:path',);
+const { resolve, } = require('node:path',);
 
 /** Match upstream proper-lockfile's default when caller passes no `retries`. */
 const DEFAULT_RETRIES = 0;
@@ -43,16 +43,20 @@ const PROC_BOOT_ID = '/proc/sys/kernel/random/boot_id';
 const PROC_SELF_PID_NAMESPACE = '/proc/self/ns/pid';
 
 /**
- * Compute the path of the lock file that guards `target`: a `.<basename>.lock`
- * sibling, the same place the previous version of this shim put its lock
- * directory, so an operator watching for a stuck lock looks in the same spot.
+ * Compute the path of the lock that guards `target`, matching upstream
+ * proper-lockfile's `getLockFile`: `options.lockfilePath` when the caller passes
+ * one, and `${absolute}.lock` otherwise. Pi's bundle carries upstream inlined
+ * and does not see the workspace override, so both implementations must name
+ * the same path or they would guard one file with two lock names.
  *
  * @param {string} target
+ * @param {{ lockfilePath?: string } | undefined} [options]
  * @returns {string}
  */
-function lockPathFor(target,) {
-  const absolute = resolve(target,);
-  return resolve(dirname(absolute,), `.${basename(absolute,)}.lock`,);
+function lockPathFor(target, options,) {
+  if (options?.lockfilePath)
+    return resolve(options.lockfilePath,);
+  return `${resolve(target,)}.lock`;
 }
 
 /**
@@ -516,7 +520,7 @@ function inspectLock(lockPath,) {
     const inspection = {
       shape: 'unknown',
       what: entries === 0
-        ? 'an empty lock directory that an earlier version of this shim wrote'
+        ? 'an empty lock directory, which names no process'
         : `a lock directory that holds ${String(entries,)} ${entries === 1 ? 'entry' : 'entries'}`,
       why: 'Nothing in a lock directory names the process that made it.',
       reason: 'directory',
@@ -907,7 +911,7 @@ function beginHold({ lockPath, record, options, },) {
  * @throws Error with `code === 'ELOCKED'`: naming the lock and the process holding it when a live holder has it, and naming the command that clears it when this process cannot judge it
  */
 function acquire(target, options,) {
-  const lockPath = lockPathFor(target,);
+  const lockPath = lockPathFor(target, options,);
   const record = selfRecord();
   if (createExclusiveFile({ path: lockPath, record, },))
     return beginHold({ lockPath, record, options, },);
@@ -940,7 +944,7 @@ function acquire(target, options,) {
  * command that clears it.
  *
  * @param {string} target
- * @param {{ realpath?: boolean, stale?: number, onCompromised?: (error: Error) => void }} [_options] `realpath` is ignored: every caller passes `false`, so the target is treated as already resolved. `stale` is the interval of the ownership check of a held lock. `onCompromised` is called when the held lock stops being this process's.
+ * @param {{ realpath?: boolean, stale?: number, lockfilePath?: string, onCompromised?: (error: Error) => void }} [options] `realpath` is ignored: every caller passes `false`, so the target is treated as already resolved. `lockfilePath` overrides the lock path as upstream's option does. `stale` is the interval of the ownership check of a held lock. `onCompromised` is called when the held lock stops being this process's.
  * @returns {() => void}
  * @example
  *   const release = lockSync('/tmp/auth.json', { realpath: false });
@@ -1031,7 +1035,7 @@ async function attemptLock({ target, options, config, attempt, timeout, },) {
  * undefined` is non-blocking.
  *
  * @param {string} target
- * @param {{ retries?: number | object, stale?: number, onCompromised?: (error: Error) => void, realpath?: boolean }} [options]
+ * @param {{ retries?: number | object, stale?: number, onCompromised?: (error: Error) => void, realpath?: boolean, lockfilePath?: string }} [options]
  * @returns {Promise<() => void>}
  * @example
  *   const release = await lock('/tmp/auth.json', {

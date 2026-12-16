@@ -34,10 +34,12 @@ The refusal names the bad value and says what a valid name looks like.
 
 ### Import
 
-1. Detects the source image format via `qemu-img info`
-2. Validates the image contains an EFI System Partition (UEFI-only requirement)
-3. Converts to both `base.qcow2` (KVM) and `base.vhdx` (Hyper-V)
-4. Stores both formats in `~/.local/share/vmsync/<name>/` with a `vmsync.jsonc` config
+1. Refuses a name whose VM directory already exists, before reading the source image,
+   so another VM's images and overlay are never overwritten
+2. Detects the source image format via `qemu-img info`
+3. Validates the image contains an EFI System Partition (UEFI-only requirement)
+4. Converts to both `base.qcow2` (KVM) and `base.vhdx` (Hyper-V)
+5. Stores both formats in `~/.local/share/vmsync/<name>/` with a `vmsync.jsonc` config
 
 ### Boot + incremental sync
 
@@ -53,6 +55,9 @@ The refusal names the bad value and says what a valid name looks like.
 4. `qemu-img map` identifies which blocks were written (depth 0 in the overlay)
 5. Changed blocks are copied to `base.vhdx` via NBD block-level patching
 6. The overlay is committed back into `base.qcow2` and deleted
+
+If a previous boot left `overlay.qcow2` in place, `vmsync boot` refuses to start and
+names `vmsync sync <name>`, so guest writes in the old overlay are never overwritten.
 
 For a 100 GB disk with 2 GB of changes,
 sync takes ~4 seconds instead of ~5 minutes.
@@ -147,6 +152,10 @@ Hyper-V checkpoint-based differencing (`.avhdx`) for incremental sync is a futur
   },
 }
 ```
+
+A config whose text is not valid JSONC, or whose fields do not match the shape above,
+is refused with an error naming the config file and field. `vmsync list` warns about
+such a VM and still lists every readable VM.
 
 ## Owner answers of 2026-11-10
 

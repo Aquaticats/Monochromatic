@@ -5,16 +5,19 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, } from './constants.ts';
+import { ABSENT, DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, } from './constants.ts';
 import { discoverSensors, } from './hwmon.ts';
+import {
+  describeHardware,
+  recordThermal,
+  throttleShortfall,
+} from './pass-metrics.ts';
 import { resolveLimits, resolveSessionLimits, resolveThermalTuning, } from './paths.ts';
 import { NO_READING, } from './power.ts';
 import {
-  describeHardware,
   INITIAL_STATE_BASE,
-  type PassInputs,
   runPass,
-  throttleShortfall,
+  stateAfterFailedPass,
 } from './run-pass.ts';
 import { INITIAL_STREAKS, } from './streak.ts';
 import {
@@ -25,7 +28,10 @@ import {
   type RecordingLogger,
   TOOL_CGROUP_LEAF,
 } from './test-fixture.ts';
-import type { WatchState, } from './types.ts';
+import type {
+  PassInputs,
+  WatchState,
+} from './types.ts';
 
 /**
  Builds pass inputs for a fresh disposable host, which removes itself when the
@@ -287,6 +293,105 @@ await describe({
         expect(await readdir(inputs.paths.sampleDir,),).toHaveLength(1,);
       },
     },),
+    it({
+      name: 'recordThermal leaves the state unchanged when Tctl cannot be read or holds no number',
+      fn: async function thermalUnavailable() {
+        /**
+         Inputs for a fixture host.
+         */
+        await using fixture = await makeInputs({ env: {}, cpuPressure: 0, },);
+        const { inputs, l, } = fixture;
+        /**
+         Power sample with a clock that would compute a shortfall if a number were read.
+         */
+        const power = { reading: NO_READING, watts: Number.NaN, chiplet1Watts: Number.NaN, chiplet2Watts: Number.NaN, mhz: 4_000, };
+        expect(await recordThermal({
+          state: FRESH,
+          power,
+          cap: 28,
+          detail: '',
+          inputs: { ...inputs, sensors: { ...inputs.sensors, temperatureFile: ABSENT, }, },
+        },),).toBe(FRESH,);
+        expect(await recordThermal({ state: FRESH, power: { ...power, mhz: Number.NaN, }, cap: 28, detail: '', inputs, },),).toBe(FRESH,);
+        await rm(inputs.sensors.temperatureFile,);
+        expect(await recordThermal({ state: FRESH, power, cap: 28, detail: '', inputs, },),).toBe(FRESH,);
+        expect(l.messages.error.some(function isReadFailure(line,): boolean {
+          return line.includes('THERMAL-READ-FAILED',);
+        },),).toBe(true,);
+        await writeFile(inputs.sensors.temperatureFile, 'not-a-number\n',);
+        expect(await recordThermal({ state: FRESH, power, cap: 28, detail: '', inputs, },),).toBe(FRESH,);
+        expect(l.messages.warn.some(function isContentFailure(line,): boolean {
+          return line.includes('THERMAL-CONTENT-INVALID',);
+        },),).toBe(true,);
+        await writeFile(inputs.sensors.temperatureFile, '',);
+        expect(await recordThermal({ state: FRESH, power, cap: 28, detail: '', inputs, },),).toBe(FRESH,);
+      },
+    },),
+    it({
+      name: 'a later step that throws keeps alerts the same pass already logged and their streaks',
+      fn: async function laterFailureKeepsAlerts() {
+        /**
+         Inputs whose CPU pressure limit is 0, so any pressure becomes bad.
+         */
+        await using fixture = await makeInputs({ env: { CPU_WATCH_LIMIT_CPU_SOME: '0', }, cpuPressure: 1, },);
+        const { inputs, l, } = fixture;
+        /**
+         State with burst mode on, so every pass attempts to write a sample row.
+         */
+        const bursting: WatchState = { ...FRESH, burstUntil: 10 * INTERVAL_MS, };
+        const first = await runPass({ state: bursting, inputs, now: INTERVAL_MS, },);
+        const second = await runPass({ state: first, inputs, now: 2 * INTERVAL_MS, },);
+        // Make the sample directory a regular file so the third pass's sample write fails after its alert is logged.
+        await rm(inputs.paths.sampleDir, { recursive: true, force: true, },);
+        await writeFile(inputs.paths.sampleDir, 'not a directory',);
+        /**
+         State after the failing pass, or the previous state when the pass threw as it did before the fix.
+         */
+        const failed = await (async function failingPass(): Promise<WatchState> {
+          try {
+            return await runPass({ state: second, inputs, now: 3 * INTERVAL_MS, },);
+          } catch (error) {
+            expect(error,).toBeInstanceOf(Error,);
+            return second;
+          }
+        }());
+        expect(failed.streaks['cpu-pressure-some-avg10'].alerting,).toBe(true,);
+        expect(l.messages.warn.filter(function isAlert(line,): boolean {
+          return line.includes('ALERT cpu-pressure-some-avg10',);
+        },),).toHaveLength(1,);
+        await rm(inputs.paths.sampleDir, { force: true, },);
+        await runPass({ state: failed, inputs, now: 4 * INTERVAL_MS, },);
+        expect(l.messages.warn.filter(function isAlertAgain(line,): boolean {
+          return line.includes('ALERT cpu-pressure-some-avg10',);
+        },),).toHaveLength(1,);
+      },
+    }),
+    it({
+      name: 'a failed pass advances the tick time so the next pass does not read the failure as scheduler lag',
+      fn: async function failedPassIsNotLag() {
+        /**
+         Inputs for a healthy host.
+         */
+        await using fixture = await makeInputs({ env: {}, cpuPressure: 0, },);
+        const { inputs, l, root, } = fixture;
+        const first = await runPass({ state: FRESH, inputs, now: INTERVAL_MS, },);
+        /**
+         The CPU clock file, whose removal makes the pass fail in samplePower.
+         */
+        const cpuinfo = join(root, 'proc', 'cpuinfo',);
+        const cpuinfoText = await readFile(cpuinfo, 'utf8',);
+        await rm(cpuinfo,);
+        const failed = await runPass({ state: first, inputs, now: 2 * INTERVAL_MS, },);
+        expect(failed.previousTickAt,).toBe(2 * INTERVAL_MS,);
+        expect(l.messages.error.some(function isPassError(line,): boolean {
+          return line.includes('WATCHER-ERROR',);
+        },),).toBe(true,);
+        await writeFile(cpuinfo, cpuinfoText,);
+        const next = await runPass({ state: failed, inputs, now: 3 * INTERVAL_MS, },);
+        expect(next.streaks['scheduler-lag-ms'].bad,).toBe(0,);
+        expect(l.messages.warn,).toEqual([],);
+      },
+    }),
     it({
       name: 'a pass that stalls beyond the interval raises scheduler lag',
       fn: async function lagAlert() {

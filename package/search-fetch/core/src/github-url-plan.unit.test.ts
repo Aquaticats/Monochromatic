@@ -545,6 +545,21 @@ const MAPPED_CASES: readonly MappedCase[] = [
     ],
   },
   {
+    name: 'latest release URL reads the latest release notes without a tag argument',
+    url: 'https://github.com/cli/cli/releases/latest',
+    kind: 'release-notes',
+    attempts: [
+      [
+        required([
+          'release',
+          'view',
+          '--repo',
+          'cli/cli',
+        ],),
+      ],
+    ],
+  },
+  {
     name: 'release tag URL rejoins a slashed tag',
     url: 'https://github.com/cli/cli/releases/tag/release/1.0',
     kind: 'release-notes',
@@ -771,6 +786,11 @@ const UNMAPPED_CASES: readonly UnmappedCase[] = [
     name: 'release download URL has no gh equivalent',
     url: 'https://github.com/cli/cli/releases/download/v2.101.0/gh_2.101.0_linux_amd64.tar.gz',
     reasonPart: 'subsection /download/ has no gh equivalent',
+  },
+  {
+    name: 'latest release download URL has no gh equivalent',
+    url: 'https://github.com/cli/cli/releases/latest/download/gh_2.101.0_linux_amd64.tar.gz',
+    reasonPart: 'subsection /latest/ has no gh equivalent',
   },
   {
     name: 'gist URL without an identifier names no gist',

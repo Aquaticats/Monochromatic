@@ -44,6 +44,16 @@ const NOT_SAFE_INTEGER = Symbol('index does not have safe-integer proof',);
 const EMPTY_ARRAY = [] as const;
 
 /**
+ Unchecked value used to prove `arrayAt` preserves an `any` element type.
+
+ @example
+ ```ts
+ const result = arrayAt({ array: [UNCHECKED_VALUE], index: 0 });
+ ```
+ */
+const UNCHECKED_VALUE: any = undefined;
+
+/**
  Diagnostic code union carried by unordered computed collection.
  
  @example
@@ -111,14 +121,11 @@ await describe({
           array: ['a', { value: 1, }, null],
           index: 2,
         },);
-        const anyElement = undefined as any;
-        const anyResult = arrayAt({ array: [anyElement], index: 0, });
-
         expectTypeOf(first,).toEqualTypeOf<10>();
         expectTypeOf(middle,).toEqualTypeOf<20>();
         expectTypeOf(object,).toEqualTypeOf<{ readonly value: 1; }>();
         expectTypeOf(nullable,).toEqualTypeOf<null>();
-        expectTypeOf(anyResult,).toBeAny();
+        expectTypeOf(arrayAt({ array: [UNCHECKED_VALUE], index: 0, }),).toBeAny();
       },
     },),
 

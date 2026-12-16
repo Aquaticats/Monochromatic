@@ -133,6 +133,20 @@ export const MOVED_ORIGINAL_TEST_TIMEOUT_MS: number = MOVED_ORIGINAL_TEST_MINUTE
 export const MOVED_ORIGINAL_TEST_PASS_DEADLINE_MS: number = MOVED_ORIGINAL_TEST_PASS_MINUTES * MILLISECONDS_PER_MINUTE;
 
 /**
+ Minutes the step that runs every package's `lint:oxlint` after the linter moved may take before the rest are skipped.
+
+ The step runs only on a night whose update moved the linter, so its bound keeps the worst case inside the service's
+ four-hour start timeout beside the update's measured 21 minutes, two 90-minute check passes and the 15-minute
+ moved-original suite step.
+ */
+const LINTER_MOVE_PASS_MINUTES = 15;
+
+/**
+ Longest the step that lints every package after the linter moved may take, in milliseconds.
+ */
+export const LINTER_MOVE_PASS_DEADLINE_MS: number = LINTER_MOVE_PASS_MINUTES * MILLISECONDS_PER_MINUTE;
+
+/**
  Moved-original fuzz test suites that run side by side.
 
  The suites are single-threaded Node processes, and the daily update service is capped at `CPUQuota=200%`, so two at

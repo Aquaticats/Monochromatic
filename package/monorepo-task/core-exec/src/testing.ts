@@ -186,6 +186,7 @@ export {
 } from './daily-update-check-command.ts';
 export {
   CHECK_PASS_DEADLINE_MS,
+  LINTER_MOVE_PASS_DEADLINE_MS,
   MOVED_ORIGINAL_TEST_PARALLEL,
   MOVED_ORIGINAL_TEST_PASS_DEADLINE_MS,
   MOVED_ORIGINAL_TEST_TIMEOUT_MS,
@@ -232,9 +233,21 @@ export {
 } from './daily-update-lock-moves.ts';
 export {
   checksFromTasks,
+  OXLINT_TASK,
   packageDirectoriesWithTask,
   UNIT_TEST_TASK,
 } from './daily-update-package-check-discovery.ts';
+export {
+  linterMoveChecks,
+  linterMoveComparison,
+  linterMoveComparisons,
+  linterMovesOf,
+} from './daily-update-linter-move.ts';
+export {
+  KNOWN_RED_OXLINT_PACKAGES,
+  knownRedOxlintPackageOf,
+  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
+} from './known-red-oxlint-packages.ts';
 export {
   forkOriginalsOf,
   forkTestPackages,

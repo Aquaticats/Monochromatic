@@ -59,6 +59,11 @@ pub use rules_list::{
     RulesListError,
     parse_rules_list,
 };
+/// The default rules path and resolved list entries are owned by the rules-list module.
+use rules_list::{
+    default_rules_path,
+    resolve_rules_list_entries,
+};
 /// Reads the files of a rules list once and joins them into the text the scanner compiles.
 mod rules_snapshot;
 /// In-process candidate snapshots reuse the standalone scan core and redaction rules.
@@ -468,7 +473,7 @@ fn build_self_match_set(
 // }
 // ```
 pub(crate) fn is_walker_skipped(
-    path: &str,
+    path: &std::path::Path,
     skip_set: &std::collections::HashSet<std::path::PathBuf>,
 ) -> bool {
     // What:     Canonicalize per file and lookup in the skip set. A
@@ -519,10 +524,10 @@ fn is_rules_file_name(name: &str) -> bool {
 //           `sub/forbidden-strings.local.txt` (different parent) still scans,
 //           because only a config file at the cwd root is skipped.
 pub(crate) fn is_config_file_at_cwd(
-    path: &str,
+    path: &std::path::Path,
     cwd_canonical: Option<&std::path::Path>,
 ) -> bool {
-    let name_matches = std::path::Path::new(path)
+    let name_matches = path
         .file_name()
         .and_then(std::ffi::OsStr::to_str)
         .is_some_and(is_rules_file_name);
@@ -591,7 +596,7 @@ const BIN_PROBE_SIZE: usize = 8192;
 //   }
 // }
 // ```
-pub(crate) fn read_with_binary_check(path: &str) -> Result<Vec<u8>, std::io::Error> {
+pub(crate) fn read_with_binary_check(path: &std::path::Path) -> Result<Vec<u8>, std::io::Error> {
     /// Imports dependencies used by this module.
     use std::fs::File;
     /// Imports dependencies used by this module.
@@ -619,34 +624,6 @@ pub(crate) fn read_with_binary_check(path: &str) -> Result<Vec<u8>, std::io::Err
 /// when it is set to valid text.
 fn rules_from_environment() -> Option<String> {
     return env::var("FORBIDDEN_STRINGS_RULES").ok();
-}
-
-/// The implicit default rules file,
-///  resolved at the repository root inside a repository and from the working directory outside one.
-fn default_rules_path(repository_root: Option<&std::path::Path>) -> std::path::PathBuf {
-    match repository_root {
-        Some(root) => return root.join("forbidden-strings.local.txt"),
-        None => return std::path::PathBuf::from("forbidden-strings.local.txt"),
-    }
-}
-
-/// Resolves relative rules-list entries against the repository root when the
-/// process runs inside a repository.
-///
-/// Absolute entries and standalone runs keep their paths as written,
-/// so a run outside any repository still resolves relative entries against the working directory.
-fn resolve_rules_list_entries(
-    entries: &mut [RulesEntry],
-    repository_root: Option<&std::path::Path>,
-) {
-    let Some(root) = repository_root else {
-        return;
-    };
-    for entry in entries {
-        if entry.path.is_relative() {
-            entry.path = root.join(&entry.path);
-        }
-    }
 }
 
 /// Run the scanner from real process arguments and environment values.
@@ -737,7 +714,12 @@ pub fn run_cli_from_env() -> Result<i32> {
                 return Ok(2);
             }
         };
-        resolve_rules_list_entries(&mut compile_entries, repository_root.as_deref());
+        if let Err(error) =
+            resolve_rules_list_entries(&mut compile_entries, repository_root.as_deref())
+        {
+            eprintln!("forbidden-strings: --rules: {}", error);
+            return Ok(2);
+        }
         for skipped in runtime_cache::compile_rules_to_cache(&compile_entries)? {
             tracing::info!(path = %skipped.display(), "optional rules file is absent; skipped");
         }
@@ -795,7 +777,15 @@ pub fn run_cli_from_env() -> Result<i32> {
     let rules_entries: Vec<RulesEntry> = match rules_value {
         Some(value) => match parse_rules_list(&value) {
             Ok(mut parsed) => {
-                resolve_rules_list_entries(&mut parsed, repository_root.as_deref());
+                if let Err(error) =
+                    resolve_rules_list_entries(&mut parsed, repository_root.as_deref())
+                {
+                    eprintln!(
+                        "forbidden-strings: invalid rules list in --rules or FORBIDDEN_STRINGS_RULES: {}",
+                        error
+                    );
+                    return Ok(2);
+                }
                 parsed
             }
             Err(error) => {
@@ -837,7 +827,11 @@ pub fn run_cli_from_env() -> Result<i32> {
     // ```ts
     // let files = cli.files;
     // ```
-    let mut files = cli.files;
+    let mut files: Vec<std::path::PathBuf> = cli
+        .files
+        .into_iter()
+        .map(std::path::PathBuf::from)
+        .collect();
     // Logical path overrides pair one-for-one with explicit content file operands.
     let name_paths = cli.name_paths;
     if !name_paths.is_empty() && (all || name_paths.len() != files.len()) {
@@ -965,7 +959,7 @@ pub fn run_cli_from_env() -> Result<i32> {
                 //           diagnostic that can quote a pathname the rules
                 //           forbid.
                 if let Some(gap) = listing.union_gap {
-                    let shown = path_scan::scan_path(&gap.at.to_string_lossy(), &loaded).display;
+                    let shown = path_scan::scan_path_records(&gap.at, &loaded).display;
                     eprintln!(
                         "forbidden-strings: the tracked-file union is unavailable: {}: {}; tracked files that .gitignore hides are not covered by this scan",
                         shown, gap.cause

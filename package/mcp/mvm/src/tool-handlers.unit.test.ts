@@ -621,6 +621,50 @@ await describe({
           },
         },),
         it({
+          name: 'refuses image beside a source machine instead of dropping it',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+            const clone = ctx.sinon.spy(fakeBackend, 'clone',);
+
+            const response = await createTool.handler({
+              name: 'web-08',
+              from: 'web-01',
+              image: 'fedora',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            // A clone boots its source's own disk, so an image named for it cannot be
+            // honoured. Refusing says so; dropping it would leave the caller believing
+            // the clone took the image.
+            expect(create.callCount,).toBe(0,);
+            expect(clone.callCount,).toBe(0,);
+            expect(firstText(response,),).toContain('fedora',);
+            expect(firstText(response,),).toContain('`image`',);
+          },
+        },),
+        it({
+          name: 'refuses location beside a source machine instead of dropping it',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+            const clone = ctx.sinon.spy(fakeBackend, 'clone',);
+
+            const response = await createTool.handler({
+              name: 'web-09',
+              from: 'web-01',
+              location: 'fsn1',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            // A clone carries no location of its own, so a location named for it cannot
+            // be honoured. Refusing says so; dropping it would leave the caller believing
+            // the clone went to the named place.
+            expect(create.callCount,).toBe(0,);
+            expect(clone.callCount,).toBe(0,);
+            expect(firstText(response,),).toContain('fsn1',);
+            expect(firstText(response,),).toContain('`location`',);
+          },
+        },),
+        it({
           name: 'refuses a floor beside a source machine instead of dropping the floor',
           fn: async ctx => {
             const create = ctx.sinon.spy(fakeBackend, 'create',);

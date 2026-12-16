@@ -20,8 +20,9 @@ use crate::change::Change;
 use crate::crate_info::ManifestFile;
 /// Imports `crate::sync::SyncOutput`.
 use crate::sync::SyncOutput;
-/// Imports `crate::sync_test_support::{krate, manifest_text, run_ok, text}`.
+/// Imports `crate::sync_test_support::{issues, krate, manifest_text, run_ok, text}`.
 use crate::sync_test_support::{
+    issues,
     krate,
     manifest_text,
     run_ok,
@@ -367,9 +368,9 @@ fn leaves_a_correct_generated_table_untouched() {
     assert!(output.drift().is_empty());
 }
 
-/// A workspace written as an inline table is not edited.
+/// A standard `[workspace]` table receives the generated table.
 #[test]
-fn leaves_an_inline_workspace_alone() {
+fn writes_the_generated_table_under_a_standard_workspace() {
     let source: String = "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nanyhow = { workspace = true }\n\n[workspace]\n".to_string();
     let output: SyncOutput = run_ok(
         &["[catalog]", "anyhow = \">=1\""],
@@ -379,11 +380,26 @@ fn leaves_an_inline_workspace_alone() {
         manifest_text(&output, "package/cli/a")
             .ends_with("[workspace.dependencies]\nanyhow = \">=1\"\n")
     );
+}
+
+/// An inline `workspace` table that needs generated entries is reported rather than skipped.
+#[test]
+fn refuses_an_inline_workspace_that_needs_generated_entries() {
     let inline: String = "workspace = {}\n[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nanyhow = { workspace = true }\n".to_string();
-    let untouched: SyncOutput = run_ok(
-        &["[catalog]", "anyhow = \">=1\""],
-        &[raw("package/cli/a", &inline)],
+    assert_eq!(
+        issues(
+            &["[catalog]", "anyhow = \">=1\""],
+            &[raw("package/cli/a", &inline)]
+        ),
+        vec!["package/cli/a/Cargo.toml workspace".to_string()]
     );
+}
+
+/// An inline `workspace` table with no inherited dependency stays untouched and clean.
+#[test]
+fn leaves_an_inline_workspace_without_inherited_sites_alone() {
+    let inline: String = "workspace = {}\n[package]\nname = \"a\"\nversion = \"0.1.0\"\n".to_string();
+    let untouched: SyncOutput = run_ok(&["[catalog]"], &[raw("package/cli/a", &inline)]);
     assert_eq!(manifest_text(&untouched, "package/cli/a"), inline);
 }
 

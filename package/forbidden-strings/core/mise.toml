@@ -107,5 +107,5 @@ description = "Start the forbidden-regex release on GitHub and print the run URL
 run = "node ../../crate-release/cli/bin/dispatch-release.ts --crate forbidden-regex"
 
 [tasks."release:wait"]
-description = "Follow the release run that `release` printed, then the cargo-publish run it started, then check crates.io (a library has no GitHub release, so the check ends with PUBLISH CHECK FAILED naming only the missing release assets; the crates.io line is its result): `-- <run URL or id> <version>`"
+description = "Follow the release run that `release` printed, then the cargo-publish run it started, then check crates.io (a library has no GitHub release, so the check skips the release assets and succeeds on the publish run and the crates.io line, or on the publish run alone for an alpha): `-- <run URL or id> <version>`"
 run = "node ../../crate-release/cli/bin/await-release.ts --crate forbidden-regex"

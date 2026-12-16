@@ -42,6 +42,8 @@ use crate::run::{
 };
 /// Imports `Shared` from `crate::server`.
 use crate::server::Shared;
+/// Imports `WatchNotifier` from `crate::watch_notification`.
+use crate::watch_notification::WatchNotifier;
 /// Imports `RpcSink` from `crate::server_connection`.
 use crate::server_connection::RpcSink;
 /// Imports `RecommendedWatcher`,
@@ -216,7 +218,9 @@ fn cycle(
     base: &RunRequest,
     changed: &BTreeSet<String>,
     paths: &mut WatchPaths,
+    notifier: &mut WatchNotifier,
 ) {
+    notifier.finish();
     let mut collected = CollectingSink::default();
     let check = RunRequest {
         mode: RunMode::Check {
@@ -244,6 +248,7 @@ fn cycle(
         }
         return;
     }
+    let mut edited: Vec<String> = Vec::new();
     for drift in drifts {
         let path = drift
             .fields
@@ -255,6 +260,7 @@ fn cycle(
                 "{path} is generated and was edited; it is being regenerated, edit its source instead"
             );
             sink.emit(Event::new("warning", "generated-file-edited", &message));
+            edited.push(path.to_string());
         }
     }
     let write = RunRequest {
@@ -262,9 +268,14 @@ fn cycle(
         ..base.clone()
     };
     let mut after = WatchPaths::default();
-    run_locked(shared, &write, sink, &mut after);
+    let write_code = run_locked(shared, &write, sink, &mut after);
     if !after.files.is_empty() || !after.directories.is_empty() {
         *paths = after;
+    }
+    if write_code == EXIT_CLEAN {
+        for path in edited {
+            notifier.notify_edited(&path);
+        }
     }
 }
 
@@ -308,7 +319,8 @@ pub fn watch_connection(
         "watching; the first run brings every generated file current",
     ));
     let mut changed: BTreeSet<String> = BTreeSet::new();
-    cycle(shared, &mut sink, &base, &changed, &mut paths);
+    let mut notifier = WatchNotifier::default();
+    cycle(shared, &mut sink, &base, &changed, &mut paths, &mut notifier);
     let mut last_ping = Instant::now();
     loop {
         let wanted = watch_targets(&root, config_path, &paths);
@@ -320,7 +332,7 @@ pub fn watch_connection(
         // the watch produced no event. One more cycle, started after the watch exists, settles it:
         // anything changed later is reported by the watcher.
         if armed_new {
-            cycle(shared, &mut sink, &base, &BTreeSet::new(), &mut paths);
+            cycle(shared, &mut sink, &base, &BTreeSet::new(), &mut paths, &mut notifier);
             continue;
         }
         // A closed client is noticed by a failing write, so ping on a clock, not only when the file system is quiet.
@@ -348,7 +360,7 @@ pub fn watch_connection(
         if changed.is_empty() {
             continue;
         }
-        cycle(shared, &mut sink, &base, &changed, &mut paths);
+        cycle(shared, &mut sink, &base, &changed, &mut paths, &mut notifier);
     }
 }
 

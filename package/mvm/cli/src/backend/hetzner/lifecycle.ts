@@ -555,6 +555,9 @@ export async function hetznerClone(
     ...((serverType === undefined) ? {} : { serverType, }),
   },);
   validateHetznerName(destination,);
+  // The source is a server name this backend looks up, so it gets the same
+  // validation as every other name entry point before any request is made.
+  validateHetznerName(source,);
   /**
    Logger scoped to this clone so steps are namespaced.
    */

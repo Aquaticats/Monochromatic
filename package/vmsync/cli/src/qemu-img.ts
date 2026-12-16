@@ -6,6 +6,10 @@
  @module
  */
 
+import {
+  open,
+  unlink,
+} from 'node:fs/promises';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -179,19 +183,54 @@ export async function createOverlay(
   },);
   rl.info(`creating overlay backed by ${backingPath}`,);
 
-  await spawn({
-    command: 'qemu-img',
-    args: [
-      'create',
-      '-f',
-      'qcow2',
-      '-b',
-      backingPath,
-      '-F',
-      'qcow2',
+  try {
+    /**
+     Atomically claims the overlay path, refusing an existing overlay.
+     */
+    const handle = await open(
       overlayPath,
-    ],
-  },);
+      'wx',
+    );
+    await handle.close();
+  }
+  catch (error) {
+    if (!Error.isError(error,))
+      throw error;
+    if (('code' in error) && (error.code === 'EEXIST')) {
+      throw new Error(
+        `refusing to overwrite existing overlay at ${overlayPath}: `
+          + 'it may hold unsynced guest writes; run `vmsync sync <name>` to apply them, '
+          + 'or remove it only if it holds no unsynced writes',
+        { cause: error, },
+      );
+    }
+    throw error;
+  }
+
+  try {
+    await spawn({
+      command: 'qemu-img',
+      args: [
+        'create',
+        '-f',
+        'qcow2',
+        '-b',
+        backingPath,
+        '-F',
+        'qcow2',
+        overlayPath,
+      ],
+    },);
+  }
+  catch (error) {
+    try {
+      await unlink(overlayPath,);
+    }
+    catch (cleanupError) {
+      rl.warn(`could not remove placeholder overlay ${overlayPath}: ${String(cleanupError)}`,);
+    }
+    throw error;
+  }
 
   rl.info(`overlay created at ${overlayPath}`,);
 }

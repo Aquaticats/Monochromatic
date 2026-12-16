@@ -622,6 +622,47 @@ The reason is in the watcher's log:
 it ended two runs of `ccgr` on 2026-12-08 at 09:03 while the machine stood still,
 and Claude Code runs a command whose hook gave no verdict.
 
+#### What is built, and what Claude Code does without a verdict (recorded 2026-12-16T10:29:41-05:00)
+
+Built and running since 2026-12-16:
+a hook that decides writes down how long it may take,
+the watcher leaves it alone until then,
+and the hook's own limit starts before it touches the disk.
+
+Measured on the same day with the installed Claude Code 2.1.348 and the built guardrail,
+against a stand-in for the provider,
+with one harmless command for each case:
+
+- The registration as it is:
+  the command ran when the guardrail was ended with `SIGTERM`,
+  when it was killed with `SIGKILL`,
+  and when its program file was missing.
+  Claude Code showed a warning that the hook gave no usable answer.
+- With `"onFailure": "block"` at the hook's entry:
+  the command was refused in all three cases,
+  with a message that names the hook and that setting.
+
+So the registration decides what happens without a verdict,
+and the watcher does not.
+The registration is unchanged.
+
+#### A command without a verdict keeps running (recorded 2026-12-16T15:39:56-05:00)
+
+Asked whether Claude Code should refuse a command when the guardrail gives no answer at all,
+the owner picked "Keep running it",
+against the recommendation to refuse it.
+The option's text,
+quoted:
+"nothing changes; the command runs and Claude Code shows a warning that the hook gave no usable answer."
+What it gives up,
+as the question said:
+when the computer is overloaded or the plugin is broken,
+commands run without being judged,
+and the warning may go unnoticed.
+What it keeps:
+a guardrail that is broken for good never stops a session.
+So `"onFailure"` stays out of the registration of `package/claude-code-plugin/guardrail`.
+
 ### A check after each push compares each plugin bundle with its source
 
 Asked what checks that a plugin's committed build matches its source (issue 6265),

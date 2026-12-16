@@ -179,6 +179,43 @@ fn malformed_lists_exit_2() {
     fs::remove_dir_all(root).expect("remove fixture");
 }
 
+/// Two spellings of one file are refused before reading it twice.
+#[test]
+fn two_spellings_of_one_rules_file_exit_2() {
+    let root = two_file_fixture("alias");
+    let output = scanner(&root)
+        .args(["--rules", "shared.txt,./shared.txt", "target.txt"])
+        .output()
+        .expect("run");
+    let stderr = stderr_of(&output);
+    assert_eq!(output.status.code(), Some(2), "{stderr}");
+    assert!(
+        stderr.contains("entry 2 names the same file as entry 1"),
+        "{stderr}"
+    );
+    fs::remove_dir_all(root).expect("remove fixture");
+}
+
+/// A symlink spelling of a listed rules file is the same file and exits 2.
+#[cfg(unix)]
+#[test]
+fn a_symlink_spelling_of_one_rules_file_exits_2() {
+    let root = two_file_fixture("symlink-alias");
+    std::os::unix::fs::symlink(root.join("shared.txt"), root.join("alias.txt"))
+        .expect("create alias symlink");
+    let output = scanner(&root)
+        .args(["--rules", "shared.txt,alias.txt", "target.txt"])
+        .output()
+        .expect("run");
+    let stderr = stderr_of(&output);
+    assert_eq!(output.status.code(), Some(2), "{stderr}");
+    assert!(
+        stderr.contains("entry 2 names the same file as entry 1"),
+        "{stderr}"
+    );
+    fs::remove_dir_all(root).expect("remove fixture");
+}
+
 /// A path ending in a question mark is named as optional by doubling the mark.
 #[test]
 fn a_doubled_question_mark_names_a_path_that_ends_in_one() {

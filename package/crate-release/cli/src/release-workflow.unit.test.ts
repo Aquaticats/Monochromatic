@@ -17,7 +17,10 @@ import {
   lockFileName,
   manifestFileName,
   maximumShaLength,
+  outputNameCrateNameReplacement,
+  outputNameSeparator,
   publishReleaseCommitInput,
+  publishStateFields,
   registryFileName,
   releaseCommitOutput,
   releaseHosts,
@@ -35,6 +38,7 @@ import { findRepositoryRoot } from './repository-root.ts';
 import {
   blockBelow,
   indentOf,
+  jobBlocks,
   runScripts,
 } from './workflow-text.ts';
 
@@ -128,6 +132,73 @@ function lockNamesCrateAsPath({ text, name }: { text: string; name: string }): b
       return true;
   }
   return false;
+}
+
+/**
+ Read the quoted string values of one TOML table in a manifest.
+
+ @param lines - manifest lines
+ @param header - table header, brackets included
+ @returns the values by key; empty when the table is absent
+ */
+function tableValues({
+  lines,
+  header,
+}: {
+  readonly lines: readonly string[];
+  readonly header: string;
+}): ReadonlyMap<string, string> {
+  const at = lines.findIndex(function isHeader(line) {
+    return line.trim() === header;
+  });
+  if (at === (-1))
+    return new Map();
+  const values = new Map<string, string>();
+  for (let index = at + 1; index < lines.length; index++) {
+    const trimmed = lines[index]?.trim() ?? '';
+    if (trimmed.startsWith('['))
+      break;
+    if ((trimmed === '') || trimmed.startsWith('#'))
+      continue;
+    const equals = trimmed.indexOf('=');
+    if (equals === (-1))
+      continue;
+    const key = trimmed.slice(0, equals)
+      .trim();
+    const raw = trimmed.slice(equals + 1)
+      .trim();
+    if (raw.startsWith('"') && raw.endsWith('"') && (raw.length >= 2))
+      values.set(key, raw.slice(1, -1));
+  }
+  return values;
+}
+
+/**
+ Whether a crate's publish jobs package a Windows archive as zip.
+
+ @param lines - publish workflow lines
+ @param crateName - crate whose jobs to inspect
+ @returns true when a job of the crate runs 7z
+ */
+function releaseBuildsWindowsZip({
+  lines,
+  crateName,
+}: {
+  readonly lines: readonly string[];
+  readonly crateName: string;
+}): boolean {
+  const shouldPublish = `${crateName.replaceAll('-', outputNameCrateNameReplacement)}${outputNameSeparator}${publishStateFields.shouldPublish}`;
+  return jobBlocks(lines)
+    .filter(function isCrateJob(job) {
+      return job.lines.some(function namesCrate(line) {
+        return line.includes(shouldPublish);
+      });
+    })
+    .some(function packagesZip(job) {
+      return job.lines.some(function uses7z(line) {
+        return line.includes('7z a');
+      });
+    });
 }
 
 /**
@@ -618,6 +689,39 @@ await describe({
                   const lines = (await readRepositoryFile(manifestPath)).split('\n');
                   for (const bin of entry.checkBins)
                     expect(lines).toContain(`name = "${bin}"`);
+                },
+              }),
+              it({
+                name: 'the check binaries tell which crates publish GitHub release archives',
+                fn: async () => {
+                  const publishesRelease = publishLines.some(function hasTag(line) {
+                    return line.trim() === `tag="${name}-v\${VERSION}"`;
+                  });
+                  expect(entry.checkBins.length > 0).toBe(publishesRelease);
+                },
+              }),
+              it({
+                name: 'a crate that ships release archives declares the binstall layout its tag and archive names use',
+                fn: async () => {
+                  if (entry.checkBins.length === 0)
+                    return;
+                  const lines = (await readRepositoryFile(manifestPath)).split('\n');
+                  expect(publishLines.some(function hasTag(line) {
+                    return line.trim() === `tag="${name}-v\${VERSION}"`;
+                  })).toBe(true);
+                  const values = tableValues({ lines, header: '[package.metadata.binstall]' });
+                  expect(values.get('pkg-url')).toBe('{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }');
+                  expect(values.get('bin-dir')).toBe('{ name }-{ version }-{ target }/{ bin }{ binary-ext }');
+                  expect(values.get('pkg-fmt')).toBe('tgz');
+                  if (releaseBuildsWindowsZip({ lines: publishLines, crateName: name })) {
+                    for (const target of ['x86_64-pc-windows-msvc', 'aarch64-pc-windows-msvc']) {
+                      const override = tableValues({
+                        lines,
+                        header: `[package.metadata.binstall.overrides.${target}]`,
+                      });
+                      expect(override.get('pkg-fmt')).toBe('zip');
+                    }
+                  }
                 },
               }),
               it({

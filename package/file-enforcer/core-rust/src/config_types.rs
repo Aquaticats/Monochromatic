@@ -164,6 +164,13 @@ pub enum RuleConfig {
         /// a member the manifest does not have is added as its record's last member.
         edits: Vec<KeyEdit>,
     },
+    /// Keep each published package's `publishConfig.exports` equal to its `exports` map without the `./ts` source subpaths.
+    PublishExports {
+        /// Unique rule id.
+        id: String,
+        /// Manifest globs.
+        manifests: Vec<String>,
+    },
     /// Write a Mise config listing the existing non-empty directories that match the globs.
     MisePathList {
         /// Unique rule id.
@@ -295,6 +302,10 @@ impl RuleConfig {
                 id,
                 ..
             } => return id,
+            RuleConfig::PublishExports {
+                id,
+                ..
+            } => return id,
             RuleConfig::MisePathList {
                 id,
                 ..
@@ -347,6 +358,9 @@ impl RuleConfig {
             RuleConfig::JsonKeys {
                 ..
             } => return "json-keys",
+            RuleConfig::PublishExports {
+                ..
+            } => return "publish-exports",
             RuleConfig::MisePathList {
                 ..
             } => return "mise-path-list",

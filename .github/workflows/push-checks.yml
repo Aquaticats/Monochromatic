@@ -132,6 +132,11 @@ jobs:
       check-logger-fuzz-record: ${{ steps.plan.outputs.check-logger-fuzz-record }}
       check-logger-fuzz-fail: ${{ steps.plan.outputs.check-logger-fuzz-fail }}
       check-logger-fuzz-reason: ${{ steps.plan.outputs.check-logger-fuzz-reason }}
+      check-oxlint-packages-runs: ${{ steps.plan.outputs.check-oxlint-packages-runs }}
+      check-oxlint-packages-since: ${{ steps.plan.outputs.check-oxlint-packages-since }}
+      check-oxlint-packages-record: ${{ steps.plan.outputs.check-oxlint-packages-record }}
+      check-oxlint-packages-fail: ${{ steps.plan.outputs.check-oxlint-packages-fail }}
+      check-oxlint-packages-reason: ${{ steps.plan.outputs.check-oxlint-packages-reason }}
       check-pnpr-config-drift-runs: ${{ steps.plan.outputs.check-pnpr-config-drift-runs }}
       check-pnpr-config-drift-since: ${{ steps.plan.outputs.check-pnpr-config-drift-since }}
       check-pnpr-config-drift-record: ${{ steps.plan.outputs.check-pnpr-config-drift-record }}
@@ -197,14 +202,21 @@ jobs:
       check-unit-toml-edit-core-record: ${{ steps.plan.outputs.check-unit-toml-edit-core-record }}
       check-unit-toml-edit-core-fail: ${{ steps.plan.outputs.check-unit-toml-edit-core-fail }}
       check-unit-toml-edit-core-reason: ${{ steps.plan.outputs.check-unit-toml-edit-core-reason }}
+      check-plugin-bundles-runs: ${{ steps.plan.outputs.check-plugin-bundles-runs }}
+      check-plugin-bundles-since: ${{ steps.plan.outputs.check-plugin-bundles-since }}
+      check-plugin-bundles-record: ${{ steps.plan.outputs.check-plugin-bundles-record }}
+      check-plugin-bundles-fail: ${{ steps.plan.outputs.check-plugin-bundles-fail }}
+      check-plugin-bundles-reason: ${{ steps.plan.outputs.check-plugin-bundles-reason }}
       catalog-specifiers-outcome: ${{ steps.catalog-specifiers.outcome }}
       committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
       forbidden-strings-outcome: ${{ steps.forbidden-strings.outcome }}
       lint-outcome: ${{ steps.lint.outcome }}
+      oxlint-packages-outcome: ${{ steps.oxlint-packages.outcome }}
       local-file-drift-outcome: ${{ steps.local-file-drift.outcome }}
       pnpr-config-drift-outcome: ${{ steps.pnpr-config-drift.outcome }}
       toolchain-lock-drift-outcome: ${{ steps.toolchain-lock-drift.outcome }}
       unit-container-limit-core-outcome: ${{ steps.unit-container-limit-core.outcome }}
+      plugin-bundles-outcome: ${{ steps.plugin-bundles.outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -287,6 +299,16 @@ jobs:
         run: echo The changed static files passed the repository linter at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: task-run prepare:pnpm
+      - name: Lint the changed TypeScript packages with Oxlint
+        id: oxlint-packages
+        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-runs == 'true' }}
+        continue-on-error: true
+        env:
+          SINCE: ${{ steps.plan.outputs.check-oxlint-packages-since }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-record == 'on-success' && steps.oxlint-packages.outcome == 'success' }}
+        run: echo The changed TypeScript packages passed Oxlint at this commit
       - name: Local file drift
         id: local-file-drift
         if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-runs == 'true' }}
@@ -307,6 +329,16 @@ jobs:
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-record == 'on-success' && steps.pnpr-config-drift.outcome == 'success' }}
         run: echo The pnpr server configuration passed at this commit
+      - name: Check every committed plugin bundle against its source
+        id: plugin-bundles
+        if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-runs == 'true' }}
+        continue-on-error: true
+        env:
+          SINCE: ${{ steps.plan.outputs.check-plugin-bundles-since }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-record == 'on-success' && steps.plugin-bundles.outcome == 'success' }}
+        run: echo Every committed plugin bundle matches its source at this commit
       - name: Run the container-limit ledger test, which reads every tracked file
         id: unit-container-limit-core
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-runs == 'true' }}

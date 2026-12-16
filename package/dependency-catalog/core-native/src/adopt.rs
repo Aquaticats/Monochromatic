@@ -72,17 +72,52 @@ fn plan_git_group(
         None => &first.literal,
     };
     let mut agrees: bool = true;
+    let mut differing: Vec<&str> = Vec::new();
     for site in group {
-        if !same_entry(&site.literal, pin) {
-            agrees = false;
+        if same_entry(&site.literal, pin) {
+            continue;
+        }
+        agrees = false;
+        if let (
+            Entry::Git {
+                git: site_git,
+                rev: site_rev,
+                ..
+            },
+            Entry::Git {
+                git: pin_git,
+                rev: pin_rev,
+                ..
+            },
+        ) = (&site.literal, pin)
+        {
+            if (site_git != pin_git) && !differing.contains(&"git URL") {
+                differing.push("git URL");
+            }
+            if (site_rev != pin_rev) && !differing.contains(&"rev") {
+                differing.push("rev");
+            }
+        }
+        if (site.literal.package() != pin.package()) && !differing.contains(&"package rename") {
+            differing.push("package rename");
         }
     }
     if !agrees {
+        let fields: String = differing.join(", ");
+        let remedy: String = if (differing.len() == 1) && (differing[0] == "rev") {
+            "pin every crate to one `rev`".to_string()
+        } else if (differing.len() == 1) && (differing[0] == "git URL") {
+            "use one `git` URL for every crate".to_string()
+        } else if (differing.len() == 1) && (differing[0] == "package rename") {
+            "use one `package` rename for every crate".to_string()
+        } else {
+            "make every crate use the same `git` URL, `rev`, and `package` rename".to_string()
+        };
         issues.push(SyncIssue {
             file: first.manifest_path.clone(),
             location: name.to_string(),
-            problem: format!("crates pin {name} to different git revisions"),
-            remedy: "pin every crate to one `rev`".to_string(),
+            problem: format!("crates pin {name} to different git sources: they disagree on {fields}"),
+            remedy,
         });
         return None;
     }

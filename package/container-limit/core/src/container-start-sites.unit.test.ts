@@ -207,6 +207,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ...[
     'mise.toml',
     'package/browserslist/core-rust/bin/regenerate-conformance.ts',
+    'package/config/opensnitch-ebpf-module-rebuild/mise.toml',
     'package/config/pnpr/mise.toml',
     'package/config/pnpr/task.ts',
     'package/container-limit/core/src/index.ts',

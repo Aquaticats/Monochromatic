@@ -389,6 +389,12 @@ mod builtin;
 #[path = "binary_name_description_tests.rs"]
 mod name_description;
 
+/// The optional worktree-place policy:
+///  an add or move outside the repository's place is refused and makes nothing,
+///  and the policy runs only where a repository lists it.
+#[path = "binary_worktree_place_tests.rs"]
+mod worktree_place;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]

@@ -74,18 +74,18 @@ pub(crate) fn repository_root() -> Option<std::path::PathBuf> {
 ///  not its target,
 ///  must be scanned.
 pub(crate) fn logical_path(
-    path: &str,
+    path: &Path,
     root: Option<&Path>,
-) -> String {
+) -> std::path::PathBuf {
     let Some(repository) = root else {
-        return path.to_string();
+        return path.to_path_buf();
     };
-    let input = Path::new(path);
+    let input = path;
     let absolute = if input.is_absolute() {
         input.to_path_buf()
     } else {
         let Ok(cwd) = std::env::current_dir() else {
-            return path.to_string();
+            return path.to_path_buf();
         };
         cwd.join(input)
     };
@@ -97,12 +97,10 @@ pub(crate) fn logical_path(
             normalized.push(part.as_os_str());
         }
     }
-    if let Ok(relative) = normalized.strip_prefix(repository)
-        && let Some(name) = relative.to_str()
-    {
-        return name.to_string();
+    if let Ok(relative) = normalized.strip_prefix(repository) {
+        return relative.to_path_buf();
     }
-    return path.to_string();
+    return path.to_path_buf();
 }
 
 /// Matches one non-empty,
@@ -223,13 +221,13 @@ fn scan_normalized_records(
     };
 }
 
-/// Render canonical pathname records for the existing standalone and fuzz text consumers.
-pub(crate) fn scan_path(
-    path: &str,
+/// Render canonical pathname records for a native path in standalone scans.
+pub(crate) fn scan_path_native(
+    path: &Path,
     loaded: &LoadedRules,
 ) -> PathScan {
     // Borrow the rules once; all matching and redaction remains inside the canonical scan.
-    let records: PathScanRecords = scan_path_records(Path::new(path), loaded);
+    let records: PathScanRecords = scan_path_records(path, loaded);
     let mut findings: Vec<String> = Vec::<String>::new();
     for finding in records.findings {
         findings.push(finding.render(records.display.as_str()));
@@ -238,6 +236,15 @@ pub(crate) fn scan_path(
         display: records.display,
         findings,
     };
+}
+
+/// Render canonical pathname records for the existing fuzz text consumers.
+#[cfg(any(test, feature = "fuzzing"))]
+pub(crate) fn scan_path(
+    path: &str,
+    loaded: &LoadedRules,
+) -> PathScan {
+    return scan_path_native(Path::new(path), loaded);
 }
 
 /// Unit tests keep the name-matching and masking contract beside its owner.

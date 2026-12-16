@@ -21,7 +21,25 @@ await describe({
           name: 'returns the override as a number or the fallback when unset',
           fn: async function overrides() {
             expect(limitFromEnv({ env: { CPU_WATCH_LIMIT_LAG: '100', }, name: 'LAG', fallback: 250, },),).toBe(100,);
+            expect(limitFromEnv({ env: { CPU_WATCH_LIMIT_LAG: '0', }, name: 'LAG', fallback: 250, },),).toBe(0,);
             expect(limitFromEnv({ env: {}, name: 'LAG', fallback: 250, },),).toBe(250,);
+          },
+        },),
+        it({
+          name: 'rejects an empty or non-numeric override, naming the variable and its value',
+          fn: async function rejectsInvalid() {
+            for (const [raw, named,] of [['25O', '25O',], ['', '',], ['   ', '   ',], ['Infinity', 'Infinity',],] as const) {
+              let caught: unknown;
+              try {
+                limitFromEnv({ env: { CPU_WATCH_LIMIT_LAG: raw, }, name: 'LAG', fallback: 250, },);
+              } catch (error) {
+                caught = error;
+              }
+              expect(caught,).toBeInstanceOf(Error,);
+              const { message, } = caught as Error;
+              expect(message,).toContain('CPU_WATCH_LIMIT_LAG',);
+              expect(message,).toContain(JSON.stringify(named,),);
+            }
           },
         },),
       ],
@@ -84,7 +102,36 @@ await describe({
               hwmonRoot: '/sys/class/hwmon',
               procRoot: '/proc',
               sampleDir: '/home/x/.local/share/claude-cpu-cap/samples',
+              hookClaimsDir: '/home/x/.local/state/monochromatic/hook-run-claims',
             },);
+          },
+        },),
+        it({
+          name: 'places the claims folder under the runtime folder when it is named',
+          fn: async function runtimeClaims() {
+            /**
+             Resolved paths with a named runtime folder.
+             */
+            const resolved = resolvePaths({
+              env: { XDG_RUNTIME_DIR: '/run/user/1234', },
+              uid: 1_234,
+              home: '/home/x',
+            },);
+            expect(resolved.hookClaimsDir,).toBe('/run/user/1234/monochromatic/hook-run-claims',);
+          },
+        },),
+        it({
+          name: 'falls back to the home claims folder when the runtime folder is empty',
+          fn: async function emptyRuntimeClaims() {
+            /**
+             Resolved paths with the runtime folder set to the empty string.
+             */
+            const resolved = resolvePaths({
+              env: { XDG_RUNTIME_DIR: '', },
+              uid: 1_234,
+              home: '/home/x',
+            },);
+            expect(resolved.hookClaimsDir,).toBe('/home/x/.local/state/monochromatic/hook-run-claims',);
           },
         },),
         it({
@@ -99,6 +146,7 @@ await describe({
                 CPU_WATCH_HWMON_ROOT: '/c',
                 CPU_WATCH_PROC_ROOT: '/d',
                 CPU_WATCH_SAMPLE_DIR: '/e',
+                CPU_WATCH_HOOK_CLAIMS_DIR: '/h',
               },
               uid: 1,
               home: '/home/x',
@@ -110,6 +158,7 @@ await describe({
               hwmonRoot: '/c',
               procRoot: '/d',
               sampleDir: '/e',
+              hookClaimsDir: '/h',
             },);
           },
         },),

@@ -106,7 +106,7 @@ async function pollProgress({
  
  @param destPath - File path the body is written to, which may be a temporary name
  
- @param savedPath - Path the saved-file line names, the destination the caller publishes
+ @param savedPath - Path the saved-file line names when it differs from destPath; defaults to destPath
  
  @param response - Fetch response with a body to stream
  
@@ -121,12 +121,12 @@ async function pollProgress({
  */
 export async function writeWithProgress({
   destPath,
-  savedPath,
+  savedPath = destPath,
   response,
   rl,
 }: {
   readonly destPath: string;
-  readonly savedPath: string;
+  readonly savedPath?: string;
   readonly response: Response;
   readonly rl: { readonly info: (msg: string,) => void; };
 },): Promise<void> {
@@ -158,24 +158,29 @@ export async function writeWithProgress({
   },);
 
   /**
+   Stops the background poller and waits for its final tick.
+   */
+  async function stopProgress(): Promise<void> {
+    controller.abort();
+    await progressDone;
+  }
+
+  /**
    Response body stream destructured for null-check; null bodies trigger an explicit error.
    */
   // Stream response body to disk via AsyncIterable protocol (runtime-neutral)
   const { body, } = response;
   if (body === null) {
-    controller.abort();
-    await progressDone;
+    await stopProgress();
     throw new Error(`response body is null for ${destPath}`,);
   }
   {
     /**
-     Stops the progress poller whether the stream finished or failed; a failed
-     stream must not leave the polling delay keeping the command alive.
+     Stops the background poller when the stream finishes or fails.
      */
-    await using _polling = {
+    await using _progressPoller = {
       async [Symbol.asyncDispose](): Promise<void> {
-        controller.abort();
-        await progressDone;
+        await stopProgress();
       },
     };
     await pipeline(

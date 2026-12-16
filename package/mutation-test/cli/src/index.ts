@@ -97,6 +97,7 @@ export {
 export {
   buildRunReport,
   formatTerminalSummary,
+  isActionableMutation,
   RUN_REPORT_SCHEMA_VERSION,
   type RunMutantRecord,
   type RunReport,
@@ -104,6 +105,7 @@ export {
 } from './host/report.ts';
 export type {
   FinalMutantResult,
+  FinalMutantStatus,
   OrchestrateOptions,
   RunOutcome,
 } from './host/orchestrate-types.ts';

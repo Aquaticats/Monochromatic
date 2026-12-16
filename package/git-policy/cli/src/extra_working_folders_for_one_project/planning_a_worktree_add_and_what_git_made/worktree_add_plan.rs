@@ -18,10 +18,9 @@
 /// Import the two words of that reading a control names,
 /// which the release build never reads.
 #[cfg(test)]
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::{
-    copy_add_operands,
-    creating_destination,
-};
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::creating_destination;
+#[cfg(test)]
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::copy_add_operands;
 /// Import the questions about a path that the plan's own destination asks.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte::{
     is_slash,

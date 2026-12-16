@@ -34,8 +34,13 @@
 /// so a path named twice is reported with both positions.
 use std::collections::HashMap;
 /// Owns the path of each named rules file,
-/// which the caller reads later.
-use std::path::PathBuf;
+/// which the caller reads later,
+/// and carries the components its comparison key folds.
+use std::path::{
+    Component,
+    Path,
+    PathBuf,
+};
 
 /// The separator between entries.
 const SEPARATOR: char = ',';
@@ -114,6 +119,107 @@ impl std::fmt::Display for RulesListError {
 /// Lets the refusal travel through `anyhow` and `?`.
 impl std::error::Error for RulesListError {}
 
+/// Lexically normalizes a path for duplicate comparison without touching the filesystem.
+///
+/// What:
+///  drops `.` components and folds an internal `..` against the preceding ordinary component,
+///  keeping a leading `..` and any root or prefix.
+///  Why:
+///  two spellings of the same file (`foo` and `./foo`,
+///  or `conf/rules.txt` and `conf/../conf/rules.txt`)
+///  must compare equal before any file is read,
+///  as the grammar promises.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lexicalPathKey(path: Path): PathBuf { ... }
+/// ```
+pub(crate) fn lexical_path_key(path: &Path) -> PathBuf {
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                let last_normal = matches!(
+                    normalized.components().next_back(),
+                    Some(Component::Normal(_))
+                );
+                if last_normal {
+                    normalized.pop();
+                } else {
+                    normalized.push(component.as_os_str());
+                }
+            }
+            _ => normalized.push(component.as_os_str()),
+        }
+    }
+    return normalized;
+}
+
+/// The identity key of one resolved rules path for duplicate detection.
+///
+/// What:
+///  uses the filesystem's canonical path when it exists,
+///  and the lexical normalization otherwise.
+///  Why:
+///  symlink and absolute spellings of one existing file must compare equal,
+///  while an absent optional entry still needs a stable key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function path_identity_key(path: Path): PathBuf {
+///   try { return realpathSync(path) } catch { return lexicalPathKey(path) }
+/// }
+/// ```
+pub(crate) fn path_identity_key(path: &Path) -> PathBuf {
+    if let Ok(canonical) = std::fs::canonicalize(path) {
+        return canonical;
+    }
+    return lexical_path_key(path);
+}
+
+/// The implicit default rules file,
+///  resolved at the repository root inside a repository and from the working directory outside one.
+pub(crate) fn default_rules_path(repository_root: Option<&std::path::Path>) -> std::path::PathBuf {
+    match repository_root {
+        Some(root) => return root.join("forbidden-strings.local.txt"),
+        None => return std::path::PathBuf::from("forbidden-strings.local.txt"),
+    }
+}
+
+/// Resolves relative rules-list entries against the repository root when the
+/// process runs inside a repository,
+/// and refuses two entries that name one file under different spellings.
+///
+/// Absolute entries and standalone runs keep their paths as written,
+/// so a run outside any repository still resolves relative entries against the working directory.
+pub(crate) fn resolve_rules_list_entries(
+    entries: &mut [RulesEntry],
+    repository_root: Option<&std::path::Path>,
+) -> Result<(), RulesListError> {
+    if let Some(root) = repository_root {
+        for entry in &mut *entries {
+            if entry.path.is_relative() {
+                entry.path = root.join(&entry.path);
+            }
+        }
+    }
+    let mut first_positions: std::collections::HashMap<std::path::PathBuf, usize> =
+        std::collections::HashMap::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let position: usize = index + 1;
+        let key: std::path::PathBuf = path_identity_key(&entry.path);
+        if let Some(&first) = first_positions.get(&key) {
+            return Err(RulesListError::DuplicatePath {
+                first,
+                position,
+            });
+        }
+        first_positions.insert(key, position);
+    }
+    return Ok(());
+}
+
 /// Parses a rules-list value into its ordered entries.
 ///
 /// A value without `,` or a trailing `?` yields one required entry holding the whole value.
@@ -128,8 +234,8 @@ pub fn parse_rules_list(value: &str) -> Result<Vec<RulesEntry>, RulesListError> 
         return Err(RulesListError::Empty);
     }
     let mut entries: Vec<RulesEntry> = Vec::new();
-    // Maps each named path to its first position, so duplicate detection stays linear in the value's length.
-    let mut first_positions: HashMap<&str, usize> = HashMap::new();
+    // Maps each normalized path key to its first position, so duplicate detection stays linear in the value's length.
+    let mut first_positions: HashMap<PathBuf, usize> = HashMap::new();
     for (index, raw) in value.split(SEPARATOR).enumerate() {
         let position: usize = index + 1;
         let (name, optional): (&str, bool) = match raw.strip_suffix(OPTIONAL_MARKER) {
@@ -141,13 +247,14 @@ pub fn parse_rules_list(value: &str) -> Result<Vec<RulesEntry>, RulesListError> 
                 position,
             });
         }
-        if let Some(&first) = first_positions.get(name) {
+        let key: PathBuf = lexical_path_key(Path::new(name));
+        if let Some(&first) = first_positions.get(&key) {
             return Err(RulesListError::DuplicatePath {
                 first,
                 position,
             });
         }
-        first_positions.insert(name, position);
+        first_positions.insert(key, position);
         entries.push(RulesEntry {
             path: PathBuf::from(name),
             optional,

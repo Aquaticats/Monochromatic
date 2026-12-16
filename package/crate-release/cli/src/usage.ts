@@ -119,7 +119,8 @@ the ${defaultWorkflow} run that it started, then checks crates.io for <version> 
 assets. The ${defaultWorkflow} run is the one that publishes the crate and builds the archives the release holds. Every
 verdict comes from what a run says about itself, never from the exit status of a watcher. Exits 0 only when the release
 run ended with success, the publish run ended with success, crates.io has the version and the release holds every
-expected asset.
+expected asset. A library crate has no GitHub release, so its wait checks no release assets and its result rests on the
+publish run and, when the version goes to crates.io, the crates.io line.
 
 Required:
   --crate <name>             crate name on crates.io, as ${registryFileName} lists it
@@ -144,7 +145,8 @@ Options:
 export const waitUsage: string = `Usage: crate-release-wait --crate-name <name> [options] <sha> <version>
 
 Waits for the ${defaultWorkflow} run of commit <sha> to end, reading what the run says about itself, then checks
-crates.io for <version> and the GitHub release for the expected assets. Exits 0 only when all three are in place.
+crates.io for <version> and the GitHub release for the expected assets. Exits 0 only when all three are in place; a
+crate the registry lists with no check binary is a library, so its wait checks no release assets.
 
 Required:
   --crate-name <name>        crate name, as on crates.io

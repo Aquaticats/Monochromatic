@@ -50,7 +50,13 @@
   "description": "Oxlint JS plugin providing TSDoc validation rules adapted from eslint-plugin-jsdoc recommended config.",
   "publishConfig": {
     "access": "public",
-    "provenance": true
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/final/node/index.d.mts",
+        "default": "./dist/final/node/index.mjs"
+      }
+    }
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/oxlint-plugin/tsdoc"
 }

@@ -14,20 +14,24 @@ import {
 import { makeTempDir, } from './tempdir.ts';
 import { bringUp, } from './tunnel-up.ts';
 import { cleanup, } from './tunnel-cleanup.ts';
+import {
+  nothingMade,
+  type UpMadeThing,
+} from './tunnel-up-made.ts';
 import { teardownKeepingTunnelOnFailure, } from './tunnel-teardown.ts';
 import { removeTrafficBlock, } from './tunnel-traffic-block.ts';
-import { linkExists, } from './tunnel-link.ts';
+import {
+  createLink,
+  linkExists,
+} from './tunnel-link.ts';
 import {
   installOpenSnitchEndpointAllowance,
   removeOpenSnitchEndpointAllowance,
 } from './opensnitch.ts';
 import { assertNoPolicyRoutingConflict, } from './policy-routing-conflict.ts';
+import { claimLifecycleOperation, } from './tunnel-bypass-operation-lock.ts';
 import { setupRoutes, } from './tunnel-route.ts';
-import {
-  deviceChar,
-  digitChar,
-  tokenAfter,
-} from './text.ts';
+import { discoverMtu, } from './tunnel-mtu.ts';
 import {
   executeHooks,
   protoFlag,
@@ -37,16 +41,6 @@ import {
  Module logger for tunnel orchestration.
  */
 const l = tagged({ tag: 'tunnel', },);
-
-/**
- WireGuard per-packet overhead subtracted from the base MTU, matching wg-quick.
- */
-const WG_OVERHEAD = 80;
-
-/**
- Fallback base MTU when the config does not specify one, matching wg-quick.
- */
-const DEFAULT_BASE_MTU = 1_500;
 
 /**
  Pushes the reconstructed config into the interface via `wg addconf`.
@@ -88,30 +82,6 @@ async function applyPeerConfig({ config, }: { readonly config: WireguardConfig; 
       'addconf',
       config.interfaceName,
       path,
-    ],
-  },);
-}
-
-/**
- Creates the WireGuard kernel link for the interface.
- 
- @param interfaceName - Interface to create.
- 
- @example
- ```ts
- await addLink({ interfaceName: 'wg0' });
- ```
- */
-async function addLink({ interfaceName, }: { readonly interfaceName: string; },): Promise<void> {
-  await run({
-    command: 'ip',
-    args: [
-      'link',
-      'add',
-      'dev',
-      interfaceName,
-      'type',
-      'wireguard',
     ],
   },);
 }
@@ -164,74 +134,6 @@ async function addAddressesAndUp(
       iface,
     ],
   },);
-}
-
-/**
- Discovers the tunnel MTU from the current default-route path MTU.
- 
- Mirrors wg-quick's `set_mtu`: the MTU of the device carrying the default
- route (the endpoint path) minus the WireGuard per-packet overhead. Falls back
- to the standard base MTU when no default route is present.
- 
- @returns Tunnel MTU to apply.
- 
- @example
- ```ts
- await discoverMtu();
- ```
- */
-async function discoverMtu(): Promise<number> {
-  /**
-   Default-route listing used to find the egress device.
-   */
-  const route = await runAllowingFailure({
-    command: 'ip',
-    args: [
-      '-4',
-      'route',
-      'show',
-      'default',
-    ],
-  },);
-  /**
-   Egress device named after `dev` in the default route, when present.
-   */
-  const dev = tokenAfter({
-    value: route.stdout,
-    keyword: 'dev',
-    isChar: deviceChar,
-  },);
-  if (!dev.found)
-    return DEFAULT_BASE_MTU - WG_OVERHEAD;
-  /**
-   Link-detail output carrying the device MTU.
-   */
-  const link = await runAllowingFailure({
-    command: 'ip',
-    args: [
-      'link',
-      'show',
-      'dev',
-      dev.token,
-    ],
-  },);
-  /**
-   Parsed MTU digits from the link output, when present.
-   */
-  const base = tokenAfter({
-    value: link.stdout,
-    keyword: 'mtu',
-    isChar: digitChar,
-  },);
-  if (!base.found)
-    return DEFAULT_BASE_MTU - WG_OVERHEAD;
-  /**
-   Numeric path MTU before subtracting overhead.
-   */
-  const path = Math.trunc(Number(base.token,),);
-  if ((!Number.isSafeInteger(path,)) || (path <= WG_OVERHEAD))
-    return DEFAULT_BASE_MTU - WG_OVERHEAD;
-  return path - WG_OVERHEAD;
 }
 
 /**
@@ -303,6 +205,25 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
    */
   const iface = config.interfaceName;
   /**
+   What this up made, recorded as it made each thing,
+   so the rollback removes exactly that and nothing another start made.
+   */
+  const made = nothingMade();
+  /**
+   Records one thing this up made.
+
+   @param thing - What the up just began to make.
+   */
+  function recordThing(thing: UpMadeThing,): void {
+    made[thing] = true;
+  }
+  /**
+   Records the link as this up's, which the step asks for once the link is there.
+   */
+  function recordLinkMade(): void {
+    made.link = true;
+  }
+  /**
    Ends this up at the next step boundary when a signal arrives,
    so the rollback below runs and no half-configured tunnel is left behind.
    Disposed when the up ends, whichever way it ended,
@@ -314,7 +235,10 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
     ...(config.exemptMark === undefined ? {} : { exemptMark: config.exemptMark, }),
     steps: {
       addLink: function addLinkStep(): Promise<void> {
-        return addLink({ interfaceName: iface, },);
+        return createLink({
+          interfaceName: iface,
+          recordMade: recordLinkMade,
+        },);
       },
       runPreUp: function runPreUpStep(): Promise<void> {
         return executeHooks({
@@ -326,6 +250,7 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
         return applyPeerConfig({ config, },);
       },
       allowEndpoints: function allowEndpointsStep(): Promise<void> {
+        made.endpointAllowance = true;
         return installOpenSnitchEndpointAllowance({
           interfaceName: iface,
           endpointPorts: config.endpointPorts,
@@ -335,12 +260,17 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
         return addAddressesAndUp({ config, },);
       },
       setDns: function setDnsStep(): Promise<void> {
+        made.dns = true;
         return setDns({ config, },);
       },
       setupRoutes: function setupRoutesStep(): Promise<void> {
-        return setupRoutes({ config, },);
+        return setupRoutes({
+          config,
+          recordThing,
+        },);
       },
       startExemptions: function startExemptionsStep({ mark, }: { readonly mark: number; },): Promise<void> {
+        made.applicationWatcher = true;
         return startExemptionsOrAbort({
           interfaceName: iface,
           mark,
@@ -359,7 +289,10 @@ async function upInner({ config, }: { readonly config: WireguardConfig; },): Pro
        A failed-up rollback has already failed,
        so the application watcher's report goes to the log and not over the failure that caused the rollback.
        */
-      const exemptions = await cleanup({ config, },);
+      const exemptions = await cleanup({
+        config,
+        made,
+      },);
       if (!exemptions.ok)
         l.error(`rollback of ${iface}: ${exemptions.report}`,);
     },
@@ -396,6 +329,12 @@ export async function up({ config, }: { readonly config: WireguardConfig; },): P
    Interface being brought up.
    */
   const iface = config.interfaceName;
+  /**
+   The whole-lifecycle lock, which a `down` of this interface cannot pass:
+   the two change the same link, rules and tables, and without it a `down`
+   that ran inside an `up` left the `up` reporting success with its link gone.
+   */
+  await using lifecycle = await claimLifecycleOperation({ interfaceName: iface, },);
   fl.debug(`bringing ${iface} up`,);
   if (await linkExists({ interfaceName: iface, },)) {
     throw new CommandError({
@@ -507,6 +446,10 @@ export async function down({ config, }: { readonly config: WireguardConfig; },):
     tag: down.name,
     l,
   },);
+  /**
+   The same whole-lifecycle lock the up takes, so the two never run at once for one interface.
+   */
+  await using lifecycle = await claimLifecycleOperation({ interfaceName: config.interfaceName, },);
   fl.debug(`bringing ${config.interfaceName} down`,);
   await teardown({ config, },);
   fl.debug(`${config.interfaceName} is down`,);

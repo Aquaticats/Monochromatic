@@ -104,6 +104,9 @@ fn join_normalized_paths() {
     assert_eq!(join_normalized("a", ".."), ".");
     assert_eq!(join_normalized("/a/b", "../c"), "/a/c");
     assert_eq!(join_normalized("/", ".."), "/");
+    assert_eq!(join_normalized("", "x"), "x");
+    assert_eq!(join_normalized("", ""), ".");
+    assert_eq!(join_normalized("a", "/b"), "a/b");
 }
 
 /// Directory names of manifest paths.

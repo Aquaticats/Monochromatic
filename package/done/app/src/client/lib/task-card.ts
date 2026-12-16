@@ -130,7 +130,7 @@ export function createTaskCard({
   readonly task: Task;
   readonly options: TaskCardOptions;
 },): TaskCard {
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- createElement returns HTMLElement but task-card is registered as TaskCard */
+  /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- createElement returns HTMLElement but task-card is registered as TaskCard */
   /**
    Live `TaskCard` instance so the imperative `configure()` API is reachable.
    */
