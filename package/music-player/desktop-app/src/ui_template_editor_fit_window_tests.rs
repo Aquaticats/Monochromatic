@@ -67,8 +67,11 @@ const LONG_MISTAKE_TEMPLATE: &str = "$mi(a_field_name_that_is_much_longer_than_a
 name_and_keeps_going_so_the_mistake_sentence_has_to_wrap_at_both_window_widths_and_at_the_largest_\
 text_size_the_settings_page_offers_to_show_its_whole_sentence)$";
 
-/// The shortest text with the caret inside a call, showing the signature and its argument sentence.
-const HELP_TEMPLATE: &str = "$tf(";
+/// Valid template whose caret sits inside tf's format argument, showing the signature and its sentence.
+const HELP_TEMPLATE: &str = "$tf(mi(len), m:ss)$";
+
+/// Caret position inside the format argument of [HELP_TEMPLATE], between the colon and the s.
+const HELP_CARET: i32 = 15;
 
 /// What:
 /// `read_ui` reads one `.slint` file of the app.
@@ -336,11 +339,14 @@ fn the_help_line_fits_at_both_ends_of_the_text_size_range() {
             let context = format!("width {width}, sizes {sizes:?}");
             let app = open_editor(width, sizes);
             let pane = editor_pane(&app);
-            app.invoke_editor_focus_changed(true);
-            type_template(&app, HELP_TEMPLATE);
+                    app.invoke_editor_focus_changed(true);
+            app.invoke_editor_text_edited(HELP_TEMPLATE.into(), HELP_CARET, HELP_CARET);
+            advance(64);
             assert!(app.get_editor_has_help(), "the caret inside tf( shows help ({context})");
             let help_block = box_of(&elements(&app, "TemplateEditor::help-block")[0]);
             assert_inside_pane(pane, help_block, "the help block", &context);
+            let signature = box_of(&elements(&app, "TemplateEditor::help-signature")[0]);
+            assert_inside_pane(pane, signature, "the help signature", &context);
             let description = box_of(&elements(&app, "TemplateEditor::help-description")[0]);
             assert_inside_pane(pane, description, "the help sentence", &context);
             assert!(

@@ -493,7 +493,7 @@ export component TemplateEditor inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         visible: root.has-help && root.mistake-lines.length == 0;
-                        Text {
+                        help-signature := Text {
                             x: 32px;
                             y: 0px;
                             width: parent.width - 48px;
