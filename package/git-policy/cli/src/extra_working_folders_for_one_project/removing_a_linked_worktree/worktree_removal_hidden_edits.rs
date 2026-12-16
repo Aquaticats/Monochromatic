@@ -380,3 +380,8 @@ fn sentence(
          {quoted}`), and remove the worktree again"
     );
 }
+
+/// The controls of this question stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_removal_hidden_edits_tests.rs"]
+mod tests;

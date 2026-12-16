@@ -900,3 +900,185 @@ fn a_locked_worktree_needs_both_forces() {
         remove(&fixture);
     }
 }
+
+/// What:
+///  A registered worktree whose add was cut off before its index was written,
+///  and whose folder holds nothing but its own `.git` file,
+///  is removed by an unforced typed `git worktree remove`, and its branch stays.
+/// Why:
+///  This is issue 7002: the index was never written, the folder held only `.git`,
+///  and the wrapper refused the plain removal until somebody used force.
+#[test]
+fn a_cut_off_adds_worktree_holding_only_its_git_file_is_removed_and_its_branch_stays() {
+    let fixture: Fixture = fixture("binary-removal-of-cut-off-add");
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            "-b",
+            "side",
+            "../slot",
+        ],
+    );
+    let slot: PathBuf = fixture.root.join("slot");
+    assert!(
+        slot.join(".git").is_file(),
+        "Git wrote the worktree's pointer"
+    );
+    assert!(
+        !repo.join(".git/worktrees/slot/index").exists(),
+        "the checkout that writes the index never ran"
+    );
+    let removed: Observed =
+        run_wrapped(&fixture, repo.as_path(), &["worktree", "remove", "../slot"]);
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "a folder holding only its own .git file is removed: {}",
+        stderr_of(&removed)
+    );
+    assert!(
+        !slot.exists(),
+        "the worktree folder is gone after the removal"
+    );
+    assert!(
+        !repo.join(".git/worktrees/slot").exists(),
+        "its registration is gone too"
+    );
+    let branches: Vec<u8> = git(&fixture, repo.as_path(), &["branch", "--list", "side"]).stdout;
+    assert!(
+        String::from_utf8_lossy(branches.as_slice()).contains("side"),
+        "the branch stays after the removal: {}",
+        String::from_utf8_lossy(branches.as_slice())
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  One file of any kind beside the `.git` file keeps the worktree,
+///  and the refusal names that file.
+/// Why:
+///  A folder that holds a person's file is not the underlay an interrupted add leaves,
+///  so the removal still refuses and tells the person which file stands in the way.
+#[test]
+fn a_file_beside_a_cut_off_adds_git_file_keeps_the_worktree_and_is_named() {
+    let fixture: Fixture = fixture("binary-removal-of-file-beside-cut-off-add");
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            "-b",
+            "side",
+            "../slot",
+        ],
+    );
+    let slot: PathBuf = fixture.root.join("slot");
+    std::fs::write(slot.join("notes.txt").as_path(), b"a person's note\n")
+        .expect("a file beside the pointer");
+    let refused: Observed =
+        run_wrapped(&fixture, repo.as_path(), &["worktree", "remove", "../slot"]);
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a file beside the pointer keeps the worktree: {said}"
+    );
+    assert!(
+        said.contains("notes.txt"),
+        "the refusal names the file in the folder: {said}"
+    );
+    assert!(
+        slot.join("notes.txt").is_file(),
+        "the person's file is still there"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A worktree whose ZFS clone slot still has a live add claim is not touched,
+///  and the same worktree goes once the claim is released.
+/// Why:
+///  The wrapper tells an add that is still at work from one that was cut off by the claim's owner:
+///  the live claim keeps the worktree and its folder,
+///  and the released claim proves the add was cut off, so the folder may go.
+#[test]
+fn a_live_zfs_slot_claim_keeps_a_cut_off_adds_worktree_untouched() {
+    let fixture: Fixture = fixture("binary-removal-of-live-zfs-slot-claim");
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            "-b",
+            "side",
+            "../slot",
+        ],
+    );
+    let slot: PathBuf = fixture.root.join("slot");
+    let common: PathBuf =
+        std::fs::canonicalize(repo.join(".git")).expect("the common Git directory");
+    let home: PathBuf = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
+        common.as_path(),
+    );
+    let _home: std::fs::File = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home(
+        common.as_path(),
+    )
+    .expect("the record home opens");
+    let mut claim = match git_policy_cli::converting_the_main_checkout::single_owner_claim::take_claim(
+        home.as_path(),
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(
+            "slot",
+        )
+        .as_os_str(),
+    )
+    .expect("the control takes the slot's claim")
+    {
+        git_policy_cli::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(held) => held,
+        git_policy_cli::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Busy(owner) => {
+            panic!("the fixture's slot is already claimed by process {}", owner.pid)
+        }
+    };
+    let refused: Observed =
+        run_wrapped(&fixture, repo.as_path(), &["worktree", "remove", "../slot"]);
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a live slot claim keeps the worktree untouched: {said}"
+    );
+    assert!(
+        said.contains("still at work"),
+        "the refusal says the add is still at work: {said}"
+    );
+    assert!(
+        slot.join(".git").is_file(),
+        "the live add's folder is untouched"
+    );
+    claim
+        .release()
+        .expect("the control releases the slot's claim");
+    let removed: Observed =
+        run_wrapped(&fixture, repo.as_path(), &["worktree", "remove", "../slot"]);
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "a released claim proves the add was cut off and the folder may go: {}",
+        stderr_of(&removed)
+    );
+    assert!(!slot.exists(), "the worktree folder is gone");
+    remove(&fixture);
+}
