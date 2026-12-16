@@ -51,28 +51,17 @@ function endOfDigitRun({
 }
 
 /**
- Tests whether a line is a tsc diagnostic line.
+ Returns the file path portion of a tsc diagnostic line.
  
- Mirrors `/\(\d+,\d+\): error TS\d+:/` with a linear `indexOf` walk:
- locate `): error TS`, then require digit runs (via {@link endOfDigitRun}
- for the trailing run) flanking the surrounding `(<digits>,<digits>)`
- prefix and a trailing `<digits>:`.
+ Scans for the `(<digits>,<digits>): error TS<digits>:` suffix in one linear
+ pass and returns the path before it, or `undefined` when the line has no such
+ suffix.
  
  @param line - single line of tsc output
  
- @returns true when the line matches the diagnostic format
- 
- @example
- ```ts
- isDiagnosticLine('src/index.ts(1,1): error TS2304: Cannot find name.');
- // true
- isDiagnosticLine('  Type "string" is not assignable to type "number".');
- // false
- ```
- 
- @internal
+ @returns file path before the diagnostic location, or undefined for a non-diagnostic line
  */
-export function isDiagnosticLine(line: string,): boolean {
+function diagnosticFilePath(line: string,): string | undefined {
   /**
    Walks digits backwards from `pos - 1` to locate the inclusive start of
    a run, in a single linear pass.
@@ -113,7 +102,7 @@ export function isDiagnosticLine(line: string,): boolean {
       from,
     );
     if (codeIdx === (-1))
-      return false;
+      return undefined;
     /**
      Exclusive end of the trailing digit run; must be followed by `:` to match.
      */
@@ -152,8 +141,34 @@ export function isDiagnosticLine(line: string,): boolean {
       from = codeIdx + 1;
       continue;
     }
-    return true;
+    return line.slice(0, lineStart - 1,);
   }
+}
+
+/**
+ Tests whether a line is a tsc diagnostic line.
+ 
+ Mirrors `/\(\d+,\d+\): error TS\d+:/` with a linear `indexOf` walk:
+ locate `): error TS`, then require digit runs (via {@link endOfDigitRun}
+ for the trailing run) flanking the surrounding `(<digits>,<digits>)`
+ prefix and a trailing `<digits>:`.
+ 
+ @param line - single line of tsc output
+ 
+ @returns true when the line matches the diagnostic format
+ 
+ @example
+ ```ts
+ isDiagnosticLine('src/index.ts(1,1): error TS2304: Cannot find name.');
+ // true
+ isDiagnosticLine('  Type "string" is not assignable to type "number".');
+ // false
+ ```
+ 
+ @internal
+ */
+export function isDiagnosticLine(line: string,): boolean {
+  return diagnosticFilePath(line,) !== undefined;
 }
 
 /**
@@ -174,8 +189,11 @@ export function isDiagnosticLine(line: string,): boolean {
  @internal
  */
 export function isNodeModulesDiagnostic(line: string,): boolean {
-  return line.includes('node_modules/',)
-    || line
+  const filePath = diagnosticFilePath(line,);
+  if (filePath === undefined)
+    return false;
+  return filePath.includes('node_modules/',)
+    || filePath
       .includes('node_modules\\',);
 }
 
@@ -199,13 +217,16 @@ export function isNodeModulesDiagnostic(line: string,): boolean {
  ```
  */
 export function isI18nGeneratedDiagnostic(line: string,): boolean {
+  const filePath = diagnosticFilePath(line,);
+  if (filePath === undefined)
+    return false;
   // oxlint-disable eslint-plugin-unicorn/prefer-string-raw -- String.raw template literals cannot end with `\` (the trailing backtick is consumed as an escape target); plain '\\' string escapes are the only option for these path separators.
-  return line.includes('/i18n/',)
-    || line
+  return filePath.includes('/i18n/',)
+    || filePath
       .includes('/i18n\\',)
-    || line
+    || filePath
       .includes('\\i18n/',)
-    || line
+    || filePath
       .includes('\\i18n\\',);
   // oxlint-enable eslint-plugin-unicorn/prefer-string-raw
 }
