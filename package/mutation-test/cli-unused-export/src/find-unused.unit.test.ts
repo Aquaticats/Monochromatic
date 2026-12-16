@@ -76,9 +76,9 @@ async function fixtureWorkspace(): Promise<FixtureWorkspace> {
     'pkg/two/src/index.ts':
       "import { used } from '@monochromatic-dev/fixture-one/ts';\nexport const twoMain = used + 1;\n",
     'pkg/three/package.json': JSON.stringify({ name: '@monochromatic-dev/fixture-three', },),
-    'pkg/three/src/index.ts': 'export const probed = 9;\n',
+    'pkg/three/src/index.ts': 'export const probed = 9;\nexport const bareProbed = 10;\n',
     'pkg/three/src/probed.unit.test.ts':
-      "import { probed } from '../dist/final/node/index.mjs';\nconsole.log(probed);\n",
+      "import { probed } from '../dist/final/node/index.mjs';\nimport { bareProbed } from '@monochromatic-dev/fixture-three';\nconsole.log(probed, bareProbed);\n",
   };
 
   await Promise.all(Object.entries(files,)
@@ -195,6 +195,10 @@ await describe({
               'pkg/one/src/index.ts',
             ),).toBe('pkg/one/src/deep/index.ts',);
             expect(resolve(
+              '@monochromatic-dev/fixture-one',
+              'pkg/two/src/index.ts',
+            ),).toBe('pkg/one/src/index.ts',);
+            expect(resolve(
               '@monochromatic-dev/fixture-one/ts',
               'pkg/two/src/index.ts',
             ),).toBe('pkg/one/src/index.ts',);
@@ -212,6 +216,10 @@ await describe({
             ),).toBeNull();
             expect(resolve(
               '@monochromatic-dev/fixture-one/other',
+              'pkg/two/src/index.ts',
+            ),).toBeNull();
+            expect(resolve(
+              '@monochromatic-dev/absent',
               'pkg/two/src/index.ts',
             ),).toBeNull();
           },
@@ -239,7 +247,7 @@ await describe({
           },
         },),
         it({
-          name: 'counts chained and dist-mapped test usage as used',
+          name: 'counts chained, dist-mapped, and bare workspace test usage as used',
           fn: async () => {
             await using fixture = await fixtureWorkspace();
             /**
@@ -251,6 +259,7 @@ await describe({
               },);
             expect(names,).not.toContain('used',);
             expect(names,).not.toContain('probed',);
+            expect(names,).not.toContain('bareProbed',);
           },
         },),
       ],
