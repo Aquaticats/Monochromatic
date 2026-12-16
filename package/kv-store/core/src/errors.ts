@@ -1,5 +1,5 @@
 /**
- Key rejection errors raised by the store pair.
+ Errors raised by the store pair.
 
  @module
  */
@@ -35,5 +35,36 @@ export class EmptyKeyError extends Error {
       `store.${operation} rejects an empty key: a storage key needs at least one character`,
     );
     this.name = 'EmptyKeyError';
+  }
+}
+
+/**
+ Error raised when an LRU eviction policy is configured with a capacity that cannot hold an entry.
+
+ A non-positive or fractional capacity makes the store evict the entry it just wrote, so the
+ write appears to succeed while nothing stays stored. Refusing the policy at construction keeps
+ that data loss visible at the configuration boundary.
+
+ @example
+ ```ts
+ throw new InvalidLruMaxSizeError(0);
+ ```
+ */
+export class InvalidLruMaxSizeError extends Error {
+  /**
+   Creates an invalid LRU capacity error.
+
+   @param maxSize - capacity value the eviction policy received
+
+   @example
+   ```ts
+   new InvalidLruMaxSizeError(-1);
+   ```
+   */
+  public constructor(maxSize: number,) {
+    super(
+      `eviction policy maxSize must be a positive integer, received ${String(maxSize,)}`,
+    );
+    this.name = 'InvalidLruMaxSizeError';
   }
 }

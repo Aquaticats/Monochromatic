@@ -1,4 +1,5 @@
 import { ABSENT, } from './constants.ts';
+import { InvalidLruMaxSizeError, } from './errors.ts';
 
 /**
  Ordered key set that tracks LRU access order.
@@ -31,9 +32,11 @@ export type LruKeySet = {
 /**
  Create an LRU key set that evicts the oldest key when capacity is exceeded.
  
- @param maxSize - maximum tracked keys before eviction
+ @param maxSize - maximum tracked keys before eviction; must be a positive integer
  
  @returns LRU key set where {@link LruKeySet.touch} returns evicted key or {@link ABSENT}
+ 
+ @throws InvalidLruMaxSizeError when maxSize is zero, negative or not an integer
  
  @example
  ```ts
@@ -47,6 +50,9 @@ export type LruKeySet = {
 export function createLruKeySet(
   maxSize: number,
 ): LruKeySet {
+  if ((!Number.isInteger(maxSize,)) || (maxSize < 1))
+    throw new InvalidLruMaxSizeError(maxSize,);
+
   /**
    Ordered set for insertion-order iteration.
    */
