@@ -245,6 +245,12 @@ await describe({
               },);
           },
         },),
+        it({
+          name: 'rejects an invalid Date instead of encoding zero words',
+          fn: async () => {
+            expect(() => dosDateTime(new Date(Number.NaN,),),).toThrow('invalid Date',);
+          },
+        },),
       ],
     },),
     describe({
