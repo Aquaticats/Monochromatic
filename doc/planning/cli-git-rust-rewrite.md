@@ -158,6 +158,15 @@ No scanner replacement is requested.
   The existing packed tarball and built artifact have different modification dates.
   Do not benchmark the tarball as the current installed wrapper without verifying artifact identity.
 
+Note added 2026-12-15T19:19:26-05:00:
+at the inspection the `monochromatic-jsonc-edit` bullet described
+`package/rust-module/jsonc-edit/Cargo.toml` at version `0.1.0`.
+The 2026-10-29 category elimination (`592d78b143`) moved the crate to
+`package/jsonc-edit/core-rust/Cargo.toml` and rewrote that path in the bullet;
+the manifest there now declares `0.1.3` (`33d20fa630`,
+2026-11-07),
+with the same exports and still no runtime dependencies.
+
 ## Next preference frontier
 
 The configuration-authority and release-scope questions are answered.
