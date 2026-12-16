@@ -97,3 +97,11 @@ export {
  @internal
  */
 export { setupToolbarHandlers, } from './client/toolbar-handlers.ts';
+
+/**
+ Background insertion, exported so tests can check uploaded SVG markup is
+ sanitized before it reaches the overlay.
+
+ @internal
+ */
+export { setSvgBackground, } from './client/background.ts';
