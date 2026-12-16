@@ -1,0 +1,137 @@
+# @monochromatic-dev/config-opensnitch-ebpf-module-rebuild
+
+Builds OpenSnitch's eBPF kernel programs from the local recipe whenever the default CachyOS kernel's headers are installed or upgraded.
+
+The package contains the program the pacman hook runs (`dist/final/node/rebuild.mjs`),
+the hook file,
+the configuration template and the license texts.
+The install steps for the host are in `doc/runbook/rebuild-opensnitch-ebpf-module-on-kernel-headers-change.md`.
+
+## What it does
+
+The hook runs in `PostTransaction` for paths matching `usr/lib/modules/*-cachyos/build/Makefile`,
+with `NeedsTargets` so pacman writes the matched paths on standard input.
+The `-cachyos` suffix deliberately excludes the fallback kernel's `-cachyos-lts` tree.
+
+The program:
+
+1. Reads the target path or the manual `--release` flag to learn the new kernel release.
+2. Checks that `/usr/lib/modules/<release>/build/Makefile` exists and that the tree's `include/config/kernel.release` names the same release.
+3. Checks the three installed objects in `/usr/lib/opensnitchd/ebpf/`.
+   When every object already contains `/usr/lib/modules/<release>/build/`,
+   it prints that nothing was built and runs no build.
+4. Reads `/etc/opensnitch-ebpf-module-rebuild.conf`,
+   finds the configured ordinary user in `/etc/passwd`,
+   refuses root,
+   and checks that the user owns the recipe folder.
+5. Runs `makepkg` as that user,
+   through `runuser`,
+   with a short-lived `uname` shim earlier in `PATH` and `KERNEL_DIR` and `KERNEL_HEADERS` naming the new tree.
+   The recipe's own `uname -r` line therefore resolves to the new tree,
+   not the running kernel.
+6. Extracts the built package into a short-lived folder under `/run`,
+   verifies that all three objects carry the new tree's marker,
+   and copies them into `/usr/lib/opensnitchd/ebpf/` through temporary files and `rename`.
+7. Records success or failure in pacman's output and in `/var/log/opensnitch-ebpf-module-rebuild.log`.
+
+The program requires Node at `/usr/bin/node`.
+It runs the bundled `.mjs` file directly,
+without workspace dependencies.
+
+## Failure behaviour
+
+A failed build or install never makes pacman fail and never replaces the previously installed objects.
+
+- In hook mode the program exits `0` after printing a plain message and writing the technical output to the log.
+- A manual run (`--release <release>`) exits `1`.
+- The message says that the old program was left as it was and names the log path.
+- Missing `bc` is named in the message with the command that installs it explicitly:
+  `sudo pacman --sync --needed --asexplicit bc`.
+- A second hook run with the installed objects already naming the new kernel builds nothing and records that fact.
+- Two default `*-cachyos` headers trees in one transaction are refused as ambiguous rather than building against either one.
+  An LTS tree alongside a default tree is ignored because the hook's target does not match it.
+
+## How the objects are installed, and what that gives up
+
+`pacman --upgrade` cannot run inside this hook.
+A run inside a `PostTransaction` hook failed with:
+
+```text
+error: failed to init transaction (unable to lock database)
+error: could not lock database: File exists
+  if you're sure a package manager is not already
+  running, you can remove /var/lib/pacman/db.lck
+```
+
+The outer pacman transaction holds `/var/lib/pacman/db.lck` while its hooks run,
+so the hook replaces the three files itself after verifying them.
+Pacman still owns every path in its package database:
+`pacman --query --owns /usr/lib/opensnitchd/ebpf/opensnitch.o` still names `opensnitch-ebpf-module-git`,
+and uninstalling that package removes the files.
+What this gives up:
+
+- Pacman's recorded metadata for those three files goes stale.
+  `pacman --query --check --check opensnitch-ebpf-module-git` reports a modification time mismatch and a SHA256 checksum mismatch for all three objects.
+- The package database version is unchanged.
+  A later reinstall or upgrade of `opensnitch-ebpf-module-git` overwrites the rebuilt objects with its own copies until the next headers update or manual rebuild.
+- No package signature or pacman transaction record is created for the rebuilt objects.
+
+The container control checks `pacman --query --owns` and reports the altered-file check as the evidence for this tradeoff.
+
+## What the host must have
+
+- Linux with pacman and the default CachyOS headers package exposing `/usr/lib/modules/*-cachyos/build/Makefile`.
+- Node at `/usr/bin/node` from the `nodejs` package.
+- The recipe at the configured folder,
+  owned by the configured ordinary user,
+  with its `PKGBUILD` and local source clone.
+- The recipe's build dependencies:
+  `git`,
+  `clang22`,
+  `llvm22`,
+  `libelf`,
+  `rsync`,
+  `coreutils`,
+  plus `bc` installed explicitly so it stays installed.
+- Root to install the hook and program,
+  and an ordinary account to own and build the recipe.
+
+## Tests
+
+From the repository root:
+
+```bash
+mise run //package/config/opensnitch-ebpf-module-rebuild:build
+mise run //package/config/opensnitch-ebpf-module-rebuild:test:unit
+mise run //package/config/opensnitch-ebpf-module-rebuild:lint:types
+mise run //package/config/opensnitch-ebpf-module-rebuild:lint:oxlint
+mise run //package/config/opensnitch-ebpf-module-rebuild:control:container
+```
+
+The unit tests use a throwaway recipe,
+headers tree,
+passwd file and installed objects and a stand-in command runner.
+The container control runs the installed hook and program in `docker.io/cachyos/cachyos-v4:latest` with `--network=none`,
+`--cpus=2`,
+`--memory=2g`,
+`--pids-limit=512` and `--blkio-weight=10`.
+It builds stand-in headers packages and a stand-in recipe whose own `uname -r` line must name the new tree;
+the image has no `clang22` or `bc`,
+so the missing-`bc` case is real and the successful builds use the stand-in recipe rather than the real compiler.
+The control covers a successful upgrade,
+a second run,
+a failed build,
+missing `bc`,
+and two kernels installed in one transaction.
+
+## Removing it
+
+The runbook's `Restore` section lists the files to remove.
+Leave `bc` installed unless it is no longer wanted;
+because it was installed with `--asexplicit`,
+an orphan sweep does not remove it.
+
+## Licensing
+
+The package's program is LGPL-3.0-or-later;
+its license text and the GPL-3.0-or-later text are in `LICENSES/`.
