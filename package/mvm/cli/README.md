@@ -148,8 +148,10 @@ The line a create prints names the tier it got and what an hour costs at Beam's
 published per-vCPU and per-GiB rates (in USD, excluding tax). A machine is made at
 the vCPUs and memory asked for, with the floors 4 vCPUs and 8 GiB when neither
 number is written; `--server-type` is refused because Beam has no named server
-types, and `--network none` is refused because a Beam machine always has the
-provider's network interface. Every create carries `--ttl` (twelve hours unless
+types, `--location` is refused because Beam places machines itself, and
+`--network none` is refused because a Beam machine always has the provider's
+network interface. `--image ubuntu`, the default shorthand, uses Beam's own pinned
+Ubuntu 24.04 image. Every create carries `--ttl` (twelve hours unless
 `MVM_BEAM_TTL_SECONDS` names another positive whole number of idle seconds), so a
 machine whose maker is killed stops by itself.
 
