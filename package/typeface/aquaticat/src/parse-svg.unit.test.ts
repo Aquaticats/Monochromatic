@@ -215,6 +215,42 @@ await describe({
         },),
 
         it({
+          name: 'reads a negative strip offset from the transform',
+          fn: async () => {
+            /**
+             Negative strip offset the rect declares.
+             */
+            const xOffset = -5;
+            /**
+             Parsed cells for one cell translated to the left of the origin.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate(${xOffset})' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(xOffset,);
+          },
+        },),
+
+        it({
+          name: 'reads the X offset of a two-argument translate',
+          fn: async () => {
+            /**
+             Horizontal strip offset the two-argument transform declares.
+             */
+            const xOffset = 10;
+            /**
+             Parsed cells for one cell whose transform also translates vertically.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate(${xOffset} 20)' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(xOffset,);
+          },
+        },),
+
+        it({
           name: 'reads the offset of a canonical transform that follows a malformed one',
           fn: async () => {
             /**
@@ -247,7 +283,7 @@ await describe({
         },),
 
         it({
-          name: 'reads a leading point as no canonical transform',
+          name: 'reads a leading-point strip offset from the transform',
           fn: async () => {
             /**
              Parsed cells for one cell whose transform writes the fraction without an integer digit.
@@ -256,7 +292,7 @@ await describe({
               elements: `<rect width='605' height='1000' transform='translate(.5)' fill='white' />`,
             },),);
 
-            expect(cell?.xOffset,).toBe(0,);
+            expect(cell?.xOffset,).toBe(0.5,);
           },
         },),
 

@@ -6,10 +6,10 @@
 import {
   ATTRIBUTE_ABSENT,
   attr,
-  decimalRunEnd,
   NOT_FOUND,
   selfClosingElements,
   svgNumberRunEnd,
+  whitespaceRunEnd,
 } from './svg-strip-reader.ts';
 
 //region Types: data extracted from the master SVG
@@ -65,26 +65,28 @@ type MutableCell = {
 //region Transforms
 
 /**
- Literal that opens a canonical `translate(N)` transform.
+ Literal that opens a `translate(...)` transform.
  */
 const TRANSLATE_OPENING = 'translate(';
 
 /**
- Reads the X offset of the first canonical `translate(N)` transform in one attribute value.
+ Reads the X offset of the first well-formed `translate(...)` transform in one attribute value.
  
  The value is searched rather than tested from its start because a transform sequence such as
  `rotate(45) translate(645)` still names the cell offset. A candidate that opens `translate(`
- without a decimal argument and a closing parenthesis is skipped, so a malformed transform
- earlier in the value does not hide a canonical one later.
+ without an SVG number, an optional second number, and a closing parenthesis is skipped, so a
+ malformed transform earlier in the value does not hide a well-formed one later.
  
  @param transform - raw `transform` attribute value
  
- @returns numeric X offset, or 0 when no canonical transform is present
+ @returns numeric X offset, or 0 when no well-formed transform is present
  
  @example
  ```ts
  translateOffset('translate(645)'); // 645
  translateOffset('rotate(45) translate(12.5)'); // 12.5
+ translateOffset('translate(-5)'); // -5
+ translateOffset('translate(10 20)'); // 10
  ```
  */
 function translateOffset(transform: string,): number {
@@ -99,21 +101,68 @@ function translateOffset(transform: string,): number {
     if (opening === NOT_FOUND)
       return 0;
     /**
-     Index the decimal argument begins at.
+     Index the first argument begins at, after any whitespace inside the opening parenthesis.
      */
-    const argumentStart = opening + TRANSLATE_OPENING.length;
+    const argumentStart = whitespaceRunEnd({
+      text: transform,
+      start: opening + TRANSLATE_OPENING.length,
+    },);
     /**
-     Index one past the decimal argument.
+     Index one past the X argument.
      */
-    const argumentEnd = decimalRunEnd({
+    const argumentEnd = svgNumberRunEnd({
       text: transform,
       start: argumentStart,
     },);
-    if ((argumentEnd > argumentStart) && (transform.charAt(argumentEnd,) === ')'))
-      return Number(transform.slice(
+    if (argumentEnd > argumentStart) {
+      /**
+       Horizontal offset the first argument names.
+       */
+      const xOffset = Number(transform.slice(
         argumentStart,
         argumentEnd,
       ),);
+      /**
+       Index the next argument or the closing parenthesis begins at.
+       */
+      let next = whitespaceRunEnd({
+        text: transform,
+        start: argumentEnd,
+      },);
+      /**
+       Whether a separator between the X and Y arguments was present.
+       */
+      let hasSeparator = next > argumentEnd;
+      if (transform.charAt(next,) === ',') {
+        hasSeparator = true;
+        next = whitespaceRunEnd({
+          text: transform,
+          start: next + 1,
+        },);
+      }
+      if ((!hasSeparator) && (transform.charAt(next,) === ')'))
+        return xOffset;
+      if (hasSeparator) {
+        /**
+         Index one past the optional Y argument.
+         */
+        const yEnd = svgNumberRunEnd({
+          text: transform,
+          start: next,
+        },);
+        if (yEnd > next) {
+          /**
+           Index the closing parenthesis follows any trailing whitespace at.
+           */
+          const closing = whitespaceRunEnd({
+            text: transform,
+            start: yEnd,
+          },);
+          if (transform.charAt(closing,) === ')')
+            return xOffset;
+        }
+      }
+    }
     cursor = opening + 1;
   }
   return 0;
