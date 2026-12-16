@@ -35,6 +35,7 @@ import {
   runsAnswerOf,
   STAND_IN_GH,
 } from './ci-push-checks-plan-fixture.ts';
+import { CHECK_CATALOGUE, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region The program under test, and the two records its output keeps
 
@@ -451,6 +452,179 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-forbidden-strings-since', },),).toBe('whole-tree',);
             expect(answerOf({ output: run.output, name: 'check-forbidden-strings-runs', },),).toBe('true',);
             expect(run.ghCalls.length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'keeps a check skipped from a carried pass whose own run is not in the list, and advances the pass to this head',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const old = fixture.commits.at(2,) ?? '';
+            const passedAt = Math.floor(Date.parse(await fixture.committedAt(head,)) / 1000,);
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [{ id: 90, headSha: head, createdAt: await fixture.committedAt(head,), },],
+            },),);
+            await fixture.answer('jobs-90.json', jobsAnswerOf({
+              jobs: [[
+                { name: `record build-logger-core ci-push-checks-task-v1 passed=${old} passedAt=${String(passedAt,)}`, conclusion: 'success', },
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(old,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-carry', },),).toBe(`passed=${head}`,);
+            expect(run.ghCalls,).toStrictEqual([
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=20`,
+              'repos/Example/Repository/actions/runs/90/jobs?filter=latest&per_page=100',
+            ],);
+          },
+        },),
+        it({
+          name: 'keeps a failed or replaced check at its older carried pass and starts it on a change since, naming the old commit in the reason',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const old = fixture.commits.at(1,) ?? '';
+            const passedAt = Math.floor(Date.parse(await fixture.committedAt(old,)) / 1000,);
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [{ id: 90, headSha: head, createdAt: await fixture.committedAt(head,), },],
+            },),);
+            await fixture.answer('jobs-90.json', jobsAnswerOf({
+              jobs: [[
+                { name: `record build-logger-core ci-push-checks-task-v1 passed=${old} passedAt=${String(passedAt,)}`, conclusion: 'success', },
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(old,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-record', },),).toBe('on-success',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-reason', },),).toBe(
+              `reads package/logger/core/src/wait.ts since ${old.slice(0, 7,)}`,
+            );
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-carry', },),).toBe(`passed=${old} passedAt=${String(passedAt,)}`,);
+          },
+        },),
+        it({
+          name: 'ignores a record step of a run whose commit this head does not descend from, and asks for no job of it',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const tree = (await gitIn({
+              folder: fixture.folder,
+              checkout: fixture.checkout,
+              args: ['rev-parse', `${fixture.commits.at(1,) ?? ''}^{tree}`,],
+            },)).stdout.trim();
+            const side = (await gitIn({
+              folder: fixture.folder,
+              checkout: fixture.checkout,
+              args: ['commit-tree', tree, '-p', fixture.commits.at(0,) ?? '', '-m', 'side',],
+            },)).stdout.trim();
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [{ id: 90, headSha: side, createdAt: await fixture.committedAt(head,), },],
+            },),);
+            await fixture.answer('jobs-90.json', jobsAnswerOf({
+              jobs: [[
+                { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('true',);
+            expect(run.ghCalls.length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'refuses a carried pass whose commit is not an ancestor of this head, so no pass can be invented by a state token',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const tree = (await gitIn({
+              folder: fixture.folder,
+              checkout: fixture.checkout,
+              args: ['rev-parse', `${fixture.commits.at(1,) ?? ''}^{tree}`,],
+            },)).stdout.trim();
+            const side = (await gitIn({
+              folder: fixture.folder,
+              checkout: fixture.checkout,
+              args: ['commit-tree', tree, '-p', fixture.commits.at(0,) ?? '', '-m', 'side',],
+            },)).stdout.trim();
+            const passedAt = Math.floor(Date.parse(await fixture.committedAt(head,)) / 1000,);
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [{ id: 90, headSha: head, createdAt: await fixture.committedAt(head,), },],
+            },),);
+            await fixture.answer('jobs-90.json', jobsAnswerOf({
+              jobs: [[
+                { name: `record build-logger-core ci-push-checks-task-v1 passed=${side} passedAt=${String(passedAt,)}`, conclusion: 'success', },
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-carry', },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'prints a line in the plan log for every check saying whether it starts and why',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({ runs: [], },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            const lines = run.stdout.split('\n',).filter(function hasText(line: string,): boolean {
+              return line.startsWith('check ',);
+            },);
+            expect(lines.length,).toBe(CHECK_CATALOGUE.length,);
+            for (const check of CHECK_CATALOGUE) {
+              expect(lines.some(function namesCheck(line: string,): boolean {
+                return line.startsWith(`check ${check.id}: `,);
+              },),).toBe(true,);
+            }
+            expect(run.stdout,).toContain('check build-logger-core: starts: no record of a passed run, so the check reads the whole tree');
+            expect(run.stdout,).toContain('check semantic-bridge-macos: does not start: macOS and Windows jobs run on the daily schedule only');
           },
         },),
       ],
