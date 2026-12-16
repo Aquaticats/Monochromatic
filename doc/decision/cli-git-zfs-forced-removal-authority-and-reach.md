@@ -62,7 +62,8 @@ Note added 2026-12-16T15:56:05-05:00:
 the owner changed this for one kind of holder on 2026-12-16 (issue 6992).
 Asked whether a removal goes through
 when the holder only has a copy of the mount and is not using a file in it,
-the owner picked "Remove now, free space later (Recommended)".
+the owner picked "Remove now,
+free space later (Recommended)".
 The option's text,
 quoted:
 "The folder and Git's entry disappear at once.
@@ -70,7 +71,8 @@ The ZFS clone stays unmounted and noted down,
 and the commit service deletes it once the last copy is gone,
 for example when you close Steam,
 or at a later command after a restart.
-It applies to every program that only holds a copy (Steam, containers),
+It applies to every program that only holds a copy (Steam,
+containers),
 not to one with a file open or a shell in the worktree:
 there it still cancels as today."
 What it gives up,
@@ -89,7 +91,8 @@ and the staged unmount does that
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 VM item 3).
 An unmount at the slot itself does not need that.
-A trial on this machine's kernel (7.3.8, `tmpfs` mounts,
+A trial on this machine's kernel (7.3.8,
+`tmpfs` mounts,
 everything in a throwaway mount namespace,
 with a stand-in that has a user namespace of its own and follows the host as Steam's container does) showed:
 
@@ -100,7 +103,8 @@ with a stand-in that has a user namespace of its own and follows the host as Ste
 So the conflict comes from this setting,
 and a removal that unmounts at the slot under a shared parent would not have it
 with a program that started after the change.
-Not tried yet: a real pool.
+Not tried yet:
+a real pool.
 What this decision says then covers the programs that detach their view on purpose.
 
 ### How much a forced removal ends in another mount namespace
