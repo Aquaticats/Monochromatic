@@ -26,6 +26,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   answerOf,
@@ -172,7 +173,6 @@ async function createFixture(): Promise<Fixture> {
   await mkdir(standIn, { mode: 0o700, },);
   await mkdir(answers, { mode: 0o700, },);
   await mkdir(join(folder, 'home',),);
-  await mkdir(join(folder, 'runtime',),);
   await writeFile(join(standIn, 'gh',), STAND_IN_GH,);
   await chmod(join(standIn, 'gh',), 0o755,);
   /**
@@ -298,10 +298,10 @@ async function runPlan({
       cwd: fixture.checkout,
       encoding: 'utf8',
       env: {
-        PATH: `${join(fixture.folder, 'stand-in',)}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+        ...fixtureGitEnvironment({
+          leadingSearchDirectories: [join(fixture.folder, 'stand-in',),],
+        }),
         HOME: join(fixture.folder, 'home',),
-        XDG_RUNTIME_DIR: join(fixture.folder, 'runtime',),
-        GIT_CONFIG_NOSYSTEM: '1',
         GIT_CONFIG_GLOBAL: join(fixture.folder, 'missing-global-config',),
         GITHUB_OUTPUT: fixture.output,
         GITHUB_REPOSITORY: 'Example/Repository',

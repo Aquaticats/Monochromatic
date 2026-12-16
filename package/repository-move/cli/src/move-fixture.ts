@@ -16,6 +16,10 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { INVENTORY_TOP, } from './move-fixture-run.ts';
 import {
   execFileAsync,
@@ -42,11 +46,6 @@ export type Fixture = {
 /**
  Runs a program and waits for it.
  */
-
-/**
- Git's own program, never the repository's wrapper.
- */
-const GIT = '/usr/bin/git';
 
 /**
  Path of the test double, made executable by this module before use.
@@ -85,7 +84,7 @@ async function git(
   },
 ): Promise<void> {
   await execFileAsync(
-    GIT,
+    standingGitProgram,
     [
       '-c',
       'user.name=t',
@@ -93,7 +92,10 @@ async function git(
       'user.email=t@t',
       ...args,
     ],
-    { cwd, },
+    {
+      cwd,
+      env: fixtureGitEnvironment(),
+    },
   );
 }
 

@@ -1,8 +1,9 @@
 /**
  Throwaway Git repository used as the real Pi session's workspace.
  
- The repository is created with plain `git` from PATH,
- so the fixture never spells the real Git binary itself.
+ The repository is created with the standing Git and the shared fixture Git
+ environment, so it reaches neither this repository's wrapper nor this account's
+ session places.
  
  @module
  */
@@ -16,6 +17,10 @@ import {
 import { join, } from 'node:path';
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 //region Constants
 
@@ -177,7 +182,7 @@ async function readStream(stream: NodeJS.ReadableStream,): Promise<string> {
 }
 
 /**
- Runs Git from PATH and reports a refusal instead of throwing.
+ Runs the standing Git and reports a refusal instead of throwing.
  
  @param root - directory Git runs in
  
@@ -200,10 +205,11 @@ async function runGit({
    Git process under test.
    */
   const child = spawn(
-    'git',
+    standingGitProgram,
     [...args,],
     {
       cwd: root,
+      env: fixtureGitEnvironment(),
       stdio: [
         'ignore',
         'pipe',
@@ -240,7 +246,7 @@ async function runGit({
 }
 
 /**
- Runs Git from PATH and throws when it refuses.
+ Runs the standing Git and throws when it refuses.
  
  @param root - directory Git runs in
  

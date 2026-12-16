@@ -24,6 +24,12 @@ export type ObservedPiRun = {
   readonly lastAssistantText: () => string;
 
   /**
+   The longest assistant text the run said since the last prompt the driver delivered, which is the report when a later short
+   message answered a notice after it. It is empty until an assistant message that holds words ends.
+   */
+  readonly longestAssistantText: () => string;
+
+  /**
    Whether the run's last assistant message said nothing, which no earlier message's text can answer: a run that answered with no
    words at the end may have words from earlier, and `lastAssistantText` would show them.
    */

@@ -19,8 +19,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
-  delimiter,
-  dirname,
   join,
 } from 'node:path';
 import { promisify, } from 'node:util';
@@ -30,6 +28,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -219,15 +221,13 @@ async function gitIn({
     /**
      What git printed.
      */
-    const done = await execFileAsync('git', [...words,], {
+    const done = await execFileAsync(standingGitProgram, [...words,], {
       cwd: folder,
       // Plain git, so no guard of this repository is asked about a repository this test made: nothing here is a command a person
       // runs against the checkout, and the fixture's refs are its own.
       env: {
-        PATH: '/usr/bin',
+        ...fixtureGitEnvironment(),
         HOME: folder,
-        DBUS_SESSION_BUS_ADDRESS: '',
-        GIT_CONFIG_NOSYSTEM: '1',
       },
       encoding: 'utf8',
       timeout: 60_000,
@@ -500,14 +500,6 @@ async function runTheCommand({
   readonly stdout: string;
   readonly stderr: string;
 }> {
-  /**
-   The programs the command may run, then the node that runs it.
-   */
-  const path = [
-    folder.bins,
-    dirname(process.execPath,),
-    '/usr/bin',
-  ].join(delimiter,);
   try {
     /**
      What the command printed.
@@ -518,9 +510,8 @@ async function runTheCommand({
     ], {
       cwd: folder.path,
       env: {
-        PATH: path,
+        ...fixtureGitEnvironment({ leadingSearchDirectories: [folder.bins,], }),
         HOME: folder.path,
-        DBUS_SESSION_BUS_ADDRESS: '',
       },
       encoding: 'utf8',
       timeout: 300_000,

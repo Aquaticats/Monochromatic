@@ -24,7 +24,9 @@ import {
   COMPACTION_REFUSAL_TEXT,
   emit,
   finishRun,
+  finishRunWithAReportThenANoticeAnswer,
   LONG_REPLY,
+  REPORT_THEN_A_NOTICE_ANSWER_SCENARIO,
 } from './stand-in-pi-records-fixture.ts';
 /**
  How many looks at the inbox a delayed answer spans, so a driver that sends the next message without waiting for this answer has
@@ -101,6 +103,10 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
         error: 'no key for this provider',
       },);
     },
+  ],
+  [
+    REPORT_THEN_A_NOTICE_ANSWER_SCENARIO,
+    finishRunWithAReportThenANoticeAnswer,
   ],
   [
     'empty-answer',

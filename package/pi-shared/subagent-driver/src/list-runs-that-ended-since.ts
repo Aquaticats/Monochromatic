@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  `list-runs-that-ended-since`: prints the Pi runs that ended since a time, oldest first, each with the reason its summary gives,
- the status Pi left with and the head of its last message. See `README.md` for the options.
+ the status Pi left with and the head of its report. See `README.md` for the options.
 
  Nothing here ends or signals a run: it reads the summaries under the runs folder.
 

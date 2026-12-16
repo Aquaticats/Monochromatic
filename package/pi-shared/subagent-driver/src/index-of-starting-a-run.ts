@@ -260,6 +260,7 @@ export {
   SAVED_REVIEW_NOTE,
   type SavedReview,
   lastAssistantTextIn,
+  longestAssistantTextIn,
   newestRunOf,
   saveTheLastMessage,
 } from './last-message-of-a-review.ts';

@@ -107,6 +107,45 @@ The nextest coverage omission and verified full-run recovery are tracked separat
 and [the nextest diagnosis](depot-native-nextest-completion.md).
 No external-tool defect or upstream filing is established by these application-test results.
 
+## What the three failures were, checked 2026-12-16
+
+At the base of the branch that recorded this section,
+the three places the observed failure lines named were:
+`package/music-player/desktop-app/src/engine_tests.rs:155`
+(`idle_root_emits_no_extra_queue_updates`),
+`package/music-player/desktop-app/src/engine_tests.rs:257`
+(`watcher_drives_rescan_update_through_engine`),
+and `package/music-player/desktop-app/src/watch_tests.rs:411`
+(`a_burst_of_writes_is_one_report_naming_each_file_once`).
+Between the depot revision and that base,
+only the scratch root moved to `target/test-scratch` and the files were reformatted;
+the three assertions still stood.
+
+The two engine failures were a player fault.
+`Engine::run` asked rtkit for thread priority and opened the audio backend
+before it read any command from its channel.
+Before the zbus 6 port that rtkit connection and call had no client timeout
+(zbus 5 left `method_timeout` unset);
+after it each step was bounded by `dbus_step_bound.rs`,
+but the first `Queue` still waited behind audio setup.
+The worker now handles the commands already queued,
+then starts audio and hands the output to the controller,
+which reconnects a track loaded before it existed.
+Each engine test holds the audio setup at a gate until it has seen its first queue,
+so the failure reproduces deterministically at its historical line and message.
+
+The burst failure was a test fault.
+The debounce emits a report after 500 ms without a received event,
+so a burst whose last write or delivered event is held back longer than that is correctly two reports.
+Holding the last write back reproduced `and only one report` at its historical line.
+The test now scripts its changes and its quiet timeout through `QuietEvents`,
+and both burst tests run deterministically without waiting on the clock.
+The real watcher tests keep their bounded checks of individual events.
+
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner checks it.
+
 [issue-1064]: https://github.com/Aquaticats/Monochromatic/issues/1064
 [issue-1073]: https://github.com/Aquaticats/Monochromatic/issues/1073
 [issue-1079]: https://github.com/Aquaticats/Monochromatic/issues/1079

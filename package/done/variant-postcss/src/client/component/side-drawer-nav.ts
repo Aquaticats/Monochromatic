@@ -5,6 +5,7 @@
  Used by both the inline sidebar and popover panel trees.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { appPath, } from '../lib/app-path.ts';
 
 /**
  Builds a nav element with the standard link set.
@@ -26,17 +27,17 @@ export function buildNav(): HTMLElement {
     children: [
       h({
         tag: 'a',
-        attrs: { href: '/', },
+        attrs: { href: appPath(''), },
         text: 'Inbox',
       },),
       h({
         tag: 'a',
-        attrs: { href: '/in-progress', },
+        attrs: { href: appPath('in-progress'), },
         text: 'In Progress',
       },),
       h({
         tag: 'a',
-        attrs: { href: '/settings', },
+        attrs: { href: appPath('settings'), },
         text: 'Settings',
       },),
     ],

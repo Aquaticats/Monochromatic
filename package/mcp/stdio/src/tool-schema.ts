@@ -122,7 +122,9 @@ const ROOT_TYPE = 'object';
  
  @example
  ```ts
- convertSchema({ schema: v.strictObject({}), toolName: 'list_vms' });
+ import { strictArguments, } from '\@monochromatic-dev/mcp-stdio';
+
+ convertSchema({ schema: strictArguments({}), toolName: 'list_vms' });
  ```
  */
 function convertSchema(
@@ -172,7 +174,10 @@ function convertSchema(
  
  @example
  ```ts
- toolInputSchema({ schema: v.strictObject({ name: v.string() }), toolName: 'destroy_vm' });
+ import { strictArguments, toolInputSchema, } from '\@monochromatic-dev/mcp-stdio';
+ import * as v from 'valibot';
+
+ toolInputSchema({ schema: strictArguments({ name: v.string() }), toolName: 'destroy_vm' });
  ```
  */
 export function toolInputSchema(

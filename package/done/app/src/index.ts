@@ -109,3 +109,37 @@ export type { Task, } from './lib/types.ts';
  @internal
  */
 export { globalStyles, } from './client/styles.ts';
+
+/**
+ Mount prefix parsing and address building, exported for built-artifact
+ verification of the deployment contract.
+ 
+ @internal
+ */
+export {
+  APP_ROUTES,
+  BASE_PATH_HEADER,
+  BASE_PATH_META_NAME,
+  InvalidBasePathError,
+  joinBasePath,
+  parseBasePath,
+} from './lib/base-path.ts';
+
+/**
+ Client-side address builder reading the rendered page's prefix meta element,
+ exported for built-artifact verification.
+ 
+ @internal
+ */
+export { appPath, } from './client/lib/app-path.ts';
+
+/**
+ Action button target lookup, exported for built-artifact verification that a
+ clicked SVG glyph still resolves its owning action button.
+ 
+ @internal
+ */
+export {
+  NO_ACTION_BUTTON,
+  actionButtonOf,
+} from './client/lib/action-button.ts';

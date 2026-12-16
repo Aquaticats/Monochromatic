@@ -56,6 +56,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  environmentAFixtureChildMayInherit,
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { pathExists, } from '../dist/final/node/index.mjs';
 
@@ -206,7 +211,7 @@ async function startCommand({
   readonly program: string;
   readonly args: readonly string[];
   readonly cwd: string;
-  readonly environment?: Readonly<Record<string, string>>;
+  readonly environment?: NodeJS.ProcessEnv;
   readonly withoutMiseNames?: boolean;
 },): Promise<Started> {
   /**
@@ -214,7 +219,7 @@ async function startCommand({
    task's own `mise` must not see, and with what the caller named on top.
    */
   const inherited: Record<string, string> = {};
-  for (const [name, value,] of Object.entries(process.env,)) {
+  for (const [name, value,] of Object.entries(environmentAFixtureChildMayInherit(),)) {
     if (value === undefined) continue;
     if (withoutMiseNames && name.startsWith(MISE_ENVIRONMENT_PREFIX,)) continue;
     inherited[name] = value;
@@ -222,7 +227,7 @@ async function startCommand({
   /**
    The program's whole environment.
    */
-  const whole: Record<string, string> = {
+  const whole: NodeJS.ProcessEnv = {
     ...inherited,
     ...environment,
   };
@@ -301,13 +306,14 @@ async function gitIn({
    What Git printed and how it ended.
    */
   const started = await startCommand({
-    program: GIT_FILE_NAME,
+    program: standingGitProgram,
     args: [
       '-C',
       cwd,
       ...args,
     ],
     cwd,
+    environment: fixtureGitEnvironment(),
   },);
   if (started.status !== 0) {
     throw new Error(
@@ -496,10 +502,18 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
     ),
     `the build ran on ${A_LIVE_LABEL}\n`,
   );
-  // Each path is named and nothing is staged before it, so the commit lands the tree
-  // plain Git lands: a commit that follows an `add` of paths named in another order
-  // lands a tree holding one directory twice
-  // (`doc/troubleshooting/git-policy-cli-a-pathspec-commit-after-an-add-writes-a-broken-tree.md`).
+  // The fixture's Git is the standing Git, which commits only paths it knows: each
+  // path is added first and then named on the commit, so the commit carries exactly
+  // these two files.
+  await gitIn({
+    args: [
+      'add',
+      '--',
+      'base.txt',
+      A_FILE_THE_WORKTREE_CARRIES,
+    ],
+    cwd: checkout,
+  },);
   await gitIn({
     args: [
       'commit',
@@ -534,6 +548,14 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
     ),
     `the same build ran on ${A_LIVE_LABEL}\n`,
   );
+  await gitIn({
+    args: [
+      'add',
+      '--',
+      A_FILE_ONLY_THE_CHECKOUT_CARRIES,
+    ],
+    cwd: checkout,
+  },);
   await gitIn({
     args: [
       'commit',
@@ -586,6 +608,18 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
       '',
     ].join('\n',),
   );
+  await gitIn({
+    args: [
+      'add',
+      '--',
+      join(
+        THE_TASK_FOLDER,
+        'mise.toml',
+      ),
+      THE_EVIDENCE_FILE,
+    ],
+    cwd: worktree,
+  },);
   await gitIn({
     args: [
       'commit',

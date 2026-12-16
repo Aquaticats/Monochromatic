@@ -1,9 +1,10 @@
 /**
- What one finished run's report reads as: its folder, why it ended, how many turns it took, and the head of the final message it
- ended with, cut to a width and a line count so a report of several runs stays readable.
+ What one finished run's report reads as: its folder, why it ended, how many turns it took, and the head of the report it ended
+ with, cut to a width and a line count so a report of several runs stays readable.
 
- The report is read from the summary alone. `lastAssistantText` is cut to 900 characters when the summary is written, which is
- enough to read the head of a report; a whole report a run wrote to its own file is read from that file.
+ The report is read from the summary alone. `lastAssistantText` holds the last assistant message the driver heard, whole, and
+ `longestAssistantText` holds the longest message the run said since its last prompt when a later short message replaced it, so the
+ report survives an answer to a later notice. A whole report a run wrote to its own file is read from that file.
 
  @module
  */
@@ -42,9 +43,15 @@ export type SummaryOfARun = {
   readonly turns?: number;
 
   /**
-   The last assistant message, as the summary cut it.
+   The last assistant message the summary holds, whole.
    */
   readonly lastAssistantText?: string;
+
+  /**
+   The longest assistant message the run said since its last prompt, which the summary holds when a later short message replaced it
+   as the last one.
+   */
+  readonly longestAssistantText?: string;
 };
 
 /**
@@ -110,10 +117,18 @@ export function reportLinesOf({
   readonly width?: number;
 },): readonly string[] {
   /**
+   The longest message the summary holds apart from the last, which is the run's report when a later short message replaced it.
+   */
+  const longest = summary.longestAssistantText ?? '';
+  /**
+   The run's report, which is its longest message when the summary holds one, else the last message it wrote.
+   */
+  const text = (longest !== '') ? longest : (summary.lastAssistantText ?? '');
+  /**
    The message's lines, as they are printed.
    */
   const report = reportLinesIn({
-    text: summary.lastAssistantText ?? '',
+    text,
     width,
   },);
   return [
@@ -152,7 +167,7 @@ export function noFinishedRunLineOf(agent: string,): string {
 
  @param shown - the summary as it was written
 
- @returns why the run ended, how many turns it took, and its last message
+ @returns why the run ended, how many turns it took, its last message and its longest message when the summary holds one
 
  @example
  ```ts
@@ -171,5 +186,6 @@ export function summaryIn({ shown, }: { readonly shown: string },): SummaryOfARu
     ...(((typeof parsed.endReason) === 'string') ? { endReason: parsed.endReason, } : {}),
     ...(((typeof parsed.turns) === 'number') ? { turns: parsed.turns, } : {}),
     ...(((typeof parsed.lastAssistantText) === 'string') ? { lastAssistantText: parsed.lastAssistantText, } : {}),
+    ...(((typeof parsed.longestAssistantText) === 'string') ? { longestAssistantText: parsed.longestAssistantText, } : {}),
   };
 }

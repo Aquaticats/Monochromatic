@@ -2675,3 +2675,30 @@ and what each costs:
 - It did not change the reason `fetch:rust-dependencies` fails before the linter runs on a bumped `rev`.
   That is the owner's call,
   and the round's report says so.
+
+## Issue 6654, checked 2026-12-15
+
+Status:
+unapproved and non-final.
+
+The reproduction of issue 6654 does not fail on `main` at `5afd3ab824`
+or on the released `0.5.2-alpha.24` and `0.5.2-alpha.30` binaries:
+a package whose `src/f/mod.rs` holds `#[path = "o<U+200B>ne.rs"] pub mod one;`
+and whose file is at `src/f/o<U+200B>ne.rs` is read,
+with `rust/file-order-in-folder` selected for its files,
+alone or beside `rust/folder-uses-links`.
+The same holds for a file name holding each other character `prints_as_nothing` names
+and for the same path written with the escape `\u{200b}`.
+
+The one fault found in the conversion of a `#[path]` string into a file name is an escape warning:
+`ra_ap_syntax::ast::String::value` returns an error for
+`EscapeError::UnskippedWhitespaceWarning` and `EscapeError::MultipleSkippedLinesWarning`,
+which Rust reports as warnings and not as errors,
+such as a string continued with a backslash before a no-break space or a blank line.
+The code ignored the attribute and looked for a file named after the declaration,
+so a module with an ordinary name beside the real file was read instead.
+`string_literal_value` in `src/layout_source_facts.rs` now unescapes through the literal's own `unescape`
+and refuses the attribute only for an error whose `is_fatal` is true.
+The controls are `a_path_attribute_reads_through_a_whitespace_warning_and_refuses_an_escape_error`
+and `a_path_attribute_with_a_whitespace_warning_is_not_read_by_the_module_name`,
+each failing before the change.

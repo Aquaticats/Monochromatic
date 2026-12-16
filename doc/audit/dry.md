@@ -45,6 +45,29 @@
 > `package/file-enforcer/cli`;
 > `file-enforcer.config.ts` is now `file-enforcer.config.jsonc`.
 
+> Note 2026-12-15T23:04:15-05:00:
+> every path under `package/webapp-forge/`,
+> `package/webapp-edu/`,
+> `package/webapp-search/`,
+> `package/stylesheet/monochromatic/`,
+> or `package/desktop-daemon/editord/`
+> is now under `package-paused/` with the same relative path (moved on 2026-05-25 in `e26035dbb2`);
+> each path under `package/dev-script/inference-canary/` or `package/dev-script/inference-canary-viewer/`
+> is under `package-paused/` (moved on 2026-06-06 in `db317e8506`);
+> each path under `package/webapp-content/messages-demo/` is under `package-paused/`
+> (moved on 2026-06-19 in `3da4489d3d`);
+> each path under `package/module/es/` is under `package-paused/module/es/`
+> (moved on 2026-06-10 in `73997634ea`);
+> `package/webapp-productivity/done-h-css-test` was renamed to `package/webapp-productivity/done` on 2026-05-14 (`cfb69fc859`),
+> and that package is now `package/done/app`;
+> the earlier `package/webapp-productivity/done` became `package/webapp-productivity/done-postcss` in the same commit,
+> and that package is now `package/done/variant-postcss`;
+> `package/dev-script/task-util/src/tsgo-filter.ts` is now
+> `package/monorepo-task/core-exec/src/tsc-filter.ts` (renamed 2026-06-22 in `1ea23dd271`);
+> `package/ssg/aquati.cat/tsdown.client.config.ts` is now
+> `package/ssg/aquati.cat/rolldown.client.config.ts` (renamed 2026-07-15 in `3a5fe22e63`);
+> `package/test-fixture/file-enforcer-perf` was retired on 2026-10-31 (`60ff5e26d5`).
+
 Generated 2026-05-09 from a mechanical sweep of the 83 packages under `package/`.
 
 This audit covers behaviorally equivalent code or config copies (DRY).

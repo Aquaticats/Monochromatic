@@ -33,9 +33,12 @@ const WINDOWS_PATH_SEPARATOR: string = '\\';
 const PARENT_PATH_SEGMENT: string = '..';
 
 /**
- Dot-slash relative path prefix trimmed from title display.
+ Current-directory prefixes trimmed from relative title display.
  */
-const CURRENT_DIRECTORY_PREFIX: string = './';
+const CURRENT_DIRECTORY_PREFIXES: readonly string[] = [
+  `.${POSIX_PATH_SEPARATOR}`,
+  `.${WINDOWS_PATH_SEPARATOR}`,
+];
 
 //endregion Path constants
 
@@ -158,8 +161,10 @@ function fallbackAbsolutePath(filePath: string,): string {
  ```
  */
 function trimCurrentDirectoryPrefix(filePath: string,): string {
-  if (filePath.startsWith(CURRENT_DIRECTORY_PREFIX,))
-    return filePath.slice(CURRENT_DIRECTORY_PREFIX.length,);
+  for (const prefix of CURRENT_DIRECTORY_PREFIXES) {
+    if (filePath.startsWith(prefix,))
+      return filePath.slice(prefix.length,);
+  }
   return filePath;
 }
 
@@ -181,9 +186,11 @@ function isInsideCwdRelativePath(relativePath: string,): boolean {
     return true;
   if (isAbsolute(relativePath,))
     return false;
-  if (relativePath === PARENT_PATH_SEGMENT)
-    return false;
-  return !relativePath.startsWith(`${PARENT_PATH_SEGMENT}${POSIX_PATH_SEPARATOR}`,);
+  /**
+   First non-empty path segment of `relativePath`.
+   */
+  const [firstSegment,] = pathSegments(relativePath,);
+  return firstSegment !== PARENT_PATH_SEGMENT;
 }
 
 /**

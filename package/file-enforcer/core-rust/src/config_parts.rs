@@ -22,6 +22,8 @@
 
 /// Imports `JsonSchema` from `schemars`.
 use schemars::JsonSchema;
+/// Imports `BTreeMap` from `std::collections`.
+use std::collections::BTreeMap;
 
 /// What:
 ///  A value the config can compute:
@@ -88,25 +90,59 @@ pub enum ValueExpr {
 
 /// What:
 ///  One license-text requirement:
-/// a manifest license expression containing `contains` needs these texts.
+/// a manifest license expression with `operand` among its SPDX ids,
+/// or the legacy `contains` substring,
+/// needs these texts.
 /// Why:
 ///  LGPL-3.0-or-later needs the GPL text as well,
 /// so one requirement can name several ids.
+///  `contains` stays accepted for the configuration already on `main`,
+/// while `operand` matches one whole SPDX id and never a substring;
+/// exactly one of the two is set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LicenseRequirement = { contains: string; texts: string[] };
+/// type LicenseRequirement = { contains?: string; operand?: string; texts: string[] };
 /// ```
 #[derive(Clone, Debug, JsonSchema, PartialEq)]
 #[schemars(
     deny_unknown_fields,
-    description = "License texts a manifest license expression needs."
+    description = "License texts a manifest license expression needs; name exactly one of contains or operand."
 )]
 pub struct LicenseRequirement {
-    /// Substring of the manifest's license expression.
-    pub contains: String,
-    /// Text ids (keys of `texts`) the package then needs.
+    /// Legacy substring of the manifest's license expression;
+    /// absent when `operand` is set.
+    pub contains: Option<String>,
+    /// One SPDX license id the expression names,
+    /// matched whole and never as a substring;
+    /// absent when `contains` is set.
+    pub operand: Option<String>,
+    /// Text ids the package then needs.
     pub texts: Vec<String>,
+}
+
+/// What:
+///  One license text each package carries itself:
+/// the path inside the package,
+/// the template it is rendered from,
+/// and each package's own copyright line.
+/// Why:
+///  An MIT text names the upstream author of the crate a package forked,
+/// so the copyright line is chosen per package while the license prose stays one template.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PackageText = { path: string; template: string; copyrights: Record<string, string> };
+/// ```
+#[derive(Clone, Debug, JsonSchema, PartialEq)]
+#[schemars(deny_unknown_fields, description = "A per-package license text: its path in each package, its template, and each package's copyright line.")]
+pub struct PackageText {
+    /// Path of the text inside each package directory.
+    pub path: String,
+    /// Repo-relative path of the template whose `{{copyright}}` placeholder is replaced.
+    pub template: String,
+    /// Repo-relative package directory to that package's copyright line.
+    pub copyrights: BTreeMap<String, String>,
 }
 
 /// What:

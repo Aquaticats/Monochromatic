@@ -6,6 +6,7 @@
  because the `<task-detail>` component provides its own back-button header.
  */
 import type { Task, } from '../lib/types.ts';
+import { appPath, } from './lib/app-path.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
 import { readPageData, } from './lib/page-data.ts';
@@ -99,7 +100,7 @@ detail.addEventListener(
 
     if (action === 'close')
       globalThis.location
-        .href = '/';
+        .href = appPath('',);
     else if (action === 'save') {
       /**
        Snapshot of the autofill/manual metadata fields captured before the request body is built.
@@ -121,7 +122,7 @@ detail.addEventListener(
       };
       void (async function saveTask(): Promise<void> {
         await api({
-          path: `/api/tasks/${task.id}`,
+          path: `api/tasks/${task.id}`,
           options: {
             method: 'PUT',
             body: JSON.stringify(payload,),
@@ -134,7 +135,7 @@ detail.addEventListener(
     else if (action === 'start') {
       void (async function startTask(): Promise<void> {
         await api({
-          path: `/api/tasks/${task.id}/start`,
+          path: `api/tasks/${task.id}/start`,
           options: { method: 'POST', },
         },);
         globalThis.location
@@ -144,7 +145,7 @@ detail.addEventListener(
     else if (action === 'stop') {
       void (async function stopTask(): Promise<void> {
         await api({
-          path: `/api/tasks/${task.id}/stop`,
+          path: `api/tasks/${task.id}/stop`,
           options: { method: 'POST', },
         },);
         globalThis.location
@@ -154,21 +155,21 @@ detail.addEventListener(
     else if (action === 'complete') {
       void (async function completeTask(): Promise<void> {
         await api({
-          path: `/api/tasks/${task.id}/complete`,
+          path: `api/tasks/${task.id}/complete`,
           options: { method: 'POST', },
         },);
         globalThis.location
-          .href = '/';
+          .href = appPath('',);
       })();
     }
     else if (action === 'delete') {
       void (async function deleteTask(): Promise<void> {
         await api({
-          path: `/api/tasks/${task.id}`,
+          path: `api/tasks/${task.id}`,
           options: { method: 'DELETE', },
         },);
         globalThis.location
-          .href = '/';
+          .href = appPath('',);
       })();
     }
   },

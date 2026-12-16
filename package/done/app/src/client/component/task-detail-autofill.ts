@@ -145,7 +145,7 @@ export function createAutofillController(callbacks: AutofillCallbacks,): Autofil
        of leaving the field silently empty.
        */
       const result = await api<AutofillResult>({
-        path: '/api/ai/autofill',
+        path: 'api/ai/autofill',
         options: {
           method: 'POST',
           body: JSON.stringify({ title, },),

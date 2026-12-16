@@ -44,9 +44,7 @@ The scoped model surface is intentionally case-insensitive for provider/model sl
 
 ## Alternatives
 
-1. **Zeptomatch,
-    chosen.
-   **
+1. **Zeptomatch chosen.**
 
    - Pros:
       direct string matcher,
@@ -58,8 +56,7 @@ The scoped model surface is intentionally case-insensitive for provider/model sl
       so callers must normalize case explicitly;
       no extglobs or POSIX classes.
 
-2. **Picomatch.
-   **
+2. **Picomatch.**
 
    - Pros:
       broad minimatch-like glob syntax and a `nocase` option.
@@ -67,8 +64,7 @@ The scoped model surface is intentionally case-insensitive for provider/model sl
       no bundled TypeScript declarations in the installed v4 package,
       so this repo would need another ambient shim.
 
-3. **In-repo matcher.
-   **
+3. **In-repo matcher.**
 
    - Pros:
       no external runtime dependency.
@@ -78,8 +74,7 @@ The scoped model surface is intentionally case-insensitive for provider/model sl
       character classes,
       and future edge-case tests.
 
-4. **tiny-readdir-glob.
-   **
+4. **tiny-readdir-glob.**
 
    - Pros:
       already catalogued and useful for filesystem glob expansion.

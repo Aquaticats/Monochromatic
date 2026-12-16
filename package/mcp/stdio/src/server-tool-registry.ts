@@ -21,11 +21,13 @@ import { toolInputSchema, } from './tool-schema.ts';
  
  @example
  ```ts
+ import { strictArguments, } from '\@monochromatic-dev/mcp-stdio';
+
  buildToolDefinition({
    entry: {
      name: 'ping',
      description: 'Returns pong.',
-     schema: v.strictObject({}),
+     schema: strictArguments({}),
      handler: () => ({ content: [] }),
    },
  });
@@ -62,11 +64,13 @@ function buildToolDefinition(
  
  @example
  ```ts
+ import { registerTools, strictArguments, } from '\@monochromatic-dev/mcp-stdio';
+
  const registry = registerTools({
    tools: [{
      name: 'ping',
      description: 'Returns pong.',
-     schema: v.strictObject({}),
+     schema: strictArguments({}),
      handler: () => ({ content: [] }),
    }],
  });

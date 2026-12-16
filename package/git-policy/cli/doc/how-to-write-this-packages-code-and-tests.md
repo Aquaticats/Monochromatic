@@ -571,7 +571,10 @@ because the service is the only writer of a commit.
 So a fixture that commits starts the standing Git and never the wrapper,
 in an environment that names neither `DBUS_SESSION_BUS_ADDRESS` nor `XDG_RUNTIME_DIR`,
 and that gives a runtime directory of the fixture's own where the fixture has one to name.
-`bin/fixture-git-environment-for-tests.ts` is the one place that answers it,
+`bin/fixture-git-environment-for-tests.ts` re-exports the one definition of it,
+`package/test-harness/core/src/git-fixture-environment-for-tests.ts`,
+which every package's tests can import at `@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts`;
+that module is the shared answer,
 as `foundation/session_runtime_directory_and_bus_address.rs` is for the controls.
 A wrapper that found its way back onto a fixture's `PATH` then has no route to this account's manager,
 and refuses the commit in the open instead of handing it to a service the manager started for the fixture.

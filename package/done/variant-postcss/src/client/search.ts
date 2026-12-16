@@ -6,6 +6,7 @@
  places a `\<search-bar\>` above `\<main id="app"\>` instead of a `\<top-nav\>`.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { appPath, } from './lib/app-path.ts';
 import styles from '../../dist/css/styles.css' with { type: 'text', };
 import type { SearchTask, } from '../lib/types.ts';
 import { api, } from './lib/api.ts';
@@ -44,7 +45,7 @@ type SearchPageData = {
  */
 function openTask(taskId: string,): void {
   globalThis.location
-    .href = `/tasks/${taskId}`;
+    .href = appPath(`tasks/${taskId}`,);
 }
 
 /**
@@ -54,7 +55,7 @@ function openTask(taskId: string,): void {
  */
 async function completeTask(taskId: string,): Promise<void> {
   await api({
-    path: `/api/tasks/${taskId}/complete`,
+    path: `api/tasks/${taskId}/complete`,
     options: { method: 'POST', },
   },);
   globalThis.location
@@ -96,8 +97,8 @@ document
     globalThis.location
       .href = query.length
         === 0
-        ? '/search'
-        : `/search?q=${encodeURIComponent(query,)}`;
+        ? appPath('search',)
+        : appPath(`search?q=${encodeURIComponent(query,)}`,);
   } as EventListener,
   );
 
@@ -130,7 +131,7 @@ if (pageData.query
             on: {
               click: function onTagClick(): void {
                 globalThis.location
-                  .href = `/search?q=${encodeURIComponent(`#${tag}`,)}`;
+                  .href = appPath(`search?q=${encodeURIComponent(`#${tag}`,)}`,);
               },
             },
           },);

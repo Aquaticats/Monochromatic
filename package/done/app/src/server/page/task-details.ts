@@ -5,7 +5,7 @@
  page omits the `<top-nav>` entirely; the `<task-detail>` web component
  provides its own back-button header.
  
- Client entry: `/dist/client/task-details.js` (src/client/task-details.ts)
+ Client entry: `dist/client/task-details.js` (src/client/task-details.ts)
  */
 import { hHtml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import {
@@ -13,6 +13,8 @@ import {
   listTasksForBlockerPicker,
 } from '../../lib/db/tasks-queries.ts';
 import { TASK_NOT_FOUND, } from '../../lib/types.ts';
+import { joinBasePath, } from '../../lib/base-path.ts';
+import { basePathMeta, } from './base-path-meta.ts';
 import { serializePageData, } from './layout.ts';
 
 /**
@@ -22,14 +24,22 @@ import { serializePageData, } from './layout.ts';
  
  @param taskId - Task UUID from the route parameter
  
+ @param basePath - Normalized browser-visible mount prefix for this request
+ 
  @returns HTML response, or 404 when the task does not exist
  
  @example
  ```ts
- const response = await taskDetailsPage('abc-123');
+ const response = await taskDetailsPage({ taskId: 'abc-123', basePath: '', });
  ```
  */
-export async function taskDetailsPage(taskId: string,): Promise<Response> {
+export async function taskDetailsPage({
+  taskId,
+  basePath,
+}: {
+  readonly taskId: string;
+  readonly basePath: string;
+},): Promise<Response> {
   /**
    Target task; the not-found sentinel short-circuits to a 404 response below.
    */
@@ -116,6 +126,7 @@ ${
               tag: 'title',
               text: `Task - ${task.title}`,
             },),
+            basePathMeta(basePath,),
           ],
         },),
         h({
@@ -147,7 +158,10 @@ ${
               tag: 'script',
               attrs: {
                 type: 'module',
-                src: '/dist/client/task-details.js',
+                src: joinBasePath({
+                  basePath,
+                  path: 'dist/client/task-details.js',
+                },),
               },
             },),
           ],
