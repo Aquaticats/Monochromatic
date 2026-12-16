@@ -11294,7 +11294,7 @@ and what the probe shows.
   and this is evidence for it
 # Git wrapper and shadows
 
-## Where the work stands at 2026-12-16T16:01:44-05:00
+## Where the work stands at 2026-12-16T17:10:44-05:00
 
 This section holds what is open now.
 Rewrite it when the state changes,
@@ -11302,58 +11302,70 @@ and move what lasts to its own document.
 
 ### What the owner asked last
 
+- "Aren't you supposed to fix the wrapper?"
+  (2026-12-16,
+  after a merge in conflict had stood open in the main checkout),
+  and "Surely there are better ways?
+  prior art?"
+  The answers that followed are in
+  [a merge in conflict is parked and built files are built again](../decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md).
 - "make the wrapper don't blow up when running 2 merges at once,
   even if conflicts."
   (2026-12-16)
-- "Are we misunderstanding how zfs,
-  linux,
-  and whatever works?
-  Why are we conflicting with Steam and can we avoid such conflicts?"
-  (2026-12-16)
+- "Protection:
+  prefer allow when something useful has to be blocked too."
+  (2026-12-16,
+  rule `BKU` in `AGENTS.md`)
+- "We control search shadow,
+  so this is a our problem."
+  (2026-12-16,
+  issue 6999)
 - "I'm seeing lots of agent machines usage on Beam.
   Are we sure they can't be done with containers or sandboxes?"
   (2026-12-16)
-- The answers on generated files and line breaks are in
-  [the owner's answers of 2026-12-15](../decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md).
 
-### Rule until the next alpha is installed
+### The release `0.6.1-alpha.109` is installed
 
-One merge at a time in the main checkout.
-The installed `0.6.1-alpha.108` does not have the mend of issue 6983,
-which stands on `main`.
-On 2026-12-16 at 15:53 two merge scripts of the coordinating session ran at once,
-against this rule.
-Both merges landed whole.
-The next merge met a conflict and stayed open in the main checkout,
-and the branches queued behind it were not merged.
-It was resolved by keeping both sides and committed.
-The scripts share one lock since then.
+It is in the checkout and in the account since 2026-12-16T17:06.
+It carries the mend of two merges at once (issue 6983),
+the second snapshot of an add (6974),
+clones under a name used before (6988),
+the drawn shadow tree that stays (6445),
+the policy `worktree-place` (6313) and the move to aws-lc.
+The whole suite ran for it on a rented machine:
+three of 14,193 tests were red,
+and each is explained in issue 6995 or was mended on `main` before the release.
 
-### The release of `0.6.1-alpha.109`
+Left:
 
-It carries issues 6983,
-6974,
-6988,
-6987,
-6445 and the move to aws-lc.
-Left,
+1.  Time ten worktree adds again,
+    then close 6974.
+2.  Measure the commit shapes (issue 6358).
+3.  Remove the half-made worktree `pi-tests-keep-their-throwaway-repositories-to-themselves` and its record.
+4.  Split the wrapper's overlong TypeScript files,
+    whose `lint:oxlint` is red.
+
+### Merges in the main checkout
+
+The scripts of the coordinating session share one lock,
+because a merge in conflict still stays open in the main checkout and blocks every other one.
+Three pieces of work end that,
 in this order:
 
-1.  Merge `fix/a-drawn-shadow-tree-is-not-swept-before-its-commit`.
-2.  Run the whole suite for `main` on one Beam machine and delete the machine.
-3.  Release,
-    install in the checkout and the account,
-    and close 6974,
-    6983,
-    6988,
-    6294 and 6445.
-4.  Put the setting `worktree-place` into `monochromatic-git-policy-cli.config.jsonc` as commit `c2318906be3` has it,
-    and close 6313.
-5.  Time ten worktree adds again.
-6.  Remove the half-made worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`.
+1.  Issue 6993,
+    at work since 2026-12-16T16:04:
+    two merges at once,
+    `git merge --abort` beside an edited file,
+    and new worktrees beside an open merge.
+2.  Issue 7000:
+    a merge in conflict is parked and lands later.
+3.  Issue 7001:
+    built files in conflict are built again.
 
-Until it is released,
-merge nothing the wrapper is built from between the start of the release and its bump on `main`.
+The briefs of the last two are written and wait for the first,
+because all three change the same code.
+Until then a branch with built plugin bundles gets `main` merged into it in its own worktree and its bundles built there,
+before it is merged.
 
 ### Steam and the worktrees (issue 6992)
 
@@ -11366,18 +11378,8 @@ First the mount setting and the removal change,
 tried with a real pool in a virtual machine.
 Then comes the owner's pick for what is left:
 the worktree goes at once and its clone is deleted later.
-Until then finished worktrees wait while Steam runs.
-
-### Two merges at once
-
-Issue 6993.
-The brief covers every ending of two merges at once,
-with a conflict in one or in both.
-It also covers what an open merge in the main checkout stops today:
-every `git worktree add` is refused while one is open,
-and `git merge --abort` is refused when another writer edited any file since.
-The owner's answers of 2026-12-04T05:07:13-05:00 on a merge beside an open merge stand
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+Agents held such copies too while they worked in an enclosure;
+new ones have none since 2026-12-16T16:46 (issue 6998).
 
 ### Branches that stay unmerged
 
@@ -11386,16 +11388,6 @@ The owner's answers of 2026-12-04T05:07:13-05:00 on a merge beside an open merge
 - `fix/the-ide-watches-and-draws-the-last-line-too`:
   its Rust change was never compiled,
   because AppArmor denies the container's `git` the cargo cache.
-
-### `file-enforcer`
-
-After `fix/file-enforcer-keeps-what-it-does-not-own` is merged,
-release the library and the command,
-install them,
-then merge `feat/file-enforcer-mit-text-per-package` and close 1645,
-and put the rule `package-publish-exports` back as commit `a8922f7bc25` has it.
-The installed release refuses a rule it does not know,
-so the order matters.
 
 ### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00)
 
@@ -11410,8 +11402,8 @@ a published package depends only on published packages (`doc/decision/npm-publis
 How many run at once and what bounds them is in
 [agents at once on this machine](agents-at-once-on-this-machine.md).
 Beam is under trial:
-whether its work runs in a sandbox or a container,
-and how an idle machine stops costing.
+whether its work runs in a sandbox or a container.
+An idle machine there pauses after fifteen minutes since 2026-12-16 (`package/mvm/cli`).
 Until the result a machine is rented only for the run before a wrapper release.
 
 ## Current workstation at 2026-12-15T13:59:02+00:00
