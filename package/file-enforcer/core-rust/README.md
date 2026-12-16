@@ -51,6 +51,8 @@ The accepted design is [`doc/decision/file-enforcer-rust-rewrite.md`](../../../d
    write a hidden sibling named `.<name>.fe-staging-<pid>` with its final mode,
    `fsync`,
    rename.
+   Before writing it removes only abandoned staging files named for the drifted targets it is about to publish,
+   never any other hidden file.
    Atomicity is per file;
    a partial run reconverges on the next run.
    Symlinks are never followed,
