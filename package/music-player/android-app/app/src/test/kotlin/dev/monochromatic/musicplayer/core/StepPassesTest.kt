@@ -13,7 +13,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -21,7 +20,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,21 +34,8 @@ import org.junit.Test
 // ```
 /** Verifies the pass scheduling that keeps a sweep step from cancelling the page measure read in flight. */
 class StepPassesTest {
-    /** Longest wait for a condition in these cases, so a broken loop fails the case instead of hanging it. */
-    private val waitLimitMs: Long = 5_000
-
-    /** Waits until [condition] holds, polling in short sleeps, and fails the case when the limit passes first. */
-    private suspend fun waitUntil(what: String, condition: () -> Boolean) {
-        try {
-            withTimeout(waitLimitMs) {
-                while (!condition()) {
-                    delay(5)
-                }
-            }
-        } catch (timeout: TimeoutCancellationException) {
-            throw AssertionError("Timed out waiting for $what.", timeout)
-        }
-    }
+    /** Quiet window after a lone pass, in milliseconds, while the case checks that no further pass runs. */
+    private val quietWindowMs: Long = 150L
 
     /** Steps that arrive on demand, sent with [Channel.send], as a flow the loop collects. */
     private fun stepsOf(channel: Channel<Int>): Flow<Int> = channel.receiveAsFlow()
@@ -123,9 +108,8 @@ class StepPassesTest {
         for (step in 2..6) {
             steps.send(step)
         }
-        delay(100)
         release.complete(Unit)
-        delay(200)
+        waitUntil("the follow-up pass to start") { started.get() >= 2 }
         steps.close()
         loop.join()
         assertEquals("five steps during one pass must merge into one follow-up pass", 2, started.get())
@@ -149,7 +133,8 @@ class StepPassesTest {
         val loop: Job = launch { runPassPerStep(stepsOf(steps)) { finished.incrementAndGet() } }
         steps.send(1)
         waitUntil("the pass to finish") { finished.get() == 1 }
-        delay(150)
+        // A quiet window only: this case checks that no pass runs while no step arrives.
+        delay(quietWindowMs)
         assertEquals("a pass ran without a step asking for it", 1, finished.get())
         steps.close()
         loop.join()

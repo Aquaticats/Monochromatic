@@ -119,6 +119,9 @@ mise run //package/music-player/android-app:test:instrumented:device
   Gradle's connected-test flow reinstalls the app and can clear its persisted SAF grant and warm peak cache.
 - `test:instrumented:device` installs both APKs with `adb install -r` and runs the silent
   `PeakSweepWorkerTest` class while retaining app data and grants.
+  Both installs and `am instrument` use the mise-provisioned `adb` from
+  `$ANDROID_HOME/platform-tools/adb`, the same adb Gradle uses, so the task neither depends on whichever
+  `adb` is first on `PATH` nor bounces the adb server.
   Android's `am instrument` can exit successfully when a test fails,
   so verify that its output reports `OK (` rather than `FAILURES!!!`.
 
