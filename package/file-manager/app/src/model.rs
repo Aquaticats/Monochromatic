@@ -287,12 +287,13 @@ impl PaneStripState {
 
     /// What:
     ///  remove pane `id` from the panes map,
-    ///  the dedup index (when canonical),
+    ///  the dedup index (promoting a surviving duplicate when canonical),
     ///  and the active slot,
     ///  without re-laying-out.
     /// Why:
     ///  the shared removal step for `close`/`close_column`/`close_right_of`,
-    ///  which relayout once.
+    ///  which relayout once;
+    ///  a forced duplicate still on screen becomes the canonical pane for its location.
     fn remove_pane(
         &mut self,
         id: PaneId,
@@ -301,7 +302,24 @@ impl PaneStripState {
             return;
         };
         if self.dedup.get(&pane.location) == Some(&id) {
-            self.dedup.remove(&pane.location);
+            let mut replacement: Option<PaneId> = None;
+            for other in self.panes.values() {
+                if other.location != pane.location {
+                    continue;
+                }
+                match replacement {
+                    Some(best) if best <= other.id => {}
+                    _ => replacement = Some(other.id),
+                }
+            }
+            match replacement {
+                Some(next) => {
+                    self.dedup.insert(pane.location, next);
+                }
+                None => {
+                    self.dedup.remove(&pane.location);
+                }
+            }
         }
         if self.active == Some(id) {
             self.active = None;

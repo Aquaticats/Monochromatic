@@ -132,6 +132,20 @@ fn close_removes_pane_and_clears_dedup() {
 }
 
 #[test]
+fn closing_canonical_promotes_a_live_duplicate_to_dedup() {
+    let mut strip = PaneStripState::new();
+    let root = strip.open_root(dir("/home"));
+    let canonical = strip.spawn_child(root, dir("/home/docs"), false);
+    let duplicate = strip.spawn_child(root, dir("/home/docs"), true);
+    strip.close(canonical);
+    strip.focus(root);
+    let revisit = strip.spawn_child(root, dir("/home/docs"), false);
+    assert_eq!(revisit, duplicate);
+    assert_eq!(strip.len(), 2);
+    assert_eq!(strip.active(), Some(duplicate));
+}
+
+#[test]
 fn close_column_removes_all_panes_in_it() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
