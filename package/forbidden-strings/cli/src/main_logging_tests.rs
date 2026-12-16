@@ -12,15 +12,23 @@
 use super::logging_filter;
 use std::process::Command;
 
+/// Env var selecting this exact child probe and carrying its expected filter.
+const SCANNER_LOGGING_FILTER_EXPECTED: &str = "SCANNER_LOGGING_FILTER_EXPECTED";
+/// Exact libtest result line of one passing test.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+/// Marker the child prints only after it ran the probe assertion.
+const LOGGING_FILTER_PROBE_RAN: &str = "LOGGING FILTER PROBE RAN";
+
 /// Run only when the parent has selected this exact child probe and its expected filter.
 #[test]
 fn logging_filter_probe() {
     // Result's Ok variant contains the parent-owned fixture expectation; ordinary enumeration returns immediately.
-    let Ok(expected) = std::env::var("SCANNER_LOGGING_FILTER_EXPECTED") else {
+    let Ok(expected) = std::env::var(SCANNER_LOGGING_FILTER_EXPECTED) else {
         return;
     };
     // Display renders only fixed fixture directives here, independently of subscriber initialization.
     assert_eq!(logging_filter().to_string(), expected);
+    eprintln!("{LOGGING_FILTER_PROBE_RAN}");
 }
 
 /// Missing/invalid configuration preserves the info fallback;
@@ -45,7 +53,7 @@ fn configured_filters_and_fallback_are_observable() {
                 "logging_tests::logging_filter_probe",
                 "--nocapture",
             ])
-            .env("SCANNER_LOGGING_FILTER_EXPECTED", expected)
+            .env(SCANNER_LOGGING_FILTER_EXPECTED, expected)
             .env_remove("RUST_LOG");
         // Borrowed directive text is copied into the child environment without changing the parent process.
         if let Some(value) = configuration {
@@ -58,6 +66,11 @@ fn configured_filters_and_fallback_are_observable() {
             "{}",
             String::from_utf8_lossy(&output.stderr)
         );
-        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+        assert!(String::from_utf8_lossy(&output.stdout).contains(ONE_TEST_PASSED));
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(LOGGING_FILTER_PROBE_RAN),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 }
