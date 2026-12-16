@@ -251,3 +251,30 @@ fn rules_flag_without_value_exits_with_usage_error() {
         stderr,
     );
 }
+
+/// `--all` with positional files is a usage error rather than silently
+/// dropping the positionals.
+#[test]
+fn all_with_positional_files_exits_with_usage_error() {
+    let dir = unique_tmp("all-positional-conflict");
+    let rules = dir.join("rules.txt");
+    fs::write(&rules, "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write rules");
+    fs::write(dir.join("target.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n")
+        .expect("write target");
+    let output = Command::configured(BIN)
+        .current_dir(&dir)
+        .args(["--rules", "rules.txt", "--all", "target.txt"])
+        .output()
+        .expect("spawn binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "--all with positional files must exit 2; stderr: {stderr}",
+    );
+    assert!(
+        stderr.contains("cannot be used with"),
+        "stderr must state the conflict; got: {stderr}",
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

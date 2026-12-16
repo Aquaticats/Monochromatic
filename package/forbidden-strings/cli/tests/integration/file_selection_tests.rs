@@ -263,6 +263,81 @@ fn all_mode_skips_configured_rules_file() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// From a repository subdirectory, the implicit default rules file and the
+/// `--all` walk both resolve from the repository root.
+#[test]
+fn default_rules_and_all_resolve_from_repository_root_from_a_subdirectory() {
+    let root = unique_tmp("root-resolution-default");
+    fs::create_dir(root.join(".git")).expect("create repository marker");
+    fs::write(
+        root.join("forbidden-strings.local.txt"),
+        "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n",
+    )
+    .expect("write root rules");
+    fs::write(
+        root.join("root-target.txt"),
+        "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n",
+    )
+    .expect("write root target");
+    let sub = root.join("sub");
+    fs::create_dir(&sub).expect("create subdirectory");
+    fs::write(sub.join("sub-target.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n")
+        .expect("write sub target");
+
+    let output = Command::configured(BIN)
+        .current_dir(&sub)
+        .env_remove("FORBIDDEN_STRINGS_RULES")
+        .arg("--all")
+        .output()
+        .expect("spawn binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "root rules and walk root must apply from a subdirectory; stderr: {stderr}",
+    );
+    assert!(
+        stderr.contains("root-target.txt:1 rule=0"),
+        "root file must be walked from a subdirectory; stderr: {stderr}",
+    );
+    assert!(
+        stderr.contains("sub/sub-target.txt:1 rule=0"),
+        "subdirectory file must still be walked; stderr: {stderr}",
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// From a repository subdirectory, a relative `--rules` entry resolves from the
+/// repository root.
+#[test]
+fn relative_rules_path_resolves_from_repository_root_from_a_subdirectory() {
+    let root = unique_tmp("root-resolution-rules");
+    fs::create_dir(root.join(".git")).expect("create repository marker");
+    fs::write(root.join("rules.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write rules");
+    let sub = root.join("sub");
+    fs::create_dir(&sub).expect("create subdirectory");
+    fs::write(sub.join("target.txt"), "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n")
+        .expect("write target");
+
+    let output = Command::configured(BIN)
+        .current_dir(&sub)
+        .env_remove("FORBIDDEN_STRINGS_RULES")
+        .args(["--rules", "rules.txt", "target.txt"])
+        .output()
+        .expect("spawn binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "relative rules path must resolve from the repository root; stderr: {stderr}",
+    );
+    assert!(
+        stderr.contains("sub/target.txt:1 rule=0"),
+        "positional target must be scanned; stderr: {stderr}",
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// Double-dash preserves scan access to positional file named like subcommand.
 #[test]
 fn double_dash_scans_file_named_compile_rules() {
