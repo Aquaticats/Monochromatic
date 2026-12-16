@@ -168,11 +168,11 @@ fn compare_entries(
         (true, false) => return Ordering::Less,
         (false, true) => return Ordering::Greater,
         _ => {
-            return left
-                .name
-                .to_lowercase()
-                .cmp(&right.name.to_lowercase())
-                .then_with(|| return left.name.cmp(&right.name));
+            let folded = left.name.to_lowercase().cmp(&right.name.to_lowercase());
+            if folded != Ordering::Equal {
+                return folded;
+            }
+            return left.name.cmp(&right.name);
         }
     }
 }

@@ -8,7 +8,8 @@
 //!  which the strip turns into a spawned child pane,
 //!  and holding Ctrl forces a duplicate.
 //!  A close button in the header explicitly closes the pane.
-//!  Image previews decode a thumbnail; other files show a typed icon.
+//!  Image previews decode a thumbnail;
+//!  other files show a typed icon.
 
 /// What:
 ///  imports the single-slot interior-mutability cell.

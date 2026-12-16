@@ -237,7 +237,8 @@ impl Thumbnails {
 ///  send a decode request when it is the first waiter,
 ///  and drop the waiters when that send fails.
 /// Why:
-///  the request channel is unbounded, so a failed send means its receiver is gone;
+///  the request channel is unbounded,
+///  so a failed send means its receiver is gone;
 ///  keeping waiters then would leave those pictures unpainted forever without a log.
 fn register_waiter<W>(
     pending: &mut HashMap<PathBuf, Vec<W>>,
