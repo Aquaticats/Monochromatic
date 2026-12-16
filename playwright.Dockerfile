@@ -8,9 +8,12 @@
 # @playwright/test stays in the host catalog for type checking and IDE support
 # (test files import { test, expect } from it). Do not remove it from package.json.
 #
-# The version tag MUST match the @playwright/test resolution in pnpm-lock.yaml.
+# The version tag MUST match the @playwright/test resolution in pnpm-lock.yaml, and the digest pins that tag's
+# multi-platform manifest list so a retagged release cannot change the image. The daily update rewrites version and
+# digest from the lock in the same commit as a Playwright move, and leaves the line alone when the registry has no
+# image for the new version yet or does not answer.
 # Find available tags: https://mcr.microsoft.com/v2/playwright/tags/list
-FROM mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+FROM mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
 
 RUN apt-get update && apt-get install -y unzip && rm -rf /var/lib/apt/lists/*
 
