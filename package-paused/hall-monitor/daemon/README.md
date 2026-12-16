@@ -3,8 +3,7 @@
 Local,
 privacy-first desktop productivity monitor for Linux.
 Every 5 minutes it captures the screen and webcam,
-feeds both images to a local vision LLM ([LFM2.5-VL-1.6B][] via llama.
-cpp),
+feeds both images to a local vision LLM ([LFM2.5-VL-1.6B][] via llama.cpp),
 and sends a desktop notification after 5 consecutive unproductive cycles.
 
 All computation runs locally;
@@ -116,9 +115,10 @@ Edit the `Exec` path inside the file to point to your built binary.
 All configuration lives as constants in source files.
 The main knobs:
 
-- `INTERVAL_MS` in `src/index.ts`:
-   time between capture cycles (default:
-   5 min)
+- `INTERVAL_MINUTES` in `src/index.ts`:
+   minutes between capture cycles (default:
+   5);
+   `INTERVAL_MS` is derived from it
 - `RETENTION_MS` in `src/analyze/memory.ts`:
    how long captures stay in the buffer (default:
    10 min)
