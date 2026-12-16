@@ -65,7 +65,7 @@ const LINT_FAILURE_STATUS = 2;
 const LINT_ERROR_FINDING_STATUS = 1;
 
 /**
- The status the step answers when an error finding is outside the two blocked families, which is the status a linter gives
+ The status the step answers when an error finding is outside the blocked family, which is the status a linter gives
  any error finding of its own.
  */
 const LINT_FINDINGS_OUTSIDE_STATUS = 1;
@@ -195,7 +195,7 @@ await describe({
     //endregion The pathspecs
     //region The range
     describe({
-      name: 'staticFilesOf',
+      name: staticFilesOf.name,
       children: [
         it({
           name: 'diffs from the range\'s commit to the head over the static pathspecs, when the plan gave a commit',
@@ -333,7 +333,7 @@ await describe({
     //endregion The whole tree's coverage
     //region The listing
     describe({
-      name: 'listedPathsOf',
+      name: listedPathsOf.name,
       children: [
         it({
           name: 'reads one path per NUL, keeps the first of a repeat and drops the empty tail a listing ends with',
@@ -347,7 +347,7 @@ await describe({
     //endregion The listing
     //region The linter call
     describe({
-      name: 'lintChangedFiles',
+      name: lintChangedFiles.name,
       children: [
         it({
           name: 'lints the selected files of a short range and reports a clean range without starting the linter',
@@ -498,12 +498,32 @@ await describe({
             expect(linted.length,).toBe(1,);
           },
         },),
-        //region The two blocked families
+        //region The blocked family
         it({
-          name: 'passes when every error finding the linter printed is one of the two blocked families',
+          name: 'passes when every error finding the linter printed is the exempted wrapper family',
           fn: async () => {
             /**
-             The status the step answers for a run that printed the closure failures and the wrapper's debt only.
+             The status the step answers for a run that printed the wrapper's debt only.
+             */
+            const status = await lintChangedFiles({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit: recordingGit({ listing: 'a.rs\0doc/a.md\0', },).run,
+              runLinter: async function lint() {
+                return {
+                  status: LINT_ERROR_FINDING_STATUS,
+                  stdout: printedOf({ lines: WRAPPER_DEBT, },),
+                };
+              },
+            },);
+            expect(status,).toBe(OK_STATUS,);
+          },
+        },),
+        it({
+          name: 'fails a run in which the closure rule could not check its packages, which no exemption covers',
+          fn: async () => {
+            /**
+             The status the step answers for a run whose only error findings are the closure rule's processing failures.
              */
             const status = await lintChangedFiles({
               since: SINCE_COMMIT,
@@ -512,15 +532,15 @@ await describe({
               runLinter: async function lint() {
                 return {
                   status: LINT_FAILURE_STATUS,
-                  stdout: printedOf({ lines: [...CLOSURE_FAILURES, ...WRAPPER_DEBT], },),
+                  stdout: printedOf({ lines: CLOSURE_FAILURES, },),
                 };
               },
             },);
-            expect(status,).toBe(OK_STATUS,);
+            expect(status,).toBe(LINT_FINDINGS_OUTSIDE_STATUS,);
           },
         },),
         it({
-          name: 'passes a whole-tree run whose only error findings are the two blocked families',
+          name: 'passes a whole-tree run whose only error findings are the exempted wrapper family',
           fn: async () => {
             /**
              The stand-in Git, which answers the tracked list and then the two coverage questions.
@@ -535,8 +555,8 @@ await describe({
               runGit: run,
               runLinter: async function lint() {
                 return {
-                  status: LINT_FAILURE_STATUS,
-                  stdout: printedOf({ lines: [...CLOSURE_FAILURES, ...WRAPPER_DEBT], },),
+                  status: LINT_ERROR_FINDING_STATUS,
+                  stdout: printedOf({ lines: WRAPPER_DEBT, },),
                 };
               },
             },);
@@ -544,7 +564,7 @@ await describe({
           },
         },),
         it({
-          name: 'fails when one error finding is outside the two blocked families',
+          name: 'fails when one error finding is outside the blocked family',
           fn: async () => {
             /**
              The status the step answers for a run whose one other error finding no exemption covers.
@@ -590,7 +610,7 @@ await describe({
             expect((caught as Error).message,).toContain('not JSON',);
           },
         },),
-        //endregion The two blocked families
+        //endregion The blocked family
       ],
     },),
     //endregion The linter call

@@ -72,11 +72,10 @@ Exit statuses:
 - `3`:
   the run left `rust/avoidable-closure` out because the Dylint driver that rule loads is missing,
   so no package of that library was checked.
-  What the run prints does not change for this cause:
-  the skip stays a warning finding of the rule at the package's `Cargo.toml`,
+  The finding stays a warning finding of the rule at the package's `Cargo.toml`,
   with the code,
   the severity and the keys it always had,
-  and there is no closing count line.
+  and the run adds its closing line on standard error (see "When a rule could not run").
   The states that end this way are in "Machine requirements and skips".
 
 A run that meets more than one of those causes ends with the one that says the most about the run's completeness,
@@ -88,7 +87,26 @@ So a missing driver ends the run `3` even when the same run also has an error fi
 `--max-warnings` allows,
 and a `core/processing-failure` finding still ends it `2`.
 `--quiet` and `--silent` change what is printed and never the status:
-a `--quiet` run whose only defect is the missing driver prints nothing and ends `3`.
+a `--quiet` run whose only defect is the missing driver prints no finding and ends `3`,
+while its closing line still reaches standard error.
+
+### When a rule could not run
+
+Where configuration turns a rule on and the rule could not run,
+the run ends with one `monochromatic-lint:` line per distinct cause on standard error
+after every finding and debug note,
+naming the rule,
+the cause in plain words,
+and what to do.
+That line is not a finding:
+it is printed under `--quiet` and `--silent` too,
+and it leaves the exit status as the list above gives it.
+`rust/avoidable-closure` prints it for each skip or failure it leaves:
+a missing driver (status `3`),
+a library that could not build or check (status `2`),
+a machine-wide gap such as no `cargo-dylint` or no `rustc-dev` (status `0`,
+so the other rules still lint and the run tells the reader what was left out),
+and a package's own missing prerequisite or cold cache (status `0`).
 
 Options:
 
@@ -469,6 +487,8 @@ and checks each package once:
    A package skipped this way keeps the run's status at `0`,
    unless the missing prerequisite is the Dylint driver itself,
    which ends it `3`.
+   Every skip and every processing failure of the rule also adds its closing line
+   on standard error (see "When a rule could not run").
 2. It runs `cargo dylint --path <library> --manifest-path <Cargo.toml> -- --locked --message-format json`
    with `CARGO_NET_OFFLINE=true`,
    `RUSTUP_AUTO_INSTALL=0`,
@@ -500,6 +520,9 @@ a missing library directory,
 an invalid prerequisite manifest,
 and a run that exited `0` without printing one of cargo's records are `core/processing-failure` findings (status `2`),
 because the result would be incomplete.
+Each of those also adds the closing line of "When a rule could not run",
+so the rule's name,
+the plain cause and the remedy are visible at the end of the run.
 The step does not run under `--fix` or `--stdin`.
 Closures in generated code (for example `slint::include_modules!` output below the build directory) are skipped by
 the lint itself.
@@ -754,8 +777,14 @@ a run that left the rule out because the Dylint driver is missing ends with stat
 and a package skipped for its own missing prerequisite,
 for a cold dependency cache,
 or for a machine-wide gap keeps status `0`.
+A machine that cannot have the rule's tools at all still lints the other rules,
+and the closing line of "When a rule could not run" tells what was left out:
+no `cargo-dylint`,
+no `cargo`,
+or a compiler without `rustc-dev`.
 `--max-warnings` counts every skip,
-`--quiet` and `--silent` hide them with the other warnings,
+`--quiet` and `--silent` hide the finding records with the other warnings,
+while the closing line stays on standard error,
 and neither changes a status.
 The repository's own `lint:monochromatic-lint` task runs `mise run fetch:rust-dependencies` first,
 so a skip that remains there means a package that fetching could not fill.

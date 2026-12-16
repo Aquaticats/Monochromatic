@@ -14,7 +14,7 @@
 //! ```ts
 //! type ClosureOutcome = { findings: Diagnostic[]; skips: Diagnostic[]; notes: string[] };
 //! type SkipCause = 'missing-driver' | 'package-prerequisite';
-//! function skipFinding(manifest: string, subject: string, reason: string, cause: SkipCause): Diagnostic;
+//! function skipFinding(manifest: string, subject: string, reason: string, cause: SkipCause, gap: string): Diagnostic;
 //! function checkPackage(pkg: ClosurePackage, context): ClosureOutcome;
 //! ```
 
@@ -48,6 +48,7 @@ use crate::{
     },
     diagnostic::{
         Diagnostic,
+        RuleGap,
         Severity,
     },
     run_failure::{
@@ -128,14 +129,16 @@ fn skip_finding(
     subject: &str,
     reason: &str,
     cause: SkipCause,
+    gap: &str,
 ) -> Diagnostic {
-    // What: the record itself, with the driver gap marked internally and no other key added.
-    // Why: the status is read from the mark, and the printed record keeps its code, severity and keys.
+    // What: the record itself, with the driver gap and closing line marked internally and no other key added.
+    // Why: the status and closing line are read from the marks, and the printed record keeps its code, severity and keys.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const finding = Diagnostic.new(RULE, Severity.Warn, message, manifest, fileStart());
     // finding.closureDriverGap = cause === 'missing-driver';
+    // finding.ruleGap = { rule: RULE, detail: gap };
     // return finding;
     // ```
     let mut finding: Diagnostic = Diagnostic::new(
@@ -148,6 +151,10 @@ fn skip_finding(
         file_start(),
     );
     finding.closure_driver_gap = cause == SkipCause::MissingDriver;
+    finding.rule_gap = Some(RuleGap {
+        rule: String::from(RULE),
+        detail: String::from(gap),
+    });
     return finding;
 }
 
@@ -161,13 +168,14 @@ fn skip_finding(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function skipPackages(packages: ClosurePackage[], reason: string, cwd: Path, cause: SkipCause): Diagnostic[];
+/// function skipPackages(packages: ClosurePackage[], reason: string, cwd: Path, cause: SkipCause, gap: string): Diagnostic[];
 /// ```
 pub(crate) fn skip_packages(
     packages: &[&ClosurePackage],
     reason: &str,
     cwd: &Path,
     cause: SkipCause,
+    gap: &str,
 ) -> Vec<Diagnostic> {
     let mut skips: Vec<Diagnostic> = Vec::<Diagnostic>::new();
     for package in packages {
@@ -179,9 +187,43 @@ pub(crate) fn skip_packages(
             display_name(directory, cwd).as_str(),
             reason,
             cause,
+            gap,
         ));
     }
     return skips;
+}
+
+/// What:
+///  Build an error finding that also carries the closing-line words for the rule that could not run.
+/// Why:
+///  A processing failure names its package in the JSONL record,
+///  and the closing line must name the configured rule,
+///  the plain cause and the remedy on standard error where a person seeing the end of the run cannot miss it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function closureProcessingFailure(filename: string, message: string, detail: string): Diagnostic;
+/// ```
+pub(crate) fn closure_processing_failure(
+    filename: &str,
+    message: String,
+    detail: String,
+) -> Diagnostic {
+    // What: the existing processing-failure finding, with the rule gap attached internally.
+    // Why: the finding keeps its JSONL shape and status 2, and the closing line has its own words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const finding = processingFailure(filename, fileStart(), message);
+    // finding.ruleGap = { rule: RULE, detail };
+    // return finding;
+    // ```
+    let mut finding: Diagnostic = processing_failure(filename, file_start(), message);
+    finding.rule_gap = Some(RuleGap {
+        rule: String::from(RULE),
+        detail,
+    });
+    return finding;
 }
 
 /// What:
@@ -304,10 +346,21 @@ pub(crate) fn check_package(
     let prerequisites: Vec<Prerequisite> = match read_prerequisites(directory) {
         Ok(found) => found,
         Err(reason) => {
-            outcome.findings.push(processing_failure(
+            // What: the prerequisite manifest failure, with the rule's closing line explaining the remedy.
+            // Why: a malformed manifest stops this package before the compiler runs.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // outcome.findings.push(closureProcessingFailure(
+            //   manifestName,
+            //   `${RULE} could not read the prerequisites of ${subject}: ${reason}`,
+            //   `the prerequisite manifest of ${subject} cannot be read; fix or remove that file: ${reason}`,
+            // ));
+            // ```
+            outcome.findings.push(closure_processing_failure(
                 manifest_name.as_str(),
-                file_start(),
                 format!("{RULE} could not read the prerequisites of {subject}: {reason}"),
+                format!("the prerequisite manifest of {subject} cannot be read; fix or remove that file: {reason}"),
             ));
             return outcome;
         }
@@ -323,21 +376,43 @@ pub(crate) fn check_package(
     match dependencies_missing(cargo, &package.manifest) {
         Dependencies::Warm => {}
         Dependencies::Cold(reason) => {
+            // What: the cold-cache skip, whose closing line names the package and the fetch command.
+            // Why: a cache the package directory fills is a skip a reader can act on without parsing JSONL.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // outcome.skips.push(skipFinding(
+            //   manifestName, subject, reason, 'package-prerequisite',
+            //   `the dependencies of ${subject} are not all in the cargo cache; run \`cargo fetch --locked\` in its directory with network access`,
+            // ));
+            // ```
             outcome.skips.push(skip_finding(
                 manifest_name.as_str(),
                 &subject,
                 &reason,
                 SkipCause::PackagePrerequisite,
+                format!("the dependencies of {subject} are not all in the cargo cache; run `cargo fetch --locked` in its directory with network access").as_str(),
             ));
             return outcome;
         }
         Dependencies::Unreadable(reason) => {
-            outcome.findings.push(processing_failure(
+            // What: the unreadable dependency answer, whose closing line names cargo's message as the place to look.
+            // Why: this failure is not a missing prerequisite, so it is a processing failure a person must fix.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // outcome.findings.push(closureProcessingFailure(
+            //   manifestName,
+            //   `${RULE} could not check this package: ${reason}\nThe result is incomplete, so the run cannot be trusted.`,
+            //   `cargo could not read or resolve the lockfile or manifest of ${subject}; fix what cargo's message in the finding above names`,
+            // ));
+            // ```
+            outcome.findings.push(closure_processing_failure(
                 manifest_name.as_str(),
-                file_start(),
                 format!(
                     "{RULE} could not check this package: {reason}\nThe result is incomplete, so the run cannot be trusted."
                 ),
+                format!("cargo could not read or resolve the lockfile or manifest of {subject}; fix what cargo's message in the finding above names"),
             ));
             return outcome;
         }
@@ -350,11 +425,19 @@ pub(crate) fn check_package(
     ) {
         Readiness::Ready(ready) => ready,
         Readiness::Skipped(reason) => {
+            // What: the missing-prerequisite skip, whose reason already states the cause and the remedy.
+            // Why: the closing line reuses those plain words instead of inventing a second wording.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // outcome.skips.push(skipFinding(manifestName, subject, reason, 'package-prerequisite', reason));
+            // ```
             outcome.skips.push(skip_finding(
                 manifest_name.as_str(),
                 &subject,
                 &reason,
                 SkipCause::PackagePrerequisite,
+                &reason,
             ));
             return outcome;
         }
@@ -362,10 +445,21 @@ pub(crate) fn check_package(
     let run: DylintRun = match run_dylint(cargo, &package.library, &package.manifest, &setup) {
         Ok(done) => done,
         Err(reason) => {
-            outcome.findings.push(processing_failure(
+            // What: a cargo that would not start the closure check, with its remedy in the closing line.
+            // Why: no compiler ran for this package, so the rule did not run at all.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // outcome.findings.push(closureProcessingFailure(
+            //   manifestName,
+            //   `${RULE} could not check this package: ${reason}`,
+            //   `\`cargo dylint\` could not start for ${subject}; check that cargo and cargo-dylint are installed with \`mise run chromapm:install\``,
+            // ));
+            // ```
+            outcome.findings.push(closure_processing_failure(
                 manifest_name.as_str(),
-                file_start(),
                 format!("{RULE} could not check this package: {reason}"),
+                format!("`cargo dylint` could not start for {subject}; check that cargo and cargo-dylint are installed with `mise run chromapm:install`"),
             ));
             return outcome;
         }
@@ -375,18 +469,40 @@ pub(crate) fn check_package(
         .findings
         .extend(findings_from(parsed.reports.as_slice(), directory, targets));
     if !run.success {
-        outcome.findings.push(processing_failure(
+        // What: the compiler or cargo failure, with its closing line naming the rule and the remedy.
+        // Why: this is the state a broken Dylint library leaves, where nobody saw the findings for days.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outcome.findings.push(closureProcessingFailure(
+        //   manifestName,
+        //   failureMessage(run, parsed),
+        //   `\`cargo dylint\` exited with ${run.status}, so the Dylint library or the package it checks could not be built; read the core/processing-failure finding above for the compiler's or cargo's messages, fix that cause, then rerun the linter`,
+        // ));
+        // ```
+        outcome.findings.push(closure_processing_failure(
             manifest_name.as_str(),
-            file_start(),
             failure_message(&run, &parsed),
+            format!("`cargo dylint` exited with {}, so the Dylint library or the package it checks could not be built; read the core/processing-failure finding above for the compiler's or cargo's messages, fix that cause, then rerun the linter", run.status),
         ));
         return outcome;
     }
     if parsed.records == 0 {
-        outcome.findings.push(processing_failure(
+        // What: the silent-run failure, with a closing line saying nothing was checked and what to do.
+        // Why: a run that printed no cargo record never reached the compiler and is not a pass.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outcome.findings.push(closureProcessingFailure(
+        //   manifestName,
+        //   uncheckedMessage(run, subject, compilerSentence, driverSentence),
+        //   `\`cargo dylint\` exited with ${run.status} and printed none of cargo's records, so nothing in the package was checked; read the core/processing-failure finding above for cargo's messages, fix that cause, then rerun the linter`,
+        // ));
+        // ```
+        outcome.findings.push(closure_processing_failure(
             manifest_name.as_str(),
-            file_start(),
             unchecked_message(&run, subject.as_str(), compiler_sentence, driver_sentence),
+            format!("`cargo dylint` exited with {} and printed none of cargo's records, so nothing in the package was checked; read the core/processing-failure finding above for cargo's messages, fix that cause, then rerun the linter", run.status),
         ));
         return outcome;
     }

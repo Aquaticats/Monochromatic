@@ -1548,12 +1548,22 @@ Open:
 - No run of `push-checks.yml` has exercised the step on GitHub.
 - The `quick` job's toolchain step is the other round's work.
   Until it lands,
-  a `.rs` range passes through the first family.
+  a `.rs` range passes through the first family
+  (removed by the amendment below).
   (Corrected 2026-12-06T19:28Z:
   this entry said a runner with no `cargo-dylint` fails with status 3.
   A run with `cargo-dylint` absent skipped the closure rule with a warning and ended with status 0;
   status 3 is the linter's driver-gap status,
   for a machine that has `cargo-dylint` and no driver.)
+
+Amended on 2026-12-15T22:01-05:00 by the round of issue 6643:
+the closure family was removed from the exemptions,
+because Dylint 6.6.0 and the library's local fix now compile on the locked nightly,
+and because a rule that could not run is no pass.
+A `core/processing-failure` from `rust/avoidable-closure` now fails the step,
+and the linter prints a closing line on standard error naming every rule it could not run,
+its plain cause and what to do.
+The measurements above stay as the 2026-12-06 record they are.
 
 ## The gate read of the plan
 

@@ -66,7 +66,7 @@ export function findingLineOf({
 /**
  The message `rust/avoidable-closure` prints when `cargo dylint` could not check a package.
 
- It is the producer's own sentence, built at `package/linter/monochromatic-lint/src/closure_step_package.rs:227`: the rule's
+ It is the producer's own sentence, built at `package/linter/monochromatic-lint/src/closure_step_package.rs:268`: the rule's
  name, the words `could not check this package: `, and cargo's answer.
  */
 export const CLOSURE_FAILURE_MESSAGE
@@ -100,12 +100,12 @@ export const CLOSURE_FAILURES: readonly string[] = [
 );
 
 /**
- A file of the git wrapper package, whose layout debt the second exemption covers.
+ A file of the git wrapper package, whose layout debt the remaining exemption covers.
  */
 export const WRAPPER_FILE = 'package/git-policy/cli/src/native/health/doctor.rs';
 
 /**
- A file of another package, which the second exemption never covers.
+ A file of another package, which the remaining exemption never covers.
  */
 export const LINTER_FILE = 'package/linter/monochromatic-lint/src/closure_cargo.rs';
 
@@ -132,7 +132,7 @@ export const WRAPPER_DEBT: readonly string[] = [
 ];
 
 /**
- The same two families in another package, which the second exemption never covers.
+ The same two rules in another package, which the exemption never covers.
  */
 export const OTHER_PACKAGE_DEBT: readonly string[] = [
   findingLineOf({

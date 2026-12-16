@@ -1,5 +1,5 @@
 /**
- The two blocked families of findings the push-checks lint check stops counting, and the status the check decides for
+ The blocked family of findings the push-checks lint check stops counting, and the status the check decides for
  itself from the linter's own JSONL.
 
  `monochromatic-lint` prints one compact JSON object per finding on standard output and ends with a status of its own
@@ -7,11 +7,13 @@
  those lines, still prints them, and answers with the status this module decides, so that a finding the project has
  decided to carry cannot turn a commit red.
 
- The owner's decision of 2026-12-06T18:54Z, "Exempt the two (Recommended)", names exactly two families and no others:
- a `core/processing-failure` from `rust/avoidable-closure` while Dylint cannot compile on the toolchain the lock pins, and
- `package/git-policy/cli`'s `rust/folder-uses-links` and `rust/max-lines` findings until the crate split. Everything else
- must be zero. Each family is one record here, with the condition that matches it, the record that decides it, and what
- removes it, and every run prints all three beside the count it absorbed.
+ The owner's decision of 2026-12-06T18:54Z, "Exempt the two (Recommended)", named two families:
+ a `core/processing-failure` from `rust/avoidable-closure` while Dylint could not compile on the toolchain the lock pins,
+ and `package/git-policy/cli`'s `rust/folder-uses-links` and `rust/max-lines` findings until the crate split. The closure
+ family was removed when Dylint 6.6.0 and the local library fix compiled on the locked nightly, and because a rule that
+ could not run is no pass: its `core/processing-failure` now fails this check. Only the wrapper family remains, as one
+ record here with the condition that matches it, the record that decides it, and what removes it; every run prints all
+ three beside the count it absorbed.
 
  A run whose findings cannot be read is a failure: a linter that crashed, printed something that is not a finding, or
  reported a processing failure it printed no finding for is never read as a pass.
@@ -298,7 +300,7 @@ export function findingsOf({ text, }: { readonly text: string; },): readonly Lin
 
 //endregion One finding as the linter prints it
 
-//region The two blocked families
+//region The blocked family
 
 /**
  What one family's findings are told apart by.
@@ -352,34 +354,16 @@ export type LintExemption = {
 };
 
 /**
- The two families the owner's decision of 2026-12-06T18:54Z exempts, and no others.
+ The one family the owner's decision of 2026-12-06T18:54Z still exempts, and no others.
 
- The first is `dylint_linting` 6.4.0 not compiling on the nightly `chromapm.lock.json` pins
- (`package/linter/monochromatic-lint-closure/README.md`), measured on 2026-11-29
- (`package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`). The linter's own sentence for it is
- built at `package/linter/monochromatic-lint/src/closure_step_package.rs:227`, and no other rule's failure carries it.
-
- The second is the git wrapper's layout debt: uses inside loops the allow list may not record, and files over the line
- budget whose split the crate split owns
+ It is the git wrapper's layout debt: uses inside loops the allow list may not record, and files over the line budget whose
+ split the crate split owns
  (`package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`), merged
  red by the owner's answer of 2026-11-28 "Merge red, untangle later"
  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`), with the untangling in
  `doc/planning/cli-git-source-layout-target-tree.md`.
  */
 export const LINT_EXEMPTIONS: readonly LintExemption[] = [
-  {
-    name: 'the closure rule cannot build its Dylint driver on the locked nightly',
-    codes: [PROCESSING_FAILURE_CODE,],
-    condition: {
-      kind: 'message-starts-with',
-      text: 'rust/avoidable-closure could not check this package:',
-    },
-    records: [
-      'package/linter/monochromatic-lint-closure/README.md',
-      'package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md',
-    ],
-    removeWhen: 'an upstream cargo-dylint release compiles on the nightly chromapm.lock.json names',
-  },
   {
     name: 'the git wrapper keeps its folder loops and long files until the crate split',
     codes: [
@@ -452,7 +436,7 @@ function exemptionCovers({
 
  @example
  ```ts
- const place = exemptionIndexOf({ finding }); // 0 for the closure rule's processing failure
+ const place = exemptionIndexOf({ finding }); // 0 for the wrapper's folder-uses-links finding
  ```
  */
 export function exemptionIndexOf({ finding, }: { readonly finding: LintFinding; },): number {
@@ -564,7 +548,7 @@ export function exemptionLinesOf({ absorbedCounts, }: { readonly absorbedCounts:
   return blocks.flat();
 }
 
-//endregion The two blocked families
+//endregion The blocked family
 
 //region The status the check decides
 
@@ -572,7 +556,7 @@ export function exemptionLinesOf({ absorbedCounts, }: { readonly absorbedCounts:
  The linter's own status for `rust/avoidable-closure` left out because its Dylint driver is missing
  (`DRIVER_GAP_STATUS` in `package/linter/monochromatic-lint/src/run_output.rs`).
 
- It is not an exemption: the two families cover a rule that ran and failed, never a rule that never ran, and the owner's
+ It is not an exemption: the exemptions cover findings of a rule that ran, never a rule that never ran, and the owner's
  answer of 2026-11-29 gives that cause a status so no run reads a lint that checked nothing as a pass.
  */
 export const CLOSURE_DRIVER_GAP_STATUS = 3;
@@ -761,7 +745,7 @@ export function judgementOf({
       status: FINDINGS_OUTSIDE_STATUS,
       lines,
       errorLines: [
-        `::error::The lint printed ${String(findings.length,)} finding(s); ${String(outside.length,)} error finding(s) are outside the two exemptions, so this check fails. They are: ${annotationDataOf({ text: namedOf({ findings: outside, },), },)}.`,
+        `::error::The lint printed ${String(findings.length,)} finding(s); ${String(outside.length,)} error finding(s) are outside the exemptions, so this check fails. They are: ${annotationDataOf({ text: namedOf({ findings: outside, },), },)}.`,
       ],
     };
   }
@@ -787,7 +771,7 @@ export function judgementOf({
     status: 0,
     lines: [
       ...lines,
-      `The lint printed ${String(findings.length,)} finding(s), none of them an error finding outside the two exemptions, so this check passes`,
+      `The lint printed ${String(findings.length,)} finding(s), none of them an error finding outside the exemptions, so this check passes`,
     ],
     errorLines: [],
   };
