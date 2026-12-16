@@ -23,34 +23,26 @@ import {
 
  @param selector - exact selector text, for example `.panel`
 
- @returns declarations between the braces, or undefined when no rule matches
+ @returns declarations between the braces, or an empty string when no rule matches
 
  @example
  ```ts
  const declarations = declarationsFor(SIDE_DRAWER_PANEL_STYLES, '.panel');
  ```
  */
-function declarationsFor(css: string, selector: string,): string | undefined {
-  let from = 0;
-  while (from < css.length) {
-    const at = css.indexOf(selector, from,);
-    if (at === -1)
-      return undefined;
-    from = at + selector.length;
-    const previous = at === 0 ? '' : css[at - 1];
-    if (previous !== '' && previous !== '}' && previous !== ' ' && previous !== '\n' && previous !== '\t' && previous !== '\r')
-      continue;
-    let cursor = from;
-    while (cursor < css.length && (css[cursor] === ' ' || css[cursor] === '\n' || css[cursor] === '\t' || css[cursor] === '\r'))
-      cursor += 1;
-    if (css[cursor] !== '{')
-      continue;
-    const end = css.indexOf('}', cursor,);
-    if (end === -1)
-      return undefined;
-    return css.slice(cursor + 1, end,);
-  }
-  return undefined;
+function declarationsFor(css: string, selector: string,): string {
+  const block = css
+    .split('}',)
+    .find((part) => {
+      if (!part.includes('{',))
+        return false;
+      const brace = part.indexOf('{',);
+      return part.slice(0, brace,).trim() === selector;
+    },);
+  if (block === undefined)
+    return '';
+  const open = block.indexOf('{',);
+  return block.slice(open + 1,);
 }
 
 const { SIDE_DRAWER_PANEL_STYLES, } = await import('../../../dist/final/node/index.mjs');
@@ -68,9 +60,7 @@ await describe({
              Declaration block of the top-level `.panel` rule.
              */
             const declarations = declarationsFor(SIDE_DRAWER_PANEL_STYLES, '.panel',);
-            expect(declarations,).toBeDefined();
-            if (declarations === undefined)
-              return;
+            expect(declarations,).not.toBe('',);
             /**
              The block with whitespace removed, so formatting does not matter.
              */
