@@ -4,7 +4,6 @@
  @module
  */
 
-import type { ReadonlyDeep, } from 'type-fest';
 import {
   access,
   readdir,
@@ -19,10 +18,7 @@ import {
   DATA_DIR,
   readConfig,
 } from './config.ts';
-import {
-  CONFIG_FILENAME,
-  type VmsyncConfig,
-} from './types.ts';
+import { CONFIG_FILENAME, } from './types.ts';
 
 //region Logger root
 
@@ -179,40 +175,46 @@ export async function printVmList(): Promise<void> {
   const HV_COL = 10;
 
   /**
-   Load all configs concurrently.
+   Load configs concurrently, skipping a VM whose config cannot be read or validated.
    */
   const configs = await Promise.all(
     names.map(
-      function loadConfig(name,) {
-        return readConfig(name,);
+      async function loadConfig(name,) {
+        try {
+          return await readConfig(name,);
+        }
+        catch (error) {
+          rl.warn(`skipping "${name}": ${String(error,)}`,);
+          return undefined;
+        }
       },
     ),
   );
 
-  configs.forEach(
-    function printRow(config: ReadonlyDeep<VmsyncConfig>,) {
-      /**
-       Sync state label.
-       */
-      const syncLabel = config.state
-        .synced ? 'synced' : 'dirty';
-      /**
-       Last hypervisor label.
-       */
-      const hvLabel = config.state
-        .lastBootHypervisor
-        ?? 'never';
+  for (const config of configs) {
+    if (config === undefined)
+      continue;
+    /**
+     Sync state label.
+     */
+    const syncLabel = config.state
+      .synced ? 'synced' : 'dirty';
+    /**
+     Last hypervisor label.
+     */
+    const hvLabel = config.state
+      .lastBootHypervisor
+      ?? 'never';
 
-      console.log(
-        `${config.name
-          .padEnd(NAME_COL,)}${syncLabel.padEnd(SYNC_COL,)}${
-          hvLabel.padEnd(HV_COL,)
-        }${config.boot
-          .memory}  ${String(config.boot
-            .cpus,)}cpu`,
-      );
-    },
-  );
+    console.log(
+      `${config.name
+        .padEnd(NAME_COL,)}${syncLabel.padEnd(SYNC_COL,)}${
+        hvLabel.padEnd(HV_COL,)
+      }${config.boot
+        .memory}  ${String(config.boot
+          .cpus,)}cpu`,
+    );
+  }
 }
 
 //endregion Summary table

@@ -17,6 +17,7 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  DATA_DIR,
   DEFAULT_CPUS,
   DEFAULT_MEMORY,
   isVmNameChar,
@@ -226,6 +227,35 @@ export async function importImage(
   rl.info(`importing ${absPath}`,);
 
   /**
+   Final VM name, validated for safe characters.
+   */
+  const vmName = name ?? nameFromPath(absPath,);
+  validateName(vmName,);
+
+  /**
+   Directory where managed images are stored.
+   */
+  const dir = vmDir(vmName,);
+  await mkdir(
+    DATA_DIR,
+    { recursive: true },
+  );
+  try {
+    await mkdir(dir,);
+  }
+  catch (error) {
+    if (!Error.isError(error,))
+      throw error;
+    if (('code' in error) && (error.code === 'EEXIST')) {
+      throw new Error(
+        `VM "${vmName}" already exists at ${dir}; choose another --name or remove the existing VM first`,
+        { cause: error, },
+      );
+    }
+    throw error;
+  }
+
+  /**
    Image metadata from qemu-img.
    */
   const info = await imageInfo(absPath,);
@@ -239,21 +269,6 @@ export async function importImage(
     imagePath: absPath,
     format: info.format,
   },);
-
-  /**
-   Final VM name, validated for safe characters.
-   */
-  const vmName = name ?? nameFromPath(absPath,);
-  validateName(vmName,);
-
-  /**
-   Directory where managed images are stored.
-   */
-  const dir = vmDir(vmName,);
-  await mkdir(
-    dir,
-    { recursive: true, },
-  );
 
   /**
    Target path for the KVM format.
