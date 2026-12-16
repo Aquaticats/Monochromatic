@@ -184,7 +184,9 @@ getrandom = { workspace = true }
 # The standards-review shadow run's one HTTPS call, in-process instead of `node` and `fetch`
 # (doc/planning/cli-git-standards-review-port.md, "HTTP client choice"), on the process's tokio runtime (owner, 2026-11-07: "Adopt tokio,
 # do not adopt ureq, use the `hyper` set of https libs."): `hyper` with `hyper-util`'s legacy client and `hyper-rustls`, `aws-lc-rs` for TLS and the embedded Mozilla roots, so nothing is
-# read from the system. The client builds its own `rustls` configuration with `webpki-roots` directly.
+# read from the system. The client builds its own `rustls` configuration with `webpki-roots` directly. The owner chose aws-lc-rs over ring on 2026-12-15
+# (doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md, "The wrapper moves from ring to aws-lc");
+# both the client and the loopback TLS server of its controls build their configuration with `rustls::crypto::aws_lc_rs::default_provider()`.
 # The connector takes that configuration through `with_tls_config`.
 hyper = { workspace = true, default-features = false, features = ["client", "http1"] }
 hyper-util = { workspace = true, default-features = false, features = ["client", "client-legacy", "http1", "tokio"] }
