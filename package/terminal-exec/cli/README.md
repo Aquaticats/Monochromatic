@@ -97,55 +97,51 @@ Run `mise run //package/terminal-exec/cli:buildAndTest` from the repository root
 
 ### Fresh account installation for GIO
 
-Use this procedure when both launcher names and the bundle directory are absent.
+Use this procedure to install both launcher names and the bundle directory on a fresh account,
+or to bring an existing account installation up to date.
 Use a prepared checkout with the repository toolchain installed.
 The graphical session's `PATH` must include `~/.local/bin` and a directory containing Node.
 From the repository root,
-build the command and its resolver.
+run the task as the user who launches the desktop applications:
 
 ```sh
-# package/terminal-exec/cli
-mise run //package/terminal-exec/cli:build
+mise run //package/terminal-exec/cli:install
 ```
 
-After a successful build,
-stay in the repository root and run the following as the user who launches the desktop applications.
-This copies the modules together so they can run without the checkout.
-Rebuilding the repository later leaves the installed copy unchanged.
-The commands refuse existing entry points and an existing bundle directory.
-They install only the terminal dispatcher.
-They leave the packaged Konsole executable and the desktop preferences alone.
+The task builds the package and copies its modules into `~/.local/bin/.terminal-launches`,
+so they can run without the checkout.
+It creates `~/.local/bin/terminal-exec` and `~/.local/bin/xdg-terminal-exec`
+as links to `.terminal-launches/index.mjs`.
+A link is created only when nothing is there or when it already points at this copy;
+any other file or link at either name stops the task without changing anything.
+The task installs only the terminal dispatcher.
+It leaves the packaged Konsole executable and the desktop preferences alone.
 
-```bash
-# From the repository root after building the Node entry point
-(
-  set -eu
-  output=package/terminal-exec/cli/dist/final/node
-  bin="$HOME/.local/bin"
-  bundle="$bin/.terminal-launches"
-  test -x "$output/index.mjs"
-  for name in terminal-exec xdg-terminal-exec; do
-    if test -e "$bin/$name" || test -L "$bin/$name"; then
-      printf 'Keeping existing path %s\n' "$bin/$name" >&2
-      exit 1
-    fi
-  done
-  mkdir --parents "$bin"
-  mkdir --mode=700 "$bundle"
-  install --mode=600 "$output"/*.mjs "$bundle/"
-  chmod 700 "$bundle/index.mjs"
-  ln --symbolic --no-target-directory .terminal-launches/index.mjs "$bin/terminal-exec"
-  ln --symbolic --no-target-directory .terminal-launches/index.mjs "$bin/xdg-terminal-exec"
-)
-```
+The task writes new modules beside the old ones and changes the entry point with one rename,
+after every module it imports is in place.
+A program that starts a terminal during the update therefore finds the old copy whole or the new copy whole.
+The bundle may hold files that are not of this package,
+such as the separate Konsole diagnostics.
+Those files stay untouched and keep working.
+The task records the SHA-256 digest of each module it wrote in `.terminal-launches/.terminal-exec-build.json`.
+It updates a module only when the installed file matches the record,
+the current build,
+or the recorded build from `2026-12-13`,
+which predates that manifest.
+A file no build of this package wrote is never replaced:
+the task names it,
+says so,
+and stops without changing anything.
+It prints each file or link it changed,
+or says that nothing changed when the installed copy is already current.
+The [account installation tests](src/install.unit.test.ts) exercise these cases in disposable homes
+with stand-in built modules;
+the task has not been run against the real account home.
 
 Verify the application's search path and the result of changing the test terminal using the [GIO guide][gio].
 A successful launch should follow the disposable KDE choice when there are no explicit XDG terminal IDs.
-An interrupted copy can leave a partial installation.
-Inspect existing files before retrying.
-Only remove links you created that still point to this bundle.
-The directory may also contain the separate Konsole diagnostics.
-Preserve those files and check for other consumers before removing any modules.
+Check for other consumers before removing any modules.
+Only remove links that still point to this bundle.
 
 ### Options
 
