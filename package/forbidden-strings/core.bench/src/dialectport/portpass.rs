@@ -440,6 +440,7 @@ pub(crate) fn port_source(text: &str) -> (String, Vec<Ported>) {
     return (out.join("\n"), rules);
 }
 
+/// Unit tests for the per-pattern porting pass.
 #[cfg(test)]
 #[path = "portpass_tests.rs"]
 mod tests;

@@ -341,6 +341,7 @@ fn brace_end(
     return pos + 1;
 }
 
+/// Unit tests for the inline case-flag three-casing expander.
 #[cfg(test)]
 #[path = "caseexpand_tests.rs"]
 mod tests;

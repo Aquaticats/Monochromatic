@@ -2,7 +2,8 @@
 
 use super::extract_pattern;
 
-/// The pattern ends at the last slash, as the scanner's loader reads it.
+/// The pattern ends at the last slash,
+/// as the scanner's loader reads it.
 ///
 /// What:
 ///  extracts a `/PATTERN/` line whose body holds unescaped slashes.
@@ -31,7 +32,9 @@ fn escaped_and_in_class_slashes_are_kept() {
 /// The flags slot follows the scanner's loader rule.
 ///
 /// What:
-///  checks `mx` flags are dropped, `i` is refused, and a literal line is no regex.
+///  checks `mx` flags are dropped,
+///  `i` is refused,
+///  and a literal line is no regex.
 ///  Why:
 ///  the bench must accept and reject the same lines the scanner's loader does.
 #[test]

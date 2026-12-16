@@ -5,13 +5,17 @@ use super::{
     assert_tight_widths_match,
 };
 
-/// Pattern whose DFA runs on the table back-end, the same shape the benchmark times.
+/// Pattern whose DFA runs on the table back-end,
+/// the same shape the benchmark times.
 const TABLE_PATTERN: &str = "[A-Za-z0-9]{8}";
 
-/// Mixed-length fixture lines, matching and non-matching, with a repeated line of each kind.
+/// Mixed-length fixture lines,
+/// matching and non-matching,
+/// with a repeated line of each kind.
 ///
 /// What:
-///  lines of several byte lengths, some matching the eight-character class run and some not.
+///  lines of several byte lengths,
+///  some matching the eight-character class run and some not.
 ///  Why:
 ///  the interleaved kernel takes any lengths while the tight kernel needs one exact bucket.
 fn mixed_length_lines() -> Vec<&'static [u8]> {
@@ -27,7 +31,8 @@ fn mixed_length_lines() -> Vec<&'static [u8]> {
     ];
 }
 
-/// Fixture lines that all share one byte length, matching and non-matching.
+/// Fixture lines that all share one byte length,
+/// matching and non-matching.
 ///
 /// What:
 ///  eight-byte lines forming one exact-length bucket.
@@ -49,7 +54,9 @@ fn exact_length_lines() -> Vec<&'static [u8]> {
 /// Every timed width of the interleaved kernel agrees with the scalar oracle.
 ///
 /// What:
-///  checks widths 8, 16, 32 and 64 against the scalar per-line result.
+///  checks widths 8,
+///  16,
+///  32 and 64 against the scalar per-line result.
 ///  Why:
 ///  the benchmark times four widths but its oracle check covered only width 16.
 #[test]
@@ -64,7 +71,8 @@ fn every_timed_interleaved_width_agrees_with_the_scalar_oracle() {
 /// Every timed width of the tight kernel agrees with the scalar oracle on an exact bucket.
 ///
 /// What:
-///  checks widths 16, 32 and 64 against the scalar per-line result.
+///  checks widths 16,
+///  32 and 64 against the scalar per-line result.
 ///  Why:
 ///  the benchmark times three widths but its oracle check covered only width 32.
 #[test]

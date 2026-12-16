@@ -185,6 +185,7 @@ fn rewrite_brace(
     return close + 1;
 }
 
+/// Unit tests for the dialect normalizer.
 #[cfg(test)]
 #[path = "normalize_tests.rs"]
 mod tests;

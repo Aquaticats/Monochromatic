@@ -48,7 +48,9 @@ fn non_ascii_rule_bodies_survive_the_whole_port_pass() {
 /// An unbalanced group ports without losing its last character.
 ///
 /// What:
-///  ports `/(abc/`, whose group never closes, and checks the `c` survives.
+///  ports `/(abc/`,
+///  whose group never closes,
+///  and checks the `c` survives.
 ///  Why:
 ///  the bogus closing index dropped the last byte and invented a closing parenthesis.
 #[test]

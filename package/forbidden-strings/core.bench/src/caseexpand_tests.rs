@@ -24,7 +24,8 @@ fn bare_scoped_off_flag_inside_a_group_ends_at_the_group() {
     assert_eq!(expand_case("(?i:a(?-i)b)c"), "(?:(?:a|A)b)c");
 }
 
-/// A bare scoped-off flag with no enclosing flag is dropped, since case-sensitive is the engine default.
+/// A bare scoped-off flag with no enclosing flag is dropped,
+/// since case-sensitive is the engine default.
 ///
 /// What:
 ///  expands `(?-i)abc` and checks the flag text is gone.
@@ -40,7 +41,8 @@ fn bare_scoped_off_flag_alone_is_dropped() {
 /// What:
 ///  expands a literal and a class carrying `é`.
 ///  Why:
-///  byte-as-char casts turned the two UTF-8 bytes into a Latin-1 mis-decode, and the class walker split a byte.
+///  byte-as-char casts turned the two UTF-8 bytes into a Latin-1 mis-decode,
+///  and the class walker split a byte.
 #[test]
 fn non_ascii_characters_survive_case_expansion() {
     assert_eq!(
@@ -53,7 +55,9 @@ fn non_ascii_characters_survive_case_expansion() {
 /// An unbalanced group keeps the characters it holds.
 ///
 /// What:
-///  expands `(?i)(ab`, whose group never closes, and checks the `b` survives.
+///  expands `(?i)(ab`,
+///  whose group never closes,
+///  and checks the `b` survives.
 ///  Why:
 ///  the bogus closing index dropped the last byte.
 #[test]

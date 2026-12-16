@@ -5,9 +5,11 @@ use super::fix_escapes;
 /// An unterminated class keeps its characters and gets no invented closing bracket.
 ///
 /// What:
-///  fixes `[abc`, which has no closing `]`.
+///  fixes `[abc`,
+///  which has no closing `]`.
 ///  Why:
-///  the class sanitizer dropped the last byte and appended a bracket, turning it into `[ab]`.
+///  the class sanitizer dropped the last byte and appended a bracket,
+///  turning it into `[ab]`.
 #[test]
 fn unterminated_class_keeps_its_last_character() {
     assert_eq!(fix_escapes("[abc"), "[abc");

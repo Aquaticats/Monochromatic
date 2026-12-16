@@ -78,9 +78,12 @@ fn exact_buckets<'a>(refs: &[&'a [u8]]) -> Vec<Vec<&'a [u8]>> {
 /// Asserts every timed interleaved-kernel width agrees with the scalar oracle on `lines`.
 ///
 /// What:
-///  compares the width 8, 16, 32 and 64 kernels against `oracle`.
+///  compares the width 8,
+///  16,
+///  32 and 64 kernels against `oracle`.
 ///  Why:
-///  the benchmark prints one ratio per width, so every printed width must be verified.
+///  the benchmark prints one ratio per width,
+///  so every printed width must be verified.
 fn assert_inter_widths_match(
     re: &forbidden_regex::Regex,
     lines: &[&[u8]],
@@ -112,9 +115,11 @@ fn assert_inter_widths_match(
 /// Asserts every timed tight-kernel width agrees with the scalar oracle on every exact bucket.
 ///
 /// What:
-///  runs widths 16, 32 and 64 over each bucket and compares with the scalar result.
+///  runs widths 16,
+///  32 and 64 over each bucket and compares with the scalar result.
 ///  Why:
-///  the benchmark times three widths over all buckets, so every width and bucket must be verified.
+///  the benchmark times three widths over all buckets,
+///  so every width and bucket must be verified.
 fn assert_tight_widths_match(
     re: &forbidden_regex::Regex,
     buckets: &[Vec<&[u8]>],
@@ -396,6 +401,7 @@ pub fn bench_line_matches(
     );
 }
 
+/// Unit tests for the batch-kernel oracle checks.
 #[cfg(test)]
 #[path = "kernels_tests.rs"]
 mod tests;

@@ -462,6 +462,7 @@ fn split_top_level(
     return parts;
 }
 
+/// Unit tests for the throughput bench's per-rule porter.
 #[cfg(test)]
 #[path = "port_tests.rs"]
 mod tests;

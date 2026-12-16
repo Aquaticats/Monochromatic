@@ -61,7 +61,8 @@ pub fn load_rules() -> Vec<(String, String)> {
 ///  and only the no-op `m`/`x` flags may appear there;
 ///  anything else is `None`.
 ///  Why:
-///  an unescaped `/` inside a URL or scheme (`https://`, `mongodb+srv://`) is part of the pattern,
+///  an unescaped `/` inside a URL or scheme (`https://`,
+///  `mongodb+srv://`) is part of the pattern,
 ///  and ending at the first one truncated five shipped rules to a prefix.
 fn extract_pattern(line: &str) -> Option<&str> {
     let b = line.as_bytes();
@@ -82,6 +83,7 @@ fn extract_pattern(line: &str) -> Option<&str> {
     return Some(&line[1..last]);
 }
 
+/// Unit tests for the throughput bench's rule-line extractor.
 #[cfg(test)]
 #[path = "rules_tests.rs"]
 mod tests;

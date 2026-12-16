@@ -20,7 +20,8 @@ fn non_ascii_pattern_bytes_survive_porting() {
 /// What:
 ///  ports `(?i)adobe` and checks the three-casing alternation appears.
 ///  Why:
-///  the bench must compare the same predicate the scanner runs, not a case-sensitive string.
+///  the bench must compare the same predicate the scanner runs,
+///  not a case-sensitive string.
 #[test]
 fn inline_case_flag_expands_as_the_scanner_expands_it() {
     let (ours, _bare) = port("(?i)adobe");

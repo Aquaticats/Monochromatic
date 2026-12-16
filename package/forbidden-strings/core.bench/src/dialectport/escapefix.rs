@@ -155,6 +155,7 @@ fn sanitize_class(class: &str) -> String {
     return out;
 }
 
+/// Unit tests for the escape and verbose-whitespace rewrite pass.
 #[cfg(test)]
 #[path = "escapefix_tests.rs"]
 mod tests;
