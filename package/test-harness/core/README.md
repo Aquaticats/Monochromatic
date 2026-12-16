@@ -310,6 +310,11 @@ Sinon-chai matchers for stubs and spies:
 - `toHaveLastReturnedWith`,
   `toHaveNthReturnedWith`
 
+`toHaveBeenCalledWith` requires the whole argument list to match exactly,
+matching Jest and Vitest rather than sinon's loose `calledWith`,
+which accepts calls with extra trailing arguments.
+`toHaveBeenCalledExactlyOnceWith` adds the single-call count check on top of the same exact argument comparison.
+
 Asymmetric matchers for use inside `toHaveBeenCalledWith`:
 
 - `expect.stringContaining`,
