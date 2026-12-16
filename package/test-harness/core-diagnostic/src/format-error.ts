@@ -314,10 +314,10 @@ type FormatTask =
     readonly headerPrefix: string;
     readonly value: unknown;
   }
-  | {
-    readonly kind: 'aggregate';
-    readonly value: object;
-  };
+    | {
+      readonly kind: 'aggregate';
+      readonly value: object;
+    };
 
 /**
  Renders an error tree as one line per error, with stack frames joined
@@ -372,6 +372,9 @@ function formatErrorTree({
   ];
 
   while (stack.length > 0) {
+    /**
+     Next instruction to execute, when the work stack is not empty.
+     */
     const task = stack.pop();
     if (task === undefined)
       continue;
@@ -398,6 +401,9 @@ function formatErrorTree({
       lines.push(`${task.headerPrefix}Threw non-Error value: ${safeString(task.value,)}`,);
       continue;
     }
+    /**
+     Error-like object this node instruction formats.
+     */
     const node = task.value;
     if (visited.has(node,)) {
       lines.push(`${task.headerPrefix}... (cycle)`,);

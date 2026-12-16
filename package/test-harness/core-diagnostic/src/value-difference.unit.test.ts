@@ -266,7 +266,7 @@ await describe({
               expected,
             },);
             const keyingCalls = spy.args.filter(function isKeyString([value,],) {
-              return (typeof value) === 'string' && keySet.has(value,);
+              return ((typeof value) === 'string') && keySet.has(value,);
             },).length;
             spy.restore();
             expect(lines,).toEqual([
