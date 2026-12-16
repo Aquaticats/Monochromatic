@@ -40,6 +40,7 @@ const options: WaitOptions = {
   assetTemplates: ['{crate}-{version}-a.tar.gz', '{crate}-{version}-b.tar.gz'],
   userAgent: 'agent',
   maxTimeSeconds: 30,
+  shipsReleaseArchives: true,
 };
 
 /**
@@ -428,6 +429,43 @@ await describe({
             });
             expect(result.status).toBe(failureExitCode);
             expect(result.printed.at(-1)).toContain('missing release assets');
+          },
+        }),
+        it({
+          name: 'checks no archives for a library crate and succeeds on the publish run and crates.io alone',
+          fn: async () => {
+            const libraryOptions: WaitOptions = {
+              ...options,
+              crateName: 'monochromatic-file-enforcer',
+              shipsReleaseArchives: false,
+            };
+            const result = await record({ script: {}, waitOptions: libraryOptions });
+            expect(result.status).toBe(0);
+            expect(result.calls.some(function isRelease(call) {
+              return (call.program === 'gh') && (call.args[0] === 'release');
+            })).toBe(false);
+            expect(result.printed).toContain('release monochromatic-file-enforcer-v0.4.10: none, a library crate has no GitHub release');
+            expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.4.10');
+          },
+        }),
+        it({
+          name: 'succeeds for a library alpha on the publish run alone, skipping crates.io and archives',
+          fn: async () => {
+            const libraryOptions: WaitOptions = {
+              ...options,
+              crateName: 'monochromatic-file-enforcer',
+              version: '0.4.10-alpha.1',
+              shipsReleaseArchives: false,
+            };
+            const result = await record({ script: {}, waitOptions: libraryOptions });
+            expect(result.status).toBe(0);
+            expect(result.calls.some(function isCurl(call) {
+              return call.program === 'curl';
+            })).toBe(false);
+            expect(result.calls.some(function isRelease(call) {
+              return (call.program === 'gh') && (call.args[0] === 'release');
+            })).toBe(false);
+            expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.4.10-alpha.1');
           },
         }),
       ],

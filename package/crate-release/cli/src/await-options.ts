@@ -124,6 +124,10 @@ export function parseAwaitArguments({
     registry: registry(),
     name: crateName
   });
+  /**
+   The binaries the crate's check builds; non-empty only for a crate that ships GitHub release archives.
+   */
+  const { checkBins } = entry;
   return {
     root: resolve(rootOf({
       raw,
@@ -137,5 +141,8 @@ export function parseAwaitArguments({
       value: version
     }),
     ...parsePublishCheckSettings(raw),
+    // A crate whose check names no binary is a library for release: the publish workflow creates no GitHub release
+    // archives for it (release-workflow.unit.test.ts holds the registry against the workflow).
+    shipsReleaseArchives: checkBins.length > 0,
   };
 }

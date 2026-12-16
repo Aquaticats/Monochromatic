@@ -1099,6 +1099,39 @@ await describe({
           },
         }),
         it({
+          name: 'checks no release assets for a registered library crate and succeeds on the publish run alone',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await fixture.script({
+              key: 'gh.run-list',
+              stdout: JSON.stringify([{ databaseId: 77, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]),
+            });
+            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
+            const child = spawnSync('node', [
+              waitBin,
+              '--root',
+              fixture.directory,
+              '--crate-name',
+              'monochromatic-file-enforcer',
+              '--attempts',
+              '2',
+              '--poll-interval',
+              '1',
+              'abcdef0',
+              '0.1.3-alpha.1',
+            ], { env: fixture.environment(), encoding: 'utf8' });
+            expect(child.status).toBe(0);
+            expect(child.stdout).toContain('PUBLISHED monochromatic-file-enforcer-v0.1.3-alpha.1');
+            const calls = await fixture.calls();
+            expect(calls.some(function isRelease(call) {
+              return (call.program === 'gh') && (call.args[0] === 'release');
+            })).toBe(false);
+            expect(calls.some(function isCurl(call) {
+              return call.program === 'curl';
+            })).toBe(false);
+          },
+        }),
+        it({
           name: 'exits 1 and names the bound when no run appears',
           fn: async () => {
             await using fixture = await createStubFixture();

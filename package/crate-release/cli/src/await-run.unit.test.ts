@@ -44,6 +44,7 @@ const options: AwaitOptions = {
   assetTemplates: ['{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz'],
   userAgent: 'ua',
   maxTimeSeconds: 30,
+  shipsReleaseArchives: true,
 };
 
 /**
@@ -498,6 +499,24 @@ await describe({
                 ? call.args[1]?.startsWith('repos/o/r/contents/') === true
                 : call.args.includes('--repo=o/r');
             })).toBe(true);
+          },
+        }),
+        it({
+          name: 'checks no GitHub release assets for a library crate and succeeds on the publish run and crates.io',
+          fn: async () => {
+            const libraryOptions: AwaitOptions = {
+              ...options,
+              crateName: 'monochromatic-file-enforcer',
+              manifestPath: 'package/file-enforcer/core-rust/Cargo.toml',
+              shipsReleaseArchives: false,
+            };
+            const result = await record({ awaitOptions: libraryOptions });
+            expect(result.status).toBe(0);
+            expect(result.calls.some(function isRelease(call) {
+              return (call.program === 'gh') && (call.args[0] === 'release');
+            })).toBe(false);
+            expect(result.printed).toContain('release monochromatic-file-enforcer-v0.6.1: none, a library crate has no GitHub release');
+            expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.6.1');
           },
         }),
         it({

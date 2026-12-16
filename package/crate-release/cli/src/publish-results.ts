@@ -320,6 +320,8 @@ function problemsOfRun({
 
  @param release - asset names the release holds, or a miss that carries the `gh` error when the release could not be read
 
+ @param shipsReleaseArchives - false for a library crate, which has no GitHub release to check archives in
+
  @returns the lines to print and whether everything is in place
 
  @example
@@ -337,6 +339,7 @@ export function formatPublishResult({
   tag,
   expectedAssets,
   release,
+  shipsReleaseArchives,
 }: {
   readonly workflow: string;
   readonly runId: string;
@@ -347,14 +350,17 @@ export function formatPublishResult({
   readonly tag: string;
   readonly expectedAssets: readonly string[];
   readonly release: Lookup<readonly string[]>;
+  readonly shipsReleaseArchives: boolean;
 }): PublishReport {
   /**
    Expected assets the release lacks.
    */
-  const missing = findMissingAssets({
-    expected: expectedAssets,
-    actual: release.found ? release.value : []
-  });
+  const missing = shipsReleaseArchives
+    ? findMissingAssets({
+      expected: expectedAssets,
+      actual: release.found ? release.value : []
+    })
+    : [];
   /**
    Reasons the check failed, in report order.
    */
@@ -387,7 +393,9 @@ export function formatPublishResult({
       skippedCratesIoReason === undefined
         ? `crates.io ${version}: ${createdAt.found ? createdAt.value : 'not found'}`
         : `crates.io ${version}: skipped, ${skippedCratesIoReason}`,
-      `release ${tag} assets: ${assetText}`,
+      shipsReleaseArchives
+        ? `release ${tag} assets: ${assetText}`
+        : `release ${tag}: none, a library crate has no GitHub release`,
       problems.length === 0 ? `PUBLISHED ${tag}` : `PUBLISH CHECK FAILED: ${problems.join('; ')}`,
     ],
     ok: problems.length === 0,
