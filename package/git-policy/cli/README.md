@@ -897,7 +897,8 @@ run the real Git unchanged.
   after the record has ended,
   a replacement folder at that name is recorded on first observation and root mounts there inside the checkout.
   A removal killed between the unmount and the end of the record leaves the record standing,
-  and that one name gets an ordinary checkout until a later removal that root serves ends it.
+  and that one name gets an ordinary checkout until a later removal that root serves ends it;
+  a removal run again after such a kill answers from the finished staged unmount and ends no record.
   A record whose folder is gone without such an unmount,
   including one an earlier release left,
   still keeps the slot off the clone route:
@@ -3065,7 +3066,8 @@ from the first observation that publishes it to the unmount that ends it;
 after the record has ended,
 a replacement folder at that name is recorded on first observation and root mounts there inside the checkout.
 A removal killed between the unmount and the end of the record leaves the record standing,
-and that one name gets an ordinary checkout until a later removal that root serves ends it.
+and that one name gets an ordinary checkout until a later removal that root serves ends it;
+a removal run again after such a kill answers from the finished staged unmount and ends no record.
 A record whose folder is gone without such an unmount,
 including one an earlier release left,
 can still stand after its worktree folder has gone.
