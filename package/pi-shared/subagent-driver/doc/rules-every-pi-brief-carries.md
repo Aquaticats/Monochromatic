@@ -479,6 +479,19 @@ Each rule is the project's own requirement.
   (one `find` for a dependency's source ran twenty-eight minutes on 2026-11-12 before it was ended).
   A dependency's source is under `~/.cargo/registry/src/`,
   and `cargo metadata --format-version=1 --locked --offline` gives each one's `manifest_path`.
+- Never search this repository with a command that follows links:
+  no `grep -R` (`--dereference-recursive`),
+  `rg --follow`,
+  `fd --follow` or `find -L`.
+  Use `rg`,
+  which follows none.
+  The `uses/` folders of the Rust packages link source folders to one another,
+  so the 569 folders below `package/git-policy/cli/src` are more than 800 million paths to a walk that follows them
+  (counted on 2026-12-15 to a depth of 24).
+  One `grep -R` there held a run for over an hour that day.
+  `oxlint --rules` started in the checkout walks the same links and held another:
+  run it in an empty folder,
+  where it prints its list at once.
 - On 2026-11-12 an integration run ended a turn with its build running in a `process` job,
   expecting to be brought back,
   and was closed as `idle` 129 seconds later.
