@@ -2,6 +2,12 @@
 
 Recorded 2026-11-07T13:05:00-05:00.
 
+Note 2026-12-15T18:59:01-05:00:
+this record keeps the toolchain names its runs and its quoted output had.
+`toolchain.lock.json` is now `chromapm.lock.json`.
+The `toolchain:...` tasks of `mise.toml` are now `chromapm:...`
+(renamed 2026-12-14 in `f6f0e0ef8b`).
+
 Status:
 fixed in `monochromatic-mpm-shadow` 0.2.7-alpha.4 (the launcher follows `current` since 0.2.7-alpha.3 and rewrites its stale record since alpha.4)
 and `monochromatic-lint` 0.5.2-alpha.2 (the closure check fails instead of skipping);
@@ -9,7 +15,7 @@ the lock has named them since commits `ee2d870060` and `5cd86b210f`
 (`doc/planning/one-release-each-batch-2026-11.md`,
 section "Release record:
 `monochromatic-mpm-shadow` 0.2.7-alpha.3 and 0.2.7-alpha.4").
-A tree whose launcher binary predates alpha.4 keeps failing until `mise run toolchain:install` runs in it.
+A tree whose launcher binary predates alpha.4 keeps failing until `mise run chromapm:install` runs in it.
 The two follow-ups this file left open are built on branch `feat/mpm-shadow-launchers-from-newest-install`
 (2026-11-08):
 a launcher is a copy of the newest installed `mpm-shadow`,
@@ -97,7 +103,7 @@ Mise and the inherited `PATH` are not the cause,
 and in a freshly made worktree the test run of `//package/mpm-shadow/cli:test` ended with 581 passed and exit 0,
 printing only the older-lock warning.
 
-`mise run toolchain:install` does repair a stale record:
+`mise run chromapm:install` does repair a stale record:
 in the disposable worktree it printed `0 installed, 66 unchanged, 0 failed`
 and rewrote `real` to the 0.1.5-alpha.1 folder.
 The agent's report that it did not clear the failure was not reproduced.
@@ -184,7 +190,7 @@ see `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
 ## Limits
 
 - A launcher is a hard link of the binary that last ran `install` in its tree,
-  so a tree whose launcher predates the fix still fails until `mise run toolchain:install` runs in it.
+  so a tree whose launcher predates the fix still fails until `mise run chromapm:install` runs in it.
   Running it also gives the tree a fixed launcher.
 - A launcher never resolves the working directory or `PATH`,
   so a process started from another checkout's shell runs that checkout's launcher.
@@ -220,7 +226,7 @@ The reproduction run with `sh -c 'command -v git; git -C <repository> rev-parse 
 so the brief's note that `sh` works was not reproduced.
 What differs between an interactive shell and a unit is `PATH`:
 the shell of a mise-activated checkout has that checkout's `.cache/monochromatic-git-policy-cli-bin/git` first (a repository-scope launcher,
-rebuilt by every `toolchain:install` in that tree),
+rebuilt by every `chromapm:install` in that tree),
 and the unit's `PATH` has none of those,
 so `git` is `~/.local/bin/git`.
 That is a link to `~/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli`,

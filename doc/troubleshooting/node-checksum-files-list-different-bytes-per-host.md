@@ -145,7 +145,7 @@ because each platform has exactly one publisher and the other file is never a su
   both unreadable
   (`a_node_checksum_file_that_could_not_be_read_names_the_other_one_that_also_failed`).
 - The rows this repository's lock holds for `26.15.0` carry the unofficial digests
-  (`toolchain.lock.json`,
+  (`chromapm.lock.json`,
   `node.artifacts["linux-x64-musl"]`),
   which is the pairing the two files supported before the publisher assignment.
   That row stays installable,

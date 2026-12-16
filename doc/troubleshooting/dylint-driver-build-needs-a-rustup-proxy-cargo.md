@@ -1,7 +1,7 @@
 # dylint_testing 6.4.0 cannot build its driver under a non-rustup `cargo`: `environment variable not found: RUSTUP_TOOLCHAIN`
 
 Evidence date 2026-11-25,
-host with `cargo-dylint` and `dylint-link` 6.4.0 (`toolchain.lock.json`,
+host with `cargo-dylint` and `dylint-link` 6.4.0 (`chromapm.lock.json`,
 the `cargo:cargo-dylint` and `cargo:dylint-link` rows),
 `dylint_testing` and `dylint_linting` 6.4.0,
 and `rustc 1.102.0-nightly (5f4effd57 2026-11-13)` from `nightly-2026-11-16`,

@@ -2,6 +2,11 @@
 
 Recorded 2026-11-07T15:40:00-05:00.
 
+Note 2026-12-15T18:59:01-05:00:
+the `toolchain:install` task this record names is now `mise run chromapm:install`
+(renamed 2026-12-14 in `f6f0e0ef8b`);
+the sentence recording what was run on 2026-11-07 keeps the name it had.
+
 Status:
 fixed in this repository's four shadow crates
 (`monochromatic-search-shadow`,
@@ -216,7 +221,7 @@ A shared crate is the broader option and is left to the owner.
 
 ## Limits
 
-- A tree whose links point at an older `search-shadow` (or any older shadow) is not protected until `mise run toolchain:install` runs in it:
+- A tree whose links point at an older `search-shadow` (or any older shadow) is not protected until `mise run chromapm:install` runs in it:
   the older program has no identity and no arrival check,
   and the lookup of the newer one skips it by identity only when the older one carries the text.
   An older copy still starts a newer one as a real tool,

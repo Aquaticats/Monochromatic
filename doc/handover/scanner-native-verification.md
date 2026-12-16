@@ -13,6 +13,9 @@
 > `//package/forbidden-strings/cli:lint:clippy:windows` (2026-10-29 `113633b259`).
 > `package/rust-module/forbidden-regex/src` is now `package/forbidden-strings/core/src`
 > (2026-10-29 `113633b259`).
+> `toolchain.lock.json` is now `chromapm.lock.json`
+> (2026-12-14 `f6f0e0ef8b`;
+> noted 2026-12-15T18:59:01-05:00).
 
 > Moved 2026-10-29 by the generic package category elimination
 > (`doc/planning/generic-category-elimination.md`);

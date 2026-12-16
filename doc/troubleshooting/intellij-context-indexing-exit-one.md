@@ -1,5 +1,13 @@
 # JetBrains Context 263.7307.101 reports indexing exit code 1 in IntelliJ IDEA 263.7307.112
 
+Note 2026-12-15T18:59:01-05:00:
+the lock file and the task this record names have today's names:
+`chromapm.lock.json` for `toolchain.lock.json`,
+and `mise run chromapm:update:global` for `mise run toolchain:update:global`
+(renamed 2026-12-14 in `f6f0e0ef8b`).
+The quoted command output,
+the path in the home folder and the commands recorded as run keep the names they had.
+
 ## Symptom
 
 Investigated on 2026-11-02 after repeated notifications:
@@ -204,8 +212,8 @@ The next invocation of the same global Git wrapper returned the repository path 
 The update used the existing repository runner through a private Mise task:
 
 ```toml
-# Private diagnostic mise.toml; run from its directory with mise run toolchain:update:global.
-[tasks."toolchain:update:global"]
+# Private diagnostic mise.toml; run from its directory with mise run chromapm:update:global.
+[tasks."chromapm:update:global"]
 dir = "<Monochromatic checkout>"
 run = "node package/monorepo-task/core-exec/dist/final/node/mpm-shadow.mjs update --global cargo:monochromatic-git-policy-cli"
 ```
