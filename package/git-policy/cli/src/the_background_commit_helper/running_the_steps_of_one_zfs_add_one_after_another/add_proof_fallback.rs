@@ -186,12 +186,13 @@ fn release_and_checkout_with_git(
     };
     let status = checkout_like_git_with((steps.plan, &bound, &mut runner), None, steps.quiet);
     if !status.succeeded() {
+        let ended: String = match status.code {
+            Some(code) => code.to_string(),
+            None => String::from("signal"),
+        };
         return Err(StepRefusal::refused(format!(
-            "Git's own checkout in {} did not succeed (status {})",
-            steps.route.destination.display(),
-            status
-                .code
-                .map_or_else(|| String::from("signal"), |code| code.to_string())
+            "Git's own checkout in {} did not succeed (status {ended})",
+            steps.route.destination.display()
         )));
     }
     return Ok(lines);
