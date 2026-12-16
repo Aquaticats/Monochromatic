@@ -39,6 +39,7 @@ use std::path::{
 };
 use std::process::{
     Child,
+    Command,
     Stdio,
 };
 use std::time::{
@@ -259,7 +260,7 @@ fn a_commit_of_a_path_beside_a_merge_at_merge_cleared_leaves_a_whole_index() {
     let fixture: Fixture = fixture("merge-commit-arrives-cleared");
     let repo: PathBuf = world(&fixture, "repo", true);
     let name: String = format!("mci-{}", std::process::id());
-    let mut service: Running = start(&fixture, name.as_str());
+    let service: Running = start(&fixture, name.as_str());
     let held: Held = hold_the_merge_at(&fixture, repo.as_path(), "merge-cleared");
     let served: std::process::Output =
         through_service(&fixture, repo.as_path(), name.as_str(), STAGED_PATH_COMMIT);
@@ -347,7 +348,7 @@ fn a_commit_of_another_path_beside_a_clean_merge_at_merge_intent_leaves_a_clean_
     let fixture: Fixture = fixture("merge-commit-arrives-intent");
     let repo: PathBuf = world(&fixture, "repo", false);
     let name: String = format!("mcn-{}", std::process::id());
-    let mut service: Running = start(&fixture, name.as_str());
+    let service: Running = start(&fixture, name.as_str());
     let held: Held = hold_the_merge_at(&fixture, repo.as_path(), "merge-intent");
     let served: std::process::Output = through_service(
         &fixture,
