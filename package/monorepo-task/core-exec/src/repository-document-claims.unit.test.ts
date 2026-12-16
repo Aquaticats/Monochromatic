@@ -117,5 +117,26 @@ await describe({
         expect(plan,).toContain('report_proportional.rs',);
       },
     },),
+    it({
+      name: 'the goal stop-hook plan names the shipped model-review exports and their orchestration owner',
+      fn: async () => {
+        const plan = await repositoryText('doc/planning/pi-goal-stop-hook.md',);
+        const section = sectionUnder({
+          text: plan,
+          heading: '## Shared model-review module',
+        },);
+        expect(section,).toContain('runStructuredToolRequest',);
+        expect(section,).toContain('runStructuredJsonRetries',);
+        expect(section,).toContain('structuredReviewSignal',);
+        expect(section,).toContain('extractStructuredJson',);
+        expect(section,).toContain('package/pi-plugin/goal/src/review-runner.ts',);
+        expect(section,).toContain('runGoalReviewerAttempt',);
+        expect(section,).toContain('runGoalReviewerPool',);
+        const readme = await repositoryText('package/pi-shared/model-review/README.md',);
+        expect(readme,).not.toContain('runStructuredReviewAttempt',);
+        expect(readme,).not.toContain('runReviewWithFallback',);
+        expect(readme,).not.toContain('StructuredReviewContract',);
+      },
+    },),
   ],
 },);
