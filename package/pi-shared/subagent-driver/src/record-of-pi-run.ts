@@ -6,6 +6,7 @@
 
 import type {
   AskToGoOn,
+  EndedCommand,
   EventObservation,
   PiRecord,
   RecordOfPiRun,
@@ -31,63 +32,13 @@ import {
 import type { ObservedPiRun, } from './observed-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import {
+  modelErrorOf,
+  piRetryOf,
+} from './model-error-fields-of-a-summary.ts';
+import {
   isRateLimit,
   kindOfModelError,
 } from './retries-of-a-model-error.ts';
-
-/**
- The model error the summary carries, when Pi settled on one nothing recovered from.
-
- @param run - what the run's events said
-
- @param retries - how many attempts after a model error the run made before settling on this one
-
- @returns the summary's fields, or nothing
- */
-function modelErrorOf({
-  run,
-  retries,
-}: {
-  readonly run: ObservedPiRun;
-  readonly retries: number
-},): {
-  readonly modelError?: string;
-  readonly modelErrorAttempts?: number
-} {
-  /**
-   What the run ended with.
-   */
-  const failure = run.unrecoveredModelError();
-  return failure.failed ? {
-    modelError: failure.problem,
-    modelErrorAttempts: retries + 1,
-  } : {};
-}
-
-/**
- What Pi reported of its own automatic retry giving up on the model error the run stands on, as the summary carries it.
-
- @param run - what the run's events said
-
- @returns the summary's fields, or nothing when Pi reported giving up on nothing
- */
-function piRetryOf(run: ObservedPiRun,): {
-  readonly piRetryGaveUp?: {
-    readonly attempts: number;
-    readonly problem: string;
-  };
-} {
-  /**
-   What Pi reported when it stopped retrying.
-   */
-  const stopped = run.piRetryGaveUp();
-  return stopped.gaveUp ? {
-    piRetryGaveUp: {
-      attempts: stopped.attempts,
-      problem: stopped.problem,
-    },
-  } : {};
-}
 
 /**
  What Pi reported of a compaction, when that is why the run could not go on, as the summary carries it.
@@ -285,6 +236,11 @@ export function startRecordOfPiRun({
     asksToGoOn: AskToGoOn[];
 
     /**
+     The commands the driver ended for writing no byte past the idle limit, in the order they were ended.
+     */
+    endedCommands: EndedCommand[];
+
+    /**
      How many times the run was sent the line that asks for a call written as text to be made again as a call.
      */
     callContinuations: number;
@@ -303,6 +259,7 @@ export function startRecordOfPiRun({
     retriesSinceAnswer: 0,
     answers: 0,
     asksToGoOn: [],
+    endedCommands: [],
     callContinuations: 0,
     rateLimitErrors: 0,
     tookPrompt: false,
@@ -449,6 +406,14 @@ export function startRecordOfPiRun({
         failure,
       },);
     },
+    noteEndedCommand: function noteEndedCommand(ended,): void {
+      state.endedCommands
+        .push(ended,);
+      note({
+        kind: 'ended-command',
+        ...ended,
+      },);
+    },
     noteWorkProblem: function noteWorkProblem(failure,): void {
       state.workProblem = failure;
       note({
@@ -486,6 +451,11 @@ export function startRecordOfPiRun({
         retries: state.retries,
         rateLimitErrors: state.rateLimitErrors,
         ...asksToGoOnOf(state.asksToGoOn,),
+        ...(state.endedCommands
+          .length
+          === 0
+          ? {}
+          : { endedCommands: state.endedCommands, }),
         ...askToGoOnProblemOf({
           asks: state.asksToGoOn,
           failure: observed.unrecoveredModelError(),

@@ -496,6 +496,7 @@ export function startConnectionToPi(
   );
 
   return {
+    ...(child.pid === undefined ? {} : { pid: child.pid, }),
     hasExited: piHasGone,
     exitDetails: exitKnown,
     write: records.write,
