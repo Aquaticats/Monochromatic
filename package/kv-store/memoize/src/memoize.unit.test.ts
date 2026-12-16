@@ -245,6 +245,86 @@ await describe({
     },),
 
     it({
+      name: 'keeps distinct argKey and salt pairs apart when a colon sits in either part',
+      fn: async () => {
+        const calls: string[] = [];
+        function label(key: string,): string {
+          calls.push(key,);
+          return `computed-${key}`;
+        }
+        const memoized = memoize({ fn: label, keyFn: String, },);
+
+        expect(memoized({ args: ['user:1',], salt: 'v2', },),).toBe('computed-user:1',);
+        expect(memoized({ args: ['user',], salt: '1:v2', },),).toBe('computed-user',);
+        expect(calls,).toEqual(['user:1', 'user',],);
+      },
+    },),
+
+    it({
+      name: 'keeps delimiter, newline and escape pairs apart',
+      fn: async () => {
+        const calls: string[] = [];
+        function label(key: string,): string {
+          calls.push(key,);
+          return `computed-${key}`;
+        }
+        const memoized = memoize({ fn: label, keyFn: String, },);
+        /** Pairs whose parts could collide if the join or its escaping were ambiguous. */
+        const pairs = [
+          { argKey: 'a:b', salt: 'c', },
+          { argKey: 'a', salt: 'b:c', },
+          { argKey: 'a%3Ab', salt: 'c', },
+          { argKey: 'a\nb', salt: 'c', },
+          { argKey: 'a', salt: 'b\nc', },
+          { argKey: '', salt: 'a:b', },
+        ];
+
+        for (const { argKey, salt, } of pairs)
+          expect(memoized({ args: [argKey,], salt, },),).toBe(`computed-${argKey}`,);
+        expect(calls.length,).toBe(pairs.length,);
+      },
+    },),
+
+    it({
+      name: 'sees an entry stored under the former colon-joined key as missing',
+      fn: async () => {
+        const store = createSyncStore({ storeId: 'memoize-legacy-key-sync', },);
+        /** Former full key for the pair that collided with the second call below. */
+        const legacyKey = 'user:1:v2';
+        store.set(legacyKey, 'stale-legacy-value',);
+        const calls: string[] = [];
+        function label(key: string,): string {
+          calls.push(key,);
+          return `fresh-${key}`;
+        }
+        const memoized = memoize({ fn: label, keyFn: String, store, },);
+
+        expect(memoized({ args: ['user',], salt: '1:v2', },),).toBe('fresh-user',);
+        expect(memoized({ args: ['user:1',], salt: 'v2', },),).toBe('fresh-user:1',);
+        expect(calls,).toEqual(['user', 'user:1',],);
+      },
+    },),
+
+    it({
+      name: 'does not read another pair from a stored former key that looks length-prefixed',
+      fn: async () => {
+        const store = createSyncStore({ storeId: 'memoize-legacy-shape-sync', },);
+        /** Former key for argKey `1` and salt `ab`, which a colon length prefix would reuse for `a` and `b`. */
+        const legacyKey = '1:ab';
+        store.set(legacyKey, 'stale-legacy-value',);
+        const calls: string[] = [];
+        function label(key: string,): string {
+          calls.push(key,);
+          return `fresh-${key}`;
+        }
+        const memoized = memoize({ fn: label, keyFn: String, store, },);
+
+        expect(memoized({ args: ['a',], salt: 'b', },),).toBe('fresh-a',);
+        expect(calls,).toEqual(['a',],);
+      },
+    },),
+
+    it({
       name: 'undefined return value is cached and recomputes once',
       fn: async () => {
         const calls: number[] = [];
