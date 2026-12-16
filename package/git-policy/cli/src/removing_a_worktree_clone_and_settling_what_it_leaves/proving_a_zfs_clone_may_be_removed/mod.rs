@@ -388,8 +388,8 @@ pub mod removal_entry_facts;
 
 mod removal_entry_types;
 
-pub(crate) mod staged_unmount;
 mod removal_entry_unmount_and_plan;
+pub(crate) mod staged_unmount;
 
 pub mod removal_force;
 

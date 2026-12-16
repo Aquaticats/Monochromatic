@@ -152,7 +152,10 @@ fn the_lines_name_the_attempt_the_reason_and_the_route_that_finished() {
         "the refusal names the removal that gets the slot out: {failed}"
     );
     let retry_refused: String = settle_refused_line(SLOT, "the clone could not be unmounted");
-    assert!(retry_refused.contains(&format!("run the add again at `{SLOT}`")), "{retry_refused}");
+    assert!(
+        retry_refused.contains(&format!("run the add again at `{SLOT}`")),
+        "{retry_refused}"
+    );
     assert!(
         retry_refused.contains(&format!("git worktree remove -- {SLOT}")),
         "{retry_refused}"

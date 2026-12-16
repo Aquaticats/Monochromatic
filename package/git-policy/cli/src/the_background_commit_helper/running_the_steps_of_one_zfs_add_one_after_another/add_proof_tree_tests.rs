@@ -49,6 +49,12 @@ fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out
     assert!(line.contains("tank/clones/topic"), "{line}");
     assert!(line.contains("tank/checkout@"), "{line}");
     assert!(line.contains("are kept"), "{line}");
-    assert!(line.contains(&format!("run the add again at `{slot}`")), "{line}");
-    assert!(line.contains(&format!("git worktree remove -- {slot}")), "{line}");
+    assert!(
+        line.contains(&format!("run the add again at `{slot}`")),
+        "{line}"
+    );
+    assert!(
+        line.contains(&format!("git worktree remove -- {slot}")),
+        "{line}"
+    );
 }

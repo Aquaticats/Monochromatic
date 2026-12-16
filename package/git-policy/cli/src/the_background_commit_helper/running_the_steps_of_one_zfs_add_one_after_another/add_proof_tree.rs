@@ -141,8 +141,8 @@ pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
                 })?;
             add_entry(&mut hasher, relative.as_path(), &folder, &name, &metadata)?;
             if metadata.is_dir() {
-                let child: std::fs::File = open_directory_at(&folder, name.as_os_str())
-                    .map_err(|error| {
+                let child: std::fs::File =
+                    open_directory_at(&folder, name.as_os_str()).map_err(|error| {
                         return format!(
                             "the folder {} of the tree cannot be opened without a link ({error})",
                             root_path.join(relative.join(name.as_os_str())).display()

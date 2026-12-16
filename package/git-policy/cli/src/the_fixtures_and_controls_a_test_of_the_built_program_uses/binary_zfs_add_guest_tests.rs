@@ -385,9 +385,7 @@ impl Fixture {
 
     /// The root-owned pin file the handler checks the account cache against.
     fn cache_pin_path() -> PathBuf {
-        return PathBuf::from(
-            "/var/lib/monochromatic-git-policy-cli/user-cache-pin",
-        );
+        return PathBuf::from("/var/lib/monochromatic-git-policy-cli/user-cache-pin");
     }
 
     /// Make the cache dataset mounted at `/root/.cache` and write its pin.
@@ -420,17 +418,13 @@ impl Fixture {
             std::fs::create_dir_all(parent).expect("the pin folder");
         }
         std::fs::write(path.as_path(), pin).expect("the cache pin is written");
-        std::fs::set_permissions(
-            path.as_path(),
-            std::fs::Permissions::from_mode(0o644),
-        )
-        .expect("the pin's mode");
+        std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o644))
+            .expect("the pin's mode");
     }
 
     /// Remove the pin so a settle's staging folder refuses until it is restored.
     fn remove_the_cache_pin(&self) {
-        let _removed: std::io::Result<()> =
-            std::fs::remove_file(Self::cache_pin_path());
+        let _removed: std::io::Result<()> = std::fs::remove_file(Self::cache_pin_path());
     }
 
     /// Run one pass of the built root handler's default sweep.
@@ -2108,9 +2102,7 @@ impl Fixture {
     fn restore_the_proof_retry_file(&self) {
         self.save_and_commit_the_proof_retry_file(PROOF_RETRY_BASE, "restore plain");
     }
-
 }
-
 
 /// What:
 ///  T29,
@@ -2406,12 +2398,19 @@ impl Fixture {
             "the refusal names the removal: {said}"
         );
         let record: BindingRecord = self.binding(slot).expect("the add's binding");
-        assert_eq!(record.phase, Phase::Settling, "the refused settle stayed settling");
+        assert_eq!(
+            record.phase,
+            Phase::Settling,
+            "the refused settle stayed settling"
+        );
         assert_eq!(record.settle_reason, Some(SettleReason::Proof));
         assert!(record.clone_guid.is_some());
         let marker: String = std::fs::read_to_string(self.home().join(format!("{slot}.settle")))
             .expect("the settle marker");
-        assert!(marker.contains("tree="), "the marker carries the tree digest: {marker}");
+        assert!(
+            marker.contains("tree="),
+            "the marker carries the tree digest: {marker}"
+        );
         assert!(
             self.dataset_stands(self.clone(slot).as_str()),
             "the clone the settle kept still stands"
@@ -2560,10 +2559,15 @@ fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
         std::fs::read(written.as_path()).expect("the person's file still stands"),
         b"kept what a person wrote\n"
     );
-    let record: BindingRecord = fixture.binding(PROOF_RETRY_PERSON_SLOT).expect("the binding");
+    let record: BindingRecord = fixture
+        .binding(PROOF_RETRY_PERSON_SLOT)
+        .expect("the binding");
     assert_eq!(record.phase, Phase::Settling);
     assert!(
-        fixture.home().join(format!("{PROOF_RETRY_PERSON_SLOT}.settle")).is_file(),
+        fixture
+            .home()
+            .join(format!("{PROOF_RETRY_PERSON_SLOT}.settle"))
+            .is_file(),
         "the settle marker stays for the next command"
     );
     std::fs::remove_file(written.as_path()).expect("the person's file goes");

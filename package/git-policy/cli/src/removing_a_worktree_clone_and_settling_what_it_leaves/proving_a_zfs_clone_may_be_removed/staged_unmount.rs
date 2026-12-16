@@ -88,11 +88,9 @@ impl AStagedUnmount<'_> {
         self.staging
             .make_the_folder(self.clone_guid, self.common_dir, intent.nonce.as_str())?;
         let values: NvList = values_of(&intent.nonce)?;
-        let answer: UnmountAnswer = self.unmount.request_the_unmount(
-            &intent.mount_intent(),
-            &values,
-            self.clone_guid,
-        )?;
+        let answer: UnmountAnswer =
+            self.unmount
+                .request_the_unmount(&intent.mount_intent(), &values, self.clone_guid)?;
         return check(&answer, &intent.nonce);
     }
 }
@@ -115,8 +113,5 @@ pub(crate) fn clean_up_after_the_unmount(
 ) -> Vec<String> {
     let mut text: String = String::new();
     report_staging_after_removal(common_dir, clone_guid, &mut text);
-    return text
-        .lines()
-        .map(String::from)
-        .collect::<Vec<String>>();
+    return text.lines().map(String::from).collect::<Vec<String>>();
 }

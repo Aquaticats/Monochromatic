@@ -136,11 +136,12 @@ fn print_cleanup(
 
 /// Put the clone's durable request back to `mount` after a refused unmount,
 /// so a later sweep does not unmount it behind the add.
-fn write_the_mount_request_back(
-    record: &BindingRecord,
-) -> Result<(), String> {
+fn write_the_mount_request_back(record: &BindingRecord) -> Result<(), String> {
     let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
-        return format!("the mount request's nonce cannot be made ({})", refusal.message());
+        return format!(
+            "the mount request's nonce cannot be made ({})",
+            refusal.message()
+        );
     })?;
     let writer: CloneIntentWriter =
         CloneIntentWriter::open(&LiveGate, record.clone_dataset.as_str()).map_err(|refusal| {
@@ -152,7 +153,10 @@ fn write_the_mount_request_back(
             nonce,
         })
         .map_err(|refusal| {
-            return format!("the mount request cannot be written ({})", refusal.message());
+            return format!(
+                "the mount request cannot be written ({})",
+                refusal.message()
+            );
         });
 }
 

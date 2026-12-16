@@ -123,7 +123,10 @@ pub(crate) fn settle_this_attempt_for_a_retry(
                     )
                     .map_err(StepRefusal::refused)?;
             }
-            if matches!(record.phase, Phase::Mounted | Phase::Cloned | Phase::Settling) {
+            if matches!(
+                record.phase,
+                Phase::Mounted | Phase::Cloned | Phase::Settling
+            ) {
                 record.phase = Phase::Snapshotted;
                 record.settle_reason = None;
                 record.clone_guid = None;
@@ -169,10 +172,7 @@ pub(crate) fn settle_this_attempt_for_a_retry(
     );
     return result.map_err(|failure| {
         return StepRefusal {
-            message: settle_refused_line(
-                steps.route.slot.as_str(),
-                failure.message.as_str(),
-            ),
+            message: settle_refused_line(steps.route.slot.as_str(), failure.message.as_str()),
             code: failure.code,
             proof: false,
         };
