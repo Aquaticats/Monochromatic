@@ -54,7 +54,7 @@ class ToggleSwitch extends HTMLElement {
   }
 
   /**
-   Renders initial content and wires up the click listener.
+   Renders initial content and wires up the click and keyboard listeners.
    */
   connectedCallback(): void {
     this.#render();
@@ -62,15 +62,23 @@ class ToggleSwitch extends HTMLElement {
       'click',
       this.#handleClick,
     );
+    this.addEventListener(
+      'keydown',
+      this.#handleKeyDown,
+    );
   }
 
   /**
-   Removes the click listener when the element is disconnected.
+   Removes the click and keyboard listeners when the element is disconnected.
    */
   disconnectedCallback(): void {
     this.removeEventListener(
       'click',
       this.#handleClick,
+    );
+    this.removeEventListener(
+      'keydown',
+      this.#handleKeyDown,
     );
   }
 
@@ -85,6 +93,12 @@ class ToggleSwitch extends HTMLElement {
    Bound click handler that toggles state and dispatches a `change` event.
    */
   readonly #handleClick = this.#onHandleClick
+    .bind(this,);
+
+  /**
+   Bound keyboard handler that toggles the switch on Enter and Space.
+   */
+  readonly #handleKeyDown = this.#onKeyDown
     .bind(this,);
 
   /**
@@ -104,6 +118,18 @@ class ToggleSwitch extends HTMLElement {
   }
 
   /**
+   Toggles the switch from the keyboard, cancelling the key's page-scroll default.
+   
+   @param event - Keyboard event delivered to the host
+   */
+  #onKeyDown(event: KeyboardEvent,): void {
+    if ((event.key !== 'Enter') && (event.key !== ' '))
+      return;
+    event.preventDefault();
+    this.#onHandleClick();
+  }
+
+  /**
    Renders the track and thumb elements into the shadow root.
    */
   #render(): void {
@@ -111,6 +137,18 @@ class ToggleSwitch extends HTMLElement {
      Captured once so the value stays stable across both child branches below.
      */
     const isOn = this.on;
+    this.setAttribute(
+      'role',
+      'switch',
+    );
+    this.setAttribute(
+      'tabindex',
+      '0',
+    );
+    this.setAttribute(
+      'aria-checked',
+      String(isOn,),
+    );
     this.#shadow
       .replaceChildren(
       h({

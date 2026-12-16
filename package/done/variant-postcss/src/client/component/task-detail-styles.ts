@@ -43,6 +43,12 @@ export const TASK_DETAIL_STYLES: string = css(`
     font-family: inherit;
     color: var(--fg);
   }
+  .title-input:focus-visible {
+    outline-width: 0.125rem;
+    outline-style: solid;
+    outline-color: var(--fg);
+    outline-offset: 0.125rem;
+  }
   .desc-input {
     border-width: calc(1 / 16 * 1rem);
     border-style: solid;

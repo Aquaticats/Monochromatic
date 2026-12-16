@@ -129,6 +129,12 @@ export const TASK_DETAIL_STYLES: string = [
       'font-family': 'inherit',
       color: cssVar('fg',),
     },
+    children: [
+      css({
+        rule: '&:focus-visible',
+        decls: focusOutline(),
+      },),
+    ],
   },),
   css({
     rule: '.desc-input',

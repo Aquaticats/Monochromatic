@@ -143,3 +143,28 @@ export {
  @internal
  */
 export { appPath, } from './client/lib/app-path.ts';
+
+/**
+ Search page stylesheet, exported for built-artifact verification: tag chips
+ keep a visible keyboard focus indicator.
+
+ @internal
+ */
+export { searchStyles, } from './client/search-styles.ts';
+
+/**
+ Task detail shadow DOM stylesheet, exported for built-artifact verification:
+ the title input keeps a visible keyboard focus indicator.
+
+ @internal
+ */
+export { TASK_DETAIL_STYLES, } from './client/component/task-detail-styles.ts';
+
+/**
+ Task detail DOM builder, exported for built-artifact verification: the title
+ and description inputs carry accessible names instead of placeholder-only
+ labels.
+
+ @internal
+ */
+export { renderTaskDetail, } from './client/component/task-detail-render.ts';

@@ -87,6 +87,7 @@ export function renderTaskDetail(
     attrs: {
       type: 'text',
       value: task.title,
+      'aria-label': 'Task title',
       placeholder: 'Title',
       required: '',
     },
@@ -98,7 +99,10 @@ export function renderTaskDetail(
   const descInput = h({
     tag: 'textarea',
     class: 'desc-input',
-    attrs: { placeholder: 'description', },
+    attrs: {
+      'aria-label': 'Task description',
+      placeholder: 'Description',
+    },
   },);
   if (task.description
     !== undefined)
