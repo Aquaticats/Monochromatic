@@ -278,6 +278,28 @@ fn word_stem(word: &str) -> Option<String> {
 }
 
 /// What:
+///  Why a non-empty `shell:` value has no interpreter word.
+/// Why:
+///  A bare `env` names no interpreter to hand over to,
+///  while a quoted empty word names none at all,
+///  so a reader is told which one the workflow wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function missingInterpreterReason(value: string): string;
+/// ```
+fn missing_interpreter_reason(value: &str) -> String {
+    // The first word decides whether `env` is what left the value without an interpreter.
+    let first: Option<&str> = value.split_whitespace().next();
+    if first == Some("env") {
+        return String::from(
+            "the shell value names env without an interpreter word after it; write the interpreter env runs, for example `env bash {0}`",
+        );
+    }
+    return String::from("the shell value names no interpreter");
+}
+
+/// What:
 ///  Classify a `shell:` value.
 /// Why:
 ///  A shell is checked,
@@ -294,8 +316,11 @@ pub fn classify_shell(value: &str) -> ShellClass {
             "the shell is an expression, so its dialect cannot be known; write a literal shell name",
         ));
     }
-    let Some(name): Option<String> = interpreter_word(value) else {
+    if value.trim().is_empty() {
         return ShellClass::Unknown(String::from("the shell value is empty"));
+    }
+    let Some(name): Option<String> = interpreter_word(value) else {
+        return ShellClass::Unknown(missing_interpreter_reason(value));
     };
     match name.as_str() {
         "bash" | "sh" | "dash" | "ash" | "ksh" | "zsh" => {
