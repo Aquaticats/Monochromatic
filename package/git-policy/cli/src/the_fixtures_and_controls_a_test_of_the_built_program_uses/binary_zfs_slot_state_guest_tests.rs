@@ -1611,7 +1611,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
             )
         });
     assert!(
-        refused_line.starts_with("refused ") && refused_line.contains("slot-identity"),
+        refused_line.starts_with("refused ") && refused_line.contains("identity-compare"),
         "a folder put in the recorded one's place is refused: {refused_line}"
     );
     assert!(
