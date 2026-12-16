@@ -22,17 +22,21 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Structured attempt
 
-`runStructuredReviewAttempt()` performs one complete reviewer attempt:
+The package exports the pieces of one reviewer attempt rather than a complete
+attempt runner:
 
-- force a caller-named structured-output tool
-- collect and validate its arguments
-- retry without tools when the model omits the forced tool
-- retry direct JSON once more only when the first JSON response is empty
-- extract a balanced JSON object from explanatory text
-- enforce one timeout across the complete attempt
+- `runStructuredToolRequest()` runs the initial forced-tool request and returns
+  the tool arguments or the text the reviewer wrote when it omitted the tool
+- `runStructuredJsonRetries()` runs one direct-JSON request and retries once
+  when the first direct-JSON response is empty
+- `structuredReviewSignal()` composes a caller cancellation signal with one
+  attempt deadline
+- `extractStructuredJson()` extracts a balanced JSON object from explanatory
+  text
 
-The caller supplies a `StructuredReviewContract<TVerdict>`,
-which carries the tool and its strict parser,
+The caller supplies a `StructuredReviewToolRequest`,
+a `StructuredReviewJsonRequest`,
+its own strict parser,
 and the direct-JSON retry prompt builder.
 Unexpected tools,
 malformed JSON,
@@ -49,13 +53,18 @@ so the caller records one failed candidate and falls back,
 instead of retrying a request for text the provider never sent.
 A genuinely omitted tool call still reports no tool call with the text the reviewer wrote.
 
+Complete attempt orchestration lives in the consumer:
+`package/pi-plugin/goal/src/review-runner.ts` runs `runGoalReviewerAttempt()`
+using these exports.
+
 ## Availability fallback
 
-`runReviewWithFallback()` runs the initially selected candidate first.
-Only an attempt failure activates fallback selection.
-The function resolves up to two distinct candidates before either fallback request starts,
-runs them concurrently,
-and returns the first valid verdict.
+Fallback orchestration is owned by the consumer, not this package.
+`package/pi-plugin/goal/src/review-runner.ts` runs the initially selected
+candidate first,
+activates fallback only after an attempt failure,
+runs up to two distinct fallback candidates concurrently,
+and returns the first valid verdict through `runGoalReviewerPool()`.
 A valid denial is a successful verdict and can win the race.
 Fallback is availability recovery,
 not consensus voting.
@@ -103,9 +112,9 @@ which keeps the Bedrock and Google entries covered without adding their optional
 
 ## Consumer boundary
 
-Auto-mode uses this package for its structured guard verdict transport.
-The repository-owned goal extension uses it for independent completion review.
-Neither consumer imports the other plugin's entry point or user-facing policy.
+The repository-owned goal extension uses this package for independent completion review.
+Auto-mode's legacy judge extension used it before that extension was removed;
+its record is `package/pi-plugin/auto-mode/doc/historical-extension-and-migration.md`.
 The size-refusal reading is here,
 because this package already owns the provider failure a caller meets.
 A plugin cannot be a dependency of another plugin.
