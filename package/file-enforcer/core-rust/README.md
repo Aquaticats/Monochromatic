@@ -363,8 +363,95 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   at normal urgency,
   so the desktop takes it away by itself;
   a missing or refusing notification service is ignored and never fails the watch run.
-  Access events are ignored,
-  because the run reads files.
+  Read access events are ignored,
+  because the run reads files;
+  a close after writing settles a whole source,
+  and an open write waits for its close.
+
+## Running watch all day
+
+This section is unapproved and non-final:
+it records what was checked on 2026-12-16 for the watcher fix and in its probes,
+and a login unit is open work of another task.
+
+### Whole sources and waiting
+
+`watch` tells a whole source from a half-written one by the file-system events it observed,
+not by a quiet period.
+An open write (`Modify(Data)` or a created regular file) waits for the descriptor to close
+after writing (`Close(Write)`);
+a rename into place and a removal are whole at once;
+a write that closes with no bytes is a whole empty source and is copied as empty.
+On this machine Vim,
+Neovim,
+Helix,
+KWrite and rustfmt wrote their target in place with a truncate,
+a write and a close;
+`sed -i` and this tool's own publish wrote beside the target and renamed into place;
+Git 2.56.1 at a checkout or a merge unlinked the old file and created the new one with a write and close.
+While a write is open the cycle waits and emits one `waiting` event with code `source-unsettled`
+and a `path` field naming the file.
+Only an open write to the config,
+a file the last run read or an entry under a listed directory holds the cycle;
+a dot-file swap or a backup ending in `~` does not.
+A source whose text holds a complete Git conflict marker block
+(the seven-character `<`,
+`=` and `>` marker lines in order,
+with an optional diff3 `|||||||` base line) is unsettled too:
+`watch` leaves every generated file as it was,
+emits `source-unsettled` naming each such source,
+and writes the resolved copy on the cycle after the markers are removed and saved.
+A source document that quotes such a marker block waits the same way until it changes.
+
+### Configuration going and coming back
+
+`watch` started where no `file-enforcer.config.jsonc` is found above the directory exits 2 before a server starts,
+with error code `config-missing`.
+With `--config` naming a path whose file is absent,
+or when a running watch's config disappears,
+becomes unreadable or becomes invalid,
+the running watch stays alive,
+reports `config-unreadable` or `config-syntax`,
+leaves generated files untouched and keeps watching the config's directory.
+When the config comes back fixed the change is noticed and the next cycle uses it;
+a source change after the restore updates the copies again.
+The server's idle exit is 120 s by default (`FILE_ENFORCER_IDLE_SECONDS`) after the last client leaves;
+a live `watch` keeps its connection open,
+so the server stays up with it.
+
+### A merge
+
+During a clean merge or checkout Git's unlink,
+create,
+write and close are seen as one closed whole file,
+so copies and mirrors follow the merged sources;
+a changed committed generated file is written in the working tree and not committed.
+During a conflicted merge the conflicted source is written whole but holds conflict markers,
+so `watch` writes nothing in that cycle,
+leaves every generated file at its previous bytes,
+and emits `waiting`/`source-unsettled` naming the conflicted source;
+after the conflict is resolved and saved without markers the next cycle writes the resolved copies.
+The markers check reads no Git index or state:
+it is the marker block in the source text that is observed.
+
+### Cost at rest
+
+Measured on 2026-12-16 with the release binary (`file-enforcer 0.1.4-alpha.3`) in a disposable fixture:
+one config,
+six source files and three generated files in one directory (one inotify watch),
+after the initial write and one second of settle,
+over 60 s with no changes.
+The watch client held about 4.2 MiB RSS,
+used no measurable CPU (0 ticks,
+0.0% of one core),
+and made about 2 voluntary context switches per second for its 500 ms keepalive.
+The server held about 4.5 MiB RSS,
+used 0.16 s of CPU (0.27% of one core),
+made about 49 voluntary context switches per second for its 20 ms accept-loop sleep,
+and had 11 open descriptors and one inotify watch.
+Both processes exit after the watch client ends and the server's idle time passes.
+These figures are for that fixture and one watched directory;
+each watched directory adds an inotify watch and its own kernel events.
 
 ## Tests
 

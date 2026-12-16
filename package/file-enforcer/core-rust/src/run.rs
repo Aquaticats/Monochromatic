@@ -315,7 +315,7 @@ pub fn run(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WatchPaths = { files: string[]; directories: string[] };
+/// type WatchPaths = { files: string[]; directories: string[]; unsettledSources: string[] };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WatchPaths {
@@ -324,6 +324,10 @@ pub struct WatchPaths {
     pub files: Vec<String>,
     /// Directories listed (absent ones included).
     pub directories: Vec<String>,
+    /// Files read whose text holds unresolved Git conflict markers.
+    /// Why:
+    ///  Watch names them and keeps their generated copies as they were.
+    pub unsettled_sources: Vec<String>,
 }
 
 /// What:
@@ -362,6 +366,7 @@ pub fn run_detailed(
     let (read_files, read_directories) = report.view.read_paths();
     paths.files = read_files;
     paths.directories = read_directories;
+    paths.unsettled_sources = report.view.unsettled_sources();
     emit_warnings(sink, &report);
     if !report.errors.is_empty() {
         emit_errors(sink, &report.errors);

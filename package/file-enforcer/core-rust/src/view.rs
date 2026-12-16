@@ -31,6 +31,8 @@ use crate::real_fs::{
 };
 /// Imports `Change` from `crate::rule`.
 use crate::rule::Change;
+/// Imports `has_conflict_markers` from `crate::conflict_markers`.
+use crate::conflict_markers::has_conflict_markers;
 /// Imports `Observed`,
 /// `Planned`,
 /// `observed_of` from `crate::view_types`.
@@ -39,8 +41,15 @@ use crate::view_types::{
     Planned,
     observed_of,
 };
-/// Imports `BTreeMap` from `std::collections`.
-use std::collections::BTreeMap;
+/// Imports `BTreeMap`,
+/// `BTreeSet` from `std::collections`.
+///  `BTreeSet` is a sorted set of owned strings (TS:
+/// `Set`,
+/// iterated in order).
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.
 use std::path::{
@@ -83,6 +92,12 @@ pub struct View {
     /// Position of the rule being planned,
     /// recorded with each read.
     current_rule: usize,
+    /// Files read whose text holds an unresolved Git conflict marker block.
+    ///  `BTreeSet<String>` holds their repo-relative paths (TS:
+    /// `Set<string>`).
+    /// Why:
+    ///  Watch leaves their generated copies untouched until the conflict is resolved.
+    unsettled_sources: BTreeSet<String>,
 }
 
 /// What:
@@ -119,6 +134,7 @@ impl View {
             dirs: BTreeMap::new(),
             accesses: Vec::new(),
             current_rule: 0,
+            unsettled_sources: BTreeSet::new(),
         };
     }
 
@@ -292,7 +308,12 @@ impl View {
             RealState::File {
                 content,
                 ..
-            } => return Ok(Some(content)),
+            } => {
+                if has_conflict_markers(&content) {
+                    self.unsettled_sources.insert(rel.to_string());
+                }
+                return Ok(Some(content));
+            }
             RealState::Absent => return Ok(None),
             RealState::Directory => {
                 let message = format!("{rel} is a directory where a file was expected");
@@ -512,6 +533,19 @@ impl View {
             }
         }
         return Ok(changed);
+    }
+
+    /// What:
+    ///  The repo-relative paths of files this run read that hold unresolved Git conflict markers.
+    /// Why:
+    ///  `watch` reports them and waits instead of copying markers into generated files.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// unsettledSources(): string[] { return [...this.unsettledSources]; }
+    /// ```
+    pub fn unsettled_sources(&self) -> Vec<String> {
+        return self.unsettled_sources.iter().cloned().collect();
     }
 
     /// What:

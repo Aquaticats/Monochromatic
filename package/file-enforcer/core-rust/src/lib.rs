@@ -718,6 +718,29 @@ pub mod server;
 pub mod server_connection;
 
 /// What:
+///  `conflict_markers` finds unresolved Git conflict marker blocks in file text.
+/// Why:
+///  `watch` must not copy merge markers into generated files while a source is unsettled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasConflictMarkers(bytes: Uint8Array): boolean
+/// ```
+mod conflict_markers;
+
+/// What:
+///  `watch_changes` classifies filesystem events into settled and still-open writes.
+/// Why:
+///  A half-written source waits for its close;
+///  a rename or removal is already whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectChanged(root, event, changed, pending, announced): void
+/// ```
+mod watch_changes;
+
+/// What:
 ///  `watch` is the server side of `watch`:
 /// it watches every path the last run read and re-runs when something changes.
 /// Why:
