@@ -85,6 +85,17 @@ through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
 single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
+`src/package-declared-imports.unit.test.ts` checks that every tracked source import
+names a module its owning package manifest declares.
+`src/workspace-import-built-output-sites.unit.test.ts` checks that every cross-package
+workspace import names a source path rather than built output,
+leaving the two documented fuzz sidecars out.
+`src/package-declared-dependencies-have-references.unit.test.ts` checks that no installed
+dependency declaration is absent from every tracked file of its package.
+`src/pnpm-filter.unit.test.ts` checks the pnpm cycle-warning filter,
+including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separated loops
+on one line.
+
 ```sh
 # Repository root
 mise run buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit.test.ts
@@ -805,15 +816,14 @@ a crash or lost evidence in an earlier pass that the final pass does not repeat 
 Wrapper for `pnpm` that filters known-benign workspace cycle warnings.
 Runs `pnpm` with all provided arguments,
 captures stdout and stderr,
-and removes the cyclic workspace dependencies warning only when every package
-it names belongs to the allowlist in `src/pnpm-output-filter.ts`.
-The allowlist holds the intentional cycle packages
-(`package/config/rolldown`,
-`package/async-time/core`,
-`package/numeric-format/core`,
-`package/or-throw/core`,
-and `package/test-harness/core`).
-A cycle warning naming any other package passes through,
+and removes the cyclic workspace dependencies warning only when every loop it names
+passes through a development dependency,
+read from the member packages' own manifests in `src/pnpm-output-filter.ts`.
+pnpm writes several loops on one line separated by semicolons,
+and the filter reads both the plain `[WARN]` prefix pnpm 12 writes and the older formed prefix.
+A warning with a loop that keeps no development dependency,
+and a warning naming a package whose manifest cannot be read,
+passes through,
 and all other output and the command's exit status are unchanged.
 
 ```sh
@@ -991,7 +1001,7 @@ and reads the `OXLINT_THREADS` env var to inject `--threads <value>`.
 
 No flags of its own;
 all arguments are forwarded to `pnpm`.
-The wrapper removes only allowed workspace cycle warnings from both output streams.
+The wrapper removes only cycle warnings whose every loop passes through a development dependency from both output streams.
 
 ## The push-checks plan
 
