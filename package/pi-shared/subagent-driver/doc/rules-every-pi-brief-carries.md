@@ -491,7 +491,8 @@ Each rule is the project's own requirement.
   One `grep -R` there held a run for over an hour that day.
   `oxlint --rules` started in the checkout walks the same links and held another:
   run it in an empty folder,
-  where it prints its list at once.
+  where it prints its list at once;
+  see [the oxlint --rules page][oxlint-rules-uses-symlink-walk].
 - On 2026-11-12 an integration run ended a turn with its build running in a `process` job,
   expecting to be brought back,
   and was closed as `idle` 129 seconds later.
@@ -761,3 +762,5 @@ silence or work around the Pi plugin that sends one when an agent settles
   and on 2026-12-15 such a search over `doc` and `package` ran fifteen minutes before it was ended.
   Use `rg`,
   or `git grep --fixed-strings` when the search reads a revision.
+
+[oxlint-rules-uses-symlink-walk]: ../../../../doc/troubleshooting/oxlint-rules-walks-uses-symlinks-before-listing-rules.md
