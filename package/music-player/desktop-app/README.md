@@ -285,7 +285,8 @@ once by `duration_probe.rs` for its header length,
 and once by the true-peak worker through `truepeak.rs` and `decode.rs`.
 A cache hit skips both opens;
 the warm-cache control opened the audio file zero times.
-This is a known restriction, not a defect:
+This is a known restriction,
+not a defect:
 reusing the initialized reader across the two scans was measured and not built.
 
 Measured 2026-12-15T21:16:28-05:00 on a release build of this package,
@@ -293,7 +294,8 @@ with 32 uncached Opus tracks
 (24 of 90 s and 8 of 180 s at 128 kbit/s) in one Source Root
 and a fresh player cache for every run.
 The unchanged sweep took 1,259 to 1,406 ms over 7 untraced runs
-(range 147 ms, median 1,366 ms from the first warming-sweep start to the last finish),
+(range 147 ms,
+median 1,366 ms from the first warming-sweep start to the last finish),
 and peaked at 47 open descriptors and 64,152 to 64,972 KiB of `VmHWM` over the 8 cold runs.
 The duration-probe pass over all 32 tracks took 6 to 43 ms (median 11 ms).
 One probe alone cost a median 0.14 ms (0.10 to 0.35 ms over 36 probes)
