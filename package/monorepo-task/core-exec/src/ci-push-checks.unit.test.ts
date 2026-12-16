@@ -1197,7 +1197,7 @@ await describe({
           },
         },),
         it({
-          name: 'names the eleven tasks of the fast subsets, and the shared inputs that select every check',
+          name: 'names the twelve tasks of the fast subsets, and the shared inputs that select every check',
           fn: async () => {
             /**
              The checks that select among the fast subsets, which are the build and unit tasks by name.
@@ -1205,13 +1205,39 @@ await describe({
             const fastSubset = CHECK_CATALOGUE.filter(function isFastSubset(check: PushCheck,): boolean {
               return check.id.startsWith('build-',) || check.id.startsWith('unit-',);
             },);
-            expect(fastSubset.length,).toBe(11,);
+            expect(fastSubset.length,).toBe(12,);
             expect(fastSubset.every(function hasTask(check: PushCheck,): boolean {
               return check.task !== undefined;
             },),).toBe(true,);
             expect(SHARED_INPUT_PATTERNS,).toContain('package/monorepo-task/',);
             expect(SHARED_INPUT_PATTERNS,).toContain('.github/workflows/',);
             expect(SHARED_INPUT_PATTERNS,).toContain('chromapm.lock.json',);
+          },
+        },),
+        it({
+          name: 'starts the git-policy-cli TypeScript unit tests when a push changes what they read',
+          fn: async () => {
+            const check = checkOfCatalogue('unit-git-policy-cli',);
+            expect(check.task,).toBe('//package/git-policy/cli:test:unit',);
+            for (const path of [
+              'package/git-policy/cli/bin/native-source-folder-move.unit.test.ts',
+              'package/git-policy/cli.fuzz/mise.toml',
+              'package/linter/monochromatic-lint.fuzz/bin/build-image.ts',
+              'package/crate-release/cli/releasable-crates.json',
+              'doc/planning/cli-git-source-layout-groups.json',
+              'doc/planning/cli-git-zfs-account-companion-cost.md',
+            ]) {
+              expect(coverageOf({
+                check,
+                changed: rangeOf({ start: RECORDED, paths: [path,], }),
+                graph: GRAPH,
+              },).changeCount,).toBeGreaterThan(0,);
+            }
+            expect(coverageOf({
+              check,
+              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
+              graph: GRAPH,
+            },).changeCount,).toBe(0,);
           },
         },),
         it({
