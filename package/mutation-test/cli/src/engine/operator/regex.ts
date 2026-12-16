@@ -3,8 +3,9 @@
  
  Stryker delegates its regex family to the weapon-regex library; porting
  that is out of scope, so this family mutates a fixed token set in one
- escape-aware linear pass: quantifier swaps, anchor drops, and escape
- class negations. Documented as a reduced-scope family in the README.
+ escape- and character-class-aware linear pass: quantifier swaps, anchor
+ drops, and escape class negations. Documented as a reduced-scope family in
+ the README.
  
  @example
  ```ts
@@ -109,6 +110,11 @@ export function regexReplacements(options: {
    Scan cursor over the pattern text.
    */
   let cursor = 0;
+  /**
+   Whether the cursor sits inside a character class, where quantifier and
+   anchor characters are literals rather than tokens.
+   */
+  let inCharacterClass = false;
 
   while (cursor < pattern.length) {
     /**
@@ -144,10 +150,22 @@ export function regexReplacements(options: {
       continue;
     }
 
+    if ((character === '[') && (!inCharacterClass)) {
+      inCharacterClass = true;
+      cursor += 1;
+      continue;
+    }
+
+    if ((character === ']') && inCharacterClass) {
+      inCharacterClass = false;
+      cursor += 1;
+      continue;
+    }
+
     /**
      Swap text for this unescaped token, when applicable.
      */
-    const swap = TOKEN_SWAPS[character];
+    const swap = inCharacterClass ? undefined : TOKEN_SWAPS[character];
 
     if (swap !== undefined)
       replacements.push({

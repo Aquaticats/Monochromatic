@@ -24,6 +24,12 @@ const config: NodeFlavorConfig = nodeConfig({
     index: './src/index.ts',
     testing: './src/testing.ts',
     sectionHeading: './src/client/component/section-heading.ts',
+    taskDetail: './src/client/component/task-detail.ts',
+    autofill: './src/client/component/task-detail-autofill.ts',
+    settingGroup: './src/client/component/setting-group.ts',
+    focusDropdown: './src/client/component/focus-dropdown.ts',
+    toastMessage: './src/client/component/toast-message.ts',
+    searchBar: './src/client/component/search-bar.ts',
     server: './src/server.ts',
   },
 },);

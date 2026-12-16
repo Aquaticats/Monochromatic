@@ -108,6 +108,31 @@ function installFakeDocument(): Disposable & {
 }
 
 /**
+ Installs `undefined` for one global timer primitive, restoring the original
+ descriptor when the returned guard leaves `using` scope.
+ 
+ @param name - Timer property to remove from the host global.
+ 
+ @returns Disposable restoring the original timer property.
+ */
+function installMissingTimer(name: 'setTimeout' | 'clearTimeout',): Disposable {
+  const original = Object.getOwnPropertyDescriptor(globalThis, name,);
+  Object.defineProperty(globalThis, name, {
+    configurable: true,
+    value: undefined,
+    writable: true,
+  },);
+  return {
+    [Symbol.dispose](): void {
+      if (original === undefined)
+        Reflect.deleteProperty(globalThis, name,);
+      else
+        Object.defineProperty(globalThis, name, original,);
+    },
+  };
+}
+
+/**
  Severities the buffer must flush synchronously on `add`.
  */
 const URGENT_LEVELS: readonly Level[] = ['warn', 'error', 'fatal',];
@@ -238,6 +263,49 @@ await describe({
           .toBe('idle',);
       },
       timeout: 5_000,
+    },),
+
+    it({
+      name: 'buffers a routine record without global timers and drains through its lifecycle hook',
+      fn: async () => {
+        using listeners = installFakeGlobalListeners();
+        using _timeout = installMissingTimer('setTimeout',);
+        using _clear = installMissingTimer('clearTimeout',);
+        const { batches, onFlush, } = createCapturingFlush();
+        const buffer = createRecordBuffer({ onFlush, },);
+
+        expect(function addTimerless(): void {
+          buffer.add({ level: 'info', serialized: 'timerless', },);
+        },).not.toThrow();
+        expect(batches.length,)
+          .toBe(0,);
+        /**
+         Pagehide handler registered for the waiting timerless record.
+         */
+        const onPagehide = listeners.handlers.get('pagehide',);
+        expect((typeof onPagehide) === 'function',)
+          .toBe(true,);
+        onPagehide?.();
+        expect(batches.join('|',),)
+          .toBe('timerless',);
+      },
+    },),
+
+    it({
+      name: 'does not arm a deadline timer when clearTimeout is missing',
+      fn: async ({ sinon, },) => {
+        using _clear = installMissingTimer('clearTimeout',);
+        const timeout = sinon.spy(globalThis, 'setTimeout',);
+        const { batches, onFlush, } = createCapturingFlush();
+        const buffer = createRecordBuffer({ onFlush, },);
+
+        buffer.add({ level: 'info', serialized: 'no-clear', },);
+        expect(timeout.callCount,)
+          .toBe(0,);
+        buffer.drain();
+        expect(batches.join('|',),)
+          .toBe('no-clear',);
+      },
     },),
 
     it({

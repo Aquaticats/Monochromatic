@@ -258,16 +258,21 @@ export async function selectTests(options: {
     return unitTests.toSorted();
 
   /**
-   Source file name without directory or extension.
+   Source file name without directory.
    */
-  const sourceStem = (options.sourceFile
+  const sourceName = options.sourceFile
     .split('/',)
     .at(-1,)
-    ?? options.sourceFile)
-    .replace(
-    '.ts',
-    '',
-    );
+    ?? options.sourceFile;
+  /**
+   Source file stem with only the trailing TypeScript suffix removed.
+   */
+  const sourceStem = sourceName.endsWith('.ts',)
+    ? sourceName.slice(
+      0,
+      sourceName.length - '.ts'.length,
+    )
+    : sourceName;
   /**
    Package-level integration test included for every source file when
    present, mirroring the old tool's default selection.

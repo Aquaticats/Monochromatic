@@ -32,6 +32,15 @@ export type LookupAsnNetworks = (
 const l = tagged({ tag: 'networks', },);
 
 /**
+ Maximum resolver lookups started together while converting one file's entries.
+ 
+ A file can hold unbounded entries,
+ and starting one operating-system DNS lookup or IPinfo request per entry at once exhausts host resources.
+ Sixteen matches the repository's default test-harness concurrency bound.
+ */
+const MAX_CONCURRENT_LOOKUPS = 16;
+
+/**
  Node family marker for IPv4.
  */
 const IPV4_FAMILY = 4;
@@ -381,6 +390,101 @@ async function entryNetworks(
 }
 
 /**
+ Resolves active input entries with bounded concurrency while preserving input order.
+ 
+ @param entries - Trimmed, nonempty, noncomment input entries.
+ 
+ @param lookupAddresses - Resolver seam for domain entries.
+ 
+ @param lookupAsnNetworks - Resolver seam for ASN entries.
+ 
+ @returns Per-entry network groups aligned with input order.
+ 
+ @example
+ ```ts
+ await resolveEntriesWithBound({
+   entries: ['192.0.2.1'],
+   lookupAddresses: async () => [],
+   lookupAsnNetworks: async () => [],
+ });
+ ```
+ */
+async function resolveEntriesWithBound(
+  {
+    entries,
+    lookupAddresses,
+    lookupAsnNetworks,
+  }: {
+    readonly entries: readonly string[];
+    readonly lookupAddresses: LookupAddresses;
+    readonly lookupAsnNetworks: LookupAsnNetworks;
+  },
+): Promise<readonly (readonly string[])[]> {
+  /**
+   Per-entry network groups kept in input order as bounded workers fill them.
+   */
+  const groups: (readonly string[])[] = Array.from(
+    { length: entries.length, },
+    function emptyEntryGroup(): readonly string[] {
+      return [];
+    },
+  );
+  /**
+   Shared scheduling state mutated synchronously before each awaited lookup.
+   */
+  const state = {
+    nextIndex: 0,
+    stopped: false,
+  };
+  /**
+   Resolves entries one at a time until none remain or another worker fails.
+   */
+  async function resolveNextEntry(): Promise<void> {
+    while ((!state.stopped) && (state.nextIndex < entries.length)) {
+      /**
+       Index of the entry this iteration starts.
+       */
+      const currentIndex = state.nextIndex;
+      state.nextIndex += 1;
+      /**
+       Current entry text, present because the loop bound was checked.
+       */
+      const entry = entries[currentIndex];
+      if (entry === undefined)
+        continue;
+      try {
+        /* oxlint-disable-next-line eslint/no-await-in-loop -- Each worker awaits one entry before taking the next, which is what holds the concurrency bound. */
+        groups[currentIndex] = await entryNetworks({
+          entry,
+          lookupAddresses,
+          lookupAsnNetworks,
+        },);
+      }
+      catch (error) {
+        state.stopped = true;
+        throw error;
+      }
+    }
+  }
+  /**
+   Number of workers actually needed for the available entries.
+   */
+  const workerCount = Math.min(
+    MAX_CONCURRENT_LOOKUPS,
+    entries.length,
+  );
+  await Promise.all(
+    Array.from(
+      { length: workerCount, },
+      async function startWorker(): Promise<void> {
+        await resolveNextEntry();
+      },
+    ),
+  );
+  return groups;
+}
+
+/**
  Converts one file's text into networks while skipping blank and whole-line comment entries.
  
  @param text - Complete input file text.
@@ -432,19 +536,12 @@ export async function textNetworks(
     },);
   fl.debug(`converting ${String(entries.length,)} active input entry or entries`,);
   /**
-   Pending per-entry resolutions collected without sending caller-owned resolver capabilities through `Array.map`.
+   Per-entry network groups resolved with bounded concurrency.
    */
-  const pendingGroups: Promise<readonly string[]>[] = [];
-  for (const entry of entries) {
-    pendingGroups.push(entryNetworks({
-      entry,
-      lookupAddresses,
-      lookupAsnNetworks,
-    },),);
-  }
-  /**
-   Per-entry network groups resolved concurrently.
-   */
-  const groups = await Promise.all(pendingGroups,);
+  const groups = await resolveEntriesWithBound({
+    entries,
+    lookupAddresses,
+    lookupAsnNetworks,
+  },);
   return groups.flat();
 }

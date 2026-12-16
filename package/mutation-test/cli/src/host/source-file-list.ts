@@ -17,10 +17,44 @@ import spawn from 'nano-spawn';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { RSYNC_EXCLUDES, } from '../container/worktree.ts';
+
 /**
  Module logger for the source file list.
  */
 const l = tagged({ tag: 'mutation-test', },);
+
+/**
+ Directory names the shard rsync excludes, derived from its patterns so both
+ sides agree on what a listed path may not sit under.
+ */
+const EXCLUDED_DIRECTORY_NAMES: ReadonlySet<string> = new Set(
+  RSYNC_EXCLUDES.map(function directoryName(pattern,): string {
+    return pattern.split('/')
+      .at(-1,)
+      ?? pattern;
+  },),
+);
+
+/**
+ Finds every excluded directory segment in a repository-relative path.
+ 
+ @param path - Listed repository-relative source path.
+ 
+ @returns Excluded directory segments in order, empty when none matches.
+ 
+ @example
+ ```ts
+ excludedDirectoriesOf('package/a/output/file.ts');
+ // ['output']
+ ```
+ */
+function excludedDirectoriesOf(path: string,): readonly string[] {
+  return path.split('/')
+    .filter(function isExcluded(segment,): boolean {
+      return EXCLUDED_DIRECTORY_NAMES.has(segment,);
+    },);
+}
 
 /**
  Computes the NUL-separated list of source files under a repository root.
@@ -37,6 +71,8 @@ const l = tagged({ tag: 'mutation-test', },);
  
  @throws SubprocessError when `git ls-files` fails, for example when the root
  is not a git repository.
+
+ @throws Error when a listed path lies under a directory the shard copy excludes.
  
  @example
  ```ts
@@ -75,6 +111,24 @@ export async function listSourceFiles(options: {
    */
   const entries = result.stdout
     .split('\0',);
+  /**
+   First listed path whose directory would be dropped by the shard copy.
+   */
+  const conflict = entries
+    .find(function underExcludedDirectory(path,): boolean {
+      /**
+       Excluded directory segments in this listed path.
+       */
+      const excluded = excludedDirectoriesOf(path,);
+      return (path !== '') && (excluded.at(0,) !== undefined);
+    },);
+
+  if (conflict !== undefined)
+    throw new Error(
+      `source path ${conflict} lies under excluded directory ${excludedDirectoriesOf(conflict,)
+        .join(', ',)}; the shard work-tree copy would drop it, so move the path out of that directory before running mutation tests`,
+    );
+
   rl.info(`${String(entries.length - 1,)} source files listed under ${options.repoRoot}`,);
   return result.stdout;
 }

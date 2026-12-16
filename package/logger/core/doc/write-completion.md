@@ -20,8 +20,9 @@ then admits the returned completion.
 Rejections are reported by the existing internal diagnostic path and do not retire the sink.
 
 A flush deadline clears the logger's observation set without cancelling backend work.
-A later write returning the same unfinished operation receives a new observation.
-An old observer cannot erase the newer identity mapping when it eventually settles.
+A later write returning the same unfinished operation re-admits its existing observation to the flush view,
+so the operation's rejection is still reported once rather than once per observation.
+An old observer cannot erase the identity mapping when it eventually settles.
 The existing flush boundary remains a snapshot rather than an indefinitely expanding wait for future writes.
 
 Console and synchronous storage sinks reuse a fulfilled completion owned by their factory.

@@ -15,6 +15,11 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Reader threads and the bytes they collected.
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Reader threads.
 use std::thread::JoinHandle;
 /// Bounded waits.
@@ -30,31 +35,57 @@ const MAX_OUTPUT_BYTES: u64 = 65_536;
 /// Pause between exit checks.
 const POLL_INTERVAL: Duration = Duration::from_millis(10);
 
-/// Reads at most `limit` bytes of a stream and drains the rest,
+/// Collects one stream of a client while it runs,
+/// and answers what arrived even when a process the client left holds the write end.
+pub struct StreamCollector {
+    /// Bytes read so far,
+    /// shared with the reader thread.
+    bytes: Arc<Mutex<Vec<u8>>>,
+    /// Reader thread that drains the stream.
+    thread: JoinHandle<()>,
+}
+
+/// Reads at most `limit` bytes into `bytes` and drains the rest,
 /// so a client is never left blocked on a full pipe:
 /// a pipe holds 64 KiB,
 /// and a client that writes more waits for the reader before it can exit.
-fn read_bounded(
+fn collect_bounded(
     mut stream: impl io::Read + Send,
     limit: u64,
-) -> String {
-    let mut kept: Vec<u8> = Vec::new();
-    let _read = io::Read::read_to_end(
-        &mut io::Read::take(io::Read::by_ref(&mut stream), limit),
-        &mut kept,
-    );
-    let _drained = io::copy(&mut stream, &mut io::sink());
-    return String::from_utf8_lossy(&kept).into_owned();
+    bytes: Arc<Mutex<Vec<u8>>>,
+) {
+    let mut kept: u64 = 0;
+    let mut buffer = [0_u8; 8192];
+    loop {
+        match stream.read(&mut buffer) {
+            Ok(0) => return,
+            Ok(count) => {
+                if kept < limit {
+                    let room = (limit - kept) as usize;
+                    let take = room.min(count);
+                    if let Ok(mut locked) = bytes.lock() {
+                        locked.extend_from_slice(&buffer[..take]);
+                    }
+                    kept += take as u64;
+                }
+            }
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(_error) => return,
+        }
+    }
 }
 
 /// Starts a thread that reads a client's stream while the client runs.
-fn start_reader(
+pub fn start_reader(
     stream: impl io::Read + Send + 'static,
     limit: u64,
-) -> io::Result<JoinHandle<String>> {
-    return std::thread::Builder::new()
+) -> io::Result<StreamCollector> {
+    let bytes: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
+    let shared = Arc::clone(&bytes);
+    let thread = std::thread::Builder::new()
         .name("client-output".to_string())
-        .spawn(move || return read_bounded(stream, limit));
+        .spawn(move || return collect_bounded(stream, limit, shared))?;
+    return Ok(StreamCollector { bytes, thread });
 }
 
 /// Starts the reader of a client's stream,
@@ -62,7 +93,7 @@ fn start_reader(
 fn start_boxed_reader(
     stream: Box<dyn io::Read + Send>,
     limit: u64,
-) -> io::Result<JoinHandle<String>> {
+) -> io::Result<StreamCollector> {
     return start_reader(stream, limit);
 }
 
@@ -74,11 +105,24 @@ fn reap(child: &mut Child) {
 }
 
 /// The text a reader thread collected,
-/// empty when there was none.
-fn collected(reader: Option<JoinHandle<String>>) -> String {
-    return match reader {
-        Some(handle) => handle.join().unwrap_or_default(),
-        None => String::new(),
+/// empty when there was none,
+/// waited for no longer than `deadline` when a process the client left holds the stream open.
+fn collected_within(
+    reader: Option<StreamCollector>,
+    deadline: Instant,
+) -> String {
+    let Some(collector) = reader else {
+        return String::new();
+    };
+    while !collector.thread.is_finished() && Instant::now() < deadline {
+        std::thread::sleep(POLL_INTERVAL);
+    }
+    if collector.thread.is_finished() {
+        let _joined = collector.thread.join();
+    }
+    return match collector.bytes.lock() {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(_poisoned) => String::new(),
     };
 }
 
@@ -200,7 +244,7 @@ impl UserClient {
         gid: u32,
         arguments: &[String],
         max_output_bytes: u64,
-        starter: &dyn Fn(Box<dyn io::Read + Send>, u64) -> io::Result<JoinHandle<String>>,
+        starter: &dyn Fn(Box<dyn io::Read + Send>, u64) -> io::Result<StreamCollector>,
     ) -> Result<String, ClientError> {
         // SAFETY: geteuid has no preconditions.
         let as_root = unsafe { libc::geteuid() } == 0;
@@ -242,11 +286,12 @@ impl UserClient {
             None => None,
         };
         let started = Instant::now();
+        let deadline = started + self.timeout;
         loop {
             match child.try_wait() {
                 Ok(Some(status)) => {
-                    let output = collected(out_reader);
-                    let message = collected(err_reader);
+                    let output = collected_within(out_reader, deadline);
+                    let message = collected_within(err_reader, deadline);
                     if status.success() {
                         return Ok(output);
                     }
@@ -265,7 +310,7 @@ impl UserClient {
                     )));
                 }
             }
-            if started.elapsed() > self.timeout {
+            if Instant::now() > deadline {
                 reap(&mut child);
                 return Err(ClientError::TimedOut(format!(
                     "{} did not finish within {:?} and was killed",

@@ -78,11 +78,11 @@ if (!result[host]) { throw new Error(`expected resolved ips for ${host}`) }
 """
 
 [tasks."test:asn-cache"]
-description = "Verify ASN database filtering, atomic cache replacement, and corrupt-cache rejection"
+description = "Verify ASN database filtering, atomic cache replacement, and corrupt-cache refresh"
 shell = "node --input-type=module-typescript -e"
 run = '''
 {{vars.refuse_forwarded_words_without_usage}}
-const { mkdtemp, readdir, rm, unlink, writeFile } = await import('node:fs/promises')
+const { mkdtemp, readFile, readdir, rm, unlink, writeFile } = await import('node:fs/promises')
 const { tmpdir } = await import('node:os')
 const { join } = await import('node:path')
 const { lookupAsnNetworks } = await import('@monochromatic-dev/wg-core-allowedips/ts/asn-networks.ts')
@@ -108,13 +108,14 @@ if (JSON.stringify(names) !== JSON.stringify(['cache_AS64500.txt'])) {
 }
 const cachePath = join(directory, 'cache_AS64500.txt')
 await writeFile(cachePath, 'not-a-network')
-let corruptCacheRejected = false
-try {
-  await lookupAsnNetworks({ asn: 'AS64500', cacheDirectory: directory, token: '' })
-} catch (error) {
-  corruptCacheRejected = String(error).includes('Invalid network for AS64500')
+const refreshed = await lookupAsnNetworks({ asn: 'AS64500', cacheDirectory: directory, token: 'fixture' })
+if (JSON.stringify(refreshed) !== JSON.stringify(['192.0.2.0/24', '2001:db8::1'])) {
+  throw new Error(`unexpected ASN networks after corrupt cache refresh: ${JSON.stringify(refreshed)}`)
 }
-if (!corruptCacheRejected) { throw new Error('expected corrupt ASN cache rejection') }
+const healed = await readFile(cachePath, 'utf8')
+if (healed !== '192.0.2.0/24,2001:db8::1') {
+  throw new Error(`expected corrupt ASN cache to be replaced, got ${JSON.stringify(healed)}`)
+}
 await unlink(cachePath)
 globalThis.fetch = async () => responseFor(`${JSON.stringify({ asn: 'AS64500' })}\n`)
 let malformedRecordRejected = false

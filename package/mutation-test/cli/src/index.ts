@@ -76,6 +76,13 @@ export { sanitizeShardTag, } from './host/shard-tag.ts';
  @internal
  */
 export { buildShardArgs, } from './host/podman.ts';
+/**
+ Shard report shape guard, exported so built-artifact tests can check its
+ validation.
+
+ @internal
+ */
+export { isShardReport, } from './host/podman.ts';
 export {
   diskWeightArguments,
   LOWEST_DISK_WEIGHT,
@@ -109,6 +116,13 @@ export type {
   OrchestrateOptions,
   RunOutcome,
 } from './host/orchestrate-types.ts';
+/**
+ Shard round-trip runner, exported so built-artifact tests can check its
+ scratch cleanup.
+
+ @internal
+ */
+export { runOneShard, } from './host/run-one-shard.ts';
 export {
   SHARD_SCHEMA_VERSION,
   type ShardBaseline,

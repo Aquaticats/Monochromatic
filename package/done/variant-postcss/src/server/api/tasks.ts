@@ -109,6 +109,20 @@ export async function handleCreateTask(req: Request,): Promise<Response> {
      */
     const parsedLocations = parseStringArray(body.locations,);
     /**
+     Validated reminders; INVALID falls back to an empty list.
+     */
+    const parsedReminders = parseStringArray(body.reminders,);
+    /**
+     Validated blockers; INVALID falls back to an empty list.
+     */
+    const parsedBlockedBy = parseStringArray(body.blockedBy,);
+    /**
+     Due date field, included only when a string was supplied.
+     */
+    const dueDateField: { dueDate?: string; } = (typeof body.dueDate) === 'string'
+      ? { dueDate: body.dueDate, }
+      : {};
+    /**
      Validated priority string, or INVALID when absent/unrecognised.
      */
     const parsedPriority = parseEnumValue({
@@ -145,8 +159,11 @@ export async function handleCreateTask(req: Request,): Promise<Response> {
       ...(((typeof body.description) === 'string') ? { description: body.description, } : {}),
       tags: parsedTags === INVALID ? [] : parsedTags,
       locations: parsedLocations === INVALID ? [] : parsedLocations,
+      ...dueDateField,
       ...priorityField,
       ...complexityField,
+      reminders: parsedReminders === INVALID ? [] : parsedReminders,
+      blockedBy: parsedBlockedBy === INVALID ? [] : parsedBlockedBy,
     },);
     return jsonResponse({
       payload: task,

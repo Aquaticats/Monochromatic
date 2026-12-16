@@ -4,21 +4,28 @@
  Read-only query functions are in `tasks-queries.ts`.
  Timer and completion operations are in `tasks-timer.ts`.
  */
+import type { Transaction, } from '@tursodatabase/database';
+
 import db from '../db.ts';
 import {
   type Task,
   type TaskCreateInput,
+  TASK_FIELD_CLEARED,
   TASK_NOT_FOUND,
   type TaskUpdateInput,
 } from '../types.ts';
 import {
+  mapTask,
   normalizeStringArray,
   nowIso,
+  type TaskRow,
 } from './tasks-helpers.ts';
 import { getTaskById, } from './tasks-queries.ts';
 import {
   SQL_DELETE_TASK,
   SQL_INSERT_TASK,
+  SQL_REMOVE_BLOCKER_REFERENCES,
+  SQL_SELECT_TASK_BY_ID,
   SQL_UPDATE_TASK,
 } from './tasks-sql.ts';
 
@@ -110,7 +117,7 @@ export async function createTask(input: TaskCreateInput,): Promise<Task> {
  const task = await updateTask({ id: 'abc-123', input: { title: 'Updated title', }, });
  ```
  */
-export async function updateTask({
+export function updateTask({
   id,
   input,
 }: {
@@ -118,47 +125,129 @@ export async function updateTask({
   readonly input: TaskUpdateInput;
 },): Promise<Task | typeof TASK_NOT_FOUND> {
   /**
-   Existing row used as the merge baseline; the sentinel short-circuits not-found.
+   Reads, merges, and writes one row inside a single transaction.
+   
+   @param transaction - Transaction handle that owns the connection for the merge
+   
+   @returns Updated task, or {@link TASK_NOT_FOUND} when the ID does not exist
    */
-  const currentTask = await getTaskById(id,);
-  if (currentTask === TASK_NOT_FOUND)
-    return TASK_NOT_FOUND;
+  async function applyUpdate(transaction: Transaction,): Promise<Task | typeof TASK_NOT_FOUND> {
+    /**
+     Raw row used as the merge baseline; absence returns the not-found sentinel.
+     */
+    const row: unknown = await transaction.get(
+      SQL_SELECT_TASK_BY_ID,
+      id,
+    );
+    if ((row === undefined) || (row === null))
+      return TASK_NOT_FOUND;
+    /**
+     Mapped baseline row used for the merge.
+     */
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- database row carries the TaskRow columns
+    const currentTask = mapTask(row as TaskRow,);
+    /**
+     Current optional scalar values split out so a cleared field leaves no stale property behind.
+     */
+    const {
+      description: currentDescription,
+      priority: currentPriority,
+      dueDate: currentDueDate,
+      complexity: currentComplexity,
+      ...currentRest
+    } = currentTask;
+    /**
+     Merged description; `TASK_FIELD_CLEARED` removes it instead of inheriting the stored value.
+     */
+    const description = input.description === undefined
+      ? currentDescription
+      : input.description === TASK_FIELD_CLEARED
+        ? undefined
+        : input.description;
+    /**
+     Merged priority; `TASK_FIELD_CLEARED` removes it.
+     */
+    const priority = input.priority === undefined
+      ? currentPriority
+      : input.priority === TASK_FIELD_CLEARED
+        ? undefined
+        : input.priority;
+    /**
+     Merged due date; `TASK_FIELD_CLEARED` removes it.
+     */
+    const dueDate = input.dueDate === undefined
+      ? currentDueDate
+      : input.dueDate === TASK_FIELD_CLEARED
+        ? undefined
+        : input.dueDate;
+    /**
+     Merged complexity; `TASK_FIELD_CLEARED` removes it.
+     */
+    const complexity = input.complexity === undefined
+      ? currentComplexity
+      : input.complexity === TASK_FIELD_CLEARED
+        ? undefined
+        : input.complexity;
+    /**
+     Merged shape: input wins, falling back to the current row, with a fresh updated-at.
+     */
+    const updatedTask: Task = {
+      ...currentRest,
+      title: input.title
+        ?.trim()
+        ?? currentTask.title,
+      ...(description === undefined ? {} : { description, }),
+      tags: input.tags
+        ?? currentTask.tags,
+      locations: input.locations
+        ?? currentTask.locations,
+      ...(priority === undefined ? {} : { priority, }),
+      ...(dueDate === undefined ? {} : { dueDate, }),
+      ...(complexity === undefined ? {} : { complexity, }),
+      reminders: input.reminders
+        ?? currentTask.reminders,
+      blockedBy: input.blockedBy
+        ?? currentTask.blockedBy,
+      status: input.status
+        ?? currentTask.status,
+      updatedAt: nowIso(),
+    };
 
-  // Spread-merge: present `input` keys override; absent optional keys inherit from `currentTask`
-  /**
-   Merged shape: input wins, falling back to the current row, with a fresh updated-at.
-   */
-  const updatedTask: Task = {
-    ...currentTask,
-    ...input,
-    title: input.title
-      ?.trim()
-      ?? currentTask
-        .title,
-    updatedAt: nowIso(),
-  };
-
-  await (await db.prepare(SQL_UPDATE_TASK,))
-    .run(
-    updatedTask.title,
-    updatedTask.description
-      ?? null,
-    JSON.stringify(normalizeStringArray(updatedTask.tags,),),
-    JSON.stringify(normalizeStringArray(updatedTask.locations,),),
-    updatedTask.priority
-      ?? null,
-    updatedTask.dueDate
-      ?? null,
-    updatedTask.complexity
-      ?? null,
-    JSON.stringify(normalizeStringArray(updatedTask.reminders,),),
-    JSON.stringify(normalizeStringArray(updatedTask.blockedBy,),),
-    updatedTask.status,
-    updatedTask.updatedAt,
-    id,
+    await transaction.run(
+      SQL_UPDATE_TASK,
+      updatedTask.title,
+      updatedTask.description
+        ?? null,
+      JSON.stringify(normalizeStringArray(updatedTask.tags,),),
+      JSON.stringify(normalizeStringArray(updatedTask.locations,),),
+      updatedTask.priority
+        ?? null,
+      updatedTask.dueDate
+        ?? null,
+      updatedTask.complexity
+        ?? null,
+      JSON.stringify(normalizeStringArray(updatedTask.reminders,),),
+      JSON.stringify(normalizeStringArray(updatedTask.blockedBy,),),
+      updatedTask.status,
+      updatedTask.updatedAt,
+      id,
     );
 
-  return getTaskById(id,);
+    /**
+     Row read back through the transaction so the response reflects this write.
+     */
+    const updatedRow: unknown = await transaction.get(
+      SQL_SELECT_TASK_BY_ID,
+      id,
+    );
+    if ((updatedRow === undefined) || (updatedRow === null))
+      return TASK_NOT_FOUND;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- database row carries the TaskRow columns
+    return mapTask(updatedRow as TaskRow,);
+  }
+
+  return db.transactionAsync(applyUpdate,)
+    .immediate();
 }
 
 /**
@@ -173,12 +262,33 @@ export async function updateTask({
  const deleted = await deleteTask('abc-123');
  ```
  */
-export async function deleteTask(id: string,): Promise<boolean> {
+export function deleteTask(id: string,): Promise<boolean> {
   /**
-   Run result; `changes` distinguishes a real delete from a missing row.
+   Removes the row and every reference to it inside one transaction.
+   
+   @param transaction - Transaction handle that owns the connection for the delete
+   
+   @returns True when a row existed and was deleted
    */
-  const result = await (await db.prepare(SQL_DELETE_TASK,))
-    .run(id,);
-  return result.changes
-    > 0;
+  async function applyDelete(transaction: Transaction,): Promise<boolean> {
+    /**
+     Run result whose `changes` distinguishes a real delete from a missing row.
+     */
+    const deleteResult = await transaction.run(
+      SQL_DELETE_TASK,
+      id,
+    );
+    if (deleteResult.changes === 0)
+      return false;
+    await transaction.run(
+      SQL_REMOVE_BLOCKER_REFERENCES,
+      id,
+      id,
+      id,
+    );
+    return true;
+  }
+
+  return db.transactionAsync(applyDelete,)
+    .immediate();
 }

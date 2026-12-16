@@ -6,6 +6,7 @@
  combined with the primitive helpers.
  */
 import {
+  TASK_FIELD_CLEARED,
   TASK_PRIORITIES,
   TASK_STATUSES,
   type TaskComplexity,
@@ -49,8 +50,8 @@ function parseStatus(value: unknown,): TaskStatus | typeof INVALID {
  body, using {@link isRecord}, {@link parseStringArray}, {@link parseEnumValue},
  and {@link parseStatus} for field-level validation.
  
- A field explicitly set to `null` is treated as "not provided" and skipped
- (the merge in {@link updateTask} then keeps the existing value); a non-string,
+ A field explicitly set to `null` is parsed as {@link TASK_FIELD_CLEARED}, so
+ the merge in {@link updateTask} removes that optional value; a non-string,
  non-null value for a string/enum field aborts the whole parse.
  
  @param value - Raw parsed JSON body
@@ -75,6 +76,14 @@ export function parseTaskUpdateInput(value: unknown,): TaskUpdateInput | typeof 
   if ('title' in value) {
     if ((typeof value.title) !== 'string')
       return INVALID;
+    /**
+     Title with surrounding whitespace removed before the empty check.
+     */
+    const trimmedTitle = value.title
+      .trim();
+    if (trimmedTitle.length
+      === 0)
+      return INVALID;
     taskUpdateInput.title = value.title;
   }
 
@@ -82,7 +91,9 @@ export function parseTaskUpdateInput(value: unknown,): TaskUpdateInput | typeof 
     if ((typeof value.description) === 'string')
       taskUpdateInput.description = value.description;
     else if (value.description
-      !== null)
+      === null)
+      taskUpdateInput.description = TASK_FIELD_CLEARED;
+    else
       return INVALID;
   }
 
@@ -126,41 +137,53 @@ export function parseTaskUpdateInput(value: unknown,): TaskUpdateInput | typeof 
     taskUpdateInput.reminders = reminders;
   }
 
-  if (('priority' in value) && (value.priority
-    !== null)) {
-    /**
-     Enum-validated priority; `INVALID` signals an unrecognised value and aborts the parse.
-     */
-    const priority = parseEnumValue({
-      value: value.priority,
-      validValues: priorities,
-    },);
-    if (priority === INVALID)
-      return INVALID;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- member of the priorities set, which holds exactly the TaskPriority values
-    taskUpdateInput.priority = priority as TaskPriority;
+  if ('priority' in value) {
+    if (value.priority
+      === null) {
+      taskUpdateInput.priority = TASK_FIELD_CLEARED;
+    }
+    else {
+      /**
+       Enum-validated priority; `INVALID` signals an unrecognised value and aborts the parse.
+       */
+      const priority = parseEnumValue({
+        value: value.priority,
+        validValues: priorities,
+      },);
+      if (priority === INVALID)
+        return INVALID;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- member of the priorities set, which holds exactly the TaskPriority values
+      taskUpdateInput.priority = priority as TaskPriority;
+    }
   }
 
-  if (('complexity' in value) && (value.complexity
-    !== null)) {
-    /**
-     Enum-validated complexity; `INVALID` signals an unrecognised value and aborts the parse.
-     */
-    const complexity = parseEnumValue({
-      value: value.complexity,
-      validValues: priorities,
-    },);
-    if (complexity === INVALID)
-      return INVALID;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- member of the priorities set, whose low/medium/high values are exactly the TaskComplexity values
-    taskUpdateInput.complexity = complexity as TaskComplexity;
+  if ('complexity' in value) {
+    if (value.complexity
+      === null) {
+      taskUpdateInput.complexity = TASK_FIELD_CLEARED;
+    }
+    else {
+      /**
+       Enum-validated complexity; `INVALID` signals an unrecognised value and aborts the parse.
+       */
+      const complexity = parseEnumValue({
+        value: value.complexity,
+        validValues: priorities,
+      },);
+      if (complexity === INVALID)
+        return INVALID;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- member of the priorities set, whose low/medium/high values are exactly the TaskComplexity values
+      taskUpdateInput.complexity = complexity as TaskComplexity;
+    }
   }
 
   if ('dueDate' in value) {
     if ((typeof value.dueDate) === 'string')
       taskUpdateInput.dueDate = value.dueDate;
     else if (value.dueDate
-      !== null)
+      === null)
+      taskUpdateInput.dueDate = TASK_FIELD_CLEARED;
+    else
       return INVALID;
   }
 

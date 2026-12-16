@@ -29,6 +29,11 @@ const MENU_PADDING = 1 / 2
 const OPTION_PADDING = 1 / 2;
 
 /**
+ Bold font weight marking the selected option alongside its checkmark.
+ */
+const FONT_WEIGHT_BOLD = 700;
+
+/**
  Compiled CSS string for `<focus-dropdown>` Shadow DOM.
  */
 export const FOCUS_DROPDOWN_STYLES: string = [
@@ -80,6 +85,7 @@ export const FOCUS_DROPDOWN_STYLES: string = [
       'border-style': 'solid',
       'border-color': cssVar('fg',),
       'background-color': cssVar('bg',),
+      color: cssVar('fg',),
       'padding-block': cssRem(MENU_PADDING,),
       'padding-inline': 0,
       'margin-block': 0,
@@ -97,14 +103,45 @@ export const FOCUS_DROPDOWN_STYLES: string = [
   css({
     rule: '.option',
     decls: {
+      display: 'block',
+      'inline-size': cssPercent(FULL_PERCENT,),
+      'background-color': 'transparent',
+      'border-style': 'none',
+      'font-family': 'inherit',
+      'font-size': 'inherit',
+      'font-style': 'inherit',
+      'font-weight': 'inherit',
+      'line-height': 'inherit',
+      color: 'inherit',
+      'text-align': 'start',
       'padding-block': cssRem(OPTION_PADDING,),
       'padding-inline': cssRem(OPTION_PADDING,),
       cursor: 'pointer',
     },
     children: [
       css({
+        rule: '&::before',
+        decls: {
+          content: '"\u2003"',
+          display: 'inline-block',
+          'inline-size': cssRem(1,),
+        },
+      },),
+      css({
+        rule: '&[aria-current="true"]',
+        decls: { 'font-weight': FONT_WEIGHT_BOLD, },
+      },),
+      css({
+        rule: '&[aria-current="true"]::before',
+        decls: { content: '"\u2713"', },
+      },),
+      css({
         rule: '&:hover',
         decls: { 'background-color': cssVar('hover-bg',), },
+      },),
+      css({
+        rule: '&:focus-visible',
+        decls: focusOutline(),
       },),
     ],
   },),

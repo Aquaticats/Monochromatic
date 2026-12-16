@@ -212,13 +212,17 @@ and once every sink has answered one `warn` record naming the dropped count is w
    Node,
    Deno);
    buffers records and stores them as newline-joined JSONL batches under
-  `monochromatic.log.{n}` keys with an auto-incrementing counter;
+  run-scoped keys (`monochromatic.log.{stamp}.{nonce}.{index}`),
+  so two sink instances in one tab never overwrite each other's batches;
    one uniform write path on every runtime flushes a batch when it reaches 32 KiB,
    when a record's severity is `warn` or worse,
-   after 250 ms of quiet,
+   after 250 ms of quiet where global timers exist,
   on `pagehide`/document-hidden where those events exist,
    and on `logger.flush()`;
-   caps its own footprint at half the runtime's default sessionStorage quota
+   adopts entries left by earlier runs in the same tab,
+   including legacy flat `monochromatic.log.{n}` keys from earlier releases,
+   and evicts them oldest-first before its own entries;
+   caps its combined footprint at half the runtime's default sessionStorage quota
   (a measured per-runtime heuristic:
    5 MiB on Node and the browser engines,
   10 MiB on Deno),
@@ -573,7 +577,8 @@ See the repository file `DECISIONS.md` for rationale on:
    cross-runtime web storage sink (buffering,
    flush triggers)
 - `src/sink/session-storage-store.ts`:
-   persistence engine behind it (key allocation,
+   persistence engine behind it (run identity,
+   prior-run adoption,
    footprint accounting,
    quota eviction)
 - `src/sink/local-storage.ts`:
@@ -585,7 +590,7 @@ See the repository file `DECISIONS.md` for rationale on:
    prior-run adoption,
    cross-run oldest-first eviction)
 - `src/sink/local-storage-key.ts`:
-   run-scoped key building,
+   shared web storage run-scoped key building,
    strict parsing,
    and eviction ordering
 - `src/sink/local-storage-quota.ts` and `src/sink/session-storage-quota.ts`:
