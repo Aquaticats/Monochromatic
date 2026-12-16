@@ -224,7 +224,7 @@ fn flag_takes_a_value(token: &str) -> bool {
 /// ```ts
 /// const valuePositions = (args: readonly string[]): boolean[] => { ... };
 /// ```
-fn value_positions(arguments: &[String]) -> Vec<bool> {
+pub(crate) fn value_positions(arguments: &[String]) -> Vec<bool> {
     // `vec![false; arguments.len()]` makes an owned growable list holding one `false` per argument; the siblings
     // are `[bool; N]` (fixed length) and `&[bool]` (borrowed).
     let mut positions: Vec<bool> = vec![false; arguments.len()];
