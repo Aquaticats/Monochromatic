@@ -1,6 +1,7 @@
 type LockSyncOptions = {
   readonly realpath?: boolean;
   readonly stale?: number;
+  readonly lockfilePath?: string;
   readonly onCompromised?: (err: Error,) => void;
 };
 
@@ -17,6 +18,7 @@ type LockOptions = {
   readonly stale?: number;
   readonly onCompromised?: (err: Error,) => void;
   readonly realpath?: boolean;
+  readonly lockfilePath?: string;
 };
 
 /**
