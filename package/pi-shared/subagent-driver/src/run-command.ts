@@ -201,7 +201,7 @@ function killedByItsOwnBoundIn({ caught, }: { readonly caught: object },): boole
  const failed = failureOf(new Error('x'),);
  ```
  */
-function failureOf(caught: unknown,): CommandOutput {
+export function failureOf(caught: unknown,): CommandOutput {
   if (((typeof caught) !== 'object') || (caught === null)) {
     return {
       status: -1,

@@ -181,6 +181,7 @@ export {
 export {
   type CommandOutput,
   type RunCommand,
+  failureOf,
   runCommandWithChildProcess,
 } from './run-command.ts';
 export { latestRunFolderOf, } from './run-folder-of-a-unit.ts';
