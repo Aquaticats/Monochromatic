@@ -64,13 +64,14 @@ package/claude-code-plugin/
     .claude-plugin/plugin.json         Hand-maintained plugin manifest (hooks config, name, etc.)
     src/index.ts                       Four-line shim; imports handler from source and runs it
     src/filter.ts                      bash-output-filter only; second entry, builds bundle/node/filter.mjs
-    src/cli.ts                         claude-spawn only; CLI shim resolving the SessionStart symlink target
+    src/cli.ts                         claude-spawn only; second entry, builds bundle/node/cli.mjs
     package.json                       Slim; declares bin name and depends on source
     mise.toml                          Slim; build, watch and lint tasks
     tsconfig.json                      One-line extends
     rolldown.node.config.ts              Spreads the shared .node.ts config; overrides outDir
     bundle/node/index.mjs              Committed bundled entry; what marketplace install runs
     bundle/node/filter.mjs             bash-output-filter only; committed filter bundle
+    bundle/node/cli.mjs                claude-spawn only; committed self-contained CLI bundle
     README.md                          Per-plugin documentation
   statusline/                          Not a Claude Code plugin; configured directly in
                                          ~/.claude/settings.json statusLine field
@@ -184,8 +185,9 @@ For each plugin to migrate from the old per-plugin source-tree layout into the s
 5. claude-spawn:
     six events plus the user-facing `spawn-claude` CLI bin.
    CLI bin lives in source's `bin` field;
-    the per-plugin keeps a four-line `src/cli.ts` shim so the SessionStart hook's auto-symlink target
-   (`${PLUGIN_ROOT}/src/cli.ts`) still resolves for marketplace installs.
+    the per-plugin keeps a four-line `src/cli.ts` shim as a second rolldown entry,
+   built to the committed `bundle/node/cli.mjs` the SessionStart hook's auto-symlink target names,
+   so marketplace installs run a self-contained CLI without node_modules.
    Root `package.json` lists the source package as a devDependency so its
    bin hoists to `node_modules/.bin/spawn-claude`.
     **Done.

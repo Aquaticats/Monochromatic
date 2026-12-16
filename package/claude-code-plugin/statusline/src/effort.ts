@@ -119,6 +119,11 @@ async function readEffortIndicator(): Promise<string> {
      Resolved effort level.
      */
     const level = effortLevelFromSettings(raw,);
+    if (!Object.hasOwn(
+      EFFORT_SYMBOLS,
+      level,
+    ))
+      return '';
     return EFFORT_SYMBOLS[level] ?? '';
   }
   catch (error: unknown) {
