@@ -488,7 +488,10 @@ Each rule is the project's own requirement.
   `rg` or `fd` over it,
   for any purpose.
   A walk takes most of an hour and slows every other agent while it runs
-  (one `find` for a dependency's source ran twenty-eight minutes on 2026-11-12 before it was ended).
+  (one `find` for a dependency's source ran twenty-eight minutes on 2026-11-12 before it was ended,
+  and one `du -sh` for its size held a run for twenty minutes on 2026-12-16).
+  For its size run `df --human-readable ~/.cargo/build`,
+  which answers at once because the directory is a file system of its own.
   A dependency's source is under `~/.cargo/registry/src/`,
   and `cargo metadata --format-version=1 --locked --offline` gives each one's `manifest_path`.
 - Never search this repository with a command that follows links:
