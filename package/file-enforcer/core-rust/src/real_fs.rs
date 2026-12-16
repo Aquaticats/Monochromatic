@@ -21,9 +21,15 @@ use sha2::{
 };
 /// Imports `fs` from `std`.
 use std::fs;
+/// Imports `Read` from `std::io`,
+/// so a file already opened without following a link can be read from the same handle.
+use std::io::Read;
 /// Imports `OsStrExt` from `std::os::unix::ffi`,
 /// which exposes a path component's bytes.
 use std::os::unix::ffi::OsStrExt;
+/// Imports `OpenOptionsExt` from `std::os::unix::fs`,
+/// which passes `O_NOFOLLOW` and `O_NONBLOCK` to the open call.
+use std::os::unix::fs::OpenOptionsExt;
 /// Imports `PermissionsExt` from `std::os::unix::fs`.
 use std::os::unix::fs::PermissionsExt;
 /// Imports `Path`,
@@ -245,9 +251,65 @@ pub fn read_real_at_most(
         return Ok(RealState::Absent);
     }
     let full = absolute(root, rel);
-    let metadata = match fs::symlink_metadata(&full) {
-        Ok(metadata) => metadata,
+    // What:
+    //  Open the path once with `O_NOFOLLOW`, so the kernel refuses a final-component link instead of following it,
+    //  and with `O_NONBLOCK`, so a named pipe cannot block the open.
+    // Why:
+    //  The read below uses this one handle, so a link planted after any check cannot redirect the bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle = fs.openSync(full, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+    // ```
+    let file = match fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(&full)
+    {
+        Ok(file) => file,
+        Err(error) if error.raw_os_error() == Some(libc::ELOOP) => return Ok(RealState::Symlink),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(RealState::Absent),
+        Err(error) => {
+            // What:
+            //  Ask the path's own metadata why the open failed, so a directory, a link or a special file still answers as itself.
+            // Why:
+            //  A socket or a permission-denied file is refused by open, yet callers expect its kind or a read failure.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const metadata = fs.lstatSync(full);
+            // ```
+            let metadata = match fs::symlink_metadata(&full) {
+                Ok(metadata) => metadata,
+                Err(inspect_error) if inspect_error.kind() == std::io::ErrorKind::NotFound => {
+                    return Ok(RealState::Absent);
+                }
+                Err(inspect_error) => {
+                    let message = format!("cannot inspect {}: {inspect_error}", full.display());
+                    return Err(Diagnostic::new("io-failure", &message).with_path(rel));
+                }
+            };
+            match kind_of(&metadata) {
+                EntryKind::Symlink => return Ok(RealState::Symlink),
+                EntryKind::Directory => return Ok(RealState::Directory),
+                EntryKind::Other => return Ok(RealState::Other),
+                EntryKind::File => {}
+            }
+            let message = format!("cannot open {}: {error}", full.display());
+            return Err(Diagnostic::new("io-failure", &message).with_path(rel));
+        }
+    };
+    // What:
+    //  The metadata of the same open handle the bytes will come from.
+    // Why:
+    //  Its kind, size and mode describe the file that is actually read, not a path looked up again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const metadata = fs.fstatSync(handle);
+    // ```
+    let metadata = match file.metadata() {
+        Ok(metadata) => metadata,
         Err(error) => {
             let message = format!("cannot inspect {}: {error}", full.display());
             return Err(Diagnostic::new("io-failure", &message).with_path(rel));
@@ -258,21 +320,15 @@ pub fn read_real_at_most(
             if metadata.len() > max_bytes {
                 return Err(too_large(rel, metadata.len(), max_bytes));
             }
-            // What: A test-only callback run after the metadata check and before the file is opened.
-            // Why: The race the read must close is a swap between that check and the open; a test plants the link here.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // beforeReadHook(root, rel);
-            // ```
-            #[cfg(test)]
-            before_read_hook(root, rel);
-            let content = match fs::read(&full) {
-                Ok(content) => content,
+            let mut content: Vec<u8> = Vec::new();
+            let mut handle = file;
+            match handle.read_to_end(&mut content) {
+                Ok(_) => {}
                 Err(error) => {
                     let message = format!("cannot read {}: {error}", full.display());
                     return Err(Diagnostic::new("io-failure", &message).with_path(rel));
                 }
-            };
+            }
             // The file may have grown between the size check and the read; the read is what bounds memory.
             if content.len() as u64 > max_bytes {
                 return Err(too_large(rel, content.len() as u64, max_bytes));
@@ -288,62 +344,6 @@ pub fn read_real_at_most(
     }
 }
 
-// What:
-//  The test-only callback `read_real_at_most` runs between its metadata check and the file read.
-//  `RefCell<Option<Box<...>>>` is a per-thread mutable slot (TS:
-// a module-level `let beforeReadHook`), and `Box<dyn Fn(...)>` owns any callback the test gives it.
-// Why:
-//  It makes the race deterministic: the test replaces the checked file with a link at the exact window.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// let beforeReadHook: ((root: string, rel: string) => void) | undefined;
-// ```
-#[cfg(test)]
-thread_local! {
-    /// The installed callback for this test thread, if any.
-    static BEFORE_READ: std::cell::RefCell<Option<Box<dyn Fn(&Path, &str)>>> =
-        const { std::cell::RefCell::new(None) };
-}
-
-/// What:
-///  Install or clear the test-only callback that runs in the read window.
-/// Why:
-///  One test needs to plant a link between the metadata check and the read; no production path sets this.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function setBeforeReadHook(hook?: (root: string, rel: string) => void): void
-/// ```
-#[cfg(test)]
-pub(crate) fn set_before_read_hook(hook: Option<Box<dyn Fn(&Path, &str)>>) {
-    // Replace this thread's slot with the supplied callback or nothing.
-    BEFORE_READ.with(|slot| {
-        *slot.borrow_mut() = hook;
-    });
-}
-
-/// What:
-///  Run the installed test-only callback for this thread, if one is set.
-/// Why:
-///  The production build compiles no call; a test build runs it at the window it stands for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function beforeReadHook(root: string, rel: string): void {
-///   beforeReadHook?.(root, rel);
-/// }
-/// ```
-#[cfg(test)]
-fn before_read_hook(root: &Path, rel: &str) {
-    // Borrow the slot without holding the borrow while the callback runs.
-    BEFORE_READ.with(|slot| {
-        let borrowed = slot.borrow();
-        if let Some(hook) = borrowed.as_ref() {
-            hook(root, rel);
-        }
-    });
-}
 
 /// What:
 ///  The finding that names a file too large for the reader's bound.
