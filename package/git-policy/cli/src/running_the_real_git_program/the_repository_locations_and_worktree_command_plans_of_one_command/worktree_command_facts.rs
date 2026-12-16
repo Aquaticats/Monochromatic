@@ -147,7 +147,8 @@ pub struct RemovePlan {
     /// The operand as the person typed it,
     /// which Git also matches against the last components of every registered path.
     pub operand: OsString,
-    /// Whether the person passed `-f` or `--force`,
-    /// which is what makes Git remove a worktree that holds changes.
+    /// Whether Git reads one force from the command's force spellings,
+    /// which is what makes Git remove a worktree that holds changes;
+    /// a command whose count is zero, `--no-force` included, reads false.
     pub force: bool,
 }

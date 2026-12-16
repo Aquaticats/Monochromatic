@@ -1343,11 +1343,17 @@ run the real Git unchanged.
      so rung 1 needs no migration after the first one.
   Git's `post-checkout` hook runs on no rung,
      because every real Git start of the wrapper switches hooks off.
-  `git worktree remove <directory>` (no option,
-     or one `-f`/`--force`) destroys an unlocked subvolume worktree with one
+  `git worktree remove <directory>` whose force Git counts as zero or one
+   (the plain spelling,
+     `--no-force`,
+     a prefix such as `--forc`,
+     or combinations whose count is zero or one)
+   destroys an unlocked subvolume worktree with one
    ioctl and deletes its administrative directory when the mount has `user_subvol_rm_allowed`
    (the doctor prints the commands that set it);
-   in every other case Git removes it.
+   in every other case,
+   a second force among them,
+   Git removes it.
   The line the removal prints for a destroyed subvolume says where the destroy ran:
      one that was handed to the commit service names the delete still to come,
      and one the command made itself,
@@ -1935,6 +1941,8 @@ and a registration whose record cannot be read keeps the outer worktree rather t
 A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
 as the two automatic routes do,
 so no route takes a nested worktree's tracked edit and its own record with the outer one.
+A `--no-force` spelling is such an unforced removal and takes the same route as the plain spelling,
+so it asks every question before the destroy that the plain spelling asks.
 A name that differs from the registered path only by case is Git's own to resolve:
 this repository does not set `core.ignorecase`,
 and where a checkout's file system sets it,

@@ -3670,7 +3670,8 @@ The cost:
 an interrupted or failed add keeps naming the same worktree and stage in every command that runs the recovery,
 until the person finishes or removes it.
 
-`git worktree remove <directory>` with at most one `-f`/`--force` and a non-empty directory name,
+`git worktree remove <directory>` with a non-empty directory name and whose every option is a force spelling Git counts as zero or one force
+(a second force stays Git's own),
 for an unlocked linked worktree
 that is a subvolume root,
 clean unless the person forced the removal,
@@ -3796,7 +3797,11 @@ with the same force:
   leaves the removal to Git.
 - No process stands in the worktree,
   and none holds a file open inside it,
-  unless the person passed `-f` or `--force`.
+  unless Git counts a force from the command's words
+  (`-f`,
+  `--force`,
+  or another spelling counted the same way,
+  while `--no-force` resets the count to zero).
   A build,
   an agent's session or a pager that stood there keeps running with a folder that is gone,
   and the program fails the moment it opens a file,
@@ -3810,7 +3815,7 @@ with the same force:
   A process that hides its working folder and opened a file in the worktree after it was made is the miss the same
   module names.
 - The worktree is clean by the proof of `worktree_clean.rs`,
-  unless the person passed `-f` or `--force`.
+  unless Git counts a force from the command's words.
   Git's own removal makes that proof only when the force is zero
   (`builtin/worktree.c`,
   `remove_worktree`:
@@ -3829,7 +3834,7 @@ with the same force:
   which refuses it in Git's own words.
   A second force stays Git's own:
   `if (force < 2) reason = worktree_lock_reason(wt)` is what lets `-f -f` remove a locked worktree,
-  and the wrapper reads one force only.
+  and the wrapper serves at most one force only.
 - A subvolume or a mount point below the worktree's root is removed around,
   never destroyed and never handed to Git
   (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_goes_around_a_foreign_volume.rs`,
@@ -4062,6 +4067,9 @@ which is the state issue 6428 reproduced.
 A typed unforced removal asks the same question through the same reading
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`),
 and keeps the worktree it names when a registered worktree stands inside it.
+The plan reads every force spelling Git reads and serves a command whose count is zero or one,
+so a `--no-force` spelling,
+a `--force --no-force` spelling and the plain spelling all take the planned route and ask every question before the destroy.
 A nested repository that goes is not guarded:
 the decision says it goes with the worktree,
 and the record the removal writes names its path and the tips of its branches,
