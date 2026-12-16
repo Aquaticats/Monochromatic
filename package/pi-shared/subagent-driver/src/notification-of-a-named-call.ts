@@ -16,6 +16,14 @@
 
 import { spawn, } from 'node:child_process';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import type {
+  NamedCallNotification,
+  NotificationAttempt,
+  NotificationAttemptOutcome,
+  NotificationFailureReport,
+  NotificationProcessRunner,
+  NotifyOfNamedCall,
+} from './the-types-of-a-named-call-notification.ts';
 
 //region Constants
 
@@ -60,14 +68,6 @@ const STDERR_TRUNCATION_MARKER = ' [stderr truncated]';
 
 //endregion Constants
 
-import type {
-  NamedCallNotification,
-  NotificationAttempt,
-  NotificationAttemptOutcome,
-  NotificationFailureReport,
-  NotificationProcessRunner,
-  NotifyOfNamedCall,
-} from './the-types-of-a-named-call-notification.ts';
 export type {
   NamedCallNotification,
   NotificationAttempt,
