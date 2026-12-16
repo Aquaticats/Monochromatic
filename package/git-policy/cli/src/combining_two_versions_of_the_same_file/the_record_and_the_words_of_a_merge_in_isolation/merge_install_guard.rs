@@ -144,18 +144,6 @@ pub(crate) struct InstallGuard {
     path: PathBuf,
 }
 
-impl InstallGuard {
-    /// The file this command created.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// guard.path
-    /// ```
-    pub(crate) fn path(&self) -> &Path {
-        return self.path.as_path();
-    }
-}
-
 impl Drop for InstallGuard {
     /// Remove the mark this command created.
     ///  A mark that cannot be removed is left with its dead owner,

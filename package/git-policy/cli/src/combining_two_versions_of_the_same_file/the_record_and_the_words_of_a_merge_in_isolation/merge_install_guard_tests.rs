@@ -46,7 +46,7 @@ fn a_take_names_this_command_and_a_second_take_names_the_holder() {
         TakeOutcome::Took(found) => found,
         TakeOutcome::HeldBy(pid) => panic!("nothing held the worktree, and {pid} was named"),
     };
-    assert!(held.path().exists());
+    assert!(held.path.exists());
     match take_install_guard(
         git_dir.as_path(),
         &live("22222222-0000-4000-8000-000000000002"),
@@ -96,7 +96,7 @@ fn a_mark_a_dead_merge_left_is_taken_and_holds_nothing() {
     )
     .expect("a take")
     {
-        TakeOutcome::Took(held) => assert_eq!(held.path(), path.as_path()),
+        TakeOutcome::Took(held) => assert_eq!(held.path, path),
         TakeOutcome::HeldBy(pid) => panic!("a dead merge's mark was read as live ({pid})"),
     }
     remove(root.as_path());
@@ -213,7 +213,7 @@ fn the_wait_names_the_holder_and_ends_at_its_ceiling() {
         "the line says what becomes of this merge: {text}"
     );
     assert!(
-        held.path().exists(),
+        held.path.exists(),
         "the holder's mark is not a waiter's to remove"
     );
     drop(held);
