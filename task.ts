@@ -254,7 +254,7 @@ const templates: Record<string, TaskDefinition> = {
     run: async function runChildren({ runChildren, }) { await runChildren('test'); },
   },
   'test:unit': {
-    description: 'Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter',
+    description: 'Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter; fails when the package holds no unit test file, apart from unit_test_exempt_packages.json',
     usage: 'flag "--all" help="Include active-tree *.expensive.* files; cannot be combined with file paths"\narg "[args]" var=#true help="Test file paths to run (when provided, only those files run); cannot be combined with --all"',
     run: [
       {
@@ -266,20 +266,36 @@ if (all && args.length > 0) { throw new Error('--all cannot be combined with fil
 const isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')
 let files
 if (args.length === 0) {
+  const { readFileSync } = await import('node:fs')
   const { glob } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const repoRoot = process.env.TASK_REPO_ROOT ?? process.cwd()
+  const packagePath = process.env.TASK_PACKAGE_PATH ?? ''
+  const exemptionListPath = join(repoRoot, 'unit_test_exempt_packages.json')
+  const unitTestExemptPackages = new Map(Object.entries(JSON.parse(readFileSync(exemptionListPath, 'utf8'))))
+  const exemptReason = unitTestExemptPackages.get(packagePath)
   files = []
+  let discovered = 0
   for await (const file of glob('**/*.unit.test.ts', { exclude: (name) => name.includes('node_modules') })) {
-    if (!isInactiveTest(file) && (all || !file.includes('.expensive.'))) { files.push(file) }
+    if (isInactiveTest(file)) { continue }
+    discovered += 1
+    if (all || !file.includes('.expensive.')) { files.push(file) }
+  }
+  if (discovered === 0) {
+    if (exemptReason === undefined) {
+      throw new Error('test:unit: found no *.unit.test.ts file under ' + (packagePath === '' ? 'the repository root' : packagePath) + ', so it would report success without running a test. Add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to unit_test_exempt_packages.json in the repository root (an entry whose package gains a file fails and says to remove the entry).')
+    }
+    console.error('test:unit runs no file: ' + packagePath + ' is exempt in unit_test_exempt_packages.json because ' + exemptReason)
+  } else if (exemptReason !== undefined) {
+    throw new Error('test:unit: found ' + discovered + ' *.unit.test.ts file(s) under ' + packagePath + ', so its unit_test_exempt_packages.json entry no longer applies: remove the entry so those files run.')
+  } else if (files.length === 0) {
+    console.error('test:unit runs no file: ' + discovered + ' *.unit.test.ts file(s) exist here, and *.expensive.* without --all is not run by this task')
   }
 } else {
   const { existsSync } = await import('node:fs')
   const { join } = await import('node:path')
   const base = process.env.TASK_PACKAGE_PATH === undefined ? process.cwd() : join(process.env.TASK_REPO_ROOT, process.env.TASK_PACKAGE_PATH)
   files = args.map((file) => existsSync(file) ? file : join(base, file))
-}
-if (files.length === 0) {
-  const packageName = process.env.TASK_PACKAGE_PATH === undefined || process.env.TASK_PACKAGE_PATH === '' ? 'the repository root' : process.env.TASK_PACKAGE_PATH
-  throw new Error('test:unit: no *.unit.test.ts files found for ' + packageName + '; add a *.unit.test.ts file, or remove its test:unit task if it has nothing to test')
 }
 await runTestFiles(files, [])
 `,

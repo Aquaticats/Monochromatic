@@ -538,7 +538,7 @@ shell = "node --input-type=module-typescript -e"
 run = "{{vars.fanout}}"
 
 [task_templates."test:unit"]
-description = "Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter"
+description = "Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter; fails when the package holds no unit test file, apart from unit_test_exempt_packages.json"
 usage = """
 flag "--all" help="Include active-tree *.expensive.* files; cannot be combined with file paths"
 arg "[args]" var=#true help="Test file paths to run (when provided, only those files run); cannot be combined with --all"
@@ -549,7 +549,7 @@ run = """
 {{vars.run_test_files}}
 const { existsSync } = await import('node:fs')
 const { glob } = await import('node:fs/promises')
-const { join } = await import('node:path')
+const { join, relative, sep } = await import('node:path')
 const args = parseUsageArgs(usageArgWords())
 const all = (process.env.usage_all ?? '').trim() === 'true'
 if (all && args.length > 0) { throw new Error('--all cannot be combined with file paths') }
@@ -576,11 +576,40 @@ const ownedByPackageSuite = (file) => {
   const packageRoot = testFileCwd(file)
   return packageRoot !== taskConfigRoot && declaresTestTask(packageRoot)
 }
+// Issue 1761: a run that executes no file is not evidence of coverage (AGENTS.md `TRV`). Every unit test file this
+// config root holds is counted before the filters, so neither the `--all` opt-in nor the paused-tree skip can make a
+// package look empty. The shared exemption list in unit_test_exempt_packages.json names every package whose tree truly
+// holds no unit test file, with its reason, and an entry whose package gains a file is refused so it cannot outlive its
+// reason. Both checks belong to a discovery run: a caller that names files has made its own claim about what runs.
+const taskLabel = process.env.MISE_TASK_NAME ?? 'test:unit'
 let files
 if (args.length === 0) {
+  const monorepoRoot = process.env.MISE_MONOREPO_ROOT
+  if (monorepoRoot === undefined) {
+    throw new Error(`${taskLabel} cannot read unit_test_exempt_packages.json: mise did not set MISE_MONOREPO_ROOT, so this run cannot tell which package it covers`)
+  }
+  const packagePath = relative(monorepoRoot, taskConfigRoot).split(sep).join('/')
+  const exemptionListPath = join(monorepoRoot, 'unit_test_exempt_packages.json')
+  const unitTestExemptPackages = new Map(Object.entries(JSON.parse(readFileSync(exemptionListPath, 'utf8'))))
+  const exemptReason = unitTestExemptPackages.get(packagePath)
   files = []
+  let discovered = 0
   for await (const file of glob('**/*.unit.test.ts', { exclude: (name) => name.includes('node_modules') })) {
-    if (!isInactiveTest(file) && (all || !file.includes('.expensive.')) && !ownedByPackageSuite(file)) { files.push(file) }
+    if (isInactiveTest(file)) { continue }
+    discovered += 1
+    if ((all || !file.includes('.expensive.')) && !ownedByPackageSuite(file)) { files.push(file) }
+  }
+  if (discovered === 0) {
+    if (exemptReason === undefined) {
+      throw new Error(`${taskLabel}: found no *.unit.test.ts file under ${packagePath === '' ? 'the monorepo root' : packagePath}, so it would report success without running a test. Add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to unit_test_exempt_packages.json in the repository root (an entry whose package gains a file fails and says to remove the entry).`)
+    }
+    console.error(`${taskLabel} runs no file: ${packagePath} is exempt in unit_test_exempt_packages.json because ${exemptReason}`)
+  } else if (exemptReason !== undefined) {
+    throw new Error(`${taskLabel} found ${discovered} *.unit.test.ts file(s) under ${packagePath}, so its unit_test_exempt_packages.json entry no longer applies: remove the entry so those files run.`)
+  } else if (files.length === 0) {
+    // Deliberate: `*.expensive.*` is opt-in and a package's own [tasks.test] owns its files, so a full tree with
+    // nothing runnable here is a skip the caller asked for, not the empty package this task refuses.
+    console.error(`${taskLabel} runs no file: ${discovered} *.unit.test.ts file(s) exist here, and neither *.expensive.* without --all nor a file a package's own [tasks.test] owns is run by this task`)
   }
 } else {
   // Package-scoped tasks run with cwd = MISE_CONFIG_ROOT (the package dir), so a repo-root-relative
@@ -588,11 +617,6 @@ if (args.length === 0) {
   // (modern mise), then the mise invocation dir, then cwd.
   const base = process.env.MISE_MONOREPO_ROOT ?? process.env.MISE_ORIGINAL_CWD ?? process.cwd()
   files = args.map((file) => existsSync(file) ? file : join(base, file))
-}
-if (files.length === 0) {
-  const monorepoRoot = process.env.MISE_MONOREPO_ROOT ?? taskConfigRoot
-  const packageName = taskConfigRoot === monorepoRoot ? 'the repository root' : taskConfigRoot.startsWith(`${monorepoRoot}/`) ? taskConfigRoot.slice(monorepoRoot.length + 1) : taskConfigRoot
-  throw new Error(`test:unit: no *.unit.test.ts files found for ${packageName}; add a *.unit.test.ts file, or remove its test:unit task if it has nothing to test`)
 }
 await runTestFiles(files, [])
 {{vars.forwarded_arguments_marker}}
