@@ -5,6 +5,7 @@
  */
 
 import {
+  mkdir,
   mkdtemp,
   readFile,
   rm,
@@ -38,6 +39,14 @@ const unknownDistributionArgument = '--no-such-option';
 const unknownTargetKey = 'linux-arm';
 
 /**
+ Product name Electron Packager rejects before downloading Electron.
+ 
+ The rejection text is the installed packager's own:
+ `package/electron-infra/core/node_modules/@electron/packager/dist/packager.js:236`.
+ */
+const packagerRejectedProductName = 'electron';
+
+/**
  Expected default target keys.
  */
 const expectedTargetKeys = [
@@ -62,14 +71,18 @@ type TempPackage = {
 /**
  Creates a minimal package fixture for dry-run distribution.
  
+ @param productName - Product name stored in the fixture package manifest.
+ 
  @returns Disposable package fixture.
  
  @example
  ```ts
- await using fixture = await makeTempPackage();
+ await using fixture = await makeTempPackage({ productName: 'Fixture Electron App' });
  ```
  */
-async function makeTempPackage(): Promise<TempPackage> {
+async function makeTempPackage(
+  { productName = 'Fixture Electron App', }: { readonly productName?: string; } = {},
+): Promise<TempPackage> {
   /**
    Temporary package root.
    */
@@ -85,7 +98,7 @@ async function makeTempPackage(): Promise<TempPackage> {
     ),
     `${JSON.stringify({
       name: 'fixture-electron-app',
-      productName: 'Fixture Electron App',
+      productName,
       version: '1.2.3',
     },)}\n`,
     'utf8',
@@ -197,6 +210,109 @@ await describe({
     describe({
       name: distributeElectronApp.name,
       children: [
+        it({
+          name: 'keeps previously built bundles when writing a dry-run manifest',
+          fn: async () => {
+            await using fixture = await makeTempPackage();
+            /**
+             Distribution directory that already holds a built bundle.
+             */
+            const distributionDir = join(
+              fixture.packageRoot,
+              'dist',
+              'distribution',
+            );
+            await mkdir(
+              distributionDir,
+              { recursive: true, },
+            );
+            /**
+             Bundle that a dry run must leave in place.
+             */
+            const keptBundlePath = join(
+              distributionDir,
+              'kept-bundle.bin',
+            );
+            await writeFile(
+              keptBundlePath,
+              'built bundle',
+              'utf8',
+            );
+
+            await distributeElectronApp({
+              appBundleId: 'dev.example.fixture',
+              appCategoryType: 'public.app-category.developer-tools',
+              appCopyright: 'Copyright Fixture',
+              dryRun: true,
+              electronVersion: '42.0.0',
+              executableName: 'fixture-electron-app',
+              packageRoot: fixture.packageRoot,
+              selectedTargetKeys: ['linux-x64',],
+            },);
+
+            expect(await readFile(
+              keptBundlePath,
+              'utf8',
+            ),).toBe('built bundle',);
+          },
+        },),
+        it({
+          name: 'leaves no manifest when packaging a target fails',
+          fn: async () => {
+            await using fixture = await makeTempPackage({ productName: packagerRejectedProductName, },);
+            /**
+             Error thrown by the failed distribution run.
+             */
+            let caught: unknown;
+            try {
+              await distributeElectronApp({
+                appBundleId: 'dev.example.fixture',
+                appCategoryType: 'public.app-category.developer-tools',
+                appCopyright: 'Copyright Fixture',
+                dryRun: false,
+                electronVersion: '42.0.0',
+                executableName: 'fixture-electron-app',
+                packageRoot: fixture.packageRoot,
+                selectedTargetKeys: ['linux-x64',],
+              },);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain(
+              `Application names cannot be set to "${packagerRejectedProductName}"`,
+            );
+            /**
+             Whether the manifest path exists after the failed run.
+             */
+            let manifestPresent = false;
+            try {
+              await readFile(
+                join(
+                  fixture.packageRoot,
+                  'dist',
+                  'distribution',
+                  'manifest.json',
+                ),
+                'utf8',
+              );
+              manifestPresent = true;
+            }
+            catch (error: unknown) {
+              /**
+               Whether reading the manifest reports the absent file.
+               */
+              const isMissingManifest = Error.isError(error,)
+                && ('code' in error)
+                && (error.code === 'ENOENT');
+              if (!isMissingManifest)
+                throw error;
+            }
+            expect(manifestPresent,).toBe(false,);
+          },
+        },),
         it({
           name: 'writes dry-run manifest without invoking packager',
           fn: async () => {
