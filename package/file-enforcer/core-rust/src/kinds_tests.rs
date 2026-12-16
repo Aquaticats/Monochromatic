@@ -531,6 +531,30 @@ fn mirror_rejects_a_symlink_in_the_source_and_removes_one_in_the_target() {
 }
 
 #[test]
+fn mirror_replaces_a_target_symlink_at_a_path_the_source_holds_with_the_file() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[("src/x.md", "source"), ("outside.txt", "outside")],
+    );
+    fs::create_dir_all(dir.path().join("dst")).expect("target directory");
+    std::os::unix::fs::symlink("../outside.txt", dir.path().join("dst/x.md")).expect("symlink");
+    let config = r#"{"rules": [{"kind": "mirror", "id": "m", "from": "src", "to": "dst"}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let metadata = fs::symlink_metadata(dir.path().join("dst/x.md"))
+        .expect("the target file exists after one write run");
+    assert!(
+        metadata.file_type().is_file(),
+        "the link is replaced by the regular file the source holds"
+    );
+    assert_eq!(read_text(dir.path(), "dst/x.md"), "source");
+    assert_eq!(read_text(dir.path(), "outside.txt"), "outside");
+    let (code2, events2) = run_config(dir.path(), config, check());
+    assert_eq!(code2, 0, "{events2:?}");
+}
+
+#[test]
 fn toml_keys_sets_guarded_keys_appends_blocks_and_keeps_comments() {
     let dir = scratch_dir();
     let manifest = "# my crate\n[package]\nname = \"a\"\nedition = \"2021\" # old\nlicense = \"MIT\"\n\n[lints.clippy]\nimplicit_return = \"warn\"\n";
@@ -573,6 +597,113 @@ fn toml_keys_sets_guarded_keys_appends_blocks_and_keeps_comments() {
     assert!(read_text(dir.path(), "package/x/z/Cargo.toml").contains("edition = \"2024\""));
     let (code2, events2) = run_config(dir.path(), config, check());
     assert_eq!(code2, 0, "{events2:?}");
+}
+
+#[test]
+fn mirror_reports_a_source_entry_whose_name_is_not_valid_utf8() {
+    use std::os::unix::ffi::OsStringExt;
+    let dir = scratch_dir();
+    write_files(dir.path(), &[("src/good.md", "good")]);
+    let bad_name = std::ffi::OsString::from_vec(vec![b'b', b'a', b'd', 0xff]);
+    match fs::write(dir.path().join("src").join(&bad_name), "bad") {
+        Ok(()) => {}
+        // ZFS with utf8only=on refuses such a name; the guard runs on a filesystem that allows one.
+        Err(error) if error.raw_os_error() == Some(libc::EILSEQ) => return,
+        Err(error) => panic!("the undecodable fixture is writable: {error}"),
+    }
+    let config = r#"{"rules": [{"kind": "mirror", "id": "m", "from": "src", "to": "dst"}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "name-not-utf8"), 1, "{events1:?}");
+    let message = &events1
+        .iter()
+        .find(|event| return event.code == "name-not-utf8")
+        .expect("the finding")
+        .message;
+    assert!(
+        message.contains("src") && message.contains("62 61 64 ff"),
+        "{message}"
+    );
+    assert!(
+        !dir.path().join("dst").exists(),
+        "a run that cannot read every source name writes nothing"
+    );
+}
+
+#[test]
+fn toml_keys_reports_a_table_valued_key_as_a_finding_and_writes_nothing() {
+    let cases = [
+        (
+            "package/x/y/Cargo.toml",
+            concat!(
+                "[package]\n",
+                "name = \"a\"\n",
+                "edition = \"2024\"\n",
+                "\n",
+                "[lints.clippy]\n",
+                "implicit_return = \"deny\" # hand-written comment\n",
+            ),
+            r#"{"guard": ["package"], "path": ["lints"], "value": "deny"}"#,
+            "lints",
+            "a table",
+        ),
+        (
+            "package/x/z/Cargo.toml",
+            concat!(
+                "[package]\n",
+                "name = \"z\"\n",
+                "\n",
+                "[[bin]]\n",
+                "name = \"z\"\n",
+            ),
+            r#"{"guard": ["package"], "path": ["bin"], "value": ["z"]}"#,
+            "bin",
+            "an array of tables",
+        ),
+        (
+            "package/x/i/Cargo.toml",
+            concat!(
+                "[package]\n",
+                "name = \"i\"\n",
+                "inline = { kept = true }\n",
+            ),
+            r#"{"guard": ["package"], "path": ["package", "inline"], "value": "scalar"}"#,
+            "package.inline",
+            "an inline table",
+        ),
+    ];
+    for (manifest, text, edit, key, shape) in cases {
+        let dir = scratch_dir();
+        write_files(dir.path(), &[(manifest, text)]);
+        let config = format!(
+            r#"{{"rules": [{{"kind": "toml-keys", "id": "cargo", "manifests": ["package/*/*/Cargo.toml"], "edits": [{edit}], "blocks": []}}]}}"#
+        );
+        for mode in [check(), RunMode::Write] {
+            let (code, events) = run_config(dir.path(), &config, mode);
+            assert_eq!(code, 1, "{key}: {events:?}");
+            assert_eq!(count_code(&events, "toml-key-shape"), 1, "{key}: {events:?}");
+            let finding = events
+                .iter()
+                .find(|event| return event.code == "toml-key-shape")
+                .expect("the finding");
+            assert_eq!(finding.fields["path"], manifest, "{key}: {events:?}");
+            assert_eq!(finding.fields["rule"], "cargo", "{key}: {events:?}");
+            assert!(finding.message.contains(manifest), "{key}: {}", finding.message);
+            assert!(finding.message.contains(key), "{key}: {}", finding.message);
+            assert!(finding.message.contains(shape), "{key}: {}", finding.message);
+            assert!(
+                finding.hint.as_deref().is_some_and(|hint| return hint
+                    .contains("name the keys inside the table in the configuration, or take the key out")),
+                "{key}: {:?}",
+                finding.hint
+            );
+        }
+        assert_eq!(
+            read_text(dir.path(), manifest),
+            text,
+            "{key}: a failing write leaves the manifest byte for byte as it was"
+        );
+    }
 }
 
 #[test]
@@ -650,6 +781,29 @@ fn json_keys_names_a_manifest_that_is_not_json_and_writes_nothing() {
         read_text(dir.path(), "package/x/z/package.json"),
         "{}\n",
         "a failing run writes nothing"
+    );
+}
+
+#[test]
+fn toml_keys_refuses_a_block_whose_text_is_not_valid_toml_and_writes_nothing() {
+    let dir = scratch_dir();
+    let manifest = "[package]\nname = \"a\"\n";
+    write_files(
+        dir.path(),
+        &[
+            ("package/x/y/Cargo.toml", manifest),
+            ("block.toml", "[workspace\n"),
+        ],
+    );
+    let config = r#"{"rules": [{"kind": "toml-keys", "id": "cargo", "manifests": ["package/*/*/Cargo.toml"],
+        "edits": [], "blocks": [{"absentPath": ["workspace"], "text": {"file": "block.toml"}}]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "manifest-invalid"), 1, "{events1:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/x/y/Cargo.toml"),
+        manifest,
+        "the manifest is never written with a block that does not parse"
     );
 }
 
@@ -1121,6 +1275,33 @@ fn mise_path_list_lists_sorted_non_empty_directories_only() {
         text,
         "# generated\n[env]\n_.path = [\n  \"package/a/c/node_modules/.bin\",\n  \"package/b/c/node_modules/.bin\",\n]\n"
     );
+}
+
+#[test]
+fn mise_path_list_escapes_control_characters_and_quotes_in_toml_strings() {
+    let dir = scratch_dir();
+    let bin_dir = "package/a\u{1}\r\"\\/b/node_modules/.bin";
+    write_files(dir.path(), &[(&format!("{bin_dir}/tool"), "x")]);
+    let config = r##"{"rules": [{"kind": "mise-path-list", "id": "bin", "output": ".config/mise/conf.d/10-bin.local.toml",
+        "directories": ["package/*/*/node_modules/.bin"]}]}"##;
+    let (code, events) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    let text = read_text(dir.path(), ".config/mise/conf.d/10-bin.local.toml");
+    assert!(text.contains("\\u0001"), "{text:?}");
+    assert!(text.contains("\\r"), "{text:?}");
+    assert!(text.contains("\\\""), "{text:?}");
+    assert!(text.contains("\\\\"), "{text:?}");
+    let document: toml_edit::DocumentMut = text
+        .parse()
+        .expect("the generated file is valid TOML");
+    let env = document.get("env").expect("the env table");
+    let path_list = env
+        .get("_")
+        .and_then(|dotted| return dotted.get("path"))
+        .expect("the dotted _.path key");
+    let array = path_list.as_array().expect("an array of paths");
+    let listed: Vec<&str> = array.iter().filter_map(|value| return value.as_str()).collect();
+    assert_eq!(listed, [bin_dir]);
 }
 
 #[test]
