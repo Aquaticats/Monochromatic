@@ -849,6 +849,7 @@ pub(crate) fn locks_an_answer_may_take(
 ///   return locksAnAnswerMayTake(args, environment) === 'none';
 /// }
 /// ```
+#[cfg(test)]
 pub(crate) fn the_answer_takes_no_lock(
     arguments: &[OsString],
     environment: &[(OsString, OsString)],
@@ -869,6 +870,7 @@ pub(crate) fn the_answer_takes_no_lock(
 ///   return locksAnAnswerMayTake(args, environment) === 'optionalIndexOnly';
 /// }
 /// ```
+#[cfg(test)]
 pub(crate) fn the_answer_takes_only_an_optional_lock(
     arguments: &[OsString],
     environment: &[(OsString, OsString)],

@@ -216,7 +216,7 @@ pub(crate) fn run_an_invocation(
         //       "A start refused because the wrapper answered slowly", and the launcher's preflight asks exactly that
         //       question before it starts a session), one of Git's global queries, and a read-only subcommand that
         //       writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable list
-        //       (`wrapper_invocation::the_answer_takes_no_lock`, and
+        //       (`wrapper_invocation::locks_an_answer_may_take`, and
         //       `doc/which-forwarded-commands-take-no-lock.md`).
         //
         // A command whose only lock is Git's optional index lock meets only that lock: it writes its own record and
