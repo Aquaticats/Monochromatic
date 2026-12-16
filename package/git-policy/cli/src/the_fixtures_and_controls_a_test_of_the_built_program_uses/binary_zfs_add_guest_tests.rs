@@ -2477,27 +2477,39 @@ impl Fixture {
             .env("PATH", "/usr/bin:/bin")
             .stdout(Stdio::null())
             .stderr(Stdio::inherit());
-        let child: Child = spawn_owned(&mut command).expect("the holder's unshare starts");
-        let pid: u32 = child.id();
+        let mut child: Option<Child> =
+            Some(spawn_owned(&mut command).expect("the holder's unshare starts"));
+        let pid: u32 = child.as_ref().expect("the holder was just started").id();
         let wanted: String = slot.display().to_string();
         let started: Instant = Instant::now();
-        while started.elapsed() < WAIT {
-            let table: String = format!("/proc/{pid}/mountinfo");
-            if let Ok(text) = std::fs::read_to_string(table.as_str()) {
-                if text
-                    .lines()
-                    .any(|line| return line.split(' ').nth(4) == Some(wanted.as_str()))
-                {
-                    return child;
+        loop {
+            if let Some(active) = child.as_mut() {
+                if let Ok(Some(_)) = active.try_wait() {
+                    panic!(
+                        "the holder ended before its mount namespace showed the clone at {wanted}"
+                    );
                 }
             }
-            assert!(
-                Path::new(format!("/proc/{pid}").as_str()).exists(),
-                "the holder ended before its mount namespace showed the clone at {wanted}"
-            );
+            if started.elapsed() >= WAIT {
+                if let Some(mut active) = child.take() {
+                    let _killed: std::io::Result<()> = active.kill();
+                    let _reaped: std::io::Result<std::process::ExitStatus> =
+                        wait_within(active, COMMAND_CEILING);
+                }
+                panic!(
+                    "the holder's mount namespace did not show the clone at {wanted} before the bound"
+                );
+            }
+            let table: String = format!("/proc/{pid}/mountinfo");
+            if let Ok(text) = std::fs::read_to_string(table.as_str())
+                && text
+                    .lines()
+                    .any(|line| return line.split(' ').nth(4) == Some(wanted.as_str()))
+            {
+                return child.take().expect("the holder is still held");
+            }
             std::thread::sleep(POLL);
         }
-        panic!("the holder's mount namespace did not show the clone at {wanted} before the bound");
     }
 
     /// End one holder this test started and reap it.
