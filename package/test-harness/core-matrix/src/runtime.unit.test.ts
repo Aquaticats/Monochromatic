@@ -166,7 +166,7 @@ await describe({
               runtime: 'bun',
               filePath: '/workspace/test.ts',
             },);
-            expect(cmd,).toBe('$HOME/.bun/bin/bun run /workspace/test.ts',);
+            expect(cmd,).toBe("$HOME/.bun/bin/bun run '/workspace/test.ts'",);
           },
         },),
 
@@ -177,7 +177,7 @@ await describe({
               runtime: 'deno',
               filePath: '/workspace/test.ts',
             },);
-            expect(cmd,).toBe('$HOME/.deno/bin/deno run --allow-all /workspace/test.ts',);
+            expect(cmd,).toBe("$HOME/.deno/bin/deno run --allow-all '/workspace/test.ts'",);
           },
         },),
 
@@ -200,7 +200,7 @@ await describe({
               filePath: '/workspace/test.ts',
             },);
 
-            expect(cmd,).toBe('$HOME/node/bin/node /workspace/test.ts',);
+            expect(cmd,).toBe("$HOME/node/bin/node '/workspace/test.ts'",);
           },
         },),
 

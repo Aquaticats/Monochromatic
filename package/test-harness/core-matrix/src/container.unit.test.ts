@@ -450,7 +450,7 @@ await describe({
 
             expect(cmd,).toContain(
               '$HOME/node/bin/node'
-                + ' /workspace/packages/foo/src/bar.ts',
+                + " '/workspace/packages/foo/src/bar.ts'",
             );
           },
         },),
@@ -536,7 +536,7 @@ await describe({
             },);
 
             expect(cmd,).toContain(
-              '$HOME/node/bin/node /workspace/test.ts',
+              "$HOME/node/bin/node '/workspace/test.ts'",
             );
           },
         },),

@@ -5509,6 +5509,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/shell-argument-core':
+        specifier: workspace:*
+        version: link:../../shell-argument/core
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../core
