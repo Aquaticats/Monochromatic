@@ -716,7 +716,7 @@ fn prepare_reads_the_record_and_the_checkout_before_any_device() {
         checkout: facts.checkout.clone(),
         state: ReadyState::Unknown,
         said: String::from(
-            "The checkout must be a whole private ZFS mount. Check the startup service.",
+            "The checkout must be a whole shared ZFS mount. Check the startup service.",
         ),
     };
     let explanation = shared.message();
