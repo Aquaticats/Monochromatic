@@ -347,6 +347,9 @@ impl Trash {
             name: self.name,
             trash: self.id,
             entries,
+            kept: false,
+            copied_git: None,
+            inherited: 0,
         });
     }
 }

@@ -93,6 +93,9 @@ fn make_a_trash(
         name: name.clone(),
         trash: identity,
         entries: Vec::new(),
+        kept: false,
+        copied_git: None,
+        inherited: 0,
     };
     worktree_trash_own_manifest::write(root, &manifest).expect("the manifest");
     return name;
@@ -138,5 +141,52 @@ fn a_trash_without_its_record_and_two_trashes_refuse() {
     let two: String =
         the_trash_of_a_filled_clone(root.as_path()).expect_err("two trashes are two add records");
     assert!(two.contains("more than one trash"), "{two}");
+    remove(root.as_path());
+}
+
+/// A clone's leave-out manifest is marked as kept until its worktree is removed,
+/// while no manifest stays none.
+#[test]
+fn a_clones_leave_out_marks_its_trash_kept() {
+    let root: PathBuf = a_clone_root("fill-kept-trash");
+    let name: String = make_a_trash(root.as_path(), 0xcd);
+    let manifest: TrashManifest = the_trash_of_a_filled_clone(root.as_path())
+        .expect("the record reads")
+        .expect("one trash stands");
+    assert!(
+        !manifest.kept,
+        "a manifest written by the fixture itself is not marked kept"
+    );
+    let marked_option: Option<TrashManifest> =
+        super::super::add_fill_leave_outs::a_clones_trash(Some(manifest));
+    let mut marked: TrashManifest = marked_option.expect("one trash");
+    assert!(marked.kept);
+    marked.entries = vec![
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+            device: 1,
+            inode: 2,
+            birth: None,
+        },
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+            device: 1,
+            inode: 3,
+            birth: None,
+        },
+    ];
+    marked.inherited = 1;
+    assert_eq!(
+        marked.removal_targets().len(),
+        1,
+        "a clone's own entry stays while the inherited one is emptied"
+    );
+    assert_eq!(
+        marked.removal_targets()[0].0,
+        crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(0)
+    );
+    assert_eq!(
+        super::super::add_fill_leave_outs::a_clones_trash(None),
+        None
+    );
+    assert_eq!(name.len(), 40);
     remove(root.as_path());
 }

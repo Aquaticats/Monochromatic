@@ -168,7 +168,7 @@ pub(super) fn read_the_entry(
 }
 
 /// The exchange already happened:
-/// the slot holds the pointer and the manifest names the copied administration at its entry.
+/// the slot holds the pointer and the manifest names the copied administration apart from the set-aside entries.
 fn already_the_pointer(
     root: &std::fs::File,
     trash: &std::fs::File,
@@ -177,43 +177,74 @@ fn already_the_pointer(
     git: EntryFacts,
     clone_root: &Path,
 ) -> Result<PreparedExchange, String> {
-    let Some(wanted) = manifest.entries.last() else {
-        return Err(format!(
-            "the slot holds a `.git` file the trash {} does not name, so nothing proves whose it is; Ways forward: read the file and remove the worktree by hand",
-            clone_root.display()
-        ));
+    // The copied administration is the manifest's own copied entry when this release recorded one; a manifest from an
+    //  earlier release carries it as the last ordinary entry, and that fallback keeps a resumed old add working.
+    let (entry, wanted): (String, ObjectId) = match manifest.copied_git {
+        Some(copied) => (manifest.copied_entry_name(), copied),
+        None => match manifest.entries.last() {
+            Some(last) => (entry_name(manifest.entries.len() - 1), *last),
+            None => {
+                return Err(format!(
+                    "the slot holds a `.git` file the trash {} does not name, so nothing proves whose it is; Ways forward: read the file and remove the worktree by hand",
+                    clone_root.display()
+                ));
+            }
+        },
     };
-    let entry: String = entry_name(manifest.entries.len() - 1);
-    let found: ObjectId = identity_at(trash, OsStr::new(entry.as_str())).map_err(|error| {
-        return format!("the trash entry {entry} cannot be identified ({error})");
-    })?;
-    if found != *wanted {
-        return Err(format!(
-            "the trash entry {entry} is {} and the manifest records {}, so the sunk copy is not the one the add made",
-            found.encode(),
-            wanted.encode()
-        ));
-    }
-    let sunk: std::fs::Metadata = entry_metadata_at(trash, OsStr::new(entry.as_str()))
-        .map_err(|error| return format!("the trash entry {entry} cannot be examined ({error})"))?;
-    if !sunk.is_dir() {
-        return Err(format!(
-            "the trash entry {entry} is no folder, and the copied administration should stand there"
-        ));
-    }
     let slot: Vec<u8> = read_file_at(root, OsStr::new(".git"), clone_root)?;
-    if slot != pointer {
-        return Err(String::from(
-            "the slot's `.git` is not the pointer this add saved, so the exchange is not this add's to finish",
-        ));
+    match entry_metadata_at(trash, OsStr::new(entry.as_str())) {
+        Ok(sunk) => {
+            let found: ObjectId =
+                identity_at(trash, OsStr::new(entry.as_str())).map_err(|error| {
+                    return format!("the trash entry {entry} cannot be identified ({error})");
+                })?;
+            if found != wanted {
+                return Err(format!(
+                    "the trash entry {entry} is {} and the manifest records {}, so the sunk copy is not the one the add made",
+                    found.encode(),
+                    wanted.encode()
+                ));
+            }
+            if !sunk.is_dir() {
+                return Err(format!(
+                    "the trash entry {entry} is no folder, and the copied administration should stand there"
+                ));
+            }
+            if slot != pointer {
+                return Err(String::from(
+                    "the slot's `.git` is not the pointer this add saved, so the exchange is not this add's to finish",
+                ));
+            }
+            return Ok(PreparedExchange {
+                manifest: manifest.clone(),
+                entry,
+                copied: wanted,
+                pointer_file: git.identity,
+                already_swapped: true,
+            });
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            // A service already took the copied administration away after the exchange; the slot's pointer is the
+            //  proof the exchange happened, and the kept set-aside entries stay where they are.
+            if slot != pointer {
+                return Err(String::from(
+                    "the slot's `.git` is not the pointer this add saved, so the exchange is not this add's to finish",
+                ));
+            }
+            return Ok(PreparedExchange {
+                manifest: manifest.clone(),
+                entry,
+                copied: wanted,
+                pointer_file: git.identity,
+                already_swapped: true,
+            });
+        }
+        Err(error) => {
+            return Err(format!(
+                "the trash entry {entry} cannot be examined ({error})"
+            ));
+        }
     }
-    return Ok(PreparedExchange {
-        manifest: manifest.clone(),
-        entry,
-        copied: *wanted,
-        pointer_file: git.identity,
-        already_swapped: true,
-    });
 }
 
 /// Write the pointer bytes to the trash's next entry and record the copied administration against it.
@@ -225,13 +256,10 @@ fn write_the_pointer_entry(
     copied: ObjectId,
     clone_root: &Path,
 ) -> Result<PreparedExchange, String> {
-    if let Some(last) = manifest.entries.last()
-        && *last == copied
-    {
-        // A kill after the manifest was written and before the swap leaves the
-        // pointer entry at the manifest's last name; it is reused, never added
-        // again, so the trash holds one entry per object.
-        let previous: String = entry_name(manifest.entries.len() - 1);
+    // A kill after the manifest was written and before the swap leaves the copied administration recorded at the next
+    //  name; it is reused, never added again, so the trash holds one entry per object.
+    if manifest.copied_git == Some(copied) {
+        let previous: String = manifest.copied_entry_name();
         let pointer_file: ObjectId =
             identity_at(trash, OsStr::new(previous.as_str())).map_err(|error| {
                 return format!("the trash entry {previous} cannot be identified ({error})");
@@ -245,9 +273,43 @@ fn write_the_pointer_entry(
                 already_swapped: false,
             });
         }
+    } else if manifest.copied_git.is_none() && manifest.entries.last() == Some(&copied) {
+        // A manifest from an earlier release recorded the copied administration as its last ordinary entry;
+        //  a resume before the swap migrates it so the set-aside entries stay apart from the copied one.
+        let previous: String = entry_name(manifest.entries.len() - 1);
+        let pointer_file: ObjectId =
+            identity_at(trash, OsStr::new(previous.as_str())).map_err(|error| {
+                return format!("the trash entry {previous} cannot be identified ({error})");
+            })?;
+        if read_small_file(trash, previous.as_str())? == pointer {
+            let mut updated: TrashManifest = manifest.clone();
+            updated.entries.pop();
+            updated.copied_git = Some(copied);
+            write_the_manifest_atomically(trash, &updated)?;
+            root.sync_all().map_err(|error| {
+                return format!(
+                    "the clone root cannot be flushed after the trash record ({error})"
+                );
+            })?;
+            return Ok(PreparedExchange {
+                manifest: updated,
+                entry: previous,
+                copied,
+                pointer_file,
+                already_swapped: false,
+            });
+        }
+        return Err(format!(
+            "the trash entry {previous} is not this add's pointer, so a manifest from an earlier release cannot be finished",
+        ));
+    } else if let Some(recorded) = manifest.copied_git {
+        return Err(format!(
+            "the manifest records copied administration {} and the slot's `.git` is {}, so the exchange is not this add's to finish",
+            recorded.encode(),
+            copied.encode()
+        ));
     }
-    let next: usize = manifest.entries.len();
-    let entry: String = entry_name(next);
+    let entry: String = manifest.copied_entry_name();
     let existing: bool = entry_metadata_at(trash, OsStr::new(entry.as_str())).is_ok();
     let pointer_file: ObjectId = if existing {
         // A kill after the entry was written and before the manifest was
@@ -275,7 +337,7 @@ fn write_the_pointer_entry(
         })?
     };
     let mut updated: TrashManifest = manifest.clone();
-    updated.entries.push(copied);
+    updated.copied_git = Some(copied);
     write_the_manifest_atomically(trash, &updated)?;
     root.sync_all().map_err(|error| {
         return format!("the clone root cannot be flushed after the trash record ({error})");

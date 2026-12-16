@@ -713,6 +713,9 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
             crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at(&trash, std::ffi::OsStr::new("d0"))
                 .expect("the entry identity"),
         ],
+        kept: false,
+        copied_git: None,
+        inherited: 0,
     };
     // The queue has nowhere to go: the directory the records are written in is a plain file.
     std::fs::create_dir_all(common.join("monochromatic-git-policy-cli"))
