@@ -247,7 +247,8 @@ Unit tests generate real age identities and sops ciphertext in `mktemp`
 directories and cannot pass without `sops` and `age-keygen`;
 a missing tool fails with the `mise install sops age` remediation.
 The repository's own store is never read or written.
-A container matrix test exercises the built artifact under Ubuntu as root and as a non-root user.
+A container matrix test exercises the built artifact under Ubuntu as root and as a non-root user;
+it also checks that the mounted checkout is read-only and a tracked source file cannot be opened for writing.
 
 Run,
 from the repository root:

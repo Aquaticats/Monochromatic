@@ -392,7 +392,7 @@ await describe({
         }
         if (!(Error.isError(caught,)))
           throw new Error('the mounted checkout allowed opening a tracked source file for writing',);
-        const code = (caught as NodeJS.ErrnoException).code;
+        const { code, } = caught as NodeJS.ErrnoException;
         expect(['EROFS', 'EACCES',],).toContain(code,);
       },
     },),
