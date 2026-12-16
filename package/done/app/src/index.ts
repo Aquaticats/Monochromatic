@@ -74,3 +74,11 @@ export {
  @internal
  */
 export { SIDE_DRAWER_STYLES, } from './client/component/side-drawer-styles.ts';
+
+/**
+ Generated global stylesheet, exported for built-artifact verification: the
+ secondary-text token resolves in both color schemes and meets AA contrast.
+
+ @internal
+ */
+export { globalStyles, } from './client/styles.ts';
