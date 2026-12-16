@@ -215,7 +215,7 @@ impl Rule for MirrorRule {
             });
         }
         for entry in target.files.iter().chain(target.others.iter()) {
-            if !source.files.contains(entry) || target.others.contains(entry) {
+            if !source.files.contains(entry) {
                 plan.changes.push(Change::Remove {
                     path: format!("{}/{entry}", self.to),
                 });

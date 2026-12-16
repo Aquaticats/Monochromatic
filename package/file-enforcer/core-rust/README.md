@@ -233,7 +233,8 @@ and the warning says the rule's outputs are neither written nor checked.
 - `mirror`:
   makes a directory an exact copy of another and owns the target outright.
   Source symlinks and special files are rejected;
-  target links are removed as links.
+  target links are removed as links,
+  and a target link at a path the source holds as a file is replaced by that file.
 - `toml-keys`:
   guarded key assignments and append-if-absent blocks in `Cargo.toml`,
   through `toml_edit`,
