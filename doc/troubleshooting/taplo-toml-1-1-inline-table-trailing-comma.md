@@ -554,7 +554,8 @@ the date and exponent failures were not re-examined here).
   and still rejects `key = { y = 1,, }` with exit 1.
 - Over a copy of the 598 tracked `*.toml` files under the changed config,
   `dprint check --list-different` listed 99 files with `toml-0.7.0` and 110 with `toml-0.8.0`;
-  the 11 newly listed files are formatting changes from the new plugin, not parse errors.
+  the 11 newly listed files are formatting changes from the new plugin,
+  not parse errors.
   `toml-0.11.3` listed the same 110 files.
 
 ## Verified workarounds
@@ -657,11 +658,13 @@ and the rejected control `key = { y = 1,, }` exits 1 with `expected a key`.
 Tradeoffs:
 
 - The new parser reformats arrays in inline tables over several lines and changes some existing files' expected output.
-  In the 598 tracked `*.toml` files, `dprint check --list-different` goes from 99 to 110 listed files,
+  In the 598 tracked `*.toml` files,
+  `dprint check --list-different` goes from 99 to 110 listed files,
   adding 11 files to the repository-wide formatting drift issue #6267 tracks.
   This change formats none of them.
 - The 15 `package/test-fixture/toml-edit/src/valid/` exclusions in `package/config/dprint/index.json` stay:
-  the fixtures are byte-exact test inputs, not formatter output,
+  the fixtures are byte-exact test inputs,
+  not formatter output,
   and the TOML 1.1 inline-table fixtures keep their syntax.
   With 0.8.0 they parse or format instead of erroring,
   so the exclusions now preserve their bytes rather than avoid a parser error.
