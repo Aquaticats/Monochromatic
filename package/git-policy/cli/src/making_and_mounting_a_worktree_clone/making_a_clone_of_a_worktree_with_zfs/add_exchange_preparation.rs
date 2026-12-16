@@ -194,9 +194,10 @@ fn already_the_pointer(
     let slot: Vec<u8> = read_file_at(root, OsStr::new(".git"), clone_root)?;
     match entry_metadata_at(trash, OsStr::new(entry.as_str())) {
         Ok(sunk) => {
-            let found: ObjectId = identity_at(trash, OsStr::new(entry.as_str())).map_err(|error| {
-                return format!("the trash entry {entry} cannot be identified ({error})");
-            })?;
+            let found: ObjectId =
+                identity_at(trash, OsStr::new(entry.as_str())).map_err(|error| {
+                    return format!("the trash entry {entry} cannot be identified ({error})");
+                })?;
             if found != wanted {
                 return Err(format!(
                     "the trash entry {entry} is {} and the manifest records {}, so the sunk copy is not the one the add made",
@@ -272,9 +273,7 @@ fn write_the_pointer_entry(
                 already_swapped: false,
             });
         }
-    } else if manifest.copied_git.is_none()
-        && manifest.entries.last() == Some(&copied)
-    {
+    } else if manifest.copied_git.is_none() && manifest.entries.last() == Some(&copied) {
         // A manifest from an earlier release recorded the copied administration as its last ordinary entry;
         //  a resume before the swap migrates it so the set-aside entries stay apart from the copied one.
         let previous: String = entry_name(manifest.entries.len() - 1);

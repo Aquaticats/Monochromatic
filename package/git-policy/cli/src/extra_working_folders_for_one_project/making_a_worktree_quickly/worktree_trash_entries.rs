@@ -380,8 +380,7 @@ fn remove_entries_in_turn(request: &EntryRemoval) -> Vec<String> {
 /// ```
 pub async fn remove_entries_awaiting(request: &EntryRemoval) -> Vec<String> {
     let targets: Arc<Vec<(String, ObjectId)>> = Arc::new(request.manifest.removal_targets());
-    let indices: Arc<[usize]> =
-        Arc::from((0..targets.len()).collect::<Vec<usize>>());
+    let indices: Arc<[usize]> = Arc::from((0..targets.len()).collect::<Vec<usize>>());
     // One lane per entry, so no entry waits for another.
     let mut lanes: Vec<Vec<usize>> = Vec::new();
     for index in indices.iter() {

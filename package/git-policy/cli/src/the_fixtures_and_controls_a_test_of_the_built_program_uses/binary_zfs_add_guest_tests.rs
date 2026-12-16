@@ -1191,8 +1191,8 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
         .collect();
     trashes.sort();
     assert_eq!(trashes.len(), 1, "one add leaves one trash");
-    let manifest: Vec<u8> = std::fs::read(trashes[0].join(".manifest"))
-        .expect("the trash's own manifest stays");
+    let manifest: Vec<u8> =
+        std::fs::read(trashes[0].join(".manifest")).expect("the trash's own manifest stays");
     assert!(
         manifest.starts_with(b"k"),
         "the clone's trash is marked kept: {}",

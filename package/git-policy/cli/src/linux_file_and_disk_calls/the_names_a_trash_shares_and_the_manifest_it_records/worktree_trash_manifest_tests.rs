@@ -110,11 +110,7 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
         Ok(manifest)
     );
-    let old: String = format!(
-        "{};{}",
-        identity(11).encode(),
-        identity(12).encode()
-    );
+    let old: String = format!("{};{}", identity(11).encode(), identity(12).encode());
     assert_eq!(
         TrashManifest::decode(name.as_str(), old.as_str()),
         Ok(TrashManifest {
@@ -161,10 +157,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         copied_git: Some(identity(24)),
         inherited: 0,
     };
-    assert_eq!(
-        kept.removal_targets(),
-        vec![(entry_name(2), identity(24))]
-    );
+    assert_eq!(kept.removal_targets(), vec![(entry_name(2), identity(24))]);
     let emptied: TrashManifest = TrashManifest {
         name: name.clone(),
         trash: identity(21),

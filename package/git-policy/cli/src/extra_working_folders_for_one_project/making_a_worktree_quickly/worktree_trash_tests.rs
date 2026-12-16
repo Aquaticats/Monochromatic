@@ -171,7 +171,7 @@ fn plant_trash(
         entries,
         kept: false,
         copied_git: None,
-    inherited: 0,
+        inherited: 0,
     };
 }
 

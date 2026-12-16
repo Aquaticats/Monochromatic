@@ -1888,10 +1888,7 @@ fn the_trash_of_a_zfs_clone_stays_after_the_service_and_goes_with_the_worktree()
         trash.join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME).is_file(),
         "the trash's manifest stays"
     );
-    assert!(
-        !copied.exists(),
-        "the copied Git administration is gone"
-    );
+    assert!(!copied.exists(), "the copied Git administration is gone");
     assert!(
         trash.join(entry_name(0)).join("file").is_file()
             && trash.join(entry_name(1)).join("file").is_file(),
@@ -1923,7 +1920,7 @@ fn the_trash_of_a_zfs_clone_stays_after_the_service_and_goes_with_the_worktree()
 fn return_identity(
     parent: &std::fs::File,
     name: &str,
-) -> crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+) -> crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId{
     return identity_at(parent, std::ffi::OsStr::new(name)).expect("the entry identity");
 }
 
@@ -1968,10 +1965,7 @@ fn a_kept_trash_without_its_copied_administration_is_not_named_or_recorded() {
         "a kept trash says nothing after the copy is gone: {}",
         String::from_utf8_lossy(say.as_slice())
     );
-    assert!(
-        woken.named().is_empty(),
-        "and wakes no service"
-    );
+    assert!(woken.named().is_empty(), "and wakes no service");
     assert!(
         !state_directory(work_directory(git_dir.as_path()).as_path(), "pending")
             .join(item_of(worktree.as_path(), git_dir.as_path(), &manifest).id())
@@ -2155,7 +2149,8 @@ fn a_kept_trash_with_its_copied_administration_is_recorded_and_names_only_that_c
     name_unaccounted_trash(git_dir.as_path(), worktree.as_path(), &mut say, &woken);
     let said: String = String::from_utf8_lossy(say.as_slice()).into_owned();
     assert!(
-        said.contains("copied Git administration") && said.contains("stays until the worktree is removed"),
+        said.contains("copied Git administration")
+            && said.contains("stays until the worktree is removed"),
         "the record's line says what the service takes and what stays: {said}"
     );
     assert_eq!(
@@ -2244,10 +2239,8 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
     let release: std::sync::Arc<std::sync::Barrier> =
         std::sync::Arc::new(std::sync::Barrier::new(2));
     let service_git_dir: PathBuf = git_dir.clone();
-    let service_arrived: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::clone(&arrived);
-    let service_release: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::clone(&release);
+    let service_arrived: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&arrived);
+    let service_release: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&release);
     let service = std::thread::spawn(move || {
         let handler: WaitingHandler = WaitingHandler {
             arrived: service_arrived,
