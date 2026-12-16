@@ -603,8 +603,8 @@ fn a_worktree_with_a_process_working_in_it(name: &str) -> AWorktreeWithAProcessW
 ///  and both leave the worktree standing.
 /// Why:
 ///  `--no-force` is Git's reset of the force count to zero,
-///  so it is the same unforced removal as the plain spelling and must reach every question the plain
-///  spelling reaches;
+///  so it is the same unforced removal as the plain spelling
+///  and must reach every question the plain spelling reaches;
 ///  a spelling handled by another route asked only two of them and let real Git remove a worktree
 ///  whose folder a process was working in.
 ///
@@ -693,7 +693,8 @@ fn a_no_force_removal_asks_every_question_a_plain_removal_asks() {
 /// Why:
 ///  The control the brief names:
 ///  the same outer worktree with a registered worktree inside it is removed once with `--no-force`
-///  and once without it, and both removals are refused with both worktrees and the nested tracked edit kept.
+///  and once without it,
+///  and both removals are refused with both worktrees and the nested tracked edit kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

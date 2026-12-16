@@ -1347,8 +1347,8 @@ run the real Git unchanged.
    (the plain spelling,
      `--no-force`,
      a prefix such as `--forc`,
-     or combinations whose count is zero or one)
-   destroys an unlocked subvolume worktree with one
+     or combinations whose count is zero or one);
+   it destroys an unlocked subvolume worktree with one
    ioctl and deletes its administrative directory when the mount has `user_subvol_rm_allowed`
    (the doctor prints the commands that set it);
    in every other case,

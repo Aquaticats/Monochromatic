@@ -1,7 +1,8 @@
 //! What:
 //!  The plan for one `git worktree remove` that the wrapper may serve with a subvolume destroy:
 //! the one directory it names,
-//!  and whether the command carries one force, counted the way Git counts its force options;
+//!  and whether the command carries one force,
+//! counted the way Git counts its force options;
 //!  and the directory one such command names in every other form,
 //!  which is what the clone route's refusal reads.
 //! Why:

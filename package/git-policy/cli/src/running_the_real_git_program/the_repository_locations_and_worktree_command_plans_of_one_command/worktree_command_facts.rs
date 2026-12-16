@@ -149,6 +149,8 @@ pub struct RemovePlan {
     pub operand: OsString,
     /// Whether Git reads one force from the command's force spellings,
     /// which is what makes Git remove a worktree that holds changes;
-    /// a command whose count is zero, `--no-force` included, reads false.
+    /// a command whose count is zero,
+    /// `--no-force` included,
+    /// reads false.
     pub force: bool,
 }

@@ -138,7 +138,8 @@ fn a_no_force_removal_is_planned_as_the_plain_one_is() {
 ///  `if (!force) check_clean_worktree(...)`),
 ///  and the plan reads every force spelling Git counts as one,
 ///  so `--no-force --force` and a prefix of `force` reach the same route as `--force`.
-///  A second force stays Git's own, because Git is what removes a locked worktree with two.
+///  A second force stays Git's own,
+///  because Git is what removes a locked worktree with two.
 /// How much a worktree of that shape holds was not measured here;
 /// the page `doc/planning/cli-git-worktree-removal-cost-and-disk-time.md` is where it is measured.
 #[test]

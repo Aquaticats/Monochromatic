@@ -12,7 +12,8 @@
 //!  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
 //!  "How far the protection of a worktree being removed reaches",
 //!  and the owner's amendment of 2026-12-07).
-//!  `--no-force` itself is planned as the plain spelling is now, so it reaches the planned route and not this seam.
+//!  `--no-force` itself is planned as the plain spelling is now,
+//!  so it reaches the planned route and not this seam.
 //!  Every arm reads the disk after the run,
 //!  so a removal that happened fails here.
 //!
@@ -345,7 +346,8 @@ fn the_sentence_of_a_worktree_inside(made: &AnOuterHoldingARegisteredOne) -> Str
 ///  in the words the planned route prints,
 ///  and both worktrees and the nested tracked edit stay.
 /// Why:
-///  The facts here carry no plan, which is the state of a spelling the planner does not read;
+///  The facts here carry no plan,
+///  which is the state of a spelling the planner does not read;
 ///  the seam is what keeps such a command from reaching real Git,
 ///  whose own removal took the nested worktree with the outer one
 ///  (measured,
