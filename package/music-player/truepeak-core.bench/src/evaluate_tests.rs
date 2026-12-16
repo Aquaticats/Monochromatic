@@ -164,6 +164,37 @@ fn a_track_at_the_threshold_is_a_short_scan_that_pays_its_length() {
     assert_eq!(report.worst_too_quiet_db, 0.0);
 }
 
+/// Seconds covered by each bin in a fine collector corpus.
+const FINE_BIN_SECONDS: f64 = 0.1;
+
+/// Seconds into a probe window where the fine fixture's hot bin sits.
+const HOT_OFFSET_SECS: f64 = 0.5;
+
+/// What:
+///  a fine corpus is sliced into bins by its own `bin_seconds`,
+///  so a window sees the hot bin inside it instead of one raw-second bin.
+#[test]
+fn sampled_windows_slices_fine_bins_by_the_track_bin_seconds() {
+    let bin_count = (LONG_SECS as f64 / FINE_BIN_SECONDS).round() as usize;
+    let first_hot_bin = (HOT_OFFSET_SECS / FINE_BIN_SECONDS).round() as usize;
+    let last_window_start = LONG_SECS as f64 - TWO_WINDOWS.window_seconds;
+    let last_hot_bin = ((last_window_start + HOT_OFFSET_SECS) / FINE_BIN_SECONDS).round() as usize;
+    let mut bins = flat_bins(bin_count, QUIET_PEAK);
+    bins[first_hot_bin] = HOT_PEAK;
+    bins[last_hot_bin] = HOT_PEAK;
+    let mut fine = track("fine.flac", LONG_SECS, HOT_PEAK, bins);
+    fine.bin_seconds = FINE_BIN_SECONDS;
+
+    let windows = sampled_windows(&fine, TWO_WINDOWS);
+    assert_eq!(windows.len(), TWO_WINDOWS.window_count);
+    for (index, window) in windows.iter().enumerate() {
+        assert!(
+            levels_match(*window, f64::from(HOT_PEAK)),
+            "window {index} sampled {window}, missing the hot bin at {HOT_OFFSET_SECS}s",
+        );
+    }
+}
+
 /// What:
 ///  an empty corpus costs nothing and reports every count at zero.
 #[test]
