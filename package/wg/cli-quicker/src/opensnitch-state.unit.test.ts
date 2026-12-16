@@ -23,7 +23,6 @@ import { writeOpenSnitchState, } from '../dist/final/node/opensnitch-state.mjs';
  */
 async function runtimeOf({ name, }: { readonly name: string; },): Promise<{
   readonly runtime: string;
-  readonly previous: string | undefined;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
@@ -39,7 +38,6 @@ async function runtimeOf({ name, }: { readonly name: string; },): Promise<{
   process.env.WG_QUICKER_RUNTIME_DIRECTORY = runtime;
   return {
     runtime,
-    previous,
     async [Symbol.asyncDispose](): Promise<void> {
       if (previous === undefined)
         delete process.env.WG_QUICKER_RUNTIME_DIRECTORY;

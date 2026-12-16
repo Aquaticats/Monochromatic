@@ -49,7 +49,10 @@ export type OpenSnitchStateFileOperations = {
   /**
    Renames a temporary state file onto its final path.
    */
-  readonly rename: (from: string, to: string) => Promise<void>;
+  readonly rename: (
+    from: string,
+    to: string,
+  ) => Promise<void>;
 
   /**
    Removes a temporary state file.
@@ -394,7 +397,10 @@ export async function writeOpenSnitchState(
           `Cannot persist wg-quicker OpenSnitch lifecycle state: ${path} (${String(error,)}); cannot remove temporary state: ${temporaryPath} (${String(cleanupError,)})`,
           {
             cause: new AggregateError(
-              [error, cleanupError,],
+              [
+                error,
+                cleanupError,
+              ],
               `persisting and cleaning up wg-quicker OpenSnitch lifecycle state: ${path}`,
             ),
           },

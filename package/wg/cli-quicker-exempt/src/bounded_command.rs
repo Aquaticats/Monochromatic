@@ -64,6 +64,15 @@ struct PendingPipe {
     standard_output: bool,
 }
 
+/// Polls one pipe for readable output.
+fn poll_entry(pipe: &PendingPipe) -> libc::pollfd {
+    return libc::pollfd {
+        fd: pipe.descriptor,
+        events: libc::POLLIN,
+        revents: 0,
+    };
+}
+
 /// Drains the pipes of a command that ended,
 /// and stops at `deadline` when a process the command left behind still holds a write end.
 /// The command's own status is already known,
@@ -101,14 +110,7 @@ fn drain_pipes_within(
             break;
         }
         let milliseconds = i32::try_from(left.as_millis().max(1)).unwrap_or(i32::MAX);
-        let mut polled: Vec<libc::pollfd> = pipes
-            .iter()
-            .map(|pipe| libc::pollfd {
-                fd: pipe.descriptor,
-                events: libc::POLLIN,
-                revents: 0,
-            })
-            .collect();
+        let mut polled: Vec<libc::pollfd> = pipes.iter().map(poll_entry).collect();
         // SAFETY: `polled` holds one entry for each open descriptor in `pipes`.
         let ready = unsafe {
             libc::poll(

@@ -335,8 +335,8 @@ so a manager that emits an unrelated message more often than the timeout cannot 
 A call that passes its deadline is a `TimedOut` refusal,
 which pauses the moves for a few seconds.
 The client's output and error pipes are waited for only until that same deadline:
-a client that exits while a process it left still holds a pipe answers with the output already written
-at the deadline, instead of stalling the watcher on the pipe holder.
+a client that exits while a process it left still holds a pipe answers with the output already written at the deadline,
+instead of stalling the watcher on the pipe holder.
 
 The group id handed to `setpriv` is the watched user's,
 not the matched process's.
@@ -922,7 +922,8 @@ so a path that is not valid UTF-8 is not altered.
 `systemd-run` and `systemctl` run with a cleared environment and a fixed search path (`/usr/bin:/bin`),
 never the caller's.
 A `systemd-run` or `systemctl` that exits while a process it left still holds its output or error pipe
-answers with its status and the output read so far at the command's limit (ten seconds, five for the shutdown probe),
+answers with its status and the output read so far at the command's limit,
+ten seconds for `systemd-run` and `systemctl` and five for the shutdown probe,
 instead of waiting past the limit for the pipe holder.
 It waits on the watcher through a process file descriptor (`pidfd_open`),
 which refers to the process itself and so cannot be fooled by a reused pid;

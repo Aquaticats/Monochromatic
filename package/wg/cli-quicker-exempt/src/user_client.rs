@@ -38,7 +38,8 @@ const POLL_INTERVAL: Duration = Duration::from_millis(10);
 /// Collects one stream of a client while it runs,
 /// and answers what arrived even when a process the client left holds the write end.
 pub struct StreamCollector {
-    /// Bytes read so far, shared with the reader thread.
+    /// Bytes read so far,
+    /// shared with the reader thread.
     bytes: Arc<Mutex<Vec<u8>>>,
     /// Reader thread that drains the stream.
     thread: JoinHandle<()>,
@@ -110,16 +111,16 @@ fn collected_within(
     reader: Option<StreamCollector>,
     deadline: Instant,
 ) -> String {
-    let Some(reader) = reader else {
+    let Some(collector) = reader else {
         return String::new();
     };
-    while !reader.thread.is_finished() && Instant::now() < deadline {
+    while !collector.thread.is_finished() && Instant::now() < deadline {
         std::thread::sleep(POLL_INTERVAL);
     }
-    if reader.thread.is_finished() {
-        let _joined = reader.thread.join();
+    if collector.thread.is_finished() {
+        let _joined = collector.thread.join();
     }
-    return match reader.bytes.lock() {
+    return match collector.bytes.lock() {
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         Err(_poisoned) => String::new(),
     };

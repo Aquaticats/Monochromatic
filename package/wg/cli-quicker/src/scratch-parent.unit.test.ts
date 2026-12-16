@@ -29,13 +29,8 @@ import { scratchParent, } from '../dist/final/node/scratch-parent.mjs';
  ```
  */
 async function fixtureOf({ name, }: { readonly name: string; },): Promise<{
-  readonly directory: string;
-  readonly work: string;
   readonly home: string;
   readonly cache: string;
-  readonly previousCwd: string;
-  readonly previousHome: string | undefined;
-  readonly previousCache: string | undefined;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
@@ -61,13 +56,8 @@ async function fixtureOf({ name, }: { readonly name: string; },): Promise<{
   process.chdir(work,);
   process.env.HOME = home;
   return {
-    directory,
-    work,
     home,
     cache,
-    previousCwd,
-    previousHome,
-    previousCache,
     async [Symbol.asyncDispose](): Promise<void> {
       process.chdir(previousCwd,);
       if (previousHome === undefined)

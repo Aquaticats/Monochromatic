@@ -296,8 +296,8 @@ fn an_error_reader_that_cannot_start_ends_the_client_at_once() {
     );
 }
 
-/// A process the client left behind holding a pipe write end does not stall the
-/// manager call past the client timeout, and the output already written is kept.
+/// A process the client left behind holding a pipe write end does not stall the manager call past its timeout,
+/// and the output already written is kept.
 #[test]
 fn a_pipe_held_open_by_a_grandchild_does_not_stall_the_client() {
     let directory = scratch("held-pipe");
