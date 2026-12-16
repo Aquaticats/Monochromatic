@@ -72,10 +72,12 @@ use anyhow::{
 // ```ts
 // // No equivalent. Imagine SharedArrayBuffer + a worker-pool lock.
 // ```
+/// Imports the native path types the walk and index entries keep.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Imports the shared collection types the walker visitors push into.
 use std::sync::{
     Arc,
     Mutex,
@@ -192,6 +194,7 @@ fn listing_key(path: &Path) -> Vec<u8> {
 ///  preserving bytes a Unix path can carry that text cannot.
 #[cfg(unix)]
 fn index_entry_path(below: &[u8]) -> Option<PathBuf> {
+    /// Imports the Unix extension that builds an `OsStr` from raw bytes.
     use std::os::unix::ffi::OsStrExt;
     return Some(PathBuf::from(std::ffi::OsStr::from_bytes(below)));
 }

@@ -125,8 +125,10 @@ impl std::error::Error for RulesListError {}
 ///  drops `.` components and folds an internal `..` against the preceding ordinary component,
 ///  keeping a leading `..` and any root or prefix.
 ///  Why:
-///  two spellings of the same file (`foo` and `./foo`, or `conf/rules.txt` and
-///  `conf/../conf/rules.txt`) must compare equal before any file is read, as the grammar promises.
+///  two spellings of the same file (`foo` and `./foo`,
+///  or `conf/rules.txt` and `conf/../conf/rules.txt`)
+///  must compare equal before any file is read,
+///  as the grammar promises.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,6 +176,48 @@ pub(crate) fn path_identity_key(path: &Path) -> PathBuf {
         return canonical;
     }
     return lexical_path_key(path);
+}
+
+/// The implicit default rules file,
+///  resolved at the repository root inside a repository and from the working directory outside one.
+pub(crate) fn default_rules_path(repository_root: Option<&std::path::Path>) -> std::path::PathBuf {
+    match repository_root {
+        Some(root) => return root.join("forbidden-strings.local.txt"),
+        None => return std::path::PathBuf::from("forbidden-strings.local.txt"),
+    }
+}
+
+/// Resolves relative rules-list entries against the repository root when the
+/// process runs inside a repository,
+/// and refuses two entries that name one file under different spellings.
+///
+/// Absolute entries and standalone runs keep their paths as written,
+/// so a run outside any repository still resolves relative entries against the working directory.
+pub(crate) fn resolve_rules_list_entries(
+    entries: &mut [RulesEntry],
+    repository_root: Option<&std::path::Path>,
+) -> Result<(), RulesListError> {
+    if let Some(root) = repository_root {
+        for entry in &mut *entries {
+            if entry.path.is_relative() {
+                entry.path = root.join(&entry.path);
+            }
+        }
+    }
+    let mut first_positions: std::collections::HashMap<std::path::PathBuf, usize> =
+        std::collections::HashMap::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let position: usize = index + 1;
+        let key: std::path::PathBuf = path_identity_key(&entry.path);
+        if let Some(&first) = first_positions.get(&key) {
+            return Err(RulesListError::DuplicatePath {
+                first,
+                position,
+            });
+        }
+        first_positions.insert(key, position);
+    }
+    return Ok(());
 }
 
 /// Parses a rules-list value into its ordered entries.

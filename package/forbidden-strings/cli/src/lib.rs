@@ -59,6 +59,11 @@ pub use rules_list::{
     RulesListError,
     parse_rules_list,
 };
+/// The default rules path and resolved list entries are owned by the rules-list module.
+use rules_list::{
+    default_rules_path,
+    resolve_rules_list_entries,
+};
 /// Reads the files of a rules list once and joins them into the text the scanner compiles.
 mod rules_snapshot;
 /// In-process candidate snapshots reuse the standalone scan core and redaction rules.
@@ -619,48 +624,6 @@ pub(crate) fn read_with_binary_check(path: &std::path::Path) -> Result<Vec<u8>, 
 /// when it is set to valid text.
 fn rules_from_environment() -> Option<String> {
     return env::var("FORBIDDEN_STRINGS_RULES").ok();
-}
-
-/// The implicit default rules file,
-///  resolved at the repository root inside a repository and from the working directory outside one.
-fn default_rules_path(repository_root: Option<&std::path::Path>) -> std::path::PathBuf {
-    match repository_root {
-        Some(root) => return root.join("forbidden-strings.local.txt"),
-        None => return std::path::PathBuf::from("forbidden-strings.local.txt"),
-    }
-}
-
-/// Resolves relative rules-list entries against the repository root when the
-/// process runs inside a repository,
-/// and refuses two entries that name one file under different spellings.
-///
-/// Absolute entries and standalone runs keep their paths as written,
-/// so a run outside any repository still resolves relative entries against the working directory.
-fn resolve_rules_list_entries(
-    entries: &mut [RulesEntry],
-    repository_root: Option<&std::path::Path>,
-) -> Result<(), RulesListError> {
-    if let Some(root) = repository_root {
-        for entry in &mut *entries {
-            if entry.path.is_relative() {
-                entry.path = root.join(&entry.path);
-            }
-        }
-    }
-    let mut first_positions: std::collections::HashMap<std::path::PathBuf, usize> =
-        std::collections::HashMap::new();
-    for (index, entry) in entries.iter().enumerate() {
-        let position: usize = index + 1;
-        let key: std::path::PathBuf = rules_list::path_identity_key(&entry.path);
-        if let Some(&first) = first_positions.get(&key) {
-            return Err(RulesListError::DuplicatePath {
-                first,
-                position,
-            });
-        }
-        first_positions.insert(key, position);
-    }
-    return Ok(());
 }
 
 /// Run the scanner from real process arguments and environment values.

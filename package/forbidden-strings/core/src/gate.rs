@@ -308,10 +308,11 @@ impl SetGate {
     ///  treats a missing matcher with a non-empty `literal_rule` as an unfiltered gate,
     ///  so a build failure checks candidates instead of reporting none.
     ///  Why:
-    ///  a failed Aho-Corasick build must stay fail-closed: the gate cannot know which seed
-    ///  occurs where without its matcher, so it tests every seeded rule at every possible
-    ///  start position and lets the per-rule check decide. A rule with no seeds has an empty
-    ///  `literal_rule` and remains outside the gate.
+    ///  a failed Aho-Corasick build must stay fail-closed:
+    ///  the gate cannot know which seed occurs where without its matcher,
+    ///  so it tests every seeded rule at every possible start position,
+    ///  and lets the per-rule check decide.
+    ///  A rule with no seeds has an empty `literal_rule` and remains outside the gate.
     fn any_rule_without_matcher(
         &self,
         line: &[u8],
