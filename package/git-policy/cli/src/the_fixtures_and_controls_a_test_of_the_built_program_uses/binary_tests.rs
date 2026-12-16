@@ -1573,6 +1573,11 @@ mod zfs_grammar_commands_guest;
 #[path = "binary_zfs_removal_refusal_guest_tests.rs"]
 mod zfs_removal_refusal_guest;
 
+/// The slot-unmount guest arm: the built handler's whole removal with a shared checkout,
+/// an idle and an open-file follower namespace, an old private checkout, and a cut-off retry.
+#[path = "binary_zfs_removal_slot_unmount_guest_tests.rs"]
+mod zfs_removal_slot_unmount_guest;
+
 /// The forced removal's guest arms' own fixture:
 /// one pool,
 /// one real registration and one real clone,
