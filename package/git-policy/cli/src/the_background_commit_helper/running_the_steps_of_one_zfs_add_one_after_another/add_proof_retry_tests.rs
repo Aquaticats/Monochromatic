@@ -16,6 +16,7 @@ use super::{
     read_settle_marker,
     remove_settle_marker,
     retry_started_line,
+    settle_refused_line,
     write_settle_marker,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
@@ -64,6 +65,7 @@ fn the_settle_marker_reads_back_for_its_own_add_only() {
         SettleNext::Retry,
         1,
         a_refusal().as_str(),
+        Some("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
     )
     .expect("the marker writes");
     let read: SettleMarker = read_settle_marker(home.as_path(), SLOT, &nonce)
@@ -75,6 +77,9 @@ fn the_settle_marker_reads_back_for_its_own_add_only() {
             next: SettleNext::Retry,
             attempt: 1,
             reason: a_refusal(),
+            tree: Some(String::from(
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            )),
         }
     );
     assert_eq!(
@@ -101,6 +106,7 @@ fn a_marker_reason_with_a_newline_stays_one_line() {
         SettleNext::Fallback,
         2,
         "one line\nand a second",
+        None,
     )
     .expect("the marker writes");
     let read: SettleMarker = read_settle_marker(home.as_path(), SLOT, &nonce)
@@ -141,4 +147,17 @@ fn the_lines_name_the_attempt_the_reason_and_the_route_that_finished() {
         "{failed}"
     );
     assert!(failed.contains("continues this settle"), "{failed}");
+    assert!(
+        failed.contains(&format!("git worktree remove -- {SLOT}")),
+        "the refusal names the removal that gets the slot out: {failed}"
+    );
+    let retry_refused: String = settle_refused_line(SLOT, "the clone could not be unmounted");
+    assert!(
+        retry_refused.contains(&format!("run the add again at `{SLOT}`")),
+        "{retry_refused}"
+    );
+    assert!(
+        retry_refused.contains(&format!("git worktree remove -- {SLOT}")),
+        "{retry_refused}"
+    );
 }

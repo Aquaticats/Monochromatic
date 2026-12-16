@@ -1,0 +1,196 @@
+//! What:
+//!  The digest of a mounted clone's tree,
+//!  and the refusal that keeps a tree holding what the add did not put there.
+//! Why:
+//!  A settle that fails leaves the clone mounted and half-filled.
+//!  A person may write into that worktree before a later add resumes the settle,
+//!  and destroying the clone would destroy what they wrote.
+//!  The tree the refused attempt left is digested before the first destructive step and kept in the settle marker;
+//!  a later resume digests the mounted tree again and keeps the clone,
+//!  its snapshot and the tree when they differ,
+//!  naming the slot and the objects kept.
+//!  Directory times are left out of the digest so a file added and then removed leaves the tree the add made.
+//! Gotcha:
+//!  The walk is descriptor-relative and follows no link,
+//!  so a name swapped for a link cannot redirect it.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const digest = digestOfTheTree(slot);
+//! if (digest !== baseline) throw keepTheTree(slot, record);
+//! ```
+
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
+    entry_metadata_at,
+    read_link_at,
+};
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
+    open_directory_at,
+    open_root,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+use sha2::Digest as _;
+use std::ffi::OsString;
+use std::os::unix::ffi::OsStrExt as _;
+use std::os::unix::fs::MetadataExt as _;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The kind byte the digest carries for a directory.
+const DIRECTORY_TAG: u8 = 1;
+/// The kind byte the digest carries for a regular file.
+const REGULAR_TAG: u8 = 2;
+/// The kind byte the digest carries for a symbolic link.
+const LINK_TAG: u8 = 3;
+/// The kind byte the digest carries for any other entry.
+const OTHER_TAG: u8 = 4;
+
+/// Add one length-prefixed field to the digest.
+fn add_bytes(
+    hasher: &mut sha2::Sha256,
+    bytes: &[u8],
+) {
+    hasher.update((bytes.len() as u64).to_le_bytes());
+    hasher.update(bytes);
+}
+
+/// Add one entry's path and its own facts to the digest.
+fn add_entry(
+    hasher: &mut sha2::Sha256,
+    relative: &Path,
+    folder: &std::fs::File,
+    name: &OsString,
+    metadata: &std::fs::Metadata,
+) -> Result<(), String> {
+    let mut path: Vec<u8> = relative.as_os_str().as_bytes().to_vec();
+    if !path.is_empty() {
+        path.push(b'/');
+    }
+    path.extend_from_slice(name.as_bytes());
+    add_bytes(hasher, path.as_slice());
+    let tag: u8 = if metadata.is_dir() {
+        DIRECTORY_TAG
+    } else if metadata.is_symlink() {
+        LINK_TAG
+    } else if metadata.is_file() {
+        REGULAR_TAG
+    } else {
+        OTHER_TAG
+    };
+    hasher.update([tag]);
+    if tag == DIRECTORY_TAG {
+        return Ok(());
+    }
+    hasher.update(metadata.len().to_le_bytes());
+    hasher.update(metadata.mtime().to_le_bytes());
+    hasher.update(metadata.mtime_nsec().to_le_bytes());
+    hasher.update(metadata.ctime().to_le_bytes());
+    hasher.update(metadata.ctime_nsec().to_le_bytes());
+    hasher.update([u8::from(metadata.mode() & 0o100 != 0)]);
+    if tag == LINK_TAG {
+        let target: PathBuf = read_link_at(folder, name.as_os_str())
+            .map_err(|error| return format!("the link {name:?} cannot be read ({error})"))?;
+        add_bytes(hasher, target.as_os_str().as_bytes());
+    }
+    return Ok(());
+}
+
+/// What:
+///  The SHA-256 digest of every path and file fact in one mounted tree.
+/// Why:
+///  The digest is the settle marker's record of the tree the refused attempt left,
+///  so a later resume can tell the add's own tree from one a person wrote into.
+///
+/// # Errors
+/// The root cannot be opened without a link,
+/// a folder cannot be opened,
+/// or an entry cannot be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const digest = digestOfTheTree(slot); // hex SHA-256
+/// ```
+pub(crate) fn digest_of_the_tree(root_path: &Path) -> Result<String, String> {
+    let root: std::fs::File = open_root(root_path).map_err(|error| {
+        return format!(
+            "the tree at {} cannot be opened without a link ({error})",
+            root_path.display()
+        );
+    })?;
+    let mut hasher: sha2::Sha256 = sha2::Sha256::new();
+    let mut pending: Vec<(PathBuf, std::fs::File)> = vec![(PathBuf::new(), root)];
+    while let Some((relative, folder)) = pending.pop() {
+        let mut names: Vec<OsString> = entry_names(&folder).map_err(|error| {
+            return format!(
+                "the folder {} of the tree cannot be listed ({error})",
+                root_path.join(relative.as_path()).display()
+            );
+        })?;
+        names.sort_unstable_by(|left, right| {
+            return left.as_bytes().cmp(right.as_bytes());
+        });
+        for name in names {
+            let metadata: std::fs::Metadata = entry_metadata_at(&folder, name.as_os_str())
+                .map_err(|error| {
+                    return format!(
+                        "the entry {} of the tree cannot be read ({error})",
+                        root_path.join(relative.join(name.as_os_str())).display()
+                    );
+                })?;
+            add_entry(&mut hasher, relative.as_path(), &folder, &name, &metadata)?;
+            if metadata.is_dir() {
+                let child: std::fs::File =
+                    open_directory_at(&folder, name.as_os_str()).map_err(|error| {
+                        return format!(
+                            "the folder {} of the tree cannot be opened without a link ({error})",
+                            root_path.join(relative.join(name.as_os_str())).display()
+                        );
+                    })?;
+                pending.push((relative.join(name.as_os_str()), child));
+            }
+        }
+    }
+    return Ok(hexadecimal(sha256_digest(hasher)));
+}
+
+/// Finish the hasher's digest.
+fn sha256_digest(hasher: sha2::Sha256) -> [u8; 32] {
+    return hasher.finalize().into();
+}
+
+/// Bytes as lowercase hexadecimal.
+fn hexadecimal(digest: [u8; 32]) -> String {
+    return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::bytes_as_hexadecimal(digest.as_slice());
+}
+
+/// What:
+///  The refusal that keeps a worktree tree holding what the add did not put there.
+/// Why:
+///  A later resume must not destroy a person's work in a half-filled worktree,
+///  so it names the slot,
+///  the clone and the snapshot kept,
+///  and gives the two commands that get the slot out of its state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = the_tree_is_kept_line(slot, cloneDataset, snapshot, why);
+/// ```
+pub(crate) fn the_tree_is_kept_line(
+    slot: &str,
+    slot_path: &Path,
+    clone_dataset: &str,
+    origin_snapshot: &str,
+    why: &str,
+) -> String {
+    return format!(
+        "the worktree at `{slot}` ({}) holds a tree the refused add did not put there ({why}), so the tree, the clone `{clone_dataset}` and its snapshot `{origin_snapshot}` are kept. Ways forward: save or move anything you wrote there, then run the add again at `{slot}` to continue this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)",
+        slot_path.display()
+    );
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_proof_tree_tests.rs"]
+mod tests;

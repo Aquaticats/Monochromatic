@@ -336,6 +336,11 @@ pub fn classify_slot(readings: &SlotReadings) -> SlotRouteState {
         | Phase::Snapshotted
         | Phase::Cloned
         | Phase::Settling => match mount {
+            CloneMount::AtItsSlot if record.phase == Phase::Settling => {
+                SlotRouteState::MountedManagedClone {
+                    clone_dataset: record.clone_dataset.clone(),
+                }
+            }
             CloneMount::Nowhere => SlotRouteState::PendingAdd {
                 phase: record.phase,
                 clone_dataset: record.clone_dataset.clone(),

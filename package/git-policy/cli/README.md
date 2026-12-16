@@ -854,12 +854,23 @@ run the real Git unchanged.
   a refused mount or a source the route declines keeps its answer.
   The person sees each attempt,
   its reason and which route finishes the worktree.
+  Each settle makes the staging folder and takes its claim before its unmount request,
+  through the same protocol a removal uses,
+  and cleans the staging evidence after it;
+  its marker records a digest of the mounted clone's tree,
+  so a later resume keeps the tree,
+  the clone and its snapshot when a person wrote into the half-filled worktree,
+  and names them.
   If both attempts are refused,
   the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
   A kill during either settle leaves a marker the next add at the same name finishes.
+  A refused settle leaves the slot for the next add or `git worktree remove`,
+  which serves a mounted settling binding and takes the clone,
+  its snapshots and its records,
+  and the refusal names both.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
