@@ -1780,7 +1780,8 @@ not all that are ready.
 
 ### Places held by agents that stood still (recorded 2026-12-16T16:55:07-05:00)
 
-At 16:51 three of twenty-four agents had written nothing for 333, 43 and 30 minutes.
+At 16:51 three of twenty-four agents had written nothing for 333,
+43 and 30 minutes.
 Each stood in a command that does not end:
 
 - `grep -R` over `package`,
@@ -1797,7 +1798,8 @@ The first two are faults of search-shadow,
 whose links stand in for `grep` and `du` here (issue 6999).
 The owner,
 the same day:
-"We control search shadow, so this is a our problem."
+"We control search shadow,
+so this is a our problem."
 
 The driver had written `overdue-call.txt` for each of them after six minutes,
 and nobody read it.
