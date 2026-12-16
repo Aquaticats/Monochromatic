@@ -277,6 +277,54 @@ fn a_kept_held_notice_names_the_holder_count_and_doctor() {
 }
 
 /// What:
+///  A recorded process number that now names another start is no holder.
+/// Why:
+///  A holder is matched by process number and start time,
+///  so a reused number does not keep the removal away.
+#[test]
+fn a_reused_process_number_with_another_start_is_no_holder() {
+    let root: PathBuf = fixture("held-worktree-reused-pid");
+    let common: PathBuf = root.join("common");
+    std::fs::create_dir_all(common.as_path()).expect("the common directory");
+    let worktree: PathBuf = root.join("slot");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree directory");
+    record_held_worktree(
+        common.as_path(),
+        "slot",
+        worktree.as_path(),
+        &[the_running_holder()],
+    )
+    .expect("the held record is written");
+    let path: PathBuf = held_directory(common.as_path()).join("slot.held");
+    let text: String = std::fs::read_to_string(path.as_path()).expect("the held record");
+    let lines: Vec<String> = text
+        .lines()
+        .map(|line| {
+            if line.starts_with("holder: ") {
+                let fields: Vec<&str> = line.splitn(5, '\t').collect();
+                return format!(
+                    "{}\tlinux:1\t{}\t{}\t{}",
+                    fields[0], fields[2], fields[3], fields[4]
+                );
+            }
+            return String::from(line);
+        })
+        .collect();
+    std::fs::write(path.as_path(), format!("{}\n", lines.join("\n")))
+        .expect("the rewritten record");
+    let held = hold_of(common.as_path(), "slot").expect("the rewritten record reads");
+    assert!(
+        !holders_alive(&held),
+        "the same process number with another start is no holder"
+    );
+    assert!(
+        !the_worktree_is_still_held(common.as_path(), worktree.as_path()),
+        "the removal goes ahead after a reused process number"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  The one line names the count and the command that lists each holder.
 #[test]
 fn the_one_line_names_the_count_and_the_doctor_command() {
