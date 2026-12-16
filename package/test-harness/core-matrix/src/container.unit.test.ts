@@ -238,6 +238,24 @@ await describe({
         },),
 
         it({
+          name: 'does not map a sibling folder sharing the root prefix into /workspace',
+          fn: async () => {
+            const cmd = buildContainerCommand({
+              combination: {
+                file: '/home/user/Mono-other/packages/foo/test.ts',
+                os: 'container:ubuntu',
+                user: 'root',
+                runtime: 'bun',
+              },
+              monorepoRoot: '/home/user/Mono',
+            },);
+
+            expect(cmd,).not.toContain('/workspace/other/packages/foo/test.ts',);
+            expect(cmd,).toContain('/home/user/Mono-other/packages/foo/test.ts',);
+          },
+        },),
+
+        it({
           name: 'uses dnf for fedora',
           fn: async () => {
             const cmd = buildContainerCommand({

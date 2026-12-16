@@ -4,16 +4,91 @@
  @module
  */
 
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import spawn from 'nano-spawn';
 
 import {
   runtimeExecCommand,
   runtimeInstallCommand,
 } from '../dist/final/node/index.mjs';
+
+/** Unique prefix avoids collisions with parallel test runs. */
+const TEST_DIR_PREFIX = 'matrix-runtime-test';
+
+/**
+ One adversarial file name that a shell would split, expand or execute if the path around it were unquoted.
+ Every case is safe: the substitutions and separators only print text and never touch the filesystem.
+ */
+const ADVERSARIAL_FILE_NAMES: readonly string[] = [
+  'with space.unit.ts',
+  "single'quote.unit.ts",
+  'double"quote.unit.ts',
+  'semi;printf injected;colon.unit.ts',
+  'dollar$(printf injected).unit.ts',
+  'backtick`printf injected`.unit.ts',
+  'glob*.unit.ts',
+  'back\\slash.unit.ts',
+  'line\nbreak.unit.ts',
+  'tab\tname.unit.ts',
+  'source ${HOME}.unit.ts',
+  'runner && printf injected.unit.ts',
+] as const;
+
+/**
+ Script placed where the bun runtime's `$HOME/.bun/bin/bun` path points; it prints the arguments it received as a JSON
+ array, so a test can see exactly which words the shell passed.
+ */
+const ARGUMENT_PRINTING_RUNTIME = [
+  '#!/usr/bin/env node',
+  "process.stdout.write(JSON.stringify(process.argv.slice(2),),);",
+  '',
+].join('\n',);
+
+/**
+ Disposable scratch directory that cleans itself up via `Symbol.asyncDispose`.
+ */
+type ScratchDir = {
+  /** Absolute path to the scratch directory */
+  readonly path: string;
+  [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Creates a disposable scratch directory for one adversarial file name.
+
+ @param id - unique suffix for this test's directory
+
+ @returns disposable scratch directory handle
+ */
+async function createScratchDir(id: string,): Promise<ScratchDir> {
+  const path = await mkdtemp(join(scratchRoot(), `${TEST_DIR_PREFIX}-${id}-`,),);
+
+  return {
+    path,
+    [Symbol.asyncDispose]: async function cleanup(): Promise<void> {
+      await rm(
+        path,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },
+  };
+}
 
 await describe({
   name: 'runtime',
@@ -127,6 +202,53 @@ await describe({
 
             expect(cmd,).toBe('$HOME/node/bin/node /workspace/test.ts',);
           },
+        },),
+
+        ...ADVERSARIAL_FILE_NAMES.map(function mapAdversarialFileName(fileName: string,) {
+          return it({
+            name: `passes ${JSON.stringify(fileName,)} as one argument through sh`,
+            fn: async () => {
+              await using dir = await createScratchDir('adversarial',);
+              /**
+               Where the bun binary's `$HOME` expansion points inside the scratch directory.
+               */
+              const runtimeDirectory = join(
+                dir.path,
+                '.bun',
+                'bin',
+              );
+              await mkdir(runtimeDirectory, { recursive: true, },);
+              /**
+               Stand-in runtime reached through the command's `$HOME` expansion; it prints the words the shell passed.
+               */
+              const runtimePath = join(runtimeDirectory, 'bun',);
+              await writeFile(runtimePath, ARGUMENT_PRINTING_RUNTIME, 'utf8',);
+              await chmod(runtimePath, 0o755,);
+
+              /**
+               File whose name carries the adversarial characters the shell must read as one word.
+               */
+              const filePath = join(dir.path, fileName,);
+              await writeFile(filePath, '', 'utf8',);
+              if (fileName.includes('*',)) {
+                await writeFile(join(dir.path, fileName.replace('*', 'decoy',),), '', 'utf8',);
+              }
+
+              /**
+               Command the container shell runs for this file.
+               */
+              const command = runtimeExecCommand({
+                runtime: 'bun',
+                filePath,
+              },);
+              /**
+               What the stand-in runtime received after the shell read the command.
+               */
+              const result = await spawn('sh', ['-c', command,], { env: { HOME: dir.path, }, },);
+
+              expect(JSON.parse(result.stdout,),).toEqual(['run', filePath,],);
+            },
+          },);
         },),
       ],
     },),

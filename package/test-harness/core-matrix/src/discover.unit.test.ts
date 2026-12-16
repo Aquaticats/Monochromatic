@@ -125,6 +125,27 @@ await describe({
     },),
 
     it({
+      name: 'skips files directly inside a top-level dist directory',
+      fn: async () => {
+        await using dir = await createTempDir('skip-top-level-dist',);
+
+        await mkdir(join(dir.path, 'dist',), { recursive: true, },);
+        await writeFile(
+          join(dir.path, 'dist', 'hidden.unit.matrix.test.ts',),
+          '// test',
+        );
+        await writeFile(
+          join(dir.path, 'visible.unit.matrix.test.ts',),
+          '// test',
+        );
+
+        const files = await discoverTestFiles(dir.path,);
+        expect(files.length,).toBe(1,);
+        expect(files[0],).toContain('visible',);
+      },
+    },),
+
+    it({
       name: 'finds files in subdirectories recursively',
       fn: async () => {
         await using dir = await createTempDir('recursive',);
