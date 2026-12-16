@@ -1,4 +1,5 @@
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   renameSync,
@@ -23,6 +24,7 @@ import {
   closeSemanticBridge,
   configuredProjectConfigFileName,
   openSemanticFile,
+  SemanticBridgeError,
   semanticBridgeCacheStats,
   typescriptOffset,
 } from '../dist/final/node/index.mjs';
@@ -435,6 +437,63 @@ await describe({
             },);
             expect(recovered.project.configFileName,).toContain(
               'package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json',
+            );
+          },
+        },),
+        it({
+          name: 'refuses a source its nearest tsconfig excludes without killing the bridge',
+          fn: async () => {
+            closeSemanticBridge();
+            /** Disposable project whose tsconfig includes only src sources. */
+            const projectRoot = mkdtempSync(join(scratchRoot(), 'semantic-excluded-',),);
+            using project: SemanticFixtureDirectory = {
+              path: projectRoot,
+              [Symbol.dispose]: function removeExcludedProject(): void {
+                rmSync(projectRoot, { recursive: true, force: true, },);
+              },
+            };
+            mkdirSync(join(project.path, 'src',), { recursive: true, },);
+            /** Source inside the configured project's include pattern. */
+            const includedPath = join(project.path, 'src', 'index.ts',);
+            /** Source beside the tsconfig that the include pattern excludes. */
+            const excludedPath = join(project.path, 'task.ts',);
+            /** Included source text. */
+            const includedSource = 'export const value: string = \'included\';\n';
+            /** Excluded source text. */
+            const excludedSource = 'export const value: string = \'excluded\';\n';
+            writeFileSync(includedPath, includedSource,);
+            writeFileSync(excludedPath, excludedSource,);
+            writeFileSync(
+              join(project.path, 'tsconfig.json',),
+              `${JSON.stringify({
+                compilerOptions: { strict: true, },
+                include: ['src',],
+              },)}\n`,
+            );
+            let caught: unknown;
+            try {
+              openSemanticFile({
+                fileName: excludedPath,
+                sourceText: excludedSource,
+                hasBOM: false,
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(SemanticBridgeError,);
+            expect((caught as SemanticBridgeError).reason,).toBe('project-not-found',);
+            const recovered = openSemanticFile({
+              fileName: includedPath,
+              sourceText: includedSource,
+              hasBOM: false,
+            },);
+            expect(
+              configuredProjectConfigFileName({ project: recovered.project, },)
+                .replaceAll('\\', '/',)
+                .toLowerCase(),
+            ).toBe(
+              join(project.path, 'tsconfig.json',).replaceAll('\\', '/',).toLowerCase(),
             );
           },
         },),
