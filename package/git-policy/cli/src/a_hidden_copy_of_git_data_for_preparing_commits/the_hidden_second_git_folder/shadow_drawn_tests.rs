@@ -1003,9 +1003,11 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
 #[test]
 fn a_tree_a_live_command_holds_is_not_swept_for_its_age() {
     let root: PathBuf = fixture("shadow-drawn-claim-keeps");
-    let tree: PathBuf = root.join("drawn-claimed");
+    let folder: PathBuf = drawn_root_for(root.as_path(), root.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the drawn folder");
+    let tree: PathBuf = folder.join("drawn-claimed");
     std::fs::create_dir(tree.as_path()).expect("a tree");
-    let held: HandedShadow = HandedShadow::hold(tree.clone()).expect("the tree is held");
+    let mut held: HandedShadow = HandedShadow::hold(tree.clone()).expect("the tree is held");
     // The reading is taken away and the tree aged past the bound, so the age alone says it may go.
     let _removed: std::io::Result<()> =
         std::fs::remove_file(renewed_record_of(tree.as_path()).as_path());
@@ -1022,6 +1024,8 @@ fn a_tree_a_live_command_holds_is_not_swept_for_its_age() {
         swept.is_empty() && tree.is_dir(),
         "a tree a live command holds is not swept for its age: {swept:?}"
     );
+    // The service is the one that removes this tree in its own life, so the drop here releases only the claim.
+    held.the_service_removes_it();
     drop(held);
     let swept_after: Vec<PathBuf> =
         sweep_drawn_of(root.as_path(), root.as_path(), SystemTime::now());
