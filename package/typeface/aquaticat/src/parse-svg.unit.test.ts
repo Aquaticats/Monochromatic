@@ -251,6 +251,24 @@ await describe({
         },),
 
         it({
+          name: 'reads the offset when whitespace surrounds the translate argument',
+          fn: async () => {
+            /**
+             Strip offset the padded transform declares.
+             */
+            const xOffset = 10;
+            /**
+             Parsed cells for one cell whose translate has spaces inside its parentheses.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate( ${xOffset} )' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(xOffset,);
+          },
+        },),
+
+        it({
           name: 'reads the offset of a canonical transform that follows a malformed one',
           fn: async () => {
             /**

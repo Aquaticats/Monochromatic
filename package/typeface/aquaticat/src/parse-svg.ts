@@ -140,7 +140,7 @@ function translateOffset(transform: string,): number {
           start: next + 1,
         },);
       }
-      if ((!hasSeparator) && (transform.charAt(next,) === ')'))
+      if (transform.charAt(next,) === ')')
         return xOffset;
       if (hasSeparator) {
         /**
