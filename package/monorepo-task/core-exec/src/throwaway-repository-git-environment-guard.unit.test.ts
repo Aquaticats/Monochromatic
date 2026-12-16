@@ -62,6 +62,24 @@ const NEGATIVE_CONTROL_STEP = 'package/monorepo-task/core-exec/src/catalog-speci
 const WRAPPER_SCENARIO_FIXTURE = 'package/git-policy/cli/e2e/repository-setup-fixture.ts';
 
 /**
+ The Git wrapper's end-to-end worker fixture: it runs the wrapper through `repository.wrapperEnv` with the scenario's
+ own commit service runtime.
+ */
+const WRAPPER_WORKER_FIXTURE = 'package/git-policy/cli/e2e/worker-fixture.ts';
+
+/**
+ The Git wrapper's end-to-end hook program, embedded as text: the scenario runs it in its own environment with its own
+ commit service runtime.
+ */
+const WRAPPER_HOOK_FIXTURE = 'package/git-policy/cli/e2e/hook-program-fixture.ts';
+
+/**
+ The Git wrapper's end-to-end service launcher fixture: its `SERVICE_GIT` path is an argument to the wrapper's own
+ service program, not a Git program the fixture spawns.
+ */
+const WRAPPER_SERVICE_LAUNCH_FIXTURE = 'package/git-policy/cli/e2e/service-launch-fixture.ts';
+
+/**
  The Git wrapper's latency benchmark helper: its `environment` builds a complete environment with no session place of
  the account, and a wrapped sample names the benchmark's own runtime directory for its wrapper only.
  */
@@ -74,7 +92,10 @@ const WRAPPER_BENCHMARK_HELPER = 'package/git-policy/cli/bin/native-perf-git.ts'
 const DOCUMENTED_EXCEPTIONS: ReadonlyMap<string, string> = new Map<string, string>([
   [NEGATIVE_CONTROL_STEP, 'CI workflow step; its test fixture passes PATH /usr/bin:/bin, a scratch HOME and no session places',],
   [WRAPPER_BENCHMARK_HELPER, 'Git wrapper latency benchmark; environment() is complete with no session places and a wrapped sample names its own runtime',],
+  [WRAPPER_HOOK_FIXTURE, 'Git wrapper e2e embedded hook program; the scenario runs it with its own environment and service runtime',],
   [WRAPPER_SCENARIO_FIXTURE, 'the Git wrapper e2e scenario; realEnv is explicit and the wrapper tests name their own service runtime',],
+  [WRAPPER_SERVICE_LAUNCH_FIXTURE, 'Git wrapper e2e service launcher; SERVICE_GIT is an argument to the wrapper service, not a Git program it spawns',],
+  [WRAPPER_WORKER_FIXTURE, 'Git wrapper e2e worker fixture; it runs the wrapper through wrapperEnv with the scenario service runtime',],
 ],);
 
 /**
@@ -380,43 +401,56 @@ function namesFixtureEnvironment({ code }: { readonly code: string },): boolean 
 }
 
 /**
- Whether source text starts Git in a throwaway repository without the shared fixture environment.
+ Whether a source file is a fixture helper rather than a test: its file name holds `fixture` and is no `.test.ts`.
 
- @param options - the source text, comments included
+ @param path - the repository-relative path
 
- @returns true when it names a Git command or runner, has an `init` subcommand, and names no shared fixture environment
+ @returns true when the file is a fixture helper
 
  @example
  ```ts
- sourceUsesUnprotectedThrowawayGit({ source: "spawnSync('git', ['init']);" });
+ isFixtureHelperPath('package/a/b/src/some-fixture.ts');
  ```
  */
-function sourceUsesUnprotectedThrowawayGit({ source }: { readonly source: string },): boolean {
-  const code = codeWithoutComments({ source, },);
-  const usesGit = callsGitProgram({ code, },)
-    || namesGitAsProperty({ code, },)
-    || callsGitRunner({ code, },)
-    || code.includes('standingGitProgram',)
-    || code.includes("'/usr/bin/git'",)
-    || code.includes('"/usr/bin/git"',);
-  const makesRepository = code.includes("'init'",) || code.includes('"init"',);
-  return usesGit && makesRepository && (!namesFixtureEnvironment({ code, },));
+function isFixtureHelperPath(path: string,): boolean {
+  const name = path.split('/',)
+    .at(-1,) ?? '';
+  return name.includes('fixture',) && (!name.endsWith('.test.ts',));
 }
 
 /**
  Whether a source file starts Git in a throwaway repository without naming the shared fixture environment.
 
- @param source - the file's text, comments included
+ A test or other source file that makes a repository is held when it names a Git command or fixture runner; a fixture
+ helper that starts Git directly is held even where `init` arrives from its caller, because it is the one place its
+ commands' environment is chosen.
 
- @returns true when the file has a Git command or fixture runner, an `init` subcommand, and no shared fixture environment
+ @param options - the file's path and text, comments included
+
+ @returns true when the file starts Git in a throwaway repository and names no shared fixture environment
 
  @example
  ```ts
- usesThrowawayGitWithoutFixtureEnvironment({ source: "spawnSync('git', ['init']);" });
+ usesThrowawayGitWithoutFixtureEnvironment({ path: 'package/a/b/src/x.unit.test.ts', source: "spawnSync('git', ['init']);" });
  ```
  */
-function usesThrowawayGitWithoutFixtureEnvironment({ source }: { readonly source: string },): boolean {
-  return sourceUsesUnprotectedThrowawayGit({ source, },);
+function usesThrowawayGitWithoutFixtureEnvironment({
+  path,
+  source,
+}: {
+  readonly path: string;
+  readonly source: string;
+},): boolean {
+  const code = codeWithoutComments({ source, },);
+  const callsGitDirectly = callsGitProgram({ code, },)
+    || namesGitAsProperty({ code, },)
+    || code.includes('standingGitProgram',)
+    || code.includes("= '/usr/bin/git'",)
+    || code.includes('= "/usr/bin/git"',);
+  const usesGit = callsGitDirectly || callsGitRunner({ code, },);
+  const makesRepository = code.includes("'init'",) || code.includes('"init"',);
+  const holds = (callsGitDirectly && isFixtureHelperPath(path,)) || (usesGit && makesRepository);
+  return holds && (!namesFixtureEnvironment({ code, },));
 }
 
 /**
@@ -491,17 +525,26 @@ await describe({
           fn: async (): Promise<void> => {
             expect(
               usesThrowawayGitWithoutFixtureEnvironment({
+                path: 'package/example/src/subject.unit.test.ts',
                 source: "await spawnSync('git', ['init', '--quiet'], { cwd });",
               },),
             ).toBe(true,);
             expect(
               usesThrowawayGitWithoutFixtureEnvironment({
+                path: 'package/example/src/subject.unit.test.ts',
                 source: "await run({ program: 'git', args: ['init', '--quiet'] });",
               },),
             ).toBe(true,);
             expect(
               usesThrowawayGitWithoutFixtureEnvironment({
+                path: 'package/example/src/subject.unit.test.ts',
                 source: "await realGit({ repository, args: ['init', '--quiet'] });",
+              },),
+            ).toBe(true,);
+            expect(
+              usesThrowawayGitWithoutFixtureEnvironment({
+                path: 'package/example/src/subject-fixture.ts',
+                source: "await spawn(standingGitProgram, args, { cwd });",
               },),
             ).toBe(true,);
           },
@@ -511,11 +554,13 @@ await describe({
           fn: async (): Promise<void> => {
             expect(
               usesThrowawayGitWithoutFixtureEnvironment({
+                path: 'package/example/src/subject.unit.test.ts',
                 source: "await execFileAsync(standingGitProgram, ['init'], { env: fixtureGitEnvironment() });",
               },),
             ).toBe(false,);
             expect(
               usesThrowawayGitWithoutFixtureEnvironment({
+                path: 'package/example/src/subject.unit.test.ts',
                 source: "await fixtureGit({ directory: root, args: ['init', '--quiet'] });",
               },),
             ).toBe(false,);
@@ -526,11 +571,13 @@ await describe({
           fn: async (): Promise<void> => {
             expect(
               usesThrowawayGitWithoutFixtureEnvironment({
+                path: 'package/example/src/subject.unit.test.ts',
                 source: "await execFileSync('git', ['ls-files', '-z']);",
               },),
             ).toBe(false,);
             expect(
               usesThrowawayGitWithoutFixtureEnvironment({
+                path: 'package/example/src/subject.unit.test.ts',
                 source: "/**\n * await runChecked({ command: realGit, args: ['init'] });\n */\nexport const x = 1;\n",
               },),
             ).toBe(false,);
@@ -546,7 +593,13 @@ await describe({
               const file = byPath.get(path,);
               expect(file,).toBeDefined();
               expect(reason,).not.toBe('',);
-              expect(usesThrowawayGitWithoutFixtureEnvironment(file ?? { source: '', },),).toBe(true,);
+              const flagged = file === undefined
+                ? false
+                : usesThrowawayGitWithoutFixtureEnvironment({
+                  path,
+                  source: file.source,
+                },);
+              expect(flagged,).toBe(true,);
             }
           },
         },),
