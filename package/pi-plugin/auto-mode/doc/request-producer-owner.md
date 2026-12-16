@@ -1,5 +1,12 @@
 # Request and judgment ownership
 
+Note 2026-12-15T21:20:30-05:00:
+this document describes the native implementation retired on 2026-10-19 (`build-lifecycle.md`);
+the package has no `native/` directory,
+`src/index.ts` is an export-free placeholder,
+and `mise.toml` defines no `test:native:*` task.
+The historical source paths live in the pre-rebuild worktree named in the README.
+
 The native host must distinguish a response from its actual producing request,
 keep an active operation usable while another request starts,
 and release completed evidence while historical SDK messages remain reachable.
