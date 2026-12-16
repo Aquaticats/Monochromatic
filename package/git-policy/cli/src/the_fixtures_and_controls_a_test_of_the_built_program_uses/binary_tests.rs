@@ -499,6 +499,17 @@ mod merge_mode;
 #[path = "binary_merge_isolation_tests.rs"]
 mod merge_isolation;
 
+/// Two merges at once in one checkout whose checkout writes overlap:
+/// the index equals the branch and both merges land.
+#[path = "binary_merge_at_once_index_tests.rs"]
+mod merge_at_once_index;
+
+/// A merge that meets another merge installing in the same worktree past its bound:
+/// saved on a side ref,
+/// and landed by the next command.
+#[path = "binary_merge_saved_behind_an_install_tests.rs"]
+mod merge_saved_behind_an_install;
+
 /// A merge over the person's own unsaved or staged work in the paths it changes:
 /// the merge lands,
 /// their bytes are carried forward,
