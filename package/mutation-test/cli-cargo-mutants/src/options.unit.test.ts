@@ -326,6 +326,20 @@ await describe({
             },
           });
         }),
+        ...[
+          ['TMPDIR', '--setenv cannot set TMPDIR; the launcher sets TMPDIR for every unit and --tmp-dir chooses it, got "TMPDIR=/x".'],
+          ['PATH', '--setenv cannot set PATH; the launcher forwards its own PATH to every unit, got "PATH=/x".'],
+          ['HOME', '--setenv cannot set HOME; the launcher sets HOME for every unit, got "HOME=/x".'],
+        ].map(function launcherOwned([name, message]) {
+          return it({
+            name: `rejects --setenv ${name}=/x, naming the launcher setting that owns it`,
+            fn: async () => {
+              const caught = failure([...required, '--setenv', `${name as string}=/x`, 'l', 'f.rs']);
+              expect(caught).toBeInstanceOf(CargoMutantsToolingError);
+              expect((caught as Error).message).toBe(message);
+            },
+          });
+        }),
         ...['--build-timeout', '--examine'].map(function valueless(flag) {
           return it({
             name: `rejects ${flag} without its value with the parser error`,
