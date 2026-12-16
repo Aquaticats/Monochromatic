@@ -466,7 +466,10 @@ await describe({
             writeFileSync(
               join(project.path, 'tsconfig.json',),
               `${JSON.stringify({
-                compilerOptions: { strict: true, },
+                // Composite makes TypeScript reject the excluded source from the config's root
+                // file list before loading its program, which is the shape that panics the
+                // native API server in `dirty.SyncMapEntry.ChangeIf`.
+                compilerOptions: { composite: true, strict: true, },
                 include: ['src',],
               },)}\n`,
             );
