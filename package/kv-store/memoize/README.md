@@ -15,7 +15,8 @@ string key from the arguments.
 the caller owns key derivation.
 Each call also supplies a `salt`,
 combined with the `keyFn` output in an injective length-prefixed key whose parts escape `%` and `:`,
-so distinct argument-key and salt pairs can never share a cache slot and the cache can be invalidated by changing the salt without recreating the function
+so distinct argument-key and salt pairs can never share a cache slot
+and the cache can be invalidated by changing the salt without recreating the function
 (for example `String(Math.floor(time / 3600000))` for hourly expiry).
 An entry stored under the former colon-joined key reads as a miss rather than as another pair's value.
 
