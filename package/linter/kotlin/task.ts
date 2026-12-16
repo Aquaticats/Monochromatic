@@ -50,7 +50,8 @@ execFileSync('./gradlew', ['--project-dir', consumerRoot, 'compileJava', '--no-d
     },
   },
   'lint': {
-    description: 'Compile Kotlin main and test sources',
+    description: 'Compile Kotlin main and test sources and enforce KDoc on them',
+    depends: ['lint:detekt',],
     run: './gradlew compileKotlin compileTestKotlin --no-daemon --console=plain',
   },
   'test': {

@@ -420,13 +420,22 @@ pub fn encode_terminal_key(
     key_text: &str,
     control: bool,
     alt: bool,
+    shift: bool,
 ) -> Option<Vec<u8>> {
-    // What:     `let encoded = ...?` tries control, named, and printable encoders.
-    //           The `?` returns `None` if all encoders reject the key.
-    // Why:      Modifier-only or unknown special keys should not write text to the shell.
+    // What:     `if let Some(encoded) = encode_named_key(...)` checks whether the
+    //           Slint event names a special key and encodes it with its modifiers.
+    // Why:      Named keys use modifier-aware escape sequences rather than text.
+    if let Some(encoded) = encode_named_key(key_text, control, alt, shift) {
+        // What:     `return Some(encoded)` hands the named-key bytes to the caller.
+        // Why:      The named-key path already encodes every modifier it accepts.
+        return Some(encoded);
+    }
+    // What:     `let encoded = encode_unprefixed_key(...) ?` handles control and
+    //           printable text; `?` returns `None` when neither accepts the key.
+    // Why:      Modifier-only or unknown events should not write text to the shell.
     let encoded = encode_unprefixed_key(key_text, control)?;
-    // What:     `if alt { ... } else { ... }` optionally prefixes ESC for Alt-modified
-    //           terminal input. `Some(...)` wraps the present byte vector.
+    // What:     `if alt { ... } else { ... }` optionally prefixes ESC for
+    //           Alt-modified text or control bytes.
     // Why:      Many terminal programs treat Alt+x as ESC followed by x.
     if alt {
         // What:     `Vec::with_capacity(encoded.len() + 1)` allocates a byte vector
@@ -450,13 +459,12 @@ pub fn encode_terminal_key(
 }
 
 /// What:
-///  `fn encode_unprefixed_key(...) -> Option<Vec<u8>>` tries the control encoder (only while Ctrl is held),
-///  then the named-key encoder,
-///  then the printable-text encoder,
-///  and returns the first encoding found.
+///      `fn encode_unprefixed_key(...) -> Option<Vec<u8>>` tries the control encoder
+///           (only while Ctrl is held),
+///  then the printable-text encoder.
 /// Why:
-///  A chain of `Option::or_else` closures would capture `key_text` only to call each encoder;
-///  early returns say the same order without closures.
+///       Named keys are handled before this helper,
+///      so only single-character control and printable input reach it.
 fn encode_unprefixed_key(
     key_text: &str,
     control: bool,
@@ -464,16 +472,15 @@ fn encode_unprefixed_key(
     if control && let Some(encoded) = encode_control_key(key_text) {
         return Some(encoded);
     }
-    if let Some(encoded) = encode_named_key(key_text) {
-        return Some(encoded);
-    }
     return encode_printable_text(key_text);
 }
 
 /// What:
-///      `fn encode_control_key(...) -> Option<Vec<u8>>` handles Ctrl+letter.
+///      `fn encode_control_key(...) -> Option<Vec<u8>>` handles Ctrl with one printable key text,
+///  including letters and the punctuation that has a C0 or DEL control meaning.
 /// Why:
-///       Shell shortcuts such as Ctrl+C and Ctrl+D are control bytes,
+///       Shell shortcuts such as Ctrl+C,
+///  Ctrl+Space and Ctrl+open-bracket are control bytes,
 ///  not text.
 fn encode_control_key(key_text: &str) -> Option<Vec<u8>> {
     // What:     `let mut chars = key_text.chars()` creates a Unicode character iterator.
@@ -487,88 +494,243 @@ fn encode_control_key(key_text: &str) -> Option<Vec<u8>> {
     if chars.next().is_some() {
         return None;
     }
-    // What:     `if !first.is_ascii_alphabetic() { return None; }` limits mapping to A-Z.
-    // Why:      Letter control shortcuts cover the common terminal control-byte set.
-    if !first.is_ascii_alphabetic() {
-        return None;
-    }
-    // What:     `first.to_ascii_uppercase() as u8 - b'A' + 1` computes Ctrl+A through
-    //           Ctrl+Z as bytes 1 through 26.
-    // Why:      POSIX terminals encode control letters this way.
-    let control_byte = first.to_ascii_uppercase() as u8 - b'A' + 1;
+    // What:     `let control_byte = match first { ... }` maps one character to
+    //           its control byte. `match` is a switch that returns one arm's value.
+    // Why:      Letters, space, punctuation and digits with a C0 meaning must become
+    //           control bytes rather than fall through to literal text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const controlByte = ctrlByte(first);
+    // ```
+    let control_byte = match first {
+        // What:     `'a'..='z'` is an inclusive character range.
+        // Why:      Ctrl+A through Ctrl+Z are bytes 1 through 26.
+        'a'..='z' => first as u8 - b'a' + 1,
+        // What:     `'A'..='Z'` handles shifted or uppercase letters.
+        // Why:      Slint may report an uppercase letter text while Ctrl is held.
+        'A'..='Z' => first as u8 - b'A' + 1,
+        // What:     `' ' | '@' | '2'` ORs alternatives that send NUL.
+        // Why:      Space, @ and 2 are the common ways a keyboard sends Ctrl+Space or Ctrl+@.
+        ' ' | '@' | '2' => 0x00,
+        // What:     `'[' | '3'` includes the open-bracket key that sends ESC.
+        // Why:      Ctrl+open-bracket is the standard Escape control byte.
+        '[' | '3' => 0x1b,
+        // What:     `'\\' | '4'` includes backslash that sends FS.
+        // Why:      Ctrl+backslash must reach the shell as 0x1c.
+        '\\' | '4' => 0x1c,
+        // What:     `']' | '5'` includes close-bracket that sends GS.
+        // Why:      Ctrl+close-bracket must reach the shell as 0x1d.
+        ']' | '5' => 0x1d,
+        // What:     `'^' | '6' | '~'` ORs the caret key and its shifted sibling.
+        // Why:      Ctrl+caret must reach the shell as 0x1e.
+        '^' | '6' | '~' => 0x1e,
+        // What:     `'_' | '7' | '/'` ORs underscore, 7 and slash.
+        // Why:      Ctrl+underscore and Ctrl+slash are the standard US control byte 0x1f.
+        '_' | '7' | '/' => 0x1f,
+        // What:     `'?' | '8'` includes question mark and 8.
+        // Why:      Ctrl+question mark sends DEL.
+        '?' | '8' => 0x7f,
+        // What:     `_ => return None` leaves other characters to the printable path.
+        // Why:      Characters with no control meaning stay literal.
+        _ => return None,
+    };
     // What:     `Some(vec![control_byte])` returns a one-byte vector.
     // Why:      The caller writes this control byte to the PTY.
     return Some(vec![control_byte]);
 }
 
 /// What:
-///      `fn encode_named_key(...) -> Option<Vec<u8>>` maps Slint special-key names to terminal byte sequences.
+///      `fn modifier_parameter(...) -> usize` turns the three held modifiers into
+///           the xterm modifier parameter (one more than the bit mask).
+/// Why:
+///       xterm's modified key sequences number Shift as 1,
+///      Alt as 2 and Ctrl as 4,
+///  then add one for the parameter.
+fn modifier_parameter(control: bool, alt: bool, shift: bool) -> usize {
+    // What:     `let mut parameter = 1usize` starts at the xterm base value.
+    // Why:      An unmodified parameter would be 1; each held modifier adds its bit.
+    let mut parameter = 1usize;
+    // What:     `if shift { parameter += 1; }` adds Shift's bit.
+    // Why:      xterm encodes Shift as bit 1.
+    if shift {
+        parameter += 1;
+    }
+    // What:     `if alt { parameter += 2; }` adds Alt's bit.
+    // Why:      xterm encodes Alt as bit 2.
+    if alt {
+        parameter += 2;
+    }
+    // What:     `if control { parameter += 4; }` adds Ctrl's bit.
+    // Why:      xterm encodes Ctrl as bit 4.
+    if control {
+        parameter += 4;
+    }
+    // What:     `return parameter` hands the computed value to the sequence builder.
+    // Why:      Callers format it between semicolons in the escape sequence.
+    return parameter;
+}
+
+/// What:
+///      `fn encode_modified_function_key(...) -> Option<Vec<u8>>` encodes the arrow,
+///      editing and function keys whose xterm sequence carries a modifier.
+/// Why:
+///       Ctrl+Left and Shift+Up must reach the shell as distinct sequences.
+fn encode_modified_function_key(
+    key_text: &str,
+    control: bool,
+    alt: bool,
+    shift: bool,
+) -> Option<Vec<u8>> {
+    // What:     `let modified = control || alt || shift;` records whether any
+    //           modifier beyond the key's own meaning is held.
+    // Why:      With no modifiers the plain sequence is cheaper and unchanged.
+    let modified = control || alt || shift;
+    // What:     `let parameter = modifier_parameter(...)` computes the xterm code.
+    // Why:      Every modified sequence below uses the same parameter.
+    let parameter = modifier_parameter(control, alt, shift);
+    // What:     `match key_text { ... }` selects the sequence shape for this key.
+    // Why:      Arrow and Home/End use a final letter while Insert and F-keys use `~`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sequence = modifiedSequence(keyText, parameter, modified);
+    // ```
+    let bytes: Vec<u8> = match key_text {
+        // What:     `KEY_UP_ARROW if modified` matches the arrow only with modifiers.
+        // Why:      Plain arrows keep the existing short sequence.
+        KEY_UP_ARROW if modified => format!("\x1b[1;{parameter}A").into_bytes(),
+        KEY_UP_ARROW => b"\x1b[A".to_vec(),
+        KEY_DOWN_ARROW if modified => format!("\x1b[1;{parameter}B").into_bytes(),
+        KEY_DOWN_ARROW => b"\x1b[B".to_vec(),
+        KEY_RIGHT_ARROW if modified => format!("\x1b[1;{parameter}C").into_bytes(),
+        KEY_RIGHT_ARROW => b"\x1b[C".to_vec(),
+        KEY_LEFT_ARROW if modified => format!("\x1b[1;{parameter}D").into_bytes(),
+        KEY_LEFT_ARROW => b"\x1b[D".to_vec(),
+        KEY_HOME if modified => format!("\x1b[1;{parameter}H").into_bytes(),
+        KEY_HOME => b"\x1b[H".to_vec(),
+        KEY_END if modified => format!("\x1b[1;{parameter}F").into_bytes(),
+        KEY_END => b"\x1b[F".to_vec(),
+        KEY_INSERT if modified => format!("\x1b[2;{parameter}~").into_bytes(),
+        KEY_INSERT => b"\x1b[2~".to_vec(),
+        KEY_DELETE if modified => format!("\x1b[3;{parameter}~").into_bytes(),
+        KEY_DELETE => b"\x1b[3~".to_vec(),
+        KEY_PAGE_UP if modified => format!("\x1b[5;{parameter}~").into_bytes(),
+        KEY_PAGE_UP => b"\x1b[5~".to_vec(),
+        KEY_PAGE_DOWN if modified => format!("\x1b[6;{parameter}~").into_bytes(),
+        KEY_PAGE_DOWN => b"\x1b[6~".to_vec(),
+        KEY_F1 if modified => format!("\x1b[1;{parameter}P").into_bytes(),
+        KEY_F1 => b"\x1bOP".to_vec(),
+        KEY_F2 if modified => format!("\x1b[1;{parameter}Q").into_bytes(),
+        KEY_F2 => b"\x1bOQ".to_vec(),
+        KEY_F3 if modified => format!("\x1b[1;{parameter}R").into_bytes(),
+        KEY_F3 => b"\x1bOR".to_vec(),
+        KEY_F4 if modified => format!("\x1b[1;{parameter}S").into_bytes(),
+        KEY_F4 => b"\x1bOS".to_vec(),
+        KEY_F5 if modified => format!("\x1b[15;{parameter}~").into_bytes(),
+        KEY_F5 => b"\x1b[15~".to_vec(),
+        KEY_F6 if modified => format!("\x1b[17;{parameter}~").into_bytes(),
+        KEY_F6 => b"\x1b[17~".to_vec(),
+        KEY_F7 if modified => format!("\x1b[18;{parameter}~").into_bytes(),
+        KEY_F7 => b"\x1b[18~".to_vec(),
+        KEY_F8 if modified => format!("\x1b[19;{parameter}~").into_bytes(),
+        KEY_F8 => b"\x1b[19~".to_vec(),
+        KEY_F9 if modified => format!("\x1b[20;{parameter}~").into_bytes(),
+        KEY_F9 => b"\x1b[20~".to_vec(),
+        KEY_F10 if modified => format!("\x1b[21;{parameter}~").into_bytes(),
+        KEY_F10 => b"\x1b[21~".to_vec(),
+        KEY_F11 if modified => format!("\x1b[23;{parameter}~").into_bytes(),
+        KEY_F11 => b"\x1b[23~".to_vec(),
+        KEY_F12 if modified => format!("\x1b[24;{parameter}~").into_bytes(),
+        KEY_F12 => b"\x1b[24~".to_vec(),
+        _ => return None,
+    };
+    // What:     `return Some(bytes)` wraps the chosen sequence for the caller.
+    // Why:      `None` tells the caller this key is not in the function-key table.
+    return Some(bytes);
+}
+
+/// What:
+///      `fn encode_named_key(...) -> Option<Vec<u8>>` maps Slint special-key names to terminal byte sequences,
+///      incorporating Ctrl,
+///      Alt and Shift.
 /// Why:
 ///       Arrows and editing keys are escape sequences,
 ///  not printable text.
-fn encode_named_key(key_text: &str) -> Option<Vec<u8>> {
-    // What:     `let bytes = if ...` picks one byte slice for known special keys.
-    // Why:      Plain string comparisons avoid regex and keep the mapping explicit.
-    let bytes: &[u8] = if key_text == KEY_BACKSPACE {
-        b"\x7f"
+fn encode_named_key(
+    key_text: &str,
+    control: bool,
+    alt: bool,
+    shift: bool,
+) -> Option<Vec<u8>> {
+    // What:     `if let Some(encoded) = encode_modified_function_key(...)` tries the
+    //           arrow, editing and function keys first.
+    // Why:      Those keys share one xterm modifier format.
+    if let Some(encoded) = encode_modified_function_key(key_text, control, alt, shift) {
+        // What:     `return Some(encoded)` returns the encoded function key.
+        // Why:      No other table needs to be consulted.
+        return Some(encoded);
+    }
+    // What:     `let modified = control || alt || shift` checks for any modifier.
+    // Why:      Backspace, Tab, Return, Escape and Backtab change only with modifiers.
+    let modified = control || alt || shift;
+    // What:     `let parameter = modifier_parameter(...)` computes the xterm code.
+    // Why:      The CSI 27 sequences below name the held modifiers with it.
+    let parameter = modifier_parameter(control, alt, shift);
+    // What:     `let bytes: Vec<u8> = if ...` selects the encoding for the remaining keys.
+    // Why:      These keys have xterm's own rules rather than a single modifier form.
+    let bytes: Vec<u8> = if key_text == KEY_BACKSPACE {
+        if control {
+            if alt {
+                b"\x1b\x08".to_vec()
+            } else {
+                b"\x08".to_vec()
+            }
+        } else if alt {
+            b"\x1b\x7f".to_vec()
+        } else {
+            b"\x7f".to_vec()
+        }
     } else if key_text == KEY_TAB {
-        b"\t"
+        if control || (alt && shift) {
+            format!("\x1b[27;{parameter};9~").into_bytes()
+        } else if alt {
+            b"\x1b\t".to_vec()
+        } else if shift {
+            b"\x1b[Z".to_vec()
+        } else {
+            b"\t".to_vec()
+        }
     } else if key_text == KEY_RETURN {
-        b"\r"
+        if control || (alt && shift) {
+            format!("\x1b[27;{parameter};13~").into_bytes()
+        } else if shift {
+            b"\x1b[27;2;13~".to_vec()
+        } else if alt {
+            b"\x1b\r".to_vec()
+        } else {
+            b"\r".to_vec()
+        }
     } else if key_text == KEY_ESCAPE {
-        b"\x1b"
+        if modified && !(alt && !control && !shift) {
+            format!("\x1b[27;{parameter};27~").into_bytes()
+        } else if alt {
+            b"\x1b\x1b".to_vec()
+        } else {
+            b"\x1b".to_vec()
+        }
     } else if key_text == KEY_BACKTAB {
-        b"\x1b[Z"
-    } else if key_text == KEY_DELETE {
-        b"\x1b[3~"
-    } else if key_text == KEY_INSERT {
-        b"\x1b[2~"
-    } else if key_text == KEY_UP_ARROW {
-        b"\x1b[A"
-    } else if key_text == KEY_DOWN_ARROW {
-        b"\x1b[B"
-    } else if key_text == KEY_RIGHT_ARROW {
-        b"\x1b[C"
-    } else if key_text == KEY_LEFT_ARROW {
-        b"\x1b[D"
-    } else if key_text == KEY_HOME {
-        b"\x1b[H"
-    } else if key_text == KEY_END {
-        b"\x1b[F"
-    } else if key_text == KEY_PAGE_UP {
-        b"\x1b[5~"
-    } else if key_text == KEY_PAGE_DOWN {
-        b"\x1b[6~"
-    } else if key_text == KEY_F1 {
-        b"\x1bOP"
-    } else if key_text == KEY_F2 {
-        b"\x1bOQ"
-    } else if key_text == KEY_F3 {
-        b"\x1bOR"
-    } else if key_text == KEY_F4 {
-        b"\x1bOS"
-    } else if key_text == KEY_F5 {
-        b"\x1b[15~"
-    } else if key_text == KEY_F6 {
-        b"\x1b[17~"
-    } else if key_text == KEY_F7 {
-        b"\x1b[18~"
-    } else if key_text == KEY_F8 {
-        b"\x1b[19~"
-    } else if key_text == KEY_F9 {
-        b"\x1b[20~"
-    } else if key_text == KEY_F10 {
-        b"\x1b[21~"
-    } else if key_text == KEY_F11 {
-        b"\x1b[23~"
-    } else if key_text == KEY_F12 {
-        b"\x1b[24~"
+        if control || alt {
+            format!("\x1b[27;{};9~", modifier_parameter(control, alt, true)).into_bytes()
+        } else {
+            b"\x1b[Z".to_vec()
+        }
     } else {
         return None;
     };
-    // What:     `Some(bytes.to_vec())` copies the borrowed byte slice into an owned vector.
-    // Why:      The caller owns the returned bytes independently of this static mapping.
-    return Some(bytes.to_vec());
+    // What:     `return Some(bytes)` wraps the chosen sequence for the caller.
+    // Why:      The key name was recognized and encoded.
+    return Some(bytes);
 }
 
 /// What:

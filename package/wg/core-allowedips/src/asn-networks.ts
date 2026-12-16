@@ -2,10 +2,14 @@ import { mkdir, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import {
+  tagged,
+  type Logger,
+} from '@monochromatic-dev/logger-core/ts';
 
 import {
   CACHE_ABSENT,
+  type CacheAbsent,
   readAsnCache,
   writeAsnCache,
 } from './asn-cache.ts';
@@ -102,6 +106,131 @@ export function defaultAsnCacheDirectory(): string {
 }
 
 /**
+ Reads one ASN cache snapshot while treating invalid cache contents as absent.
+ 
+ A corrupt snapshot is ignored with a warning naming its path so refresh can replace it,
+ while filesystem errors other than cache validation still propagate.
+ 
+ @param cachePath - Per-ASN cache path.
+ 
+ @param targetAsn - ASN named during validation.
+ 
+ @param earliestMtimeMs - Oldest accepted modification time, or absent to accept stale cache.
+ 
+ @param logger - Function logger recording the ignored corrupt cache.
+ 
+ @returns Validated cache entries or explicit absence.
+ 
+ @example
+ ```ts
+ await readUsableAsnCache({
+   cachePath: '/tmp/cache_AS64500.txt',
+   targetAsn: 'AS64500',
+   logger,
+ });
+ ```
+ */
+async function readUsableAsnCache(
+  {
+    cachePath,
+    targetAsn,
+    earliestMtimeMs,
+    logger,
+  }: {
+    readonly cachePath: string;
+    readonly targetAsn: string;
+    readonly earliestMtimeMs?: number;
+    readonly logger: Logger;
+  },
+): Promise<readonly string[] | CacheAbsent> {
+  try {
+    if (earliestMtimeMs === undefined) {
+      return await readAsnCache({
+        cachePath,
+        targetAsn,
+      },);
+    }
+    return await readAsnCache({
+      cachePath,
+      targetAsn,
+      earliestMtimeMs,
+    },);
+  }
+  catch (error) {
+    if (!(error instanceof AsnDatabaseError))
+      throw error;
+    logger.warn(
+      `ignoring corrupt ASN cache at ${cachePath} for ${targetAsn}; refreshing from IPinfo Lite: ${String(error,)}`,
+    );
+    return CACHE_ABSENT;
+  }
+}
+
+/**
+ Fetches current ASN networks and falls back to a usable stale cache on failure.
+ 
+ @param cachePath - Per-ASN cache path used for the stale fallback.
+ 
+ @param targetAsn - ASN requested and named in diagnostics.
+ 
+ @param token - IPinfo Lite token used for the live fetch.
+ 
+ @param logger - Function logger recording fetch and fallback lifecycle.
+ 
+ @returns Fetched networks or validated stale cache entries.
+ 
+ @throws {@link AsnDatabaseError} when the fetch fails and no usable stale cache exists.
+ 
+ @example
+ ```ts
+ await fetchOrReadStaleCache({
+   cachePath: '/tmp/cache_AS64500.txt',
+   targetAsn: 'AS64500',
+   token: '',
+   logger,
+ });
+ ```
+ */
+async function fetchOrReadStaleCache(
+  {
+    cachePath,
+    targetAsn,
+    token,
+    logger,
+  }: {
+    readonly cachePath: string;
+    readonly targetAsn: string;
+    readonly token: string;
+    readonly logger: Logger;
+  },
+): Promise<readonly string[]> {
+  try {
+    return await fetchAsnNetworks({
+      targetAsn,
+      token,
+    },);
+  }
+  catch (error) {
+    logger.error(`live fetch failed for ${targetAsn}; attempting stale cache: ${String(error,)}`,);
+    /**
+     Valid stale cache used only after live refresh failure.
+     */
+    const stale = await readUsableAsnCache({
+      cachePath,
+      targetAsn,
+      logger,
+    },);
+    if (stale === CACHE_ABSENT) {
+      throw new AsnDatabaseError(
+        `IPinfo Lite lookup failed for ${targetAsn} and no cached fallback is available.`,
+        { cause: error, },
+      );
+    }
+    return stale;
+  }
+}
+
+/**
  Resolves every IPinfo Lite network assigned to one ASN with per-ASN caching.
  
  Fresh cache avoids network access.
@@ -159,48 +288,39 @@ export async function lookupAsnNetworks(
   /**
    Fresh cache result when snapshot is inside lifetime policy.
    */
-  const fresh = await readAsnCache({
+  const fresh = await readUsableAsnCache({
     cachePath,
     targetAsn,
     earliestMtimeMs: Date.now() - CACHE_LIFETIME_MS,
+    logger: fl,
   },);
   if (fresh !== CACHE_ABSENT) {
     fl.debug(`using fresh cache for ${targetAsn}`,);
     return fresh;
   }
+  /**
+   Current database records after cache expiration, absence, or corrupt cache.
+   */
+  const networks = await fetchOrReadStaleCache({
+    cachePath,
+    targetAsn,
+    token,
+    logger: fl,
+  },);
   try {
-    /**
-     Current database records after cache expiration or absence.
-     */
-    const networks = await fetchAsnNetworks({
-      targetAsn,
-      token,
-    },);
     await writeAsnCache({
       cacheDirectory,
       cachePath,
       targetAsn,
       text: networks.join(',',),
     },);
-    return networks;
   }
-  catch (error) {
-    fl.error(`live fetch failed for ${targetAsn}; attempting stale cache: ${String(error,)}`,);
-    /**
-     Valid stale cache used only after live refresh failure.
-     */
-    const stale = await readAsnCache({
-      cachePath,
-      targetAsn,
-    },);
-    if (stale === CACHE_ABSENT) {
-      throw new AsnDatabaseError(
-        `IPinfo Lite lookup failed for ${targetAsn} and no cached fallback is available.`,
-        { cause: error, },
-      );
-    }
-    return stale;
+  catch (cacheError) {
+    fl.warn(
+      `failed to write cache at ${cachePath} for ${targetAsn}; returning fetched networks: ${String(cacheError,)}`,
+    );
   }
+  return networks;
 }
 
 /**
@@ -225,30 +345,42 @@ export function createAsnLookup(
   }: CreateAsnLookupOptions,
 ): LookupAsnNetworks {
   /**
-   Pending and fulfilled lookups keyed by normalized caller input.
+   Pending and fulfilled lookups keyed by normalized caller input;
+   a rejected lookup is evicted so a later call retries it.
    */
   const lookupPromises = new Map<string, Promise<readonly string[]>>();
   return async function lookupAsnNetworksForGeneration(
     { asn, }: { readonly asn: string; },
   ): Promise<readonly string[]> {
     /**
+     Normalized ASN that every case and whitespace variant shares.
+     */
+    const normalizedAsn = normalizeAsn(asn,);
+    /**
      Existing coalesced lookup when ASN already appeared in this generation.
      */
-    const existing = lookupPromises.get(asn,);
+    const existing = lookupPromises.get(normalizedAsn,);
     if (existing !== undefined)
       return await existing;
     /**
      New lookup registered before awaiting so concurrent duplicates share it.
      */
     const pending = lookupAsnNetworks({
-      asn,
+      asn: normalizedAsn,
       cacheDirectory,
       token,
     },);
     lookupPromises.set(
-      asn,
+      normalizedAsn,
       pending,
     );
-    return await pending;
+    try {
+      return await pending;
+    }
+    catch (error) {
+      if (lookupPromises.get(normalizedAsn,) === pending)
+        lookupPromises.delete(normalizedAsn,);
+      throw error;
+    }
   };
 }

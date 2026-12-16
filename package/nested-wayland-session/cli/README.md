@@ -39,6 +39,11 @@ A plain-language overview is in
    so the app is checked the way it actually draws.
 - Shuts down cleanly when the hosted app exits,
    propagating the app's exit code.
+  A hosted app that a signal killed is reported as `128` plus the signal number,
+   never as success.
+- Closing the nested window asks the hosted app to close,
+   the same as `quit`,
+   then stops with the app's exit code.
 - Saves a screenshot of the current frame as a PNG when asked.
 - Records a frame sequence at a steady 60fps that holds even when the hosted app is laggy
   or resource-hungry (with optional systemd CPU isolation of the app).
@@ -1635,7 +1640,11 @@ sets its mode to `0600`,
 and then renames it to `PATH`.
 The socket is therefore never reachable with a looser mode,
 and a looser umask in the environment cannot widen it.
-A path that already exists is removed first.
+A stale socket at `PATH` (one no process is listening on) is replaced.
+An existing file of another kind,
+or a socket another session is still listening on,
+is refused with a message naming `PATH`,
+and nothing there is removed.
 The directory that holds `PATH` must exist and be writable by the user.
 The staging directory,
 named `.nws-control-<pid>-<n>`,
@@ -1785,6 +1794,9 @@ It also checks that `title` and `app-id` follow the client's own title change.
 - `record DIR [FPS] [FORMAT]` starts recording a frame sequence into `DIR` at `FPS` frames
   per second (default `60`) in `FORMAT` (`png` default,
    or `bmp`).
+   `DIR` must be absent or empty;
+   the command refuses a directory that already holds any entry,
+   so a second recording never replaces an earlier recording's frames.
    See [60fps recording](#60fps-recording).
 - `record stop` stops recording and answers with the measured statistics,
    for example `ok captured=180 dropped=0 failures=0 seconds=3.004 fps=59.9`.
@@ -1807,7 +1819,11 @@ It also checks that `title` and `app-id` follow the client's own title change.
   see [Read the accessibility tree](#read-the-accessibility-tree).
 - `gpu` answers the device the compositor renders on;
   see [Choosing the GPU](#choosing-the-gpu).
-- `quit` stops the compositor.
+- `quit` asks the hosted app to close,
+  waits for it to exit,
+  forces it after a short grace period if it ignores the close request,
+  and stops the compositor with the app's exit code.
+  Closing the nested window does the same.
 
 Payloads are passed through verbatim:
 `type` text and the `screenshot` path keep their spaces and are never interpreted by a shell,
@@ -1841,6 +1857,8 @@ in-process features rather than external tools:
    and there is no `/dev/uinput` involvement.
 - The control API is a Unix socket whose blocking-IO thread forwards parsed commands to
   the render thread over a channel and returns each result.
+  A transient accept error is logged and retried after a short pause,
+  so one failed accept does not stop the control API.
 - Every D-Bus step on the private bus has a time bound.
   zbus 6 has no blocking API,
   so each synchronous thread drives zbus's async API with `zbus::block_on`,

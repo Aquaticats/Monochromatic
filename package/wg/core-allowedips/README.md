@@ -31,6 +31,11 @@ The default cache directory is `$WG_ALLOWEDIPS_CACHE_DIRECTORY`,
 then `$XDG_CACHE_HOME/wg-allowedips/asn`,
 then `~/.cache/wg-allowedips/asn`.
 Set `IPINFO_TOKEN` when a missing or expired cache may need a refresh.
+A cache file with invalid entries is ignored with a warning naming its path and refreshed from IPinfo Lite,
+so a corrupt snapshot does not keep an ASN failing.
+A failed cache write is reported without discarding the networks that the live fetch already returned.
+Input entries resolve with bounded concurrency,
+so a large input does not start one DNS lookup or IPinfo request per entry at once.
 
 Callers with another data owner can construct an ASN adapter with `createAsnLookup({ cacheDirectory, token })`.
 The low-level `lookupAsnNetworks({ asn, cacheDirectory, token })` API never infers a workspace path.

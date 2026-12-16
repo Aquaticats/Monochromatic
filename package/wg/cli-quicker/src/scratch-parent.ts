@@ -5,6 +5,7 @@ import {
 import { homedir, } from 'node:os';
 import {
   dirname,
+  isAbsolute,
   join,
 } from 'node:path';
 
@@ -37,18 +38,23 @@ export async function scratchParent(): Promise<string> {
     join,
   },);
   /**
-   Default user cache directory used when `XDG_CACHE_HOME` is unset.
+   Default user cache directory used when `XDG_CACHE_HOME` is unset or names no absolute path.
    */
   const defaultCacheHome = join(
     homedir(),
     '.cache',
   );
   /**
-   User cache root from the XDG override or the default cache directory.
+   Configured cache root, which the XDG specification ignores when it is empty or relative.
    */
-  const cacheHome = process.env
-    .XDG_CACHE_HOME
-    ?? defaultCacheHome;
+  const configuredCacheHome = process.env
+    .XDG_CACHE_HOME;
+  /**
+   User cache root from an absolute XDG override or the default cache directory.
+   */
+  const cacheHome = ((configuredCacheHome !== undefined) && isAbsolute(configuredCacheHome,))
+    ? configuredCacheHome
+    : defaultCacheHome;
   /**
    Directory under which every monochromatic tool keeps its scratch.
    */

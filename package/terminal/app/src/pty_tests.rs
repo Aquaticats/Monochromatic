@@ -13,6 +13,7 @@
 use super::{
     PtyEvent,
     PtySession,
+    pty_size_from_geometry,
 };
 // What:     `use crate::engine::ViewportGeometry;` imports the shared geometry type.
 // Why:      PTY tests need the same size object as the app.
@@ -36,6 +37,34 @@ use std::{
 // Why:      The test can use `?` across PTY, channel, and UTF-8-adjacent helpers
 //           without naming one boxed trait-object error type.
 use anyhow::Result;
+
+#[test]
+fn scales_fractional_cell_metrics_before_truncating() {
+    let geometry = ViewportGeometry {
+        cols: 10,
+        rows: 3,
+        cell_width_px: 9.6,
+        cell_height_px: 18.4,
+    };
+    let size = pty_size_from_geometry(geometry);
+    assert_eq!(size.cols, 10);
+    assert_eq!(size.rows, 3);
+    assert_eq!(size.pixel_width, 96);
+    assert_eq!(size.pixel_height, 55);
+}
+
+#[test]
+fn clamps_overflowing_pixel_size_to_u16_max() {
+    let geometry = ViewportGeometry {
+        cols: 80,
+        rows: 4000,
+        cell_width_px: 9.0,
+        cell_height_px: 18.0,
+    };
+    let size = pty_size_from_geometry(geometry);
+    assert_eq!(size.pixel_width, 720);
+    assert_eq!(size.pixel_height, u16::MAX);
+}
 
 #[test]
 fn spawns_command_and_reads_output() -> Result<()> {
