@@ -5,25 +5,18 @@
 //!  The owner's answer of 2026-11-23 stops such a unit through that manager
 //!  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
 //!  "A holder whose copy is locked (V10)"),
-//!  and the design says which four reads part the two routes:
-//!  the namespace's owner,
-//!  the unit's name in the task's control-group line,
-//!  the manager's own answer for that name,
-//!  and the caller's protected set,
-//!  which the preflight reads first
+//!  and the design says the task's control-group line names that unit
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The locked holder,
 //!  and the unit the wrapper may stop").
-//!  A locked holder that is not such a unit,
-//!  a bubblewrap sandbox or a rootless container started by hand,
-//!  has no manager to stop it through and stays refused,
-//!  so this module answers why instead of guessing.
+//!  The act weighs a locked holder by this read,
+//!  and the stop names that unit to the manager.
 //!  The reads are values,
 //!  which is what lets a control show every refusal without a manager and without a lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const unit = aLockedHoldersUnit(cgroupLine, ourUid, managersState); // throws NotTheAccountsUnit
+//! const unit = theUnitOfTheAccountsManager(cgroupLine, ourUid); // throws NotTheAccountsUnit
 //! ```
 
 /// What:
@@ -70,12 +63,11 @@ pub const SERVICE_UNIT_SUFFIX: &str = ".service";
 /// Why:
 ///  Each answer names a different next act for the person:
 ///  a holder of another manager is left alone,
-///  a scope is left alone,
-///  and a unit the manager does not hold is not this account's to stop either.
+///  and a scope is left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type NotTheAccountsUnit = 'not-the-accounts-manager' | 'not-a-service-unit' | 'the-manager-does-not-hold-it';
+/// type NotTheAccountsUnit = 'not-the-accounts-manager' | 'not-a-service-unit';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NotTheAccountsUnit {
@@ -85,15 +77,13 @@ pub enum NotTheAccountsUnit {
     /// The last segment is not a service unit,
     /// such as a `session-<n>.scope`.
     NotAServiceUnit,
-    /// The account's manager answered for no unit of that name.
-    TheManagerDoesNotHoldIt,
 }
 
 impl NotTheAccountsUnit {
     /// What:
     ///  The word a report and the refusal's sentence name this answer by.
     /// Why:
-    ///  A reader of a refusal asks which of the three it met,
+    ///  A reader of a refusal asks which of the two it met,
     ///  and the sentence the person reads is `a_locked_holder`'s.
     ///
     /// In TS you'd write (pseudocode):
@@ -104,39 +94,8 @@ impl NotTheAccountsUnit {
         return match self {
             NotTheAccountsUnit::NotTheAccountsManager => "not-the-accounts-manager",
             NotTheAccountsUnit::NotAServiceUnit => "not-a-service-unit",
-            NotTheAccountsUnit::TheManagerDoesNotHoldIt => "the-manager-does-not-hold-it",
         };
     }
-}
-
-/// What:
-///  One locked holder this arm may stop:
-///  its mount namespace,
-///  the service unit whose tasks live in it,
-///  the control-group path the task's line named,
-///  and the task the reads were made of.
-/// Why:
-///  The stop names the unit to the manager and the journal line names the unit,
-///  its control group and the namespace that goes with it,
-///  so the three travel together and a caller cannot pair one holder's namespace with another's unit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ALockedHoldersUnit = { namespace: string; unit: string; cgroup: string; task: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ALockedHoldersUnit {
-    /// The mount namespace's kernel identity,
-    /// such as `mnt:[4026532001]`.
-    pub namespace: String,
-    /// The unit's name as the manager spells it,
-    /// such as `watcher.service`.
-    pub unit: String,
-    /// The unit's control-group path,
-    /// as `/proc/<pid>/cgroup` printed it.
-    pub cgroup: String,
-    /// The task whose line and namespace the reads were made of.
-    pub task: i32,
 }
 
 /// What:
@@ -233,54 +192,6 @@ pub fn the_unit_of_the_accounts_manager(
     // return last;
     // ```
     return Ok(String::from(last));
-}
-
-/// What:
-///  The unit's name,
-///  when the account's own manager answered for it.
-/// Why:
-///  `GetUnit` fails for a name a manager has not loaded,
-///  and only a unit that manager holds is one it may stop,
-///  so a name it does not hold is refused rather than stopped.
-///
-/// # Errors
-/// The manager answered for no unit of that name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unit = theUnitTheManagerHolds('watcher.service', 'active'); // 'watcher.service'
-/// ```
-pub fn the_unit_the_manager_holds(
-    unit: &str,
-    its_state: Option<&str>,
-) -> Result<String, NotTheAccountsUnit> {
-    return match its_state {
-        Some(_state) => Ok(String::from(unit)),
-        None => Err(NotTheAccountsUnit::TheManagerDoesNotHoldIt),
-    };
-}
-
-/// What:
-///  The whole read from a task's control-group line and the manager's answer to the unit this removal may stop.
-/// Why:
-///  The preflight makes one decision per locked holder,
-///  and one call answering the unit or the reason keeps the two reads in the design's order.
-///
-/// # Errors
-/// The line names no unit of this account's own manager,
-/// or that manager answered for no unit of the name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unit = aLockedHoldersUnit(line, 0, managerState); // 'watcher.service'
-/// ```
-pub fn a_locked_holders_unit(
-    cgroup_line: &str,
-    our_uid: u32,
-    its_state: Option<&str>,
-) -> Result<String, NotTheAccountsUnit> {
-    let unit: String = the_unit_of_the_accounts_manager(cgroup_line, our_uid)?;
-    return the_unit_the_manager_holds(unit.as_str(), its_state);
 }
 
 /// Controls stay out of the release executable.

@@ -2364,8 +2364,6 @@ fn phase_taskless(fixture: &Fixture) -> String {
         blind: &[],
         unenterable: &[],
         locked: &[],
-        // A namespace no task holds is no service unit of the account's own manager, so there is none to stop here.
-        locked_units: &[],
         parents_not_the_checkout: &[],
         structural: &[],
         unendable: &[],
