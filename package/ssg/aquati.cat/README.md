@@ -199,6 +199,12 @@ Variable axes (`wght`,
 `opsz`,
 `FILL`,
 `GRAD`) are preserved.
+The STAT table is dropped during subsetting:
+hb-subset-wasm's HarfBuzz build (`HB_NO_STYLE`) prunes the name records STAT's axis-value entries reference while passing STAT through,
+so Firefox's font sanitizer logged those dangling nameIDs as console errors before discarding the table anyway,
+and no browser renders from STAT (fvar/gvar carry the variable axes).
+The full trace is in `doc/troubleshooting/hb-subset-stat-dangling-nameids.md`;
+`font-subset-options.unit.test.ts` checks the shipped fonts and one real subset call for dangling STAT references.
 
 Subsetting is **not** part of `build`.
 It takes a few seconds and its input
