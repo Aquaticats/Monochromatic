@@ -141,7 +141,20 @@ export async function startSite({ controlRoot, }: { controlRoot: string; },): Pr
 function probeScript(families: readonly string[],): string {
   return `(async () => {
   const families = ${JSON.stringify(families,)};
-  const mounted = document.getElementById("dc-root");
+  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  let mounted = null;
+  const mountStart = Date.now();
+  while (Date.now() - mountStart < 2000) {
+    mounted = document.getElementById("dc-root");
+    if (mounted && mounted.children.length > 0) break;
+    await wait(40);
+  }
+  const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+  const linkStart = Date.now();
+  while (Date.now() - linkStart < 2000 && links.some(link => !link.sheet)) {
+    await wait(30);
+  }
+  await Promise.race([document.fonts.ready, wait(2000)]);
   const fonts = {};
   for (const family of families) {
     try {
