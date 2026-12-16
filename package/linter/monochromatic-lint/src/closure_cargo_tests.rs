@@ -24,6 +24,7 @@ use super::{
     compiler_program_for,
     dependencies_missing,
     dylint_probe,
+    path_with_rustup_proxy_first,
     run_dylint,
     rustc_dev_missing_in,
 };
@@ -37,12 +38,18 @@ use crate::closure_offline_answer::{
 };
 use crate::{
     closure_probe::PackageSetup,
-    closure_stub_support::scenario,
+    closure_stub_support::{
+        Scenario,
+        scenario,
+    },
     test_fs::Fixture,
 };
-use std::path::{
-    Path,
-    PathBuf,
+use std::{
+    ffi::OsStr,
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// The default program is `cargo`,
@@ -877,17 +884,115 @@ fn the_dylint_run_has_the_documented_arguments_and_environment() {
     };
     let library: PathBuf = stub.directory.join("lib dir");
     let manifest: PathBuf = stub.directory.join("pkg dir").join("Cargo.toml");
-    let run = run_dylint(&stub.cargo, &library, &manifest, &setup).expect("starts");
+    let proxy: PathBuf = fixture_proxy(&stub);
+    let shadow: PathBuf = stub.directory.join("shadow-bin");
+    std::fs::create_dir_all(&shadow).expect("shadow directory");
+    let search: std::ffi::OsString =
+        std::env::join_paths([shadow.as_path(), proxy.as_path()]).expect("search path");
+    let run =
+        run_dylint(&stub.cargo, &library, &manifest, &setup, search.as_os_str()).expect("starts");
     assert!(run.success);
     assert_eq!(run.stdout, b"{\"reason\":\"build-finished\"}\n");
     assert_eq!(run.stderr, "progress\n");
+    let expected_path: std::ffi::OsString =
+        std::env::join_paths([proxy.as_path(), shadow.as_path(), proxy.as_path()])
+            .expect("expected path");
     let expected: String = format!(
-        "dylint|dylint --path {} --manifest-path {} -- --locked --message-format json --target aarch64-linux-android| DYLINT_RUSTFLAGS={DYLINT_FLAGS} CARGO_NET_OFFLINE=true {RUSTUP_INSTALLS_NOTHING}=0{} STUB_MARKER=a value with spaces",
+        "dylint|dylint --path {} --manifest-path {} -- --locked --message-format json --target aarch64-linux-android| DYLINT_RUSTFLAGS={DYLINT_FLAGS} CARGO_NET_OFFLINE=true {RUSTUP_INSTALLS_NOTHING}=0{} STUB_MARKER=a value with spaces PATH={}",
         library.display(),
         manifest.display(),
-        inherited_environment()
+        inherited_environment(),
+        expected_path.to_string_lossy()
     );
     assert_eq!(stub.calls(), vec![expected]);
+}
+
+/// What:
+///  A directory holding an executable `rustup` that the PATH search can find.
+/// Why:
+///  The controls need a rustup proxy directory of their own,
+///  so they never depend on the host's own `PATH`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fixtureProxy(stub: Scenario): Path;
+/// ```
+fn fixture_proxy(stub: &Scenario) -> PathBuf {
+    let proxy: PathBuf = stub.directory.join("proxy-bin");
+    std::fs::create_dir_all(&proxy).expect("proxy directory");
+    std::fs::hard_link(&stub.cargo, proxy.join("rustup")).expect("rustup link");
+    return proxy;
+}
+
+/// What:
+///  The PATH list put a rustup proxy directory first when one is on the search path.
+/// Why:
+///  `cargo-dylint` removes `RUSTUP_TOOLCHAIN` before building the library and `dylint-link` reads it;
+///  the proxy `cargo` restores it from the library's `rust-toolchain.toml`.
+///  A search path without `rustup` is left for the inherited environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('pathWithRustupProxyFirst', ...);
+/// ```
+#[test]
+fn a_rustup_proxy_directory_is_put_first_when_the_search_path_has_one() {
+    let stub = scenario(&[]);
+    let proxy: PathBuf = fixture_proxy(&stub);
+    let shadow: PathBuf = stub.directory.join("shadow-bin");
+    std::fs::create_dir_all(&shadow).expect("shadow directory");
+    let after: std::ffi::OsString =
+        std::env::join_paths([shadow.as_path(), proxy.as_path()]).expect("search path");
+    let widened: std::ffi::OsString =
+        std::env::join_paths([proxy.as_path(), shadow.as_path(), proxy.as_path()])
+            .expect("widened path");
+    assert_eq!(
+        path_with_rustup_proxy_first(after.as_os_str()),
+        Some(widened)
+    );
+    let first: std::ffi::OsString =
+        std::env::join_paths([proxy.as_path(), shadow.as_path()]).expect("search path");
+    assert_eq!(
+        path_with_rustup_proxy_first(first.as_os_str()),
+        Some(first.clone())
+    );
+    assert_eq!(path_with_rustup_proxy_first(OsStr::new("")), None);
+}
+
+/// What:
+///  A dylint run puts the rustup proxy directory first in its child's PATH.
+/// Why:
+///  The child is the process whose own `cargo` calls rebuild the Dylint library;
+///  a `cargo-shadow` first on the caller's PATH otherwise stands in front of the proxy and loses `RUSTUP_TOOLCHAIN`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a dylint run widens PATH with the rustup proxy first', ...);
+/// ```
+#[test]
+fn a_dylint_run_puts_a_rustup_proxy_directory_before_the_caller_search_path() {
+    let stub = scenario(&[("dylint.stdout", "{\"reason\":\"build-finished\"}\n")]);
+    let proxy: PathBuf = fixture_proxy(&stub);
+    let shadow: PathBuf = stub.directory.join("shadow-bin");
+    std::fs::create_dir_all(&shadow).expect("shadow directory");
+    let search: std::ffi::OsString =
+        std::env::join_paths([shadow.as_path(), proxy.as_path()]).expect("search path");
+    run_dylint(
+        &stub.cargo,
+        Path::new("/lib"),
+        Path::new("/p/Cargo.toml"),
+        &PackageSetup::default(),
+        search.as_os_str(),
+    )
+    .expect("starts");
+    let expected_path: std::ffi::OsString =
+        std::env::join_paths([proxy.as_path(), shadow.as_path(), proxy.as_path()])
+            .expect("expected path");
+    let line: &String = &stub.calls()[0];
+    assert!(
+        line.ends_with(&format!(" PATH={}", expected_path.to_string_lossy())),
+        "{line}"
+    );
 }
 
 /// What:
@@ -926,6 +1031,7 @@ fn the_dylint_run_does_not_ask_for_all_targets() {
         Path::new("/lib"),
         Path::new("/p/Cargo.toml"),
         &PackageSetup::default(),
+        OsStr::new(""),
     )
     .expect("starts");
     assert!(!stub.calls()[0].contains("--all-targets"));
@@ -941,6 +1047,7 @@ fn a_failing_run_is_returned_with_its_status() {
         Path::new("/lib"),
         Path::new("/p/Cargo.toml"),
         &PackageSetup::default(),
+        OsStr::new(""),
     )
     .expect("starts");
     assert!(!run.success);
@@ -956,6 +1063,7 @@ fn a_program_that_does_not_start_is_an_error() {
         Path::new("/lib"),
         Path::new("/p/Cargo.toml"),
         &PackageSetup::default(),
+        OsStr::new(""),
     )
     .expect_err("no program");
     assert!(error.contains("does not start"), "{error}");
