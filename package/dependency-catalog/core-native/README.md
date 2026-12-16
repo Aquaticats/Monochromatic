@@ -47,6 +47,8 @@ then writes (write mode) or diffs (check mode) what comes back.
   grouping literals across crates so the result does not depend on crate order,
   raising existing floors,
   and refusing exact pins and incompatible requirements with a named-catalog fix.
+- Checks a literal that selects a named catalog against that entry's version range and `package` rename,
+  reporting either mismatch as a sync issue.
 - Rewrites literal use sites to `workspace = true`,
   keeping `features`,
   `optional` and `default-features`.

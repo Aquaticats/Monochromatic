@@ -241,6 +241,8 @@ and the warning says the rule's outputs are neither written nor checked.
   through `toml_edit`,
   so comments,
   order and unowned keys survive and a conforming file is not rewritten.
+  An edit whose `path` is empty is refused at config decode with that path's pointer,
+  rather than silently setting nothing.
   A path whose last key already holds a table,
   an array of tables or an inline table is a `toml-key-shape` finding naming the file,
   the key and what stands there: `check` fails and `write` writes nothing into that file,
@@ -251,6 +253,8 @@ and the warning says the rule's outputs are neither written nor checked.
   through the bytes of the one member an edit owns,
   so member order,
   indentation and unowned members survive and a conforming file is not rewritten.
+  An edit whose `path` is empty is refused at config decode with that path's pointer,
+  rather than silently setting nothing.
   A member the manifest does not have is added as the last member of the object its path addresses;
   the added line takes the file's own line ending (CRLF when the file holds one) and the indentation unit of
   its first indented line,
@@ -330,6 +334,8 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   `explain`),
   `configPath`,
   and `expectedDir` or `path`;
+  an `explain` run requires a string `path`,
+  and a request without one is refused with an error line before any run starts.
   events stream back as `event` notifications,
   then the response carries `exitCode`.
   A connection lost before the response is reported and never replayed.
