@@ -12,7 +12,6 @@ import { execFileSync, spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   existsSync,
-  mkdtempSync,
   readFileSync,
   readdirSync,
   statSync,
@@ -20,7 +19,6 @@ import {
 import {
   availableParallelism,
   homedir,
-  tmpdir,
 } from 'node:os';
 import {
   dirname,
@@ -390,7 +388,9 @@ const tasks: Record<string, TaskDefinition> = {
     run: {
       shell: 'node --input-type=module-typescript -e',
       run: `
-const planPath = join(mkdtempSync(join(tmpdir(), 'changeset-plan-')), 'plan.json')
+const { mkdtempDisposableSync } = await import('node:fs')
+using planDirectory = mkdtempDisposableSync(join(scratchBase(), 'changeset-plan-'))
+const planPath = join(planDirectory.path, 'plan.json')
 execFileSync('changeset', ['publish-plan', '--output', planPath], { stdio: 'inherit' })
 const { plan } = JSON.parse(readFileSync(planPath, 'utf8'))
 const names = plan.flat().filter((entry) => entry.kind === 'publish').map((entry) => entry.name)
