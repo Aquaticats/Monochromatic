@@ -2244,6 +2244,19 @@ the writable set and both.
 The repository's own test starts a scope from inside the unit the launcher builds,
 and requires the checkout to stay read-only around it.
 
+Since 2026-12-16T16:44:56-05:00 the launcher asks for no closed folder,
+so what follows describes the enclosure that is there and switched off.
+The owner's words of 2026-12-16 decide it:
+"Protection:
+prefer allow when something useful has to be blocked too."
+With it on,
+`gh` found no login inside a run (issue 6998),
+and every run held a copy of every worktree's mount,
+so no finished worktree could be removed (issue 6992).
+The guard that reads each shell command for a write into the main checkout stays on.
+`theCheckoutStaysOpen` in `src/start-pi-run-in-a-worktree.ts` is the switch;
+it goes back when both issues are mended inside the enclosure.
+
 The unit is started with the checkout read-only:
 the checkout's own path is a `ReadOnlyPaths=`,
 and a `ReadWritePaths=` carves the run's worktree out of it,
