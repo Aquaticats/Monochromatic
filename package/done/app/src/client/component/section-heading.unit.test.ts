@@ -296,16 +296,17 @@ await describe({
         expect(shadowChildByClass(element, 'heading',),).toBe(heading,);
         expect(heading.attributes.get('aria-expanded',),).toBe('false',);
         expect(content.style.display,).toBe('none',);
-        expect(element.events,).toEqual([{ type: 'toggle', detail: { open: false, }, },],);
+        expect(element.events,).toHaveLength(1,);
+        expect(element.events[0]?.type,).toBe('toggle',);
+        expect(element.events[0]?.detail,).toEqual({ open: false, },);
 
         clickElement(heading,);
         expect(shadowChildByClass(element, 'heading',),).toBe(heading,);
         expect(heading.attributes.get('aria-expanded',),).toBe('true',);
         expect(content.style.display,).toBe('flex',);
-        expect(element.events,).toEqual([
-          { type: 'toggle', detail: { open: false, }, },
-          { type: 'toggle', detail: { open: true, }, },
-        ],);
+        expect(element.events,).toHaveLength(2,);
+        expect(element.events[1]?.type,).toBe('toggle',);
+        expect(element.events[1]?.detail,).toEqual({ open: true, },);
       },
     },),
   ],
