@@ -299,6 +299,25 @@ await describe({
           },
         },),
         it({
+          name: 'accepts XML whitespace between key and string value',
+          fn: async () => {
+            expect(parseDiskutilVolumeUuid(
+              '<plist><dict>\n\t<key>VolumeUUID</key>\n\t<string>ABCD-1234</string>\n</dict></plist>',
+            ),).toBe('abcd-1234',);
+          },
+        },),
+        it({
+          name: 'rejects a non-string VolumeUUID value even when a later key has a string',
+          fn: async () => {
+            expect(() => parseDiskutilVolumeUuid(
+              '<key>VolumeUUID</key><integer>1</integer><key>VolumeName</key><string>ABCD-1234</string>',
+            ),).toThrow(TypeError,);
+            expect(() => parseDiskutilVolumeUuid(
+              '<key>VolumeUUID</key><dict><key>Name</key><string>ABCD-1234</string></dict>',
+            ),).toThrow(TypeError,);
+          },
+        },),
+        it({
           name: 'rejects absent malformed unterminated and unsafe plist values',
           fn: async () => {
             expect(() => parseDiskutilVolumeUuid('<plist><dict></dict></plist>',),).toThrow(TypeError,);

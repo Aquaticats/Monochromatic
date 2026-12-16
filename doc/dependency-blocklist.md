@@ -227,7 +227,9 @@ every package whose manifest declares `array.prototype.flat` produces one stderr
 ```
 
 If any consumer evaluates `require('array.prototype.flat')`,
-the stub's `index.cjs` throws an error pointing at this doc.
+the stub's `index.cjs` throws an error pointing at the policy table,
+the pnpm install log that names the blocked dependency and the policy reason,
+and this doc.
 
 ### Silent for a soft migration
 
@@ -423,7 +425,9 @@ etc.).
     exercise the import in a probe script.
    From the repo root:
     `node -e "require('<blocked-pkg>')"`.
-   Expect the stub's error message naming this doc.
+   Expect the stub's error message naming the policy table,
+   the pnpm install log that names the blocked dependency and the policy reason,
+   and this doc.
 4. For a silent stub,
     probe with `node -e "console.log(require('<blocked-pkg>'))"`.
    Expect the printed value to look like `Proxy([Function: silentStub])`;

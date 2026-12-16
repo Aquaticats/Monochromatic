@@ -12,6 +12,18 @@ The charter is narrow.
 Only formatters that the platform `Intl` APIs explicitly do not cover go here.
 Anything `Intl` already handles should be called directly at the consumer.
 
+## Input contract
+
+All three formatters reject `NaN` and positive or negative infinity with `NonFiniteNumberError`,
+because no finite display value exists for them.
+`formatBytes` clamps negative counts to zero and rounds fractional counts to the nearest byte.
+`formatDuration` clamps negative elapsed times to zero and keeps fractional milliseconds.
+`formatTrackedDuration` clamps negative and fractional seconds to a non-negative integer.
+At every unit boundary the displayed unit follows the rounded value,
+so `formatDuration(999.6)` renders `1.0s` instead of `1000ms` and
+`formatBytes(1_048_064)` renders `1.0 MiB` instead of `1024 KiB`.
+The package exports `NonFiniteNumberError` for callers that inspect the rejected value.
+
 ## Exports
 
 <table>

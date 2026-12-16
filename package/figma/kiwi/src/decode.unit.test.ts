@@ -72,6 +72,11 @@ const ONE_POINT_ZERO_VARFLOAT = new Uint8Array([0x7F, 0x00, 0x00, 0x00,],);
 const NESTING_LEVELS_BEYOND_LIMIT = 40;
 
 /**
+ Repeated-field item count the crafted message declares with no bytes to back it.
+ */
+const DECLARED_ITEMS_WITHOUT_PAYLOAD = 5;
+
+/**
  Builds a struct field descriptor.
  
  @param name - Field name.
@@ -451,6 +456,36 @@ await describe({
               __type: 'List',
               ids: [7, 9,],
             },);
+          },
+        },),
+        it({
+          name: 'throws when a repeated field declares more items than bytes remain',
+          fn: async () => {
+            const item = structDefinition({
+              fields: [field({ name: 'label', tag: 1, type: STRING_TYPE, },),],
+              kind: 'MESSAGE',
+              name: 'Item',
+            },);
+            const list = structDefinition({
+              fields: [field({
+                isArray: true,
+                name: 'items',
+                tag: 1,
+                type: 0,
+              },),],
+              kind: 'MESSAGE',
+              name: 'List',
+            },);
+            const refusal = decodeRefusal(() => decodeMessage({
+              def: list,
+              depth: 0,
+              reader: createBinaryReader({
+                data: new Uint8Array([0x01, DECLARED_ITEMS_WITHOUT_PAYLOAD,],),
+              },),
+              schema: schemaOf({ definitions: [item, list,], },),
+            },),);
+            expect(refusal.message,).toContain(`declares ${String(DECLARED_ITEMS_WITHOUT_PAYLOAD,)} items`,);
+            expect(refusal.message,).toContain('0 bytes remain',);
           },
         },),
         it({

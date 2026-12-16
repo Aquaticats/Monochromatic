@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
  The stand-in Pi the check after a merge to this package's source starts the driver against: it answers the three questions a start
- asks, takes the prompt as Pi does, and reports the masking of this machine's secret values as armed.
+ asks, takes the prompt as Pi does, and reports the masking of this machine's secret values as armed. In its `a-turn-and-a-gh-login`
+ behaviour it also asks `gh issue view` for one issue, inside whatever namespace the unit the stand-in `systemd-run` runs it in gives
+ it, and writes what the command answered beside its session file (`./gh-login-of-a-run.ts`).
 
  The check writes a shell program beside it, named `pi` on the run's `PATH`, which answers `--help` as Pi does and starts this file with
  `--mode rpc` and the rest of Pi's words. That shell program names this start's behaviour, which is
- `what-the-stand-in-pi-of-a-check-answers.ts`'s own words: `a-turn` takes the prompt and ends the run, and `nothing` reads every message
- and answers none, as a Pi whose session never finishes loading does.
+ `what-the-stand-in-pi-of-a-check-answers.ts`'s own words: `a-turn` takes the prompt and ends the run, `a-turn-and-a-gh-login` takes it
+ and also asks `gh issue view` for one issue, and `nothing` reads every message and answers none, as a Pi whose session never finishes
+ loading does.
 
  Nothing here is a claim about Pi: the record shapes it writes are the ones this package's own unit tests hand the driver
  (`stand-in-pi-records-fixture.ts`), so the check reports what the driver does with an answer of that shape. It writes no value from its
@@ -16,6 +19,7 @@
  */
 
 import { writeFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
 import {
   env,
   exit,
@@ -32,11 +36,16 @@ import {
 import {
   A_TURN_BEHAVIOUR,
   commandListOf,
+  GH_LOGIN_BEHAVIOUR,
+  GH_LOGIN_FILE_NAME,
   NOTHING_BEHAVIOUR,
   STAND_IN_PI_BEHAVIOUR_VARIABLE,
   STAND_IN_REPLY,
   standInSessionFileIn,
+  THE_ISSUE_THE_CHECK_ASKS_FOR,
+  THE_REPOSITORY_THE_ISSUE_IS_IN,
 } from './what-the-stand-in-pi-of-a-check-answers.ts';
+import { runCommandWithChildProcess, } from './run-command.ts';
 
 //region Constants
 
@@ -61,6 +70,12 @@ const MILLISECONDS_PER_SECOND = 1_000;
  process's exit is what tells it the run ended.
  */
 const LEAVING_GRACE_MILLISECONDS = 200;
+
+/**
+ How long the `gh issue view` question the check asks may take, in milliseconds: the command reaches GitHub, and a slow answer is
+ still an answer while it is inside this bound.
+ */
+const GH_QUESTION_MILLISECONDS = 60_000;
 
 //endregion Constants
 
@@ -122,17 +137,73 @@ function answer({
 //region What this stand-in answers
 
 /**
+ Asks for one issue with `gh`, in the namespace of the unit the stand-in `systemd-run` started this stand-in in, and writes what it
+ answered beside the stand-in's session file for the check to read.
+
+ @example
+ ```ts
+ await askGhForOneIssue();
+ ```
+ */
+async function askGhForOneIssue(): Promise<void> {
+  /**
+   What the command answered, on both streams.
+   */
+  const answered = await runCommandWithChildProcess({
+    command: 'gh',
+    words: [
+      'issue',
+      'view',
+      THE_ISSUE_THE_CHECK_ASKS_FOR,
+      '--repo',
+      THE_REPOSITORY_THE_ISSUE_IS_IN,
+      '--json',
+      'number',
+    ],
+    folder: env.TMPDIR ?? process.cwd(),
+    timeoutMilliseconds: GH_QUESTION_MILLISECONDS,
+  },);
+  await writeFile(
+    join(
+      env.TMPDIR ?? '.',
+      GH_LOGIN_FILE_NAME,
+    ),
+    `${JSON.stringify(
+      {
+        status: answered.status,
+        stdout: answered.stdout,
+        stderr: answered.stderr,
+        ...((answered.problem === undefined) ? {} : { problem: answered.problem }),
+      },
+      undefined,
+      2
+    )}\n`,
+  );
+}
+
+/**
  Takes one message as Pi does: the answer the prompt is owed, then the records of a turn that produced one reply.
 
  @param id - the prompt's identifier
 
+ @param behaviour - the behaviour this start was given, which says whether it also asks for one issue with `gh`
+
 @example
  ```ts
- takeTheTurn({ id: 'c1', },);
+ await takeTheTurn({ id: 'c1', behaviour: A_TURN_BEHAVIOUR },);
  ```
  */
-function takeTheTurn({ id, }: { readonly id: unknown },): void {
+async function takeTheTurn({
+  id,
+  behaviour: thisStarts,
+}: {
+  readonly id: unknown;
+  readonly behaviour: string;
+},): Promise<void> {
   answer({ id, },);
+  if (thisStarts === GH_LOGIN_BEHAVIOUR) {
+    await askGhForOneIssue();
+  }
   emit({ type: 'agent_start', },);
   emit({ type: 'turn_start', },);
   emit({
@@ -167,7 +238,7 @@ function takeTheTurn({ id, }: { readonly id: unknown },): void {
  actOnACommand({ command: { type: 'get_state', id: 'c1' }, behaviour: A_TURN_BEHAVIOUR },);
  ```
  */
-function actOnACommand({
+async function actOnACommand({
   command,
   behaviour: thisStarts,
 }: {
@@ -176,7 +247,7 @@ function actOnACommand({
     readonly id?: unknown
   };
   readonly behaviour: string;
-},): void {
+},): Promise<void> {
   if (thisStarts === NOTHING_BEHAVIOUR) {
     return;
   }
@@ -209,7 +280,10 @@ function actOnACommand({
     return;
   }
   if ((command.type === 'prompt') || (command.type === 'steer')) {
-    takeTheTurn({ id: command.id, },);
+    await takeTheTurn({
+      id: command.id,
+      behaviour: thisStarts,
+    },);
     return;
   }
   answer({ id: command.id, },);
@@ -250,7 +324,7 @@ function parseALine(line: string,): { readonly command: unknown } | { readonly u
  actOnALine('{"type":"get_state","id":"c1"}',);
  ```
  */
-function actOnALine(line: string,): void {
+async function actOnALine(line: string,): Promise<void> {
   /**
    The command the line holds, when it holds one this stand-in can read.
    */
@@ -265,7 +339,7 @@ function actOnALine(line: string,): void {
   if (!isRecord(command,)) {
     return;
   }
-  actOnACommand({
+  await actOnACommand({
     command: {
       ...((textOf(command.type,) === '') ? {} : { type: command.type }),
       ...(command.id === undefined ? {} : { id: command.id }),
@@ -308,7 +382,7 @@ const lifetime = setTimeout(
 lifetime.unref();
 
 for await (const line of createInterface({ input: stdin, },)) {
-  actOnALine(line,);
+  await actOnALine(line,);
 }
 
 // The driver closed this start's input, so it has put the run away: this stand-in leaves after the grace that lets the driver read the

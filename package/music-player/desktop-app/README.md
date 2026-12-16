@@ -1795,3 +1795,6 @@ and the `xdg-user-dir` fallback is compiled out entirely (it is gated `#[cfg(uni
 - Asked which of the two FLAC profilers to keep (issue 1464),
   the owner answered at 2026-11-10T08:16:10-05:00:
   "Keep only the Rust one (Recommended)".
+  So `analysis/flac-bones.mjs` was removed,
+  and the bench's `--bones` mode writes the profile side file through
+  `truepeak_core::flac_bones_profile`.

@@ -24367,6 +24367,8 @@ Those blobs go into one pack file and its index in the commit's object directory
 written and renamed into place in this process and deflated on as many threads as the machine reports it can run
 (`commit_objects_pack.rs`),
 so the index names no object Git cannot read before the first Git start of the commit writes one.
+A thread the system refuses leaves that part to the thread that asked,
+so the pack holds the same bytes and a commit at the process limit goes on (issue 6995).
 A path this route does not take is staged by `git add` before the policies run,
 exactly as before:
 a link,

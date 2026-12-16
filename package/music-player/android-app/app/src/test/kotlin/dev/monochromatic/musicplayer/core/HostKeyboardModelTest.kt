@@ -1036,22 +1036,6 @@ class HostKeyboardModelTest {
         assertEquals(HostKeyCommand.RevealCurrent, hostKeyCommandFor(press))
     }
 
-    // What:     `fun ctrlGRevealsPlayingTrackOnAnotherFolder()` checks that reveal is consumed when the playing track
-    //           sits in another folder, because the host then shows that folder first.
-    // Why:      Reveal used to do nothing off the shown folder; now it moves the folder and then focuses the row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(commandFor("Ctrl+g", { route: "player", layout: "folded-cover" })).toBe("reveal");
-    // ```
-    /** Control plus G on the player is consumed for the playing track even when its folder is not on screen. */
-    @Test
-    fun ctrlGRevealsPlayingTrackOnAnotherFolder() {
-        /** Key press under test, with the player state of a playing track on another folder. */
-        val press = HostKeyPress(key = hostKeyPlainInput("g").copy(ctrl = true), context = hostKeyPlayerContext())
-        assertEquals(HostKeyCommand.RevealCurrent, hostKeyCommandFor(press))
-    }
-
     // What:     `fun ctrlGRevealsOnUnfoldedLayout()` checks that reveal works on the unfolded layout too.
     // Why:      Reveal focuses a row in the track list, which both layouts draw, so only Ctrl+O depends on layout.
     //

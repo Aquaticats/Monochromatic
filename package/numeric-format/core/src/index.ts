@@ -30,3 +30,9 @@ export {
 } from './duration.ts';
 
 //endregion duration
+
+//region errors
+
+export { NonFiniteNumberError, } from './errors.ts';
+
+//endregion errors

@@ -388,6 +388,189 @@ fn watch_on_the_per_user_server_follows_the_user_config() {
 }
 
 /// What:
+///  A source replaced beside and renamed is read whole,
+/// a source held open after truncation waits for its close and names the file,
+/// and a closed empty source is still copied.
+/// Why:
+///  In-place editors truncate before they write;
+/// the watch must not read the empty gap,
+/// and must not treat a finished empty file as unfinished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('waits for an open write to close and copies a closed empty source', () => { ... });
+/// ```
+#[test]
+fn watch_waits_for_an_open_write_to_close_and_copies_a_closed_empty_source() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text), ("in.txt", "old\n")],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started", 10);
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "old\n");
+    // A preparatory save after the first run proves the watcher is armed before the timed open write below.
+    std::fs::write(dir.path().join("in.txt"), "ready\n").expect("prepare the source");
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "ready\n");
+    // A save beside the target and a rename carries a whole file, so the copy updates at once.
+    let staged = dir.path().join(".in.txt.tmp");
+    std::fs::write(&staged, "renamed\n").expect("stage the replacement");
+    std::fs::rename(&staged, dir.path().join("in.txt")).expect("atomic replace");
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "renamed\n");
+    // An in-place save truncates first and closes after writing; the open gap is not a file to copy.
+    let mut handle = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(dir.path().join("in.txt"))
+        .expect("open for an in-place save");
+    let waiting = watch.wait_for("source-unsettled", 10);
+    assert_eq!(waiting.event_type, "waiting");
+    assert_eq!(
+        waiting.fields.get("path").and_then(Value::as_str),
+        Some("in.txt")
+    );
+    assert!(waiting.message.contains("in.txt"), "{}", waiting.message);
+    assert_eq!(
+        read_text(dir.path(), "out.txt"),
+        "renamed\n",
+        "the last whole copy stays while the write is open"
+    );
+    handle.write_all(b"new\n").expect("finish the write");
+    drop(handle);
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "new\n");
+    // A source meant to be empty is closed and then copied as empty.
+    std::fs::write(dir.path().join("in.txt"), "").expect("save an empty source");
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "");
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
+///  A source holding an unresolved Git conflict marker block keeps its copy as it was,
+/// and the watch names the source it waits for until the conflict is resolved.
+/// Why:
+///  Copying markers into generated files hides the conflict;
+///  the marker form is the real three-line block git 2.56.1 wrote on a content conflict on 2026-12-16.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('does not copy conflict markers and names the source', () => { ... });
+/// ```
+#[test]
+fn watch_does_not_copy_conflict_markers_and_names_the_source() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text), ("in.txt", "old\n")],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started", 10);
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "old\n");
+    // Captured from `git merge` of two one-line branches with conflicting edits on 2026-12-16 (git 2.56.1).
+    let conflicted = "<<<<<<< HEAD\nold\n=======\nnew\n>>>>>>> main\n";
+    std::fs::write(dir.path().join("in.txt"), conflicted).expect("write the conflict");
+    let waiting = watch.wait_for("source-unsettled", 10);
+    assert_eq!(waiting.event_type, "waiting");
+    assert_eq!(
+        waiting.fields.get("path").and_then(Value::as_str),
+        Some("in.txt")
+    );
+    assert!(waiting.message.contains("in.txt"), "{}", waiting.message);
+    assert_eq!(
+        read_text(dir.path(), "out.txt"),
+        "old\n",
+        "the copy must not receive conflict markers"
+    );
+    std::fs::write(dir.path().join("in.txt"), "resolved\n").expect("resolve the conflict");
+    watch.wait_for("file-written", 10);
+    assert_eq!(read_text(dir.path(), "out.txt"), "resolved\n");
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
+///  One rename arrives as its two halves plus a `Both` summary with the same cookie;
+/// ignoring the summary keeps one change per save.
+/// Why:
+///  Counting the summary again made a second watch cycle on the same hand edit,
+///  which sent a second desktop notification when event batches split.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ignores the Both summary of a rename', () => { ... });
+/// ```
+#[test]
+fn a_rename_summary_event_adds_no_change() {
+    use crate::watch_changes::collect_changed;
+    use notify::event::{
+        ModifyKind,
+        RenameMode,
+    };
+    use std::collections::BTreeSet;
+    let root = Path::new("/repo");
+    let mut changed: BTreeSet<String> = BTreeSet::new();
+    let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut announced: BTreeSet<String> = BTreeSet::new();
+    let summary = notify::Event::new(notify::EventKind::Modify(ModifyKind::Name(
+        RenameMode::Both,
+    )))
+    .add_path(PathBuf::from("/repo/.out.tmp"))
+    .add_path(PathBuf::from("/repo/out.txt"));
+    collect_changed(root, Ok(summary), &mut changed, &mut pending, &mut announced);
+    assert!(
+        changed.is_empty(),
+        "the Both summary must not add a second change: {changed:?}"
+    );
+    let renamed_to = notify::Event::new(notify::EventKind::Modify(ModifyKind::Name(
+        RenameMode::To,
+    )))
+    .add_path(PathBuf::from("/repo/out.txt"));
+    collect_changed(root, Ok(renamed_to), &mut changed, &mut pending, &mut announced);
+    assert_eq!(changed.len(), 1, "{changed:?}");
+    assert!(changed.contains("out.txt"), "{changed:?}");
+}
+
+/// What:
+///  A conflict marker block needs its opening,
+///  separator and closing lines in order,
+/// with CRLF and diff3 base lines accepted and prose near markers rejected.
+/// Why:
+///  The marker check decides when a source waits instead of copying markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('needs the three marker lines in order', () => { ... });
+/// ```
+#[test]
+fn conflict_marker_blocks_need_three_lines_in_order() {
+    use crate::conflict_markers::has_conflict_markers;
+    assert!(has_conflict_markers(
+        b"<<<<<<< HEAD\r\nours\r\n=======\r\ntheirs\r\n>>>>>>> main\r\n"
+    ));
+    assert!(has_conflict_markers(
+        b"<<<<<<< HEAD\nours\n||||||| base\nbase\n=======\ntheirs\n>>>>>>> main\n"
+    ));
+    assert!(!has_conflict_markers(b""));
+    assert!(!has_conflict_markers(b"<<<<<<< HEAD\nours\n=======\n"));
+    assert!(!has_conflict_markers(b"<<<<<<<HEAD\n=======\n>>>>>>> main\n"));
+}
+
+/// What:
 ///  A fake server on `socket`:
 /// it answers the handshake,
 /// then reads one request and hangs up after `events` events.

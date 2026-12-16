@@ -359,6 +359,13 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
     // it without having started a watch for the run. Nothing on this path ends, signals or steers anything.
     const overdue = watch.overdueCalls;
     await overdue?.look();
+    // A shell command that has written no byte for the idle limit is ended here, and the run goes on with the sentence its call
+    // answers with; the driver itself stays up and no other process is signalled.
+    /**
+     The watch that ends a shell command of this run for writing no byte past the idle limit.
+     */
+    const { idleCommands } = watch;
+    await idleCommands?.look();
     /**
      Where the run stands against its limits.
      */

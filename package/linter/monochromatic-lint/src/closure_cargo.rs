@@ -18,7 +18,7 @@
 //! function cargoProgram(): Path;
 //! function dylintProbe(cargo: Path): string; // the version line; throws ProbeFailure
 //! function dependenciesMissing(cargo: Path, manifest: Path): string | undefined;
-//! function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup): Output; // throws string
+//! function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup, search: OsStr): Output; // throws string
 //! ```
 
 /// Import the offline dependency probe,
@@ -32,11 +32,18 @@ pub use crate::closure_cargo_dependencies::{
 };
 /// Import the reading of a whole cargo answer that is neither a cold cache nor an unreadable one.
 use crate::closure_offline_answer::whole_answer;
-/// Import the package setup that adds variables and arguments to the run.
-use crate::closure_probe::PackageSetup;
+/// Import the package setup that adds variables and arguments to the run,
+///  and the search for a program on the inherited PATH.
+use crate::closure_probe::{
+    PackageSetup,
+    find_executable,
+};
 /// Import native paths and process types.
 use std::{
-    ffi::OsString,
+    ffi::{
+        OsStr,
+        OsString,
+    },
     path::{
         Path,
         PathBuf,
@@ -451,6 +458,38 @@ pub(crate) fn compiler_check(rustc: &Path) -> CompilerCheck {
 }
 
 /// What:
+///  A PATH whose first entry is the directory holding `rustup` on `search`,
+///  followed by every entry of `search`.
+/// Why:
+///  `cargo-dylint` removes `RUSTUP_TOOLCHAIN` before it builds the library,
+///  and `dylint-link` reads that variable.
+///  A rustup proxy `cargo` restores it from the library directory's `rust-toolchain.toml`;
+///  a `cargo-shadow` first on PATH runs the real `cargo` without it and the link fails.
+///  Only the list of directories grows;
+///  nothing else of the caller's environment changes.
+///  `None` when no directory on `search` holds `rustup`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathWithRustupProxyFirst(search: OsStr): OsString | undefined;
+/// ```
+fn path_with_rustup_proxy_first(search: &OsStr) -> Option<OsString> {
+    let rustup: PathBuf = find_executable("rustup", search)?;
+    let proxy_directory: &Path = rustup.parent()?;
+    let mut entries = std::env::split_paths(search);
+    let first: Option<PathBuf> = entries.next();
+    let mut widened: Vec<PathBuf> = Vec::new();
+    widened.push(proxy_directory.to_path_buf());
+    if let Some(entry) = first
+        && entry.as_path() != proxy_directory
+    {
+        widened.push(entry);
+    }
+    widened.extend(entries);
+    return Some(std::env::join_paths(widened).ok()?);
+}
+
+/// What:
 ///  Run `cargo dylint` for one package with the library at a path.
 /// Why:
 ///  `--path` makes Dylint build the library with the active toolchain and load it,
@@ -463,16 +502,20 @@ pub(crate) fn compiler_check(rustc: &Path) -> CompilerCheck {
 ///  `DYLINT_RUSTFLAGS` and `RUSTUP_AUTO_INSTALL` are set here and replace any inherited value,
 ///  and every other variable is inherited,
 ///  so the caller's toolchain and build-directory settings reach the child cargo.
+///  When a directory on `search` holds `rustup`,
+///  the child's `PATH` puts it first so Dylint's internal `cargo build` runs the rustup proxy
+///  and that proxy restores `RUSTUP_TOOLCHAIN` for `dylint-link`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup): DylintRun; // throws string
+/// function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup, search: OsStr): DylintRun; // throws string
 /// ```
 pub fn run_dylint(
     cargo: &Path,
     library: &Path,
     manifest: &Path,
     setup: &PackageSetup,
+    search: &OsStr,
 ) -> Result<DylintRun, String> {
     let mut command: Command = Command::new(cargo);
     command
@@ -489,6 +532,9 @@ pub fn run_dylint(
         .stdin(Stdio::null());
     for (name, value) in &setup.environment {
         command.env(OsString::from(name), OsString::from(value));
+    }
+    if let Some(path) = path_with_rustup_proxy_first(search) {
+        command.env("PATH", path);
     }
     let output = match command.output() {
         Ok(done) => done,

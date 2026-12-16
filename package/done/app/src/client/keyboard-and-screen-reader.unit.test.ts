@@ -25,6 +25,7 @@ import type { Task, } from '../../dist/final/node/index.mjs';
  */
 type FakeEvent = {
   key: string;
+  newState?: string;
   target?: unknown;
   stopPropagation: () => void;
   preventDefault: () => void;
@@ -56,11 +57,18 @@ type FakeElement = {
   addEventListener: (type: string, listener: FakeListener) => void;
   removeEventListener: (type: string, listener: FakeListener) => void;
   append: (...added: FakeElement[]) => void;
+  matches: (selector: string) => boolean;
   togglePopover: () => void;
   hidePopover: () => void;
   click: () => void;
+  focus: () => void;
   remove: () => void;
 };
+
+/**
+ Stand-in focus tracker recording the last element whose `focus()` ran.
+ */
+const focusTracker: { current?: FakeElement; } = {};
 
 /**
  Event recorded by the custom element stand-in's `dispatchEvent`.
@@ -125,14 +133,26 @@ function fakeElement(tagName: string): FakeElement {
     append: (...added: FakeElement[]): void => {
       children.push(...added);
     },
+    matches(selector: string): boolean {
+      return (selector === ':popover-open') && element.popoverOpen;
+    },
     togglePopover(): void {
       element.popoverOpen = !element.popoverOpen;
+      invokeListeners(
+        element,
+        'toggle',
+        fakeEvent('', element.popoverOpen ? 'open' : 'closed'),
+      );
     },
     hidePopover(): void {
       element.popoverOpen = false;
+      invokeListeners(element, 'toggle', fakeEvent('', 'closed',),);
     },
     click(): void {
       invokeListeners(element, 'click', fakeEvent());
+    },
+    focus(): void {
+      focusTracker.current = element;
     },
     remove(): void {
       // The stand-in has no parent to detach from; clearing the timer is enough for toast tests.
@@ -146,6 +166,8 @@ function fakeElement(tagName: string): FakeElement {
 
  @param key - key name for keyboard listeners
 
+ @param newState - popover state carried by a `toggle` event
+
  @returns event recording whether the component cancelled it
 
  @example
@@ -153,9 +175,13 @@ function fakeElement(tagName: string): FakeElement {
  const event = fakeEvent(' ');
  ```
  */
-function fakeEvent(key = ''): FakeEvent & { cancelled: boolean; stopped: boolean } {
+function fakeEvent(
+  key = '',
+  newState?: string,
+): FakeEvent & { cancelled: boolean; stopped: boolean } {
   const event = {
     key,
+    ...(newState === undefined ? {} : { newState, }),
     cancelled: false,
     stopped: false,
     stopPropagation(): void {
@@ -688,6 +714,9 @@ await describe({
             (element as unknown as { connectedCallback: () => void }).connectedCallback();
 
             const menu = shadowChildByTag(element, 'UL');
+            const trigger = shadowChildByTag(element, 'BUTTON');
+            expect(trigger.attributes.get('aria-haspopup')).toBe('true');
+            expect(trigger.attributes.get('aria-expanded')).toBe('false');
             const listItems = menu.children;
             expect(listItems).toHaveLength(3);
             const options = listItems.map((item) => item.children[0]);
@@ -711,18 +740,74 @@ await describe({
             const deepWork = options.at(2);
             if (deepWork === undefined)
               throw new Error('focus dropdown option missing');
+            invokeListeners(trigger, 'click', fakeEvent());
+            expect(menu.popoverOpen).toBe(true);
+            expect(trigger.attributes.get('aria-expanded')).toBe('true');
             invokeListeners(deepWork, 'click', fakeEvent());
             expect(menu.popoverOpen).toBe(false);
+            expect(trigger.attributes.get('aria-expanded')).toBe('false');
             expect(element.events.at(-1)?.type).toBe('change');
             expect(element.events.at(-1)?.detail).toEqual({ value: 'Deep work focus' });
             expect(options[1]?.attributes.has('aria-current')).toBe(false);
             expect(options[2]?.attributes.get('aria-current')).toBe('true');
 
-            const trigger = shadowChildByTag(element, 'BUTTON');
             const label = trigger.children.find((child) => child.className === 'text');
             if (label === undefined)
               throw new Error('trigger label span missing');
             expect(label.textContent).toBe('Deep work focus');
+          },
+        }),
+        it({
+          name: 'moves focus with arrow keys and restores it on Escape and selection',
+          fn: async () => {
+            const FocusDropdown = registeredConstructor(page.definitions, 'focus-dropdown');
+            const element = new FocusDropdown();
+            element.setAttribute('value', 'Quick wins only');
+            (element as unknown as { connectedCallback: () => void }).connectedCallback();
+
+            const menu = shadowChildByTag(element, 'UL');
+            const trigger = shadowChildByTag(element, 'BUTTON');
+            const options = menu.children.map((item) => item.children[0]);
+            function optionAt(index: number): FakeElement {
+              const found = options.at(index);
+              if (found === undefined)
+                throw new Error('focus dropdown option missing');
+              return found;
+            }
+            delete focusTracker.current;
+            const openEvent = fakeEvent('ArrowDown');
+            invokeListeners(trigger, 'keydown', openEvent);
+            expect(openEvent.cancelled).toBe(true);
+            expect(menu.popoverOpen).toBe(true);
+            expect(trigger.attributes.get('aria-expanded')).toBe('true');
+            expect(focusTracker.current).toBe(optionAt(1));
+
+            invokeListeners(optionAt(1), 'keydown', fakeEvent('ArrowDown'));
+            expect(focusTracker.current).toBe(optionAt(2));
+
+            invokeListeners(optionAt(2), 'keydown', fakeEvent('ArrowDown'));
+            expect(focusTracker.current).toBe(optionAt(0));
+
+            invokeListeners(optionAt(0), 'keydown', fakeEvent('ArrowUp'));
+            expect(focusTracker.current).toBe(optionAt(2));
+
+            invokeListeners(optionAt(2), 'keydown', fakeEvent('Home'));
+            expect(focusTracker.current).toBe(optionAt(0));
+
+            invokeListeners(optionAt(0), 'keydown', fakeEvent('End'));
+            expect(focusTracker.current).toBe(optionAt(2));
+
+            invokeListeners(optionAt(2), 'keydown', fakeEvent('Escape'));
+            expect(menu.popoverOpen).toBe(false);
+            expect(trigger.attributes.get('aria-expanded')).toBe('false');
+            expect(focusTracker.current).toBe(trigger);
+
+            invokeListeners(trigger, 'click', fakeEvent());
+            expect(menu.popoverOpen).toBe(true);
+            delete focusTracker.current;
+            invokeListeners(optionAt(2), 'click', fakeEvent());
+            expect(focusTracker.current).toBe(trigger);
+            expect(trigger.attributes.get('aria-expanded')).toBe('false');
           },
         }),
       ],

@@ -1,5 +1,5 @@
 /**
- What the stand-in Pi of the check after a merge to this package's source is: the two behaviours the check's shell program gives it, the
+ What the stand-in Pi of the check after a merge to this package's source is: the behaviours the check's shell program gives it, the
  name it reads that behaviour from, and the command name and description a Pi whose masking extension is loaded answers with.
 
  The program itself is `a-stand-in-pi-that-takes-a-turn.ts`, which is started by the driver as its Pi and never imported: everything a
@@ -22,17 +22,39 @@ export const STAND_IN_PI_BEHAVIOUR_VARIABLE = 'A_CHECK_OF_A_START_STAND_IN_PI';
 export const A_TURN_BEHAVIOUR = 'a-turn';
 
 /**
+ The behaviour of a stand-in that takes one turn and asks for one issue with `gh`, which is how the check after a merge sees
+ whether the run it started can reach its login.
+ */
+export const GH_LOGIN_BEHAVIOUR = 'a-turn-and-a-gh-login';
+
+/**
  The behaviour of a stand-in that reads every message and answers none, which is what a Pi whose session never loads looks like.
  */
 export const NOTHING_BEHAVIOUR = 'nothing';
 
 /**
- The two behaviours, in the order the check's own tests name them.
+ The behaviours, in the order the check's own tests name them.
  */
 export const STAND_IN_PI_BEHAVIOURS: readonly string[] = [
   A_TURN_BEHAVIOUR,
+  GH_LOGIN_BEHAVIOUR,
   NOTHING_BEHAVIOUR,
 ];
+
+/**
+ The file under the run's temporary folder in which the stand-in writes what its `gh issue view` answered.
+ */
+export const GH_LOGIN_FILE_NAME = 'gh-login.json';
+
+/**
+ The issue the check asks for, whose number is enough to prove the command reached GitHub with the run's login.
+ */
+export const THE_ISSUE_THE_CHECK_ASKS_FOR = '6998';
+
+/**
+ The repository that issue is in, which the check names so its throwaway repository needs no remote of its own.
+ */
+export const THE_REPOSITORY_THE_ISSUE_IS_IN = 'Aquaticats/Monochromatic';
 
 /**
  The command name the masking extension registers, copied from `MASKING_ARMED_COMMAND` in `./secret-values-handed-to-pi.ts`, which is

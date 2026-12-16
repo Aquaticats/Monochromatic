@@ -31,6 +31,7 @@ import {
   SECONDS_PER_MINUTE,
 } from '@monochromatic-dev/const-core/ts';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
+import { NonFiniteNumberError, } from './errors.ts';
 
 /**
  Cutoff below which a duration renders with one decimal place. Above
@@ -46,10 +47,17 @@ const DECIMAL_BELOW_MS = 10;
  - {@link DECIMAL_BELOW_MS} to 999ms: whole ms, e.g. `51ms`, `999ms`
  - {@link MS_PER_SECOND} and above: one decimal in seconds, e.g. `1.2s`
  
+ Negative durations clamp to zero. The displayed unit follows the rounded
+ value, so a value that rounds up to a boundary carries the larger unit:
+ `9.96` ms renders `10ms`, never `10.0ms`, and `999.6` ms renders `1.0s`,
+ never `1000ms`.
+ 
  @param durationMs - elapsed time in milliseconds, typically from a
-   `performance.now()` delta
+   `performance.now()` delta; negative values clamp to zero
  
  @returns formatted duration with unit suffix
+ 
+ @throws when {@link NonFiniteNumberError} signals a non-finite duration
  
  @example
  formatDuration(0.34); // "0.3ms"
@@ -58,11 +66,35 @@ const DECIMAL_BELOW_MS = 10;
  formatDuration(1234); // "1.2s"
  */
 export function formatDuration(durationMs: number,): string {
-  if (durationMs < DECIMAL_BELOW_MS)
-    return `${durationMs.toFixed(1,)}ms`;
-  if (durationMs < MS_PER_SECOND)
-    return `${durationMs.toFixed(0,)}ms`;
-  return `${(durationMs / MS_PER_SECOND).toFixed(1,)}s`;
+  if (!Number.isFinite(durationMs,))
+    throw new NonFiniteNumberError({
+      formatter: formatDuration.name,
+      value: durationMs,
+    },);
+  /**
+   Non-negative elapsed milliseconds after clamping.
+   */
+  const elapsedMs = Math.max(
+    0,
+    durationMs,
+  );
+  if (elapsedMs < DECIMAL_BELOW_MS) {
+    /**
+     One-decimal millisecond figure before checking whether rounding reached whole milliseconds.
+     */
+    const renderedDecimalMs = elapsedMs.toFixed(1,);
+    if (Number(renderedDecimalMs,) < DECIMAL_BELOW_MS)
+      return `${renderedDecimalMs}ms`;
+  }
+  if (elapsedMs < MS_PER_SECOND) {
+    /**
+     Whole-millisecond figure before checking whether rounding reached seconds.
+     */
+    const renderedWholeMs = elapsedMs.toFixed(0,);
+    if (Number(renderedWholeMs,) < MS_PER_SECOND)
+      return `${renderedWholeMs}ms`;
+  }
+  return `${(elapsedMs / MS_PER_SECOND).toFixed(1,)}s`;
 }
 
 /**
@@ -128,10 +160,12 @@ const SECONDS_PER_YEAR = SECONDS_PER_DAY * DAYS_PER_YEAR;
  `1y0m` at 13 months due to the 30d / 365d approximations not being
  internally consistent (12 × 30 ≠ 365).
  
- @param seconds - non-negative duration in seconds; negative or
-   fractional inputs clamp to a non-negative integer
+ @param seconds - duration in seconds; negative or fractional inputs clamp
+   to a non-negative integer
  
  @returns ultra-compact duration string
+ 
+ @throws when {@link NonFiniteNumberError} signals a non-finite duration
  
  @example
  formatTrackedDuration(0); // "0s"
@@ -143,6 +177,11 @@ const SECONDS_PER_YEAR = SECONDS_PER_DAY * DAYS_PER_YEAR;
  formatTrackedDuration((365 + 60) * 86_400); // "1y2m"
  */
 export function formatTrackedDuration(seconds: number,): string {
+  if (!Number.isFinite(seconds,))
+    throw new NonFiniteNumberError({
+      formatter: formatTrackedDuration.name,
+      value: seconds,
+    },);
   /**
    Clamped to non-negative integer seconds so the modulo chain below cannot consume a fraction or produce negative quotients.
    */

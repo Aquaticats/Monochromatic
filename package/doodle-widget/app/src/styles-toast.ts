@@ -91,5 +91,15 @@ export function renderToastStyles(): string[] {
         opacity: cssNum(0,),
       },
     },),
+    $({
+      at: 'media',
+      params: '(prefers-reduced-motion: reduce)',
+      children: [
+        $({
+          rule: '#zoom-toast',
+          decls: { 'transition-duration': cssS(0,), },
+        },),
+      ],
+    },),
   ];
 }

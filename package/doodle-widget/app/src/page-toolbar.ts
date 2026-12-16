@@ -36,7 +36,11 @@ export function renderToolbar(pageCount: number,): string {
       h({
         tag: 'div',
         class: 'toggle-group',
-        attrs: { id: 'tool-toggle', },
+        attrs: {
+          id: 'tool-toggle',
+          role: 'radiogroup',
+          'aria-label': 'Tool',
+        },
         children: [
           renderToggleOption({
             id: 'tool-draw',
@@ -74,6 +78,7 @@ export function renderToolbar(pageCount: number,): string {
               type: 'color',
               id: 'color-picker',
               value: '#c24e2e',
+              'aria-label': 'Stroke color',
             },
           },),
           h({
@@ -84,6 +89,7 @@ export function renderToolbar(pageCount: number,): string {
               min: '1',
               max: '50',
               value: '10',
+              'aria-label': 'Stroke width',
             },
           },),
         ],
@@ -130,6 +136,7 @@ export function renderToolbar(pageCount: number,): string {
           id: 'upload-input',
           accept: '.svg,image/svg+xml',
           hidden: '',
+          'aria-label': 'SVG background file',
         },
       },),
       h({
@@ -146,7 +153,10 @@ export function renderToolbar(pageCount: number,): string {
           },),
           h({
             tag: 'select',
-            attrs: { id: 'format-select', },
+            attrs: {
+              id: 'format-select',
+              'aria-label': 'Export format',
+            },
             children: [
               h({
                 tag: 'option',

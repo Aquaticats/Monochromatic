@@ -137,7 +137,7 @@ fn decode_and_bin(
         .arg(path)
         .args(["-f", "f32le", "-"])
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::inherit())
         .spawn()?;
     let mut stdout = child.stdout.take().context("ffmpeg stdout missing")?;
 
@@ -177,11 +177,16 @@ fn decode_and_bin(
             }
         }
     }
+    // A failed decode may have written partial audio before exiting, so report it
+    // instead of keeping that partial measurement as the track's row.
+    let status = child.wait()?;
+    if !status.success() {
+        bail!("ffmpeg exited with {status}");
+    }
     // Flush the final partial bin and the full peak is the max across bins.
     if into_bin > 0 {
         bins.push(meter.take_peak());
     }
-    child.wait()?;
     let full_peak = bins.iter().fold(0.0_f32, |peak, &bin| return peak.max(bin));
     let decoded_frames = if channels == 0 {
         0
@@ -273,14 +278,18 @@ fn main() -> Result<()> {
         args.get(2)
             .context("usage: collect <root> <out.jsonl> [bin_seconds] [workers]")?,
     );
-    let bin_seconds = args
-        .get(3)
-        .and_then(|v| return v.parse().ok())
-        .unwrap_or(DEFAULT_BIN_SECONDS);
-    let workers = args
-        .get(4)
-        .and_then(|v| return v.parse().ok())
-        .unwrap_or(DEFAULT_WORKERS);
+    let bin_seconds = match args.get(3) {
+        Some(raw) => raw
+            .parse::<f64>()
+            .with_context(|| return format!("invalid bin_seconds argument {raw:?}"))?,
+        None => DEFAULT_BIN_SECONDS,
+    };
+    let workers = match args.get(4) {
+        Some(raw) => raw
+            .parse::<usize>()
+            .with_context(|| return format!("invalid workers argument {raw:?}"))?,
+        None => DEFAULT_WORKERS,
+    };
 
     let files = collect_audio_files(&root)?;
     let total = files.len();

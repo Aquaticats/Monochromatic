@@ -688,7 +688,8 @@
           "items": {
             "type": "string"
           },
-          "description": "Key path to set."
+          "description": "Key path to set; must name at least one key.",
+          "minItems": 1
         },
         "value": {
           "$ref": "#/$defs/ValueExpr",

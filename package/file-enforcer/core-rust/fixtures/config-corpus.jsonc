@@ -281,6 +281,9 @@
     "toml-keys edit path not strings": {
       "rules": [{ "kind": "toml-keys", "id": "t", "manifests": [], "edits": [{ "guard": [], "path": [1], "value": "x" }], "blocks": [] }],
     },
+    "toml-keys edit path empty": {
+      "rules": [{ "kind": "toml-keys", "id": "t", "manifests": [], "blocks": [], "edits": [{ "guard": [], "path": [], "value": "x" }] }],
+    },
     "toml-keys block text missing": {
       "rules": [{ "kind": "toml-keys", "id": "t", "manifests": [], "edits": [], "blocks": [{ "absentPath": ["a"] }] }],
     },
@@ -291,6 +294,9 @@
     },
     "json-keys edit path not strings": {
       "rules": [{ "kind": "json-keys", "id": "j", "manifests": [], "edits": [{ "guard": [], "path": [1], "value": "x" }] }],
+    },
+    "json-keys edit path empty": {
+      "rules": [{ "kind": "json-keys", "id": "j", "manifests": [], "edits": [{ "guard": [], "path": [], "value": "x" }] }],
     },
     "json-keys blocks are not a field": {
       "rules": [{ "kind": "json-keys", "id": "j", "manifests": [], "edits": [], "blocks": [] }],

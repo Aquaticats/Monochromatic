@@ -11,6 +11,9 @@
 //!  an escape such as `\_` or `\x60` must never have its bytes recased.
 //!  The flag-scope walker that decides when a run is under the flag lives in the parent `caseexpand.rs` module.
 
+/// Imports the whole-character reader so a non-ASCII letter is copied instead of byte-decoded.
+use crate::port::next_char;
+
 /// Selects which casing `recase` applies to a literal run.
 enum CaseMode {
     /// Every letter lowercase.
@@ -69,12 +72,17 @@ fn recase(
     let mut i = 0;
     while i < b.len() {
         if b[i] == b'\\' {
+            // What:    copy the backslash and the whole character it escapes.
+            // Why:     a byte pushed as a char turned a non-ASCII escape into a Latin-1 mis-decode.
             out.push('\\');
             if i + 1 < b.len() {
-                out.push(b[i + 1] as char);
+                let (escaped, next) = next_char(run, i + 1);
+                out.push(escaped);
+                i = next;
+            } else {
+                i += 1;
             }
             fresh = true;
-            i += 2;
             continue;
         }
         let c = b[i];
@@ -87,11 +95,15 @@ fn recase(
             };
             out.push(cased as char);
             fresh = false;
+            i += 1;
         } else {
-            out.push(c as char);
+            // What:    copy one whole non-letter character.
+            // Why:     pushing one byte as a char corrupted every non-ASCII character.
+            let (ch, next) = next_char(run, i);
+            out.push(ch);
             fresh = true;
+            i = next;
         }
-        i += 1;
     }
     return out;
 }

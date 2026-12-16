@@ -1,58 +1,5 @@
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
-import { css, } from '../css.ts';
-
-/**
- Shadow DOM styles for the `\<toggle-switch\>` component.
- */
-const STYLES = css(`
-  :host {
-    display: inline-flex;
-    cursor: pointer;
-    inline-size: 3rem;
-    block-size: 2rem;
-  }
-  :host(:focus-visible) {
-    outline-width: 0.125rem;
-    outline-style: solid;
-    outline-color: var(--fg);
-    outline-offset: 0.125rem;
-  }
-  .track {
-    inline-size: 100%;
-    block-size: 100%;
-    border-width: calc(1 / 16 * 1rem);
-    border-style: solid;
-    border-color: var(--fg);
-    @apply --border-radius-full;
-    background-color: var(--bg);
-    position: relative;
-    overflow: hidden;
-  }
-  .thumb {
-    position: absolute;
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    inline-size: 2rem;
-    block-size: 2rem;
-    @apply --border-radius-full;
-    border-width: calc(1 / 16 * 1rem);
-    border-style: solid;
-    border-color: var(--fg);
-    background-color: var(--bg-stronger);
-    @apply --flex-center;
-    font-size: 1rem;
-    transition: inset-inline-start 0.15s, inset-inline-end 0.15s;
-  }
-  .thumb.on {
-    inset-inline-end: calc(-1 / 16 * 1rem);
-    inset-inline-start: auto;
-  }
-  .thumb.off {
-    inset-inline-start: calc(-1 / 16 * 1rem);
-    inset-inline-end: auto;
-  }
-`,);
-
+import { TOGGLE_SWITCH_STYLES, } from './toggle-switch-styles.ts';
 /**
  `\<toggle-switch\>`: boolean toggle with animated thumb.
  Reflects state via the `on` attribute and dispatches a `change` event on toggle.
@@ -205,7 +152,7 @@ class ToggleSwitch extends HTMLElement {
       .replaceChildren(
       h({
         tag: 'style',
-        text: STYLES,
+        text: TOGGLE_SWITCH_STYLES,
       },),
       h({
         tag: 'div',

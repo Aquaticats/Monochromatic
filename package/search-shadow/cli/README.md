@@ -219,6 +219,10 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   when that stream is not a terminal (see "The output cap").
   `ncdu` is the one name it never caps:
   a `ncdu` export cut short is not a valid export.
+- Rewrites a link-following walk so it reads each file once and ends,
+  while still searching a file that only a link reaches
+  (see "A search that follows links").
+  A search that follows no link pays nothing for this.
 - Only slows down the other tools
   (`ugrep` / `ug` / `ag` / `ack` / `fd` / `fdfind` / `tree` / `du` / `ncdu` / `tokei` / `cloc`).
   `fd` is never refused.
@@ -237,6 +241,100 @@ In Claude Code shells,
 `grep` and `find` are shell functions that run Claude's embedded `ugrep` and `bfs`.
 Functions win over PATH,
 so the links reach `rg` there but not those two.
+
+## A search that follows links
+
+Issue 6999:
+on 2026-12-16 two agents stood still for hours in `grep -R` and `du`,
+and the owner answered the same day:
+"We control search shadow,
+so this is a our problem."
+The links of the `uses/` folders and of `node_modules` make circles,
+so a tool that follows them reaches the same files over longer and longer paths and never ends.
+
+A command that names a flag to follow links is rewritten before the real tool starts;
+a command that follows no link returns from the flag check alone and pays no walk.
+The rewrite runs for `grep`,
+`egrep`,
+`fgrep`,
+`ugrep`,
+`ug`,
+`ag`,
+`ack`,
+`rg`,
+`fd`,
+`fdfind`,
+`find`,
+`bfs`,
+`du` and `tree`:
+
+- The shadow walks the requested folders without following any link.
+  It remembers every directory and file by its device and inode,
+  so a circle ends at the directory it already walked and a file reached by two paths is counted once.
+- The follow flag becomes its non-following form:
+  `grep -R` becomes `grep -r`,
+  `rg --follow` becomes `rg --no-follow`,
+  `find -L` becomes `find -H` (and bfs's `-follow` is dropped),
+  `du -L` becomes `du -D`,
+  `tree -l` is removed,
+  and for `rg`,
+  `fd` and `ugrep` a non-following switch is prepended so a configuration file
+  or a later word cannot turn following back on.
+- Each link path whose target lies outside the folders the real tool already walks is appended
+to the rewritten argument list.
+  The path keeps the spelling the link has inside the walked tree,
+  so a searcher prints the same match path it printed through the real tool.
+  A link whose target lies inside a walked folder is not added,
+  because the real tool already reaches that target without following the link.
+- A file that only a link reaches is therefore still searched.
+
+When a link was reached and the rewrite changed the real tool's own walk,
+the shadow writes one line to standard error saying how many link paths outside the walked folders it added,
+how many links inside them it left unfollowed,
+and that each file is read once.
+The line is printed whoever runs the command.
+For `find`,
+`bfs`,
+`du` and `tree` it also says that the output's paths and totals may differ
+from the real tool's own link-following walk,
+because their output shape cannot be reproduced by such a rewrite.
+For the searchers and `fd` the matched lines and listed paths stay the same
+apart from the duplicate paths the old walk printed through circles.
+
+The walk and the rewrite are in `src/follow_links.rs`,
+`src/follow_links/link_walk.rs` and one writer per tool family under `src/follow_links/`.
+The process test `tests/a_search_that_follows_links_ends.rs` builds a small folder
+whose twenty-four subfolders are tied into a ring by two links each,
+with one outside file reached by one link,
+and checks both that the search ends quickly with each file listed once and that the outside file is still searched.
+The unit tests in `src/follow_links_tests.rs` check each tool's flag rewrite,
+the no-link fast path and that an inside link is not added.
+
+What was measured on 2026-12-16:
+the issue's own command,
+`grep -R "observeLoggerCallbacks" -n package/ssg/aquati.cat package --include='*.test.ts'`,
+run in this checkout against `/usr/bin/grep` with a successful-open probe and a one-minute bound,
+opened 1,388,758 paths in 60 seconds but reached only 1,747 distinct regular files by device and inode,
+and was ended by the bound with status 124.
+The same command through the built shadow ended with status 0 in 32.791 seconds,
+printed its 16 matching lines,
+and reported 158 outside link paths added and 3,561 inside links left unfollowed.
+On the small ring fixture,
+direct `/usr/bin/grep -R -l needle root` on a fixture of eight ring files,
+one outside file,
+sixteen inside links and one outside link opened 1,060 paths
+and reached 10 distinct regular files by device and inode before ending with duplicated answers,
+while the same search through the built shadow ended in about 65 ms with the 25 expected paths once each.
+
+What this does not cover:
+a flag the rewrite does not know makes the ripgrep rewrite decline and run the real tool unchanged,
+`rg --in`/`--in0` path lists are not read,
+and `du --files0-from` is not read,
+so those runs keep the real tool's own walk.
+A hard link inside a walked tree is still reached through both its names,
+because the real tool walks both names.
+A path whose target is inside a walked folder but which the tool's own ignore rules skip at its
+real path is not searched through the link either.
 
 ## Which program runs
 
@@ -975,6 +1073,34 @@ which is the pipe copy,
 and nothing measurable once the search itself takes milliseconds.
 The same search run directly by ripgrep took 1.81 ms and 6.56 ms,
 so the shadow's own start (the PATH lookup and the disk priority) is the larger part of what a search pays here.
+
+## A walk that is only slow
+
+A slow walk that prints nothing until it ends (`du -sh` over a large folder) is not cut by this crate.
+The owner decided on 2026-12-16 that a protection prefers to allow when it would keep something useful out.
+A bound on silence was weighed against the feeds of runs that did end and was not built:
+
+The feeds under `~/temp/agent/pi-runs/*/feed.jsonl` present at 2026-12-16T17:43:22-05:00 numbered 520,
+490 of them for runs with a `summary.json`.
+Reading only the record kind,
+the tool,
+the first word of the command,
+and the duration from `tool_start` to `tool_end`,
+found 81,051 closed tool calls,
+of which 14,993 were searches whose command word was one of the shadowed search tools.
+Among those that ended,
+the slowest completed walks were `du` at 1,445,345 ms (24.1 minutes),
+`grep` at 603,823 ms (10.1 minutes),
+`find` at 534,992 ms (8.9 minutes),
+and `rg` at 422,920 ms (7.0 minutes).
+The longest `grep` call in the feeds,
+20,047,368 ms (334.1 minutes),
+is the issue 6999 incident ended by hand.
+A bound that lies far beyond the slowest honest walk of 24 minutes would have to be hours,
+which would not have ended the 30-minute `du` incident;
+a bound near 30 minutes is only 1.25 times the slowest honest walk and would cut honest work.
+So no bound can be told apart from honest work from these numbers,
+and this crate builds none.
 
 ## When a start fails
 

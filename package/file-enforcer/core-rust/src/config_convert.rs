@@ -363,6 +363,19 @@ fn number_of(raw: &str) -> Option<Number> {
     if let Ok(integer) = raw.parse::<i64>() {
         return Some(Number::from(integer));
     }
+    // What:
+    //  Try an unsigned 64-bit integer next, for a non-negative integer above `i64::MAX`.
+    // Why:
+    //  `serde_json::Number` holds every `u64` exactly, while an `f64` would round the value the config wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unsigned = Number(raw);
+    // if (Number.isInteger(unsigned) && unsigned >= 0n && unsigned <= 18446744073709551615n) return unsigned;
+    // ```
+    if let Ok(unsigned) = raw.parse::<u64>() {
+        return Some(Number::from(unsigned));
+    }
     if let Ok(float) = raw.parse::<f64>() {
         return Number::from_f64(float);
     }

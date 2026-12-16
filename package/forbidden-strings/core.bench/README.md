@@ -40,6 +40,20 @@ and the serialized ruleset size.
 The corpus and pass counts are fixed in `src/`,
 sized to keep a run to a few seconds on a modest machine.
 
+## Tests
+
+```sh
+# from the repo root
+mise run //package/forbidden-strings/core.bench:test
+```
+
+The crate's unit tests pin the rule-line extractor and the porter pass
+(whole-character copying,
+case-flag expansion,
+the mongodb reshape guard,
+and unbalanced groups)
+and check that every batch-kernel width the benchmark times agrees with the scalar per-line oracle.
+
 ## Buffer-batch (`line_matches`) results
 
 `RegexSet::line_matches(buf, starts)` (added in the engine's `src/regex/batch.rs` by

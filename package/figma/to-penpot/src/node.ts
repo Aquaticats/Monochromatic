@@ -5,10 +5,7 @@
  */
 
 import { figmaColorToFill, } from './color.ts';
-import {
-  FIGMA_NODE_TYPE_MAP,
-  IDENTITY_TRANSFORM,
-} from './constants.ts';
+import { FIGMA_NODE_TYPE_MAP, } from './constants.ts';
 import { parseParentIndex, } from './geometry.ts';
 import {
   asString,
@@ -394,11 +391,11 @@ export function convertNode(
       hasGeometry: geom.hasGeometry,
       allowsNull: geometryAllowsNull,
     },),
-    rotation: 0,
+    rotation: geom.rotation,
     selrect: geom.selrect,
     points: geom.points,
-    transform: { ...IDENTITY_TRANSFORM, },
-    transformInverse: { ...IDENTITY_TRANSFORM, },
+    transform: geom.transform,
+    transformInverse: geom.transformInverse,
     parentId: resolveParentUuid({
       nc,
       parentUuid,

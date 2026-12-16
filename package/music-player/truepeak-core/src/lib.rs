@@ -150,8 +150,11 @@ pub use crate::probe_selection::{
     select_probe_bins,
 };
 
-/// Re-exports the lossless bones profiling helpers and their error.
+/// Re-exports the lossless bones profiling helpers,
+///  the slot width they spread bytes over,
+///  and their error.
 pub use crate::bones::{
+    BONES_SLOT_SECS,
     BonesError,
     bones_hot_bins,
     flac_bones_profile,

@@ -34,11 +34,14 @@ use std::time::{
 ///  The other desktop notifiers of this repository send through the same executable,
 /// so a desktop rule for it covers them all.
 ///
+///  A test build names a program that does nothing,
+/// so no test of this crate reaches the desktop of the person who runs it.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const NOTIFICATION_COMMAND = 'notify-send';
 /// ```
-const NOTIFICATION_COMMAND: &str = "notify-send";
+const NOTIFICATION_COMMAND: &str = if cfg!(test) { "/bin/true" } else { "notify-send" };
 
 /// What:
 ///  The application name the desktop attributes this watcher's notifications to.
@@ -65,7 +68,8 @@ const NOTIFICATION_TITLE: &str = "file-enforcer: write protected";
 
 /// What:
 ///  Milliseconds after which one notification attempt is killed,
-/// as a `Duration` (the sibling type `std::time::Instant` names a point, not a span).
+/// as a `Duration` (the sibling type `std::time::Instant` names a point,
+///  not a span).
 /// Why:
 ///  It is the 6 s bound `package/claude-cpu-cap` and `package/pi-plugin/agent-settled-notification` use,
 ///  about twice the worst of twenty real notifications measured on this host
@@ -95,18 +99,24 @@ const WAIT_POLL: Duration = Duration::from_millis(10);
 /// Why:
 ///  Each value stays a separate argument,
 /// so a path holding shell punctuation is never read as syntax.
+///  No urgency is named:
+/// the file is already put back,
+/// so nobody has to act,
+/// and a critical notification stays on the screen until somebody closes it
+/// (owner,
+/// 2026-12-16:
+/// "Make file-enforcer notifications not persistent.").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function notificationArguments(path: string): string[] {
-///   return [`--app-name=${NOTIFICATION_APP_NAME}`, '--urgency=critical', NOTIFICATION_TITLE,
+///   return [`--app-name=${NOTIFICATION_APP_NAME}`, NOTIFICATION_TITLE,
 ///     `"${path}" was modified externally and has been reverted.`];
 /// }
 /// ```
 fn notification_arguments(path: &str) -> Vec<String> {
     return vec![
         format!("--app-name={NOTIFICATION_APP_NAME}"),
-        "--urgency=critical".to_string(),
         NOTIFICATION_TITLE.to_string(),
         format!("\"{path}\" was modified externally and has been reverted."),
     ];
@@ -224,9 +234,14 @@ fn run_notification(
 /// What:
 ///  The notification work `watch` started and must let finish before its server thread ends.
 ///  `Vec<JoinHandle<()>>` is a growable list of handles to threads that each return nothing
-///  (sibling: `Vec<u64>`, a list of numbers, and `Option<JoinHandle<()>>`, a list of at most one).
+///  (sibling:
+///  `Vec<u64>`,
+///  a list of numbers,
+///  and `Option<JoinHandle<()>>`,
+///  a list of at most one).
 /// Why:
-///  A desktop that is slow, refusing or absent must not hold a watch cycle,
+///  A desktop that is slow,
+///  refusing or absent must not hold a watch cycle,
 ///  yet a notification still running when the watch ends is joined so it is not cut off or left as a stray process.
 ///
 /// In TS you'd write (pseudocode):
@@ -255,7 +270,8 @@ impl WatchNotifier {
     /// What:
     ///  Starts one bounded `notify-send` in its own thread and keeps its handle.
     /// Why:
-    ///  The watch thread returns at once, and the desktop can take its bounded time without holding a cycle.
+    ///  The watch thread returns at once,
+    ///  and the desktop can take its bounded time without holding a cycle.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -353,8 +369,9 @@ fn notify_managed_file_edited(path: &str) {
 mod tests {
     use super::*;
 
-    /// The arguments name the application,
-    /// the urgency and the edited path as separate words.
+    /// The arguments name the application and the edited path as separate words,
+    /// and no urgency:
+    /// the desktop keeps a critical notification on the screen until somebody closes it.
     #[test]
     fn the_arguments_name_the_path_as_one_word() {
         let arguments = notification_arguments("CLAUDE.md");
@@ -362,7 +379,6 @@ mod tests {
             arguments,
             vec![
                 "--app-name=file-enforcer",
-                "--urgency=critical",
                 "file-enforcer: write protected",
                 "\"CLAUDE.md\" was modified externally and has been reverted.",
             ]

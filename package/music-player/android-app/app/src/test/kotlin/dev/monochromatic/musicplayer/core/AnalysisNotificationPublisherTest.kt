@@ -1,7 +1,10 @@
 package dev.monochromatic.musicplayer.core
 
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -9,8 +12,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicInteger
 
 /** Verifies the publisher loop with a recording sink and a short real rate limit window. */
 class AnalysisNotificationPublisherTest {
@@ -25,6 +26,9 @@ class AnalysisNotificationPublisherTest {
         /** Number of removals. */
         val removals = AtomicInteger(0)
 
+        /** Number of times the publisher loop has asked the pacer for a decision. */
+        val clockReads = AtomicInteger(0)
+
         /** Pacer that knows the indeterminate first frame was posted by the service, as in production. */
         private val pacer = AnalysisUpdatePacer(minIntervalMs = window).also { started ->
             started.markPosted(
@@ -37,7 +41,10 @@ class AnalysisNotificationPublisherTest {
         val publisher = AnalysisNotificationPublisher(
             paused = gate.paused,
             pacer = pacer,
-            clockMs = { System.nanoTime() / NANOS_PER_MS },
+            clockMs = {
+                clockReads.incrementAndGet()
+                System.nanoTime() / NANOS_PER_MS
+            },
             post = { content -> posts.add(content) },
             remove = { removals.incrementAndGet() },
         )
@@ -51,7 +58,7 @@ class AnalysisNotificationPublisherTest {
         /** Loop under test. */
         val loop = launch(Dispatchers.Default) { rig.publisher.run() }
         repeat(BURST) { index -> rig.publisher.report(done = index + 1, total = TOTAL) }
-        delay(WINDOW_MS * 2)
+        waitUntil("the burst's post") { rig.posts.isNotEmpty() }
         rig.publisher.abandon()
         withTimeout(WAIT_MS) { loop.join() }
         assertEquals(listOf("$BURST of 100"), rig.posts.map { content -> content.text })
@@ -66,9 +73,9 @@ class AnalysisNotificationPublisherTest {
         /** Loop under test. */
         val loop = launch(Dispatchers.Default) { rig.publisher.run() }
         rig.publisher.report(done = 1, total = TOTAL)
-        delay(WINDOW_MS * 2)
+        waitUntil("the first post") { rig.posts.size >= 1 }
         rig.publisher.report(done = 2, total = TOTAL)
-        delay(WINDOW_MS * 2)
+        waitUntil("the second post") { rig.posts.size >= 2 }
         assertEquals(listOf("1 of 100", "2 of 100"), rig.posts.map { content -> content.text })
         rig.publisher.abandon()
         withTimeout(WAIT_MS) { loop.join() }
@@ -93,14 +100,14 @@ class AnalysisNotificationPublisherTest {
         val rig = Rig(window = LONG_WINDOW_MS)
         /** Loop under test. */
         val loop = launch(Dispatchers.Default) { rig.publisher.run() }
+        waitUntil("the publisher loop to start") { rig.clockReads.get() >= 1 }
         rig.publisher.report(done = 10, total = TOTAL)
-        delay(SETTLE_MS)
         rig.gate.pause()
-        delay(SETTLE_MS)
+        waitUntil("the pause post") { rig.posts.lastOrNull()?.paused == true }
         assertTrue("pause must be posted inside the window", rig.posts.last().paused)
         assertEquals("the pause post carries the newest count", "10 of 100", rig.posts.last().text)
         rig.gate.resume()
-        delay(SETTLE_MS)
+        waitUntil("the resume post") { rig.posts.lastOrNull()?.paused == false }
         assertFalse("resume must be posted inside the window", rig.posts.last().paused)
         rig.publisher.abandon()
         withTimeout(WAIT_MS) { loop.join() }
@@ -113,8 +120,9 @@ class AnalysisNotificationPublisherTest {
         val rig = Rig(window = LONG_WINDOW_MS)
         /** Loop under test. */
         val loop = launch(Dispatchers.Default) { rig.publisher.run() }
+        waitUntil("the publisher loop to start") { rig.clockReads.get() >= 1 }
         rig.publisher.report(done = 10, total = TOTAL)
-        delay(SETTLE_MS)
+        waitUntil("the value inside the window to be read") { rig.clockReads.get() >= 2 }
         rig.publisher.report(done = TOTAL, total = TOTAL)
         rig.publisher.complete()
         withTimeout(WAIT_MS) { loop.join() }
@@ -130,8 +138,9 @@ class AnalysisNotificationPublisherTest {
         val abandoned = Rig(window = LONG_WINDOW_MS)
         /** Loop under test for the abandoned run. */
         val loop = launch(Dispatchers.Default) { abandoned.publisher.run() }
+        waitUntil("the abandoned run's publisher loop to start") { abandoned.clockReads.get() >= 1 }
         abandoned.publisher.report(done = 10, total = TOTAL)
-        delay(SETTLE_MS)
+        waitUntil("the value inside the window to be read") { abandoned.clockReads.get() >= 2 }
         abandoned.publisher.abandon()
         withTimeout(WAIT_MS) { loop.join() }
         assertEquals("a value inside the window is not posted", emptyList<String>(), abandoned.posts.map { it.text })
@@ -149,19 +158,24 @@ class AnalysisNotificationPublisherTest {
     @Test
     fun reportingDoesNotWaitForTheSink() = runBlocking {
         /** Release signal for a sink that blocks until released. */
-        val release = java.util.concurrent.CountDownLatch(1)
+        val release = CountDownLatch(1)
+        /** Signalled when the publisher loop enters the blocking sink. */
+        val entered = CountDownLatch(1)
         /** Publisher whose sink blocks. */
         val publisher = AnalysisNotificationPublisher(
             paused = SweepPauseGate().paused,
             pacer = AnalysisUpdatePacer(minIntervalMs = WINDOW_MS),
             clockMs = { System.nanoTime() / NANOS_PER_MS },
-            post = { release.await() },
+            post = {
+                entered.countDown()
+                release.await()
+            },
             remove = { },
         )
         /** Loop stuck inside the blocking sink after the first report. */
         val loop = launch(Dispatchers.IO) { publisher.run() }
         publisher.report(done = 1, total = TOTAL)
-        delay(SETTLE_MS)
+        assertTrue("the loop reaches the blocking sink", entered.await(WAIT_MS, TimeUnit.MILLISECONDS))
         /** Time spent reporting while the sink is blocked, in milliseconds. */
         val started = System.nanoTime()
         repeat(REPORTS_WHILE_BLOCKED) { index -> publisher.report(done = index + 2, total = TOTAL) }
@@ -187,9 +201,6 @@ class AnalysisNotificationPublisherTest {
 
         /** Window long enough that only a bypass rule can post inside it, in milliseconds. */
         private const val LONG_WINDOW_MS = 60_000L
-
-        /** Time for the loop to react to a change, in milliseconds. */
-        private const val SETTLE_MS = 60L
 
         /** Upper bound for something that must finish, in milliseconds. */
         private const val WAIT_MS = 5_000L

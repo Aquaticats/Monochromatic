@@ -298,6 +298,28 @@ fn a_server_with_an_open_connection_is_not_idle() {
 }
 
 #[test]
+fn an_explain_request_without_a_path_is_refused() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", r#"{"rules": []}"#)],
+    );
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(30));
+    let mut connection = connect(&server.client()).expect("the handshake succeeds");
+    let mut sink = CollectingSink::default();
+    let code = connection.request("run", run_params(dir.path(), "explain"), &mut sink);
+    assert_eq!(code, 1, "{:?}", sink.events);
+    assert!(
+        sink.events.iter().any(|event| return event.event_type == "error"
+            && event.message.contains("explain")
+            && event.message.contains("path")),
+        "{:?}",
+        sink.events
+    );
+}
+
+#[test]
 fn a_server_exits_when_its_worktree_root_disappears() {
     let runtime = short_runtime_dir();
     let dir = scratch_dir();

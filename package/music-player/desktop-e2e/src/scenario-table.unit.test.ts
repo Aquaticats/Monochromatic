@@ -25,7 +25,7 @@ import {
   sessionsFor,
   type SessionName,
 } from './selection.ts';
-import { SEEK_STEPS, } from './wide-seek.ts';
+import { SEEK_STEPS, } from './seek-chord-checks.ts';
 
 /**
  The directory of the sources.
@@ -59,6 +59,7 @@ const SCENARIO_FILES: readonly ScenarioSource[] = [
   { file: 'wide-focus.ts', session: 'wide', },
   { file: 'wide-playback.ts', session: 'wide', },
   { file: 'wide-seek.ts', session: 'wide', },
+  { file: 'seek-chord-checks.ts', session: 'wide', },
   { file: 'wide-browse.ts', session: 'wide', },
   { file: 'wide-track-list.ts', session: 'wide', },
   { file: 'wide-rows.ts', session: 'wide', },

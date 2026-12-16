@@ -11,6 +11,7 @@ import {
   borderRadiusFull,
   flexCenter,
   focusOutline,
+  minTouchTarget,
   whitespaceNowrap,
 } from './mixins.ts';
 
@@ -56,6 +57,7 @@ export const searchStyles: string = [
       ...flexCenter(),
       ...whitespaceNowrap(),
       ...borderRadiusFull(),
+      ...minTouchTarget(),
       'border-width': cssCalc(`${cssRem(1,)} / 16`,),
       'border-style': 'solid',
       'border-color': cssVar('fg',),

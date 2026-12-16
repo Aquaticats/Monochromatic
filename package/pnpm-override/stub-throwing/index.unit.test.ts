@@ -52,6 +52,17 @@ const POLICY_TABLE_FILE = '.pnpmfile.policies.json';
 const THROW_ACTION = 'throw';
 
 /**
+ Phrase the refusal uses to point a reader at the install log, the only record that names the dependency this shared
+ stub replaced and the policy reason for it.
+ */
+const INSTALL_LOG_PHRASE = 'pnpm install log';
+
+/**
+ Words that name what the install log identifies: the blocked dependency the shared stub replaced.
+ */
+const BLOCKED_DEPENDENCY_PHRASE = 'blocked dependency';
+
+/**
  Repository files that hold no per-package entry for a throwing substitution: the `readPackage` hook that applies
  the policy table, and the `overrides` block that owns removal cases.
  Searching either for a `throw`-policy package finds nothing, so the refusal must not send a reader there.
@@ -273,6 +284,14 @@ await describe({
               .filter(([key,],) => isPackageKey(key,))
               .filter(([, entry],) => entry.action === THROW_ACTION);
             expect(throwEntries.length,).toBeGreaterThan(0,);
+          },
+        },),
+        it({
+          name: 'tells a reader that the pnpm install log names the blocked dependency and the policy reason',
+          fn: async () => {
+            const message = refusalMessage();
+            expect(message,).toContain(INSTALL_LOG_PHRASE,);
+            expect(message,).toContain(BLOCKED_DEPENDENCY_PHRASE,);
           },
         },),
         it({
