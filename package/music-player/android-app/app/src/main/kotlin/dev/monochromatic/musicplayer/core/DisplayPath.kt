@@ -107,6 +107,16 @@ private const val SEPARATOR_REPLACEMENT: Char = '∕'
  */
 private const val CONTROL_REPLACEMENT: Char = ' '
 
+// What:     `private const val UNNAMED_SEGMENT: String = "(unnamed)"` names a child whose provider gave an empty name.
+// Why:      Every name must contribute one non-empty segment; an empty segment breaks folder grouping and depth.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const UNNAMED_SEGMENT = "(unnamed)";
+// ```
+/** Segment shown when a provider reports an empty display name. */
+private const val UNNAMED_SEGMENT: String = "(unnamed)"
+
 // What:     `fun sanitizeComponent(name: String): String = ...` declares a top-level
 //           (package-level, no enclosing class) function named `sanitizeComponent`.
 //           - Parameter `name: String` is one provider-supplied display name, owned
@@ -247,6 +257,9 @@ fun sanitizeComponent(name: String): String =
         // .join(""); // List<Char> -> string, no glue between characters
         // ```
         .joinToString(separator = "")
+        // What:     `.ifEmpty { UNNAMED_SEGMENT }` replaces an empty name with one visible placeholder segment.
+        // Why:      An empty name must still contribute exactly one segment, never a stray or missing separator.
+        .ifEmpty { UNNAMED_SEGMENT }
 
 // What:     `fun joinDisplayPath(prefix: String, name: String): String { ... }`
 //           declares a top-level function that takes TWO positional parameters,
