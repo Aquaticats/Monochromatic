@@ -154,6 +154,7 @@ as upstream.
 `quick-lru-options.ts` configuration validation and resolution,
 `quick-lru-upsert.ts` the value-or-insert members,
 `quick-lru-bounds.ts` the resize and evict members,
+`quick-lru-map-transitions.ts` the eviction notification, deletion, expiry and recent-map insertion transitions,
 `quick-lru-size.ts` the capped duplicate-aware item count,
 and `errors.ts` the error classes.
 `test-support.ts` holds the test-only fake clock.
