@@ -59,6 +59,9 @@ import android.content.ContentUris
 // import { Build } from "android/os";
 // ```
 import android.os.Build
+// What:     Imports `Environment`, whose external-storage directory is the root stripped from legacy `DATA` paths.
+// Why:      Android 8 and 9 report `DATA` as an absolute path; the rest of the app needs folder-relative paths.
+import android.os.Environment
 
 // What:     Imports `MediaStore`, the Android class that names the system audio/video/image
 //           content database and all its column names and base URIs (e.g.
@@ -154,6 +157,16 @@ import kotlinx.coroutines.Dispatchers
 // import { withContext } from "kotlinx/coroutines"; // ~ await runOnWorker(fn)
 // ```
 import kotlinx.coroutines.withContext
+
+// What:     `class MediaStoreQueryException(message: String) : Exception(message)` is the domain error of a failed query.
+// Why:      Callers must distinguish a failed device-library read from a device that genuinely holds no music.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class MediaStoreQueryException extends Error {}
+// ```
+/** Thrown when the MediaStore provider answers the music library query with no cursor. */
+class MediaStoreQueryException(message: String) : Exception(message)
 
 // What:     `object MediaStoreSource { ... }` declares a singleton named `MediaStoreSource`.
 //           In Kotlin, `object` (not `class`) means "there is exactly one instance, created
@@ -390,33 +403,24 @@ object MediaStoreSource {
          * source and use.
          */
         val tracks: MutableList<Track> = mutableListOf()
-        // What:     `resolver.query(collection, projection, selection, null, null)?.use { cursor -> ... }`.
-        //           `.query(...)` runs the database query and returns a `Cursor?` (a cursor that
-        //           might be null if the query failed). The `?.` is a SAFE-CALL: if the left side
-        //           is null, the whole `?.use { ... }` is skipped and evaluates to null; otherwise
-        //           `.use { ... }` runs the lambda and GUARANTEES the cursor is closed afterward
-        //           (even on exception). `{ cursor -> ... }` is a trailing lambda whose single
-        //           parameter `cursor` is the non-null cursor. The two `null`s are the unused
-        //           `selectionArgs` and `sortOrder` query arguments.
-        // Why:      We read every matching row from the cursor; `use` ensures the native cursor
-        //           handle is always released, and `?.` makes a null cursor a no-op instead of a
-        //           crash.
-        // Gotcha:   `?.` short-circuits the ENTIRE chained call on null (TS optional chaining works
-        //           the same), and `use {}` is Kotlin's resource-closing helper (like a `using`
-        //           block), not a plain method call.
+        // What:     `val cursor = resolver.query(...) ?: error(...)` requires a cursor and throws when
+        //           the provider returns none. `.use { ... }` closes the cursor even on exception.
+        // Why:      A missing, refusing, or crashed provider answers with no cursor; treating that as
+        //           an empty result would tell the user the device has no music.
+        // Gotcha:   `error(...)` throws `IllegalStateException`; the message names the provider so the
+        //           failure can be identified in the crash or log.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const cursor = resolver.query(collection, projection, selection, null, null);
-        // if (cursor) {
-        //   try {
-        //     // ...body below, `cursor` is non-null here...
-        //   } finally {
-        //     cursor.close();
-        //   }
-        // }
+        // if (cursor == null) throw new Error("MediaStore query returned no cursor");
+        // try { /* body below */ } finally { cursor.close(); }
         // ```
-        resolver.query(collection, projection, selection, null, null)?.use { cursor ->
+        val cursor: android.database.Cursor = resolver.query(collection, projection, selection, null, null)
+            ?: throw MediaStoreQueryException(
+                "MediaStore query returned no cursor for provider ${MediaStore.AUTHORITY}",
+            )
+        cursor.use {
             // What:     `val idColumn: Int = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)`.
             //           `getColumnIndexOrThrow(name)` returns the integer position of that column in
             //           each row, or throws if the column is missing. `: Int` is the explicit type.
@@ -783,13 +787,36 @@ object MediaStoreSource {
         // What:     `else -> rawPath`. The catch-all branch: when there is a path and it is NOT a
         //           relative folder (the pre-API-29 absolute `DATA` path), use it verbatim. As the
         //           branch value it becomes the function's return.
-        // Why:      An absolute `DATA` path is already a full, usable display string, so we return it
-        //           as is.
+        // Why:      The legacy `DATA` column is an absolute path; stripping the external-storage root
+        //           gives the same folder-relative display path the API 29+ branch produces.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return rawPath;
+        // return legacyDisplayPath(rawPath, name);
         // ```
-        else -> rawPath
+        else -> legacyDisplayPath(rawPath = rawPath, name = name)
+    }
+
+    /**
+     * Strips the external-storage root from an absolute legacy `DATA` path.
+     *
+     * @param rawPath absolute path from the legacy `DATA` column
+     * @param name bare file name, used when the path is only the storage root
+     */
+    private fun legacyDisplayPath(rawPath: String, name: String): String {
+        // What:     `removePrefix(root).removePrefix("/")` turns `/storage/emulated/0/Music/x.flac` into
+        //           `Music/x.flac`; `ifEmpty` falls back to the bare name for a root-only path.
+        // Why:      Downstream folder derivation splits display paths at separators, so an absolute path
+        //           would add `storage`, `emulated` and `0` as folders.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const root = Environment.getExternalStorageDirectory().absolutePath;
+        // const relative = rawPath.replace(root, "").replace(/^\//, "");
+        // return relative || name;
+        // ```
+        val storageRoot: String = Environment.getExternalStorageDirectory().absolutePath
+        val relative: String = rawPath.removePrefix(storageRoot).removePrefix("/")
+        return relative.ifEmpty { name }
     }
 }
