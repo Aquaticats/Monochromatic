@@ -118,17 +118,15 @@ fn a_combining_mark_stays_with_its_letter_and_never_starts_the_tail() {
 fn a_joined_emoji_and_hangul_jamo_never_split() {
     let mut measure = unit_measure;
     let emoji_name = "ab\u{1F469}\u{200D}\u{1F4BB}cd";
-    let (emoji_head, emoji_tail, _) = fit_shuffle_label_with(emoji_name, PREFIX, 15.0, &mut measure);
-    let emoji_head_tail = format!("{emoji_head}{emoji_tail}");
-    assert!(
-        !emoji_head_tail.contains('\u{200D}') || emoji_head_tail.contains("\u{1F469}\u{200D}\u{1F4BB}"),
-        "the joined emoji is kept whole or omitted"
-    );
+    let (emoji_head, emoji_tail, emoji_cut) =
+        fit_shuffle_label_with(emoji_name, PREFIX, 15.0, &mut measure);
+    assert!(emoji_cut);
+    assert_eq!(emoji_head, "ab");
+    assert_eq!(emoji_tail, "cd");
     let hangul_name = "\u{1109}\u{1169}\u{1102}\u{1167}\u{11AB}\u{1103}\u{1161}\u{11AB}";
-    let (hangul_head, hangul_tail, _) = fit_shuffle_label_with(hangul_name, PREFIX, 15.0, &mut measure);
-    let hangul_head_tail = format!("{hangul_head}{hangul_tail}");
-    assert!(
-        !hangul_head_tail.contains('\u{1169}') || hangul_head_tail.contains("\u{1109}\u{1169}\u{1102}\u{1167}\u{11AB}"),
-        "the Hangul syllable clusters stay whole or are omitted"
-    );
+    let (hangul_head, hangul_tail, hangul_cut) =
+        fit_shuffle_label_with(hangul_name, PREFIX, 15.0, &mut measure);
+    assert!(hangul_cut);
+    assert_eq!(hangul_head, "\u{1109}\u{1169}");
+    assert_eq!(hangul_tail, "\u{1103}\u{1161}\u{11AB}");
 }
