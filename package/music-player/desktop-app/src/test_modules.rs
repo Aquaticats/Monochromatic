@@ -231,3 +231,8 @@ mod task_definition_tests;
 #[cfg(test)]
 #[path = "ui_preview_tests.rs"]
 mod ui_preview_tests;
+
+/// Tests of the accepted-license list that the third-party notices script prints.
+#[cfg(test)]
+#[path = "accepted_licenses_tests.rs"]
+mod accepted_licenses_tests;
