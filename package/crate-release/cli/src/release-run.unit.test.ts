@@ -318,6 +318,67 @@ await describe({
           },
         }),
         it({
+          name: 'refuses a missing crate manifest naming the manifest instead of letting ENOENT escape',
+          fn: async () => {
+            let caught: unknown;
+            try {
+              await runRelease({
+                options: { ...options, to: '0.4.3-alpha.1' },
+                readText: async function readText(path) {
+                  const error = new Error(`ENOENT: no such file or directory, open '${path}'`) as NodeJS.ErrnoException;
+                  error.code = 'ENOENT';
+                  throw error;
+                },
+                writeText: async function writeText() {},
+                runStep: async function runStep() {
+                  return { status: 0 };
+                },
+                print: function print() {},
+              });
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught).toBeInstanceOf(CrateReleaseError);
+            const { message } = (caught as Error);
+            expect(message).toContain('package/git-policy/cli/Cargo.toml');
+            expect(message).toContain('/repo/package/git-policy/cli/Cargo.toml');
+          },
+        }),
+        it({
+          name: 'refuses a missing pin manifest naming the pin file instead of letting ENOENT escape',
+          fn: async () => {
+            const files = new Map([
+              ['/repo/package/git-policy/cli/Cargo.toml', crateManifest],
+            ]);
+            let caught: unknown;
+            try {
+              await runRelease({
+                options,
+                readText: async function readText(path) {
+                  const text = files.get(path);
+                  if (text !== undefined)
+                    return text;
+                  const error = new Error(`ENOENT: no such file or directory, open '${path}'`) as NodeJS.ErrnoException;
+                  error.code = 'ENOENT';
+                  throw error;
+                },
+                writeText: async function writeText() {},
+                runStep: async function runStep() {
+                  return { status: 0 };
+                },
+                print: function print() {},
+              });
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught).toBeInstanceOf(CrateReleaseError);
+            const { message } = (caught as Error);
+            expect(message).toContain('package/git-policy/cli.fuzz/Cargo.toml');
+          },
+        }),
+        it({
           name: 'refuses a pin file that is not an exact pin of the current version',
           fn: async () => {
             const files = new Map([

@@ -535,6 +535,30 @@ await describe({
           },
         }),
         it({
+          name: 'reports a missing crate manifest as a refusal naming it and exits 2',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            const child = runRelease({ fixture, extra: ['0.4.9-alpha.1', '0.4.9-alpha.2', 'n'] });
+            expect(child.status).toBe(usageExitCode);
+            expect(child.stderr).toContain('package/demo/cli/Cargo.toml');
+            expect(child.stderr).not.toContain('    at ');
+          },
+        }),
+        it({
+          name: 'reports a missing pin manifest as a refusal naming it and exits 2',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await fixture.write({
+              path: 'package/demo/cli/Cargo.toml',
+              text: '[package]\nname = "demo-cli"\nversion = "0.4.9"\n',
+            });
+            const child = runRelease({ fixture, extra: ['0.4.9', '0.4.10', 'n'] });
+            expect(child.status).toBe(usageExitCode);
+            expect(child.stderr).toContain('package/demo/cli.fuzz/Cargo.toml');
+            expect(child.stderr).not.toContain('    at ');
+          },
+        }),
+        it({
           name: 'prints the usage and exits 2 when run without arguments',
           fn: async () => {
             await using fixture = await createStubFixture();
