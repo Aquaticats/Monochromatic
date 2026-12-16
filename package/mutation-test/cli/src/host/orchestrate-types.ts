@@ -16,11 +16,17 @@ import type { EnumerationInputs, } from './enumerate-package.ts';
 import type { ShardResources, } from './podman.ts';
 
 /**
+ Final host classification of one mutant: every shard verdict plus `untested`
+ for a mutant no selected test could reach.
+ */
+export type FinalMutantStatus = MutantStatus | 'untested';
+
+/**
  Final per-mutant outcome with provenance.
  */
 export type FinalMutantResult = {
   readonly mutant: Mutant;
-  readonly status: MutantStatus;
+  readonly status: FinalMutantStatus;
   readonly position: number;
   readonly rerunCount: number;
   readonly confirmed: boolean;

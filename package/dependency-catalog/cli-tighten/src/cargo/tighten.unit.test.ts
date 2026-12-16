@@ -119,6 +119,49 @@ await describe({
     },),
 
     it({
+      name: 'rewrites a literal-quoted requirement, preserving the single quotes',
+      fn: async () => {
+        /**
+         A hand-edited TOML literal string; the parsed requirement is identical to its double-quoted spelling.
+         */
+        const source = ['[catalog]', "anyhow = '>=1'", 'serde = ">=1.0.0"', '',].join('\n',);
+        /**
+         Tightened anyhow entry.
+         */
+        const rewritten = rewriteCatalogFloors({
+          source,
+          results: [{ name: 'anyhow', status: 'TIGHT', oldRequirement: '>=1', newRequirement: '>=1.0.104', detail: '', },],
+        },);
+        expect(rewritten,).toBe(source.replace("anyhow = '>=1'", "anyhow = '>=1.0.104'",),);
+      },
+    },),
+
+    it({
+      name: 'fails instead of silently skipping a requirement spelled with a TOML escape',
+      fn: async () => {
+        /**
+         A TOML basic string escaping `=`; it parses to the same requirement the result names, so a write is owed.
+         */
+        const source = ['[catalog]', String.raw`anyhow = ">\u003d1"`, '',].join('\n',);
+        /**
+         Thrown failure; reporting success while the file stays unchanged is the defect.
+         */
+        let caught: unknown;
+        try {
+          rewriteCatalogFloors({
+            source,
+            results: [{ name: 'anyhow', status: 'TIGHT', oldRequirement: '>=1', newRequirement: '>=1.0.104', detail: '', },],
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('anyhow',);
+      },
+    },),
+
+    it({
       name: 'never rewrites a same-named entry outside [catalog]',
       fn: async () => {
         /**

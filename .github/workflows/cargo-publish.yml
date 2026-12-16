@@ -1980,11 +1980,12 @@ jobs:
 
   # monochromatic-lint: the repository's Rust, Markdown and MDX linter
   # (doc/planning/unified-linter.md, `Distribution and consumers`). It ships
-  # like forbidden-strings: the same eight release targets, and tag and asset
-  # names in cargo-binstall's default templates ({name}-v{version} tag,
-  # {name}-{version}-{target}.tar.gz or .zip, {name}-{version}-{target}/{bin}
-  # inside), so `cargo binstall monochromatic-lint` and the cargo-install fallback
-  # find the archives with no [package.metadata.binstall]. Two differences:
+  # like forbidden-strings: the same eight release targets, the archive names
+  # {name}-{version}-{target}.tar.gz or .zip holding {name}-{version}-{target}/{bin},
+  # and the per-crate tag {name}-v{version}. That tag is not one of the older
+  # cargo-binstall default paths, so each crate's [package.metadata.binstall]
+  # points cargo-binstall at it (owned by file-enforcer rule cargo-binstall).
+  # Two differences:
   # - The publish step is the idempotent one of the later crates, because 0.1.0
   #   is published by hand to bootstrap Trusted Publishing
   #   (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off

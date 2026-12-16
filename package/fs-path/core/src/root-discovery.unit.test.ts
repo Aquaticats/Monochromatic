@@ -15,7 +15,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join as nodeJoin, } from 'node:path';
+import {
+  dirname as nodeDirname,
+  join as nodeJoin,
+} from 'node:path';
 
 import {
   describe,
@@ -256,6 +259,81 @@ await describe({
           },
         },),
         it({
+          name: 'resolves a relative cwd against the process working directory before walking',
+          fn: async () => {
+            /**
+             Runtime working directory the relative start resolves against.
+             */
+            const cwd = process.cwd();
+            const { marker, probed, } = recordingMarker({
+              accept: cwd,
+              name: 'relative-cwd',
+            },);
+            expect(await findRoot({
+              cwd: 'child',
+              fs: createMemoryRootFilesystem(),
+              marker,
+            },),).toBe(cwd,);
+            expect(probed,).toEqual([
+              nodeJoin(
+                cwd,
+                'child',
+              ),
+              cwd,
+            ],);
+          },
+        },),
+        it({
+          name: 'walks above the process working directory from a relative cwd',
+          fn: async () => {
+            /**
+             Runtime working directory the relative start resolves against.
+             */
+            const cwd = process.cwd();
+            /**
+             Parent of the process working directory, where the marker accepts.
+             */
+            const parent = nodeDirname(cwd,);
+            const { marker, } = recordingMarker({
+              accept: parent,
+              name: 'relative-cwd-parent',
+            },);
+            expect(await findRoot({
+              cwd: 'child',
+              fs: createMemoryRootFilesystem(),
+              marker,
+            },),).toBe(parent,);
+          },
+        },),
+        it({
+          name: 'reports a relative cwd resolved against the process working directory in RootNotFoundError',
+          fn: async () => {
+            /**
+             Directory the relative path resolves to.
+             */
+            const resolvedStart = nodeJoin(
+              process.cwd(),
+              'missing',
+            );
+            /**
+             Rejection captured for inspection.
+             */
+            let caught: unknown;
+            try {
+              await findRoot({
+                cwd: 'missing',
+                fs: createMemoryRootFilesystem(),
+                marker: GIT_REPOSITORY,
+              },);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(RootNotFoundError,);
+            expect((caught as RootNotFoundError).startDir,).toBe(resolvedStart,);
+          },
+        },),
+        it({
           name: 'rejects with RootNotFoundError carrying the marker name and start directory',
           fn: async () => {
             /**
@@ -356,6 +434,28 @@ await describe({
             await findRootCached({ cwd: '/memo/x', marker, },);
             await findRootCached({ cwd: '/memo/y', marker, },);
             expect(probed,).toEqual(['/memo/x', '/memo', '/memo/y', '/memo',],);
+          },
+        },),
+        it({
+          name: 'shares one walk between a relative cwd and its absolute resolution',
+          fn: async () => {
+            /**
+             Runtime working directory the relative start resolves against.
+             */
+            const cwd = process.cwd();
+            const { marker, probed, } = recordingMarker({
+              accept: cwd,
+              name: 'memo-relative-cwd',
+            },);
+            expect(await findRootCached({
+              cwd: '.',
+              marker,
+            },),).toBe(cwd,);
+            expect(await findRootCached({
+              cwd,
+              marker,
+            },),).toBe(cwd,);
+            expect(probed,).toEqual([cwd,],);
           },
         },),
         it({

@@ -27,6 +27,7 @@ const registry = parseCrateRegistry(JSON.stringify({
   'forbidden-strings': {
     crateDir: 'package/forbidden-strings/cli',
     scope: 'forbidden-strings/cli',
+    checkBins: ['forbidden-strings'],
   },
 }));
 
@@ -98,7 +99,25 @@ await describe({
               assetTemplates: defaultAssetTemplates,
               userAgent: defaultUserAgent,
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
+              shipsReleaseArchives: true,
             });
+          },
+        }),
+        it({
+          name: 'leaves GitHub release archives out for a registry entry whose check names no binary',
+          fn: async () => {
+            const libraryRegistry = parseCrateRegistry(JSON.stringify({
+              'monochromatic-file-enforcer': {
+                crateDir: 'package/file-enforcer/core-rust',
+                scope: 'file-enforcer/core-rust',
+              },
+            }));
+            const options = parseAwaitArguments({
+              argv: ['--crate', 'monochromatic-file-enforcer', '123', '0.1.3-alpha.1'],
+              root: '/repo',
+              registry: () => libraryRegistry,
+            });
+            expect(options.shipsReleaseArchives).toBe(false);
           },
         }),
         it({

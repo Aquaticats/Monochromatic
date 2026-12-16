@@ -172,7 +172,7 @@ function releaseAssets(release: ProgramResult): Lookup<readonly string[]> {
 export type PublishCheckInput = Pick<
   WaitOptions,
   | 'root' | 'crateName' | 'version' | 'repo' | 'workflow' | 'tagTemplate' | 'assetTemplates'
-    | 'userAgent' | 'maxTimeSeconds' | 'pollIntervalSeconds' | 'followAttempts'
+    | 'userAgent' | 'maxTimeSeconds' | 'pollIntervalSeconds' | 'followAttempts' | 'shipsReleaseArchives'
   >;
 
 /**
@@ -441,16 +441,18 @@ export async function checkPublishedRun({
     version: options.version
   });
   /**
-   Answer of `gh release view`.
+   Asset names of `gh release view`; a library crate has no GitHub release, so it is never asked for.
    */
-  const release = await run({
-    program: ghProgram,
-    args: buildReleaseViewArguments({
-      tag,
-      ...repositoryScope(options)
-    }),
-    cwd: options.root,
-  });
+  const release = options.shipsReleaseArchives
+    ? releaseAssets(await run({
+      program: ghProgram,
+      args: buildReleaseViewArguments({
+        tag,
+        ...repositoryScope(options)
+      }),
+      cwd: options.root,
+    }))
+    : foundValue([]);
   /**
    What was found, and whether it is complete.
    */
@@ -470,7 +472,8 @@ export async function checkPublishedRun({
           version: options.version
         });
       }),
-    release: releaseAssets(release),
+    release,
+    shipsReleaseArchives: options.shipsReleaseArchives,
   });
   for (const line of report.lines)
     print(line);

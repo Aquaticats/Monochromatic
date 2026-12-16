@@ -141,11 +141,16 @@ not read, and its JSON mode returns a guest command's exit code and both streams
 separately. The command is chosen with `MVM_BEAM_COMMAND` in the same JSON-array
 form as `MVM_VIRSH_COMMAND`, and defaults to `beam`.
 
-A create asks for Beam's **spot** tier first. When Beam refuses spot for capacity,
-the create takes a tier that cannot be interrupted: **shared** when the requested
-vCPUs and memory fit shared's 8 vCPU and 16 GiB ceiling, **performance** otherwise.
-The line a create prints names the tier it got and what an hour costs at Beam's
-published per-vCPU and per-GiB rates (in USD, excluding tax). A machine is made at
+A create asks for Beam's **spot** tier first, then **shared**, then **performance**.
+A capacity refusal on spot or shared tries the next tier; Beam's refusal of the
+machine's size on shared tries performance, while a refusal for any other reason
+is reported with Beam's own masked words and asks for no dearer tier. No ceiling
+for shared is written in mvm: Beam's own refusal is what tells a size refusal
+apart, so a ceiling Beam raises or lowers needs no change here. The line a create
+prints names the tier it got and what an hour costs at Beam's published per-vCPU
+and per-GiB rates, in USD, excluding tax, with the day those rates were read
+(2026-12-15); Beam's command prints no VM tier prices, so they stay written
+here. A machine is made at
 the vCPUs and memory asked for, with the floors 4 vCPUs and 8 GiB when neither
 number is written; `--server-type` is refused because Beam has no named server
 types, `--location` is refused because Beam places machines itself, and

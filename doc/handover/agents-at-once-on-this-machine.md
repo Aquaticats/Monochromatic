@@ -478,6 +478,31 @@ one line a minute in `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026
   and 297 MB of it are processes that wait for it (issue 6991).
   Starts since 22:55 leave out the largest of them,
   a `mise run` of 124 MB.
+- Read on 2026-12-16,
+  the first day with 28 agents at work,
+  from 09:41:
+  for half an hour it held,
+  with the cache target between 7 and 17 GiB and hardly any memory pressure.
+  At 10:05 the target fell below 4 GiB for the first time,
+  while a build of the wrapper ran beside the agents,
+  and at 10:17 it stood at its floor of 1.9 GiB.
+  A `git worktree add` took 3 min 40 s then,
+  against 17 s with a warm cache.
+  No write was slow:
+  26 ms was the longest of the first seven the probe took,
+  one a minute from 10:10:59,
+  with 23 to 28 agents at work.
+- What took the memory was no agent.
+  Since issue 6991 an agent with its builds holds 300 to 850 MiB,
+  26 of them about 10 GiB.
+  One agent ran a virtual machine on this computer,
+  which the tests of the code that runs as root need,
+  and that one holds 7.3 GiB.
+- So the level is 24 since 10:17.
+  It leaves room for one such machine,
+  and 28 comes back when none stands.
+  The step to 40 waits for builds and guests that run elsewhere,
+  not for the drive.
 - 28 is no doubling of 20.
   With 19 agents and the wrapper's whole test suite going,
   46 to 50 of 61 GiB of memory were in use,

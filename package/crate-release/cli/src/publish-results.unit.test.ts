@@ -265,6 +265,7 @@ await describe({
           name: 'reports a complete publish, names the run that built the archives and the release, and succeeds',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(passedRun),
@@ -287,6 +288,7 @@ await describe({
           name: 'fails, names the job and step that did not pass, and says what the run concluded',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(failedRun),
@@ -307,6 +309,7 @@ await describe({
           name: 'says a run that never ended was still going rather than calling it passed or failed',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: missingValue('The run was still going after 40 minutes, waiting for gpc-build-binary (in_progress).'),
@@ -327,6 +330,7 @@ await describe({
           name: 'fails when the version is not on crates.io',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(passedRun),
@@ -345,6 +349,7 @@ await describe({
           name: 'fails and lists each expected asset the release lacks',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(passedRun),
@@ -363,6 +368,7 @@ await describe({
           name: 'shows the release lookup error when the release could not be read',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(passedRun),
@@ -380,6 +386,7 @@ await describe({
           name: 'shows none when the release holds no assets and none are expected',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(passedRun),
@@ -397,6 +404,7 @@ await describe({
           name: 'lists every failure reason together',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(failedRun),
@@ -416,6 +424,7 @@ await describe({
           name: 'leaves crates.io out of the check when the caller says the version is not published there, and still succeeds',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(passedRun),
@@ -439,6 +448,7 @@ await describe({
           name: 'still fails for a missing release asset or a failed run when crates.io is left out',
           fn: async () => {
             const result = formatPublishResult({
+              shipsReleaseArchives: true,
               workflow: 'cargo-publish.yml',
               runId: '42',
               outcome: foundValue(failedRun),
@@ -453,6 +463,51 @@ await describe({
             expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42 concluded failure');
             expect(result.lines.at(-1)).toContain('missing release assets');
             expect(result.lines.at(-1)).not.toContain('crates.io');
+          },
+        }),
+        it({
+          name: 'succeeds for a library crate without asking for release archives',
+          fn: async () => {
+            const result = formatPublishResult({
+              workflow: 'cargo-publish.yml',
+              runId: '42',
+              outcome: foundValue(passedRun),
+              version: '0.1.3-alpha.1',
+              createdAt: missingValue('crates.io was not asked'),
+              skippedCratesIoReason: 'the alpha label is not published to crates.io',
+              tag: 'c-v0.1.3-alpha.1',
+              expectedAssets,
+              release: foundValue([]),
+              shipsReleaseArchives: false,
+            });
+            expect(result.ok).toBe(true);
+            expect(result.lines).toEqual([
+              'cargo-publish.yml run 42: completed with success',
+              'crates.io 0.1.3-alpha.1: skipped, the alpha label is not published to crates.io',
+              'release c-v0.1.3-alpha.1: none, a library crate has no GitHub release',
+              'PUBLISHED c-v0.1.3-alpha.1',
+            ]);
+          },
+        }),
+        it({
+          name: 'still fails a library crate whose publish run failed or whose version is missing from crates.io',
+          fn: async () => {
+            const result = formatPublishResult({
+              workflow: 'cargo-publish.yml',
+              runId: '42',
+              outcome: foundValue(failedRun),
+              version: '0.4.10',
+              createdAt: missingValue('Not Found'),
+              tag: 't',
+              expectedAssets,
+              release: foundValue([]),
+              shipsReleaseArchives: false,
+            });
+            expect(result.ok).toBe(false);
+            expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42 concluded failure');
+            expect(result.lines.at(-1)).toContain('not on crates.io');
+            expect(result.lines.at(-1)).not.toContain('missing release assets');
+            expect(result.lines).toContain('release t: none, a library crate has no GitHub release');
           },
         }),
       ],

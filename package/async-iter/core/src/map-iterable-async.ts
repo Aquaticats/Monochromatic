@@ -19,7 +19,7 @@ async function markRejectionHandled(promise: Promise<unknown>,): Promise<void> {
     // The aggregate `Promise.all` over this same promise reports this rejection;
     // this handler only keeps the runtime from treating it as unhandled while
     // iteration continues.
-    void error;
+    void Boolean(error,);
   }
 }
 

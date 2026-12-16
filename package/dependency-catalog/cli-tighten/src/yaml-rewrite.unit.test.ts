@@ -19,6 +19,27 @@ import {
   rewriteCatalogRanges,
 } from './yaml-rewrite.ts';
 
+/**
+ Runs a rewrite that is expected to fail and keeps whatever ended it.
+ 
+ @param operation - work to run
+ 
+ @returns thrown value, or the settled result when the operation did not throw
+ 
+ @example
+ ```ts
+ await caughtFailure(async function rewrite() { return rewriteCatalogRanges({ content: '', results: [], }); });
+ ```
+ */
+async function caughtFailure(operation: () => string,): Promise<unknown> {
+  try {
+    return operation();
+  }
+  catch (error: unknown) {
+    return error;
+  }
+}
+
 await describe({
   name: 'yaml-rewrite',
   children: [
@@ -203,6 +224,52 @@ await describe({
             newRange: '>=1.1.0',
           },],
         },),).toBe(content,);
+      },
+    },),
+
+    it({
+      name: 'fails instead of silently skipping a flow-style catalog line',
+      fn: async () => {
+        /** A flow mapping holds both entries on the header line, which the line walk cannot address. */
+        const content = 'catalog: { a: \'>=1.0.0\', b: \'>=2.0.0\' }';
+        /** Whatever ended the rewrite; reporting success while writing nothing is the defect. */
+        const caught = await caughtFailure(function rewrite() {
+          return rewriteCatalogRanges({
+            content,
+            results: [
+              { name: 'a', oldRange: '>=1.0.0', newRange: '>=1.1.0', },
+              { name: 'b', oldRange: '>=2.0.0', newRange: '>=2.1.0', },
+            ],
+          },);
+        },);
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('a',);
+        expect((caught as Error).message,).toContain('b',);
+      },
+    },),
+
+    it({
+      name: 'fails instead of silently skipping a folded scalar value',
+      fn: async () => {
+        /** The value text lives on the continuation line, so the entry line has nothing to replace. */
+        const content = [
+          'catalog:',
+          '  a: >-',
+          '    >=1.0.0',
+        ].join('\n',);
+        /** Whatever ended the rewrite; the file would otherwise stay unchanged while TIGHT was reported. */
+        const caught = await caughtFailure(function rewrite() {
+          return rewriteCatalogRanges({
+            content,
+            results: [{
+              name: 'a',
+              oldRange: '>=1.0.0',
+              newRange: '>=1.1.0',
+            },],
+          },);
+        },);
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('a',);
       },
     },),
   ],

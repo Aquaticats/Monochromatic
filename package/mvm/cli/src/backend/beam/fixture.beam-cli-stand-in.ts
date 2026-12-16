@@ -84,6 +84,7 @@ type StandInMachine = {
 type StandInWorld = {
   readonly machines: Readonly<Record<string, StandInMachine>>;
   readonly unavailableTiers?: readonly string[];
+  readonly tierFailures?: Readonly<Record<string, string>>;
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;
@@ -430,6 +431,16 @@ async function vmNew(args: readonly string[],): Promise<void> {
    The world as it stood.
    */
   const world = await readWorld();
+  /**
+   Exact failure text the case set for this tier, when it set one.
+   */
+  const failure = world.tierFailures?.[words.tier];
+  if (failure !== undefined) {
+    process.stderr
+      .write(failure,);
+    process.exitCode = 1;
+    return;
+  }
   if (world.unavailableTiers
     ?.includes(words.tier,)
     === true) {

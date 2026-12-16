@@ -5,9 +5,9 @@
  {@link Backend}. The registry loads this module lazily, so Beam's command
  requirement never engages unless the backend is selected.
 
- Every machine this backend makes is asked for on Beam's spot tier first; when
- spot is unavailable it takes a tier that cannot be interrupted, shared when the
- size fits shared's ceiling and performance otherwise.
+ Every machine this backend makes is asked for on Beam's spot tier first, then
+ shared, then performance; Beam's refusal of the size on shared is what moves a
+ create to performance.
 
  @module
  */

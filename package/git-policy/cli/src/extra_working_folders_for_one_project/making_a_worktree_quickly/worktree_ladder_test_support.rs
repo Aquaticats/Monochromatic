@@ -261,18 +261,45 @@ fn set_modified(
         .expect("the modification time");
 }
 
-/// Wait until a new whole second of the wall clock has begun.
+/// What:
+///  The whole second of the clock the kernel stamps a file's times with.
+/// Why:
+///   That clock moves in steps and runs behind the wall clock by up to a step and more:
+/// 1 ms steps on the project's workstation,
+///  and 4 ms steps with a lag of 6.8 ms on a rented machine on 2026-12-16.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Math.floor(clockGettime(CLOCK_REALTIME_COARSE) / 1000);
+/// ```
+fn second_of_the_clock_that_stamps_files() -> u64 {
+    let mut now: libc::timespec = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `clock_gettime` writes one `timespec` into the pointer it is given, which is this stack value.
+    let answered: libc::c_int =
+        unsafe { libc::clock_gettime(libc::CLOCK_REALTIME_COARSE, &raw mut now) };
+    assert_eq!(answered, 0, "the clock that stamps files answers");
+    return u64::try_from(now.tv_sec).expect("a clock after 1970");
+}
+
+/// Wait until a file written now is stamped with a new whole second.
 /// Why a control needs it:
 ///  a file as new as the index proves nothing about its bytes,
 ///  so a fixture whose Git run rewrote its files refreshes the index only after the second has passed.
+/// The end of the wait is read from the clock that stamps files and not from the wall clock,
+/// which begins the second earlier.
 pub(crate) fn wait_for_a_new_second() {
     let now: Duration = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("a clock after 1970");
     std::thread::sleep(
-        Duration::from_secs(1) - Duration::from_nanos(u64::from(now.subsec_nanos()))
-            + Duration::from_millis(2),
+        Duration::from_secs(1) - Duration::from_nanos(u64::from(now.subsec_nanos())),
     );
+    while second_of_the_clock_that_stamps_files() <= now.as_secs() {
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
 
 /// What:

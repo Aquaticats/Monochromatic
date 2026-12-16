@@ -61,6 +61,14 @@ const SINGLE_PATHS: readonly string[] = [
   '/a/../..',
   'a/./b/./',
   '/a/b/../../../c',
+  './',
+  './/',
+  'a/../',
+  'a/..',
+  './.',
+  'a/./',
+  'a/../../',
+  '/a/../',
 ];
 
 /**
@@ -80,6 +88,8 @@ const SEGMENT_LISTS: readonly (readonly string[])[] = [
   ['..', 'a',],
   ['/', '..',],
   ['a/', '/b/', 'c/',],
+  ['a', '../',],
+  ['a/../',],
 ];
 
 //endregion Corpus

@@ -15,6 +15,7 @@ import {
   defaultUserAgent,
   defaultWorkflow,
 } from './constants.ts';
+import { parseCrateRegistry } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
 import { parseWaitArguments } from './wait-options.ts';
 
@@ -95,7 +96,39 @@ await describe({
               assetTemplates: defaultAssetTemplates,
               userAgent: defaultUserAgent,
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
+              shipsReleaseArchives: true,
             });
+          },
+        }),
+        it({
+          name: 'leaves release archives out for a registry entry whose check names no binary, and keeps them for one it does not list',
+          fn: async () => {
+            const registry = parseCrateRegistry(JSON.stringify({
+              'monochromatic-file-enforcer': {
+                crateDir: 'package/file-enforcer/core-rust',
+                scope: 'file-enforcer/core-rust',
+              },
+              'forbidden-strings': {
+                crateDir: 'package/forbidden-strings/cli',
+                scope: 'forbidden-strings/cli',
+                checkBins: ['forbidden-strings'],
+              },
+            }));
+            expect(parseWaitArguments({
+              argv: ['--crate-name', 'monochromatic-file-enforcer', sha, '0.1.3-alpha.1'],
+              root: '/repo',
+              registry: () => registry,
+            }).shipsReleaseArchives).toBe(false);
+            expect(parseWaitArguments({
+              argv: ['--crate-name', 'forbidden-strings', sha, '0.6.1'],
+              root: '/repo',
+              registry: () => registry,
+            }).shipsReleaseArchives).toBe(true);
+            expect(parseWaitArguments({
+              argv: ['--crate-name', 'unlisted-crate', sha, '1.0.0'],
+              root: '/repo',
+              registry: () => registry,
+            }).shipsReleaseArchives).toBe(true);
           },
         }),
         it({
@@ -151,6 +184,7 @@ await describe({
               assetTemplates: ['{crate}-{version}.tar.gz', '{crate}-{version}-sha256sums.txt'],
               userAgent: 'my-check',
               maxTimeSeconds: 9,
+              shipsReleaseArchives: true,
             });
           },
         }),

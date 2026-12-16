@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { mkdtemp, readFile, rm, } from 'node:fs/promises';
-import { basename, dirname, join, resolve, } from 'node:path';
+import { basename, join, resolve, } from 'node:path';
 import { setTimeout as sleep, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
@@ -217,7 +217,7 @@ type Holder = {
  */
 function lockPathFor(target: string,): string {
   const absolute = resolve(target,);
-  return resolve(dirname(absolute,), `.${basename(absolute,)}.lock`,);
+  return `${absolute}.lock`;
 }
 
 /**
@@ -701,7 +701,7 @@ await describe({
       name: 'lockSync',
       children: [
         it({
-          name: 'creates the .<basename>.lock file and its release removes it',
+          name: 'creates the <file>.lock file and its release removes it',
           fn: async () => {
             await using fixture = await makeTarget();
 
@@ -711,6 +711,55 @@ await describe({
             release();
 
             expect(existsSync(fixture.lockPath,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'creates the <file>.lock sibling upstream computes and leaves the dotted previous name unused',
+          fn: async () => {
+            await using fixture = await makeTarget();
+            const upstreamLockPath = `${fixture.target}.lock`;
+            const previousDottedLockPath = join(fixture.root, `.${basename(fixture.target,)}.lock`,);
+
+            const release = lockfile.lockSync(fixture.target,);
+            expect(existsSync(upstreamLockPath,),).toBe(true,);
+            expect(existsSync(previousDottedLockPath,),).toBe(false,);
+
+            release();
+
+            expect(existsSync(upstreamLockPath,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'refuses with the clearing command when upstream proper-lockfile holds an empty lock directory at <file>.lock',
+          fn: async () => {
+            await using fixture = await makeTarget();
+            const upstreamLockPath = `${fixture.target}.lock`;
+            mkdirSync(upstreamLockPath,);
+
+            const thrown = caughtFrom(() => {
+              lockfile.lockSync(fixture.target,);
+            },);
+
+            expectUnjudgeable(thrown, {
+              lockPath: upstreamLockPath,
+              verb: 'rmdir',
+            },);
+            expect(existsSync(upstreamLockPath,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'honors an explicit lockfilePath as upstream getLockFile does',
+          fn: async () => {
+            await using fixture = await makeTarget();
+            const customLockPath = join(fixture.root, 'custom-trust.lock',);
+
+            const release = lockfile.lockSync(fixture.target, { lockfilePath: customLockPath, },);
+            expect(existsSync(customLockPath,),).toBe(true,);
+            expect(existsSync(`${fixture.target}.lock`,),).toBe(false,);
+
+            release();
+
+            expect(existsSync(customLockPath,),).toBe(false,);
           },
         },),
         it({
@@ -1339,6 +1388,24 @@ await describe({
             await release();
 
             expect(existsSync(fixture.lockPath,),).toBe(false,);
+          },
+          timeout: ASYNC_CASE_TIMEOUT_MS,
+        },),
+        it({
+          name: 'honors an explicit lockfilePath and releases that path',
+          fn: async () => {
+            await using fixture = await makeTarget();
+            const customLockPath = join(fixture.root, 'custom-auth.lock',);
+
+            const release = await lockfile.lock(fixture.target, {
+              retries: 0,
+              lockfilePath: customLockPath,
+            },);
+            expect(existsSync(customLockPath,),).toBe(true,);
+
+            await release();
+
+            expect(existsSync(customLockPath,),).toBe(false,);
           },
           timeout: ASYNC_CASE_TIMEOUT_MS,
         },),
