@@ -154,23 +154,36 @@ export async function writeWithProgress({
   },);
 
   /**
+   Stops the background poller and waits for its final tick.
+   */
+  async function stopProgress(): Promise<void> {
+    controller.abort();
+    await progressDone;
+  }
+
+  /**
    Response body stream destructured for null-check; null bodies trigger an explicit error.
    */
   // Stream response body to disk via AsyncIterable protocol (runtime-neutral)
   const { body, } = response;
   if (body === null) {
-    controller.abort();
-    await progressDone;
+    await stopProgress();
     throw new Error(`response body is null for ${destPath}`,);
   }
-  await pipeline(
-    Readable.from(body,),
-    createWriteStream(destPath,),
-  );
-
-  // Stop progress polling
-  controller.abort();
-  await progressDone;
+  {
+    /**
+     Stops the background poller when the stream finishes or fails.
+     */
+    await using _progressPoller = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        await stopProgress();
+      },
+    };
+    await pipeline(
+      Readable.from(body,),
+      createWriteStream(destPath,),
+    );
+  }
 
   /**
    Final on-disk size after the pipeline completes; printed as the "downloaded: ..." line.

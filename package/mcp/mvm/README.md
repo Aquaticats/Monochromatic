@@ -26,6 +26,12 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    and `MVM_HCLOUD_SERVER_TYPE` on Hetzner,
    the two words a clone's size can be named by,
    because this tool's caller may select either backend.
+   `from` likewise refuses `image`,
+   because a clone boots its source machine's own disk,
+   and `location`,
+   because a clone carries no location of its own:
+   on OVHcloud it is made in its source's region,
+   and on Hetzner `MVM_HCLOUD_LOCATIONS` names the locations or the backend uses its defaults.
    A creation that no size fits refuses naming `server_type`,
    and the backend's own variable,
    which are the ways this tool has;
