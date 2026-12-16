@@ -262,8 +262,9 @@ export function createBinaryReader(
        Raw zigzag-encoded integer.
        */
       const raw = this.readVarUint();
-      if ((raw & 1) === 1)
-        return ~(Math.trunc(raw / 2));
+      // Arithmetic zigzag decode keeps values above a uint32 exact; bitwise NOT coerces to 32 bits.
+      if ((raw % 2) === 1)
+        return -(Math.trunc(raw / 2)) - 1;
       return Math.trunc(raw / 2);
     },
     readVarUint(): number {
