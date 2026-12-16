@@ -77,9 +77,11 @@ pub(crate) fn another_installs_or_the_record(
             }
         };
     match waited {
-        GuardWait::Free | GuardWait::Released(_) => Err(Bail::Again(String::from(
-            "a merge finished its install in this worktree while this merge waited for it",
-        ))),
+        GuardWait::Free | GuardWait::Released(_) => {
+            return Err(Bail::Again(String::from(
+                "a merge finished its install in this worktree while this merge waited for it",
+            )));
+        }
         GuardWait::StillHeld(_) => {
             let holder_pid: i64 = install_guard_holder_pid(plan.git_dir).unwrap_or(first_holder);
             match save_behind_an_installing_merge(
@@ -89,8 +91,8 @@ pub(crate) fn another_installs_or_the_record(
                 reference,
                 holder_pid,
             ) {
-                Ok(saved) => Err(Bail::Done(saved)),
-                Err(bail) => Err(bail),
+                Ok(saved) => return Err(Bail::Done(saved)),
+                Err(bail) => return Err(bail),
             }
         }
     }
