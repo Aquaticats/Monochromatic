@@ -727,56 +727,28 @@ fn run(
     cache: CacheHandle,
     setup_audio: AudioSetup,
 ) {
-    // What:     `let output = match setup_audio(thread::current()) { ... };`. Try to start
-    //           audio, handing the setup the handle of THIS worker thread. `thread::current()`
-    //           returns the running thread's `Thread` handle; it is the same thread `Engine`
-    //           stored via `handle.thread()`. On failure we log and run WITHOUT audio (the
-    //           UI still works).
-    // Why:      Never crash the app if audio init fails; the output keeps the handle so its
-    //           realtime callback can `unpark()` us when the ring buffer drains.
+    // What:     `let mut setup_audio: Option<AudioSetup> = Some(setup_audio);`. Keep the audio
+    //           setup callable for the first loop pass; `Some` is the present case of `Option`
+    //           (its sibling `None` means no setup is left).
+    // Why:      A launch's queued commands must be handled before audio startup runs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let output;
-    // try { output = setupAudio(currentWorkerRef); } catch (e) { console.error(e); output = null; }
+    // let setupAudio: AudioSetup | null = setupAudio;
     // ```
-    let output = match setup_audio(thread::current()) {
-        // What:     `Ok(o) => Some(o)`. Audio is available; wrap it as present.
-        // Why:      Keep the output.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // output = o;
-        // ```
-        Ok(o) => Some(o),
-        // What:     `Err(e) => { tracing::warn!(...); None }`. Log a structured event; `%e`
-        //           uses `PlayerError`'s Display. The block's tail `None` becomes the match
-        //           value (silent mode).
-        // Why:      Degrade gracefully to silent mode.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // logger.warn("audio init failed:", e); output = null;
-        // ```
-        Err(e) => {
-            tracing::warn!(error = %e, "audio init failed; degrading to silent mode");
-            on_update(Update::AudioUnavailable {
-                reason: e.to_string(),
-            });
-            None
-        }
-    };
+    let mut setup_audio: Option<AudioSetup> = Some(setup_audio);
 
-    // What:     `let mut controller = Controller::new(on_update, output, cache);`. Build the
-    //           mutable controller state around the injected cache handle. `mut` because the
-    //           loop mutates it.
-    // Why:      Holds the queue, source, producer, and flags across the loop.
+    // What:     `let mut controller = Controller::new(on_update, None, cache);`. Build the
+    //           mutable controller state without an output yet, around the injected cache
+    //           handle. `mut` because the loop mutates it.
+    // Why:      Holds the queue, source, producer, and flags across the loop, and lets queued
+    //           open commands emit their first queue before audio starts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const controller = new Controller(onUpdate, output, cache);
+    // const controller = new Controller(onUpdate, null, cache);
     // ```
-    let mut controller = Controller::new(on_update, output, cache);
+    let mut controller = Controller::new(on_update, None, cache);
 
     // What:     `let self_sender = CommandSender { tx: self_tx, worker: thread::current() };`.
     //           Bundle the self-sender with THIS worker thread's handle. `thread::current()`
@@ -934,6 +906,56 @@ fn run(
         if quitting {
             controller.save_session();
             break;
+        }
+
+        // What:     `if let Some(setup) = setup_audio.take() { ... }`. Start audio once, after
+        //           the commands already queued at startup have been handled. `take()` moves the
+        //           callable out so later loop passes skip this block.
+        // Why:      A listener gets the first queue without waiting for rtkit or the audio
+        //           backend; a slow or hung backend cannot make the first queue never arrive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const setup = setupAudio; setupAudio = null;
+        // if (setup) { try { controller.installOutput(setup(currentWorkerRef)); } catch (e) { warn(e); controller.emit(audioUnavailable(e)); } }
+        // ```
+        if let Some(setup) = setup_audio.take() {
+            // What:     `match setup(thread::current()) { ... }`. Run the audio setup with the
+            //           handle of THIS worker thread; the setup returns an output or the
+            //           backend's error.
+            // Why:      The realtime callback needs this thread's handle to wake it, and the
+            //           error text tells the window why playback stays silent.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { controller.installOutput(setup(currentWorkerRef)); } catch (e) { ... }
+            // ```
+            match setup(thread::current()) {
+                // What:     `Ok(output) => controller.install_output(output)`. Give the output
+                //           to the controller and reconnect any track loaded before it arrived.
+                // Why:      Playback and later loads now reach the speakers.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // controller.installOutput(output);
+                // ```
+                Ok(output) => controller.install_output(output),
+                // What:     `Err(error) => { tracing::warn!(...); controller.emit(Update::AudioUnavailable { ... }); }`.
+                //           Log the backend's error and tell the window audio is unavailable.
+                // Why:      The worker still runs in silent mode and never crashes on missing audio.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // logger.warn({ error }, "audio init failed; degrading to silent mode");
+                // controller.emit({ kind: "audioUnavailable", reason: String(error) });
+                // ```
+                Err(error) => {
+                    tracing::warn!(error = %error, "audio init failed; degrading to silent mode");
+                    controller.emit(Update::AudioUnavailable {
+                        reason: error.to_string(),
+                    });
+                }
+            }
         }
 
         // What:     `let applied_peak = controller.poll_pending_peak();`. Poll any
