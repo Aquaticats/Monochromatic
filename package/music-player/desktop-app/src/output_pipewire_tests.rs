@@ -1,0 +1,47 @@
+// What:     Tests for the PipeWire output's realtime scratch sizing and fill bound.
+// Why:      the process callback must not allocate: the scratch is allocated in reconfigure and a
+//           later, larger quantum is bounded by it instead of calling Vec::resize on the audio thread.
+
+use super::*;
+
+/// What:
+/// `a_callback_never_grows_its_scratch` checks the scratch is allocated for the whole ring capacity before
+/// the callback runs.
+/// Why:
+/// the old callback started with `Vec::new()` and grew it with `resize` inside PipeWire's realtime thread.
+#[test]
+fn a_callback_never_grows_its_scratch() {
+    let capacity_frames: usize = FILL_FRAMES_FLOOR * 4;
+    let channels: usize = 2;
+    let scratch: Vec<f32> = scratch_for(capacity_frames, channels);
+    assert_eq!(scratch.len(), capacity_frames * channels);
+}
+
+/// What:
+/// `a_larger_later_quantum_is_bounded_by_the_preallocated_scratch` checks a request larger than the scratch is
+/// clamped instead of resizing it.
+/// Why:
+/// a graph quantum change on PipeWire's realtime thread used to call `Vec::resize` on the audio thread.
+#[test]
+fn a_larger_later_quantum_is_bounded_by_the_preallocated_scratch() {
+    let scratch_frames: usize = FILL_FRAMES_FLOOR * 4;
+    let larger_request: usize = scratch_frames * 2;
+    let requested_frames: u64 = u64::try_from(larger_request).expect("the frame count fits in u64");
+    assert_eq!(
+        fill_frames_for(larger_request, requested_frames, scratch_frames),
+        scratch_frames
+    );
+}
+
+/// What:
+/// `a_small_request_still_gets_the_fill_floor_when_the_buffer_has_room` checks the existing floor rule is kept.
+/// Why:
+/// the scratch clamp must not replace the latency-versus-underrun choice already tested by the audio path.
+#[test]
+fn a_small_request_still_gets_the_fill_floor_when_the_buffer_has_room() {
+    let scratch_frames: usize = FILL_FRAMES_FLOOR * 4;
+    assert_eq!(
+        fill_frames_for(scratch_frames, 1, scratch_frames),
+        FILL_FRAMES_FLOOR
+    );
+}
