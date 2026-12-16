@@ -86,6 +86,8 @@ function volumeMount(options: {
  
  Hardened flags ported from the proven per-file container setup:
  no network, read-only root, dropped capabilities, tmpfs work tree.
+ SELinux label separation is turned off (`label=disable`) unless relabeling was asked for: a relabeling run keeps the
+ default separation and passes `,z` on every mount, which is coherent while the two together are not.
  
  @param options - Paths, image, and resource caps.
  
@@ -112,7 +114,7 @@ export function buildShardArgs(options: {
     '--read-only',
     '--cap-drop=ALL',
     '--security-opt=no-new-privileges',
-    '--security-opt=label=disable',
+    ...(options.selinuxRelabel ? [] : ['--security-opt=label=disable']),
     '--memory',
     options.resources
       .memory,
