@@ -27,9 +27,9 @@ import {
 //region Fixtures
 
 /**
- Keys the parser must refuse: the sessionStorage sink's flat shape, no
- prefix, a non-numeric stamp or index, an empty stamp, nonce, or index,
- and a missing segment.
+ Keys the parser must refuse: the legacy flat shape, no prefix, a
+ non-numeric stamp or index, an empty stamp, nonce, or index, and a missing
+ segment.
  */
 const MALFORMED_KEYS: readonly string[] = [
   'monochromatic.log.3',

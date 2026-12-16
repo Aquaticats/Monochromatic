@@ -35,6 +35,7 @@ export {
   cutoffDay as _cutoffDay,
   sweepLogDirectory as _sweepLogDirectory,
 } from './sink/file-retention-sweep.ts';
+export { collectDayFiles as _collectDayFiles, } from './sink/file-retention-clean.ts';
 export {
   DAY_KEY_LENGTH,
   loggerOwnedDay as _loggerOwnedDay,

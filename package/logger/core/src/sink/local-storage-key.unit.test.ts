@@ -10,9 +10,9 @@ import {
 } from '@monochromatic-dev/logger-core';
 
 /**
- Keys the strict parser must reject: host application keys, the
- sessionStorage sink's flat shape, and malformed run identities. Eviction
- safety rests on every one of these staying foreign.
+ Keys the strict parser must reject: host application keys, the legacy
+ flat shape, and malformed run identities. Eviction safety rests on every
+ one of these staying foreign.
  */
 const FOREIGN_KEYS: readonly string[] = [
   'other.key',
