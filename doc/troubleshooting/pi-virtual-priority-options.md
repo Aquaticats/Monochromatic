@@ -277,7 +277,7 @@ OAuth refresh,
 backend support,
 or acceleration.
 
-## Verified mechanisms and proposed workaround
+## Verified workarounds
 
 The verified mechanisms are native full-stream tier construction
 and a real virtual entry routing to an availability-filtered physical target.

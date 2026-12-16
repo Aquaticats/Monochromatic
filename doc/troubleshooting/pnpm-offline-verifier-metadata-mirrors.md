@@ -87,7 +87,7 @@ This is evidence about the trust projection,
 not documentation endorsing an on-disk directory alias.
 The custom mount mapping is verified separately by real offline invocation.
 
-## Verification and retained workaround
+## Verified workarounds
 
 The native CLI help confirms that `--lockfile-only` does not download packages or write `node_modules`,
 `--ignore-scripts` disables lifecycle scripts,
