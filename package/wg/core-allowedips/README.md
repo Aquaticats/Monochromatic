@@ -9,7 +9,10 @@ Blank lines and whole-line `#` comments are skipped.
 A domain whose DNS lookup returns `ENOTFOUND`,
 or an ASN that contributes no networks,
 is warned about and skipped.
-Invalid addresses, CIDRs, and prefix bounds raise `InputValidationError`, including CIDR text the dependency parser rejects.
+Invalid addresses,
+CIDRs,
+and prefix bounds raise `InputValidationError`,
+including CIDR text the dependency parser rejects.
 
 ```ts
 import { generateAllowedIps } from '@monochromatic-dev/wg-core-allowedips';

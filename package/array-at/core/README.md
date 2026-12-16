@@ -169,9 +169,12 @@ Runtime validation remains authoritative for:
 - tuples mutated after inference;
 - actual sparse-array ownership.
 
-TypeScript models a sparse tuple slot, an explicitly written `undefined`, and an optional tuple element as `undefined`.
+TypeScript models a sparse tuple slot,
+an explicitly written `undefined`,
+and an optional tuple element as `undefined`.
 Static validation therefore rejects all three conservatively.
-A union-length array field distributes across its members, so an index invalid for any member rejects the call.
+A union-length array field distributes across its members,
+so an index invalid for any member rejects the call.
 Runtime validation uses `Object.hasOwn` and rejects only a genuinely unassigned slot.
 This is a deliberate static/runtime difference in the cautious direction.
 
