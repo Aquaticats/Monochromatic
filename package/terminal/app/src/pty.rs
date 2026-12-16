@@ -316,6 +316,35 @@ fn default_shell_path() -> String {
 }
 
 /// What:
+///      `fn pixel_extent(...) -> u16` scales one fractional cell metric by a cell count
+///           and clamps the rounded result to the `u16` pixel field.
+/// Why:
+///      Multiplying before narrowing keeps fractional cell widths from losing
+///  a fraction of a pixel per column,
+///  and clamping keeps a tall grid from overflowing the field.
+fn pixel_extent(cell_px: f32, cells: u16) -> u16 {
+    // What:     `let scaled = cell_px * f32::from(cells);` multiplies in `f32` before narrowing.
+    // Why:      `f32` preserves the measured fractional cell metric across the whole grid.
+    let scaled = cell_px * f32::from(cells);
+    // What:     `let rounded = scaled.round();` rounds the grid extent to the nearest whole pixel.
+    // Why:      A pixel hint is an integer count; rounding loses less than truncation.
+    let rounded = scaled.round();
+    // What:     `if rounded <= 0.0 { return 0; }` handles zero or negative metrics.
+    // Why:      The field is unsigned; a non-positive metric has no pixel extent.
+    if rounded <= 0.0 {
+        return 0;
+    }
+    // What:     `if rounded >= f32::from(u16::MAX) { return u16::MAX; }` clamps overflow.
+    // Why:      A grid taller than the `u16` maximum must saturate instead of wrapping.
+    if rounded >= f32::from(u16::MAX) {
+        return u16::MAX;
+    }
+    // What:     `return rounded as u16;` narrows the bounded positive value.
+    // Why:      The value is already between zero and `u16::MAX`.
+    return rounded as u16;
+}
+
+/// What:
 ///      `fn pty_size_from_geometry(...) -> PtySize` converts engine geometry to portable-pty's size struct.
 /// Why:
 ///       Ghostty and the kernel PTY must agree on rows,
@@ -327,8 +356,8 @@ fn pty_size_from_geometry(geometry: ViewportGeometry) -> PtySize {
     return PtySize {
         rows: geometry.rows,
         cols: geometry.cols,
-        pixel_width: geometry.cell_width_px as u16 * geometry.cols,
-        pixel_height: geometry.cell_height_px as u16 * geometry.rows,
+        pixel_width: pixel_extent(geometry.cell_width_px, geometry.cols),
+        pixel_height: pixel_extent(geometry.cell_height_px, geometry.rows),
     };
 }
 
