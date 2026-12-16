@@ -21,6 +21,7 @@ import {
   buildAdvisorContext,
   buildAdvisorUserMessageText,
   AdvisorOutputCapacityError,
+  CONTEXT_TRUNCATION_MARKER,
   DEFAULT_CONFIG,
   maxContextCharsForAdvisorModel,
   truncateContext,
@@ -223,16 +224,29 @@ await describe({
   name: truncateContext.name,
   children: [
     it({
-      name: 'preserves head and tail when truncating',
+      name: 'preserves head and tail when truncating with a marker-fitting budget',
+      fn: async () => {
+        /** Budget large enough to hold the omission marker and some head and tail. */
+        const markerFittingBudget = CONTEXT_TRUNCATION_MARKER.length + TRUNCATION_BUDGET;
+        const result = truncateContext({
+          text: 'abcdefghij'.repeat(markerFittingBudget,),
+          maxChars: markerFittingBudget,
+        },);
+        expect(result.truncated,).toBe(true,);
+        expect(result.text,).toContain(CONTEXT_TRUNCATION_MARKER,);
+        expect(result.text.length,).toBeLessThanOrEqual(markerFittingBudget,);
+      },
+    },),
+    it({
+      name: 'returns empty text when the budget cannot hold the omission marker',
       fn: async () => {
         const result = truncateContext({
           text: 'abcdefghij',
           maxChars: TRUNCATION_BUDGET,
         },);
         expect(result.truncated,).toBe(true,);
-        expect(result.text,).toContain(
-          'advisor: middle of serialized conversation omitted',
-        );
+        expect(result.text,).toBe('',);
+        expect(result.text.length,).toBeLessThanOrEqual(TRUNCATION_BUDGET,);
       },
     },),
   ],
