@@ -241,7 +241,7 @@ only the specific glyphs requested are retained;
 the subsetted icon font is a few KB regardless of how many icons the upstream font provides.
 
 `format:fonts` enumerates icons in use by scanning source for the literal pattern `icon('NAME')`.
-Keep call-site arguments as string literals (never `icon(variable)`) so the regex picks them up.
+Keep call-site arguments as string literals (never `icon(variable)`) so the scanner picks them up.
 An unknown icon name throws at `format:fonts` time.
 
 ## Asset fingerprinting
