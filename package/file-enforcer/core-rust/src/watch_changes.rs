@@ -34,9 +34,11 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 /// What:
-///  Whether a path is a regular file right now, never following a link.
+///  Whether a path is a regular file right now,
+///  never following a link.
 /// Why:
-///  A created symlink is settled immediately; only a regular file may still be written.
+///  A created symlink is settled immediately;
+///  only a regular file may still be written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,7 +105,8 @@ pub fn pending_matters(
 ///  Add the repo-relative paths of one notification to the changed or pending set,
 /// skipping staging files.
 /// Why:
-///  A close after writing, a rename and a removal leave a whole file and are ready to read;
+///  A close after writing,
+///  a rename and a removal leave a whole file and are ready to read;
 /// an open write or a new file still being written waits for its close,
 /// so a half-written source never becomes a generated copy.
 ///

@@ -731,7 +731,8 @@ mod conflict_markers;
 /// What:
 ///  `watch_changes` classifies filesystem events into settled and still-open writes.
 /// Why:
-///  A half-written source waits for its close; a rename or removal is already whole.
+///  A half-written source waits for its close;
+///  a rename or removal is already whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
