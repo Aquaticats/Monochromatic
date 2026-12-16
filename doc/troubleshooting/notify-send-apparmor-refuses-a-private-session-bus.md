@@ -49,7 +49,7 @@ but no private bus path under an agent runtime directory:
 ```
 
 The private bus of `package/nested-wayland-session/cli` lives in a subdirectory of the runtime directory,
-for example `/home/user/temp/agent/fe-cli-tests/.tmpS4tH80/monochromatic-nested-wayland-session-<pid>-0/bus`,
+for example `<the run\'s runtime directory>/monochromatic-nested-wayland-session-<pid>-0/bus`,
 so the profile's file rule for the socket does not match.
 The `notify-send` process is confined by the path-attached profile, while `dbus-send` and `gdbus` are unconfined.
 The same profile also denies `/proc/self/cgroup`, which `notify-send` ignores.
@@ -63,7 +63,7 @@ The test bus was started by the repository's recorder binary:
 
 ```sh
 monochromatic-nested-wayland-session-notification-recorder \
-  --log /home/user/temp/agent/the-watch-of-file-enforcer-says-what-it-changed-scratch/probe-seven/log \
+  --log <a disposable log file> \
   --notifications freedesktop -- /bin/sleep 30
 ```
 
