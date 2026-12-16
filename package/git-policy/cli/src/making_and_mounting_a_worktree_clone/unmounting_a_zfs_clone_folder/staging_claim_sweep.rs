@@ -123,12 +123,15 @@ fn report_claims(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (others > 0) notices.push(`Git checked ${others} other staging claim(s) ...`);
+    // if (others > 0) notices.unshift(`Git checked other staging entries ... (${others}) ...`);
     // ```
     if others > 0 {
-        notices.push(format!(
-            "Git checked {others} other staging claim(s) in this repository; list any that remain with `git monochromatic-git-policy-cli doctor`"
-        ));
+        notices.insert(
+            0,
+            format!(
+                "Git checked other staging entries of this repository ({others}); list any that remain with `git monochromatic-git-policy-cli doctor`"
+            ),
+        );
     }
     return notices;
 }

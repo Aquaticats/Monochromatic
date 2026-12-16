@@ -79,18 +79,18 @@ fn only_canonical_claims_reach_settlement_and_kept_claims_do_not_stop_it() {
     assert_eq!(seen, [first, second, last]);
     assert_eq!(lines.len(), 2, "{lines:?}");
     assert!(
-        lines[0].contains(&staging_folder_name(first)) && lines[0].contains("another live command"),
-        "the clone being removed keeps its own notice with its folder: {lines:?}"
-    );
-    assert!(
-        lines[1].contains("5 other staging claim(s)")
-            && lines[1].contains("`git monochromatic-git-policy-cli doctor`"),
+        lines[0].contains("other staging entries of this repository (5)")
+            && lines[0].contains("`git monochromatic-git-policy-cli doctor`"),
         "every other entry is one line with its count and the doctor command: {lines:?}"
     );
     assert!(
-        !lines[1].contains(&staging_folder_name(second))
-            && !lines[1].contains(&staging_folder_name(last)),
+        !lines[0].contains(&staging_folder_name(second))
+            && !lines[0].contains(&staging_folder_name(last)),
         "the other clones' folders are not named: {lines:?}"
+    );
+    assert!(
+        lines[1].contains(&staging_folder_name(first)) && lines[1].contains("another live command"),
+        "the clone being removed keeps its own notice with its folder last: {lines:?}"
     );
     assert!(
         lines
@@ -138,7 +138,7 @@ fn the_notice_of_the_clone_being_removed_names_its_folder_for_every_outcome() {
     );
     assert_eq!(only_others.len(), 1, "{only_others:?}");
     assert!(
-        only_others[0].contains("1 other staging claim(s)")
+        only_others[0].contains("other staging entries of this repository (1)")
             && only_others[0].contains("`git monochromatic-git-policy-cli doctor`"),
         "{only_others:?}"
     );
@@ -150,14 +150,14 @@ fn staging_notices_stand_before_the_removals_own_reason() {
     let mut lines = String::from("the removal stopped before its first destroy");
     put_the_notices_before_the_removals_own_lines(
         &[
+            String::from("Git checked other staging entries of this repository (2)"),
             String::from("Git kept staging evidence for one"),
-            String::from("Git checked 2 other staging claim(s)"),
         ],
         &mut lines,
     );
     assert_eq!(
         lines,
-        "Git kept staging evidence for one\nGit checked 2 other staging claim(s)\nthe removal stopped before its first destroy"
+        "Git checked other staging entries of this repository (2)\nGit kept staging evidence for one\nthe removal stopped before its first destroy"
     );
     let mut empty = String::new();
     put_the_notices_before_the_removals_own_lines(&[String::from("only notice")], &mut empty);
