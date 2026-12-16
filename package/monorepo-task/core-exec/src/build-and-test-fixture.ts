@@ -212,7 +212,11 @@ export function fixtureEnvironment({
 
  @param args - arguments forwarded through mise's own usage parser
 
+ @param absoluteArgs - pass each argument as an absolute path under the fixture root
+
  @param buildFails - whether fake builds throw after recording execution
+
+ @param buildFailures - build phase names that throw, overriding the all-builds choice of buildFails
 
  @param packageBuild - whether package discovery finds a build task
 
@@ -232,7 +236,9 @@ export function fixtureEnvironment({
  ```
  */
 export async function runBuildAndTestFixture({
+  absoluteArgs = false,
   args,
+  buildFailures,
   buildFails,
   packageBuild = true,
   prepareFails = false,
@@ -255,7 +261,7 @@ export async function runBuildAndTestFixture({
    */
   const mise = await resolveMise();
   /**
-   Package path exercises monorepo task selection without invoking actual packages.
+   Package paths exercise monorepo task selection without invoking actual packages.
    */
   const packageRoot = join(
     root,
@@ -263,10 +269,25 @@ export async function runBuildAndTestFixture({
     'fixture',
     'demo',
   );
-  await mkdir(
-    packageRoot,
-    { recursive: true, },
+  /**
+   Second package proves one request reaches every named package in either argument order.
+   */
+  const otherPackageRoot = join(
+    root,
+    'package',
+    'fixture',
+    'other',
   );
+  await Promise.all([
+    mkdir(
+      packageRoot,
+      { recursive: true, },
+    ),
+    mkdir(
+      otherPackageRoot,
+      { recursive: true, },
+    ),
+  ],);
   await writeFile(
     join(
       root,
@@ -274,16 +295,21 @@ export async function runBuildAndTestFixture({
     ),
     '',
   );
-  await Promise.all([
-    'root-build',
-    'package-build',
-    'prepare',
-    'test',
-  ].map(async function writePhase(phase,): Promise<void> {
+  /**
+   Write one phase script whose only effect is the recorded event and its selected failure.
+   */
+  const writePhaseScript = async function writePhaseScript(path: string, phase: string,): Promise<void> {
     /**
      Failure choice is encoded as a boolean literal, never executable caller input.
      */
-    const fails = phase === 'test' ? testFails : phase === 'prepare' ? prepareFails : buildFails;
+    const buildPhase = phase === 'root-build' || phase === 'package-build' || phase === 'other-build';
+    const fails = (buildFailures !== undefined) && buildPhase
+      ? buildFailures.includes(phase,)
+      : phase === 'test' || phase === 'other-test'
+        ? testFails
+        : phase === 'prepare'
+          ? prepareFails
+          : buildFails;
     /**
      JSON encoding preserves the destination JavaScript string grammar.
      */
@@ -291,30 +317,69 @@ export async function runBuildAndTestFixture({
 await appendFile(process.env.FIXTURE_EVENTS, ${JSON.stringify(`${phase}\n`,)});
 if (${JSON.stringify(fails,)}) { throw new Error(${JSON.stringify(`fixture ${phase} failed`,)}); }
 `;
-    await Promise.all([
-      writeFile(
-        join(
-          root,
-          `${phase}.ts`,
-        ),
-        script,
+    await writeFile(
+      path,
+      script,
+    );
+  };
+  await Promise.all([
+    writePhaseScript(
+      join(
+        root,
+        'root-build.ts',
       ),
-      writeFile(
-        join(
-          packageRoot,
-          `${phase}.ts`,
-        ),
-        script,
+      'root-build',
+    ),
+    writePhaseScript(
+      join(
+        root,
+        'prepare.ts',
       ),
-      ...(phase === 'test' ? [writeFile(
-        join(
-          packageRoot,
-          'test file.ts',
-        ),
-        script,
-      ),] : []),
-    ],);
-  },),);
+      'prepare',
+    ),
+    writePhaseScript(
+      join(
+        root,
+        'test.ts',
+      ),
+      'test',
+    ),
+    writePhaseScript(
+      join(
+        packageRoot,
+        'package-build.ts',
+      ),
+      'package-build',
+    ),
+    writePhaseScript(
+      join(
+        packageRoot,
+        'test.ts',
+      ),
+      'test',
+    ),
+    writePhaseScript(
+      join(
+        packageRoot,
+        'test file.ts',
+      ),
+      'test',
+    ),
+    writePhaseScript(
+      join(
+        otherPackageRoot,
+        'other-build.ts',
+      ),
+      'other-build',
+    ),
+    writePhaseScript(
+      join(
+        otherPackageRoot,
+        'other.ts',
+      ),
+      'other-test',
+    ),
+  ],);
   await Promise.all([
     writeFile(
       join(
@@ -322,6 +387,13 @@ if (${JSON.stringify(fails,)}) { throw new Error(${JSON.stringify(`fixture ${pha
         'mise.toml',
       ),
       packageBuild ? '[tasks.build]\nrun = "node package-build.ts"\n' : '',
+    ),
+    writeFile(
+      join(
+        otherPackageRoot,
+        'mise.toml',
+      ),
+      '[tasks.build]\nrun = "node other-build.ts"\n',
     ),
     writeFile(
       join(
@@ -340,7 +412,7 @@ if (${JSON.stringify(fails,)}) { throw new Error(${JSON.stringify(`fixture ${pha
       'run',
       task,
       '--',
-      ...args,
+      ...(absoluteArgs ? args.map((arg) => join(root, arg,),) : args),
     ],
     {
       cwd: root,
@@ -386,7 +458,9 @@ if (${JSON.stringify(fails,)}) { throw new Error(${JSON.stringify(`fixture ${pha
   return {
     exitCode,
     output: `${stdout}\n${stderr}`,
-    events: events.trim()
-      .split('\n',),
+    events: events === ''
+      ? []
+      : events.trimEnd()
+        .split('\n',),
   };
 }
