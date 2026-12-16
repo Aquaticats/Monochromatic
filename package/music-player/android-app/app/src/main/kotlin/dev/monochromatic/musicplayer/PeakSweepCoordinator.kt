@@ -140,6 +140,8 @@ import dev.monochromatic.musicplayer.core.SweepPauseGate
  * is claimed (a decode already running finishes), resuming continues the same sweep, and cancelling the
  * scope while paused ends the workers instead of hanging them. Null means the sweep cannot be paused.
  *
+ * @throws IllegalArgumentException when [workers] or [flushBatch] is not positive
+ *
  * @example
  * ```kotlin
  * val tally = sweepTracksInParallel(
@@ -164,6 +166,8 @@ suspend fun <T> sweepTracksInParallel(
     onProgress: (Int, Int) -> Unit,
     pauseGate: SweepPauseGate? = null,
 ): SweepTally {
+    require(workers > 0) { "workers must be positive, was $workers" }
+    require(flushBatch > 0) { "flushBatch must be positive, was $flushBatch" }
     // What:     `minOf(items.size, maxTracks)` is the highest index the workers
     //           will claim: the whole list, or the cap, whichever is smaller.
     // Why:      The test passes a small cap for a fast slice; the service passes
