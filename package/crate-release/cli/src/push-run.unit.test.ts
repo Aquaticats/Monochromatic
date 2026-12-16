@@ -305,6 +305,10 @@ type Recording = {
   readonly printed: readonly string[];
   readonly reads: readonly string[];
   /**
+   The object names of the created commits the run recorded for its caller, in order.
+   */
+  readonly recorded: readonly string[];
+  /**
    The input of every commit mutation that was sent, in order.
    */
   readonly sends: readonly {
@@ -349,6 +353,7 @@ async function record(world: World = {}): Promise<Recording> {
   const written: { path: string; text: string }[] = [];
   const printed: string[] = [];
   const reads: string[] = [];
+  const recorded: string[] = [];
   const status = await pushRelease({
     options: world.pushOptions ?? options,
     run: async function run(call) {
@@ -419,6 +424,9 @@ async function record(world: World = {}): Promise<Recording> {
     print: function print(line) {
       printed.push(line);
     },
+    recordCommit: async function recordCommit({ oid }) {
+      recorded.push(oid);
+    },
   });
   const sends = written.filter(function isCommit(file) {
     return file.text.includes('createCommitOnBranch');
@@ -432,6 +440,7 @@ async function record(world: World = {}): Promise<Recording> {
     written,
     printed,
     reads,
+    recorded,
     sends
   };
 }
@@ -512,6 +521,39 @@ await describe({
             expect(refReads(result)).toEqual([]);
             expect(compareReads(result)).toEqual([]);
             expect(result.printed.at(-1)).toBe('PUSHED cccc https://github.com/o/r/commit/cccc');
+          },
+        }),
+        it({
+          name: 'records the created commit object name once, after a send created it, so the workflow can hand it on',
+          fn: async () => {
+            const result = await record();
+            expect(result.status).toBe(0);
+            expect(result.recorded).toEqual(['cccc']);
+          },
+        }),
+        it({
+          name: 'records only the commit that was created, not an earlier refused send',
+          fn: async () => {
+            const result = await record({
+              commitAnswers: [stale, created],
+              heads: [refAnswer(objectName(3))],
+            });
+            expect(result.status).toBe(0);
+            expect(result.recorded).toEqual(['cccc']);
+          },
+        }),
+        it({
+          name: 'records nothing when GitHub refuses the commit and the push ends',
+          fn: async () => {
+            const result = await record({
+              commitAnswers: [{
+                status: 1,
+                stdout: JSON.stringify({ errors: [{ message: 'Resource not accessible by integration' }] }),
+                stderr: 'gh: Resource not accessible',
+              }],
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.recorded).toEqual([]);
           },
         }),
         it({

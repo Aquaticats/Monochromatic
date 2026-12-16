@@ -61,10 +61,18 @@ through real mise subprocesses with disposable build and test fixtures.
 It checks that tests still run after build failure,
 that either phase failing makes the aggregate fail,
 and that explicitly tolerant tasks remain tolerant.
+It also checks that every named package is built once in either argument order,
+that repository-relative,
+dot-prefixed,
+absolute and Windows-separator paths resolve alike,
+and that a file outside active `package/*/*` roots is refused before either phase runs.
 
 `src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
 It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
 that root unit discovery leaves that package's `*.unit.test.ts` files to that package,
+that the ownership reads `mise.toml` through `@monochromatic-dev/toml-edit-core` for every TOML spelling of `tasks.test`,
+that a `[tasks.test]` line inside a string claims no ownership,
+that an unparsable package `mise.toml` fails naming the package,
 that it keeps the files of a package that declares no `test` task,
 that a failing package suite is named while every other suite still runs,
 and that a failing root suite does not stop the package phase.
@@ -738,7 +746,7 @@ the wrapper injects `--threads <value>`.
 oxlint ignores `RAYON_NUM_THREADS`,
 so this env var is the only way to pin threads without editing every call site.
 
-**A crashed analysis child fails the run.
+**A crashed analysis child or a file without semantic evidence fails the run.
 ** Oxlint's type-aware pass runs helper programs beside itself:
 `tsgolint`
 for the `typescript/*` rules,
@@ -746,16 +754,24 @@ and the TypeScript API server a JavaScript plugin reaches through `typescript/sy
 Both are Go programs,
 so a panic inside one kills an analyzer while Oxlint itself carries on and exits on the
 diagnostics the survivors produced.
-A run like that looks clean and is not.
+The `prefer-readonly-parameter-type` rule also warns
+`semantic evidence unavailable for <file>: <reason>: SemanticBridgeError: ...`
+and skips a file when the bridge cannot answer for it.
+A run like either case looks clean and is not.
 The wrapper reads the crash report the dying child writes to the inherited standard error
-and throws instead of reporting success,
-so the task fails with a message saying the run's findings are incomplete.
+and reads those unavailable-evidence warnings from standard error
+(`src/oxlint-semantic-evidence-loss.ts`),
+then throws one `UnjudgedAnalysisError` after forwarding Oxlint's own output,
+so the task fails and names every file whose evidence was lost.
 Recognition needs the crash header together with the Go runtime's goroutine dump or signal line,
 so output that merely mentions a panic is not treated as a crash.
+A warning whose reason is `project-not-found` is a known state of a good run,
+for example a package's `task.ts` outside every configured project,
+and is left out so that a package whose only semantic warning is that one stays green.
 Every pass forwards Oxlint's own output first,
 so the findings that did survive are still shown.
 A `--fix` run is judged by its final convergence pass:
-a crash in an earlier pass that the final pass does not repeat goes unreported.
+a crash or lost evidence in an earlier pass that the final pass does not repeat goes unreported.
 
 ### task-pnpm
 

@@ -33,11 +33,12 @@ import {
   MAX_AUTOFIX_PASSES,
   type OxlintRunResult,
 } from './oxlint-fix-loop.ts';
+import { filesWithoutSemanticEvidence, } from './oxlint-semantic-evidence-loss.ts';
 import {
-  AnalysisCrashError,
   isCapturedSubprocessFailure,
   ToolKilledBySignalError,
   ToolNotStartedError,
+  UnjudgedAnalysisError,
 } from './tool-failure.ts';
 
 //region Argument construction
@@ -204,8 +205,8 @@ async function runOxlint(args: readonly string[],): Promise<OxlintRunResult> {
  
  @throws {@link ToolKilledBySignalError} when oxlint was killed by a signal.
  
- @throws {@link AnalysisCrashError} when an analysis child of oxlint crashed during
- the run, whatever status oxlint reported.
+ @throws {@link UnjudgedAnalysisError} when an analysis child crashed or a file lost its
+ semantic evidence during the run, whatever status oxlint reported.
  */
 function finalizeResult(result: OxlintRunResult,): void {
   if (result.executionError !== undefined)
@@ -219,6 +220,10 @@ function finalizeResult(result: OxlintRunResult,): void {
    Crash an analysis child reported on the run's standard error, or the module's sentinel for none.
    */
   const crash = detectNativeAnalysisCrash({ stderr: result.stderr, },);
+  /**
+   Files whose semantic evidence the run lost, with a known project gap left out.
+   */
+  const unjudgedFiles = filesWithoutSemanticEvidence({ stderr: result.stderr, },);
 
   if (result.exitCode === 0) {
     if (result.stdout
@@ -270,12 +275,14 @@ function finalizeResult(result: OxlintRunResult,): void {
       },);
   }
 
-  if (crash !== NO_NATIVE_ANALYSIS_CRASH)
-    throw new AnalysisCrashError({
+  if ((crash !== NO_NATIVE_ANALYSIS_CRASH) || (unjudgedFiles.length > 0)) {
+    throw new UnjudgedAnalysisError({
       task: 'task-oxlint',
       tool: 'oxlint',
-      detail: crash.headerLine,
+      ...((crash === NO_NATIVE_ANALYSIS_CRASH) ? {} : { crashHeader: crash.headerLine, }),
+      ...((unjudgedFiles.length === 0) ? {} : { unjudgedFiles, }),
     },);
+  }
 }
 
 //endregion Execution

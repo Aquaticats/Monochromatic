@@ -45,6 +45,8 @@ import {
   actionWordsLineOf,
   cargoWordsOf,
   CHANGED_SOURCES_LINE_START,
+  FOLLOW_PAGE_BYTES,
+  FOLLOW_PAGE_LINES,
   PAGE_END_MARKER,
   peakMemoryOfSamples,
   RENTED_ACTION_WORDS,
@@ -1440,7 +1442,7 @@ await describe({
               logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log',
               fromLine: 6,
             },),).toBe(
-              `tail --lines=+6 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' ; printf '%s' '${PAGE_END_MARKER}'`,
+              `tail --lines=+6 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --lines=${String(FOLLOW_PAGE_LINES,)} | head --bytes=${String(FOLLOW_PAGE_BYTES,)} ; printf '%s' '${PAGE_END_MARKER}'`,
             );
           },
         },),

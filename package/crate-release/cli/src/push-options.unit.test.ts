@@ -196,6 +196,19 @@ await describe({
           },
         }),
         it({
+          name: 'reads --commit-output as the workflow output file the created commit is recorded in',
+          fn: async () => {
+            expect(parse([...required, '--commit-output', '/runner/temp/output']).commitOutputFile).toBe('/runner/temp/output');
+          },
+        }),
+        it({
+          name: 'refuses --commit-output that is not an absolute path without NUL',
+          fn: async () => {
+            for (const value of ['output', '', 'relative/output', '/tmp/a\0b'])
+              expectRefusal({ argv: [...required, '--commit-output', value], mention: '--commit-output' });
+          },
+        }),
+        it({
           name: 'refuses a scratch directory that is not absolute, because the request file would land in the checkout',
           fn: async () => {
             expectRefusal({

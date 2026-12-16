@@ -18,7 +18,7 @@ modulesCacheMaxAge: 0
 
 # TODO: Ideally we want all deps here to be TypeScript (little to no JS) and fuzzed.
 catalog:
-  '@anthropic-ai/sdk': '>=1.20.0'
+  '@anthropic-ai/sdk': '>=1.21.0'
   '@changesets/cli': '>=3.2.0'
   '@clack/prompts': '>=1.9.0'
   '@csstools/css-tokenizer': '>=4.0.3'
@@ -78,7 +78,7 @@ catalog:
   '@lezer/markdown': '>=1.8.3'
   '@lezer/rust': '>=1.0.3'
   '@lezer/xml': '>=1.0.7'
-  '@lezer/yaml': '>=1.0.4'
+  '@lezer/yaml': '>=1.1.0'
   '@libsql/client': '>=0.17.3'
   '@libsql/kysely-libsql': '>=0.4.1'
   '@lobehub/icons-static-svg': '>=1.82.0'
@@ -90,7 +90,7 @@ catalog:
   '@optique/core': '>=1.4.0'
   # TODO: deprecate Optique
   '@optique/run': '>=1.4.0'
-  '@oxlint/plugins': '>=1.97.0'
+  '@oxlint/plugins': '>=1.98.0'
   '@playwright/test': '>=1.66.0'
   '@total-typescript/ts-reset': '>=0.6.1'
   '@tursodatabase/database': '>=0.8.4'
@@ -153,7 +153,7 @@ catalog:
   'neovim': '>=5.4.0'
   'openai': '>=6.22.0'
   'opentype.js': '>=2.0.2'
-  'oxlint': '>=1.97.0'
+  'oxlint': '>=1.98.0'
   'oxlint-tsgolint': '>=7.0.2009'
   'p-limit': '>=7.3.3'
   # p-memoize-fork.fuzz differential subject; not a runtime dependency anywhere.

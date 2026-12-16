@@ -9,17 +9,18 @@
  3. The script builds DOM elements via `h()` and appends them to `\<main id="app"\>`
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { appPath, } from './lib/app-path.ts';
 import styles from '../../dist/css/styles.css' with { type: 'text', };
 import type {
   BlockedTasksByBlocker,
   Task,
 } from '../lib/types.ts';
+import { buildTaskList, } from './inbox-builders.ts';
 import { inboxStyles, } from './inbox-styles.ts';
 import { buildSuggestedSection, } from './inbox-suggested.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
 import { readPageData, } from './lib/page-data.ts';
-import { createTaskCard, } from './lib/task-card.ts';
 import { createNewTaskDialog, } from './new-task-dialog.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
 import './component/side-drawer.ts';
@@ -79,7 +80,7 @@ const app = appElement;
  */
 function openTask(taskId: string,): void {
   globalThis.location
-    .href = `/tasks/${taskId}`;
+    .href = appPath(`tasks/${taskId}`,);
 }
 
 /**
@@ -94,7 +95,7 @@ function openTask(taskId: string,): void {
  */
 async function completeTask(taskId: string,): Promise<void> {
   await api({
-    path: `/api/tasks/${taskId}/complete`,
+    path: `api/tasks/${taskId}/complete`,
     options: { method: 'POST', },
   },);
   globalThis.location
@@ -102,21 +103,17 @@ async function completeTask(taskId: string,): Promise<void> {
 }
 
 /**
- Builds a task list with optional blocked-child nesting.
- 
- @param tasks - Tasks to display
- 
- @param blockedTasksByBlocker - Map of blocker ID to blocked task links
- 
+ Builds a task list for the inbox callbacks.
+
  @returns Unordered list element containing task cards
  
  @example
  ```ts
- const list = buildTaskList({ tasks: pageData.allTasks, blockedTasksByBlocker: pageData.blockedTasksByBlocker });
+ const list = buildInboxTaskList({ tasks: pageData.allTasks, blockedTasksByBlocker: pageData.blockedTasksByBlocker });
  app.append(list);
  ```
  */
-function buildTaskList(
+function buildInboxTaskList(
   {
     tasks,
     blockedTasksByBlocker,
@@ -125,57 +122,18 @@ function buildTaskList(
     readonly blockedTasksByBlocker: BlockedTasksByBlocker;
   },
 ): HTMLUListElement {
-  /**
-   Top-level list element; child tasks are appended as nested sub-lists.
-   */
-  const list = h({
-    tag: 'ul',
-    class: 'task-list',
+  return buildTaskList({
+    tasks,
+    blockedTasksByBlocker,
+    onOpen: openTask,
+    onToggleComplete: completeTask,
   },);
-  for (const task of tasks) {
-    list.append(
-      createTaskCard({
-        task,
-        options: {
-          onOpen: openTask,
-          onToggleComplete: completeTask,
-        },
-      },),
-    );
-    /**
-     Blocked-by children for the current task, defaulted to empty when none exist.
-     */
-    const childLinks = blockedTasksByBlocker[task.id]
-      ?? [];
-    if (childLinks.length
-      > 0) {
-      list.append(h({
-        tag: 'div',
-        class: 'task-children',
-        children: [h({
-          tag: 'ul',
-          class: 'task-list',
-          children: childLinks.map(function createBlockedCard(childLink,) {
-            return createTaskCard({
-              task: childLink.task,
-              options: {
-                showBlockedBadge: true,
-                onOpen: openTask,
-                onToggleComplete: completeTask,
-              },
-            },);
-          },),
-        },),],
-      },),);
-    }
-  }
-  return list;
 }
 
 app.append(buildSuggestedSection({
   suggestedTasks: pageData.suggestedTasks,
   blockedTasksByBlocker: pageData.blockedTasksByBlocker,
-  buildTaskList,
+  buildTaskList: buildInboxTaskList,
 },),);
 
 app.append(h({
@@ -209,7 +167,7 @@ allSection.append(h({
         class: 'empty',
         text: 'No tasks yet.',
       },)
-      : buildTaskList({
+      : buildInboxTaskList({
         tasks: pageData.allTasks,
         blockedTasksByBlocker: pageData.blockedTasksByBlocker,
       },),

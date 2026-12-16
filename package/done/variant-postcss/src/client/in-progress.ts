@@ -5,11 +5,13 @@
  Additionally runs a 1-second interval to live-update tracked-time chip text.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { appPath, } from './lib/app-path.ts';
 import styles from '../../dist/css/styles.css' with { type: 'text', };
 import type { Task, } from '../lib/types.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
 import { readPageData, } from './lib/page-data.ts';
+import { createTaskListItem, } from './lib/task-list.ts';
 import {
   createTaskCard,
   formatRunningTrackedTime,
@@ -36,7 +38,7 @@ type InProgressPageData = {
  */
 function openTask(taskId: string,): void {
   globalThis.location
-    .href = `/tasks/${taskId}`;
+    .href = appPath(`tasks/${taskId}`,);
 }
 
 /**
@@ -46,7 +48,7 @@ function openTask(taskId: string,): void {
  */
 async function stopTimer(taskId: string,): Promise<void> {
   await api({
-    path: `/api/tasks/${taskId}/stop`,
+    path: `api/tasks/${taskId}/stop`,
     options: { method: 'POST', },
   },);
   globalThis.location
@@ -92,13 +94,13 @@ const list = h({
 
 for (const task of pageData.tasks) {
   list.append(
-    createTaskCard({
+    createTaskListItem(createTaskCard({
       task,
       options: {
         onOpen: openTask,
         onToggleComplete: stopTimer,
       },
-    },),
+    },),),
   );
 }
 

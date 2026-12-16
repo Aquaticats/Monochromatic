@@ -16,6 +16,7 @@ import {
   chmod,
   mkdir,
   mkdtempDisposable,
+  open,
   readFile,
   rm,
   writeFile,
@@ -372,6 +373,29 @@ const fixture = disposableFixture;
 await describe({
   name: 'env-local-json container reader',
   children: [
+    it({
+      name: 'cannot open a tracked source file of the mounted checkout for writing',
+      fn: async () => {
+        /**
+         Rejection of the write-mode open of a tracked file in the mounted checkout.
+         */
+        let caught: unknown;
+        try {
+          const handle = await open(
+            join(REPO_ROOT, 'chromapm.lock.json',),
+            'r+',
+          );
+          await handle.close();
+        }
+        catch (error) {
+          caught = error;
+        }
+        if (!(Error.isError(caught,)))
+          throw new Error('the mounted checkout allowed opening a tracked source file for writing',);
+        const { code, } = caught as NodeJS.ErrnoException;
+        expect(['EROFS', 'EACCES',],).toContain(code,);
+      },
+    },),
     it({
       name: 'decrypts requested keys with a real sops and age toolchain',
       fn: async () => {

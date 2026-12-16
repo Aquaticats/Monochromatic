@@ -176,6 +176,17 @@ pub(crate) mod bounded_run_deadline_refusal;
 /// The run of one call and the fallback a refused scope deadline ends it in (split out of the bounded run module).
 pub(crate) mod bounded_run_fallback;
 
+/// What:
+/// Watches the process tree of a started program and ends it only when it shows no sign of work for a quiet window.
+/// Why:
+/// A working Git call on a loaded host must not be stopped by a wall clock sized on a fine host (issue 6555).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgressWait } from './bounded-run-progress.ts';
+/// ```
+pub(crate) mod bounded_run_progress;
+
 /// The mark a scope start leaves when the command is about to start,
 /// and the reading of it (split out of the bounded run module).
 pub(crate) mod scope_start_mark;

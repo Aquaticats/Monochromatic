@@ -26,6 +26,7 @@ run = "cargo fmt"
 description = "cargo nextest run --release where this host can give the tests a delegated control group; where it cannot (a container, a check with no user manager) a run whose totals are of the tests that ran, naming every test it left out with the reason and the command that runs it, and reporting none of them as passed or as a failure of cargo-shadow; such a run ends with its own status, sysexits' EX_UNAVAILABLE (69), which is neither success nor a failed test, and a run in which a test failed keeps nextest's failed-test status (100) whatever it left out; it runs the suite twice there, once to find those tests and once to report; a failing run leaves its whole output in a file the task's last lines name; every ending prints a last line naming its status and what it means; the task takes no arguments (run `cargo nextest run --release <filter>` for a subset)"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn, spawnSync } = await import('node:child_process')
 const { mkdirSync, writeFileSync } = await import('node:fs')
 const { join } = await import('node:path')
@@ -248,6 +249,7 @@ const main = async () => {
 // The exit code is set and the script ends, never process.exit(): an exit taken while captured output is still queued loses it.
 process.exitCode = await main()
 // mise appends extra task arguments to the end of this script, where they would be read as TypeScript, so this task takes no arguments.
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.package]
@@ -282,8 +284,10 @@ description = "Create the output directory before nextest opens its temporary ar
 hide = true
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 import { mkdirSync } from 'node:fs'
 mkdirSync('target/verification', { recursive: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:archive"]

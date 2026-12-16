@@ -4,8 +4,9 @@
  Hook invocations overlap once a host runs them asynchronously,
  so two same-event records can scan the log before either appends.
  The lock serializes that section across processes;
- when it cannot be taken in time the section runs unlocked,
- preferring a rare duplicate observation over a dropped one.
+ when it cannot be taken in time the section does not run and the caller is told
+ by {@link ShadowLogLockUnavailableError}. No section runs unlocked, so an
+ append and a trim never race each other.
 
  @module
  */
@@ -18,8 +19,10 @@ import {
   stat,
 } from 'node:fs/promises';
 
+import { ShadowLogLockUnavailableError, } from './log-lock-unavailable-error.ts';
+
 /**
- Module logger for lock takes, releases, and the unlocked fallback.
+ Module logger for lock takes and releases.
  */
 const loggerForLock = tagged({ tag: 'cost-dismissal-log-lock', },);
 
@@ -35,7 +38,7 @@ const LOCK_PATH_SUFFIX = '.lock' as const;
 const LOCK_STALE_MS = 5_000;
 
 /**
- Longest total wait for the lock before the section runs unlocked.
+ Longest total wait for the lock before the section is refused.
 
  Twice {@link LOCK_STALE_MS} so a waiting run outlives staleness and reclaims
  an abandoned lock instead of degrading.
@@ -57,7 +60,7 @@ type ShadowLogLockBounds = {
   readonly staleMs: number;
 
   /**
-   Longest total wait before the section runs unlocked.
+   Longest total wait before the section is refused.
    */
   readonly retryBudgetMs: number;
 
@@ -230,7 +233,7 @@ async function tryTakeLock(
 
  @param startedAt - When the first take started
 
- @param budgetMs - Longest total wait before the section runs unlocked
+ @param budgetMs - Longest total wait before the section is refused
 
  @returns whether another attempt fits inside the budget
 
@@ -276,7 +279,7 @@ async function runSectionUnderLock<TWorkResult,>(
     work,
   }: {
     readonly lockPath: string;
-    readonly work: () => Promise<TWorkResult>;
+    readonly work: () => Promise<TWorkResult> | TWorkResult;
   },
 ): Promise<TWorkResult> {
   /**
@@ -292,9 +295,8 @@ async function runSectionUnderLock<TWorkResult,>(
 
  The lock is a directory beside the log, taken with an atomic create.
  Takes wait out a live holder and reclaim a lock abandoned past its staleness
- bound; when the retry budget expires the section still runs, unlocked,
- and a warning marks the degraded pass,
- so an observation is never dropped over lock contention.
+ bound; when the retry budget expires the section does not run and throws
+ {@link ShadowLogLockUnavailableError}, so no section ever runs unlocked.
 
  @param logPath - Shadow log whose section to serialize
 
@@ -316,7 +318,7 @@ async function withShadowLogLock<TWorkResult,>(
     bounds,
   }: {
     readonly logPath: string;
-    readonly work: () => Promise<TWorkResult>;
+    readonly work: () => Promise<TWorkResult> | TWorkResult;
     readonly bounds?: ShadowLogLockBounds;
   },
 ): Promise<TWorkResult> {
@@ -353,13 +355,17 @@ async function withShadowLogLock<TWorkResult,>(
     await wait(activeBounds.retryIntervalMs,);
   }
   loggerForLock.warn(
-    `log lock still unavailable after ${String(activeBounds.retryBudgetMs,)}ms; running the section unlocked`,
+    `log lock still unavailable after ${String(activeBounds.retryBudgetMs,)}ms; refusing the section`,
   );
-  loggerForLock.debug('shadow log section running unlocked',);
-  return await work();
+  throw new ShadowLogLockUnavailableError({
+    lockPath,
+    retryBudgetMs: activeBounds.retryBudgetMs,
+  },);
 }
 
 export type { ShadowLogLockBounds, };
+
+export { ShadowLogLockUnavailableError, } from './log-lock-unavailable-error.ts';
 
 export {
   LOCK_RETRY_BUDGET_MS,

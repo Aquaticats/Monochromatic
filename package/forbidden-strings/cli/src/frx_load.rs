@@ -6,7 +6,7 @@
 //!
 //! - the resolved runtime rules list (`--rules`,
 //!   then `FORBIDDEN_STRINGS_RULES`,
-//!   then `forbidden-strings.local.txt`;
+//!   then `forbidden-strings.local.txt` at the repository root or working directory;
 //!   one or more comma-separated files,
 //!   see `crate::rules_list`),
 //!   joined into one text and loaded through the validated per-user runtime cache with text fallback;

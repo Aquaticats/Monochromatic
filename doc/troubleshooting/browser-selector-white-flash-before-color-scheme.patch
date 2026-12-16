@@ -1,0 +1,43 @@
+diff --git a/internal/backends/winit/xdg_desktop_settings.rs b/internal/backends/winit/xdg_desktop_settings.rs
+index 522010c..72e7462 100644
+--- a/internal/backends/winit/xdg_desktop_settings.rs
++++ b/internal/backends/winit/xdg_desktop_settings.rs
+@@ -12,10 +12,6 @@
+ 
+ use crate::SharedBackendData;
+ 
+-/// How long the first windows wait for the appearance query before mapping with
+-/// defaults. Keep it above portal activation time; a missing portal fails fast.
+-const APPEARANCE_QUERY_TIMEOUT: Duration = Duration::from_millis(500);
+-
+ /// Desktop settings read from the XDG portal, and the one-time appearance query
+ /// the first windows wait for. Updated by [`watch`].
+ pub(crate) struct DesktopSettings {
+@@ -235,16 +231,6 @@ async fn watch(
+     shared_data_weak: &Weak<SharedBackendData>,
+     ctx_weak: SlintContextWeak,
+ ) -> zbus::Result<()> {
+-    // Safety net: create the windows anyway if the portal never answers.
+-    // After the timer fires, the event loop returns to `about_to_wait`,
+-    // which then creates any pending inactive windows.
+-    {
+-        let shared_weak = shared_data_weak.clone();
+-        i_slint_core::timers::Timer::single_shot(APPEARANCE_QUERY_TIMEOUT, move || {
+-            finish_appearance_query(&shared_weak);
+-        });
+-    }
+-
+     let connection = zbus::Connection::session().await?;
+     let settings_proxy: zbus::Proxy = zbus::proxy::Builder::new(&connection)
+         .interface("org.freedesktop.portal.Settings")?
+@@ -298,8 +284,8 @@ fn portal_unavailable(err: &zbus::Error) -> bool {
+     }
+ }
+ 
+-/// Starts the portal watcher and the timeout that releases the first windows if
+-/// the portal is slow or missing. Returns the task so the backend can abort it.
++/// Starts the portal watcher and releases the first windows once the initial
++/// reads finish or the portal is unavailable. Returns the task so the backend can abort it.
+ pub(crate) fn spawn(
+     shared_data: &Rc<SharedBackendData>,
+     ctx: &SlintContextWeak,

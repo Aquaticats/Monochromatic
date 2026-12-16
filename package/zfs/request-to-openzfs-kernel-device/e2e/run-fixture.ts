@@ -24,8 +24,8 @@
 //          zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|
 //          zfs-add-teardown|zfs-add-record|zfs-add>
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
-//          --backend <libvirt|ovh> [--guest-image <name>] [--image <template>]
-//          [--kernel-release <release>]
+//          --backend <beam|libvirt|ovh> [--guest-image <name>] [--image <template>]
+//          [--vcpus <count>] [--memory <gib>] [--kernel-release <release>]
 // The backend comes from one place (e2e/guest-backend.ts): `--backend`, then the
 // `MVM_BACKEND` environment variable `mvm` itself reads; a run that names neither is refused
 // there, before any step reaches a guest. A step whose
@@ -33,7 +33,8 @@
 // power-cycle its guest, before anything is created.
 // `--guest-image` names an image in a cloud backend's own catalogue, which `prepare`
 // still installs and builds against; `--image` names an `mvm` template, which
-// `prepare` only asserts. `--kernel-release` defaults to the release `libvirt`'s baked
+// `prepare` only asserts. `--vcpus` and `--memory` are the two floors `mvm create`
+// takes, forwarded for a backend that has no named catalogue size. `--kernel-release` defaults to the release `libvirt`'s baked
 // image boots, and to the release a cloud guest answers with, printed before the build.
 // `create` refuses a name `mvm list` already reports, and `all` destroys only a
 // guest its own `create` returned, so no run removes another run's guest.
@@ -241,6 +242,14 @@ interface Options {
    */
   readonly guestImage: string | undefined;
   /**
+   The fewest virtual CPUs `mvm create` is asked for, or `undefined` when this run names none.
+   */
+  readonly vcpus: string | undefined;
+  /**
+   The least memory `mvm create` is asked for, in gibibytes, or `undefined` when this run names none.
+   */
+  readonly memoryGiB: string | undefined;
+  /**
    The kernel release the prepared guest must boot,
    or `undefined` to take the release the guest answers with.
    */
@@ -266,6 +275,8 @@ function parseFixtureOptions(): Options {
     keepGuest: rest.includes('--keep-guest'),
     image: value('--image'),
     guestImage: value('--guest-image'),
+    vcpus: value('--vcpus'),
+    memoryGiB: value('--memory'),
     kernelRelease: value('--kernel-release'),
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
     // neither refuses here, before any step reaches a guest.
@@ -398,12 +409,27 @@ function create(options: Options, bounds: CreateBounds = CREATE_BOUNDS,): void {
    options.
    */
   const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;
+  /**
+   The size words `mvm create` is given after its image word: the floors a backend without named sizes takes, which a
+   gate names so its machine is made at the size its work needs.
+   */
+  const sizeWords: readonly string[] = [
+    ...((options.vcpus === undefined) ? [] : [
+      '--vcpus',
+      options.vcpus,
+    ]),
+    ...((options.memoryGiB === undefined) ? [] : [
+      '--memory',
+      options.memoryGiB,
+    ]),
+  ];
   createTheMachine({
     logDir: options.logDir,
     name: options.name,
     backend: options.backend,
     bounds,
     ...((imageWord === undefined) ? {} : { imageWord, }),
+    ...((sizeWords.length === 0) ? {} : { sizeWords, }),
   },);
 }
 

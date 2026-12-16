@@ -113,11 +113,16 @@ fn idle_root_emits_no_extra_queue_updates() {
     // What:     `let (tx, rx) = mpsc::channel::<usize>();`. A channel of list-update lengths.
     // Why:      The callback forwards each `Queue`/`Reconciled` length; the test counts them.
     let (tx, rx) = mpsc::channel::<usize>();
-    // What:     `let engine = Engine::spawn_with_cache(move |update| { ... }, CacheHandle::open_degraded());`.
+    // What:     `let (release_audio, audio_gate) = mpsc::channel::<()>();`. A channel the test
+    //           uses to hold the worker's audio setup step back until it has seen the queue.
+    // Why:      With the audio setup held, a first queue that waits for it never arrives,
+    //           so the test fails deterministically instead of depending on audio timing.
+    let (release_audio, audio_gate) = mpsc::channel::<()>();
+    // What:     `let engine = Engine::spawn_with_cache_and_audio(move |update| { ... }, CacheHandle::open_degraded(), move |_worker| { ... });`.
     //           Start the real worker (wiring the watcher in `run`) with a degraded, no-disk
-    //           cache so the test never opens or creates the real peaks.db.
+    //           cache and an audio setup that waits for `audio_gate`.
     // Why:      Exercise the whole live-update seam, not a stub, without touching real state.
-    let engine = Engine::spawn_with_cache(
+    let engine = Engine::spawn_with_cache_and_audio(
         move |update| {
             // What:     `match &update { Queue(p) | Reconciled { names: p, .. } => send(p.len()), _ => {} }`.
             //           Forward the length of BOTH queue-list updates: a fresh `Queue` and a
@@ -137,6 +142,12 @@ fn idle_root_emits_no_extra_queue_updates() {
             }
         },
         CacheHandle::open_degraded(),
+        move |_worker| {
+            let _held = audio_gate.recv_timeout(Duration::from_secs(30));
+            return Err(crate::error::PlayerError::Audio(
+                "audio setup held back in this test".to_string(),
+            ));
+        },
     );
 
     // What:     `engine.send(Command::OpenRoot { ... select: None, play: false });`. Open the
@@ -149,11 +160,24 @@ fn idle_root_emits_no_extra_queue_updates() {
         play: false,
     });
 
-    // What:     `assert_eq!(rx.recv_timeout(Duration::from_secs(10)).ok(), Some(2), ...)`. The
-    //           open scan must report exactly one `Queue(2)`.
+    // What:     `let first = rx.recv_timeout(Duration::from_secs(10));`. Wait for the open
+    //           scan's queue while the audio setup is still held at the gate.
+    // Why:      The queue must arrive without waiting for audio setup; a timeout fails here.
+    let first = rx.recv_timeout(Duration::from_secs(10));
+    // What:     `let _ = release_audio.send(());`. Let the held audio setup finish before the
+    //           assertion and the worker's teardown.
+    // Why:      A refused assertion must not leave the worker waiting on the gate.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // release_audio.postMessage(undefined);
+    // ```
+    let _ = release_audio.send(());
+    // What:     `assert_eq!(first.ok(), Some(2), ...)`. The open scan must report exactly one
+    //           `Queue(2)`.
     // Why:      Establish the baseline: one legitimate queue update, and the watch is now armed.
     assert_eq!(
-        rx.recv_timeout(Duration::from_secs(10)).ok(),
+        first.ok(),
         Some(2),
         "expected one Queue(2) from the open scan"
     );
@@ -206,13 +230,18 @@ fn watcher_drives_rescan_update_through_engine() {
     // Why:      The engine's update callback runs on the worker thread; it forwards each
     //           `Queue`/`Reconciled` length so the test thread can await specific lengths.
     let (tx, rx) = mpsc::channel::<usize>();
-    // What:     `let engine = Engine::spawn_with_cache(move |update| { ... }, CacheHandle::open_degraded());`.
-    //           Start the worker with a degraded, no-disk cache and a callback that forwards
-    //           `Queue` AND `Reconciled` lengths and drops other updates.
+    // What:     `let (release_audio, audio_gate) = mpsc::channel::<()>();`. A channel the test
+    //           uses to hold the worker's audio setup step back until it has seen the queue.
+    // Why:      With the audio setup held, a first queue that waits for it never arrives;
+    //           the test then fails deterministically instead of depending on audio timing.
+    let (release_audio, audio_gate) = mpsc::channel::<()>();
+    // What:     `let engine = Engine::spawn_with_cache_and_audio(move |update| { ... }, CacheHandle::open_degraded(), move |_worker| { ... });`.
+    //           Start the worker with a degraded, no-disk cache, a callback that forwards
+    //           `Queue` AND `Reconciled` lengths, and an audio setup that waits for `audio_gate`.
     // Why:      Exercise the real `Engine` (which wires the watcher in `run`), not a stub,
     //           without touching real state. The OPEN reports a `Queue`; the live RESCAN now
     //           reports a `Reconciled`.
-    let engine = Engine::spawn_with_cache(
+    let engine = Engine::spawn_with_cache_and_audio(
         move |update| {
             // What:     `match &update { Queue(p) | Reconciled { names: p, .. } => send(p.len()), _ => {} }`.
             //           Forward the count for both list updates; ignore now-playing/position.
@@ -232,6 +261,12 @@ fn watcher_drives_rescan_update_through_engine() {
             }
         },
         CacheHandle::open_degraded(),
+        move |_worker| {
+            let _held = audio_gate.recv_timeout(Duration::from_secs(30));
+            return Err(crate::error::PlayerError::Audio(
+                "audio setup held back in this test".to_string(),
+            ));
+        },
     );
 
     // What:     `engine.send(Command::OpenRoot { root: dir.clone(), select: None, play: false });`.
@@ -250,12 +285,19 @@ fn watcher_drives_rescan_update_through_engine() {
     //           delivery under load.
     // Why:      A fixed, comfortable upper bound keeps the test reliable without hanging.
     const WAIT_SECS: u64 = 10;
-    // What:     `assert!(wait_for_len(&rx, 1, WAIT_SECS), ...)`. The open scan must report one
-    //           track.
+    // What:     `let first = wait_for_len(&rx, 1, WAIT_SECS);`. Wait for the open scan's queue
+    //           while the audio setup is still held at the gate.
+    // Why:      The queue must arrive without waiting for audio setup; a timeout fails here.
+    let first = wait_for_len(&rx, 1, WAIT_SECS);
+    // What:     `let _ = release_audio.send(());`. Let the held audio setup finish before the
+    //           assertion and the worker's teardown.
+    // Why:      A refused assertion must not leave the worker waiting on the gate.
+    let _ = release_audio.send(());
+    // What:     `assert!(first, ...)`. The open scan must report one track.
     // Why:      Gate the second phase on the open having finished. The watch registers on its own thread
     //           and asks for one rescan when it is armed, so a file created before that is still reconciled.
     assert!(
-        wait_for_len(&rx, 1, WAIT_SECS),
+        first,
         "expected Queue(1) after opening a root with one audio file"
     );
 

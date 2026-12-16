@@ -6,12 +6,14 @@ import {
 /**
  Node-side rolldown build for the Done server library.
 
- Two entries: `src/index.ts` re-exports the request parsing and schema
- migration modules the unit tests load, and `src/testing.ts` re-exports the
- task REST handlers, whose module opens the database on import and therefore
- stays out of the `index` entry. Output lands in `dist/final/node/` as `.mjs`
- and `.d.mts`, the directory the `test-import/require-eventual-artifact` rule
- reads as this package's built artifact.
+ Three entries: `src/index.ts` re-exports the request parsing and schema
+ migration modules the unit tests load, `src/testing.ts` re-exports the task
+ REST handlers, whose module opens the database on import and therefore stays
+ out of the `index` entry, and the section-heading component entry lets its unit
+ test load the built disclosure rather than sibling source. Output lands in
+ `dist/final/node/` as `.mjs` and `.d.mts`, the directory the
+ `test-import/require-eventual-artifact` rule reads as this package's built
+ artifact.
 
  The server keeps running from source (`node src/server.ts`), and the browser
  bundle stays in `rolldown.client.config.ts`; this build exists so unit tests
@@ -21,6 +23,8 @@ const config: NodeFlavorConfig = nodeConfig({
   input: {
     index: './src/index.ts',
     testing: './src/testing.ts',
+    sectionHeading: './src/client/component/section-heading.ts',
+    server: './src/server.ts',
   },
 },);
 

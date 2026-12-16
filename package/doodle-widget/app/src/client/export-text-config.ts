@@ -40,6 +40,227 @@ export const TEXT_COLOR_RGB = {
 
 //endregion Constants
 
+//region Percentage position parsing
+
+/**
+ Error raised when a stored text position is not a finite percentage.
+
+ @example
+ ```ts
+ parsePercentagePosition('not-a-percent');
+ // throws InvalidTextPositionError
+ ```
+ */
+export class InvalidTextPositionError extends Error {
+  /**
+   The name printed with the message.
+   */
+  override readonly name = 'InvalidTextPositionError';
+
+  /**
+   The stored position text that was rejected.
+   */
+  readonly rawPosition: string;
+
+  /**
+   Builds the failure naming the rejected position and the expected grammar.
+
+   @param rawPosition - stored position text that is not a finite percentage
+
+   @example
+   ```ts
+   throw new InvalidTextPositionError({ rawPosition: 'not-a-percent', });
+   ```
+   */
+  constructor({ rawPosition, }: { readonly rawPosition: string; },) {
+    super(
+      `Text position ${JSON.stringify(rawPosition,)} is not a finite percentage; `
+        + 'expected a decimal number followed by "%" such as "0%" or "50%".',
+    );
+    this.rawPosition = rawPosition;
+  }
+}
+
+/**
+ Reads one decimal digit slot in a percentage's numeric part.
+
+ @param character - character at the current parser position, empty past the end
+
+ @returns whether the character is an ASCII decimal digit
+
+ @example
+ ```ts
+ isDecimalDigit('7'); // true
+ isDecimalDigit('%'); // false
+ ```
+ */
+function isDecimalDigit(character: string,): boolean {
+  return (character >= '0')
+    && (character <= '9');
+}
+
+/**
+ Counts consecutive decimal digits starting at one text position.
+
+ @param text - text being scanned
+
+ @param start - index to start counting from
+
+ @returns number of decimal digits from that index
+
+ @example
+ ```ts
+ digitRunLengthAt({ text: '125px', start: 0, }); // 3
+ ```
+ */
+function digitRunLengthAt({
+  text,
+  start,
+}: {
+  readonly text: string;
+  readonly start: number;
+},): number {
+  /**
+   Substring whose leading digits are counted.
+   */
+  const remaining = text.slice(start,);
+  for (let index = 0; index < remaining.length; index += 1) {
+    if (!isDecimalDigit(remaining.charAt(index,),))
+      return index;
+  }
+  return remaining.length;
+}
+
+/**
+ Checks whether the text is exactly one decimal number, with optional sign and exponent.
+
+ @param text - numeric text before the percent suffix
+
+ @returns whether the text matches the decimal-number grammar
+
+ @example
+ ```ts
+ isDecimalNumberText('12.5'); // true
+ isDecimalNumberText('12.5px'); // false
+ ```
+ */
+function isDecimalNumberText(text: string,): boolean {
+  /**
+   Offset after an optional leading sign.
+   */
+  const signLength = (text.startsWith('+',) || text.startsWith('-',)) ? 1 : 0;
+  /**
+   Count of integer-part digits after the sign.
+   */
+  const integerDigits = digitRunLengthAt({
+    text,
+    start: signLength,
+  },);
+  /**
+   Offset where the integer part ends and a fraction or exponent may begin.
+   */
+  const integerEnd = signLength + integerDigits;
+  /**
+   Whether a decimal point follows the integer part.
+   */
+  const hasDot = text.charAt(integerEnd,) === '.';
+  /**
+   Offset where the fractional digit run starts.
+   */
+  const fractionStart = hasDot ? integerEnd + 1 : integerEnd;
+  /**
+   Count of fractional-part digits after the decimal point.
+   */
+  const fractionDigits = hasDot
+    ? digitRunLengthAt({
+      text,
+      start: fractionStart,
+    },)
+    : 0;
+  if (hasDot && (fractionDigits === 0))
+    return false;
+  if ((integerDigits === 0) && (fractionDigits === 0))
+    return false;
+  /**
+   Offset where the mantissa ends and an exponent may begin.
+   */
+  const mantissaEnd = fractionStart + fractionDigits;
+  if (mantissaEnd === text.length)
+    return true;
+
+  /**
+   Character expected to be an exponent marker after the mantissa.
+   */
+  const exponentMarker = text.charAt(mantissaEnd,);
+  if ((exponentMarker !== 'e') && (exponentMarker !== 'E'))
+    return false;
+  /**
+   Offset after the exponent marker, where an optional sign may stand.
+   */
+  const exponentSignStart = mantissaEnd + 1;
+  /**
+   Offset after an optional exponent sign.
+   */
+  const exponentStart = ((text.charAt(exponentSignStart,) === '+')
+    || (text.charAt(exponentSignStart,) === '-'))
+    ? exponentSignStart + 1
+    : exponentSignStart;
+  /**
+   Count of exponent digits after the optional sign.
+   */
+  const exponentDigits = digitRunLengthAt({
+    text,
+    start: exponentStart,
+  },);
+  return (exponentDigits > 0)
+    && ((exponentStart + exponentDigits) === text.length);
+}
+
+/**
+ Parses a CSS percentage position into a fraction for export coordinates.
+
+ Accepts only a finite decimal number followed by `%`, rejecting malformed
+ input instead of letting `Number()` produce `NaN`.
+
+ @param rawPosition - stored CSS percentage string, such as `50%`
+
+ @returns position as a 0..1 fraction, or the equivalent outside that range for signed percentages
+
+ @throws InvalidTextPositionError when the position is not a finite percentage
+
+ @example
+ ```ts
+ parsePercentagePosition('25%'); // 0.25
+ parsePercentagePosition('12.5%'); // 0.125
+ ```
+ */
+export function parsePercentagePosition(rawPosition: string,): number {
+  /**
+   Stored position without surrounding whitespace.
+   */
+  const trimmedPosition = rawPosition.trim();
+  if (!trimmedPosition.endsWith('%',))
+    throw new InvalidTextPositionError({ rawPosition, });
+  /**
+   Numeric text before the percent suffix.
+   */
+  const numberText = trimmedPosition.slice(
+    0,
+    -1,
+  );
+  if (!isDecimalNumberText(numberText,))
+    throw new InvalidTextPositionError({ rawPosition, });
+  /**
+   Parsed percentage value before conversion to a fraction.
+   */
+  const percentage = Number(numberText,);
+  if (!Number.isFinite(percentage,))
+    throw new InvalidTextPositionError({ rawPosition, });
+  return percentage / PERCENT_DIVISOR;
+}
+
+//endregion Percentage position parsing
+
 /**
  Returns the computed root font size in pixels.
  
@@ -167,10 +388,8 @@ function resolveExportEntry(
 
   return {
     value: raw.value,
-    xFraction: Number(raw.insetInlineStart,)
-      / PERCENT_DIVISOR,
-    yFraction: Number(raw.insetBlockStart,)
-      / PERCENT_DIVISOR,
+    xFraction: parsePercentagePosition(raw.insetInlineStart,),
+    yFraction: parsePercentagePosition(raw.insetBlockStart,),
     fontSizePx,
     color,
   };

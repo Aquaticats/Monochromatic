@@ -45,7 +45,7 @@ export function resolveModelPatterns<TModel extends ModelIdentity,>(
   /**
    Accumulated unique matches across patterns.
    */
-  const accumulator: ScopedModel<TModel>[] = [];
+  let accumulator: ScopedModel<TModel>[] = [];
   for (const pattern of patterns) {
     /**
      Models matched by current pattern.
@@ -60,14 +60,12 @@ export function resolveModelPatterns<TModel extends ModelIdentity,>(
         availableModels,
       },);
     /**
-     Updated accumulator with new unique matches appended.
+     Next accumulator with new unique matches appended.
      */
-    const next = appendUniqueMatches({
+    accumulator = appendUniqueMatches({
       accumulator,
       matches,
     },);
-    accumulator.length = 0;
-    accumulator.push(...next,);
   }
   return accumulator;
 }
@@ -205,7 +203,7 @@ function resolveLiteralPattern<TModel extends ModelIdentity,>(
  
  @param matches - matches from current pattern
  
- @returns same accumulator with new unique matches appended
+ @returns new array with the accumulator entries followed by new unique matches
  */
 function appendUniqueMatches<TModel extends ModelIdentity,>(
   {

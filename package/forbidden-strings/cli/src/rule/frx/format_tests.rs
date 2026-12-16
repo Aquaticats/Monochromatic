@@ -54,6 +54,28 @@ fn bad_flag_fails_closed_with_index() {
 }
 
 #[test]
+fn uppercase_flag_fails_closed_instead_of_becoming_a_literal() {
+    // A capital flag is still a flags slot, so it must fail load rather than
+    // silently scanning for the literal `/foo/I`.
+    let err = parse_patterns("/foo/I").expect_err("uppercase flag");
+    assert_eq!(
+        err,
+        LoadError::UnsupportedFlag {
+            index: 0,
+            flag: 'I'
+        }
+    );
+    let tail = parse_patterns("==> qqq-tail <==\n/foo/I\n").expect_err("tail uppercase flag");
+    assert_eq!(
+        tail,
+        LoadError::UnsupportedFlag {
+            index: 0,
+            flag: 'I'
+        }
+    );
+}
+
+#[test]
 fn blanks_and_comments_are_skipped() {
     // The surviving literal is eight bytes, so boundary gating does not apply and
     // this stays a test of skip behavior alone.
@@ -88,8 +110,8 @@ fn leading_bom_is_stripped() {
 
 #[test]
 fn slashed_line_with_nonflag_trailer_is_literal() {
-    // Trailing `9` is not a lowercase flag run, so the whole line is a literal,
-    // not the regex body `x`.
+    // Trailing `9` is not an ASCII-letter flag run, so the whole line is a
+    // literal, not the regex body `x`.
     let patterns = parse_patterns("/x/9").expect("literal");
     assert_eq!(patterns.len(), 1);
     assert_ne!(patterns[0], "x");

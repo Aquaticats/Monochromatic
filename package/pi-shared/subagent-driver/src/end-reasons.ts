@@ -11,6 +11,7 @@ import type {
   PiExit,
   RunFailure,
 } from './driver-types.ts';
+import { didPiLeave, } from './did-pi-leave.ts';
 
 /**
  Reasons a run ends on its own terms.
@@ -35,9 +36,12 @@ const END_REASONS_A_LATER_FAILURE_REPLACES: ReadonlySet<string> = new Set<string
  signal, whose last assistant message ended in a model error nothing recovered from, whose feed could not be written, or whose
  Pi left with a failing status did not end on its own terms, so none of those may pass for `idle`.
 
+ A Pi whose exit was seen is never `pi-not-stopped`, whatever the ending's bounds said about it: an exit the operating system
+ reported is a process that left, not one the bounds could not end.
+
  @param endReason - why the run ended, as the watch found it
 
- @param stopped - whether Pi's leaving could be confirmed
+ @param stopped - whether Pi's leaving was confirmed by the time the run was put away
 
  @param modelError - the error Pi settled on, when nothing after it recovered
 
@@ -86,7 +90,7 @@ export function finalEndReason(
   if (!END_REASONS_A_LATER_FAILURE_REPLACES.has(endReason,)) {
     return endReason;
   }
-  if (!stopped) {
+  if ((!stopped) && (!didPiLeave(piExit,))) {
     return 'pi-not-stopped';
   }
   if (modelError.failed) {

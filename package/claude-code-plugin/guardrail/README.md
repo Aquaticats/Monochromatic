@@ -36,6 +36,8 @@ and the section below says what counts as nothing.
 
 ## Solution
 
+If the hook process meets its 45,000 ms runtime bound before its judgement finishes, it returns a `PreToolUse` refusal naming that bound and telling the caller to run the call again, so a call never runs unjudged (`DEFAULT_HOOK_DEADLINE_MS` in `package/claude-code-plugin/source/src/runtime/handler-runtime.ts`).
+
 The handler implements denial responses for six cases:
 
 1. **Poll blocking**:

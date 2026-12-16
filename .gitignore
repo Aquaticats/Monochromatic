@@ -4,7 +4,7 @@
 # embedded-MCP endpoints (127.0.0.1 loopback, no auth, no tokens), wired to the
 # `mise run mcp` tasks for agent-driven UI testing. Its own "//" comment warns
 # against adding secret-bearing MCP servers there; those belong in a separate,
-# genuinely local file. See docs/runbook (Slint testing).
+# genuinely local file. See doc/runbook (Slint testing).
 /betterleaks.toml
 .env
 .env*.local

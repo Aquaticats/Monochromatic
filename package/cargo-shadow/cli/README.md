@@ -729,11 +729,10 @@ which `rust-catalog.toml` carries with pnpm's name (default false):
   a malformed reply or a missing object goes through the individual read.
   A lockfile that did not exist at the base counts as new in full,
   and only a `git ls-tree` that succeeds and prints nothing shows that absence.
-  A read of the base lockfile that stops at its own bound,
+  A read of the base lockfile that shows no sign of work for its quiet window or passes its ceiling stops,
   in the grouped `git cat-file`,
   the individual `git show` or its follow-up `git ls-tree`,
-  or that does not answer any other way,
-  leaves the versions new since the base unchecked:
+  and a read that stops or does not answer any other way leaves the versions new since the base unchecked:
   `cargo-shadow install --frozen-lockfile` names that crate root,
   says that no version new since the base was checked against the release-age and trust policy,
   and ends `1`;
@@ -2240,15 +2239,28 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   3 runs each):
   a cargo call 30 minutes (offline `cargo update`/`cargo metadata` took 0.05 s to 0.91 s;
   the cold-index case is unmeasured),
-  a Git call 60 seconds (0.006 s to 0.018 s warm;
-  cold disk and promisor fetch unmeasured;
-  measured again 2026-11-29 at one-minute load average 20.62,
+  a Git call shows no sign of work for 60 seconds and runs no longer than 11 minutes:
+  the quiet window is 60 seconds (0.006 s to 0.018 s warm on 2026-11-04;
+  the four calls took 46.6 ms to 194.6 ms on 2026-11-29 at one-minute load average 20.62,
   six rounds of five arms alternated,
-  the four calls this package makes took 46.6 ms to 194.6 ms against a `git --version` control of 34.2 ms to 59.8 ms,
+  against a `git --version` control of 34.2 ms to 59.8 ms,
   and those readings carry the repository wrapper's own work because the calls start `git` from `PATH`;
-  what ends one of these calls is the first open question of
-  `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
-  so the number is unchanged),
+  under the 2026-11-27 load of one-minute load average 103 to 232 the base read took 130.6 s and `git show` 1.2 s to 22.7 s,
+  which stopped 49 working calls in 29 round folders of 2026-11-26 and is why a wall clock no longer ends one,
+  issue 6555),
+  and its ceiling is 660 seconds:
+  five times the longest of those 2026-11-27 readings (130.6 s)
+  rounded up to a whole minute by the rule the repository's Git wrapper uses for its copy ceiling
+  (`package/git-policy/cli/SPEC.md`,
+  "The command that makes a copy it did not start holds a ceiling on it").
+  A stop of either call says what it waited for and for how long:
+  the quiet window and the elapsed time,
+  the bytes moved,
+  the processor time used and the state its task was last seen in.
+  The base picker reads this repository's configuration and references from the files with no Git start
+  (`extensions.worktreeConfig` is followed),
+  so the base read is off the path of every command here;
+  this rule covers a declined base choice and the base lockfile reads,
   a `git check-ignore` that runs past that bound says what was stopped,
   for which path and after how long,
   and that the crate is then treated as not ignored,
@@ -2447,7 +2459,7 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   2026-11-30) and the 0.7 ms to 307 ms a removal of an empty group's unit took on the same host,
   so the budget is 32 times the slowest removal measured,
   and it leaves the smallest bound in the tool,
-  a Git call's 60 s,
+  a Git call's 60 s quiet window,
   fifty seconds of its own.
   A sweep still meeting unanswered stops when the ten seconds are gone stops asking and prints one line saying
   how many scopes it left unjudged;

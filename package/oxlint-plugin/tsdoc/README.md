@@ -1,4 +1,4 @@
-# config-oxlint-tsdoc
+# @monochromatic-dev/oxlint-plugin-tsdoc
 
 Oxlint JS plugin providing TSDoc validation rules adapted from eslint-plugin-jsdoc's recommended-typescript config.
 Uses an in-house TSDoc comment scanner;
@@ -215,11 +215,17 @@ Files matching these extensions are skipped by all rules:
    and report-location helpers
 - `rule/require-tsdoc.ts` and `rule/require-example.ts`:
    presence rules for declarations and exported function examples
+- `rule/node-extraction.ts`:
+   AST node name and kind extraction helpers shared by the presence rules
 - `rule/params.ts`,
   `rule/mutates.ts`,
   `rule/returns.ts`,
   and `rule/yields.ts`:
    callable documentation rules
+- `rule/param-validation.ts` and `rule/returns-description.ts`:
+   parameter-name,
+   parameter-description,
+   and returns-description validation rules
 - `rule/structural.ts` and `rule/tag-validation.ts`:
    aggregate entry points for structural and tag-validation rules
 - `rule/asterisk-validation.ts`,

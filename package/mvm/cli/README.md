@@ -1289,7 +1289,9 @@ Its cost is the defect this section closes:
 every machine whose guest wrote a file keeps a folder for as long as the host lives,
 and no listing names it,
 which is what issue 6717 reports.
-The owner's veto is open on this pick.
+The owner's veto on this pick is closed by "Pick stands (Recommended)" in
+`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+Group 17.
 
 ### Guest agent
 
@@ -1388,6 +1390,8 @@ on the backend whose machine it was:
   and a name neither defined nor on disk is refused,
   so a mistyped name still says so;
 - On a cloud backend a name the project no longer holds still has its folder removed,
+  a name neither the project nor the disk has is refused,
+  naming the folder,
   and a folder that holds a local machine's records is refused,
   naming `mvm --backend libvirt destroy <name>`,
   because that definition still points at the disk inside it;

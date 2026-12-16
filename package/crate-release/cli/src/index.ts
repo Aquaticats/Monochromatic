@@ -21,6 +21,7 @@ export * from './manifest-edit.ts';
 export * from './option-parsing.ts';
 export * from './origin-containment.ts';
 export * from './package-version.ts';
+export * from './publish-commit-guard.ts';
 export * from './publish-results.ts';
 export * from './publish-run-selection.ts';
 export * from './push-decision.ts';

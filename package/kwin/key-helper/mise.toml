@@ -1,5 +1,10 @@
 [tasks.build]
-extends = "build"
+description = "Write the KWin script's browser classes from src/browsers.ts, then bundle the package"
+run = ["mise run build:generate", "mise run build:js"]
+
+[tasks."build:generate"]
+description = "Rewrite the KWin script's BROWSERS block from src/browsers.ts"
+run = "node src/generate-kwin-script-browsers.ts"
 
 [tasks."build:js"]
 extends = "build:js"
@@ -57,6 +62,7 @@ run = "mise watch -w src -r -- node src/index.ts"
 description = "Embed the built ESM bundle into a Node SEA binary (key-helper-service)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync, } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, } from 'node:fs'
 import { basename, join, resolve, } from 'node:path'
@@ -83,6 +89,7 @@ try {
   rmSync(scratch, { recursive: true, force: true, },)
 }
 console.log(`built ${config.output}`,)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.binary]
@@ -96,6 +103,7 @@ description = "Symlink the KWin script, point autostart at the in-repo binary, e
 # checkout path with a space or a quote used to break it silently.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync } from 'node:child_process'
 import { installKeyHelper } from './src/install.ts'
 
@@ -112,4 +120,5 @@ await installKeyHelper({
     )
   },
 })
+{{vars.forwarded_arguments_marker}}
 """

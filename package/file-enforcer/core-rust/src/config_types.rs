@@ -30,6 +30,7 @@ use crate::config_parts::{
     HarperScopedServer,
     KeyEdit,
     LicenseRequirement,
+    PackageText,
     TomlBlock,
     ValueExpr,
 };
@@ -119,6 +120,10 @@ pub enum RuleConfig {
         /// License id to the repo-relative path of its text;
         /// only these ids are ever pruned.
         texts: BTreeMap<String, String>,
+        /// License id to the text each package carries itself;
+        /// each package's copyright line is chosen per package,
+        /// and only these ids are ever pruned.
+        package_texts: Option<BTreeMap<String, PackageText>>,
         /// Which texts a license expression needs.
         requires: Vec<LicenseRequirement>,
     },

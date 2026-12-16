@@ -25,6 +25,11 @@ It reads stdin to EOF,
 runs the parser,
 awaits the handler,
 and writes the writer's serialised result to stdout (no trailing newline).
+It also bounds one hook process with `DEFAULT_HOOK_DEADLINE_MS` (45,000 ms),
+sized beside the 40,000 ms daily-update notice wait (`NOTICE_TIMEOUT_MS`) and a
+measured housekeeping run of 21.74 ms;
+when the bound is met it writes one JSON line with `systemMessage` naming the
+bound and exits 0, so the session goes on with no decision output.
 It also exports `makeHookInputParser` (the trusted-JSON parser used by every hook plugin),
 `makeOwnedFileParser`,
 `makeJsonWriter`,

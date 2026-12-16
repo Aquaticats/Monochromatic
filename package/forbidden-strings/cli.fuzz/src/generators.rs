@@ -3,8 +3,8 @@
 //! The engine swap (#383/#384/#385) reshaped the scanner's rule surface into the
 //! two-form file format (`compile_from_text` in `rule/frx`):
 //!  a line is a bare literal,
-//! a `/PATTERN/FLAGS` regex whose trailing run is all ASCII-lowercase (with `m`/`x`
-//! accepted as no-ops and every other letter a hard load error),
+//! a `/PATTERN/FLAGS` regex whose trailing run is all ASCII letters (with `m`/`x`
+//! accepted as no-ops and every other letter, uppercase included, a hard load error),
 //!  a `#` comment,
 //!  or a blank.
 //!  This module produces that shape plus a content buffer seeded from the rules' own match bytes,
@@ -73,10 +73,10 @@ pub const MAX_CONTENT_BYTES: usize = 4096;
 /// The trailing flag run after the closing slash of a `/body/flags` regex line.
 ///
 /// The strict loader accepts an empty run and `m`/`x` (both engine no-ops) and fails
-/// closed on any other lowercase letter.
+/// closed on any other letter.
 ///  `Bad` carries one such letter so a target can exercise the hard-error path;
-///  the letter stays ASCII-lowercase so the line still
-/// classifies as a regex (a non-lowercase trailing run would reclassify as a literal).
+///  the letter stays an ASCII letter so the line still
+/// classifies as a regex (a non-letter trailing run would reclassify as a literal).
 #[derive(Debug)]
 pub enum FlagRun {
     /// No flags:

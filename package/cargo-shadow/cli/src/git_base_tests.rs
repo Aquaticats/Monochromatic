@@ -607,6 +607,85 @@ const A_STAND_IN_GIT_THAT_NEVER_ANSWERS_SHOW_AND_HOLDS_THE_LOCKFILE: &str = "#!/
 const A_STAND_IN_GIT_THAT_ANSWERS_SHOW_AND_NEVER_ANSWERS_LS_TREE: &str = "#!/bin/sh\nif [ \"$1\" = show ]; then\n  printf 'fatal: unable to read the object store of the stand-in\\n' >&2\n  exit 128\nfi\nexec sleep 30\n";
 
 /// What:
+/// A stand-in for a `git` whose `show` keeps writing to its standard error for three seconds and then answers the lockfile,
+/// and not a capture of any program:
+/// the writes are the sign of work the reader must wait for,
+/// and the lockfile's text is a made-up boundary value that only has to come back unchanged.
+/// Why:
+/// A call that is working is not ended at its quiet window,
+/// and a stand-in that answers at once cannot tell a reader that waits for work from one that stops every call at its bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_STAND_IN_GIT_THAT_WORKS_LATE_THEN_ANSWERS = '#!/bin/sh\nif [ "$1" = show ]; then\n  i=0\n  while [ "$i" -lt 30 ]; do\n    printf x >&2\n    sleep 0.1\n    i=$((i+1))\n  done\n  printf lockfile\n  exit 0\nfi\nexit 1\n';
+/// ```
+const A_STAND_IN_GIT_THAT_WORKS_LATE_THEN_ANSWERS: &str = "#!/bin/sh\nif [ \"$1\" = show ]; then\n  i=0\n  while [ \"$i\" -lt 30 ]; do\n    printf x >&2\n    sleep 0.1\n    i=$((i+1))\n  done\n  printf lockfile\n  exit 0\nfi\nexit 1\n";
+
+/// What:
+/// The quiet window a control gives a stand-in that keeps writing for three seconds before it answers:
+/// two seconds.
+/// Why:
+/// The call outlives its quiet window while it keeps showing work,
+/// so a reader that ends it by the wall clock stops it,
+/// and the two seconds leave the scope start of a loaded host room to settle.
+const THE_QUIET_WINDOW_WHOSE_ANSWER_ARRIVES_AFTER_IT: Duration = Duration::from_secs(2);
+
+/// Issue 6555:
+/// a lockfile read that shows work must be waited for past its quiet window rather than stopped at a wall clock,
+/// so a busy host does not turn a slow read into an unreadable base.
+/// The child reads a stand-in `git` whose `show` writes for three seconds and then answers the lockfile,
+/// under a quiet window of two seconds,
+/// and the outer half holds that the child passed.
+#[test]
+fn a_lockfile_read_that_keeps_working_is_waited_for_past_its_quiet_window() {
+    // What: `is_the_child()` says whether this is the half the outer one started.
+    // Why: the reader starts `git` by name from PATH, which the outer half gives the child.
+    if is_the_child() {
+        let root: PathBuf =
+            PathBuf::from(std::env::var(STAND_IN_FOLDER_VARIABLE).expect("the stand-in's folder"));
+        // What: `git_lock_reader_within(root, commit, limit)` reads the lockfile under a quiet window this control names.
+        // Why: two seconds is shorter than the stand-in's three seconds of work and short enough for a test.
+        let read = git_lock_reader_within(
+            &root,
+            "the-base",
+            THE_QUIET_WINDOW_WHOSE_ANSWER_ARRIVES_AFTER_IT,
+        );
+        let answer: LockBaseRead = read("package/a/one");
+        // What: `LockBaseRead::Text("lockfile\n")` is the stand-in's answer with the newline the reader appends.
+        // Why: a reader that ended the working call at its quiet window answers `Unreadable` instead.
+        assert_eq!(
+            answer,
+            LockBaseRead::Text("lockfile\n".to_string()),
+            "a lockfile read that kept showing work was not waited for past its quiet window: {answer:?}"
+        );
+        return;
+    }
+    let root = scratch();
+    let program: PathBuf = root.path().join("git");
+    std::fs::write(&program, A_STAND_IN_GIT_THAT_WORKS_LATE_THEN_ANSWERS).expect("stand-in");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("executable");
+    let path: String = format!(
+        "{}:{}",
+        root.path().display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let _heard: String = the_same_test_in_a_child(
+        Duration::from_secs(180),
+        &[
+            ("PATH", path.as_str()),
+            (
+                STAND_IN_FOLDER_VARIABLE,
+                root.path().to_str().expect("utf8"),
+            ),
+        ],
+    );
+}
+
+/// What:
 /// The bound two controls give both Git calls of the reader:
 /// 5 seconds.
 /// Why:
@@ -619,6 +698,15 @@ const A_STAND_IN_GIT_THAT_ANSWERS_SHOW_AND_NEVER_ANSWERS_LS_TREE: &str = "#!/bin
 /// 0.185 s and 0.225 s,
 /// so 5 seconds leaves the answer room and is still far below the 60 seconds the shipped bound is.
 const THE_BOUND_THAT_LETS_A_STAND_INS_CALL_ANSWER: Duration = Duration::from_secs(5);
+
+/// What:
+/// The quiet window a control gives a stand-in `git check-ignore` that writes for 800 ms before it answers:
+/// 300 milliseconds.
+/// Why:
+/// The stand-in's work is longer than the window,
+/// so a wall clock of that length would stop it while the progress watcher waits,
+/// and the window is shorter than the stand-in's work for the same reason.
+const THE_QUIET_WINDOW_OF_A_STAND_INS_READ: Duration = Duration::from_millis(300);
 
 /// Issue 6555:
 /// a lockfile the verification base could not be read for was read as an absent one there,
@@ -1497,5 +1585,37 @@ fn a_check_ignore_that_passes_its_bound_says_what_was_stopped_and_for_which_path
             "The crate is treated as not ignored, so every version locked in it is checked against the catalog policy"
         ),
         "the line does not say what the command did instead: {heard}"
+    );
+}
+
+/// What:
+/// A `git check-ignore` that keeps showing work past its quiet window is waited for and its exit status is the answer,
+/// and a stand-in program that answers thus is not a capture of any program.
+/// Why:
+/// The `check-ignore` call shares the Git quiet window (issue 6555),
+/// and a wall clock of 300 ms would end a program that wrote for 800 ms before it answered 0.
+#[test]
+fn a_check_ignore_that_keeps_working_is_waited_for_past_its_quiet_window() {
+    let root = scratch();
+    let program: PathBuf = root.path().join("working-git");
+    std::fs::write(
+        &program,
+        "#!/bin/sh\ni=0\nwhile [ \"$i\" -lt 8 ]; do\n  printf x >&2\n  sleep 0.1\n  i=$((i+1))\ndone\nexit 0\n",
+    )
+    .expect("stand-in");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("executable");
+    let ignored: bool = crate::git_base::is_git_ignored_with(
+        root.path(),
+        "crate-dir",
+        &program,
+        THE_QUIET_WINDOW_OF_A_STAND_INS_READ,
+    );
+    assert!(
+        ignored,
+        "a check-ignore that kept showing work was not waited for past its quiet window"
     );
 }

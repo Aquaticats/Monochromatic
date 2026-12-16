@@ -41,6 +41,7 @@ run = "cargo nextest run"
 description = "Fail when the shared JSONC conformance fixture copies drift"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { createHash } = await import('node:crypto')
 const { readFile } = await import('node:fs/promises')
 const { resolve } = await import('node:path')
@@ -52,6 +53,7 @@ const canonicalDigest = await digest(canonical)
 const copyDigest = await digest(copy)
 if (canonicalDigest !== copyDigest) { throw new Error(`shared JSONC conformance fixture drift: ${canonicalDigest} != ${copyDigest}`) }
 console.log(`shared JSONC conformance fixture matches: ${canonicalDigest}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.release]

@@ -74,3 +74,72 @@ export {
  @internal
  */
 export { SIDE_DRAWER_STYLES, } from './client/component/side-drawer-styles.ts';
+
+/**
+ Task list item helpers, exported for built-artifact verification of list
+ semantics.
+
+ @internal
+ */
+export {
+  buildTaskListItems,
+  createTaskListItem,
+} from './client/lib/task-list.ts';
+
+/**
+ Task card shadow DOM renderer, exported for built-artifact verification of the
+ open and complete controls.
+
+ @internal
+ */
+export { renderTaskCardContent, } from './client/lib/task-card-render.ts';
+
+/**
+ Task shape shared by the task list builders and card renderer, exported for
+ typing built-artifact test fixtures.
+
+ @internal
+ */
+export type { Task, } from './lib/types.ts';
+
+/**
+ Generated global stylesheet, exported for built-artifact verification: the
+ secondary-text token resolves in both color schemes and meets AA contrast.
+
+ @internal
+ */
+export { globalStyles, } from './client/styles.ts';
+
+/**
+ Mount prefix parsing and address building, exported for built-artifact
+ verification of the deployment contract.
+ 
+ @internal
+ */
+export {
+  APP_ROUTES,
+  BASE_PATH_HEADER,
+  BASE_PATH_META_NAME,
+  InvalidBasePathError,
+  joinBasePath,
+  parseBasePath,
+} from './lib/base-path.ts';
+
+/**
+ Client-side address builder reading the rendered page's prefix meta element,
+ exported for built-artifact verification.
+ 
+ @internal
+ */
+export { appPath, } from './client/lib/app-path.ts';
+
+/**
+ Action button target lookup, exported for built-artifact verification that a
+ clicked SVG glyph still resolves its owning action button.
+ 
+ @internal
+ */
+export {
+  NO_ACTION_BUTTON,
+  actionButtonOf,
+} from './client/lib/action-button.ts';

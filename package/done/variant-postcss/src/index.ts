@@ -74,3 +74,53 @@ export {
  @internal
  */
 export { SIDE_DRAWER_PANEL_STYLES, } from './client/component/side-drawer-panel-styles.ts';
+
+/**
+ Task list item helpers, exported for built-artifact verification of list
+ semantics.
+
+ @internal
+ */
+export {
+  buildTaskListItems,
+  createTaskListItem,
+} from './client/lib/task-list.ts';
+
+/**
+ Task card shadow DOM renderer, exported for built-artifact verification of the
+ open and complete controls.
+
+ @internal
+ */
+export { renderTaskCardContent, } from './client/lib/task-card-render.ts';
+
+/**
+ Task shape shared by the task list builders and card renderer, exported for
+ typing built-artifact test fixtures.
+
+ @internal
+ */
+export type { Task, } from './lib/types.ts';
+
+/**
+ Mount prefix parsing and address building, exported for built-artifact
+ verification of the deployment contract.
+ 
+ @internal
+ */
+export {
+  APP_ROUTES,
+  BASE_PATH_HEADER,
+  BASE_PATH_META_NAME,
+  InvalidBasePathError,
+  joinBasePath,
+  parseBasePath,
+} from './lib/base-path.ts';
+
+/**
+ Client-side address builder reading the rendered page's prefix meta element,
+ exported for built-artifact verification.
+ 
+ @internal
+ */
+export { appPath, } from './client/lib/app-path.ts';

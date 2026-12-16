@@ -69,7 +69,8 @@ and tests import the sources directly.
     The push command then compares the new head with the checkout over every path the release depends on,
     and sends the same commit again on the new head when none changed
     (see "Push command").
-4.  The `publish` job dispatches `.github/workflows/cargo-publish.yml` on `main` for the crate with its `dry-run` input off.
+4.  The `publish` job dispatches `.github/workflows/cargo-publish.yml` on `main` for the crate with its `dry-run` input off,
+    and passes the object name of the release commit the push created as the `release-commit` input.
     A push made with the repository's `GITHUB_TOKEN` starts no workflow
     ([GitHub documents][token-trigger-rule] that events triggered by the `GITHUB_TOKEN` create no workflow run,
     except `workflow_dispatch` and `repository_dispatch`),
@@ -78,6 +79,19 @@ and tests import the sources directly.
     `cargo-publish.yml` publishes the crate named by a dispatch whatever changed,
     reading the version from the commit the dispatch runs on,
     which is `main` after the bump.
+    Its `detect` job first compares that commit with the `release-commit` input over every path the release depends on:
+    the files the release commit changed,
+    the crate and lock directories,
+    the path dependency closure `cargo metadata` reports,
+    and each workspace root's manifest and lockfile.
+    When none changed,
+    a commit that landed on `main` in between is harmless and the publish runs on;
+    when one changed,
+    the job fails and no publish,
+    build or release job runs,
+    so what becomes the published crate is what the release checked.
+    A dispatch without the `release-commit` input skips the comparison,
+    which is how a publish is started again by hand after a failed run.
 5.  The person runs the crate's `release:wait` task with the run URL and the version.
     It follows the release run to its end,
     finds the publish run that it started
@@ -796,6 +810,9 @@ the watched paths,
 each new head,
 the comparison,
 and the decision.
+On success the command appends `release_commit=<created commit>` to the file `--commit-output` names,
+which the release workflow passes as `$GITHUB_OUTPUT`,
+so its `publish` job hands the commit that was pushed to `cargo-publish.yml`.
 Files that a build script or `include_str!` reads from outside the crate and path dependency directories are not seen,
 because `cargo metadata` does not list them.
 
@@ -871,7 +888,8 @@ the hash is never placed in a `gh --jq` program.
   `release.ts`,
   `dispatch-release.ts`,
   `push-release.ts`,
-  `await-release.ts` and `wait-publish.ts`.
+  `await-release.ts`,
+  `wait-publish.ts` and `detect-publish-state.ts`.
   They only read the process state and spawn;
   they hold no logic.
 - `src/` holds the pure builders and parsers,
@@ -901,6 +919,12 @@ the hash is never placed in a `gh --jq` program.
 - `crates-io-version-label.ts` gives a version its label and says whether it goes to crates.io,
   `crates-io-dependency-check.ts` refuses a crates.io release whose dependencies do not,
   `detect-publish-state.ts` decides the state of every crate of the registry for the workflow's one `detect` job,
+  and before it,
+  for a dispatch that carries a release commit,
+  `publish-commit-guard.ts` compares that commit with the commit the run checks out over every path the release
+  depends on and refuses the run when one changed,
+  `publish-commit-guard-step.ts` reads the workflow environment for that check and supplies the program runner and
+  file writer,
   and `crates-io-label-gate-workflow.unit.test.ts` checks that one job,
   that every crate of the registry gates its crates.io steps on its own decision,
   and the names it declares against the names the workflow reads

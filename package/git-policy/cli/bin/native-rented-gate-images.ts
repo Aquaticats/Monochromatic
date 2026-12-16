@@ -32,6 +32,7 @@ import {
 
 import {
   buildLimitArguments,
+  diskWeightArguments,
   parallelJobs,
 } from './container-limits.ts';
 import {
@@ -67,6 +68,7 @@ import {
 } from './native-test-settings-file.ts';
 import {
   NativeVerificationError,
+  podmanBuildEnvironment,
   runCommand,
 } from './native-verification-process.ts';
 import {
@@ -263,6 +265,7 @@ export async function buildTheTestImage({
         ],
         allowFailure: true,
         deadlineMilliseconds: rentedGateStepDeadlineMilliseconds,
+        env: podmanBuildEnvironment(),
       },)).status ?? 1;
     },
   },);
@@ -315,7 +318,13 @@ export async function buildTheTestImage({
  const bounds = containerBoundsOf({ syscallProfile });
  ```
  */
-export function containerBoundsOf({ syscallProfile, }: { readonly syscallProfile: GateSyscallProfile; },): {
+export function containerBoundsOf({
+  includeDiskWeight = true,
+  syscallProfile,
+}: {
+  readonly includeDiskWeight?: boolean;
+  readonly syscallProfile: GateSyscallProfile;
+},): {
   readonly suite: readonly string[];
   readonly clippy: readonly string[];
 } {
@@ -323,7 +332,10 @@ export function containerBoundsOf({ syscallProfile, }: { readonly syscallProfile
    The bounds this run's containers carry, which are the gate's measured ones.
    */
   const bounds = gateBoundsForThisRun();
-  return gateContainerBounds({
+  /**
+   The complete arguments of both containers before a machine without a disk-weight file drops that bound.
+   */
+  const complete = gateContainerBounds({
     shared: [
       '--rm',
       '--init',
@@ -338,4 +350,20 @@ export function containerBoundsOf({ syscallProfile, }: { readonly syscallProfile
     limits: bounds.limits,
     clippyLimits: bounds.clippyLimits,
   },);
+  if (includeDiskWeight)
+    return complete;
+  /**
+   The disk-weight arguments this kernel cannot set, derived from the shared list so a change there moves this too.
+   */
+  const weights: ReadonlySet<string> = new Set(diskWeightArguments(),);
+  return {
+    suite: complete.suite
+      .filter(function notDiskWeight(argument: string,): boolean {
+        return !weights.has(argument,);
+      },),
+    clippy: complete.clippy
+      .filter(function notDiskWeight(argument: string,): boolean {
+        return !weights.has(argument,);
+      },),
+  };
 }

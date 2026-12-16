@@ -60,13 +60,6 @@ const DISK_PATHS = devVmDiskPaths({
   libvirtImagesDirectory: LIBVIRT_IMAGES_DIRECTORY,
 },);
 
-/**
- Login name the copy is handed back to after the root-owned `sudo cp`.
- */
-const CURRENT_USER = process.env
-  .USER
-  ?? 'user';
-
 await requireBuiltImage({
   builtQcow2Path: DISK_PATHS.builderQcow2Path,
   retiredQcow2Path: DISK_PATHS.retiredBuilderQcow2Path,
@@ -78,7 +71,7 @@ await undefineVmIfExists({
 await copyDiskImageIntoLibvirt({
   sourcePath: DISK_PATHS.builderQcow2Path,
   destinationPath: DISK_PATHS.libvirtQcow2Path,
-  owner: CURRENT_USER,
+  env: process.env,
 },);
 await installDomainIntoLibvirt({
   name: DEV_VM_NAME,

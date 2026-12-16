@@ -5,6 +5,7 @@
  */
 import { existsSync } from 'node:fs';
 import {
+  appendFile,
   mkdir,
   readFile,
   writeFile,
@@ -15,6 +16,7 @@ import {
 } from 'node:path';
 
 import { runCli } from '../src/cli-main.ts';
+import { releaseCommitOutput } from '../src/constants.ts';
 import {
   type CrateRegistry,
   loadCrateRegistry,
@@ -134,18 +136,34 @@ async function execute(argv: readonly string[]): Promise<number> {
    The registry, read before the arguments so the parse can stay synchronous.
    */
   const registry = await readRegistry();
+  /**
+   The validated options, including the workflow output path when one was given.
+   */
+  const options = parsePushArguments({
+    argv,
+    root: findRoot,
+    registry: function knownRegistry() {
+      return registry;
+    },
+  });
+  /**
+   The workflow output file, when the caller hands the created commit to a later job.
+   */
+  const { commitOutputFile } = options;
   return await pushRelease({
-    options: parsePushArguments({
-      argv,
-      root: findRoot,
-      registry: function knownRegistry() {
-        return registry;
-      },
-    }),
+    options,
     run,
     readBytes,
     writeText,
     print: console.log,
+    ...(commitOutputFile === undefined ? {} : {
+      recordCommit: async function recordCommit({ oid }: { readonly oid: string }): Promise<void> {
+        await appendFile(
+          commitOutputFile,
+          `${releaseCommitOutput}=${oid}\n`,
+        );
+      },
+    }),
   });
 }
 

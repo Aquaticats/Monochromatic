@@ -34,8 +34,8 @@ const l = tagged({
  Largest request body the endpoint accepts.
  
  The documented body is one JSON object naming a feed link or an item's
- rendered metadata (issue 1602 asks for the bound): a few hundred bytes in
- practice, so 8 KiB leaves room for a long link or a verbose metadata card
+ stable identity (issue 1602 asks for the bound): a few hundred bytes in
+ practice, so 8 KiB leaves room for a long link or a long metadata identity
  while stopping one client from appending megabytes to the ignore file.
  */
 const MAXIMUM_BODY_BYTES = 8_192;
@@ -47,10 +47,10 @@ const textEncoder = new TextEncoder();
 
 /**
  Record the endpoint stores: the item's link when the reader resolved one, or
- the rendered metadata of an item whose link it could not read.
+ the stable identity of an item whose link it could not resolve.
  */
 export type IgnoreRecord = { readonly link: string; }
-  | { readonly metadataOuterHtml: string; };
+  | { readonly itemIdentity: string; };
 
 /**
  Validates an ignore request body against {@link IgnoreRecord}, dropping every
@@ -64,7 +64,7 @@ const IGNORE_RECORD_SCHEMA: v.GenericSchema<unknown, IgnoreRecord> = v.union([
     ),
   },),
   v.object({
-    metadataOuterHtml: v.pipe(
+    itemIdentity: v.pipe(
       v.string(),
       v.nonEmpty(),
     ),
@@ -146,7 +146,7 @@ function parseIgnoreRecord(body: string,): IgnoreRecord {
   );
   if (!validated.success) {
     throw new IgnoreRequestBodyError(
-      `body must carry a non-empty link or metadataOuterHtml: ${v.summarize(validated.issues,)}`,
+      `body must carry a non-empty link or itemIdentity: ${v.summarize(validated.issues,)}`,
     );
   }
   return validated.output;

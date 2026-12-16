@@ -43,6 +43,7 @@ description = "Install the tools the host lacks in a bounded podman container an
 depends = ["build"]
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync, spawnSync } = await import('node:child_process')
 const { copyFileSync, mkdtempSync, rmSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
@@ -161,6 +162,7 @@ if (failures.length > 0) {
   console.error(`\\n${failures.length} container checks failed:\\n${failures.join('\\n')}`)
   process.exit(1)
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.release]

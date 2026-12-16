@@ -7,6 +7,7 @@ import {
 } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
 import {
+  optionValue,
   requiredValue,
   rootOf,
   splitArguments,
@@ -55,6 +56,11 @@ export type PushOptions = {
    Most times the commit is sent, the first send included.
    */
   readonly maxAttempts: number;
+  /**
+   Absolute path of the workflow step's output file to append the created commit's object name to, when the release
+   workflow passes its commit to the publish job. Absent when no caller needs the object name.
+   */
+  readonly commitOutputFile?: string;
 };
 
 /**
@@ -67,6 +73,7 @@ const pushOptionDefinitions = {
   'branch': { type: 'string' },
   'scratch-dir': { type: 'string' },
   'max-attempts': { type: 'string' },
+  'commit-output': { type: 'string' },
 } as const;
 
 /**
@@ -135,6 +142,29 @@ export function parsePushArguments({
     registry: registry(),
     name: crateName
   });
+  /**
+   The workflow output file, when the caller hands the created commit to a later job.
+   */
+  const commitOutput = optionValue({
+    raw,
+    name: 'commit-output'
+  });
+  if (commitOutput.found) {
+    /**
+     Whether the output path is absolute.
+     */
+    const isAbsolute = commitOutput.value
+      .startsWith('/');
+    /**
+     Whether the output path is free of NUL.
+     */
+    const hasNoNul = !commitOutput.value
+      .includes('\0');
+    if ((!isAbsolute) || (!hasNoNul))
+      throw new CrateReleaseError(
+        `--commit-output must be an absolute path without NUL, got ${JSON.stringify(commitOutput.value)}.`,
+      );
+  }
   return {
     root: resolve(rootOf({
       raw,
@@ -166,5 +196,6 @@ export function parsePushArguments({
         fallback: String(defaultPushAttempts)
       })
     }),
+    ...(commitOutput.found ? { commitOutputFile: commitOutput.value } : {}),
   };
 }

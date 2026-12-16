@@ -25,6 +25,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   UNCLAIMED_WORKTREE_BOUND_MILLISECONDS,
@@ -630,7 +634,11 @@ await describe({
               /**
                What the fixture's own git answered.
                */
-              const git = spawnSync('git', words, { cwd: checkoutFolder, encoding: 'utf8', },);
+              const git = spawnSync(standingGitProgram, words, {
+                cwd: checkoutFolder,
+                env: fixtureGitEnvironment(),
+                encoding: 'utf8',
+              },);
               if (git.status !== 0) {
                 throw new Error(`the fixture's own repository could not be made: git ${words.join(' ',)} answered ${String(git.status,)}: ${git.stderr}`,);
               }
@@ -638,7 +646,11 @@ await describe({
             /**
              The worktree git registers for the fixture, which is the state a start killed after its registration leaves.
              */
-            const added = spawnSync('git', ['worktree', 'add', '--quiet', '--detach', worktree,], { cwd: checkoutFolder, encoding: 'utf8', },);
+            const added = spawnSync(standingGitProgram, ['worktree', 'add', '--quiet', '--detach', worktree,], {
+              cwd: checkoutFolder,
+              env: fixtureGitEnvironment(),
+              encoding: 'utf8',
+            },);
             if (added.status !== 0) {
               throw new Error(`the fixture's worktree could not be made: git worktree add answered ${String(added.status,)}: ${added.stderr}`,);
             }

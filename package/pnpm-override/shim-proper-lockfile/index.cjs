@@ -662,10 +662,12 @@ function lockRecordAt(lockPath,) {
  * The error every caller of a lock this shim will not take already expects.
  *
  * @param {string} lockPath
- * @returns {Error} An error with `code === 'ELOCKED'` naming the lock
+ * @param {{ pid: number } | undefined} [holder] record of the process holding the lock, when this shim read it
+ * @returns {Error} An error with `code === 'ELOCKED'` naming the lock and, when known, the process that holds it
  */
-function lockedError(lockPath,) {
-  const error = new Error(`Lock file is already being held (lock: ${lockPath})`,);
+function lockedError(lockPath, holder,) {
+  const holderWords = holder === undefined ? '' : ` by process ${String(holder.pid,)}`;
+  const error = new Error(`Lock file is already being held${holderWords} (lock: ${lockPath})`,);
   error.code = 'ELOCKED';
   error.reason = 'held';
   return error;
@@ -774,6 +776,8 @@ function takeOver({ lockPath, inspection, record, },) {
     throw lockedError(lockPath,);
   try {
     const current = inspectLock(lockPath,);
+    if (current.shape === 'held')
+      throw lockedError(lockPath, current.record,);
     if (current.shape !== 'gone' || !sameRecord(current.record, inspection.record,))
       throw lockedError(lockPath,);
     // The entry is removed only while it is still the one judged gone, so a lock
@@ -900,7 +904,7 @@ function beginHold({ lockPath, record, options, },) {
  * @param {string} target
  * @param {{ stale?: number, onCompromised?: (error: Error) => void } | undefined} options
  * @returns {() => void} Release callback
- * @throws Error with `code === 'ELOCKED'`: naming the lock when a live holder has it, and naming the command that clears it when this process cannot judge it
+ * @throws Error with `code === 'ELOCKED'`: naming the lock and the process holding it when a live holder has it, and naming the command that clears it when this process cannot judge it
  */
 function acquire(target, options,) {
   const lockPath = lockPathFor(target,);
@@ -915,7 +919,7 @@ function acquire(target, options,) {
     throw lockedError(lockPath,);
   }
   if (inspection.shape === 'held')
-    throw lockedError(lockPath,);
+    throw lockedError(lockPath, inspection.record,);
   if (inspection.shape !== 'gone')
     throw unjudgeableError({ lockPath, inspection, },);
   takeOver({ lockPath, inspection, record, },);
@@ -927,7 +931,7 @@ function acquire(target, options,) {
 /**
  * Sync lock. Throws ELOCKED on first conflict; callers handle retries
  * themselves. `@earendil-works/pi-coding-agent`'s `auth-storage.js` (lines 45
- * to 62) and `settings-manager.js` (lines 117 to 143) both wrap this in their
+ * to 62) and `settings-manager.js` (lines 126 to 149) both wrap this in their
  * own sync retry loop.
  *
  * A lock whose holder is proven gone is taken over inside this call, so the

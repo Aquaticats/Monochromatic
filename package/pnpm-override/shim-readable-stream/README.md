@@ -28,6 +28,14 @@ which makes the upstream pattern throw at module load
 with Node's V8 message `Cannot set property promises of function Stream(opts)` and `which has only a getter`;
 see `doc/decision/readable-stream-shim.md` for the full diagnosis.
 
+`index.d.cts` declares that runtime export as
+`typeof import('node:stream').Readable & typeof import('node:stream')`:
+a constructable `Readable` carrying every property `node:stream` declares,
+so a consumer of either module system constructs a `Readable` and reads the statics such as `Writable`
+with their `node:stream` types.
+`index.unit.test.ts` compiles a disposable consumer through both `require` and `import`,
+and constructs the class through both loaders at run time.
+
 Node builds a CommonJS module's ESM named exports from static `module.exports.<name> =` writes alone,
 so that copying loop by itself left `import { Readable } from 'readable-stream'` failing at link time
 while `require('readable-stream').Readable` answered.

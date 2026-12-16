@@ -2,7 +2,7 @@
  Inbox page handler.
  
  Queries the DB for inbox tasks, then delegates to the shared `renderPage()` shell.
- The `entryScriptPath` tells the browser to load `/dist/client/inbox.js`,
+ The `entryScriptPath` tells the browser to load `dist/client/inbox.js` under the mount prefix,
  which reads `pageData` from the embedded JSON blob and builds the UI into `<main id="app">`.
  */
 import {
@@ -15,14 +15,16 @@ import { renderPage, } from './layout.ts';
  Renders the inbox page with unblocked ({@link listInboxUnblockedTasks}) and
  blocked ({@link listBlockedInboxTasks}) task lists via {@link renderPage}.
  
+ @param basePath - Normalized browser-visible mount prefix for this request
+ 
  @returns HTML response for the inbox page
  
  @example
  ```ts
- const response = await inboxPage();
+ const response = await inboxPage('');
  ```
  */
-export async function inboxPage(): Promise<Response> {
+export async function inboxPage(basePath: string,): Promise<Response> {
   /**
    Unblocked inbox tasks; surface row for both `suggestedTasks` and `allTasks`.
    */
@@ -44,7 +46,8 @@ export async function inboxPage(): Promise<Response> {
   return renderPage({
     title: 'Inbox - Done',
     heading: 'Inbox',
-    entryScriptPath: '/dist/client/inbox.js',
+    basePath,
+    entryScriptPath: 'dist/client/inbox.js',
     pageData: {
       suggestedTasks: inboxTasks,
       allTasks: inboxTasks,

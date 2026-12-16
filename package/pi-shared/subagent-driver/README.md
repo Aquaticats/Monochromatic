@@ -78,6 +78,12 @@ and each offers the step it owns:
 
 Each has a `mise` task of its own name under `//package/pi-shared/subagent-driver:`.
 
+A start that runs for the whole life of a run is started with `mise exec -- node <entry>` rather than through its task:
+`mise run` stays as a parent for the whole life of the command it started (issue 6991),
+while `mise exec -- node ...` replaces the mise process with node and leaves nothing behind.
+The package's own commands already start each other with their own Node (`process.execPath`).
+The task of each command stays for `--help` and for a caller that needs only its short work.
+
 A task hands every word after `--` to its command as an argument,
 so `-- --name=copy-route` reaches the command's own command line,
 and `-- --help` prints that command's usage line and exits zero.
@@ -4113,7 +4119,7 @@ and kept that entry's file.
      --property=StandardError=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
      --setenv=HOME=/home/user --setenv=PATH=/home/user/.local/share/mise/shims:/usr/bin \
      --working-directory=/home/user/Monochromatic \
-     mise run //package/pi-shared/subagent-driver:start-held-batches-at-the-writers-pace -- \
+     mise exec -- node /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs -- \
        --waiting-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting \
        --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
        --runs-folder=/home/user/temp/agent/pi-runs \
@@ -5519,7 +5525,9 @@ before it makes anything
   and created rather than opened,
   so a writer killed between two of its steps leaves a name no later write can derive or truncate.
   `piExit` is there only when Pi's exit was seen,
-  so a summary naming `pi-not-stopped` omits it and claims nothing about Pi having gone.
+  and the driver looks once more at the process before it writes the summary,
+  so a run whose Pi left after the ending's own bounds still carries its exit
+  and is never recorded as `pi-not-stopped`.
   `lastAssistantText` holds the whole last assistant message that held words,
   and `longestAssistantText` is there only when a later message replaced a longer one as the last,
   so a report that a one-paragraph answer to a notice replaced is still in the summary
@@ -6864,10 +6872,23 @@ measured with a real `pi --mode rpc` against a throwaway `PI_CODING_AGENT_DIR` o
 so a run that used it would change the setting of every later run,
 and a Pi killed before the driver could put the setting back would leave it changed.
 
-`pi-not-stopped` means Pi was still alive when every bound on ending it ran out,
+`pi-not-stopped` means Pi's leaving was never seen while every bound on ending it ran out,
 so the summary claims nothing about Pi having gone.
 A run started as a systemd unit gets its processes cleaned up by the unit,
 which is what ends a Pi that outlived these signals.
+
+A Pi whose exit was seen is never `pi-not-stopped`,
+whatever the ending's own bounds said about it:
+the channel reads the status the operating system gave the process,
+so a tool Pi started holding Pi's output open no longer hides that Pi has gone,
+and the summary is written after one more look at that status.
+A run that ended on its own terms whose Pi left inside or after the ending's bounds
+still ends as the run it was,
+with `piExit` naming the status or signal it left with;
+a late failure such as a feed that could not be written still replaces that reason as it did before.
+Issue 6651 names the incident,
+and `doc/troubleshooting/pi-shared-subagent-driver-reports-pi-not-stopped-when-a-tool-holds-pis-output.md`
+records the fixture and the earlier diagnosis.
 
 A run that ended on its own terms still fails as `pi-exited` when Pi left afterwards with a status other than zero,
 such as while the driver was asking it for the run's statistics.

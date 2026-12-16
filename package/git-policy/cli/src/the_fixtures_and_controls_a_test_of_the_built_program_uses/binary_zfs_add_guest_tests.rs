@@ -56,6 +56,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     BindingRecord,
     FolderIdentity,
@@ -63,6 +64,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_loc
     SettleReason,
     parse_binding,
 };
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::RequestForm;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,
@@ -873,20 +875,11 @@ impl Fixture {
         );
     }
 
-    /// One add's command,
-    /// with the harness's hermetic environment.
-    fn add_command(
-        &self,
-        name: &str,
-        stop_after: Option<&str>,
-    ) -> Command {
+    /// One wrapper command of the add,
+    /// with the harness's hermetic environment and its streams captured.
+    fn add_command_runner(&self) -> Command {
         let mut command: Command = Command::new(self.bin_folder().join("git"));
         command
-            .args([
-                "worktree",
-                "add",
-                self.slot(name).to_str().expect("a text path"),
-            ])
             .current_dir(self.root.as_path())
             .env_clear()
             .env(
@@ -904,9 +897,42 @@ impl Fixture {
             .env_remove(STOP_VARIABLE)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        return command;
+    }
+
+    /// One add's command,
+    /// with the harness's hermetic environment.
+    fn add_command(
+        &self,
+        name: &str,
+        stop_after: Option<&str>,
+    ) -> Command {
+        let mut command: Command = self.add_command_runner();
+        command.args([
+            "worktree",
+            "add",
+            self.slot(name).to_str().expect("a text path"),
+        ]);
         if let Some(step) = stop_after {
             command.env(STOP_VARIABLE, step);
         }
+        return command;
+    }
+
+    /// One add's command that makes a named branch at the slot.
+    fn add_command_making_a_branch(
+        &self,
+        name: &str,
+        branch: &str,
+    ) -> Command {
+        let mut command: Command = self.add_command_runner();
+        command.args([
+            "worktree",
+            "add",
+            "-b",
+            branch,
+            self.slot(name).to_str().expect("a text path"),
+        ]);
         return command;
     }
 
@@ -2357,13 +2383,26 @@ impl Fixture {
         &self,
         slot: &str,
     ) -> String {
+        return self.leave_a_half_filled_worktree_made_by(slot, None);
+    }
+
+    /// Leave one half-filled slot whose first add was given an optional new branch,
+    /// whose request the resent add names as a branch instead.
+    fn leave_a_half_filled_worktree_made_by(
+        &self,
+        slot: &str,
+        branch: Option<&str>,
+    ) -> String {
         let release: PathBuf = PathBuf::from(PROOF_RETRY_FAILED_RELEASE);
         let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
         let _stale_waiting: std::io::Result<()> =
             std::fs::remove_file(release.with_extension("waiting"));
         self.clear_the_slot(slot);
         self.remove_the_cache_pin();
-        let mut command: Command = self.add_command(slot, None);
+        let mut command: Command = match branch {
+            Some(named) => self.add_command_making_a_branch(slot, named),
+            None => self.add_command(slot, None),
+        };
         command
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
@@ -2421,6 +2460,152 @@ impl Fixture {
         );
         let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
         return said;
+    }
+
+    /// What:
+    ///  Start one process in a mount namespace of its own after the clone is mounted at the slot.
+    /// Why:
+    ///  A namespace made after the mount inherits a copy of the clone's mount at the slot,
+    ///  which is the holder the real root handler's scan finds before the settle's unmount.
+    fn start_a_mount_namespace_holder(
+        &self,
+        slot: &Path,
+    ) -> Child {
+        let mut command: Command = Command::new("unshare");
+        command
+            .args(["--mount", "sh", "-c", "exec sleep 600"])
+            .env("PATH", "/usr/bin:/bin")
+            .stdout(Stdio::null())
+            .stderr(Stdio::inherit());
+        let mut child: Option<Child> =
+            Some(spawn_owned(&mut command).expect("the holder's unshare starts"));
+        let pid: u32 = child.as_ref().expect("the holder was just started").id();
+        let wanted: String = slot.display().to_string();
+        let started: Instant = Instant::now();
+        loop {
+            if let Some(active) = child.as_mut()
+                && let Ok(Some(_)) = active.try_wait()
+            {
+                panic!("the holder ended before its mount namespace showed the clone at {wanted}");
+            }
+            if started.elapsed() >= WAIT {
+                if let Some(mut active) = child.take() {
+                    let _killed: std::io::Result<()> = active.kill();
+                    let _reaped: std::io::Result<std::process::ExitStatus> =
+                        wait_within(active, COMMAND_CEILING);
+                }
+                panic!(
+                    "the holder's mount namespace did not show the clone at {wanted} before the bound"
+                );
+            }
+            let table: String = format!("/proc/{pid}/mountinfo");
+            if let Ok(text) = std::fs::read_to_string(table.as_str())
+                && text
+                    .lines()
+                    .any(|line| return line.split(' ').nth(4) == Some(wanted.as_str()))
+            {
+                return child.take().expect("the holder is still held");
+            }
+            std::thread::sleep(POLL);
+        }
+    }
+
+    /// End one holder this test started and reap it.
+    fn end_a_mount_namespace_holder(
+        &self,
+        child: Child,
+    ) {
+        let pid: u32 = child.id();
+        let mut signal: Command = Command::new("sh");
+        signal.args(["-c", format!("kill -TERM {pid}").as_str()]);
+        let _signalled: Output = output_of_within_bound(&mut signal, COMMAND_CEILING)
+            .expect("the holder's signal runs and answers within the arm's ceiling");
+        let _reaped: std::io::Result<std::process::ExitStatus> =
+            wait_within(child, COMMAND_CEILING);
+    }
+
+    /// Whether one process's own mount table still shows a mount at the slot.
+    fn process_mounts_file(
+        child: &Child,
+        slot: &Path,
+    ) -> bool {
+        let wanted: String = slot.display().to_string();
+        let Ok(table) = std::fs::read_to_string(format!("/proc/{}/mountinfo", child.id())) else {
+            return false;
+        };
+        return table
+            .lines()
+            .any(|line| return line.split(' ').nth(4) == Some(wanted.as_str()));
+    }
+
+    /// Run the real handler while waiting until the add writes a new waiting marker.
+    fn serve_the_real_handler_until_the_next_hold(
+        &self,
+        child: &Child,
+        until: &Path,
+        previous: &str,
+    ) -> String {
+        let started: Instant = Instant::now();
+        loop {
+            if the_child_has_ended_without_reaping(child) {
+                panic!(
+                    "the add ended before it reached the hold at {}",
+                    until.display()
+                );
+            }
+            self.run_the_real_handler();
+            let now: String = waiting_text(until);
+            if !now.is_empty() && now != previous {
+                return now;
+            }
+            assert!(
+                started.elapsed() < WAIT,
+                "the add did not reach its next hold at {} before the bound",
+                until.display()
+            );
+            std::thread::sleep(POLL);
+        }
+    }
+
+    /// The branch the slot's worktree has checked out.
+    fn checked_out_branch(
+        &self,
+        name: &str,
+    ) -> String {
+        let mut command: Command = Command::new("/usr/bin/git");
+        command
+            .current_dir(self.slot(name).as_path())
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", self.home_folder())
+            .args(["rev-parse", "--abbrev-ref", "HEAD"]);
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the branch read runs and answers within the arm's ceiling");
+        assert!(
+            output.status.success(),
+            "the slot's branch could not be read: {}",
+            String::from_utf8_lossy(output.stderr.as_slice())
+        );
+        return String::from_utf8_lossy(output.stdout.as_slice())
+            .trim()
+            .to_string();
+    }
+
+    /// Delete a branch the branch control made,
+    /// when it still stands.
+    fn delete_branch_when_it_stands(
+        &self,
+        branch: &str,
+    ) {
+        let mut command: Command = Command::new("/usr/bin/git");
+        command
+            .current_dir(self.root.as_path())
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", self.home_folder())
+            .args(["branch", "--delete", "--force", branch]);
+        let _deleted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the branch deletion runs and answers within the arm's ceiling");
     }
 }
 
@@ -2587,6 +2772,206 @@ fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
 }
 
 //endregion A write between the capture and the snapshot, on one attempt and on every attempt
+
+//region A holder in another mount namespace and an add that names the branch
+
+/// The slot the holder arm fills.
+const PROOF_RETRY_HELD_SLOT: &str = "proof-retry-held";
+
+/// The release file the holder arm holds its add at,
+/// once at the capture and once at the proof.
+const PROOF_RETRY_HELD_RELEASE: &str = "/root/zfs-proof-retry-held-release";
+
+/// The slot the branch arm fills.
+const PROOF_RETRY_BRANCH_SLOT: &str = "proof-retry-branch";
+
+/// The branch the first add of the branch arm makes,
+/// which the resending add names as its target.
+const PROOF_RETRY_BRANCH: &str = "fix/proof-retry-branch";
+
+/// What:
+///  T34,
+///  a process in a mount namespace of its own that was started between the first mount and the proof
+///  leaves a copy of the clone's mount that the real root handler's scan finds.
+///  The add cannot unmount its first clone,
+///  and it still ends with a right worktree at the slot,
+///  without unmounting anything while that process holds the mount.
+/// Why:
+///  On 2026-12-15 a test process in its own mount namespace held the clone while the add settled a refused proof;
+///  the handler answered `cancelled` and the add left no worktree and records a person had to remove by hand.
+///  The clone and its snapshot stay mounted as the worktree's own,
+///  the holder keeps its mount,
+///  and the tree equals Git's own checkout of the commit the add asked for.
+#[test]
+fn a_holder_in_another_mount_namespace_still_leaves_a_right_worktree() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let release: PathBuf = PathBuf::from(PROOF_RETRY_HELD_RELEASE);
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    fixture.clear_the_slot(PROOF_RETRY_HELD_SLOT);
+    let mut command: Command = fixture.add_command(PROOF_RETRY_HELD_SLOT, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture,proof")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let first: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"written between the capture and the snapshot\n",
+        "write between capture and snapshot for the holder arm",
+    );
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the capture hold");
+    let second: String = fixture.serve_the_real_handler_until_the_next_hold(
+        &child,
+        release.as_path(),
+        first.as_str(),
+    );
+    assert!(
+        !second.is_empty(),
+        "the add reached its proof hold after the mount"
+    );
+    let slot: PathBuf = fixture.slot(PROOF_RETRY_HELD_SLOT);
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone is mounted at the slot when the holder starts"
+    );
+    let holder: Child = fixture.start_a_mount_namespace_holder(slot.as_path());
+    assert!(
+        Fixture::process_mounts_file(&holder, slot.as_path()),
+        "the holder's namespace copies the clone's mount at the slot"
+    );
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof hold");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the add with another mount namespace holding its clone failed: {said}"
+    );
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add names the route that made the worktree: {said}"
+    );
+    assert!(
+        Fixture::process_mounts_file(&holder, slot.as_path()),
+        "the holder's mount was not unmounted while it held it"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone stays mounted at the slot as the worktree"
+    );
+    assert!(
+        fixture.dataset_stands(fixture.clone(PROOF_RETRY_HELD_SLOT).as_str()),
+        "the clone the add could not put away stands as the worktree's own"
+    );
+    let record: BindingRecord = fixture
+        .binding(PROOF_RETRY_HELD_SLOT)
+        .expect("the add's binding");
+    assert_eq!(record.phase, Phase::Filled, "the worktree is whole");
+    assert_eq!(
+        fixture.porcelain(PROOF_RETRY_HELD_SLOT),
+        "",
+        "the worktree is what a clean checkout of the asked commit is"
+    );
+    assert_eq!(
+        std::fs::read_to_string(slot.join(PROOF_RETRY_FILE)).expect("the tracked file"),
+        "plain\n",
+        "the worktree holds the commit the add asked for, not the later save"
+    );
+    assert!(
+        !fixture
+            .home()
+            .join(format!("{PROOF_RETRY_HELD_SLOT}.settle"))
+            .exists(),
+        "the settle marker is gone after the worktree is whole"
+    );
+    fixture.end_a_mount_namespace_holder(holder);
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(PROOF_RETRY_HELD_SLOT);
+    fixture.restore_the_proof_retry_file();
+}
+
+/// What:
+///  T35,
+///  an add that stopped after its proof refused and left the branch it made
+///  is continued by the next add naming that branch at the same slot,
+///  which the driver of the agents sends after a failed attempt.
+/// Why:
+///  On 2026-12-15 the second add named the branch the first add had made,
+///  and the wrapper refused it as a different request because the record held `branch` and the new add gave `commit`.
+///  The second add continues the record,
+///  settles the refused clone and finishes the worktree on the branch.
+#[test]
+fn adding_the_branch_a_stopped_add_made_continues_it() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(PROOF_RETRY_BRANCH_SLOT);
+    let _said: String = fixture
+        .leave_a_half_filled_worktree_made_by(PROOF_RETRY_BRANCH_SLOT, Some(PROOF_RETRY_BRANCH));
+    let stopped: BindingRecord = fixture
+        .binding(PROOF_RETRY_BRANCH_SLOT)
+        .expect("the stopped add's binding");
+    assert_eq!(
+        stopped.request.form(),
+        RequestForm::Branch,
+        "the stopped add recorded that it asked to make a branch"
+    );
+    assert_eq!(
+        stopped.request.argument(),
+        Some(PROOF_RETRY_BRANCH.as_bytes()),
+        "the stopped add recorded the branch it made"
+    );
+    fixture.write_the_cache_pin();
+    let mut command: Command =
+        fixture.add_command_at(PROOF_RETRY_BRANCH_SLOT, Some(PROOF_RETRY_BRANCH));
+    let child: Child = spawn_owned(&mut command).expect("the resending add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the add naming the branch the stopped add made failed: {said}"
+    );
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the resending add finished the clone route: {said}"
+    );
+    let record: BindingRecord = fixture
+        .binding(PROOF_RETRY_BRANCH_SLOT)
+        .expect("the binding");
+    assert_eq!(record.phase, Phase::Filled);
+    assert_eq!(
+        fixture.checked_out_branch(PROOF_RETRY_BRANCH_SLOT),
+        PROOF_RETRY_BRANCH,
+        "the worktree has the branch the stopped add made checked out"
+    );
+    assert_eq!(
+        fixture.porcelain(PROOF_RETRY_BRANCH_SLOT),
+        "",
+        "the worktree is what a clean checkout of the branch is"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fixture.slot(PROOF_RETRY_BRANCH_SLOT).join(PROOF_RETRY_FILE))
+            .expect("the tracked file"),
+        "plain\n",
+        "the worktree holds the branch's commit, not the later save"
+    );
+    fixture.clear_the_slot(PROOF_RETRY_BRANCH_SLOT);
+    fixture.delete_branch_when_it_stands(PROOF_RETRY_BRANCH);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
+}
+
+//endregion A holder in another mount namespace and an add that names the branch
 
 //region The two arms a boot and a power cut split in half
 

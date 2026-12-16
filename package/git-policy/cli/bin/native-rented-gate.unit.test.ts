@@ -49,6 +49,7 @@ import {
   shellQuote,
 } from './mvm-guest-command-line.ts';
 import {
+  GUEST_BACKENDS,
   GUEST_BACKEND_ENV_VAR,
 } from './mvm-guest-backend.ts';
 import {
@@ -63,6 +64,13 @@ import {
   gateMachineKernelLineOf,
   RENTED_GATE_GUEST_IMAGE,
 } from './native-rented-gate-machine-image.ts';
+import {
+  gateFlavorVerdict,
+  ovhFlavorInEffect,
+  RENTED_GATE_DEFAULT_OVH_FLAVOR,
+  RENTED_GATE_MEMORY_GIB,
+  RENTED_GATE_VCPUS,
+} from './native-rented-gate-machine-size.ts';
 import {
   DEFAULT_CHECKS_DEADLINE_SECONDS,
   rentedGateOptionsOf,
@@ -262,7 +270,7 @@ try {
   const made = await makeTheMachineWhenNoneIsListed({
     chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
     backend: guestBackend(),
-    createWords: gateMachineCreateWords(),
+    createWords: gateMachineCreateWords({ backend: guestBackend() }),
   })
   process.stderr.write('made ' + String(made) + String.fromCharCode(10))
 } catch (error) {
@@ -891,14 +899,17 @@ await describe({
         it({
           name: 'names the image and the reason it was chosen in one line a person reads',
           fn: async () => {
-            expect(gateMachineCreateWords(),).toEqual([
+            expect(gateMachineCreateWords({ backend: GUEST_BACKENDS.ovh, },),).toEqual([
               '--guest-image',
               RENTED_GATE_GUEST_IMAGE,
             ],);
             /**
              The line the call prints once the machine is made.
              */
-            const line = gateMachineImageLineOf({ name: CALL_NAME, },);
+            const line = gateMachineImageLineOf({
+              backend: GUEST_BACKENDS.ovh,
+              name: CALL_NAME,
+            },);
             expect(line,).toContain(`'${CALL_NAME}'`,);
             expect(line,).toContain(RENTED_GATE_GUEST_IMAGE,);
             expect(line,).toContain('NS_GET_ID',);
@@ -932,6 +943,95 @@ await describe({
               verb: 'exec',
               args: ['--backend', 'ovh', 'exec', CALL_NAME, '--', 'uname', '--kernel-release',],
             },],);
+          },
+        }),
+        it({
+          name: 'gives Beam the size words its work needs and no catalogue image or template',
+          fn: async () => {
+            expect(gateMachineCreateWords({ backend: GUEST_BACKENDS.beam, },),).toEqual([
+              '--vcpus',
+              String(RENTED_GATE_VCPUS,),
+              '--memory',
+              String(RENTED_GATE_MEMORY_GIB,),
+            ],);
+            expect(gateMachineCreateWords({ backend: GUEST_BACKENDS.beam, },),).not.toContain('--guest-image',);
+            expect(gateMachineCreateWords({ backend: GUEST_BACKENDS.beam, },),).not.toContain('--image',);
+            /**
+             The line a Beam gate call prints for the image it makes its machine from.
+             */
+            const line = gateMachineImageLineOf({
+              backend: GUEST_BACKENDS.beam,
+              name: CALL_NAME,
+            },);
+            expect(line,).toContain('Beam\'s own default Ubuntu 24.04 image',);
+            expect(line,).toContain(CALL_NAME,);
+          },
+        }),
+        it({
+          name: 'refuses --flavor on Beam before any provider and says what to type',
+          fn: async () => {
+            /**
+             What this call wrote.
+             */
+            const refused = await aGateCallWithNoBackendNamed({
+              words: `${BACKEND_FLAG} beam --prefix ${CALL_PREFIX} --flavor ${RENTED_GATE_DEFAULT_OVH_FLAVOR} gate ${CALL_NAME}`,
+            },);
+            expect(refused.status,).toBe(1,);
+            expect(refused.stderr,).toContain('--flavor names a size in a provider\'s catalogue',);
+            expect(refused.stderr,).toContain('drop --flavor',);
+            expect(refused.stderr,).toContain(
+              `mise exec -- mvm --backend beam sizes --vcpus ${String(RENTED_GATE_VCPUS,)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
+            );
+            expect(refused.mvmCalls,).toEqual([],);
+            expect(refused.recipeCalls,).toEqual([],);
+            // The positive control: OVHcloud accepts the same word, so this refusal is about the backend and not the flag.
+            expect(gateFlavorVerdict({
+              backend: GUEST_BACKENDS.ovh,
+              flavor: RENTED_GATE_DEFAULT_OVH_FLAVOR,
+            },),).toEqual({ kind: 'allowed', },);
+          },
+        }),
+        it({
+          name: 'gives Beam the size words on the recipe command line and never the OVHcloud image word',
+          fn: async () => {
+            /**
+             What this call wrote.
+             */
+            const call = await aGateCallWithNoBackendNamed({
+              words: `${BACKEND_FLAG} beam --prefix ${CALL_PREFIX} gate ${CALL_NAME}`,
+            },);
+            expect(call.status,).toBe(1,);
+            expect(call.mvmCalls,).toEqual([{
+              verb: 'list',
+              args: [BACKEND_FLAG, 'beam', 'list', '--prefix', CALL_PREFIX,],
+            },],);
+            /**
+             The words the recipe's `create` step was started with.
+             */
+            const [recipeWords] = call.recipeCalls;
+            expect(recipeWords,).toBeDefined();
+            expect(recipeWords,).toContain('create',);
+            expect(backendWordOf({ words: recipeWords ?? [], },),).toBe('beam',);
+            expect(recipeWords?.[(recipeWords.indexOf('--vcpus',) + 1)],).toBe(String(RENTED_GATE_VCPUS,),);
+            expect(recipeWords?.[(recipeWords.indexOf('--memory',) + 1)],).toBe(String(RENTED_GATE_MEMORY_GIB,),);
+            expect(recipeWords,).not.toContain('--guest-image',);
+            expect(recipeWords,).not.toContain(RENTED_GATE_GUEST_IMAGE,);
+          },
+        }),
+        it({
+          name: 'asks OVHcloud for the size its work needs when the call and environment name none, and honours either word',
+          fn: async () => {
+            expect(ovhFlavorInEffect({},),).toBe(RENTED_GATE_DEFAULT_OVH_FLAVOR,);
+            expect(ovhFlavorInEffect({
+              environmentFlavor: '',
+            },),).toBe(RENTED_GATE_DEFAULT_OVH_FLAVOR,);
+            expect(ovhFlavorInEffect({
+              environmentFlavor: 'd2-8',
+            },),).toBe('d2-8',);
+            expect(ovhFlavorInEffect({
+              environmentFlavor: 'd2-8',
+              flavor: 'b3-16',
+            },),).toBe('b3-16',);
           },
         }),
       ],

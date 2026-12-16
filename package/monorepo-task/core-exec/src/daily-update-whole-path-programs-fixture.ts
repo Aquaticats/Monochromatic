@@ -54,7 +54,7 @@ export async function run({
   readonly program: string;
   readonly args: readonly string[];
   readonly directory: string;
-  readonly environment: Readonly<Record<string, string>>;
+  readonly environment: NodeJS.ProcessEnv;
 },): Promise<{
   readonly exitCode: number;
   readonly stdout: string;

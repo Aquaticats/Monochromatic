@@ -199,16 +199,15 @@ async function ignoreScrolledOutElement(element: HTMLElement,): Promise<void> {
       element.querySelector<HTMLElement>('.feed__metadata',),
     );
     /**
-     Required link anchor inside metadata so the href is guaranteed present.
+     Link anchor when the item has one; a linkless item renders its title as text.
      */
-    const anchor: HTMLAnchorElement = nonNullishOrThrow(
-      metadata.querySelector<HTMLAnchorElement>('.feed__link',),
-    );
+    const anchor = metadata.querySelector<HTMLAnchorElement>('.feed__link',);
 
     /**
      Rendered href attribute whose normalized value agrees with server filtering.
      */
-    const href = anchor.getAttribute('href',);
+    const href = anchor?.getAttribute('href',)
+      ?? null;
     /**
      Normalized link, or the fallback for an item without a safe navigation target.
      */
@@ -216,10 +215,14 @@ async function ignoreScrolledOutElement(element: HTMLElement,): Promise<void> {
       ? FALLBACK_FEED_LINK
       : normalizeFeedLink(href,);
     /**
+     Stable rendered identity sent when the item has no safe navigation link.
+     */
+    const { itemIdentity, } = metadata.dataset;
+    /**
      Request body shape varies by whether the normalized link exists.
      */
     const body = link === FALLBACK_FEED_LINK
-      ? { metadataOuterHtml: metadata.outerHTML, }
+      ? { itemIdentity: nonNullishOrThrow(itemIdentity,), }
       : { link, };
 
     /**

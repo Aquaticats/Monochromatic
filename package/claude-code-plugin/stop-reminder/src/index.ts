@@ -26,6 +26,7 @@ import {
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 
 await runHookPlugin({
+  name: 'stop-reminder',
   parser: stopRemindersParser,
   handler: stopRemindersHandler,
   writer: stopRemindersWriter,

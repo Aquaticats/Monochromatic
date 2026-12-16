@@ -25,12 +25,14 @@ extends = "test:unit"
 description = "Smoke-test Storage Box hostname resolver without network access"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const result = JSON.parse(execFileSync('node', ['src/resolve_storagebox_hosts.ts'], { input: '{"hostnames":""}', encoding: 'utf8' }))
 if (result.ips !== '') { throw new Error(`expected empty ips, got ${result.ips}`) }
 let wildcardFailed = false
 try { execFileSync('node', ['src/resolve_storagebox_hosts.ts'], { input: '{"hostnames":"*.your-storagebox.de"}', encoding: 'utf8' }) } catch { wildcardFailed = true }
 if (!wildcardFailed) { throw new Error('expected wildcard hostname resolution to fail') }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:storagebox-resolver:network"]
@@ -38,22 +40,27 @@ description = "Resolve a real Storage Box hostname through DNS"
 usage = 'arg "host" help="Concrete your-storagebox.de hostname to resolve"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { execFileSync } = await import('node:child_process')
 const host = process.env.usage_host
 const result = JSON.parse(execFileSync('node', ['src/resolve_storagebox_hosts.ts'], { input: JSON.stringify({ hostnames: host }), encoding: 'utf8' }))
 if (result.ips === '') { throw new Error(`expected resolved ips for ${host}`) }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:hosts-resolver"]
 description = "Smoke-test service hostname resolver without network access"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const result = JSON.parse(execFileSync('node', ['src/resolve_hosts.ts'], { input: '{"hostnames":""}', encoding: 'utf8' }))
 if (Object.keys(result).length !== 0) { throw new Error(`expected empty map, got ${JSON.stringify(result)}`) }
 let wildcardFailed = false
 try { execFileSync('node', ['src/resolve_hosts.ts'], { input: '{"hostnames":"*.example.com"}', encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }) } catch { wildcardFailed = true }
 if (!wildcardFailed) { throw new Error('expected wildcard hostname resolution to fail') }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:hosts-resolver:network"]
@@ -61,16 +68,20 @@ description = "Resolve a real service hostname through DNS"
 usage = 'arg "host" default="nginx.org" help="Hostname to resolve"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { execFileSync } = await import('node:child_process')
 const host = process.env.usage_host
 const result = JSON.parse(execFileSync('node', ['src/resolve_hosts.ts'], { input: JSON.stringify({ hostnames: host }), encoding: 'utf8' }))
 if (!result[host]) { throw new Error(`expected resolved ips for ${host}`) }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:asn-cache"]
 description = "Verify ASN database filtering, atomic cache replacement, and corrupt-cache rejection"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { mkdtemp, readdir, rm, unlink, writeFile } = await import('node:fs/promises')
 const { tmpdir } = await import('node:os')
 const { join } = await import('node:path')
@@ -113,12 +124,14 @@ try {
   malformedRecordRejected = error instanceof Error
 }
 if (!malformedRecordRejected) { throw new Error('expected malformed target ASN record rejection') }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."test:external-caches"]
 description = "Smoke-test OpenTofu external helpers against local cache files when present"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { existsSync, readFileSync } = await import('node:fs')
 if (existsSync('src/cache_AS41231.txt')) {
@@ -133,6 +146,7 @@ if (existsSync('src/cache_resolved_hosts.json')) {
   const hosts = JSON.parse(readFileSync('src/cache_resolved_hosts.json', 'utf8'))
   if (Object.keys(hosts).length === 0) { throw new Error('expected cached resolved hosts') }
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.format]
