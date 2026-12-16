@@ -271,7 +271,7 @@ fn build_counting_kind(node: Node) -> Result<EngineKind, CompileError> {
         return Ok(EngineKind::Product(program));
     }
     // What: a capped DFA as the last resort. Why: nothing else expressed this node,
-    // and a capped build fails fast (the rule is dropped) rather than grinding.
+    // and a capped build fails that rule's compile with a StateCap error rather than grinding.
     //
     // In TS you'd write (pseudocode):
     // ```ts
