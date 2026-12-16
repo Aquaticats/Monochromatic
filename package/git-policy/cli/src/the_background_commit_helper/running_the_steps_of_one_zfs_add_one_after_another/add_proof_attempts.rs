@@ -103,6 +103,16 @@ pub(crate) fn run_proof_attempts(
         end_step_with(begin_step("zfsSnapshot"), step_snapshot(steps, record))?;
         end_step_with(begin_step("zfsClone"), step_clone(steps, record))?;
         end_step_with(begin_step("zfsMount"), step_mount(steps, record))?;
+        // What: the control's hold between the first mount and the proof that may refuse it.
+        // Why:  the holder arm starts a process in a mount namespace of its own while the clone is mounted,
+        //  so its copy of the mount stands before the settle asks the handler to unmount the clone.
+        //  The pause holds the add's own thread, which runs no task, so no worker of the runtime waits here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stops.hold('proof');
+        // ```
+        steps.stops.hold("proof").map_err(StepRefusal::refused)?;
         let filled = match record.phase {
             Phase::Mounted => Some(end_step_with(
                 begin_step("zfsFill"),
