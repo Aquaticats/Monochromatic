@@ -163,7 +163,8 @@ fn a_drawn_tree_is_handed_over() {
     std::fs::create_dir_all(drawn.as_path()).expect("a drawn tree");
     let socket: PathBuf = a_stand_in("drawn", Behaviour::Hands(drawn.clone()));
     assert_eq!(
-        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path()),
+        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path())
+            .map(|(tree, _answer)| return tree),
         Some(drawn)
     );
     remove(root.as_path());
@@ -180,7 +181,8 @@ fn a_service_that_holds_none_leaves_the_commit_to_the_pool() {
         template_of(repo.as_path());
     let socket: PathBuf = a_stand_in("none", Behaviour::HoldsNone);
     assert_eq!(
-        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path()),
+        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path())
+            .map(|(tree, _answer)| return tree),
         None
     );
     remove(root.as_path());
@@ -201,7 +203,8 @@ fn a_service_that_says_nothing_costs_the_deadline_and_no_more() {
     let socket: PathBuf = a_stand_in("silent", Behaviour::SaysNothing);
     let began: Instant = Instant::now();
     assert_eq!(
-        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path()),
+        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path())
+            .map(|(tree, _answer)| return tree),
         None
     );
     let waited: Duration = began.elapsed();
@@ -227,12 +230,14 @@ fn a_socket_nobody_listens_on_or_one_that_closes_is_answered_without_a_tree() {
         template_of(repo.as_path());
     let missing: PathBuf = root.join("nothing-here.sock");
     assert_eq!(
-        ask_for_a_drawn_shadow(&Bind::Path(missing), &template, scratch.as_path()),
+        ask_for_a_drawn_shadow(&Bind::Path(missing), &template, scratch.as_path())
+            .map(|(tree, _answer)| return tree),
         None
     );
     let socket: PathBuf = a_stand_in("closes", Behaviour::ClosesAtOnce);
     assert_eq!(
-        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path()),
+        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path())
+            .map(|(tree, _answer)| return tree),
         None
     );
     remove(root.as_path());
@@ -255,7 +260,8 @@ fn an_answer_naming_another_tree_is_refused() {
     std::fs::create_dir_all(elsewhere.as_path()).expect("a tree of another place");
     let socket: PathBuf = a_stand_in("elsewhere", Behaviour::Hands(elsewhere));
     assert_eq!(
-        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path()),
+        ask_for_a_drawn_shadow(&Bind::Path(socket), &template, scratch.as_path())
+            .map(|(tree, _answer)| return tree),
         None
     );
     remove(root.as_path());

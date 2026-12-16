@@ -160,6 +160,9 @@ internal fun singleUnitTracks(index: SearchIndex, unit: Char): RankedAnswer {
     /** Bucket position from which tracks are new to the cached answer. */
     val start: Int = if (cached == null) 0 else bucket.countBelow(cached.through)
     if (cached != null && start == bucket.size) {
+        if (now > cached.through) {
+            index.top.put(unit, TopEntry(now, cached.matched, cached.best))
+        }
         return RankedAnswer(cached.best, cached.matched)
     }
     /** Matches among the tracks the cached answer does not cover. */

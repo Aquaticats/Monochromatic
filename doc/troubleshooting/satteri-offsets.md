@@ -524,7 +524,7 @@ Six-constraint check:
 6.  Prototyped a minimal fix?
      Yes,
      verified.
-     See below and `satteri-offsets.patch`.
+     see section `Historical upstream filing decision` and `satteri-offsets.patch`.
 
 Prototype (Bug B core,
 verified).
@@ -563,7 +563,7 @@ build a `LineIndex::from_source` cursor once at the walk entry and emit
 This half is described,
 not compiled,
 because verifying it end to end needs a full napi rebuild;
-the offset-unit core it depends on is proven by the cargo test above.
+the offset-unit core it depends on is proven by the cargo test in section `Historical upstream filing decision`.
 
 At that historical investigation,
 all six constraints were recorded as satisfied.

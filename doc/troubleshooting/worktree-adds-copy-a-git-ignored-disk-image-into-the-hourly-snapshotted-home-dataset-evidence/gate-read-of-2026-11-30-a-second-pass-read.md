@@ -571,7 +571,7 @@ This is limited for various (nontrivial) reasons depending on the OS and/or ZFS 
 The quotation check passes because it tests that the quoted words are present in the manual,
 not that the quotation is whole.
 The record therefore quotes,
-a few lines above its own claim,
+a few lines in section `Finding 5: the stated reason the copies are real is wrong; the claim itself is measured, once, and the page does not cite the measurement for it` its own claim,
 a sentence that says datasets can clone across,
 and then says they cannot.
 

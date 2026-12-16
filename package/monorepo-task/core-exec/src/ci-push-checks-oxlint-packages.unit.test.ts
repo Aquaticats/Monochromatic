@@ -793,6 +793,187 @@ await describe({
           },
         },),
         it({
+          name: 'builds an imported workspace dependency before the package whose source reads its output, and leaves a package with no imported build alone',
+          fn: async () => {
+            const { run: runGit } = recordingGit({
+              listing: 'package/a/core/src/x.ts\0package/b/core/src/y.ts\0',
+            },);
+            /**
+             The events in the order the check made them.
+             */
+            const events: string[] = [];
+            const { runTask } = recordingTasks({
+              answers: new Map([
+                ['package/a/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+                ['package/b/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+              ],),
+            },);
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              hasTask: async function everyTask() {
+                return true;
+              },
+              hasBuild: async function noOwnBuild() {
+                return false;
+              },
+              dependencyFoldersOf: async function dependencyOfA(request,) {
+                return request.folder === 'package/a/core' ? ['package/dep/core',] : [];
+              },
+              runBuild: async function recordBuild(request,) {
+                events.push(`build ${request.folder}`,);
+                return { status: OK_STATUS, stdout: '', };
+              },
+              runTask: async function recordLint(request,) {
+                events.push(`lint ${request.folder}`,);
+                return await runTask(request,);
+              },
+              print: function ignore() {
+                // The lines are not asserted in this case.
+              },
+              printError: function ignoreError() {
+                // No error is expected.
+              },
+            },),).toBe(0,);
+            expect(events,).toStrictEqual([
+              'build package/dep/core',
+              'lint package/a/core',
+              'lint package/b/core',
+            ],);
+          },
+        },),
+        it({
+          name: 'builds a shared imported dependency once across the changed packages',
+          fn: async () => {
+            const { run: runGit } = recordingGit({
+              listing: 'package/a/core/src/x.ts\0package/b/core/src/y.ts\0',
+            },);
+            /**
+             The folders the check built.
+             */
+            const built: string[] = [];
+            const { runTask } = recordingTasks({
+              answers: new Map([
+                ['package/a/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+                ['package/b/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+              ],),
+            },);
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              runTask,
+              hasTask: async function everyTask() {
+                return true;
+              },
+              hasBuild: async function noOwnBuild() {
+                return false;
+              },
+              dependencyFoldersOf: async function sharedDependency() {
+                return ['package/dep/core',];
+              },
+              runBuild: async function recordBuild(request,) {
+                built.push(request.folder,);
+                return { status: OK_STATUS, stdout: '', };
+              },
+              print: function ignore() {
+                // The lines are not asserted in this case.
+              },
+              printError: function ignoreError() {
+                // No error is expected.
+              },
+            },),).toBe(0,);
+            expect(built,).toStrictEqual(['package/dep/core',],);
+          },
+        },),
+        it({
+          name: 'stops linting a package when its imported dependency build fails and names the dependency',
+          fn: async () => {
+            const { run: runGit } = recordingGit({
+              listing: 'package/a/core/src/x.ts\0',
+            },);
+            /**
+             The error lines the check printed.
+             */
+            const errors: string[] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              hasTask: async function everyTask() {
+                return true;
+              },
+              hasBuild: async function noOwnBuild() {
+                return false;
+              },
+              dependencyFoldersOf: async function oneDependency() {
+                return ['package/dep/core',];
+              },
+              runBuild: async function failedDependency() {
+                return { status: FAILED_STATUS, stdout: 'dependency broke\n', };
+              },
+              runTask: async function unexpected() {
+                throw new Error('lint must not run after its dependency build failed',);
+              },
+              print: function ignore() {
+                // The build output is asserted on errors only.
+              },
+              printError: function keepError(line,) {
+                errors.push(line,);
+              },
+            },),).toBe(1,);
+            expect(errors.join('\n',),).toContain('::error::package/a/core failed before lint:oxlint: its imported dependency package/dep/core failed its build with exit status 1',);
+          },
+        },),
+        it({
+          name: 'names a package whose needed build cannot run on a mise-free runner as not looked at, with no lint finding, and fails the check',
+          fn: async () => {
+            const { run: runGit } = recordingGit({
+              listing: 'package/a/core/src/x.ts\0',
+            },);
+            /**
+             The error lines the check printed.
+             */
+            const errors: string[] = [];
+            /**
+             The lines the check printed.
+             */
+            const printed: string[] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              hasTask: async function everyTask() {
+                return true;
+              },
+              hasBuild: async function needsBuild() {
+                return true;
+              },
+              runBuild: async function unavailableBuild() {
+                return {
+                  status: FAILED_STATUS,
+                  stdout: '',
+                  unavailable: 'it needs a build and has no task.ts, which CI\'s mise-free task-run loads tasks from',
+                };
+              },
+              runTask: async function unexpected() {
+                throw new Error('lint must not run when its build cannot run',);
+              },
+              print: function keep(line,) {
+                printed.push(line,);
+              },
+              printError: function keepError(line,) {
+                errors.push(line,);
+              },
+            },),).toBe(1,);
+            expect(errors.join('\n',),).toContain('package/a/core was not looked at');
+            expect(errors.join('\n',),).toContain('neither a pass nor a finding of the package');
+            expect(errors.join('\n',),).not.toContain('failed lint:oxlint');
+            expect(printed.join('\n',),).not.toContain('Passed package/a/core');
+          },
+        },),
+        it({
           name: 'says no changed package has the task and prepares nothing when the range changes no TypeScript package',
           fn: async () => {
             const { run: runGit } = recordingGit({ listing: '', },);

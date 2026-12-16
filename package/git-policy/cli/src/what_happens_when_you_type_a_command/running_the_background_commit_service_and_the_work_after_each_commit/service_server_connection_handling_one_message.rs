@@ -64,7 +64,7 @@ pub(crate) async fn answer_the_shadow_question(
     scratch: &std::path::Path,
     write_half: &mut OwnedWriteHalf,
     shared: &ConnectionShared,
-) {
+) -> Option<std::path::PathBuf> {
     match shared.drawn.hand_out() {
         Some(tree) => {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
@@ -79,13 +79,17 @@ pub(crate) async fn answer_the_shadow_question(
             send(
                 write_half,
                 &ServiceMessage::Drawn {
-                    tree,
+                    tree: tree.clone(),
                 },
             )
             .await;
+            return Some(tree);
         }
-        None => send(write_half, &ServiceMessage::NoShadow).await,
-    };
+        None => {
+            send(write_half, &ServiceMessage::NoShadow).await;
+            return None;
+        }
+    }
 }
 /// Acts on the request line of a connection:
 /// refuses what another instance serves,
@@ -99,7 +103,7 @@ pub(crate) async fn answer_request(
     shared: &ConnectionShared,
     accepted: Instant,
     a_client_asked_to_retire: std::sync::Arc<std::sync::atomic::AtomicBool>,
-) {
+) -> Option<std::path::PathBuf> {
     // A message about another worktree is not this instance's to act on: each worktree has its own instance, so one that
     //  reaches the wrong socket is a mistake of the sender's, refused where it can be seen.
     match decode_client(line.trim_end_matches('\n')) {
@@ -169,14 +173,29 @@ pub(crate) async fn answer_request(
         // Why:  The answer is taken out of the service's own stock and written by this connection's task, never by the
         //       landing thread: a commit that waited for its tree through the landing queue would queue behind every other
         //       commit's landing, which is the wait the hand-out exists to remove.
+        // What: A commit asks whether a finished shadow was drawn ahead of it, and where it is.
+        // Why:  The answer is taken out of the service's own stock and written by this connection's task, never by the
+        //       landing thread: a commit that waited for its tree through the landing queue would queue behind every other
+        //       commit's landing, which is the wait the hand-out exists to remove.
+        //       The tree handed over is returned so the connection keeps its claim until the client closes the connection.
         Ok(ClientMessage::Shadow {
             git_dir,
             scratch,
-        }) => match is_foreign(shared, git_dir.clone()).await {
-            Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
-            Some(false) => answer_the_shadow_question(scratch.as_path(), write_half, shared).await,
-            None => tell_unavailable(write_half).await,
-        },
+        }) => {
+            return match is_foreign(shared, git_dir.clone()).await {
+                Some(true) => {
+                    refuse_a_message_for(git_dir.as_path(), write_half).await;
+                    None
+                }
+                Some(false) => {
+                    answer_the_shadow_question(scratch.as_path(), write_half, shared).await
+                }
+                None => {
+                    tell_unavailable(write_half).await;
+                    None
+                }
+            };
+        }
         #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
         Ok(ClientMessage::RetryZfs { git_dir, attempt, claim }) => match is_foreign(shared, git_dir.clone()).await {
             Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
@@ -230,4 +249,5 @@ pub(crate) async fn answer_request(
             .await;
         }
     };
+    return None;
 }

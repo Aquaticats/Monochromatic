@@ -4,7 +4,7 @@ Status:
 unapproved and non-final.
 Written 2026-11-27 from one run's measurements on this host (issue 6552).
 What it rests on:
-a shell probe run here (quoted below),
+a shell probe run here (quoted in section `Zfs reports one block for a file written moments ago, until a transaction group commits`),
 the OpenZFS `zfs-2.4.4` source read at the lines cited,
 and the measurement already recorded for issue 6468.
 Nothing here is a claim about a pool this host does not have.
@@ -150,7 +150,7 @@ moving `git count-objects`' `size` between `3` and `31` with no process touching
   on the pool `zpcachyos`
   (`stat -f -c '%T %n' /home/user` answers `zfs`).
 - Harness:
-  the `sh` block above,
+  the `sh` block in section `Verification`,
   which needs nothing but `head`,
   `tr`,
   `mkdir`,

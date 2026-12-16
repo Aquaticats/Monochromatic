@@ -209,7 +209,7 @@ Patterns that fail:
    hold `<object database>/maintenance.lock` with `O_CREAT|O_EXCL`
    for as long as the copy runs,
    retrying while the file is there,
-   because Git's own run skips silently when it meets the file (measured above).
+   because Git's own run skips silently when it meets the file (measured in section `Verified workarounds`).
    Tradeoffs:
    it bets on Git's lock path and on the lock being how a run announces itself;
    the held file sits inside the tree being copied,
@@ -231,7 +231,7 @@ Patterns that fail:
    and take one listing while the control itself holds the lock,
    so the window is met on every run rather than once in a gate.
    The control takes the file with `O_CREAT|O_EXCL` and retries while a run holds it,
-   because a run that meets the file skips its work and leaves the file where it is (measured above).
+   because a run that meets the file skips its work and leaves the file where it is (measured in section `Verified workarounds`).
    Its fixture is made with automatic maintenance off
    (`test_support::repository_without_automatic_maintenance`).
    So the only writer of the lock there is the control,
@@ -263,7 +263,7 @@ Patterns that fail:
   extended attributes and ACLs only with further options.
 - `git gc --auto` is not this lock:
   `git-maintenance(1)` says `git gc` "does not take the lock in the same way",
-  and in the probe above `git gc --auto` ran to exit 0 with the held file still there,
+  and in the probe in section `What does not work` `git gc --auto` ran to exit 0 with the held file still there,
   so holding the file does not keep `git gc` away.
 - Waiting for "no maintenance process" is a clock,
   not a seam:

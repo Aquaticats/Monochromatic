@@ -56,8 +56,9 @@ async function readEntries({ dir, }: { readonly dir: string; },): Promise<readon
  using an explicit work-stack rather than recursion. A genuinely empty
  directory sums to 0; a root that cannot be enumerated yields
  {@link UNMEASURED} so an unreadable store is never mistaken for an empty one.
- A subdirectory that vanishes mid-walk (a concurrently-changing store) is
- skipped rather than failing the whole measurement.
+ A subdirectory that cannot be listed, and a regular file that vanishes or
+ cannot be statted mid-walk (a concurrently-changing store), are skipped
+ rather than failing the whole measurement.
  
  @param path - directory to measure
  
@@ -70,6 +71,13 @@ async function readEntries({ dir, }: { readonly dir: string; },): Promise<readon
  ```
  */
 export async function dirSize({ path, }: { readonly path: string; },): Promise<Measured> {
+  /**
+   Tagged logger naming the directory walk.
+   */
+  const rl = tagged({
+    tag: dirSize.name,
+    l: logger,
+  },);
   /**
    Mutable accumulator; a const binding with a mutated field keeps the
    function-root-let lint satisfied.
@@ -129,11 +137,16 @@ export async function dirSize({ path, }: { readonly path: string; },): Promise<M
         continue;
       }
       if (entry.isFile()) {
-        /**
-         File metadata for the byte size.
-         */
-        const info = await stat(full,);
-        acc.bytes += info.size;
+        try {
+          /**
+           File metadata for the byte size.
+           */
+          const info = await stat(full,);
+          acc.bytes += info.size;
+        }
+        catch (error: unknown) {
+          rl.debug(`stat failed mid-walk (${String(error,)}); skipping ${full}`,);
+        }
       }
     }
   }

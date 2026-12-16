@@ -301,7 +301,7 @@ host env is not forwarded).
 ### What does not work
 
 - Clearing `~/.cache/zig` alone:
-   a fresh default cache under the symlinked HOME reproduces the failure (verified above).
+   a fresh default cache under the symlinked HOME reproduces the failure (verified in section `What does not work`).
    The clear is not the fix.
 - Leaving the cache at `$HOME/.cache/zig`:
    `HOME` is the symlink path,
@@ -386,7 +386,7 @@ A search for an open follow-up ("relative cache-dir") found none,
 so there is no live thread to comment on;
 this doc records the reproduction.
 If an open follow-up appears later,
-the draft below becomes the additive contribution.
+the draft in section `Issue 2: existing issue, do not refile` becomes the additive contribution.
 
 Draft (do not file as-is;
 kept for a future session if an open follow-up appears):

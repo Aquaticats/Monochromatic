@@ -117,7 +117,7 @@ for word in "$@"; do
     --setenv=PATH=*) unitPath="\${word#--setenv=PATH=}" ;;
     --setenv=HOME=*) unitHome="\${word#--setenv=HOME=}" ;;
     --setenv=PI_RUNS_POOL_LIMITS=*) unitLimits="\${word#--setenv=PI_RUNS_POOL_LIMITS=}" ;;
-    --user|--wait|--collect|--expand-environment=no|--slice=*|--unit=*|--property=*) ;;
+    --user|--wait|--collect|--quiet|--pipe|--expand-environment=no|--slice=*|--unit=*|--property=*) ;;
     *) unitWords="\${unitWords} \${word}" ;;
   esac
 done

@@ -46,7 +46,7 @@ and says nothing about a name with fewer components than the number asked for:
 ```
 
 So the behaviour here is what the installed binary does,
-measured below,
+measured in section `Root cause`,
 not a documented promise.
 
 The archives of this repository's own tools hold their program inside one top folder,

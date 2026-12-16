@@ -556,7 +556,7 @@ run: set it in a child of the control's own,
 which `crate::process_wide_state_child_test_support::started_within_a_child_of_its_own` starts
 ```
 
-That is the sentence as the refusal gave it on 2026-11-26 at the measurement above.
+That is the sentence as the refusal gave it on 2026-11-26 at the measurement in section `The change`.
 The starter is `run_the_body_in_a_child_of_its_own` since the same day (issue 6503):
 it takes the body to run in the child,
 so the refusal names a call that runs a body rather than one a control could read as a flag,
@@ -587,7 +587,7 @@ and the child start without the refusal:
 - with the child start taken out of `a_step_that_finishes_inside_its_ceiling_is_answered`,
   its own run fails at its first line,
   `test result: FAILED. 0 passed; 1 failed`,
-  with the sentence above;
+  with the sentence in section `What the guard is worth`;
 - with the `refuse_outside_the_child` call taken out of `a_control_refuses_every_task` and the same child start still out,
   the same run passes,
   `1 passed; 0 failed`,

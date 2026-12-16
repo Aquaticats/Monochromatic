@@ -133,7 +133,7 @@ rg --line-number "ForeignBorrowed<GenericSchema|ForeignBorrowed<PolicyDefinition
 That check no longer resolves:
 both files were deleted on 2026-10-13 (`a2b56c548c` for `package/git-policy/api/`,
 `642b6d72cb` for `package/git-policy/cli/src/api/`).
-The recorded result below stands as the observation it was.
+The recorded result in section `Verification` stands as the observation it was.
 Both authoring mirrors placed the marker on the actual ingress parameter while they existed.
 The full cli-git semantic migration remains an active package in
 `doc/planning/replace-prefer-readonly-parameter-types.md`;

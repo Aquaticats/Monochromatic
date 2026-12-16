@@ -26,7 +26,7 @@ Nine of the ten state the choice is still open,
 in the entry's own words or in the page it names,
 and the tenth (the published surface,
 line 2520) says the decision was never taken.
-Each heading's section below quotes the sentence that says so.
+Each heading's own section quotes the sentence that says so.
 Where the entry's page gives a ranking,
 the ranking's own reasoning is a trade between what the options deliver,
 so no ranking settles the answer.

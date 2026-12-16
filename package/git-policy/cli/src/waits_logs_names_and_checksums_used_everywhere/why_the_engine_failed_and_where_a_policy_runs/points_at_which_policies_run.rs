@@ -122,6 +122,7 @@ pub fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
         PolicyId::LinkedWorktreeOnly
         | PolicyId::BranchWorktreeOnly
         | PolicyId::NameDescription
+        | PolicyId::WorktreePlace
         | PolicyId::AddExplicit => {
             return &[Trigger::PreForward];
         }

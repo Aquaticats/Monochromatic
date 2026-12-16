@@ -43,12 +43,14 @@ use crate::strip::StripController;
 /// What:
 ///  build the top-level window over a strip rooted at the start directory,
 ///  present it,
-///  and return the controller so the caller keeps it (and the strip state) alive for the app.
+///  and return both the window and its controller,
+///  so the caller keeps the controller alive with the window.
 /// Why:
 ///  the Pane-strip milestone:
-///  the window shows the fixed-canvas strip.
-///  The controller must outlive this function because the pane activation closures hold only a weak reference.
-pub(crate) fn build_window(app: &Application) -> StripController {
+///  the window shows the fixed-canvas strip;
+///  the pane activation closures hold only a weak reference,
+///  so the controller must outlive them and leave when the window closes.
+pub(crate) fn build_window(app: &Application) -> (ApplicationWindow, StripController) {
     let start = start_directory();
     let controller = StripController::new(&start);
     if std::env::var_os(AUTOSPAWN_ENV).is_some() {
@@ -67,7 +69,7 @@ pub(crate) fn build_window(app: &Application) -> StripController {
     crate::dnd::install_drop_target(&window);
     window.present();
     tracing::info!(path = %start.display(), "presented top-level window");
-    return controller;
+    return (window, controller);
 }
 
 /// What:

@@ -336,6 +336,16 @@ pub fn handle_connection(
                     let _ = writer.write_all(reply.as_bytes());
                     return;
                 };
+                if let Some(outputs) = params.get("outputs")
+                    && !outputs.is_null()
+                {
+                    let message = format!(
+                        "the watch request takes no outputs member (it got {outputs}); watch always covers all outputs, so omit outputs"
+                    );
+                    let reply = error_line(&id, ERROR_FAILED, &message, Value::Null);
+                    let _ = writer.write_all(reply.as_bytes());
+                    return;
+                }
                 let Ok(sink_stream) = writer.try_clone() else {
                     return;
                 };

@@ -38,6 +38,7 @@ import {
   situationRequestBodyWithHistory,
 } from './situation-questions.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Module logger for the Jev sender.
@@ -202,23 +203,6 @@ type SituationVerdict = {
    */
   readonly probabilities: Readonly<Record<Situation, number>>;
 };
-
-/**
- Narrows a value to a plain object.
-
- @param value - parsed JSON node
-
- @returns whether `value` is a non-null, non-array object
-
- @example
- ```ts
- isRecord({ a: 1 }); // true
- ```
- */
-function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null)
-    && (!Array.isArray(value,));
-}
 
 /**
  Reads one probability entry, rejecting values outside zero through one.

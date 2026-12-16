@@ -11,6 +11,7 @@
  */
 
 import {
+  caught,
   describe,
   expect,
   it,
@@ -60,6 +61,21 @@ const DIVERGENT_SERIALIZED = '"divergent"';
  absence and a read has to drop it.
  */
 const MINORITY_SERIALIZED = '"minority"';
+
+/**
+ LRU capacity at the exclusion boundary: a store capped at zero keeps nothing.
+ */
+const ZERO_MAX_SIZE = 0;
+
+/**
+ LRU capacity below the exclusion boundary.
+ */
+const NEGATIVE_MAX_SIZE = -1;
+
+/**
+ LRU capacity between zero and one, which is not a count of entries.
+ */
+const FRACTIONAL_MAX_SIZE = 1.5;
 
 await describe({
   name: 'createStore and createSyncStore parity',
@@ -176,6 +192,43 @@ await describe({
         expect(snapshotBackends([syncBackend,],),).toBe(snapshotBackends([asyncBackend,],),);
         expect(asyncBackend.size,).toBe(0,);
       },
+    },),
+
+    ...[
+      { label: 'zero', maxSize: ZERO_MAX_SIZE, },
+      { label: 'negative', maxSize: NEGATIVE_MAX_SIZE, },
+      { label: 'fractional', maxSize: FRACTIONAL_MAX_SIZE, },
+    ].map(function mapInvalidMaxSize({ label, maxSize, },) {
+      return it({
+        name: `rejects a ${label} LRU maxSize in both variants`,
+        fn: async () => {
+          /** Sync store construction refusal, held so its type can be asserted. */
+          const syncRefusal = caught(function createSyncInvalidStore() {
+            createSyncStore({
+              storeId: `parity-invalid-max-size-sync-${label}`,
+              eviction: [{ policy: 'lru', maxSize, },],
+            },);
+          },);
+          /** Async store construction refusal, held so its type can be asserted. */
+          let asyncRefusal: unknown;
+          try {
+            await createStore({
+              storeId: `parity-invalid-max-size-async-${label}`,
+              eviction: [{ policy: 'lru', maxSize, },],
+            },);
+          }
+          catch (error) {
+            asyncRefusal = error;
+          }
+
+          expect(syncRefusal,).toBeInstanceOf(Error,);
+          expect((syncRefusal as Error).name,).toBe('InvalidLruMaxSizeError',);
+          expect((syncRefusal as Error).message,).toContain(String(maxSize,),);
+          expect(asyncRefusal,).toBeInstanceOf(Error,);
+          expect((asyncRefusal as Error).name,).toBe('InvalidLruMaxSizeError',);
+          expect((asyncRefusal as Error).message,).toContain(String(maxSize,),);
+        },
+      },);
     },),
 
     it({

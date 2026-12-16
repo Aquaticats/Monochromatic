@@ -66,7 +66,7 @@ gives the two rows this repository's Linux steps meet:
 
 Both rows are cells of a table,
 which a `#:~:text=` fragment cannot target,
-so the link above lands on the table's heading.
+so the link in section `Root cause` lands on the table's heading.
 
 `-e` is the whole cause.
 [Exit codes and error action preference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#:~:text=You%20can%20take%20full%20control%20over%20shell%20parameters)

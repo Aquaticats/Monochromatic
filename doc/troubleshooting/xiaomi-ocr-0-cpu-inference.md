@@ -307,7 +307,7 @@ The weights are the community conversion `prithivMLmods/Xiaomi-OCR-0-GGUF` at re
 `Xiaomi-OCR-0.Q4_K_M.gguf` (529297664 bytes) and `Xiaomi-OCR-0.mmproj-bf16.gguf` (207346624 bytes),
 fetched with `hf download --revision`,
 and both match the SHA-256 values the Hub listed.
-The Transformers run above used the original checkpoint in FP32;
+The Transformers run in section `llama.cpp CPU run with a community GGUF` used the original checkpoint in FP32;
 this run used a 4-bit quantized text model and a BF16 projector from a third party,
 which Xiaomi says it has not evaluated.
 
@@ -331,7 +331,7 @@ so the figures are single observations under that load.
   `b9829` loaded both files and answered.
   No newer tag was needed.
 - Output:
-  the three lines of text are identical to the Transformers output above,
+  the three lines of text are identical to the Transformers output in section `llama.cpp CPU run with a community GGUF`,
   byte for byte,
   in every `--ctx-size 4096` run,
   in the default-context run,

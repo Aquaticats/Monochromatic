@@ -73,6 +73,7 @@ fn empty_documents_equal_the_defaults() {
 fn assert_repository_settings(
     config: &CliGitConfig,
     dependent_bump: (Severity, bool),
+    worktree_place: (Severity, bool),
 ) {
     for (id, severity, explicit) in [
         (PolicyId::RequireRoot, Severity::Error, false),
@@ -81,6 +82,7 @@ fn assert_repository_settings(
         (PolicyId::AddExplicit, Severity::Error, false),
         (PolicyId::FinalNewline, Severity::Warn, false),
         (PolicyId::MarkdownAutofix, Severity::Warn, true),
+        (PolicyId::WorktreePlace, worktree_place.0, worktree_place.1),
         (PolicyId::ForbiddenRootContext, Severity::Error, true),
         (
             PolicyId::DependentVersionBump,
@@ -122,13 +124,14 @@ fn repository_translation_names_all_four_optional_policies() {
             "mono/forbidden-root-context": "error",
             // The incumbent ran this one without the root configuration naming it.
             "mono/dependent-version-bump": "error",
+            "worktree-place": ["error", { "place": ".claude/worktrees" }],
             // The rules file the root `mise.toml` names in `FORBIDDEN_STRINGS_RULES` today.
             "security/forbidden-strings": ["error", { "builtinRules": true, "rulesFile": ".cache/forbidden-strings.rules.txt" }],
           },
         }"#,
     )
     .expect("translated repository configuration");
-    assert_repository_settings(&config, (Severity::Error, true));
+    assert_repository_settings(&config, (Severity::Error, true), (Severity::Error, true));
     assert_eq!(
         config.policies.forbidden_strings,
         ForbiddenStringsOptions {
@@ -207,7 +210,7 @@ fn literal_translation_silently_stops_the_unlisted_policy() {
         }"#,
     )
     .expect("literal translation");
-    assert_repository_settings(&config, (Severity::Off, false));
+    assert_repository_settings(&config, (Severity::Off, false), (Severity::Off, false));
     assert_eq!(
         config.policies.forbidden_strings,
         ForbiddenStringsOptions {
@@ -221,7 +224,7 @@ fn literal_translation_silently_stops_the_unlisted_policy() {
 ///  and naming one turns on only that one.
 #[test]
 fn optional_policies_run_only_when_listed() {
-    let optional: [(PolicyId, &str, Severity); 4] = [
+    let optional: [(PolicyId, &str, Severity); 5] = [
         (
             PolicyId::MarkdownAutofix,
             "markdown/autofix",
@@ -242,6 +245,7 @@ fn optional_policies_run_only_when_listed() {
             "security/forbidden-strings",
             Severity::Error,
         ),
+        (PolicyId::WorktreePlace, "worktree-place", Severity::Error),
     ];
     let unlisted: CliGitConfig = parse_config(r#"{ "policies": {} }"#).expect("no policy named");
     for (id, _, _) in optional {
@@ -396,6 +400,12 @@ fn policy_options_apply_field_by_field() {
             .expect("bare severity");
     assert!(bare.policies.forbidden_strings.builtin_rules);
     assert!(bare.policies.setting(PolicyId::ForbiddenStrings).explicit);
+    let placed: CliGitConfig = parse_config(
+        r#"{ "policies": { "worktree-place": ["error", { "place": "worktrees" }] } }"#,
+    )
+    .expect("worktree-place options");
+    assert_eq!(placed.policies.worktree_place.place, "worktrees");
+    assert!(placed.policies.setting(PolicyId::WorktreePlace).explicit);
 }
 
 /// An options object alone names the policy:

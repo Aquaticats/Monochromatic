@@ -70,23 +70,23 @@ Type correctness wins over throughput.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      Oxlint resolves what it is told to resolve;
      the silent-skip behaviour is a UX wart,
      not an algorithmic defect.
-2.  **Can upstream fix it?
-    ** They could emit a warning when running `--type-aware` and the discovered `tsconfig.json` does not cover
+2.  **Can upstream fix it?**
+    They could emit a warning when running `--type-aware` and the discovered `tsconfig.json` does not cover
     some of the files under analysis.
      That is a UX patch.
-3.  **Are they supporting this use case?
-    ** Monorepos are a documented target;
+3.  **Are they supporting this use case?**
+    Monorepos are a documented target;
      the per-package run is the documented pattern.
-4.  **Will they likely fix it?
-    ** Unknown.
+4.  **Will they likely fix it?**
+    Unknown.
      A "no type info for X files" warning would be a small change.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report at this time.
@@ -133,13 +133,12 @@ So `eslint/no-await-in-loop`,
 and any other made-up prefix still strip down to the bare rule name and equality-check successfully.
 
 Source citations against oxc commit `e182aee2599c275dc0bd93f52b4ddda70ff2c93b` (HEAD of `main` on 2026-05-17,
-the snapshot used for the prototype below):
+the snapshot used for the prototype in section `Root cause`):
 
 - `crates/oxc_linter/src/disable_directives.rs:281-340`:
    `contains()` method.
    Lines 304-306 contain an explicit comment about the substring fix;
-   the active match arm at lines 307-313 reads `name.rsplit_once('/').map_or(name.as_str(), |(_, rule)| rule) ==
-  rule_name`,
+   the active match arm at lines 307-313 reads `name.rsplit_once('/').map_or(name.as_str(), |(_, rule)| rule) == rule_name`,
    which strips any prefix without validating it.
 - `crates/oxc_linter/src/disable_directives.rs:832-871`:
   `get_rule_names()` parser (splits on `,`,
@@ -210,7 +209,7 @@ Canonical prefixes (matching `parse_rule_key` in `config/rules.rs`):
 ### Verified workaround
 
 When authoring a new disable comment,
-use the canonical prefix list above.
+use the canonical prefix list in section `Verified workaround`.
 When reviewing existing code,
 normalise non-canonical prefixes to the canonical form during the next touch of the file.
 
@@ -232,30 +231,30 @@ normalising opportunistically is the lower-risk path.
 
 ### Why we file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      unconditional prefix stripping is the source of the wart.
      Validating the prefix against the parsed plugin table would be the correct behaviour.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      replace the unguarded `name.rsplit_once('/').map_or(...)` strip with a guarded
     `name.split_once('/')` plus `LintPlugins::try_from(prefix)` check.
     The change is local to the `contains()` method in `disable_directives.rs`;
      `tsgolint::should_skip_diagnostic` calls the same method and inherits the fix for free.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      canonical prefixes are the authoritative configuration form (`LintPlugins::try_from` and
     `parse_rule_key` both reject unknown plugin names with an explicit error).
      The disable-directive matcher is the only path that silently accepts unknown prefixes.
-4.  **Will they likely fix it?
-    ** Probably worth filing.
+4.  **Will they likely fix it?**
+    Probably worth filing.
      The closed substring regression (`directive_rule_name_is_matched_on_full_rule_name_not_substring`,
     line 2048) shows the maintainers care about disable-directive correctness.
      The remaining permissive behaviour is the natural next correction,
      but it does shift semantics for any disable comment that relies on a bogus prefix today.
-5.  **Have we prototyped a minimal fix?
-    ** Yes;
-     patch + tests below.
+5.  **Have we prototyped a minimal fix?**
+    Yes;
+     patch + tests in section `Why we file this upstream`.
 
 #### Prototype result
 
@@ -471,17 +470,17 @@ the disable-comment prefix sweep applies only to the non-canonical residue from 
 
 ## Upstream bug: ignorePatterns resolved from CWD
 
-**Note:
-** The monorepo has since migrated from `.oxlintrc.json` to `oxlint.config.ts`.
-The bug report below is preserved as-is since it documents a real upstream issue.
+**Note:**
+The monorepo has since migrated from `.oxlintrc.json` to `oxlint.config.ts`.
+The bug report in section `Upstream bug: ignorePatterns resolved from CWD` is preserved as-is since it documents a real upstream issue.
 
 ---
 
 ## oxlint bug: `ignorePatterns` resolved from CWD instead of config file directory
 
-**oxlint version:
-** 1.55.0 **Severity:
-** incorrect file filtering when `-c` config is in a different directory than CWD
+**oxlint version:**
+1.55.0 **Severity:**
+incorrect file filtering when `-c` config is in a different directory than CWD
 
 ### Summary
 

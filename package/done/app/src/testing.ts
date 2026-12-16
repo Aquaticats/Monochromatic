@@ -14,11 +14,36 @@
  */
 
 /**
- Task create and update handlers, exported for built-artifact verification.
+ Task CRUD and timer handlers, exported for built-artifact verification.
 
  @internal
  */
 export {
   handleCreateTask,
+  handleDeleteTask,
   handleUpdateTask,
 } from './server/api/tasks.ts';
+
+/**
+ Timer and completion handlers, exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  handleCompleteTask,
+  handleStartTimer,
+  handleStopTimer,
+} from './server/api/timer.ts';
+
+/**
+ Task data-access operations backed by the test process's in-memory database,
+ exported for built-artifact verification of stored task state.
+
+ @internal
+ */
+export {
+  createTask,
+  deleteTask,
+  getTaskById,
+  updateTask,
+} from './lib/db/tasks.ts';

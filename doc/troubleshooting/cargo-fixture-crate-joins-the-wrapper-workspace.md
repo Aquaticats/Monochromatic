@@ -88,7 +88,7 @@ in Cargo at `8f71b6c11636d6895a003e605b892831eb26d948`
 3. The full load then calls `error_if_manifest_not_in_members`
    (`src/workspace/workspace.rs:1023`,
    defined at `src/workspace/workspace.rs:1114`),
-   which writes the message above,
+   which writes the message in section `Root cause`,
    because the wrapper crate's `[workspace]` lists no `members`
    (`has_members_list`,
    `src/workspace/workspace.rs:2025`).

@@ -141,7 +141,7 @@ and the child keeps no parent-death signal.
 The host's kernel here answers `uname -r` with `7.3.5-2-cachyos`.
 Its own source is not installed on this machine,
 so the quotations above are upstream's at the commit named;
-the probe below shows the host applies the rule.
+the probe in section `Root cause` shows the host applies the rule.
 
 ### An earlier reading of the probe log was wrong
 
@@ -186,8 +186,8 @@ The wrapper's own control was then shown red and green:
 
 - Red on `main` (`92759cdc6b`) run alone in a capped scope:
   `cargo test --lib worktree::worktree_clone_conversion_size_read::tests::a_process_that_ends_with_a_running_read_leaves_no_child_behind`
-  ended 101 at the assertion quoted above.
-- Green with the change below,
+  ended 101 at the assertion quoted in section `Verification`.
+- Green with the change in section `Verification`,
   in the same shape.
 
 ## What the wrapper does about it
@@ -270,7 +270,7 @@ on all six constraints:
 
 ## Links not confirmed in a browser
 
-The three GitHub links above were not loaded in `agent-browser`:
+The three GitHub links in section `Links not confirmed in a browser` were not loaded in `agent-browser`:
 its launch on this machine fails before any page opens with
 `Socket path too long: /home/user/temp/agent/clone-rung-fixes-after-the-alpha-45-pass-2026-11-24/run-1/temporary-files-pi-wrote/org.chromium.Chromium.<random>/SingletonSocket`,
 whichever profile,

@@ -28,7 +28,7 @@ Reproduced in the Zig 0.17.1 proof image of the earlier agent.
 The upstream `Uzaaft/libghostty-rs` main sys crate built in 2m10s on 0.17.1,
 and `cargo check --all-targets`,
 `cargo clippy --locked --release --all-targets -- --deny warnings`
-and `cargo nextest run --locked --release` (16 tests) pass in that image with the fix below.
+and `cargo nextest run --locked --release` (16 tests) pass in that image with the fix in section `Verification`.
 
 ## Verified workarounds
 

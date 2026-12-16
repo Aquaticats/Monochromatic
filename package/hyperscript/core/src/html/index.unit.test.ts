@@ -85,3 +85,106 @@ await describe({
     },),
   ],
 },);
+
+await describe({
+  name: 'hHtml void elements',
+  children: [
+    it({
+      name: 'rejects text on a void element',
+      fn: async () => {
+        expect(() => $({ tag: 'br', text: 'hello', },),)
+          .toThrow('Void HTML element cannot have content',);
+      },
+    },),
+    it({
+      name: 'rejects html on a void element',
+      fn: async () => {
+        expect(() => $({ tag: 'br', html: '<b>x</b>', },),)
+          .toThrow('Void HTML element cannot have content',);
+      },
+    },),
+    it({
+      name: 'rejects children on a void element',
+      fn: async () => {
+        expect(() => $({ tag: 'br', children: ['<b>x</b>',], },),)
+          .toThrow('Void HTML element cannot have content',);
+      },
+    },),
+    it({
+      name: 'still renders a void element with no content',
+      fn: async () => {
+        expect($({ tag: 'br', },),).toBe('<br>',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'hHtml name validation',
+  children: [
+    it({
+      name: 'rejects a tag name that breaks out of the tag syntax',
+      fn: async () => {
+        expect(() => $({ tag: 'div onclick="alert(1)"', text: 'x', },),)
+          .toThrow('Invalid HTML tag name',);
+      },
+    },),
+    it({
+      name: 'rejects an empty tag name',
+      fn: async () => {
+        expect(() => $({ tag: '', text: 'x', },),).toThrow('Invalid HTML tag name',);
+      },
+    },),
+    it({
+      name: 'rejects an attribute name that breaks out of the attribute syntax',
+      fn: async () => {
+        expect(() => $({ tag: 'div', attrs: { 'onclick="alert(1)"': 'x', }, },),)
+          .toThrow('Invalid HTML attribute name',);
+      },
+    },),
+    it({
+      name: 'rejects an uppercase attribute name',
+      fn: async () => {
+        expect(() => $({ tag: 'div', attrs: { onClick: 'x', }, },),)
+          .toThrow('Invalid HTML attribute name',);
+      },
+    },),
+    it({
+      name: 'accepts lowercase, digit, and hyphen names',
+      fn: async () => {
+        expect($({
+          tag: 'top-nav',
+          attrs: { 'data-kind': 'ripe', 'aria-label': 'Pick', },
+        },),)
+          .toBe('<top-nav data-kind="ripe" aria-label="Pick"></top-nav>',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'hHtml content modes',
+  children: [
+    it({
+      name: 'rejects text and html together',
+      fn: async () => {
+        expect(() => $({ tag: 'div', text: 'A', html: '<span>B</span>', },),)
+          .toThrow('choose text or html',);
+      },
+    },),
+    it({
+      name: 'rejects text and children together',
+      fn: async () => {
+        expect(() => $({ tag: 'div', text: 'A', children: ['B',], },),)
+          .toThrow('choose text or children',);
+      },
+    },),
+    it({
+      name: 'rejects html and children together',
+      fn: async () => {
+        expect(() => $({ tag: 'div', html: '<span>B</span>', children: ['C',], },),)
+          .toThrow('choose html or children',);
+      },
+    },),
+  ],
+},);

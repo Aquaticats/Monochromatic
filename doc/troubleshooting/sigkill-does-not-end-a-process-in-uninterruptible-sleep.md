@@ -22,7 +22,7 @@ the ceiling now stands aside for a held step instead of ending it
 (workaround 1 below),
 so on 2026-11-11 an ordinary commit no longer fails in a disk wait,
 and the line about a stop the kernel has not released is said once.
-The other answers below stay unbuilt,
+The other answers in section `A SIGKILLed process in uninterruptible sleep on Linux 6.x does not exit, and its parent waits for it` stay unbuilt,
 as the record of what he chose over.
 AMENDED 2026-11-12 again,
 after the review of `0076cb74ed`
@@ -55,7 +55,7 @@ The rule,
 the two facts of a member's record it reads,
 the figures both ceilings rest on,
 and the lines a person sees are under
-[the section below](#cargo-shadows-stop-of-a-scope-waits-for-a-member-the-kernel-holds).
+[section `A SIGKILLed process in uninterruptible sleep on Linux 6.x does not exit, and its parent waits for it`](#cargo-shadows-stop-of-a-scope-waits-for-a-member-the-kernel-holds).
 
 ## Symptom
 

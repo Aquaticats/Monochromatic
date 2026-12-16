@@ -35,7 +35,7 @@ where `TerminalEngine` remains because `libghostty-vt` handles are `!Send + !Syn
    `FocusScope` forwards text,
    arrows,
    editing keys,
-   Ctrl-letter shortcuts,
+   Ctrl and Shift modified keys,
    and Alt-prefixed keys to the PTY.
 - PTY:
    `portable-pty` spawns `$SHELL` or `/bin/sh`,
@@ -258,7 +258,6 @@ before installing the binary in `~/.local/bin`.
 
 - Encode mouse input back to the PTY with libghostty-vt mouse helpers.
 - Add cursor rendering and selection rendering.
-- Preserve scroll position when output arrives while the user is reading old scrollback.
 - Replace the fixed cell height with a measured monospace font metric.
 - Move terminal ownership to a dedicated thread once PTY throughput matters.
 

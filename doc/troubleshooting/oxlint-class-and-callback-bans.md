@@ -128,7 +128,7 @@ Options are plumbed through to external plugins:
 
 An earlier reading of this was wrong and is worth recording:
 the first hypothesis was that oxlint drops options for JS plugins entirely.
-The positive control below disproves it,
+The positive control in section `no-class: options read at a moment when oxlint has not populated them` disproves it,
 since the same config that changed nothing before the fix changes behavior after it,
 with no oxlint upgrade in between.
 
@@ -232,7 +232,7 @@ node_modules/.bin/oxlint -c oxlint.config.ts "$HARNESS/fixture.ts"
 -   `new PassThrough({ highWaterMark: 1 })` with no write implementation:
     neither rule fires.
 -   A `write` option whose last parameter is named anything other than `callback` or `cb`
-    (case 4 above):
+    (case 4 in section `Patterns that lint clean`):
      `prefer-await-to-callbacks` does not fire.
     `no-class` never fires on `new Writable({ ... })`,
     because there is no class declaration to report.
@@ -334,7 +334,7 @@ but is inferred rather than measured.
 Measuring it directly needs a slow consumer,
 which reintroduces timing dependence.
 
-### Configure `suffixes` (only works after the fix below)
+### Configure `suffixes` (only works with the `no-class` option fix)
 
 ```jsonc
 // oxlint config
@@ -389,7 +389,7 @@ per file rather than per rule:
      }
 ```
 
-Verification command and result are the positive control above:
+Verification command and result are the positive control in section `The fix applied to no-class`:
 `0` reports before,
 `1` after,
 with no oxlint change in between.
@@ -438,10 +438,10 @@ The directory holds `bun-install.md`,
 `terminal-title-fork-parity-tests.md`,
 and `typescript-project-references.md`.
 None covers oxlint or oxc,
-so no exemption applies and the six constraints are walked below.
+so no exemption applies and the six constraints are walked in section `Upstream filing decision`.
 
 The `no-class` half is ours and needs no upstream anything;
-it is fixed above.
+it is fixed in section `The fix applied to no-class`.
 The remaining candidate is `promise/prefer-await-to-callbacks` matching parameter names
 without regard to whether the function implements an externally dictated interface.
 

@@ -5,6 +5,8 @@ import {
 import * as v from 'valibot';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { isDecimalIntegerText, } from './decimal-integer-text.ts';
+
 /**
  Logger root for rss after removing the package log shim.
  
@@ -36,6 +38,25 @@ const DEFAULT_FETCH_INTERVAL_MS = MINUTES_PER_INTERVAL
   * MS_PER_SECOND;
 
 /**
+ Lowest positive fetch cache interval in milliseconds.
+ */
+const LOWEST_FETCH_INTERVAL_MS = 1;
+
+/**
+ Validated fetch interval schema: a non-empty positive safe decimal integer.
+ */
+const FETCH_INTERVAL_SCHEMA = v.pipe(
+  v.string(),
+  v.check(
+    isDecimalIntegerText,
+    'Expected a decimal integer fetch interval in milliseconds',
+  ),
+  v.transform(Number,),
+  v.safeInteger(),
+  v.minValue(LOWEST_FETCH_INTERVAL_MS,),
+);
+
+/**
  Duration in milliseconds for which fetched feed data is cached.
  Controls the time bucket size for the fetch memoize salt.
  Override with the `RSS_FETCH_INTERVAL_MS` environment variable.
@@ -43,14 +64,12 @@ const DEFAULT_FETCH_INTERVAL_MS = MINUTES_PER_INTERVAL
  @see {@link getFetchSalt} for how this controls cache invalidation
  */
 export const FETCH_INTERVAL_MS: number = v.parse(
-  v.pipe(
-    v.unknown(),
-    v.transform(Number,),
-    v.number(),
+  FETCH_INTERVAL_SCHEMA,
+  String(
+    process.env
+      .RSS_FETCH_INTERVAL_MS
+      ?? DEFAULT_FETCH_INTERVAL_MS,
   ),
-  process.env
-    .RSS_FETCH_INTERVAL_MS
-    ?? DEFAULT_FETCH_INTERVAL_MS,
 );
 
 l.debug(`fetch interval: ${String(FETCH_INTERVAL_MS,)}ms`,);

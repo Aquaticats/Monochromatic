@@ -346,6 +346,34 @@ await describe({
       },
     },),
 
+    it({
+      name: 'formats a failure whose compared value has a throwing getter without rejecting',
+      fn: async () => {
+        /**
+         Compared value whose enumerable getter throws.
+         */
+        const actual: Record<string, unknown> = {};
+        Object.defineProperty(actual, 'bad', {
+          get: function throwOnRead(): never {
+            throw new Error('getter exploded',);
+          },
+          enumerable: true,
+          configurable: true,
+        },);
+        /**
+         Assertion-like error carrying the compared values.
+         */
+        const error = Object.assign(new Error('not equal',), {
+          actual,
+          expected: { bad: 2, },
+          showDiff: true,
+        },);
+        const lines = await formatErrorDeep(error,);
+        const joined = lines.join('\n',);
+        expect(joined,).toContain('[unrepresentable]',);
+      },
+    },),
+
     //endregion Non-Error throws
 
     //region formatFailure summary fusion

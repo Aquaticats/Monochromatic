@@ -139,7 +139,7 @@ Version under test:
 Failing catalog:
 
 - Plain `testImplementation("dev.detekt:detekt-test:2.0.0-alpha.5")` fails `mise run //package/linter/kotlin:test`
-  during `:testRuntimeClasspath` resolution with the `detekt-api-test-fixtures` no-matching-variant error quoted above.
+  during `:testRuntimeClasspath` resolution with the `detekt-api-test-fixtures` no-matching-variant error quoted in section `Verification`.
 
 Working catalog:
 
@@ -249,7 +249,7 @@ After the patch,
 the prototype was published to a disposable Maven repository.
 The clone's `Versions.DETEKT` constant was locally set to `2.0.0-alpha.5`
 only so the local publication used the affected release coordinate;
-that version edit is not part of the upstream fix diff above.
+that version edit is not part of the upstream fix diff in section `Upstream prototype`.
 
 Command:
 

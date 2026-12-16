@@ -27,12 +27,25 @@ import {
   type RunPnpm,
 } from './pnpm.ts';
 import {
+  DependentsListError,
+  firstDiagnosticLine,
+  parseDependentsOutput,
+  parseProjectListOutput,
+  ProjectListError,
+} from './pnpm-output.ts';
+import {
   fetchPublishTime,
   type FetchLike,
 } from './registry.ts';
 import type { ImmaturePick, } from './report.ts';
 import { createScratchWorkspace, } from './scratch.ts';
 import type { PackageSpec, } from './spec.ts';
+
+export {
+  DependentsListError,
+  firstDiagnosticLine,
+  ProjectListError,
+} from './pnpm-output.ts';
 
 /**
  Module logger for the diagnosis.
@@ -61,38 +74,6 @@ export type Diagnosis = {
 };
 
 //endregion Types
-
-//region Errors
-
-/**
- Characters of unexpected pnpm output quoted in {@link ProjectListError}.
- */
-const PROJECT_LIST_EXCERPT = 200;
-
-/**
- Thrown when pnpm's project listing is not the expected JSON array.
- */
-export class ProjectListError extends Error {
-  /**
-   Builds the error with the unexpected output excerpt.
-
-   @param output - pnpm's stdout, truncated for the message
-
-   @example
-   ```ts
-   throw new ProjectListError('{}');
-   ```
-   */
-  constructor(output: string,) {
-    super(`pnpm list --recursive --depth -1 --json returned unexpected output: ${output.slice(
-      0,
-      PROJECT_LIST_EXCERPT,
-    )}`,);
-    this.name = 'ProjectListError';
-  }
-}
-
-//endregion Errors
 
 //region Helpers
 
@@ -152,38 +133,6 @@ async function runLooseResolution({
 }
 
 /**
- Finds pnpm's first `ERR_PNPM_*` diagnostic line.
-
- @param output - pnpm output
-
- @returns trimmed diagnostic line, or pnpm's last nonblank line when it printed no code
-
- @example
- ```ts
- firstDiagnosticLine('x\n[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies\n');
- // '[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies'
- ```
- */
-export function firstDiagnosticLine(output: string,): string {
-  /**
-   Nonblank output lines.
-   */
-  const lines = output
-    .split('\n',)
-    .map(function trimLine(line,): string {
-      return line.trim();
-    },)
-    .filter(function isNonblank(line,): boolean {
-      return line !== '';
-    },);
-  return lines.find(function isDiagnostic(line,): boolean {
-    return line.includes('ERR_PNPM_',);
-  },)
-    ?? lines.at(-1,)
-    ?? 'pnpm printed no output';
-}
-
-/**
  Lists every workspace project directory, root included.
 
  @param root - workspace root
@@ -192,7 +141,7 @@ export function firstDiagnosticLine(output: string,): string {
 
  @returns absolute project directories
 
- @throws ProjectListError when pnpm's JSON lacks `path` strings
+ @throws ProjectListError when pnpm's stdout is not valid JSON or its JSON lacks `path` strings
 
  @example
  ```ts
@@ -222,14 +171,14 @@ async function listProjectDirs({
   /**
    Parsed listing, untyped until checked.
    */
-  const parsed: unknown = JSON.parse(output,);
+  const parsed: unknown = parseProjectListOutput(output,);
   if (!Array.isArray(parsed,))
-    throw new ProjectListError(output,);
+    throw new ProjectListError({ output, },);
   return parsed.map(function toPath(project: unknown,): string {
     if (((typeof project) !== 'object') || (project === null)
       || (!('path' in project))
       || ((typeof project.path) !== 'string'))
-      throw new ProjectListError(output,);
+      throw new ProjectListError({ output, },);
     return project.path;
   },);
 }
@@ -302,6 +251,8 @@ async function registryFor({
 
  @returns dependents; empty when a workspace project depends on it directly
 
+ @throws DependentsListError when pnpm's stdout is not valid JSON
+
  @example
  ```ts
  await dependentsOf({ dir: '/scratch', spec, runPnpm });
@@ -333,7 +284,10 @@ async function dependentsOf({
   /**
    Parsed tree, untyped until checked.
    */
-  const parsed: unknown = JSON.parse(output,);
+  const parsed: unknown = parseDependentsOutput({
+    output,
+    spec,
+  },);
   if (!Array.isArray(parsed,))
     return [];
   /**
@@ -386,7 +340,8 @@ async function dependentsOf({
 
  @param fetchImpl - `fetch` used for registry publish times
 
- @returns blocked picks with publish times and dependents
+ @returns blocked picks with publish times and dependents, each failed lookup marked unknown with its reason instead
+ of discarding every pick
 
  @example
  ```ts
@@ -491,13 +446,13 @@ export async function diagnoseImmaturePicks({
   if ('followUp' in followUp)
     dl.warn(`loose resolution also failed after recording picks: ${followUp.followUp}`,);
   /**
-   Each pick with its publish time and direct dependents.
+   Each pick with its publish time and direct dependents; one failed lookup marks only its own fact unknown.
    */
   const picks = await Promise.all(specs.map(async function describePick(spec,): Promise<ImmaturePick> {
     /**
-     Registry and dependents fetched concurrently.
+     Registry and dependents fetched concurrently, each settled so a failure keeps the other and every other pick.
      */
-    const [publishedAt, dependents,] = await Promise.all([
+    const [published, dependents,] = await Promise.allSettled([
       (async function lookupTime(): Promise<Date> {
         return fetchPublishTime({
           registry: await registryFor({
@@ -515,12 +470,34 @@ export async function diagnoseImmaturePicks({
         runPnpm,
       },),
     ],);
-    return {
-      name: spec.name,
-      version: spec.version,
-      publishedAt,
-      dependents,
-    };
+    if (published.status === 'fulfilled') {
+      return dependents.status === 'fulfilled'
+        ? {
+          name: spec.name,
+          version: spec.version,
+          publishedAt: published.value,
+          dependents: dependents.value,
+        }
+        : {
+          name: spec.name,
+          version: spec.version,
+          publishedAt: published.value,
+          dependentsFailure: String(dependents.reason,),
+        };
+    }
+    return dependents.status === 'fulfilled'
+      ? {
+        name: spec.name,
+        version: spec.version,
+        publishTimeFailure: String(published.reason,),
+        dependents: dependents.value,
+      }
+      : {
+        name: spec.name,
+        version: spec.version,
+        publishTimeFailure: String(published.reason,),
+        dependentsFailure: String(dependents.reason,),
+      };
   },),);
   return {
     picks,

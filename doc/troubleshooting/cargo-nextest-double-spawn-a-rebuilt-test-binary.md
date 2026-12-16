@@ -149,7 +149,7 @@ because a filtered run of one test had rebuilt the same crate while the suite ra
   ```
 
 - Failing catalog:
-  the run above.
+  the run in section `Verification`.
   3,633 of 6,271 tests failed,
   all with the `failed to exec` line,
   and the summary was `Summary [ 134.132s] 6271 tests run: 2638 passed, 3633 failed, 19 skipped`,

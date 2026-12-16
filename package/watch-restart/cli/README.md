@@ -139,7 +139,11 @@ which events fire a restart.
    e.g. NFS,
    WSL1 on Windows-FS).
    Default:
-   native fs events.
+   native fs events,
+   except when Node's permission model is active (`--permission` or `--permission-audit`):
+   Node clears `fs.watch` filenames there,
+   so the watcher polls to keep reporting changes to existing files
+   (`doc/troubleshooting/node-permission-model-clears-fs-watch-filenames.md`).
 
 ### Restart-driver flags
 
@@ -173,7 +177,8 @@ These flags shape how the child is killed and relaunched once a match fires.
    SIGTERM-then-SIGKILL grace period (escalation is always SIGKILL regardless of `--signal`).
    Default:
    `5000`.
-   A shutdown signal that arrives during this grace waits for the same escalation and cancels a pending restart, so the watcher never exits while its child is still alive.
+   A shutdown signal that arrives during this grace waits for the same escalation and cancels a pending restart,
+   so the watcher never exits while its child is still alive.
 - `--process-group` / `--no-process-group`:
    spawn detached so the child leads its own process group and signal `-pid` so the whole subtree receives the signal.
    Default:

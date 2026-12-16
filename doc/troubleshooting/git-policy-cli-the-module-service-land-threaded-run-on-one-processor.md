@@ -42,7 +42,7 @@ through the package's own tasks:
 - the whole library through `native:rented:test` with no filter:
   `12480 tests run: 12480 passed (1 slow), 61 skipped`,
   exit 0,
-  with both controls above as PASS lines.
+  with both controls in section `The shapes, and what each answered` as PASS lines.
 
 So the red exists only where the run's tests share one process and its processors,
 and the whole library run,

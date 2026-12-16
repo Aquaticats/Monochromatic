@@ -808,7 +808,7 @@ None of them is a unit the issue's other two journal lines name:
 the nine `Failed with result 'resources'` lines (02:22:59 to 04:44:50)
 and the six `PID <n> vanished before we could move it` lines (03:30:54 to 04:44:50)
 name units that are not in the loaded list.
-That is the "reaped before the start job" case below:
+That is the "reaped before the start job" case in section `The 2026-11-27 census: cargo-shadow's own scopes on this host`:
 the launcher was gone when the manager ran the start job,
 the scope failed,
 and `CollectMode=inactive-or-failed` freed it.
@@ -1318,7 +1318,7 @@ and it stands as it is because no control was found that makes that way out happ
 
 What a run cannot do is fix the manager:
 the prototype patch in this file is the manager's side,
-and the caller-side step above removes the unit the manager left behind.
+and the caller-side step in section `What was tried and did not work, or was not chosen` removes the unit the manager left behind.
 ### Link verification method
 
 `verify-links` (scratch,
@@ -1516,7 +1516,7 @@ None was run against the host's real user manager.
   and the result is a `failed` unit that needs `CollectMode` to disappear.
 - `RuntimeMaxSec=` on the launcher's own command line was run against this host's user manager and against a
   guest's on 2026-11-30,
-  which is the user-manager arm the probe above did not have.
+  which is the user-manager arm the probe in section `Verified workarounds` did not have.
   A scope whose control group had emptied stayed `loaded active running` with no member
   (the manager's watch on it was missing,
   so no empty notification reached it),

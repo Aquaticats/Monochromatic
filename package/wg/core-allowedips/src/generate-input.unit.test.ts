@@ -145,6 +145,53 @@ await describe({
     },),
 
     it({
+      name: 'bounds concurrent resolver lookups for many input entries',
+      fn: async () => {
+        /**
+         Entry count large enough to exceed any single-digit lookup cap.
+         */
+        const entryCount = 64;
+        /**
+         Active lookups currently inside the injected resolver.
+         */
+        let activeLookups = 0;
+        /**
+         Highest number of resolver lookups observed in flight together.
+         */
+        let peakLookups = 0;
+        /**
+         Input entries generated from the named entry count.
+         */
+        const allowedText = Array.from(
+          { length: entryCount, },
+          function domainLine(_unused, index): string {
+            return `host-${String(index,)}.example`;
+          },
+        ).join('\n',);
+        /**
+         Output from resolving every generated domain through the bounded seam.
+         */
+        const output = await generateAllowedIpsWithLookup({
+          allowedText,
+          disallowedText: '',
+          lookupAddresses: async function lookupAddress() {
+            activeLookups += 1;
+            peakLookups = Math.max(peakLookups, activeLookups,);
+            await new Promise(function waitMicrotask(resolve): void {
+              setTimeout(resolve, 0,);
+            },);
+            activeLookups -= 1;
+            return [{ address: '192.0.2.1', },];
+          },
+          lookupAsnNetworks: fixtureAsnLookup,
+        },);
+        expect(output,).toBe('192.0.2.1/32\n',);
+        expect(peakLookups,).toBeGreaterThan(0,);
+        expect(peakLookups,).toBeLessThan(entryCount,);
+      },
+    },),
+
+    it({
       name: 'propagates lookup failure other than ENOTFOUND',
       fn: async () => {
         /**

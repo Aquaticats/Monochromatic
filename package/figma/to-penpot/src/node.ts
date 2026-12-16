@@ -188,7 +188,7 @@ function applyTypeSpecific(
     shape.shapes = [];
     shape.boolType = 'union';
     /**
-     First fill-geometry path, used as the boolean shape's content.
+     Joined fill-geometry paths, used as the boolean shape's content.
      */
     const path = geometryPath(nc.fillGeometry,);
     if (path !== SKIP)

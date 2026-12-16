@@ -403,18 +403,27 @@ function installFakeBrowser({
 
   const documentStub = {
     documentElement: {},
+    body: {
+      append: function append(_node: unknown,): void {},
+    },
     createElementNS: function createElementNS(_namespace: string, tagName: string,): FakeSvgNode {
       return createFakeSvgNode(tagName,);
     },
     createElement: function createElement(_tagName: string,): {
       href: string;
       download: string;
+      rel: string;
+      readonly style: { display: string; };
       click: () => void;
+      remove: () => void;
     } {
       return {
         href: '',
         download: '',
+        rel: '',
+        style: { display: '', },
         click: function click(): void {},
+        remove: function remove(): void {},
       };
     },
   };

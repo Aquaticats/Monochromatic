@@ -36,7 +36,7 @@ Node gives a child with `stdio: 'pipe'` a socket pair,
 not an anonymous pipe,
 so standard input is a socket and bash takes it for a remote shell.
 The Unix socket is the first condition (the second is the inherited `SHLVL`,
-measured below),
+measured in section `Root cause`),
 not the use of Node:
 the same `bash -c` with standard input ignored,
 or fed from a shell pipe,
@@ -126,7 +126,7 @@ the copy tool's `execFile` shells could.
 ## What does not work
 
 - Setting `PATH` in the child environment alone:
-  `~/.bashrc` replaces it after bash starts (shown above).
+  `~/.bashrc` replaces it after bash starts (shown in section `What does not work`).
 
 ## Upstream filing decision
 

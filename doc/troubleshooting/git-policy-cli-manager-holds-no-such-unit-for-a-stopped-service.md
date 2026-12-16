@@ -102,7 +102,7 @@ not the silence of a manager.
 The manager's answer,
 read only,
 on this host:
-a loaded unit and the sighting's unloaded unit answer as quoted above.
+a loaded unit and the sighting's unloaded unit answer as quoted in section `Verification`.
 
 The client's behaviour without any manager,
 in this package's own controls

@@ -13,7 +13,7 @@ CommandAnswerMissingError: git rev-parse --show-toplevel answered 1:
 On 2026-11-11 every one of ten starts of a Pi batch ended with exit status 1 and no worktree or run folder.
 The batch printed only the last line of the failing start's output,
 which is Node's `Node.js v26.13.0`,
-so the refusal above stayed hidden until it was replayed by hand.
+so the refusal in section `Symptom` stayed hidden until it was replayed by hand.
 
 ## Root cause
 
@@ -80,7 +80,7 @@ mvm-scan-a-branch: Command exited with status 1: git -C <worktree>/package/mvm/c
 The scan asked Git in the folder it was started in,
 which `mise` sets to the package's own folder for a package task,
 and named that folder with `-C`.
-The refusal above is the wrapper's own line,
+The refusal in section `The same closed loop, met by the branch scan of 2026-11-30` is the wrapper's own line,
 and the scan read it as Git failing,
 never as a refusal of its working folder.
 
@@ -152,4 +152,4 @@ the program's own path,
 and the watched reflog.
 At 2026-11-30T20:16:35-05:00 the same line,
 run in a worktree of this checkout standing at the commit before the mend,
-ended with the refusal quoted above.
+ended with the refusal quoted in section `The third consumer, met on 2026-11-30: the rebuild unit task named the folder it was started in`.

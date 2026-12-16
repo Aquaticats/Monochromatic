@@ -258,7 +258,7 @@ which isolates that bit as the cause rather than the value.
 The `mark=8888` case also shows the split the symptom section names:
 `local` stays `127.0.0.1` while the peer the server reads is rewritten.
 
-Marking the negative result as trustworthy needs the positive control above:
+Marking the negative result as trustworthy needs the positive control in section `Verification`:
 a probe that reports `127.0.0.1` for mark `0` only proves the harness works once
 some mark in the same harness reports a rewritten peer.
 
@@ -341,7 +341,7 @@ recorded so a rebuild does not pay them again:
   so its sockets carry no mark and the probe reports `127.0.0.1`.
   That null result says nothing about the failing terminal;
   the mark has to be set explicitly,
-  as the harness above does.
+  as the harness in section `What does not work` does.
 - **Listing marked sockets with `ss --extended`.**
   iproute2 on this host prints `uid`,
   `ino`,

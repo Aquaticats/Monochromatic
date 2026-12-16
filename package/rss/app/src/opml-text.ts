@@ -107,6 +107,11 @@ export async function getOPMLTexts(
             return DISCARD;
           }
         }
+        if ((!opmlLink.startsWith('file://./',))
+          && (!opmlLink.startsWith('file://../',))) {
+          innerL.warn(`${opmlLink} uses an unsupported file URL form`,);
+          return DISCARD;
+        }
         if (DOT_ENV_PATH === DOT_ENV_ABSENT)
           throw new Error(
             'cannot resolve relative file:// OPML path without a discoverable .env',

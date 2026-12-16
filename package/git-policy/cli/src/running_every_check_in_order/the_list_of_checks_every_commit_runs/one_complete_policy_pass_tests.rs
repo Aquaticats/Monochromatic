@@ -180,6 +180,7 @@ fn the_registry_splits_into_two_stages() {
         optional,
         vec![
             PolicyId::NameDescription,
+            PolicyId::WorktreePlace,
             PolicyId::MarkdownAutofix,
             PolicyId::ForbiddenRootContext,
             PolicyId::DependentVersionBump,

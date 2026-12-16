@@ -1600,6 +1600,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         filesystem: &filesystem_section,
         route: &route_section,
         owed_index_records: &no_owed_index_records_section,
+        worktree_place: &no_worktree_place_section,
     };
     let finished: Finished = doctor_action_with_sections(&context, repo.as_path(), None, sections);
     let (code, stdout, stderr) = exit_parts(finished);
@@ -1714,6 +1715,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
             filesystem: &no_filesystem_section,
             route: &no_route_section,
             owed_index_records: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_owed_index_records_section,
+            worktree_place: &no_worktree_place_section,
         };
     let (code, stdout, stderr) = exit_parts(doctor_action_with_sections(
         &git_context(),

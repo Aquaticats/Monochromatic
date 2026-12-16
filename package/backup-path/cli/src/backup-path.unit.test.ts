@@ -218,7 +218,7 @@ await describe({
           },
         },),
         it({
-          name: 'leaves a missing backup root missing instead of creating it',
+          name: 'creates a missing backup root and writes the backup inside it',
           fn: async () => {
             await using fixture = await mkdtempDisposable(join(
               scratchRoot(),
@@ -238,18 +238,24 @@ await describe({
               'no-such-bak',
             );
 
-            const attempt = backupPath({
+            const destination = await backupPath({
               sourcePath,
               backupRoot,
               now: fixedNow,
             },);
-            await expect(attempt,)
-              .rejects
-              .toThrow('ENOENT',);
-            const backupRootStatus = stat(backupRoot,);
-            await expect(backupRootStatus,)
-              .rejects
-              .toThrow('ENOENT',);
+
+            expect(destination,)
+              .toBe(join(
+                backupRoot,
+                FIXED_FOLDER_NAME,
+                'note.txt',
+              ),);
+            const copiedText = await readFile(
+              destination,
+              'utf8',
+            );
+            expect(copiedText,)
+              .toBe('content',);
           },
         },),
         it({
@@ -415,7 +421,6 @@ await describe({
               'backup-path-cli-',
             ),);
             const fixturePath = fixture.path;
-            await makeBackupRoot(fixturePath,);
             const sourceName = 'note.txt';
             await writeFile(
               join(

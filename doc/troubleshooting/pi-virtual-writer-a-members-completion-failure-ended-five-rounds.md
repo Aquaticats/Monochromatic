@@ -80,7 +80,7 @@ keeps the run folder names,
 their times,
 their turn counts and the 46-character text,
 so this record stands when those folders are gone.
-Every count below comes from a command this record names.
+Every count in section `Where the evidence is` comes from a command this record names.
 
 ## What the answer is on the wire
 
@@ -187,7 +187,7 @@ and one policy decides every member's terminal failure in one place.
 
 `src/rate-limit-evidence.ts` gains `isCompletionFailure`,
 which reads `completion request failed. please try again.` from the folded text,
-after every reading above it,
+after every reading in section `The answer is read as a member that could not complete the request` it,
 so a 429,
 a server error,
 a transport failure or a refusal for size still decides first.

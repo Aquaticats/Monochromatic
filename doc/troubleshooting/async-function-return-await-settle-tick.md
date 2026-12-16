@@ -95,7 +95,7 @@ Microtask-count probes are the validating instrument.
 
 - Keep the upstream return shape (`return deferred.promise`) and suppress
   `require-await` at the `async` declaration with the measured reason,
-  as quoted above.
+  as quoted in section `Verified workarounds`.
   Verified:
   rejection and resolution ticks both match upstream.
 

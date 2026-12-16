@@ -393,8 +393,7 @@ no issue.
 
 Duplicate search (recorded per policy):
 `gh search issues --repo slint-ui/slint 'FlexboxLayout LSP experimental' --state all` and
-`gh search issues --repo kizeevov/slint-idea-plugin 'environment variable
-experimental'` (and a broader `env` query) both returned no matches on 2026-06-04.
+`gh search issues --repo kizeevov/slint-idea-plugin 'environment variable experimental'` (and a broader `env` query) both returned no matches on 2026-06-04.
 No existing thread to comment on.
 No new issue is drafted,
 because neither tool has a fileable defect;

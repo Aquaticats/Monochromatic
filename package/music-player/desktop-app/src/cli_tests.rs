@@ -182,3 +182,34 @@ fn the_color_setting_parser_rejects_a_bad_argument() {
         matches!(result, Err(error) if error.kind() == clap::error::ErrorKind::UnknownArgument)
     );
 }
+
+// What:     `open_target` turns a parsed CLI path into the Source Root and optional Selected Track.
+// Why:      a bare relative filename (`song.flac`) must open the working folder (`"."`) and preselect
+//           the queue path that folder's scan produces (`./song.flac`), never the empty root `""`.
+#[test]
+fn a_bare_filename_opens_the_working_folder_and_preselects_its_queued_path() {
+    let path = PathBuf::from("song.flac");
+    let (root, select) = open_target(&path);
+    assert_eq!(root, PathBuf::from("."));
+    assert_eq!(select, Some(root.join("song.flac")));
+}
+
+// What:     a file with a folder already named keeps that folder as the Source Root.
+// Why:      `./song.flac` and `music/song.flac` already worked and must stay unchanged.
+#[test]
+fn a_file_in_a_named_folder_keeps_that_folder_and_its_own_path() {
+    let path = PathBuf::from("music/song.flac");
+    let (root, select) = open_target(&path);
+    assert_eq!(root, PathBuf::from("music"));
+    assert_eq!(select, Some(path));
+}
+
+// What:     a folder argument becomes the Source Root with nothing selected.
+// Why:      opening a folder shows its rows without cueing a row.
+#[test]
+fn a_folder_opens_as_the_root_with_nothing_selected() {
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let (root, select) = open_target(&folder);
+    assert_eq!(root, folder);
+    assert_eq!(select, None);
+}

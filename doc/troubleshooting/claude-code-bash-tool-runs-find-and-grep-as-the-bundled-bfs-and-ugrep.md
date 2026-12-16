@@ -220,7 +220,7 @@ which the wrapper always passes,
 is there because `bfs --help` says
 `-regextype TYPE` uses `TYPE`-flavored regexes `(default: posix-basic; see -regextype help)`,
 while a GNU find with no `-regextype` behaves the way `findutils-default` does,
-as the regex measurements below show.
+as the regex measurements in section `bfs turns a relative date into Invalid timestamp.` show.
 The flag keeps `-regex` and `-iregex` in GNU's flavour of regular expression.
 
 ### `ugrep`'s fixed flags are what drop files
@@ -420,7 +420,7 @@ which is why `rg` is the search to reach for.
 
 For a call to be run exactly as the Bash tool runs it,
 source the snapshot and then type the command;
-for the measurements below the same calls were also made by giving the bundle the wrapper's own prefix,
+for the measurements in section `Harness: the snapshot, sourced in a plain bash` the same calls were also made by giving the bundle the wrapper's own prefix,
 `exec -a bfs <binary> -S dfs -regextype findutils-default …`,
 which printed the same text.
 
@@ -851,7 +851,7 @@ so no auto-prototype is due and no draft becomes fileable.
 ### Risk to the poster
 
 Filing would put a real account in front of a large project's maintainers and their automation,
-and Claude Code's tracker runs an auto-duplicate bot that closed one of the reports above within three days.
+and Claude Code's tracker runs an auto-duplicate bot that closed one of the reports in section `Risk to the poster` within three days.
 The trust and blocklist systems some projects run can follow a poster into other projects,
 and an agent-written report judged low-effort is the case those systems exist for.
 No trust-system search was run,

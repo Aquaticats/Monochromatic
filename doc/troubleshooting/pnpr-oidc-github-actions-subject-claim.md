@@ -159,7 +159,7 @@ Runnable harnesses:
   a package outside the trust list,
   so nothing could be published.
   No equivalent step remains in the workflow;
-  the recorded run outputs below are the evidence from that probe.
+  the recorded run outputs in section `Verification` are the evidence from that probe.
 
 Patterns that fail:
 

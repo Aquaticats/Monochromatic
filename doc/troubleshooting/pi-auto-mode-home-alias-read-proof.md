@@ -53,7 +53,7 @@ The legitimate scratch read should not have reached the reviewer.
 `.../src/read-only-bash-proof.ts`,
 `.../src/read-only-bash-word-proof.ts`,
 and `.../src/index.unit.test.ts` were all removed on 2026-10-17 by `a3955898f1`;
-the excerpts and line ranges below record their last state.
+the excerpts and line ranges in section `Lexical home and canonical directory identity were compared at different boundaries` record their last state.
 
 Before commit `b05363ad9`,
 `package/pi-plugin/auto-mode/src/temp-allowlist.ts:128-134` derived the candidate directly from lexical home:
@@ -397,23 +397,23 @@ Issue `#279` concerns maintainer-local skill allowlist test paths and is not thi
 
 ### Upstream filing decision
 
-1.  **Is it really upstream's fault?
-    ** No.
+1.  **Is it really upstream's fault?**
+    No.
     The false classification was in this repository's auto-mode extension.
     Pi surfaced the extension result as designed.
-2.  **Can upstream fix it?
-    ** Pi upstream cannot correct repository-local scratch policy.
+2.  **Can upstream fix it?**
+    Pi upstream cannot correct repository-local scratch policy.
     This repository can and did fix it.
-3.  **Are they supporting this use case?
-    ** Pi supports extension `tool_call` handlers,
+3.  **Are they supporting this use case?**
+    Pi supports extension `tool_call` handlers,
     but canonical scratch policy belongs to this extension.
-4.  **Would the repo welcome our contribution?
-    ** The relevant repository is already the repository being changed.
+4.  **Would the repo welcome our contribution?**
+    The relevant repository is already the repository being changed.
     No external contribution policy is involved.
-5.  **Will they likely fix it?
-    ** Not applicable to Pi upstream because no upstream change is requested.
-6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** Yes for the owning repository.
+5.  **Will they likely fix it?**
+    Not applicable to Pi upstream because no upstream change is requested.
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
+    Yes for the owning repository.
     Commits `b05363ad9`,
     `2cead0e31`,
     and `333865aad` implement and test the fix at existing policy and analyzer seams.

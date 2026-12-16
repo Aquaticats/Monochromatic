@@ -58,7 +58,7 @@ it was deleted with the rest of the TypeScript wrapper on 2026-10-13 in `642b6d7
 delete the TypeScript Git policy wrapper,
 its tasks,
 bins and trust workflow).
-The line numbers above belong to that deleted shim.
+The line numbers in section `Source trace and limits` belong to that deleted shim.
 The installed pnpm 12.18.0 still writes the same node-resolution chain
 for a workspace bin,
 in a newer template:

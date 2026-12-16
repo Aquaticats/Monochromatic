@@ -236,4 +236,4 @@ Constraint 1 fails,
 so the remaining constraints are not evaluated and nothing is filed upstream.
 There is no Slint bug here;
 the fix is to use the incremental-model pattern Slint intends,
-recorded above.
+recorded in section `Upstream filing decision`.

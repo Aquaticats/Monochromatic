@@ -30,8 +30,11 @@ The hook intercepts Bash tool calls at PreToolUse and rewrites the command to pi
 its merged output through a filter beside the hook bundle:
 
 ```text
-set -o pipefail && original_command 2>&1 | node filter.mjs && true
+set -o pipefail && original_command 2>&1 | node '.../filter.mjs' && true
 ```
+
+The filter script path is quoted for the shell, so an install path with spaces or other
+metacharacters still runs the filter.
 
 **Key design decisions:**
 

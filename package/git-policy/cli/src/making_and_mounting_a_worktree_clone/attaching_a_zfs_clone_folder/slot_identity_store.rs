@@ -25,6 +25,7 @@
 //! const parent = store.parent(); const recorded = store.slot('my-worktree');
 //! ```
 
+use super::clone_folder_identity::CloneFolderIdentity;
 use super::slot_identity_store_control::check_under_root_control;
 use super::slot_identity_store_reading::{
     listed_slot_names,
@@ -34,10 +35,18 @@ use super::slot_identity_store_records::{
     PARENT_RECORD_NAME,
     StoredIdentity,
 };
-use super::slot_identity_store_refusals::StoreRefusal;
+use super::slot_identity_store_refusals::{
+    StoreRefusal,
+    write_refusal,
+};
 use super::slot_name::slot_name_refusal;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
+    remove_entry,
+    sync_folder,
+};
+use std::ffi::OsStr;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -56,6 +65,9 @@ thread_local! {
     /// which is where a run that must read nothing stands,
     /// and which catches the attempt even where no folder is there to open.
     pub(crate) static BEFORE_THE_STORE_OPENS: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+    /// A control may answer the folder flush after a removal with this errno,
+    /// which is the state where the entry is gone and only the flush failed.
+    pub(crate) static FAIL_THE_REMOVED_RECORD_SYNC: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
 }
 
 /// What:
@@ -323,6 +335,85 @@ impl SlotIdentityStore {
             name,
             self.under_root_control,
         );
+    }
+
+    /// What:
+    ///  End one slot's record after an unmount root served,
+    ///  only while the live folder is the one the record names.
+    /// Why:
+    ///  The record pins the slot folder against a replacement the account could put in its place;
+    ///  an unmount root served may end it only after it has seen that the folder at the slot is the recorded one,
+    ///  and a record already absent is the same end state.
+    ///  The removal is relative to the held store folder and flushed,
+    ///  so a killed remover leaves the record or its absence whole,
+    ///  and a flush that fails after the unlink says that the entry is gone and only the flush failed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// store.removeSlotRecord('my-worktree', liveSlotIdentity); // throws when the live folder is not the recorded one
+    /// ```
+    ///
+    /// # Errors
+    /// The store's read refusal,
+    /// a live folder that differs from the record,
+    /// or an unlink or flush the folder refused.
+    pub(crate) fn remove_slot_record(
+        &self,
+        name: &str,
+        observed: &CloneFolderIdentity,
+    ) -> Result<(), StoreRefusal> {
+        if let Some(reason) = slot_name_refusal(name) {
+            return Err(StoreRefusal::SlotName {
+                slot: name.to_string(),
+                reason,
+            });
+        }
+        let recorded: CloneFolderIdentity = match self.read(name)? {
+            Some(StoredIdentity::Slot {
+                identity,
+                ..
+            }) => identity,
+            Some(other) => {
+                return Err(StoreRefusal::RecordUnderAnotherName {
+                    path: self.path.join(name),
+                    filed_under: name.to_string(),
+                    recorded: other.key().to_string(),
+                });
+            }
+            None => return Ok(()),
+        };
+        let fields = recorded.differences_after_mount(observed);
+        if !fields.is_empty() {
+            return Err(StoreRefusal::SlotIdentity {
+                path: self.path.join(name),
+                recorded: Box::new(recorded),
+                found: Box::new(observed.clone()),
+                fields,
+            });
+        }
+        match remove_entry(self.folder(), OsStr::new(name)) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(write_refusal(self.path.join(name).as_path(), error)),
+        }
+        #[cfg(test)]
+        let forced_sync: Option<i32> =
+            FAIL_THE_REMOVED_RECORD_SYNC.with(|answer| return answer.replace(None));
+        #[cfg(test)]
+        let flushed: std::io::Result<()> = match forced_sync {
+            Some(errno) => Err(std::io::Error::from_raw_os_error(errno)),
+            None => sync_folder(self.folder()),
+        };
+        #[cfg(not(test))]
+        let flushed: std::io::Result<()> = sync_folder(self.folder());
+        flushed.map_err(|error| {
+            return StoreRefusal::SlotRecordEndedNotSynced {
+                path: self.path.clone(),
+                reason: error.to_string(),
+            };
+        })?;
+        debug(TAG, "ended the recorded identity of a removed clone slot");
+        return Ok(());
     }
 
     /// What:

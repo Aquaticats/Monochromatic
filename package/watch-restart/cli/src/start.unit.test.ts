@@ -1,4 +1,7 @@
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import {
+  settleWithin,
+  wait,
+} from '@monochromatic-dev/async-time-core/ts';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import {
   describe,
@@ -12,17 +15,15 @@ import {
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
-import type {
-  ExitListener,
-  ExitResult,
-  SpawnedChildHandle,
-  SpawnFn,
-} from './child.ts';
 import {
   DEFAULT_DEBOUNCE_MS,
+  type ExitListener,
+  type ExitResult,
+  type SpawnedChildHandle,
+  type SpawnFn,
   startWatchRestart,
   type WatchRestartHandle,
-} from './start.ts';
+} from '../dist/final/node/index.mjs';
 
 /**
  Synthetic post-event wait: chokidar's default `awaitWriteFinish.stabilityThreshold`
@@ -37,6 +38,11 @@ const POST_EVENT_WAIT_MS: number = 50 + DEFAULT_DEBOUNCE_MS + 150;
  positive wait so a slow restart cannot hide as a fast skip.
  */
 const NO_EVENT_WAIT_MS: number = POST_EVENT_WAIT_MS;
+
+/**
+ Upper bound on a restart's arrival; the test asserts the restart happened, not the elapsed time.
+ */
+const EVENT_DEADLINE_MS = 5_000;
 
 /* oxlint-disable no-restricted-syntax/no-class -- test double implementing the SpawnedChildHandle contract and instantiated via `new` by the recording spawn factory; it carries mutable per-instance state (exit listeners, exited guard) that a frozen-object factory cannot model for the orchestrator's lifecycle assertions. */
 /**
@@ -158,18 +164,20 @@ type SpawnRecord = {
 /**
  Builds a {@link SpawnFn} that records every call into a shared array.
  
- @returns spawn factory and the live records array
+ @returns spawn factory, the live records array, and a promise resolved by the first spawn
  
  @example
  ```ts
- const { spawn, records, } = makeRecordingSpawn();
+ const { spawn, records, firstSpawn, } = makeRecordingSpawn();
  ```
  */
 function makeRecordingSpawn(): {
   spawn: SpawnFn;
   records: SpawnRecord[];
+  firstSpawn: Promise<SpawnRecord>;
 } {
   const records: SpawnRecord[] = [];
+  const firstSpawn = Promise.withResolvers<SpawnRecord>();
   function recordingSpawn(
     args: {
       readonly command: string;
@@ -177,16 +185,19 @@ function makeRecordingSpawn(): {
     },
   ): SpawnedChildHandle {
     const handle = new FakeChild();
-    records.push({
+    const record: SpawnRecord = {
       command: args.command,
       args: args.args,
       handle,
-    },);
+    };
+    records.push(record,);
+    firstSpawn.resolve(record,);
     return handle;
   }
   return {
     spawn: recordingSpawn,
     records,
+    firstSpawn: firstSpawn.promise,
   };
 }
 
@@ -305,7 +316,7 @@ await describe({
         const file = join(dir, 'same.ts',);
         await writeFile(file, 'unchanged',);
 
-        const { spawn, records, } = makeRecordingSpawn();
+        const { spawn, records, firstSpawn, } = makeRecordingSpawn();
         const handle = await startWatchRestart({
           paths: [dir,],
           command: 'noop',
@@ -316,11 +327,14 @@ await describe({
         },);
 
         await writeFile(file, 'unchanged',);
-        await wait(POST_EVENT_WAIT_MS,);
-
-        expect(records.length,).toBe(1,);
-
+        const outcome = await settleWithin({
+          promise: firstSpawn,
+          ms: EVENT_DEADLINE_MS,
+        },);
         await safeStop(handle,);
+
+        expect(outcome,).toBe('settled',);
+        expect(records.length,).toBe(1,);
       },
     },),
     it({

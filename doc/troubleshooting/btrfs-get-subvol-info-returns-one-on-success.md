@@ -286,7 +286,7 @@ Recorded 2026-11-30 from the round for issue 6408,
 unapproved and non-final.
 The guest,
 both fixture roots,
-every run's summary and the lines quoted below are in
+every run's summary and the lines quoted in section `What the guest run of 2026-11-30 added` are in
 `package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`.
 
 The btrfs population of the crate's library controls is 192 controls (`-E 'test(/btrfs/)'`),

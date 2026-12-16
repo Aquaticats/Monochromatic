@@ -105,7 +105,7 @@ Repeating `>` on every line then survives the fixer:
 ```
 
 Keep a date and its commit in one span,
-`(2026-10-29 \`113633b259\`)`,
+``(2026-10-29 `113633b259`)``,
 because a break inside the parentheses makes the fixer insert a space before the closing bracket.
 
 ## Limits

@@ -1746,6 +1746,7 @@ private fun appRoot(
         trackCount = controller.uiState.queueSize,
         canPromptForPermission = canPrompt,
         promptShowing = promptShowing,
+        libraryUnavailable = controller.uiState.libraryUnavailable,
     )
     /** First-run screen to draw, or null when the player shows, with the Allow access action. */
     val decision: FirstRunDecision = firstRunDecisionFor(inputs)

@@ -244,7 +244,7 @@ printf 'race: entries left below the claimed directory: %s\n' \
 ```
 
 Output on 2026-11-11,
-the block above run as written:
+the block in section `Verification` run as written:
 
 ```text
 remove_dir_all returned Ok
@@ -261,7 +261,7 @@ and the claim renamed it before the removal's `unlinkat` at `unix.rs:2603`.
 Patterns that work cleanly:
 
 - A claim that completes before the removal is called:
-  the claimed directory keeps its entries and the removal answers `Ok` (the control above).
+  the claimed directory keeps its entries and the removal answers `Ok` (the control in section `Verification`).
 - A tree whose root is renamed before the removal starts:
   the removal is handed a name no other process reads,
   so no claim can land inside the tree it deletes.
@@ -269,7 +269,7 @@ Patterns that work cleanly:
 Patterns that fail:
 
 - A claim between the removal's open of a subdirectory and its unlink of that subdirectory's children,
-  which is the raced case above.
+  which is the raced case in section `Verification`.
 - The same claim with a second thread instead of a paused child:
   the window is microseconds wide,
   so a test that aims at it without a pause passes and fails run to run.

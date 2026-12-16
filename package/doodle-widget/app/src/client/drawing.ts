@@ -15,7 +15,10 @@ import {
   getStrokeColor,
   getStrokeWidth,
 } from './drawing-config.ts';
-import { renderStrokes, } from './stroke-renderer.ts';
+import {
+  MIN_STROKE_POINTS,
+  renderStrokes,
+} from './stroke-renderer.ts';
 
 //region Types
 
@@ -114,6 +117,14 @@ export type StrokeSegment = {
    Ending point of the segment
    */
   readonly to: NormalizedPoint;
+  /**
+   Color captured when the stroke began, which the incremental render must keep
+   */
+  readonly color: string;
+  /**
+   Width captured when the stroke began, which the incremental render must keep
+   */
+  readonly width: number;
 };
 
 //endregion Types
@@ -339,22 +350,60 @@ export function continueStroke(point: NormalizedPoint,): StrokeSegment | typeof 
   mode.stroke
     .points
     .push(point,);
+  /**
+   Stroke style captured when the stroke began, returned with the segment.
+   */
+  const {
+    color,
+    width,
+  } = mode.stroke;
   return {
     from: previous,
     to: point,
+    color,
+    width,
   };
 }
 
 /**
- Ends the current drawing gesture.
+ Ends the current drawing gesture, discarding an in-progress stroke that never
+ gained a second point because a click leaves nothing visible to keep.
  
+ @returns whether the gesture left a renderable stroke in {@link getStrokes}
+
  @example
  ```ts
- endStroke();
+ const kept = endStroke();
  ```
  */
-export function endStroke(): void {
+export function endStroke(): boolean {
+  /**
+   Captured so one discriminant check and the removal below act on one gesture.
+   */
+  const {mode} = drawingState;
+  /**
+   Whether the gesture left a visible stroke to keep in the stroke list.
+   */
+  let keptVisibleStroke = false;
+  if (mode.kind === 'drawing') {
+    /**
+     Points appended so far, whose count decides whether a click left anything visible.
+     */
+    const {points} = mode.stroke;
+    /**
+     Whether the gesture added another point after the one it started with.
+     */
+    keptVisibleStroke = points.length
+      >= MIN_STROKE_POINTS;
+    if (!keptVisibleStroke) {
+      drawingState.strokes = drawingState.strokes
+        .filter(function keepOtherStroke(stroke,) {
+          return stroke !== mode.stroke;
+        },);
+    }
+  }
   drawingState.mode = { kind: 'idle', };
+  return keptVisibleStroke;
 }
 
 /**

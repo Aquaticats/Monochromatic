@@ -37,7 +37,7 @@ not a new requirement introduced by the macro change of 2026-12-12.
 A driver binary built on `nightly-2026-12-11` does not show this error because
 the driver crate does not call this `dylint_linting` macro;
 the closure library does.
-The driver crate 6.6.0 also built on `nightly-2026-12-15` during the UI test below,
+The driver crate 6.6.0 also built on `nightly-2026-12-15` during the UI test in section `Symptom`,
 so the driver is not the blocker.
 
 The surfaces that reach the refusal:
@@ -395,7 +395,7 @@ On `nightly-2026-12-15`,
 with the clone exposed as a Cargo path patch:
 
 - `dylint_linting` 6.6.0 from the clone compiled,
-  and the rule's still-unmodified `src/placement.rs` then stopped with the two E0614 errors above;
+  and the rule's still-unmodified `src/placement.rs` then stopped with the two E0614 errors in section `Catalog: minimal patch to dylint_linting in a disposable clone`;
   no tests ran in that arm.
 - With the two dereferences dropped and the original combined-macro declaration kept,
   `cargo test --all-targets` ran:
@@ -497,7 +497,7 @@ No local source copy and no third-party patch.
 What it gives up:
 The closure rule stays skipped or failing until a release newer than 6.6.0 carries the comma;
 on 2026-12-15 the newest release is 6.6.0 and `master` still has the omission.
-The linter output above is what a person sees meanwhile.
+The linter output in section `Wait for an upstream release` is what a person sees meanwhile.
 
 ## What does not work
 
@@ -524,7 +524,7 @@ The linter output above is what a person sees meanwhile.
 Nothing is filed,
 commented on,
 or opened upstream by this round.
-Filing is the poster's decision and carries the risk named below.
+Filing is the poster's decision and carries the risk named in section `Upstream filing decision`.
 
 ### `.out-of-scope/` first
 
@@ -680,7 +680,7 @@ Readiness items on 2026-12-15:
     with the queries and results recorded;
     the cited code at `master` and `v6.6.0` was read.
 6.  Run the draft's reproduction exactly as written:
-    the harness above is the reproduction;
+    the harness in section `Risk to the poster and readiness check` is the reproduction;
     the registry build failed on both nightlies and the one-comma clone patch built on 2026-12-15.
     It was not run as a separate public repository.
 7.  Make the reproduction runnable by others:
@@ -693,7 +693,7 @@ Readiness items on 2026-12-15:
 8.  Verdict:
     constraints 1 through 6 hold and the prototype closes item 6;
     items 1 and 7 are incomplete for a filing,
-    so the draft below is kept
+    so the draft in section `Risk to the poster and readiness check` is kept
     as a record and is not recommended for filing until item 7 is made
     and the live searches are repeated.
 
@@ -775,7 +775,7 @@ What each claim rests on is written beside it:
 the compiler's own output,
 the two upstream sources at the pinned commits,
 the per-nightly compiler commit record and GitHub ancestry answers,
-the Beam builds and test runs recorded above,
+the Beam builds and test runs recorded in section `Status`,
 and the host linter run on the unmodified tree at `faa4b2e97d`.
 Not done and named as such:
 `dylint_linting` 6.4.0 and 6.5.0 were source-read but not built on this nightly,

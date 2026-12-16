@@ -56,7 +56,7 @@ The loss is quiet in the ways that decide whether it is noticed:
   so the surviving neighbours make the emptied span look like a shell bug rather than a manager one.
 
 The forms that trigger it,
-all measured below:
+all measured in section `Symptom`:
 `${NAME}` anywhere in any word,
 `$NAME` as a whole argument,
 and `$$`.
@@ -91,7 +91,7 @@ $ systemd-run --expand-environment=no -t bash \
 /bin/bash 12345
 ```
 
-The paragraph above understates one case:
+The paragraph in section `What the installed manual says` understates one case:
 for `--scope` the expansion is not the manager's,
 and `--expand-environment` says so itself:
 
@@ -134,7 +134,7 @@ Those sentences are the same ones the pages are built from:
 [the `--expand-environment` entry][man-run-more] and [the `$$` sentence][man-service-dollar].
 
 Three consequences follow from that text,
-and each is measured below:
+and each is measured in section `What the installed manual says`:
 
 - the expansion is not shell syntax,
   so quoting does nothing and only `$`/`${`/`$$` move;
@@ -392,7 +392,7 @@ as measured here;
 on a release before 258 it did not,
 and printed a warning when asked to;
 on a release before 254 there was no switch at all,
-which matters for the workaround below:
+which matters for the workaround in section `Which release made this the default`:
 `--expand-environment=no` against an older manager is refused as an unknown property,
 and [`src/run/run.c:2021`][run-c-old-manager-hint] is where `systemd-run` explains that:
 

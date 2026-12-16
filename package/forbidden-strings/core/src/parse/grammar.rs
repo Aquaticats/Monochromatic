@@ -325,13 +325,13 @@ fn parse_postfix(cur: &mut Cursor) -> Result<Node, CompileError> {
         Some(b'*') => {
             return Err(CompileError::Syntax {
                 pos: cur.pos(),
-                message: "'*' is unsupported; use {0,n}".to_string(),
+                message: "'*' is unsupported; use {0,m}".to_string(),
             });
         }
         Some(b'+') => {
             return Err(CompileError::Syntax {
                 pos: cur.pos(),
-                message: "'+' is unsupported; use {1,n}".to_string(),
+                message: "'+' is unsupported; use {1,m}".to_string(),
             });
         }
         _ => return Ok(atom),

@@ -206,11 +206,12 @@ impl Thumbnails {
             return;
         }
         let mut pending = self.inner.pending.borrow_mut();
-        let waiters = pending.entry(path.to_path_buf()).or_default();
-        waiters.push(picture.clone());
-        if waiters.len() == 1 {
-            let _ = self.inner.request_tx.try_send(path.to_path_buf());
-        }
+        register_waiter(
+            &mut pending,
+            &self.inner.request_tx,
+            path,
+            picture.clone(),
+        );
     }
 
     /// What:
@@ -228,6 +229,38 @@ impl Thumbnails {
         self.inner.tick.set(tick);
         entry.used = tick;
         return Some(entry.texture.clone());
+    }
+}
+
+/// What:
+///  add `waiter` to the pending pictures for `path`,
+///  send a decode request when it is the first waiter,
+///  and drop the waiters when that send fails.
+/// Why:
+///  the request channel is unbounded,
+///  so a failed send means its receiver is gone;
+///  keeping waiters then would leave those pictures unpainted forever without a log.
+fn register_waiter<W>(
+    pending: &mut HashMap<PathBuf, Vec<W>>,
+    request_tx: &async_channel::Sender<PathBuf>,
+    path: &Path,
+    waiter: W,
+) {
+    let is_first = {
+        let waiters = pending.entry(path.to_path_buf()).or_default();
+        waiters.push(waiter);
+        waiters.len() == 1
+    };
+    if !is_first {
+        return;
+    }
+    if let Err(error) = request_tx.try_send(path.to_path_buf()) {
+        pending.remove(path);
+        tracing::error!(
+            %error,
+            path = %path.display(),
+            "thumbnail request channel closed; dropped waiting pictures"
+        );
     }
 }
 
@@ -425,3 +458,8 @@ fn evict_to_budget(inner: &Rc<ThumbInner>) {
         }
     }
 }
+
+/// Unit tests for the thumbnail request bookkeeping.
+#[cfg(test)]
+#[path = "thumbs_tests.rs"]
+mod tests;

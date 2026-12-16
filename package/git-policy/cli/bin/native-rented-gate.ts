@@ -2,15 +2,18 @@
  One whole gate of the wrapper on a rented machine, from one command.
 
  This is `native:rented:gate`, and it is the shared rented-machine route made wider (`bin/native-rented-machine.ts`): a
- machine is made when the listing holds no machine of the round's prefix, prepared, given this worktree, and the gate is
- run on it as the workstation runs it, with the package's three TypeScript checks beside it. The call streams the
+ machine is made when the listing holds no machine of the round's prefix, prepared, given this worktree's full pushed
+ commit from its anonymous public remote (or the pushed archive with one line when the remote does not answer), and the
+ gate is run on it as the workstation runs it, with the package's three TypeScript checks beside it. A commit that is
+ not pushed is refused before a machine is made. The call streams the
  machine's own output and ends with the gate's status. A second machine of the round's prefix is refused, as the shared
  route refuses one, and `destroy <machine>` is the round's own destroy: it ends every machine of that prefix, says which
  end failed and which still stand, and reads the listing again before it says nothing of the prefix is left.
 
  Every step is told the round's own prefix with `--prefix`, and the machine's name begins with it: no source file is
- edited to run a gate, and a call that gives no prefix is refused before any machine is made. `checks` lays the pushed
- tree down itself, so it is a round's first call on a fresh machine as well as a call on a machine a gate has run on.
+ edited to run a gate, and a call that gives no prefix is refused before any machine is made. `checks` lays the tree
+ down itself from the same full commit or pushed archive, so it is a round's first call on a fresh machine as well as a
+ call on a machine a gate has run on.
 
  The machine is made from the image `bin/native-rented-gate-machine-image.ts` names and gives the reason for, and the call
  prints both that image and the kernel release the machine it made answered, so a reader of one run knows what its
@@ -94,9 +97,17 @@ import {
 } from './native-rented-gate-snapshot.ts';
 import {
   DEFAULT_LOG_DIR,
+  fetchTheCommitInTheMachine,
   makeTheMachineWhenNoneIsListed,
   prepareTheMachine,
 } from './native-rented-machine.ts';
+import {
+  type RentedCommitSource,
+  commitSourceOf,
+} from './native-rented-commit-source.ts';
+import {
+  callTokenOf,
+} from './native-rented-machine-log-names.ts';
 import {
   destroyTheMachinesOfTheRound,
 } from './native-rented-machine-destroy-of-the-round.ts';
@@ -149,7 +160,15 @@ const WORKTREE_ROOT: string = resolve(
  const status = await main({ argv: ['gate', 'sample-r1'] });
  ```
  */
-export async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {
+export async function main({
+  argv,
+  root = WORKTREE_ROOT,
+  commitSource,
+}: {
+  readonly argv: readonly string[];
+  readonly root?: string;
+  readonly commitSource?: RentedCommitSource;
+},): Promise<number> {
   /**
    What this call was asked for.
    */
@@ -220,6 +239,14 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
       backend,
     },);
   }
+  // The commit source is decided before any machine is made: an unpushed commit is refused here, and a remote that
+  // does not answer answers the old archive push with one line.
+  /**
+   The commit source this call uses, fetched from its remote or pushed as an archive.
+   */
+  const source = commitSource ?? await commitSourceOf({ root, },);
+  if (source.kind === 'push')
+    console.error(`git-policy rented gate: ${source.reason}`,);
   /**
    The watch every interrupt of this call is answered by, taken away as this call ends.
    */
@@ -261,11 +288,30 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     chosen,
     backend,
   },), },),);
-  await pushTheGateSnapshot({
+  if (source.kind === 'fetch')
+    console.error(`git-policy rented gate: checking out commit ${source.commit} on '${chosen.name}'`,);
+  /**
+   The source after the machine tried the fetch: a failed fetch becomes the archive path with its one reason line.
+   */
+  const preparedSource: RentedCommitSource = ((source.kind === 'fetch') && !(await fetchTheCommitInTheMachine({
     chosen,
     backend,
-    root: WORKTREE_ROOT,
-  },);
+    fetched: source,
+    callToken: callTokenOf(),
+  },)))
+    ? {
+      kind: 'push',
+      reason: `the machine could not fetch commit ${source.commit} from the remote, so this call pushes the worktree snapshot as before`,
+    }
+    : source;
+  if ((source.kind === 'fetch') && (preparedSource.kind === 'push'))
+    console.error(`git-policy rented gate: ${preparedSource.reason}`,);
+  if (preparedSource.kind === 'push')
+    await pushTheGateSnapshot({
+      chosen,
+      backend,
+      root,
+    },);
   /**
    The status the gate's own program exited with.
    */
@@ -274,11 +320,13 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
       chosen,
       backend,
       checksDeadlineSeconds: options.checksDeadlineSeconds,
+      ...(preparedSource.kind === 'fetch' ? { fetchedCommit: preparedSource, } : {}),
     },)
     : await runTheGate({
       chosen,
       backend,
       checksDeadlineSeconds: options.checksDeadlineSeconds,
+      ...(preparedSource.kind === 'fetch' ? { fetchedCommit: preparedSource, } : {}),
     },);
   /**
    The three files only a `gate` call's own script writes, or nothing for a `checks` call.

@@ -25,22 +25,22 @@ const ONE_DAY_MINUTES = 1_440;
 /**
  Pick pulled in transitively.
  */
-const CHORD: ImmaturePick = {
+const CHORD = {
   name: '@earendil-works/chord',
   version: '0.87.1',
   publishedAt: new Date('2026-09-22T19:38:00.606Z',),
   dependents: ['@earendil-works/pi-coding-agent@0.87.1',],
-};
+} satisfies ImmaturePick;
 
 /**
  Pick declared directly by a workspace package, published later.
  */
-const DIRECT: ImmaturePick = {
+const DIRECT = {
   name: 'left-pad',
   version: '2.0.0',
   publishedAt: new Date('2026-09-22T21:00:00.000Z',),
   dependents: [],
-};
+} satisfies ImmaturePick;
 
 await describe({
   name: '',
@@ -102,6 +102,38 @@ await describe({
               minutes: ONE_DAY_MINUTES,
               followUp: '[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies',
             },),).toContain('separate failure the scratch resolution also hit:\n  [ERR_PNPM_PEER_DEP_ISSUES]',);
+          },
+        },),
+        it({
+          name: 'shows why a publish time or dependents lookup is unknown and offers no false retry date',
+          fn: async () => {
+            /**
+             Rendered report with one unknown publish time and one unknown dependents lookup.
+             */
+            const report = formatImmatureReport({
+              picks: [
+                {
+                  name: CHORD.name,
+                  version: CHORD.version,
+                  publishTimeFailure: 'No publish time for @earendil-works/chord@0.87.1: HTTP 401',
+                  dependents: CHORD.dependents,
+                },
+                {
+                  name: DIRECT.name,
+                  version: DIRECT.version,
+                  publishedAt: DIRECT.publishedAt,
+                  dependentsFailure: 'pnpm why left-pad failed with a private registry',
+                },
+              ],
+              minutes: ONE_DAY_MINUTES,
+            },);
+            expect(report,).toContain(
+              'published: unknown (No publish time for @earendil-works/chord@0.87.1: HTTP 401)',
+            );
+            expect(report,).toContain('passes the age gate: unknown (publish time unknown)');
+            expect(report,).toContain('pulled in by: unknown (pnpm why left-pad failed with a private registry)');
+            expect(report,).not.toContain('rerun after');
+            expect(report,).toContain('Wait until every pick above passes the age gate');
           },
         },),
         it({

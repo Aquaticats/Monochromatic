@@ -5,7 +5,11 @@
  @module
  */
 
-import { execFileSync, } from 'node:child_process';
+import {
+  execFileSync,
+  spawn as spawnNodeChild,
+} from 'node:child_process';
+import { once, } from 'node:events';
 import {
   mkdtempSync,
   rmSync,
@@ -39,6 +43,11 @@ const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
  Path to the built node bin.
  */
 const BIN = 'package/git-clone-size/cli/dist/final/node/index.mjs';
+
+/**
+ How long the child process may run before it is killed.
+ */
+const CHILD_TIMEOUT_MS = 30_000;
 
 /**
  A scratch directory that removes itself at the end of a `using` scope.
@@ -128,6 +137,53 @@ await describe({
         expect(
           result.stdout.includes(String.fromCodePoint(27)),
         ).toBe(false);
+      },
+    }),
+
+    it({
+      name: 'exits cleanly when the consumer closes stdout after the first line',
+      fn: async ({ expect, }) => {
+        using repo = makeRepo(3);
+        const child = spawnNodeChild(
+          process.execPath,
+          [BIN, repo.path, '--color=never',],
+          {
+            cwd: REPO_ROOT,
+            env: { ...fixtureGitEnvironment(), NO_COLOR: '1', },
+            killSignal: 'SIGKILL',
+            stdio: 'pipe',
+            timeout: CHILD_TIMEOUT_MS,
+          },
+        );
+        const received = {
+          closed: false,
+          stderr: '',
+          stdout: '',
+        };
+        child.stdout.setEncoding('utf8',);
+        child.stderr.setEncoding('utf8',);
+        child.stdout.on(
+          'data',
+          function collect(chunk: string,): void {
+            received.stdout += chunk;
+            if (!received.closed) {
+              received.closed = true;
+              child.stdout.destroy();
+            }
+          },
+        );
+        child.stderr.on(
+          'data',
+          function collect(chunk: string,): void {
+            received.stderr += chunk;
+          },
+        );
+
+        await once(child, 'close',);
+
+        expect(received.stdout.length,).toBeGreaterThan(0,);
+        expect(received.stderr,).not.toContain('EPIPE',);
+        expect(child.exitCode,).toBe(0,);
       },
     }),
   ],

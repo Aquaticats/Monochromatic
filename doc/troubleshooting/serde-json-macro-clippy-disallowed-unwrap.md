@@ -68,7 +68,7 @@ so the disallowed method never appears in the expansion.
 
 ## Verified workarounds
 
-- Build the object explicitly with `Map::insert` and `Value::from` (above).
+- Build the object explicitly with `Map::insert` and `Value::from` (in section `Verified workarounds`).
   Tradeoff:
    more lines and no nesting sugar;
    for shallow objects the cost is trivial.
@@ -128,7 +128,7 @@ no serde_json or clippy exemption exists.
      nothing needing a fix.
 6.  Prototyped minimal fix?
      Not applicable;
-     consumer-side form recorded above.
+     consumer-side form recorded in section `Upstream filing decision`.
 
 Decision:
 nothing to file.

@@ -324,7 +324,7 @@ split by variant:
 
 ### Run `pnpr upgrade-storage` before the base move
 
-Measured end to end with the harness above:
+Measured end to end with the harness in section `Run pnpr upgrade-storage before the base move`:
 dry run previews,
 the run converts and writes the marker last,
 and a second run prints `The hosted store already has a current layout.json; nothing to do.`
@@ -333,9 +333,11 @@ Tradeoffs:
 
 - The conversion is one-way for the live store:
   the earlier reader cannot see the converted tree.
-  The error message says `Back it up and run \`pnpr upgrade-storage\``,
+  The error message says ``Back it up and run `pnpr upgrade-storage` ``,
   but this repo keeps its standing no-backup decision
-  (owner decision 2026-10-21: no pre-conversion snapshot, recovery republishes current versions),
+  (owner decision 2026-10-21:
+  no pre-conversion snapshot,
+  recovery republishes current versions),
   so a rollback after the conversion empties the converted store
   and lets the `pnpr-publish` workflow republish
   (runbook section "Move to a newer pnpr base").
@@ -406,8 +408,8 @@ Tradeoffs:
   The directory must also exist and be writable by the container uid
   (`Permission denied (os error 13)` otherwise).
 - Config with the old `web:` block on the new base.
-  `pnpr config-check` rejects it (`unknown field \`web\`,
-  expected one of ... ui ...`).
+  `pnpr config-check` rejects it
+  (``unknown field `web`, expected one of ... ui ...``).
 
 ## Upstream filing decision
 

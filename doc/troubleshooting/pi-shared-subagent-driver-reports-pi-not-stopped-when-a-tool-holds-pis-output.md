@@ -57,7 +57,7 @@ and `systemd-oomd` was ending build scopes".
 The journal that would confirm it has since rotated away on this machine
 (the user journal holds one boot,
 2026-11-29T11:22:35-05:00 onward),
-so the figure above rests on the issue's own text.
+so the figure in section `Symptom` rests on the issue's own text.
 
 ## Root cause
 
@@ -119,7 +119,7 @@ then the state that decides between them.
     (`connection-to-pi.ts:440-459`),
     whose comment names the very state this record is about.
 
-3.  The `SIGKILL` stage and the fallback above are given the same 5000 ms,
+3.  The `SIGKILL` stage and the fallback in section `Root cause` are given the same 5000 ms,
     and the stage's timer starts first.
     `leavePi` sends the signal and then waits
     (`connection-to-pi.ts:383-384`):

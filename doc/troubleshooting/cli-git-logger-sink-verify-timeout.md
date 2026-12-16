@@ -12,7 +12,7 @@ On 2026-11-08 the consequence of that deadline was fixed:
 a verify that runs past the limit no longer retires its sink,
 so the quoted line now reports a wait,
 not a loss.
-See "A deadline no longer costs a sink its records" below.
+See section `A deadline no longer costs a sink its records`.
 Sections written before that date describe the behavior as it was.
 
 Note 2026-11-09T16:38:44-05:00:

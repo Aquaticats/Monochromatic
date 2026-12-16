@@ -362,7 +362,7 @@ and a wheel turned by a person does not reach it.
 
 ## Fix of 2026-10-25
 
-The owner rejected the five options below ("Surely there is a better way?"),
+The owner rejected the five options in section `Fix of 2026-10-25` ("Surely there is a better way?"),
 and the IDE was changed in two parts that no option had named.
 `package/ide/app/README.md`,
 "A jump faster than the tile",
@@ -552,7 +552,7 @@ and 220 in this one for both builds).
 - The native tests step the ease themselves,
   because the toolkit's public `PointerScrolled` event carries the gesture phase `Cancelled`
   and moves the scroll at once;
-  the toolkit's own ease is exercised only by the nested-compositor measurement above.
+  the toolkit's own ease is exercised only by the nested-compositor measurement in section `What remains imperfect`.
 - The toolkit's constant (180 ms) and its rule for adding the remainder of a running ease are copied
   (`wheel.rs`);
   a Slint release that changes them would make the end the window asks for wrong,
@@ -724,7 +724,7 @@ code of `495bf2f39e`) saw 9 hover trials with no request and no log line
 after a 300-notch jump,
 and 2 settled hovers at one row that sent nothing.
 The code explains them (read on 2026-10-25),
-and the measurements below reproduce them.
+and the measurements in section `A pointer that rests over no character` reproduce them.
 
 #### Cause of the silence
 
@@ -826,7 +826,7 @@ The window is 1100 by 800.
 The text is a generated 1,500-line `long.ts` of exports with literal values
 (no hint and no message,
 so every line is one 24 px row,
-except a hint row above line 2),
+except a hint row in section `Measurements` line 2),
 in a period of five lines:
 three with an identifier at the pointer's column,
 a `//` line,
@@ -851,7 +851,7 @@ Every cell had an identifier under the pointer at the end in all 10 trials of ev
   fix 10 of 10 right in each (0.534 to 0.560 s after the wheel;
   0.543 to 0.559 s at 301),
   fix2 10 of 10 in each.
-- On the hint row above line 2,
+- On the hint row in section `Measurements` line 2,
   5 and 301 notches:
   main 0 of 10 in each,
   fix 10 of 10 right (0.533 to 0.573 s),
@@ -885,7 +885,7 @@ Before the wheel the rest over no character logs nothing,
 so the settled pointer has no log noise.
 
 The hold of a first version of this change was also measured with screenshots at 150 ms after `language popup shown`:
-see the lines above about the second defect.
+see the lines in section `Measurements` about the second defect.
 After the fix,
 12 far-jump requests (4 each past the end of a line,
 on the hint row,
@@ -1046,7 +1046,7 @@ The picture and the gutter are consistent with each other
 (a screenshot of such a view shows lines 373 to 449 in order with the gutter numbers right),
 the tile was applied once,
 and the log has no discarded tile.
-The earlier fixture's geometry had to assume rows above the view in the same way (a hint row above line 2),
+The earlier fixture's geometry had to assume rows above the view in the same way (a hint row in section `The first far scroll of a fresh session with no character under the pointer` line 2),
 and the one trial under the load of a finished build was most likely a session whose map was taller than the geometry assumed.
 That is not proved for that trial,
 whose log is gone;
@@ -1293,7 +1293,7 @@ and what stays are heights it left in the table that the window thread's rounds 
 ### When it corrects itself
 
 Not in a session with no input.
-Observed on a build of `origin/main` made to leave stale rows (the positive control below,
+Observed on a build of `origin/main` made to leave stale rows (the positive control in section `When it corrects itself`,
 600 lines with two rows,
 a map 240 px too tall),
 12 sessions:
@@ -1410,7 +1410,7 @@ negative to 0.3 s in the sessions that took the wheel),
 so it is not the discriminator.
 The first account of this ("the pointer was over no surface of the IDE because the first surface is small")
 was a hypothesis,
-and the next section shows it wrong in its detail and right in its outcome:
+and section `Where the early wheel is lost` shows it wrong in its detail and right in its outcome:
 the event never reached the IDE because the compositor refused the command.
 
 ### Where the early wheel is lost
@@ -1512,7 +1512,7 @@ exactly one `row map rebuilt` (at the 173 px layout width),
 the real size (646 x 1848 px) reported at 27.4159 s,
 and no rebuild in the rest of the log (to 28.19 s;
 shutdown at 30.45 s).
-The fourth carried the `bwrap` information row (the second section above).
+The fourth carried the `bwrap` information row (the second section).
 
 What was tried here to reproduce it,
 with the fixed binary,
@@ -1582,7 +1582,7 @@ or by turning the wheel a few notches at a time.
 ## Options considered
 
 The owner rejected all five on 2026-10-25;
-the section above is what was built instead.
+section `Options considered` is what was built instead.
 Ranked,
 nothing built (the owner treats choppiness and blank flashes as defects,
 so the first two are the ones
@@ -1668,7 +1668,7 @@ the second builds ten times and adds window-thread work in the frames that alrea
   as `main` does.
 - Counting only blank frames:
   at N=40 a few lines at an edge are empty in a third to a half of the jumps and the code mean stays above 0.5005,
-  so the gap and partial counts above are needed.
+  so the gap and partial counts in section `What does not work` are needed.
 - Comparing frame times by file modification time:
   it is the encode time;
   use the debug log's own time stamps.

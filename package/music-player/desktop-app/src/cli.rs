@@ -198,6 +198,49 @@ pub fn parse_with_color(color: clap::ColorChoice) -> Cli {
 }
 
 /// What:
+///      `pub fn open_target(path: &Path) -> (PathBuf, Option<PathBuf>)`.
+///  The Source Root to open and the Selected Track to preselect for one CLI path.
+/// Why:
+///       a folder opens as the root with nothing selected;
+/// a file opens its parent folder and preselects the path the folder's walk will queue.
+/// A bare relative filename has `parent()` equal to `Some("")`,
+/// so the root is written as `"."`,
+/// and the selection as `root.join(name)` (the walk queues `"./song.flac"`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openTarget(path: string): [string, string | null] {
+///   if (isDir(path)) return [path, null];
+///   const parent = dirname(path);
+///   const root = parent === "" ? "." : parent;
+///   return [root, root === "." && !path.startsWith("./") ? join(root, basename(path)) : path];
+/// }
+/// ```
+pub fn open_target(
+    path: &std::path::Path,
+) -> (PathBuf, Option<PathBuf>) {
+    if path.is_dir() {
+        return (path.to_path_buf(), None);
+    }
+    // What:     `path.parent()` answers `Some("")` for a bare filename, and `parent == Some(".")`
+    //           for `./name`.
+    // Why:      only the bare-name spelling needs rewriting to the walked path `./name`.
+    let parent = path.parent();
+    if parent == Some(std::path::Path::new(".")) {
+        return (PathBuf::from("."), Some(path.to_path_buf()));
+    }
+    let root = match parent {
+        Some(folder) if !folder.as_os_str().is_empty() => folder.to_path_buf(),
+        _ => PathBuf::from("."),
+    };
+    let selected = match path.file_name() {
+        Some(name) => root.join(name),
+        None => path.to_path_buf(),
+    };
+    return (root, Some(selected));
+}
+
+/// What:
 ///      `#[cfg(test)] #[path = "cli_tests.rs"] mod tests;`.
 ///  Pull the unit tests in from the flat sibling file `cli_tests.rs` as a child module named `tests`.
 ///  `#[cfg(test)]` compiles it ONLY under `cargo test` / `cargo nextest run`;

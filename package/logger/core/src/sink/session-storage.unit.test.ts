@@ -5,10 +5,72 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
+  _compareLogKeys as compareLogKeys,
   _detectSessionStorageQuotaChars as detectSessionStorageQuotaChars,
+  _parseLogKey as parseLogKey,
   sinks,
   type LogRecord,
 } from '@monochromatic-dev/logger-core';
+
+/**
+ One mebibyte of UTF-16 code units; the node cap under test is half the
+ measured 5 MiB quota, so multi-mebibyte batches drive eviction.
+ */
+const MIB = 1_048_576;
+
+/**
+ One run-scoped batch read back from sessionStorage, parsed and sorted by
+ its run identity so assertions derive keys from the engine's own shape.
+ */
+type StoredLogEntry = {
+  readonly parsed: NonNullable<ReturnType<typeof parseLogKey>['parsed']>;
+  readonly value: string;
+};
+
+/**
+ Reads every run-scoped log batch in sessionStorage, oldest run and lowest
+ index first.
+ 
+ @param storage - Storage to read; defaults to the process-global sessionStorage.
+ 
+ @returns Parsed batches in eviction order.
+ */
+function readLogEntries(storage: Storage = globalThis.sessionStorage,): StoredLogEntry[] {
+  /**
+   Batches found under run-scoped log keys.
+   */
+  const entries: StoredLogEntry[] = [];
+  for (let slot = 0; slot < storage.length; slot++) {
+    /**
+     Key at this storage slot.
+     */
+    const key = storage.key(slot,);
+    if (key === null)
+      continue;
+    /**
+     Parsed run identity, absent for legacy flat or foreign keys.
+     */
+    const { parsed, } = parseLogKey(key,);
+    if (parsed === undefined)
+      continue;
+    /**
+     Stored batch under the key.
+     */
+    const value = storage.getItem(key,);
+    if (value === null)
+      continue;
+    entries.push({
+      parsed,
+      value,
+    },);
+  }
+  return entries.toSorted(function byRunOrder(first, second,) {
+    return compareLogKeys({
+      first: first.parsed,
+      second: second.parsed,
+    },);
+  },);
+}
 
 /**
  Sink factories under test, read from the built artifact's `sinks` namespace.
@@ -52,12 +114,18 @@ function createQuotaStorage(byteBudget: number,): Storage & { readonly removed: 
   const used = { bytes: 0, };
   return {
     removed,
+    get length() {
+      return store.size;
+    },
     clear(): void {
       store.clear();
       used.bytes = 0;
     },
     getItem(key: string,) {
       return store.get(key,) ?? null;
+    },
+    key(slot: number,) {
+      return [...store.keys(),][slot] ?? null;
     },
     setItem(key: string, value: string,): void {
       const priorLength = store.get(key,)?.length ?? 0;
@@ -90,8 +158,14 @@ function createFlakyStorage(): Storage & { readonly removed: string[]; } {
   const calls = { setItem: 0, };
   return {
     removed,
+    get length() {
+      return store.size;
+    },
     getItem(key: string,) {
       return store.get(key,) ?? null;
+    },
+    key(slot: number,) {
+      return [...store.keys(),][slot] ?? null;
     },
     setItem(key: string, value: string,): void {
       calls.setItem += 1;
@@ -184,16 +258,15 @@ await describe({
         await sink.write(record,);
 
         // Below every flush trigger, nothing has reached the store yet.
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.0',),)
-          .toBe(null,);
+        expect(readLogEntries(),)
+          .toHaveLength(0,);
 
         await sink.flush?.();
 
         // The drained buffer lands as one batch on the first counter slot.
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.0',),)
-          .toBe(JSON.stringify(record,),);
+        expect(readLogEntries()
+          .map(entry => entry.value,),)
+          .toEqual([JSON.stringify(record,),],);
       },
     },),
 
@@ -226,12 +299,10 @@ await describe({
 
         // Both records share one newline-joined batch under the first slot, in
         // write order, with no second key claimed.
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.0',),)
-          .toBe(`${JSON.stringify(first,)}\n${JSON.stringify(second,)}`,);
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.1',),)
-          .toBe(null,);
+        expect(readLogEntries()
+          .map(entry => entry.value,),)
+          .toEqual([`${JSON.stringify(first,)}
+${JSON.stringify(second,)}`,],);
       },
     },),
 
@@ -259,9 +330,14 @@ await describe({
         const pastDeadlineMs = 400;
         await wait(pastDeadlineMs,);
 
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.0',),)
-          .toBe(JSON.stringify(record,),);
+        /**
+         Batches equal to this test's own record; the harness logger also writes
+         its own run-scoped entries into the shared sessionStorage during the wait.
+         */
+        const ownBatches = readLogEntries()
+          .filter(entry => entry.value === JSON.stringify(record,),);
+        expect(ownBatches,)
+          .toHaveLength(1,);
       },
       timeout: 5_000,
     },),
@@ -293,12 +369,12 @@ await describe({
         await sink.write(small,);
         await sink.write(large,);
 
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.0',),)
-          .toBe(JSON.stringify(small,),);
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.1',),)
-          .toBe(JSON.stringify(large,),);
+        expect(readLogEntries()
+          .map(entry => entry.value,),)
+          .toEqual([
+            JSON.stringify(small,),
+            JSON.stringify(large,),
+          ],);
       },
     },),
 
@@ -325,17 +401,16 @@ await describe({
           ),
         );
 
+        /**
+         Batch indices still present after eviction.
+         */
+        const presentIndices = readLogEntries()
+          .map(entry => entry.parsed.index,);
         // The newest slot always lands; the very first was reclaimed long ago.
-        expect(
-          globalThis.sessionStorage
-            .getItem(`monochromatic.log.${writeCount - 1}`,) !== null,
-        )
-          .toBe(true,);
-        expect(
-          globalThis.sessionStorage
-            .getItem('monochromatic.log.0',) !== null,
-        )
-          .toBe(false,);
+        expect(presentIndices,)
+          .toContain(writeCount - 1,);
+        expect(presentIndices,)
+          .not.toContain(0,);
       },
     },),
 
@@ -361,19 +436,13 @@ await describe({
         await sink.write({ level: 'info', message: chunk, timestamp: 2, },);
 
         // Exactly the oldest slot was proactively reclaimed; the two newest stay.
-        expect(fake.removed
-          .join(',',),)
-          .toBe('monochromatic.log.0',);
-        expect(
-          globalThis.sessionStorage
-            .getItem('monochromatic.log.0',) !== null,
-        )
-          .toBe(false,);
-        expect(
-          globalThis.sessionStorage
-            .getItem('monochromatic.log.2',) !== null,
-        )
-          .toBe(true,);
+        expect(fake.removed,)
+          .toHaveLength(1,);
+        expect(parseLogKey(fake.removed[0] ?? '',).parsed?.index,)
+          .toBe(0,);
+        expect(readLogEntries(fake)
+          .map(entry => entry.parsed.index,),)
+          .toEqual([1, 2,],);
       },
     },),
 
@@ -419,14 +488,13 @@ await describe({
         // evict both owned entries, then report and return rather than loop.
         await sink.write({ level: 'error', message: 'Z'.repeat(budget * 2,), timestamp: 2, },);
 
+        expect(fake.removed,)
+          .toHaveLength(2,);
         expect(fake.removed
-          .join(',',),)
-          .toBe('monochromatic.log.0,monochromatic.log.1',);
-        expect(
-          globalThis.sessionStorage
-            .getItem('monochromatic.log.2',) !== null,
-        )
-          .toBe(false,);
+          .map(key => parseLogKey(key,).parsed?.index,),)
+          .toEqual([0, 1,],);
+        expect(readLogEntries(fake),)
+          .toHaveLength(0,);
       },
     },),
 
@@ -445,11 +513,8 @@ await describe({
         // A non-quota failure is reported without touching earlier entries.
         expect(fake.removed.length,)
           .toBe(0,);
-        expect(
-          globalThis.sessionStorage
-            .getItem('monochromatic.log.0',) !== null,
-        )
-          .toBe(true,);
+        expect(readLogEntries(fake),)
+          .toHaveLength(1,);
       },
     },),
 
@@ -505,6 +570,179 @@ await describe({
     },),
 
     it({
+      name: 'two sink instances in one tab keep their batches under distinct keys',
+      fn: async ({ sinon, },) => {
+        globalThis.sessionStorage
+          .clear();
+        /**
+         Random values forced apart so the two run identities cannot share a nonce.
+         */
+        const random = sinon.stub(Math, 'random',);
+        random.onFirstCall()
+          .returns(0.1,);
+        random.onSecondCall()
+          .returns(0.2,);
+        const first = createSessionStorageSink();
+        const second = createSessionStorageSink();
+        /**
+         Batch written through the first sink instance.
+         */
+        const firstRecord: LogRecord = {
+          level: 'warn',
+          message: 'first sink',
+          timestamp: 1,
+        };
+        /**
+         Batch written through the second sink instance.
+         */
+        const secondRecord: LogRecord = {
+          level: 'warn',
+          message: 'second sink',
+          timestamp: 2,
+        };
+
+        await first.write(firstRecord,);
+        await second.write(secondRecord,);
+
+        /**
+         Both landed batches parsed from their run-scoped keys.
+         */
+        const entries = readLogEntries();
+        expect(entries,)
+          .toHaveLength(2,);
+        expect(entries.map(entry => entry.value,),)
+          .toContain(JSON.stringify(firstRecord,),);
+        expect(entries.map(entry => entry.value,),)
+          .toContain(JSON.stringify(secondRecord,),);
+        expect(entries[0]?.parsed.nonce,)
+          .not.toBe(entries[1]?.parsed.nonce,);
+      },
+    },),
+
+    it({
+      name: 'adopts prior-run entries and evicts them oldest-first under the cap, skipping foreign keys',
+      fn: async () => {
+        const fake = createQuotaStorage(detectSessionStorageQuotaChars() * 2,);
+        fake.setItem('monochromatic.log.1000.aaaa.0', 'x'.repeat(MIB,),);
+        fake.setItem('monochromatic.log.2000.bbbb.0', 'x'.repeat(MIB,),);
+        fake.setItem('monochromatic.log.legacy-note', 'host data',);
+        fake.setItem('monochromatic.log.3000.cccc.nan', 'malformed',);
+        fake.setItem('host.setting', 'left alone',);
+        using _restore = installFakeStorage(fake,);
+        const sink = createSessionStorageSink();
+
+        /**
+         Record large enough to breach the half-quota cap with both adopted entries counted.
+         */
+        const ownRecord: LogRecord = {
+          level: 'error',
+          message: 'y'.repeat(MIB,),
+          timestamp: 0,
+        };
+        await sink.write(ownRecord,);
+
+        expect(fake.removed,)
+          .toEqual(['monochromatic.log.1000.aaaa.0',],);
+        expect(fake.getItem('monochromatic.log.2000.bbbb.0',),)
+          .not.toBeNull();
+        expect(fake.getItem('monochromatic.log.legacy-note',),)
+          .toBe('host data',);
+        expect(fake.getItem('monochromatic.log.3000.cccc.nan',),)
+          .toBe('malformed',);
+        expect(fake.getItem('host.setting',),)
+          .toBe('left alone',);
+        expect(readLogEntries(fake)
+          .map(entry => entry.value,),)
+          .toContain(JSON.stringify(ownRecord,),);
+      },
+    },),
+
+    it({
+      name: 'keeps a legacy flat first batch when a new run writes its own first batch under a run-scoped key',
+      fn: async () => {
+        const fake = createQuotaStorage(detectSessionStorageQuotaChars() * 2,);
+        fake.setItem('monochromatic.log.0', 'legacy first batch',);
+        using _restore = installFakeStorage(fake,);
+        const sink = createSessionStorageSink();
+
+        /**
+         Routine record flushed through the explicit hook.
+         */
+        const ownRecord: LogRecord = {
+          level: 'info',
+          message: 'new run batch',
+          timestamp: 0,
+        };
+        await sink.write(ownRecord,);
+        await sink.flush?.();
+
+        expect(fake.getItem('monochromatic.log.0',),)
+          .toBe('legacy first batch',);
+        expect(readLogEntries(fake)
+          .map(entry => entry.value,),)
+          .toEqual([JSON.stringify(ownRecord,),],);
+      },
+    },),
+
+    it({
+      name: 'reclaims near-full legacy flat leftovers instead of giving up forever',
+      fn: async () => {
+        const fake = createQuotaStorage(detectSessionStorageQuotaChars() * 2,);
+        fake.setItem('monochromatic.log.0', 'x'.repeat(2 * MIB,),);
+        fake.setItem('monochromatic.log.1', 'x'.repeat(800_000,),);
+        using _restore = installFakeStorage(fake,);
+        using _warn = spyConsoleWarn();
+        const sink = createSessionStorageSink();
+
+        /**
+         Batch whose addition breaches the half-quota cap once leftovers are counted.
+         */
+        const ownRecord: LogRecord = {
+          level: 'error',
+          message: 'y'.repeat(MIB,),
+          timestamp: 0,
+        };
+        await sink.write(ownRecord,);
+
+        expect(fake.removed,)
+          .toEqual(['monochromatic.log.0',],);
+        expect(fake.getItem('monochromatic.log.1',),)
+          .not.toBeNull();
+        expect(readLogEntries(fake)
+          .map(entry => entry.value,),)
+          .toContain(JSON.stringify(ownRecord,),);
+        expect(sinkFailureCount(_warn.calls,),)
+          .toBe(0,);
+      },
+    },),
+
+    it({
+      name: 'reactively evicts adopted prior entries on a quota overflow the tally did not predict',
+      fn: async () => {
+        const fake = createQuotaStorage(1_500_000,);
+        fake.setItem('monochromatic.log.1000.aaaa.0', 'x'.repeat(500_000,),);
+        using _restore = installFakeStorage(fake,);
+        const sink = createSessionStorageSink();
+
+        /**
+         Batch under the proactive cap but beyond the fake store's real capacity.
+         */
+        const ownRecord: LogRecord = {
+          level: 'error',
+          message: 'z'.repeat(1_200_000,),
+          timestamp: 0,
+        };
+        await sink.write(ownRecord,);
+
+        expect(fake.removed,)
+          .toEqual(['monochromatic.log.1000.aaaa.0',],);
+        expect(readLogEntries(fake)
+          .map(entry => entry.value,),)
+          .toHaveLength(1,);
+      },
+    },),
+
+    it({
       name: 'the flush hook is exposed and draining an empty buffer is a no-op',
       fn: async () => {
         globalThis.sessionStorage
@@ -518,9 +756,8 @@ await describe({
         // Nothing buffered: draining twice claims no key and throws nothing.
         await sink.flush?.();
         await sink.flush?.();
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.0',),)
-          .toBe(null,);
+        expect(readLogEntries(),)
+          .toHaveLength(0,);
       },
     },),
   ],

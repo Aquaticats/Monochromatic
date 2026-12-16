@@ -117,7 +117,7 @@ each spawning dozens of node tasks) alongside the lead's own commands.
 During the failing window those bursts filled the wrapper;
 in a quiet interval the very same `git commit` succeeded on first try
 (11:16:57 UTC,
-captured by the harness in the Verification section below).
+captured by the harness in the Verification section).
 `git`'s threaded lstat spawns one thread per core
 (here 32),
 which is exactly the shape that exhausts a tight task budget first.

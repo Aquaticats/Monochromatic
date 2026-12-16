@@ -24,7 +24,7 @@ fn unsupported_flag_names_index_and_flag() {
 fn compile_renders_index_plus_engine_reason() {
     let reason = CompileError::Syntax {
         pos: 7,
-        message: "'*' is unsupported; use {1,n}".to_string(),
+        message: "'*' is unsupported; use {1,m}".to_string(),
     };
     let rendered = LoadError::Compile {
         index: 2,

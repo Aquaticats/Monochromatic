@@ -408,6 +408,73 @@ await describe({
           },
         }, ),
         it({
+          name: 'logs a completion report failure instead of leaving an unhandled rejection',
+          fn: async () => {
+            const tmp = await mkdtemp(join(scratchRoot(), 'bash-poke-register-', ), );
+            await using cleanup = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                await rm(tmp, { recursive: true, force: true, }, );
+              },
+            };
+            /**
+             Widget changes made before the case fails the surface.
+             */
+            let widgetCalls = 0;
+            const fake = createFakePi();
+            const context = createFakeContext({
+              mode: 'rpc',
+              hasUI: true,
+              onSetWidget(): void {
+                widgetCalls += 1;
+                if (widgetCalls > 1)
+                  throw new Error('widget surface replaced', );
+              },
+            }, );
+            /**
+             Clock advancing past the refresh interval on every read.
+             */
+            let clock = 0;
+            registerBashPoke({
+              pi: fake.api,
+              settings,
+              shell,
+              tmp,
+              now: function tickingClock(): number {
+                clock += 1_000;
+                return clock;
+              },
+            }, );
+            onlyHandler(fake.handlers, 'session_start', )(
+              { type: 'session_start', reason: 'new', },
+              context.ctx,
+            );
+            /**
+             Rejections observed while the job finishes.
+             */
+            const rejections: unknown[] = [];
+            function recordRejection(reason: unknown, ): void {
+              rejections.push(reason, );
+            }
+            process.on('unhandledRejection', recordRejection, );
+            using _rejectionListener = {
+              [Symbol.dispose](): void {
+                process.off('unhandledRejection', recordRejection, );
+              },
+            };
+            await onlyHandler(fake.handlers, 'user_bash', )({
+              type: 'user_bash',
+              command: 'true',
+              excludeFromContext: false,
+              cwd: tmp,
+            }, context.ctx, );
+            expect(await pollUntil(function completionRefreshed(): boolean {
+              return widgetCalls >= 2;
+            }, ), ).toBe(true, );
+            await wait(POLL_INTERVAL_MS, );
+            expect(rejections, ).toHaveLength(0, );
+          },
+        }, ),
+        it({
           name: 'registers no terminal listener outside the interactive TUI',
           fn: async () => {
             const tmp = await mkdtemp(join(scratchRoot(), 'bash-poke-register-', ), );

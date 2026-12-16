@@ -250,11 +250,14 @@ export function collectStrokes(nc: FigmaRecord,): PenpotStroke[] {
 }
 
 /**
- Extract the first SVG path string from a Figma geometry array.
+ Join every SVG path string from a Figma geometry array into one compound path.
+ 
+ Entries without a non-empty path string are skipped. Each entry's winding rule
+ is not represented, because Penpot's path content takes one path string.
  
  @param geometry - Figma fill/stroke geometry value of unknown type
  
- @returns path string, or {@link SKIP} when no path is present
+ @returns space-joined path string, or {@link SKIP} when no path is present
  
  @example
  ```ts
@@ -264,16 +267,18 @@ export function collectStrokes(nc: FigmaRecord,): PenpotStroke[] {
  */
 export function geometryPath(geometry: unknown,): string | typeof SKIP {
   /**
-   First geometry entry, or undefined for an empty/non-array value.
+   Non-empty SVG path strings in geometry order.
    */
-  const [first,] = recordArray(geometry,);
-  if (!isRecord(first,))
-    return SKIP;
-  /**
-   Candidate SVG path string off the first geometry entry.
-   */
-  const {path} = first;
-  return ((typeof path) === 'string') ? path : SKIP;
+  const paths: string[] = [];
+  for (const entry of recordArray(geometry,)) {
+    /**
+     Candidate SVG path string off this geometry entry.
+     */
+    const {path} = entry;
+    if (((typeof path) === 'string') && (path !== ''))
+      paths.push(path,);
+  }
+  return paths.length > 0 ? paths.join(' ',) : SKIP;
 }
 
 /**

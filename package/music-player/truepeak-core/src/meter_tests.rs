@@ -46,6 +46,14 @@ fn zero_channels_is_zero_peak() {
     assert_eq!(true_peak_interleaved(&samples, 0), 0.0);
 }
 
+// The streaming meter itself also accepts a zero-channel construction without panicking.
+#[test]
+fn zero_channel_meter_ignores_fed_samples_without_panicking() {
+    let mut meter = TruePeakMeter::new(0);
+    meter.feed(&[0.5_f32; 8]);
+    assert_eq!(meter.peak(), 0.0);
+}
+
 // The raw sample magnitude is always a lower bound on the reported peak.
 #[test]
 fn peak_is_at_least_max_sample() {

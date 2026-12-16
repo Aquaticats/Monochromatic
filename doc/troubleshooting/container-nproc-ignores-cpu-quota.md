@@ -71,7 +71,7 @@ pub fn get_num_cpus() -> usize {
 The nextest documentation (`site/src/docs/running.md`) names the same function as the meaning of the default
 `num-cpus`.
 The standard library of the image is Rust 1.98.0,
-and the probe above confirms the behavior at runtime.
+and the probe in section `Root cause` confirms the behavior at runtime.
 
 ## Verification
 

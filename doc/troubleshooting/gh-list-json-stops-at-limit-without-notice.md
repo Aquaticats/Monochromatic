@@ -263,7 +263,7 @@ The six constraints:
 
 Decision:
 do not file.
-The draft below is kept as a feature request a future session could re-evaluate.
+The draft in section `Upstream filing decision` is kept as a feature request a future session could re-evaluate.
 Filing is always the poster's decision,
 and a feature request against documented behavior,
 written with agent help,

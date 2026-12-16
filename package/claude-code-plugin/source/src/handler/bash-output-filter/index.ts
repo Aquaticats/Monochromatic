@@ -40,6 +40,37 @@ function isBashToolInput(input: Readonly<Record<string, unknown>>,): input is Ba
 }
 
 /**
+ Quotes the filter script path for the shell that runs the wrapped command.
+ 
+ @param word - shell word to keep as one argument
+ 
+ @returns the word in single quotes safe for `sh`
+ 
+ @example
+ ```ts
+ posixShellQuotedWord("/home/My Name/filter.mjs");
+ ```
+ */
+function posixShellQuotedWord(word: string,): string {
+  /**
+   Single quote character a word can hold.
+   */
+  const singleQuote = "'";
+  /**
+   Shell text that ends the quote, escapes one single quote and reopens it.
+   */
+  const escapedSingleQuote = String.raw`'\''`;
+  /**
+   Word with every single quote closed, escaped and reopened for the shell.
+   */
+  const quotedWord = word.replaceAll(
+    singleQuote,
+    escapedSingleQuote,
+  );
+  return `'${quotedWord}'`;
+}
+
+/**
  Output returned for either supported hook event.
  */
 type BashOutputFilterOutput = PreToolUseOutput | SessionStartOutput;
@@ -149,7 +180,7 @@ function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): B
    Rewritten command pipeline that streams merged output through the filter.
    */
   const wrappedCommand =
-    `set -o pipefail && ${bashInput.command} 2>&1 | node ${filterPath} && true`;
+    `set -o pipefail && ${bashInput.command} 2>&1 | node ${posixShellQuotedWord(filterPath,)} && true`;
 
   return {
     hookSpecificOutput: {
@@ -186,4 +217,5 @@ export {
   bashOutputFilterHandler,
   bashOutputFilterParser,
   bashOutputFilterWriter,
+  posixShellQuotedWord,
 };

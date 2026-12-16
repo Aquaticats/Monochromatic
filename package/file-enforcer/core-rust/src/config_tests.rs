@@ -137,6 +137,22 @@ fn a_package_text_is_decoded_beside_the_repository_wide_texts() {
 }
 
 #[test]
+fn a_shared_text_source_must_stay_inside_the_worktree() {
+    for path in ["/etc/MIT.txt", "../MIT.txt", "LICENSES/./MIT.txt"] {
+        let text = format!(
+            r#"{{"rules": [{{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "L",
+            "texts": {{"MIT": "{path}"}}, "requires": []}}]}}"#
+        );
+        let joined = decode_errors_joined(&text);
+        assert!(joined.contains("/rules/0/texts/MIT"), "{path}: {joined}");
+        assert!(
+            joined.contains("must be a relative path without empty, . or .. segments"),
+            "{path}: {joined}"
+        );
+    }
+}
+
+#[test]
 fn a_legacy_contains_requirement_still_decodes() {
     let text = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "LICENSES",
         "texts": {"GPL-3.0-or-later": "LICENSES/GPL-3.0-or-later.txt"},

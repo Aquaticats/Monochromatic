@@ -13,13 +13,25 @@ import {
   connect,
   type Database,
 } from '@tursodatabase/database';
+import { existsSync, } from 'node:fs';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
 
 import {
+  DEFAULT_DATABASE_PATH,
+  escapeLikeSearchPattern,
   runMigrations,
   SQL_SEARCH_FTS,
   SQL_SEARCH_LIKE,
+  resolveDatabasePath,
   tryEnableFts,
 } from '../../dist/final/node/index.mjs';
+
+/**
+ Package root the tracked-file guard reads.
+ */
+const PACKAGE_ROOT = fileURLToPath(new URL('../../', import.meta.url),);
 
 /**
  Column values for a single seeded task row; `created_at` mirrors `updatedAt`.
@@ -261,6 +273,59 @@ await describe({
   ],
 },);
 
+/**
+ Temporarily removes `DB_PATH` from the process and restores it on disposal.
+
+ @returns Disposable restoring the inherited override, when one existed
+
+ @example
+ ```ts
+ using _unset = withoutDatabasePathOverride();
+ ```
+ */
+function withoutDatabasePathOverride(): { readonly [Symbol.dispose]: () => void; } {
+  /**
+   Value inherited from the test process, when one was set.
+   */
+  const savedDatabasePath = process.env.DB_PATH;
+  delete process.env.DB_PATH;
+  return {
+    [Symbol.dispose](): void {
+      if (savedDatabasePath === undefined)
+        delete process.env.DB_PATH;
+      else
+        process.env.DB_PATH = savedDatabasePath;
+    },
+  };
+}
+
+await describe({
+  name: 'database path',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'resolves the default database under the user data directory',
+      fn: async function defaultsUnderUserData(): Promise<void> {
+        using _unset = withoutDatabasePathOverride();
+        expect(DEFAULT_DATABASE_PATH,).toBe(
+          join(homedir(), '.local', 'share', 'done', 'done.db',),
+        );
+        expect(resolveDatabasePath(),).toBe(DEFAULT_DATABASE_PATH,);
+      },
+    },),
+    it({
+      name: 'ships no legacy seed database at the tracked data path',
+      fn: async function noLegacySeed(): Promise<void> {
+        /**
+         Path the old tracked seed database occupied before its removal.
+         */
+        const legacySeedPath = join(PACKAGE_ROOT, 'data', 'done.db',);
+        expect(existsSync(legacySeedPath,),).toBe(false,);
+      },
+    },),
+  ],
+},);
+
 await describe({
   name: 'LIKE search fallback',
   children: [
@@ -282,12 +347,107 @@ await describe({
           },
         },);
         /**
+         Bound escaped pattern shared by the title, description, and tags predicates.
+         */
+        const pattern = escapeLikeSearchPattern('groc',);
+        /**
          Substring-matched rows from the LIKE fallback query.
          */
-        const rows = (await (await database.prepare(SQL_SEARCH_LIKE,)).all('%groc%', '%groc%',)) as { id: string; }[];
+        const rows = (await (await database.prepare(SQL_SEARCH_LIKE,)).all(pattern, pattern, pattern,)) as { id: string; }[];
         expect(rows.map(function toId(row,) {
           return row.id;
         },),).toEqual(['g',],);
+      },
+    },),
+    it({
+      name: 'matches a tag-only task in the LIKE fallback',
+      fn: async function matchesTagOnly(): Promise<void> {
+        /**
+         Freshly migrated database under test.
+         */
+        const database = await freshDatabase();
+        await insertTask({
+          database,
+          seed: {
+            id: 'tagged',
+            title: 'Weekly shop',
+            description: 'milk and eggs',
+            tags: '["home"]',
+            updatedAt: '2024-01-01',
+          },
+        },);
+        /**
+         Bound escaped pattern for the tag text.
+         */
+        const pattern = escapeLikeSearchPattern('home',);
+        /**
+         Rows returned by the LIKE fallback when the search matches only tags.
+         */
+        const rows = (await (await database.prepare(SQL_SEARCH_LIKE,)).all(pattern, pattern, pattern,)) as { id: string; }[];
+        expect(rows.map(function toId(row,) {
+          return row.id;
+        },),).toEqual(['tagged',],);
+      },
+    },),
+    it({
+      name: 'treats percent and underscore in the query as literal characters',
+      fn: async function escapesWildcards(): Promise<void> {
+        /**
+         Freshly migrated database under test.
+         */
+        const database = await freshDatabase();
+        await insertTask({
+          database,
+          seed: {
+            id: 'percent',
+            title: '100% pure',
+            description: 'x',
+            tags: '[]',
+            updatedAt: '2024-01-01',
+          },
+        },);
+        await insertTask({
+          database,
+          seed: {
+            id: 'plain-percent',
+            title: '100 apples',
+            description: 'x',
+            tags: '[]',
+            updatedAt: '2024-01-02',
+          },
+        },);
+        await insertTask({
+          database,
+          seed: {
+            id: 'underscore',
+            title: 'a_b',
+            description: 'x',
+            tags: '[]',
+            updatedAt: '2024-01-03',
+          },
+        },);
+        await insertTask({
+          database,
+          seed: {
+            id: 'plain-underscore',
+            title: 'axb',
+            description: 'x',
+            tags: '[]',
+            updatedAt: '2024-01-04',
+          },
+        },);
+        /**
+         Runs the LIKE fallback with the escaped pattern for one query.
+         */
+        async function likeIds(query: string,): Promise<string[]> {
+          const pattern = escapeLikeSearchPattern(query,);
+          const rows = (await (await database.prepare(SQL_SEARCH_LIKE,)).all(pattern, pattern, pattern,)) as { id: string; }[];
+          return rows.map(function toId(row,) {
+            return row.id;
+          },);
+        }
+        expect(await likeIds('100%',),).toEqual(['percent',],);
+        expect(await likeIds('a_b',),).toEqual(['underscore',],);
       },
     },),
   ],

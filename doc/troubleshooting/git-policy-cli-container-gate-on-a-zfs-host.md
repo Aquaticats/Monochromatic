@@ -44,7 +44,7 @@ This host fails 185.
 The mise task cannot be run as written in the main checkout either:
 its first step `cargo-shadow lean records target/verification` fails with status 127,
 because `cargo-shadow` is not on the checkout's `PATH` (`mise ls` prints nothing).
-Every run below is the task's second step,
+Every run in section `Symptom` is the task's second step,
 `node bin/test-native-container.ts`,
 or the image it builds,
 run the way the gate runs it.
@@ -122,8 +122,7 @@ Two shapes of failure appear:
 the test's own create fails
 (`worktree file: Os { code: 84, ... }`),
 or the fixture's Git command fails
-(`git ["branch", "lost-\xFF"] failed: fatal: cannot lock ref ... Unable to create ... Invalid or
-incomplete multibyte or wide character`).
+(`git ["branch", "lost-\xFF"] failed: fatal: cannot lock ref ... Unable to create ... Invalid or incomplete multibyte or wide character`).
 
 The 108 tests this cause covers include every one whose name says so,
 for example `candidate::candidate_store::tree_tests::a_pushed_tree_lists_a_name_that_is_not_utf8_exactly`,
@@ -136,7 +135,7 @@ The full list is `cause-A-non-utf8-name.txt`,
 in the investigation folder named at the end of this doc.
 
 Positive control:
-all 108 pass once the fixture root is a tmpfs (the workaround below).
+all 108 pass once the fixture root is a tmpfs (the workaround in section `Cause A: a name that is not UTF-8 is refused (108 tests)`).
 
 ### Cause A is answered by the controls themselves
 
@@ -209,7 +208,7 @@ which is on the dataset above,
 and met this cause on 2026-11-27.
 Its own answer and its red and green runs are recorded in
 `package/forbidden-strings/cli/doc/embedding-control-on-a-file-system-that-refuses-a-name-that-is-not-utf8.md`;
-this section keeps only the fact that the refusing layer is the same one described above.
+this section keeps only the fact that the refusing layer is the same one described in section `The scanner's package met the same cause (issue 6491)`.
 
 ### The inner half's Git holds no capability (issue 6459)
 
@@ -443,15 +442,11 @@ which returns the bytes of that commit;
 the numbers above are that read.
 A rendered-page check was attempted and the browser could not start in this session (see "What does not work").
 
-The ten tests (`cause-D-fsmonitor.txt`) are `invocation::hooks_off::tests::{a_forwarded_start_runs_the_core_fsmonitor_program,
-the_wrappers_own_start_never_runs_the_core_fsmonitor_program}`,
-`repo_read::repo_read_config_typed::tests::{the_query_readers_equal_git_under_a_user_level_fsmonitor_true,
-the_query_readers_equal_git_when_the_monitor_cannot_start}`,
+The ten tests (`cause-D-fsmonitor.txt`) are `invocation::hooks_off::tests::{a_forwarded_start_runs_the_core_fsmonitor_program, the_wrappers_own_start_never_runs_the_core_fsmonitor_program}`,
+`repo_read::repo_read_config_typed::tests::{the_query_readers_equal_git_under_a_user_level_fsmonitor_true, the_query_readers_equal_git_when_the_monitor_cannot_start}`,
 `repo_read::repo_read_index::tests::an_index_with_the_monitor_and_untracked_cache_extensions_is_read`,
-`binary_hooks_off_escape::{a_forwarded_command_runs_the_core_fsmonitor_program,
-a_wrapped_commit_never_runs_the_core_fsmonitor_program}`,
-`native_git_bound::{a_native_git_command_that_never_answers_ends_at_its_bound_and_names_it,
-a_native_git_read_ended_at_its_bound_does_not_wait_for_a_hook_s_descendant}` and
+`binary_hooks_off_escape::{a_forwarded_command_runs_the_core_fsmonitor_program, a_wrapped_commit_never_runs_the_core_fsmonitor_program}`,
+`native_git_bound::{a_native_git_command_that_never_answers_ends_at_its_bound_and_names_it, a_native_git_read_ended_at_its_bound_does_not_wait_for_a_hook_s_descendant}` and
 `service_landing_state::a_native_git_read_that_never_answers_ends_at_the_harness_bound_and_names_it`.
 The four `hooks_off`/`hooks_off_escape` controls exist to prove that the wrapper *does* run the
 person's monitor and the wrapper's own Git does not,
@@ -928,7 +923,7 @@ and only a denial the read maps to a failing test is a finding.
 ## Verification
 
 Versions:
-the image above (rustc 1.100.0,
+the image in section `Verification` (rustc 1.100.0,
 git 2.56.1,
 cargo-nextest 0.9.151),
 podman 6.2.0,
@@ -986,7 +981,7 @@ E 2,
 F 3,
 G 1 and H 2.
 The one name no list holds is `package_repair::pnpm_runs_in_the_new_worktree_only`,
-which the cause G passage above names:
+which the cause G passage in section `Verification` names:
 it failed in the full suite and passed in both filtered arms.
 It is also the only name of the 185 absent from the as-is arm's first run's 184 failures,
 and one of the two absent from its second run's 183 (the flood control is the other),
@@ -995,7 +990,7 @@ so it moves with the host's load as cause G says.
 The full suite ran once on `main`'s build,
 as the control:
 185 of 9,173 failed,
-listed above.
+listed in section `Verification`.
 The earlier session's LFS branch failed 187 of 9,189;
 comparing the two lists leaves four differences and
 every one of them is a test that failed in one run and passed in another of the same tree
@@ -1035,7 +1030,7 @@ the gate accepted only `--memory`,
 the two `runGateContainer` calls in `bin/test-native-container.ts`).
 So each is a change to the gate,
 not to the host,
-which is what the fix below does.
+which is what the fix in section `Verified workarounds that change no host setting` does.
 
 ### A tmpfs the container makes for itself
 
@@ -1054,8 +1049,7 @@ The gate's `podman run` adds `--tmpfs /gate-fixtures:rw,size=1500m,mode=1777 --e
   so the mount-dependent controls exercise the "birth time present,
   mount on the local list,
   Git may run a monitor" arms and no longer exercise the absent-birth-time and FUSE arms;
-  `lock::lock_birth_times::tests::
-  the_hidden_and_coarse_arms_report_what_other_file_systems_do` remains the synthetic control for those arms.
+  `lock::lock_birth_times::tests:: the_hidden_and_coarse_arms_report_what_other_file_systems_do` remains the synthetic control for those arms.
   In the measured arm two location controls examined nothing about the moved root,
   because each returned early when the variable was set (`src/native/binary/binary_fixture_tests.rs` and
   `src/native/testing/test_support_tests.rs`);
@@ -1530,7 +1524,7 @@ each in the gate's own containers
 
 - The first run,
   on a tmpfs at `/gate-fixtures`,
-  before the five controls above were fixed:
+  before the five controls in section `Measured after the changes` were fixed:
   `9173 tests run: 9166 passed (5 slow), 7 failed, 28 skipped` in 743 s.
   Its two failures besides those five are the standing pair below,
   and its Clippy step compiled clean from the mounted locked toolchain (the gate's refusal named only the test run).
@@ -1557,7 +1551,7 @@ each in the gate's own containers
   The gate's own refusal text went to the driver's stdout and survives only in that driver's session record,
   `run-1/feed.jsonl` of the same folder,
   which is not kept as evidence here;
-  the two logs above are what the claim rests on.
+  the two logs in section `Measured after the changes` are what the claim rests on.
 - The second run,
   on the root below `/work`,
   after the fixture-root,
@@ -1615,8 +1609,7 @@ each in the gate's own containers
   the harness that started it was stopped and its captured output went with the client
   (`scratch/clippy-run-2-final-tree.log`).
   Commit `8d1122a6ae` names the second binding apart,
-  and the same step over the fixed tree then finished with `Finished dev profile [unoptimized] [debuginfo]
-  target(s) in 2m 13s` and no warning or error line (`scratch/clippy-run-2-fixed.log`);
+  and the same step over the fixed tree then finished with `Finished dev profile [unoptimized] [debuginfo] target(s) in 2m 13s` and no warning or error line (`scratch/clippy-run-2-fixed.log`);
   the two logs' differing outcomes are what shows that step reads this tree rather than a stale image.
 - No third gate run was started,
   as the task set for this fix allows two.
@@ -1643,7 +1636,7 @@ each in the gate's own containers
   and the run that met it reported it.
 - The cloning arm of cause E was not exercised here:
   this host has no btrfs and no overlay mount,
-  so the runs above printed that the `ioctl` sweep did not run.
+  so the runs in section `What these changes do not cover` printed that the `ioctl` sweep did not run.
   The list control still requires every listed call on a cloning root,
   and `may_clone` is the product's own answer to which file systems those are;
   a btrfs host is where the sweep itself runs again,
@@ -2086,7 +2079,7 @@ and the same filter with another run's id listed nothing.
 A gate stopped by its own deadline says so in its refusal
 (`podman run was still running after ... ms, the bound it is given`);
 a status 137 with a memory kill names the kernel's own kill,
-as the section named above records;
+as the section named in section `How to tell` records;
 and a signal count with neither is a signal whose sender no record here names.
 
 ### The fix
@@ -3127,8 +3120,7 @@ on this tree before the fix,
 with the plant issue 6343's integration pass used
 (a start that finds the count file already there hangs instead of writing its own number):
 `FAIL ... a_shadow_whose_init_was_cut_is_made_again_in_a_fresh_directory`,
-`the second start made the shadow: GitFailure("... a bulk step ran for 0 seconds,
-the longest the wrapper lets one step run, and was ended")`.
+`the second start made the shadow: GitFailure("... a bulk step ran for 0 seconds, the longest the wrapper lets one step run, and was ended")`.
 Red again with the same control's real route forced,
 a one second delay before the count write on the first start,
 which loses that write exactly as a ceiling does:
@@ -3194,8 +3186,7 @@ Red,
 with a one second delay on the second start before real Git runs,
 before the fix:
 `FAIL ... a_shadow_whose_init_was_cut_is_made_again_in_a_fresh_directory`,
-`the second start made the shadow: GitFailure("... a bulk step ran for 0 seconds,
-the longest the wrapper lets one step run, and was ended")`.
+`the second start made the shadow: GitFailure("... a bulk step ran for 0 seconds, the longest the wrapper lets one step run, and was ended")`.
 The delay is now part of the control's stand-in,
 `THE_START_MADE_AGAIN_TAKES` (`shadow_create_tests.rs:490`),
 so the suite itself holds the fix of window two:
@@ -3257,8 +3248,7 @@ on `main`,
 a `run_git` that returned a cut at once left both controls green.
 
 Red with a plant that makes the second attempt return a cut without starting a program or waiting for one:
-`an attempt ended before its ceiling,
-which a cut of this control's plant cannot do: 532.018781ms`
+`an attempt ended before its ceiling, which a cut of this control's plant cannot do: 532.018781ms`
 (`shadow_create_tests.rs:616`).
 Green with the plant removed:
 `2 tests run: 2 passed`.
@@ -4240,7 +4230,7 @@ That is a window for a command that writes its bytes and waits for a flush.
 A recovery's query flushes nothing,
 so it carries a window of its own:
 `RECOVERY_QUERY_BOUND_SECONDS` in `src/native/binary/binary_support_program_names_and_time_bound.rs`.
-Ten seconds is a hundred and sixty times the slowest of the twelve queries measured above.
+Ten seconds is a hundred and sixty times the slowest of the twelve queries measured in section `The window the query carries`.
 It is a sixth of the fixture's window.
 A query that hangs now fails in its own window.
 That sixth is what keeps the sweep's own end from looking like the bound's:

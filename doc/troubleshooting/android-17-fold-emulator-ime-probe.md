@@ -510,8 +510,7 @@ The retained kernel journal records the deciding emitter and memory boundary:
 Sep 24 20:11:18 bazzite kernel: Memory cgroup out of memory: Killed process 2055528 (qemu-system-x86) total-vm:8001484kB, anon-rss:2062252kB, file-rss:53928kB, shmem-rss:0kB, UID:1000 pgtables:9928kB oom_score_adj:200
 ```
 
-`journalctl -k --since '2026-09-24 20:08:00' --until
-'2026-09-24 20:12:00'` reproduces the diagnostic while that journal is retained.
+`journalctl -k --since '2026-09-24 20:08:00' --until '2026-09-24 20:12:00'` reproduces the diagnostic while that journal is retained.
 This is a **container-limit failure**,
 not evidence that a keyboard-free Fold cannot display Gboard or that the app passes D50.
 The `mvm` alternative was checked without creating a VM:

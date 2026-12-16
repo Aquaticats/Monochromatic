@@ -24,7 +24,7 @@ on the same evening a release pass wrote `keep/review.md` from a subagent withou
 Claude Code is distributed as a single bundled program,
 `~/.local/share/claude/versions/2.1.331` on this machine,
 and its source is not published.
-The text below was read from that bundle with `rg --text`;
+The text in section `Root cause` was read from that bundle with `rg --text`;
 the names in it are the minifier's.
 The Write tool's `validateInput` refuses when the call comes from a subagent (`agentId` is set)
 and the target's base name matches a fixed pattern:
@@ -64,7 +64,7 @@ what this record uses from it is stated here),
 on 2026-11-24.
 
 Refused,
-with the message above:
+with the message in section `Verification`:
 
 - `report-check.md`
 - `Summary.md`

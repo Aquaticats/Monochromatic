@@ -177,7 +177,7 @@ remove that dependency from the canonical registry.
   lives in [issue #604](https://github.com/Aquaticat/Monochromatic/issues/604)
   (the link keeps the organization name the issue was filed under;
   GitHub redirects it,
-  and the repository moved to `Aquaticats` before 2026-10-15,
+  and the repository moved to `Aquaticats/Monochromatic` before 2026-10-15,
   when `dd0b3afadd` began emitting the new organization),
   along with the Slint generated-code remedy.
 - `file-manager` and `file-manager-gtk-sticky` gain `disallowed_methods = "deny"`,

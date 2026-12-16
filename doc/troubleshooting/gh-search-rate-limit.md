@@ -139,8 +139,7 @@ func (s searcher) Issues(query Query) (IssuesResult, error) {
 }
 ```
 
-The counter only decreases by `numItemsToAdd = min(len(page.Items),
-numItemsToRetrieve)` at `pkg/search/searcher.go:174,178`.
+The counter only decreases by `numItemsToAdd = min(len(page.Items), numItemsToRetrieve)` at `pkg/search/searcher.go:174,178`.
 When a page returns `len(page.Items) == 0`,
 `numItemsToAdd` is `0`,
 so `numItemsToRetrieve` is unchanged and the loop's only remaining exit is `nextPage(link) == 0`.
@@ -384,17 +383,17 @@ not as proof that a fan-out-prone `gh search` is safe.
 
 ## What does not work
 
--   **Looping or polling `gh search` (including retry-on-403).
-    ** Each invocation re-triggers the same fan-out and can drain the whole minute budget;
+-   **Looping or polling `gh search` (including retry-on-403).**
+    Each invocation re-triggers the same fan-out and can drain the whole minute budget;
      retrying on the 403 just waits for the per-minute reset and then burns the next 30 on the next invocation.
      Polling makes it strictly worse.
--   **Lowering `--limit`.
-    ** `--limit` bounds kept items and `per_page`,
+-   **Lowering `--limit`.**
+    `--limit` bounds kept items and `per_page`,
      not the number of requests.
      `--limit 3` still fired 31 requests here.
      Raising or lowering it does not change the empty-page fan-out.
--   **Trusting the `gh api rate_limit` search counter as a green light.
-    ** As above,
+-   **Trusting the `gh api rate_limit` search counter as a green light.**
+    As above,
      the per-minute window resets and a single invocation can consume it entirely,
      so `30/30` is not evidence the next `gh search` will complete.
 
@@ -420,7 +419,7 @@ The closest match is open:
      but it is the same gh pagination-versus-rate-limit defect.
      In the thread,
      maintainer `@BagToad` notes the confusing "hidden request consuming quota",
-     which for issue search is exactly the per-page GraphQL feature detection documented above.
+     which for issue search is exactly the per-page GraphQL feature detection documented in section `Check for an existing issue (done 2026-06-02)`.
 -   [cli/cli#3292](https://github.com/cli/cli/issues/3292) "Does the CLI honor
     response headers for throttling and ratelimits?
     " (open) is the broad rate-limit-handling feature discussion (`--paginate-delay`,
@@ -436,29 +435,29 @@ The contribution is an additive comment on #10426 carrying what the thread lacks
 
 ### Five-constraint audit (for the record)
 
-1.  **Is it really upstream's fault?
-    ** Yes,
+1.  **Is it really upstream's fault?**
+    Yes,
      for the client behaviour.
      The pagination loop in `pkg/search/searcher.go` has no empty-page guard and re-runs feature detection per page.
      The empty-`items`-with-`next`-link response is GitHub's server,
      but the gh client should defend against it rather than fan out.
-2.  **Can upstream fix it?
-    ** Yes,
+2.  **Can upstream fix it?**
+    Yes,
      trivially:
      the four-hunk guard in [gh-search-rate-limit.patch](gh-search-rate-limit.patch).
-3.  **Are they supporting this use case?
-    ** Yes.
+3.  **Are they supporting this use case?**
+    Yes.
      `gh search issues --limit` is a documented,
      first-class command and the pagination is their code.
-4.  **Will they likely fix it?
-    ** Soft yes.
+4.  **Will they likely fix it?**
+    Soft yes.
      The search path is actively maintained (the in-progress advanced-issue-search migration).
      #10426 is open
     and labeled `bug` with no won't-fix signal;
      #3292 shows the team acknowledges rate-limit-handling gaps.
      No maintainer has declined a comparable fix.
-5.  **Have we prototyped a minimal fix?
-    ** Yes,
+5.  **Have we prototyped a minimal fix?**
+    Yes,
      verified pre-patch failing and post-patch passing with the full `pkg/search` suite green
     ([gh-search-rate-limit.patch](gh-search-rate-limit.patch)).
 
@@ -469,7 +468,7 @@ not a new issue.
 ### Additive comment posted to cli/cli#10426
 
 Posted 2026-06-02 as [cli/cli#10426 (comment)](https://github.com/cli/cli/issues/10426#issuecomment-4607753229).
-The text below is the as-posted record.
+The text in section `Additive comment posted to cli/cli#10426` is the as-posted record.
 
 ~~~md
 A related and arguably worse manifestation of this, on `gh search issues`
@@ -590,7 +589,7 @@ The advanced issue-search index retains stale ghost records of the formerly-enab
      every recent `repos/jdx/mise/issues` entry is a pull request,
      and there are zero non-PR issues.
 
-This ghost index is also the server-side trigger for the fan-out documented above:
+This ghost index is also the server-side trigger for the fan-out documented in section `The date qualifier works; the data is a frozen ghost index`:
 `gh search issues --repo jdx/mise` walks empty issue pages because the issues are disabled.
 
 ### What this means in practice

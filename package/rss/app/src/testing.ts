@@ -82,3 +82,42 @@ export { getOPMLTexts, } from './opml-text.ts';
  @internal
  */
 export { getOutlinesFromOpmls, } from './outline.ts';
+
+/**
+ Server port and fetch cache interval parsed from the environment, with the
+ salt computation so tests can run the parsing under controlled environment
+ values.
+
+ @internal
+ */
+export {
+  getFetchSalt,
+  FETCH_INTERVAL_MS,
+} from './interval.ts';
+
+/**
+ Validated server port parsed from `RSS_PORT`.
+
+ @internal
+ */
+export { PORT, } from './port.ts';
+
+/**
+ Client script bundle read at module load, exported so tests can run the asset
+ read from a working directory other than the package root.
+
+ @internal
+ */
+export { js, } from './asset.ts';
+
+/**
+ OPML source URL schema and `.env` discovery markers, exported so tests can
+ exercise the file-URL branch with and without a discoverable `.env`.
+
+ @internal
+ */
+export {
+  DOT_ENV_ABSENT,
+  DOT_ENV_PATH,
+  getOpmls,
+} from './opmls.ts';

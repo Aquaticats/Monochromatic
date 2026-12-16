@@ -145,7 +145,7 @@ on every dataset whose `sync` property is not `disabled`
     }
 ```
 
-The code above the wait gives the reason in a comment
+The code in section `OpenZFS makes that linkat wait for the transaction group` the wait gives the reason in a comment
 ([lines 3682 to 3690][zfs-no-zil]):
 
 ```c
@@ -225,7 +225,7 @@ txg 306268: open 26.15 quiesce 0.00 wait 0.00 sync 12.61 | 1176 MiB
 So each file a Qt program saves cost one sync,
 up to 26 seconds here,
 and a program that saves several while it starts takes minutes to appear.
-Measured again at 22:04 with the harness below,
+Measured again at 22:04 with the harness in section `What one sync costs on this pool`,
 one `linkat` of a 4 KiB unnamed file waited 31.1 seconds
 ("Verification",
 the run stamped 2026-11-29T22:03:56-05:00),
@@ -347,7 +347,7 @@ before any setting changed:
 
 And once more on 2026-11-29 after the upstream round began,
 in a folder of this round's scratch folder on the home dataset,
-with the same file as printed above:
+with the same file as printed in section `Harness`:
 
 ```text
 2026-11-29T22:03:56-05:00 | ~/temp/agent/<this round's scratch>/saving-a-file-the-way-qt-does-2026-11-29b | unnamed, then linked: write 0.0 ms, link 10432 ms | named, then renamed: 10.9 ms
@@ -551,7 +551,7 @@ Trade-offs:
   because ZFS then commits transactions only periodically.
   The manual names no bound,
   and this pool's transaction groups closed between 0.01 and 26.15 seconds apart
-  (both listings above),
+  (both listings in section `sync=disabled on the datasets that hold only caches`),
   so the exposure is up to the commit interval in force at the time,
   whose tunable,
   `zfs_txg_timeout`,
@@ -908,7 +908,7 @@ read at 21:33) carries the same wait with two later edits near it:
 `zil_commit(zilog, 0)` now returns an error (`967b15b`,
 2025-08-08) and the wait passes `TXG_WAIT_SUSPEND` when the pool's failmode is `continue` (`af7d609`,
 2025-06-05).
-The release branches carry it as quoted above.
+The release branches carry it as quoted in section `Whether newer releases changed the wait`.
 A blame of those lines on `zfs-2.4.4`,
 at 22:07,
 attributes them to `ace1eae` (2016),
@@ -1013,7 +1013,7 @@ ZFS is in the host kernel and its only device is `/dev/zfs`,
 no container gets a ZFS of its own without that device,
 and no unprivileged implementation is installed (`zfs-fuse` is not).
 So the constraint stays at no,
-and the draft below stays "do not file as-is".
+and the draft in section `The six constraints` stays "do not file as-is".
 What would close it is a guest of the run's own with a file-backed pool,
 which the next round can start under the rules that allow guests.
 
@@ -1132,7 +1132,7 @@ which is a design change to a documented behavior,
 taken deliberately in QTBUG-34562 and used by every Linux `QSaveFile` caller.
 Nothing in this record shows a Qt-side defect.
 A Qt change could dodge the wait by not using an unnamed temporary file,
-and the harness above measures that way at 0.0 to 10.9 ms:
+and the harness in section `Why nothing goes to Qt` measures that way at 0.0 to 10.9 ms:
 it keeps synchronous writes,
 where `sync=disabled` throws them away,
 and it gives up the atomic publish a save to an existing file needs.
@@ -1184,7 +1184,7 @@ as the round of 2026-11-29 left it.
    The cited code was confirmed on `master` at `a45cdc0` and on `zfs-2.4.4` on that day.
 6. Run the draft's reproduction exactly as written.
    Not done for the draft's three-line quotation:
-   the numbers are copied from the run of 22:03 whose command is the harness above,
+   the numbers are copied from the run of 22:03 whose command is the harness in section `Readiness check before anyone files`,
    and the draft does not print that command.
    Anyone re-running it needs the twenty-four-line harness,
    and a draft that omits it asks a reader to take the numbers on trust.

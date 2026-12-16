@@ -1257,8 +1257,39 @@ private class TemplateEvaluation(
     fun evaluate(node: FormulaNode): String = when (node) {
         is TextNode -> node.value
         is WordNode -> node.value
-        is JoinNode -> evaluate(node.left) + evaluate(node.right)
+        is JoinNode -> evaluateJoin(node)
         is CallNode -> evaluateCall(node)
+    }
+
+    // What:     `private fun evaluateJoin(root: JoinNode): String` walks a join tree with a work stack.
+    // Why:      The parser builds one join per `+` and template text has no length cap, so recursion once per join
+    //           would overflow the stack on a long chain; the work stack keeps evaluation iterative.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function evaluateJoin(root: JoinNode): string { /* work stack, append values left to right */ }
+    // ```
+    /** Evaluates a join tree left to right without recursing once per join. */
+    private fun evaluateJoin(root: JoinNode): String {
+        /** Text joined so far. */
+        val output = StringBuilder()
+        /** Nodes still to evaluate, with each left child read before its right child. */
+        val pending = ArrayDeque<FormulaNode>()
+        pending.addLast(root)
+        while (pending.isNotEmpty()) {
+            /** Node taken from the work stack. */
+            val node: FormulaNode = pending.removeLast()
+            when (node) {
+                is JoinNode -> {
+                    pending.addLast(node.right)
+                    pending.addLast(node.left)
+                }
+                is TextNode -> output.append(node.value)
+                is WordNode -> output.append(node.value)
+                is CallNode -> output.append(evaluateCall(node))
+            }
+        }
+        return output.toString()
     }
 
     // What:     `private fun evaluateCall(node: CallNode): String` checks the name and arity, then evaluates the call.

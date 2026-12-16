@@ -135,6 +135,8 @@ export type DosDateTime = {
  
  @returns Two 16-bit words (time and date) in DOS encoding
  
+ @throws When `date` is invalid (its time value is `NaN`)
+ 
  @example
  ```ts
  dosDateTime(new Date(Date.UTC(2024, 5, 15, 12, 30, 30,),),);
@@ -143,13 +145,20 @@ export type DosDateTime = {
  */
 export function dosDateTime(date: Date,): DosDateTime {
   /**
+   Milliseconds since the epoch; an invalid Date yields `NaN`, which has no
+   representable timestamp and must not collapse into zero words.
+   */
+  const time = date.getTime();
+  if (Number.isNaN(time,))
+    throw new Error('zip-writer: cannot encode an invalid Date as a DOS timestamp',);
+  /**
    Instant clamped into the representable range, so an out-of-range date
    yields the nearest real timestamp instead of a wrapped date word.
    */
   const instant = new Date(
     Math.min(
       Math.max(
-        date.getTime(),
+        time,
         DOS_FIRST_INSTANT,
       ),
       DOS_LAST_INSTANT,

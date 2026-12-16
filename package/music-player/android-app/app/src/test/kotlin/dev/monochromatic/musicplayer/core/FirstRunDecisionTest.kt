@@ -181,6 +181,13 @@ class FirstRunDecisionTest {
         assertEquals(FirstRunState.SYSTEM_NO_AUDIO, firstRunDecisionFor(withDeviceAccess).state)
     }
 
+    /** A failed device-library read must not be shown as a device that holds no audio. */
+    @Test
+    fun aFailedDeviceReadIsUnavailableNotNoAudio() {
+        val decision = firstRunDecisionFor(withDeviceAccess.copy(libraryUnavailable = true))
+        assertEquals(FirstRunState.LIBRARY_UNAVAILABLE, decision.state)
+    }
+
     // What:     `playerWhenDeviceLibraryHasTracks` checks that loaded tracks show the player.
     // Why:      With tracks in the device library, the first-run pane must not cover the library.
     //

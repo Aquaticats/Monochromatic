@@ -170,12 +170,16 @@ await describe({
       },
     },),
     it({
-      name: 'rejects a NaN bound, whose comparison would pass anything',
+      name: 'rejects a NaN bound before any timing round runs',
       fn: async () => {
         let thrown: unknown;
+        let growCalls = 0;
         try {
           expectLinearTimeGrowth({
-            grow: (size,) => 'a'.repeat(size,),
+            grow: (size,) => {
+              growCalls += 1;
+              return 'a'.repeat(size,);
+            },
             run: (text,) => text.length,
             size: 64,
             maxRatio: Number.NaN,
@@ -184,6 +188,63 @@ await describe({
           thrown = error;
         }
         verify(thrown instanceof TwoSizeRatioInputError,).toBe(true,);
+        verify(growCalls,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'rejects a non-positive bound before any timing round runs',
+      fn: async () => {
+        let thrown: unknown;
+        let growCalls = 0;
+        try {
+          expectLinearTimeGrowth({
+            grow: (size,) => {
+              growCalls += 1;
+              return 'a'.repeat(size,);
+            },
+            run: (text,) => text.length,
+            size: 64,
+            maxRatio: 0,
+          },);
+        } catch (error) {
+          thrown = error;
+        }
+        verify(thrown instanceof TwoSizeRatioInputError,).toBe(true,);
+        verify(growCalls,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'prints the conservative ratio the verdict compared',
+      fn: async () => {
+        const BASE_SIZE = 10;
+        const DOUBLED_SIZE = 20;
+        const BASE_BEST_MS = 1;
+        const BASE_WORST_MS = 4;
+        const DOUBLED_BEST_MS = 3;
+        const DOUBLED_WORST_MS = 5;
+        const MAX_RATIO = 0.5;
+        const RATIO_DECIMALS = 2;
+        const expectedRatioText = (DOUBLED_BEST_MS / BASE_WORST_MS).toFixed(
+          RATIO_DECIMALS,
+        );
+        const error = new TwoSizeRatioError({
+          measurement: {
+            base: {
+              size: BASE_SIZE,
+              bestMs: BASE_BEST_MS,
+              worstMs: BASE_WORST_MS,
+            },
+            doubled: {
+              size: DOUBLED_SIZE,
+              bestMs: DOUBLED_BEST_MS,
+              worstMs: DOUBLED_WORST_MS,
+            },
+            ratio: DOUBLED_BEST_MS / BASE_BEST_MS,
+          },
+          maxRatio: MAX_RATIO,
+        },);
+        verify(error.message,).toContain(`${expectedRatioText}x per doubling`,);
+        verify(error.message,).toContain('conservative criterion',);
       },
     },),
   ],

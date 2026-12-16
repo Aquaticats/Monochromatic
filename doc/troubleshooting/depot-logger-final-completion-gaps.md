@@ -37,7 +37,7 @@ Elapsed time alone does not prove token expiry.
 Note 2026-12-15T17:54:59-05:00:
 Commit `592d78b143` on 2026-10-29 renamed `package/module/logger.fuzz` to `package/logger/core.fuzz`
 and `package/dev-script/task-util` to `package/monorepo-task/core-exec`.
-The four excerpts below are cited at the paths that revision carries;
+The four excerpts in section `Final authenticated lookup` are cited at the paths that revision carries;
 the current files carry different contents and line counts.
 
 At frozen harness `3d976fe06d22ae01c54aa206cf021a78374a3b06`,

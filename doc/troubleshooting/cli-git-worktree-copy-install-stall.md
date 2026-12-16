@@ -12,7 +12,7 @@ this repository switches its installed program and its settings file when it ins
 This record keeps the names of its time.
 
 Note 2026-11-09:
-the `package/git-policy/cli/src/worktree-copy/` citations below are historical.
+the `package/git-policy/cli/src/worktree-copy/` citations in section `cli-git 0.0.1: linked-worktree copy stalls, blocks other worktrees, and leaves an unrecoverable journal` are historical.
 The folder's successors are `package/git-policy/cli/src/native/worktree_copying/`,
 whose `mod.rs` declares one module per file,
 and the TypeScript wrapper left the tree on 2026-10-13 in `642b6d72cb`.

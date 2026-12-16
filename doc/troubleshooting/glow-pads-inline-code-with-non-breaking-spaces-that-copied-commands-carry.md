@@ -268,7 +268,7 @@ Filing would put the poster's account in front of maintainers with a report agai
 and whether to post anything is the poster's decision alone.
 No readiness check was run,
 because no draft is marked fileable.
-The draft below is kept as a record and is not to be filed as it stands.
+The draft in section `Upstream filing decision` is kept as a record and is not to be filed as it stands.
 
 Draft,
 do not file as-is:

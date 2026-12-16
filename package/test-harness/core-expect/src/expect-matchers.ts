@@ -125,7 +125,10 @@ export function buildMatchers(
   return {
     // Core value matchers live in a sibling module to keep this file
     // under the line-count limit; merged in here so the set is whole.
-    ...buildCoreMatchers({ a, },),
+    ...buildCoreMatchers({
+      a,
+      actual,
+    },),
 
     // Collection matchers (`toAllBe`, `toAllEqual`, `toSatisfyAll`) compare
     // every element of an array actual; also a sibling module for line count.
@@ -188,7 +191,7 @@ export function buildMatchers(
       a.to
         .have
         .been
-        .calledWith(...args,);
+        .calledWithExactly(...args,);
     },
 
     toHaveBeenLastCalledWith:

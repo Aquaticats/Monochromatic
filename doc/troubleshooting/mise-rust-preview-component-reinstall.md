@@ -369,7 +369,7 @@ Note 2026-12-15T17:55:54-05:00:
 `mise.no-env.toml` and `file-enforcer.config.ts` were deleted in `7bbe5719d5`,
 which made `mise.no-env.toml` the hand-written `mise.toml`;
 the tools it declared have since moved to `chromapm.plan.jsonc` and `chromapm.lock.json`.
-The workaround below is historical:
+The workaround in section `Use rustup's listed alias in the project config` is historical:
 do not edit a missing file,
 and the line numbers and quoted `file-enforcer.config.ts` text belong to the pre-cutover revision.
 

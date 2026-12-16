@@ -209,8 +209,8 @@ Nothing to file,
 and nothing was filed or commented.
 Walking the 6-constraint check stops at the first constraint:
 
-1.  **Is it really upstream's fault?
-    ** No.
+1.  **Is it really upstream's fault?**
+    No.
      Auto-installing a `+toolchain` is rustup's documented convenience,
      it is switchable with `RUSTUP_AUTO_INSTALL=0`,
     and it writes to exactly the `RUSTUP_HOME` it was given.

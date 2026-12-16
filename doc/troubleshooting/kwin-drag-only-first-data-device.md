@@ -247,7 +247,7 @@ printf 'drop-file /tmp/hello.txt\n'   | socat - UNIX-CONNECT:/tmp/nws.sock  # ok
    None help:
    the events never reach the app's device,
    so no amount of dispatching on that device surfaces them.
-   These were dead ends from the "our queue misses the events" wrong reading above.
+   These were dead ends from the "our queue misses the events" wrong reading in section `What does not work`.
 - Making the app's data device on the same `wl_seat` proxy winit uses.
    Irrelevant:
   KWin keys on `wl_client`,
@@ -267,7 +267,7 @@ Wayland,
 or data-device behavior.
 The six-constraint check follows;
 all six hold,
-so the draft below is fileable.
+so the draft in section `Upstream filing artifact` is fileable.
 Filing is the poster's decision.
 Posting puts a real person's account in front of trust and blocklist systems that can close or lock reports from unvouched accounts;
 a maintainer can denounce the poster,

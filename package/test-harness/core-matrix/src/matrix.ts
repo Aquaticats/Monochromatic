@@ -33,6 +33,11 @@ import {
 import { resolveBaseImage, } from './cachyos-image.ts';
 import { discoverTestFiles, } from './discover.ts';
 import { runHost, } from './host.ts';
+import {
+  formatLabel,
+  shortFileName,
+} from './matrix-cell-labels.ts';
+import { validateMatrixOptions, } from './matrix-option-validation.ts';
 import type {
   Combination,
   ExcludeEntry,
@@ -197,39 +202,6 @@ function applyExcludes({
 
 //endregion Cartesian product
 
-//region Label formatting
-
-/**
- Formats a human-readable label for a combination.
- Used in test names and log output.
- 
- @param combination - Combination to format
- 
- @returns label like `'container:ubuntu / root / bun'`
- */
-function formatLabel(combination: Combination,): string {
-  return `${combination.os} / ${combination.user} / ${combination.runtime}`;
-}
-
-/**
- Extracts a short filename from an absolute path for display.
- 
- @param filePath - Absolute path
- 
- @returns filename without directory
- */
-function shortFileName(filePath: string,): string {
-  /**
-   Captured to reuse in both the absent-separator guard and the slice offset.
-   */
-  const lastSlash = filePath.lastIndexOf('/',);
-  if (lastSlash === (-1))
-    return filePath;
-  return filePath.slice(lastSlash + 1,);
-}
-
-//endregion Label formatting
-
 //region Execution dispatch
 
 /**
@@ -244,6 +216,8 @@ function shortFileName(filePath: string,): string {
  
  @param l - Logger tagged with the caller's scope
  
+ @param timeout - Milliseconds the combination's process may run before it is killed; absent means no time bound
+ 
  @returns stdout from the execution
  
  @throws Error when the combination fails or uses an unimplemented protocol
@@ -253,11 +227,13 @@ function executeCombination({
   monorepoRoot,
   cachyosImage,
   l: parentLogger,
+  timeout,
 }: {
   readonly combination: Combination;
   readonly monorepoRoot: string;
   readonly cachyosImage?: string;
   readonly l: Logger;
+  readonly timeout?: number;
 },): Promise<string> {
   /**
    Logger tagged with this function, so a backend's forwarded stderr line names the dispatch that reached it.
@@ -276,6 +252,7 @@ function executeCombination({
     return runHost({
       combination,
       l,
+      ...(timeout === undefined ? {} : { timeout, }),
     },);
 
   if (parsed.protocol
@@ -285,6 +262,7 @@ function executeCombination({
       monorepoRoot,
       ...(cachyosImage === undefined ? {} : { cachyosImage, }),
       l,
+      ...(timeout === undefined ? {} : { timeout, }),
     },);
   }
 
@@ -318,7 +296,12 @@ const DEFAULT_CONCURRENCY = 4;
  
  @param exclude - Combinations to exclude from the cartesian product
  
- @param concurrency - Maximum concurrent combination executions (defaults to 4)
+ @param concurrency - Maximum concurrent combination executions within each file's suite (defaults to 4)
+ 
+ @param timeout - Milliseconds each combination's process may run before it is killed; absent means no time bound
+ 
+ @throws Error when an axis, the explicit files list, the concurrency or the timeout is invalid, or when no
+ combination remains after excludes
  
  @throws Error (via describe/it) when any combination fails
  
@@ -337,6 +320,7 @@ export async function matrix({
   runtime = ['bun',],
   exclude = [],
   concurrency = DEFAULT_CONCURRENCY,
+  timeout,
 }: MatrixOptions,): Promise<void> {
   /**
    Tagged logger so each line in this function carries the `matrix` scope.
@@ -345,6 +329,17 @@ export async function matrix({
     tag: matrix.name,
     l: defaultLogger,
   },);
+
+  //region Validate options
+  validateMatrixOptions({
+    os,
+    user,
+    runtime,
+    concurrency,
+    ...(filesOption === undefined ? {} : { filesOption, }),
+    ...(timeout === undefined ? {} : { timeout, }),
+  },);
+  //endregion Validate options
 
   //region Validate OS specifications
   for (const osSpec of os) {
@@ -433,6 +428,13 @@ export async function matrix({
           .length,)
       } excluded)`,
   );
+
+  if (combinations.length === 0) {
+    throw new Error(
+      `matrix: no combinations remain to run (${String(allCombinations.length,)} total, `
+        + `${String(allCombinations.length - combinations.length,)} excluded); check the axes and exclude entries.`,
+    );
+  }
   //endregion Generate and filter combinations
 
   //region Execute via describe/it
@@ -491,6 +493,7 @@ export async function matrix({
                   monorepoRoot,
                   ...cachyosOption,
                   l,
+                  ...(timeout === undefined ? {} : { timeout, }),
                 },);
                 if (output !== '')
                   l.info(output,);

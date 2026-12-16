@@ -305,8 +305,7 @@ pnpm 12.3.4 leaves it byte-identical.
 ### Why `esbuild: false` is the correct entry for this workspace
 
 `esbuild@0.28.1` arrives transitively:
-`esbuild <- @earendil-works/chord@0.85.1 <- @earendil-works/pi-agent-core
-<- @earendil-works/pi-coding-agent`,
+`esbuild <- @earendil-works/chord@0.85.1 <- @earendil-works/pi-agent-core <- @earendil-works/pi-coding-agent`,
 a devDependency of the `@monochromatic-dev/pi-*` plugin packages.
 Chord consumes the JavaScript API,
 not the CLI binary

@@ -570,7 +570,7 @@ and the audit lands differently for each.
     Silence is not a fail.
 6.  Have we prototyped a minimal fix?
     Yes.
-    See "Prototyped fix" below.
+    See section `Prototyped fix`.
 
 All six constraints hold for the compute path,
 so the Mesa draft is fileable on the merits.

@@ -206,7 +206,7 @@ not only the ones the push adds,
 so a large repository uploads its whole LFS history.
 The wrapper's own failure text prints this remedy,
 and the full-scan path it names is the one `a_remote_with_a_push_url_keeps_the_full_scan` exercises.
-The two commands above were not run as a pair in this investigation;
+The two commands in section `Verified workarounds` were not run as a pair in this investigation;
 the control proves the full-scan path,
 not the workaround's timing.
 

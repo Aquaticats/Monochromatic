@@ -99,7 +99,7 @@ the package gets its own link and the install says so
 Nothing follows either way from `Already up to date`.
 That line has two producers in pnpm,
 and neither of them reports links
-("The same line has a second producer" below).
+(section `The same line has a second producer`).
 Measured:
 an install that created a link printed `Already up to date`.
 Its `dependencies:` block named `+ @repro/alpha <- package/group/alpha  package/group/beta`.
@@ -490,7 +490,7 @@ not the TypeScript tree.
 `pnpm --version` prints `12.23.0`.
 The file's `sha256sum` is:
 `7bcda7cb0dceafa61d36b9921055f3d7443a6414d8454aaefd343e0d09d39d55`.
-Every source citation below is that tag's tree,
+Every source citation in section `Version under test` is that tag's tree,
 at the line its link names,
 and each link was opened and checked against that text.
 
@@ -775,7 +775,7 @@ committed 2026-12-01T07:14:47-05:00 as `05d74c24b9`.
 
 - Any install over this repository's own tree.
   No round installs in a worktree,
-  so the counts above read the lockfile and the disk and nothing else;
+  so the counts in section `Not verified` read the lockfile and the disk and nothing else;
   the shapes were measured in throwaway workspaces only.
 - The `bin` shims a trimmed entry loses.
   The trim's comment says they go with it;
@@ -803,7 +803,7 @@ committed 2026-12-01T07:14:47-05:00 as `05d74c24b9`.
 This is what the project does,
 and it costs nothing at build or run time:
 the root's link answers every import,
-as the resolution probe above shows.
+as the resolution probe in section `Leave the folder as it is` shows.
 
 Its tradeoff is the one this record exists for.
 A person reading the folder sees a dependency missing from the package that declares it,
@@ -834,7 +834,7 @@ in order:
    `Already up to date`,
    with no `Lockfile is up to date, resolution step is skipped` above it,
    means the install short-circuited and looked at nothing.
-   With that line above it,
+   With that line in section `Leave the folder as it is` it,
    the install ran and made no link.
    Neither says anything about a link,
    so the `dependencies:` block is where a link that was made or removed is named.
@@ -860,7 +860,7 @@ so the environment variable is what reaches the config.
 ### Turn `dedupeDirectDeps` off for the workspace
 
 That is a choice this project has not made,
-and the next section is what it would cost.
+and section `Turning dedupeDirectDeps off, a choice this project has not made` is what it would cost.
 
 ## Turning `dedupeDirectDeps` off, a choice this project has not made
 
@@ -881,7 +881,7 @@ in the fixtures:
   The install names the link it made:
   `+ @repro/alpha <- package/group/alpha  package/group/beta`.
 - In this tree that would be 359 of the 1707 `link:` entries the lockfile names,
-  across 249 importers (the census above):
+  across 249 importers (the census in section `Turning dedupeDirectDeps off, a choice this project has not made`):
   one link each,
   and one folder for each package whose every entry was trimmed.
 
@@ -954,7 +954,7 @@ and the visible absences on the other.
   Not run here;
   the copied lockfile's entry is the evidence.
 - Making the link by hand.
-  Measured above:
+  Measured in section `What does not work`:
   the next install that runs the pipeline removes it,
   and reports the removal.
 - A check that counts absent importer links and fails an install.

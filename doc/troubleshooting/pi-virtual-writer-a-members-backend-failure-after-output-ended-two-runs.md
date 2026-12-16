@@ -111,7 +111,7 @@ and everything else fell to `package/pi-plugin/rate-limit-fallback/src/member-fa
   return event;
 ```
 
-This frame is none of the readings above:
+This frame is none of the readings in section `The pool had no reading for this frame, so the request ended at that member`:
 `leadingStatus` finds no status at its start,
 it names no transport code,
 it is no size refusal and no policy stop,
@@ -159,7 +159,7 @@ Commits `faa546bd9d` (the red control),
 
 `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts:276` gains `BACKEND_FAILURE_WORDINGS = ['error from inference backend:',]`,
 and `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts:301` gains `isBackendFailure`,
-which reads it after every reading above and only when no refusal status was exposed and no status opens the text.
+which reads it after every reading in section `One reading names the member's own backend` and only when no refusal status was exposed and no status opens the text.
 The prefix is the provider's declaration that its serving failed rather than the request,
 and a status a provider answers about the request itself outranks it:
 a 400,

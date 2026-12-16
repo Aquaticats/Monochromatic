@@ -249,6 +249,21 @@ rather than hand back a machine that reaches the network.
 because a clone's definition is built from its source's disk and image with the user-mode device,
 and a clone that quietly reached the network would be the hole the switch closes.
 
+### A name a machine already holds
+
+A create or a clone under a name a machine already holds is refused before
+anything is written under that name.
+On the libvirt backend the name is taken when its folder under
+`~/.local/share/mvm/vms/` is already there;
+on a cloud backend the name is taken when the provider's listing holds a machine
+of it.
+The refusal prints one sentence naming the machine and
+`mvm --backend libvirt destroy <name>` (or the cloud backend's own destroy
+command), and `qemu-img` is never asked to recreate or convert over the existing
+disk.
+`mvm --backend libvirt leftovers` names folders with no domain behind them,
+which a destroy of their name removes.
+
 ## Choosing a machine's size
 
 `mvm create` and `mvm run` take `--vcpus <count>` and `--memory <GiB>`.
@@ -2043,6 +2058,15 @@ Any capture of a command's own output from before 2026-11-30 names the old folde
 because that is where mvm kept these files then.
 It stays as the producer printed it,
 and the file it names is in the cache folder now.
+
+Every file mvm downloads or bakes is written under a temporary name in the same
+folder and renamed into place once it is whole.
+An interrupted download or template bake therefore leaves nothing at the cached
+name, and the next run downloads or bakes it again instead of taking a partial
+file for a complete image.
+A Windows template bake also stops when an installer or service command in the
+guest exits with a failing status, rather than saving a template without
+`VirtioFsSvc`.
 
 ### Fedora guests and SELinux
 

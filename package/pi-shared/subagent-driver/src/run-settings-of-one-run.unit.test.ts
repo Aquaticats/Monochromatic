@@ -145,6 +145,12 @@ async function makeFolder(): Promise<{
   };
 }
 
+// The folders a unit may and may not write, which the unit's words carry as its path properties.
+const A_FILE_SYSTEM_OF_A_TEST = {
+  foldersAUnitCannotWrite: ['/repo',],
+  foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-a',],
+};
+
 await describe({
   name: '',
   children: [
@@ -367,6 +373,10 @@ await describe({
               model: 'deepseek-v4.1-flash',
               idleSeconds: IDLE_SECONDS_OF_A_RUN,
               turnCap: 400,
+              fileSystem: {
+                foldersAUnitCannotWrite: ['/repo',],
+                foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route', '/repo/.cache',],
+              },
             },);
             expect(command.command,).toBe('systemd-run',);
             expect(command.words,).toEqual([
@@ -375,6 +385,8 @@ await describe({
               '--wait',
               '--unit=pi-copy-route.service',
               '--collect',
+              // Every path the unit is given reaches it as it is written, so a checkout folder holding `$` or `${HOME}` is a
+              // folder name rather than a variable systemd expands.
               '--expand-environment=no',
               `--property=RuntimeMaxSec=${String(7_200 + UNIT_GRACE_SECONDS,)}`,
               '--property=MemoryMax=12G',
@@ -383,6 +395,9 @@ await describe({
               `--property=TasksMax=${String(3_000,)}`,
               `--property=IOWeight=${String(UNIT_IO_WEIGHT,)}`,
               '--property=OOMPolicy=continue',
+              '--property=ReadOnlyPaths="/repo"',
+              '--property=ReadWritePaths="/repo/.claude/worktrees/pi-copy-route"',
+              '--property=ReadWritePaths="/repo/.cache"',
               '--setenv=PATH=/mise/bin:/usr/bin',
               '--setenv=HOME=/home/a',
               '/mise/bin/node',
@@ -411,6 +426,7 @@ await describe({
              */
             function wordsFor(memory: string,): readonly string[] {
               return unitCommandOf({
+                fileSystem: A_FILE_SYSTEM_OF_A_TEST,
                 runName: 'copy-route',
                 cpuPercent: 800,
                 memory,
@@ -444,6 +460,7 @@ await describe({
           name: 'keeps the unit running when the kernel kills one process of it, so one runaway command costs that command and not the run',
           fn: async () => {
             expect(unitCommandOf({
+              fileSystem: A_FILE_SYSTEM_OF_A_TEST,
               runName: 'copy-route',
               cpuPercent: 800,
               memory: '12G',
@@ -480,6 +497,7 @@ await describe({
              it.
              */
             const command = unitCommandOf({
+              fileSystem: A_FILE_SYSTEM_OF_A_TEST,
               runName: 'copy-route',
               cpuPercent: 800,
               memory: '12G',
@@ -518,6 +536,7 @@ await describe({
             const DOLLAR = '$';
             const forms = [`${DOLLAR}{NAME}`, `${DOLLAR}NAME`, `${DOLLAR}${DOLLAR}`,];
             const command = unitCommandOf({
+              fileSystem: A_FILE_SYSTEM_OF_A_TEST,
               runName: 'copy-route',
               cpuPercent: 800,
               memory: '12G',
@@ -569,6 +588,10 @@ await describe({
               model: 'deepseek-v4.1-flash',
               idleSeconds: 1,
               turnCap: 1,
+              fileSystem: {
+                foldersAUnitCannotWrite: ['/repo',],
+                foldersAUnitMustWrite: ['/repo/.git',],
+              },
               session: '/sessions/a.jsonl',
             },).words,).toContain('--session=/sessions/a.jsonl',);
           },
@@ -580,6 +603,7 @@ await describe({
              What starting one run answers when the caller reopened a pool for it, which the driver inside the unit reads again.
              */
             const reopened = unitCommandOf({
+              fileSystem: A_FILE_SYSTEM_OF_A_TEST,
               runName: 'a',
               cpuPercent: 1,
               memory: '1G',
@@ -609,6 +633,7 @@ await describe({
               return word.startsWith(`--setenv=${POOL_LIMITS_VARIABLE}=`,);
             },).length,).toBe(1,);
             expect(unitCommandOf({
+              fileSystem: A_FILE_SYSTEM_OF_A_TEST,
               runName: 'a',
               cpuPercent: 1,
               memory: '1G',

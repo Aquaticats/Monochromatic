@@ -659,7 +659,7 @@ measured and given its own bound,
 
 ### The capped build's stall, measured and given its own bound, 2026-11-24T19:51-05:00
 
-The container the catalogue above names is the gate's image build,
+The container the catalogue in section `The capped build's stall, measured and given its own bound, 2026-11-24T19:51-05:00` names is the gate's image build,
 and its 2 GiB was the repository's shared test-container default rather than a measurement of that build.
 Three arms of the same build,
 one `podman build --no-cache` each at the gate's four compile jobs,

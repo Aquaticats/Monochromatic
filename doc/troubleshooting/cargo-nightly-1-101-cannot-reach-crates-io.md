@@ -325,7 +325,7 @@ or remove the files as `root`:
 ```
 
 Removal alone is enough to restore access.
-It is only hygiene once the allow rule below exists.
+It is only hygiene once the allow rule in section `Host change (applied on 2026-10-18)` exists.
 The OpenSnitch wiki ([`Rules.md`][opensnitch-rules],
 "Rule precedence") says the daemon walks rules in name order and selects the first matching `reject` or `deny` rule,
 or a matching rule with `precedence` set,
@@ -335,7 +335,7 @@ so a `000-` rule with `precedence` is selected before the later `reject-*` files
 Then add one rule so that future toolchains stop repeating this.
 The first draft of the rule,
 `000-allow-rustup-toolchain-cargo.json` (rule syntax from the wiki's [`Rules.md`][opensnitch-rules] and [`Rules-examples.md`][opensnitch-rules-examples]);
-the rule that was installed is the one named above,
+the rule that was installed is the one named in section `Host change (applied on 2026-10-18)`,
 with the wider path pattern:
 
 ```json
@@ -417,7 +417,7 @@ were replaced in the running daemon,
 or match a different path could not be read,
 and `journalctl --unit=opensnitch.service` exited with status 1 and no output for this user.
 This does not affect the conclusion,
-since the path-swap controls above hold regardless,
+since the path-swap controls in section `Open question: two reject files that do not block` hold regardless,
 but it means the rule files should be inspected as `root` before deleting anything.
 
 ## Upstream filing decision
@@ -446,12 +446,12 @@ not applicable;
 there is no defect to fix.
 Constraint 6 (prototyped minimal fix):
 not applicable;
-the fix is the host rule above.
+the fix is the host rule in section `Upstream filing decision`.
 No upstream issue is drafted.
-The consumer-side fix is the host rule above.
+The consumer-side fix is the host rule in section `Upstream filing decision`.
 
 Sources read on 2026-10-18:
-the installed `opensnitch-ui` 1.8.0 files named above;
+the installed `opensnitch-ui` 1.8.0 files named in section `Upstream filing decision`;
 `evilsocket/opensnitch` at tag `v1.8.0` ([`daemon/main.go`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/daemon/main.go#L549-L550),
 [`daemon/netlink/socket_linux.go`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/daemon/netlink/socket_linux.go#L18)) and the wiki
 ([`Rules.md`][opensnitch-rules],

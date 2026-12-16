@@ -146,22 +146,22 @@ That conservatism protects future fields and reflects the native serializer boun
 
 ## What does not work
 
-- **Treating `send(...): void` as observational:
-  ** return type says nothing about serialization or caller-code execution.
-- **Adding an Electron package-catalog effect:
-  ** the npm package ships a launcher and declarations,
+- **Treating `send(...): void` as observational:**
+  return type says nothing about serialization or caller-code execution.
+- **Adding an Electron package-catalog effect:**
+  the npm package ships a launcher and declarations,
   while authoritative behavior lives in the versioned native Electron binary and upstream C++ source.
   Package implementation inference cannot prove that mapping from shipped JavaScript alone.
-- **Copying the DTO before calling Electron:
-  ** another shallow copy can itself invoke accessors,
+- **Copying the DTO before calling Electron:**
+  another shallow copy can itself invoke accessors,
   adds an allocation,
   and does not remove the external serialization boundary.
-- **Claiming direct mutation:
-  ** the audited implementation serializes into owned bytes;
+- **Claiming direct mutation:**
+  the audited implementation serializes into owned bytes;
   uncertainty concerns observation and caller-code hooks,
   not evidence that Electron writes into the original DTO.
-- **Launching the disposable Electron renderer probe on this host:
-  ** both `--headless` and hidden Wayland launches remained blocked before `app.whenReady()` and emitted no diagnostic.
+- **Launching the disposable Electron renderer probe on this host:**
+  both `--headless` and hidden Wayland launches remained blocked before `app.whenReady()` and emitted no diagnostic.
   The processes were terminated and no runtime result was used as evidence.
 
 ## Upstream filing decision
@@ -173,25 +173,25 @@ Searches of open and closed Electron issues and pull requests for
 and `An object could not be cloned` found no matching report.
 No report should be opened:
 
-1.  **Is it really upstream's fault?
-    ** No.
+1.  **Is it really upstream's fault?**
+    No.
     Electron documents and implements Structured Clone serialization.
     Missing effect semantics are a limitation of TypeScript declarations and this project's analyzer boundary.
-2.  **Can upstream fix it?
-    ** Electron could add prose,
+2.  **Can upstream fix it?**
+    Electron could add prose,
     but its existing prose already describes serialization and unsupported values.
     TypeScript has no standard declaration syntax for caller-code effects.
-3.  **Are they supporting this use case?
-    ** Yes.
+3.  **Are they supporting this use case?**
+    Yes.
     Renderer-to-main IPC with serializable arguments is documented.
-4.  **Would the repository welcome our contribution?
-    ** Electron's `CONTRIBUTING.md` accepts reviewed contributions and requires human review under its linked AI Tool
+4.  **Would the repository welcome our contribution?**
+    Electron's `CONTRIBUTING.md` accepts reviewed contributions and requires human review under its linked AI Tool
     Policy.
     That policy forbids autonomous posting and requires contributors to understand and test submitted work.
-5.  **Will they likely fix it?
-    ** There is no defect or missing Electron behavior to fix.
-6.  **Was a minimal upstream fix prototyped?
-    ** No.
+5.  **Will they likely fix it?**
+    There is no defect or missing Electron behavior to fix.
+6.  **Was a minimal upstream fix prototyped?**
+    No.
     Constraints 1 and 5 fail,
     and the correct fix is the verified consumer-side ownership and effect contract.
 

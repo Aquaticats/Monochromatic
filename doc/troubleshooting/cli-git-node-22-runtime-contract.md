@@ -16,7 +16,7 @@ and neither the package,
 the root manifest nor the mise configuration declares a `verify:supported-runtime` task.
 The native executable's runtime floor is its own Rust toolchain,
 not a Node line,
-so nothing in the tree carries the policy the paragraphs below describe.
+so nothing in the tree carries the policy the paragraphs in section `Resolution policy` describe.
 
 Note 2026-11-09:
 the remaining citations in this record name files of the same deleted wrapper.

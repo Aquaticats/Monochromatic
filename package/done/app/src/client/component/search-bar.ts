@@ -95,6 +95,7 @@ class SearchBar extends HTMLElement {
       tag: 'input',
       attrs: {
         type: 'search',
+        'aria-label': 'Search titles and tags',
         placeholder: 'Search titles, tags, ...',
         value: query,
         autofocus: '',

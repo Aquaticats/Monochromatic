@@ -80,16 +80,13 @@ export async function getOutlinesFromOpmls(
       ?? [];
   },);
   /**
-   Nested feed outlines unwrapped one level so the validate step sees flat entries.
+   Feed and leaf outlines gathered at every nesting depth so validation sees flat entries.
    */
-  const innerOutlines = outerOutlines.flatMap(function extractInner(outline,) {
-    return outline.outlines
-      ?? [];
-  },);
+  const candidates = collectOutlineCandidates(outerOutlines,);
   /**
    Outlines whose xmlUrl passes HTTP-domain validation, returned as the function output.
    */
-  const result = innerOutlines.filter(
+  const result = candidates.filter(
     function hasValidXmlUrl(
       outline,
     ): outline is InnerOutlineWUrl {
@@ -133,8 +130,54 @@ export async function getOutlinesFromOpmls(
       }
     },
   );
-  innerL.debug(`${String(result.length,)} valid inner outlines`,);
+  innerL.debug(`${String(result.length,)} valid outlines`,);
   return result;
+}
+
+/**
+ Collects every outline a feed may sit at any depth, in document order.
+
+ Outlines carrying an `xmlUrl` are feed candidates wherever they sit. A leaf
+ outline with no `xmlUrl` stays a candidate so the validation pass warns about
+ it, while a category outline with children and no `xmlUrl` is only a container.
+ 
+ @param outlines - Top-level outlines from one OPML body
+ 
+ @returns Flat outline candidates in document order
+ */
+function collectOutlineCandidates(
+  outlines: readonly ReadonlyDeep<Opml.Outline<string>>[],
+): ReadonlyDeep<Opml.Outline<string>>[] {
+  /**
+   Feed candidates gathered in document order as the tree is walked depth-first.
+   */
+  const candidates: ReadonlyDeep<Opml.Outline<string>>[] = [];
+  /**
+   Work stack seeded in reverse so popping visits outlines in document order.
+   */
+  const stack = outlines.toReversed();
+  while (stack.length > 0) {
+    /**
+     Next outline popped from the work stack.
+     */
+    const outline = stack.pop();
+    if (outline === undefined)
+      throw new Error('outline work stack emptied unexpectedly',);
+    /**
+     Child outlines under this outline, empty when it is a leaf.
+     */
+    const children = outline.outlines
+      ?? [];
+    /**
+     Whether the outline itself names a feed URL.
+     */
+    const hasXmlUrl = (outline.xmlUrl !== undefined) && (outline.xmlUrl !== '');
+    if (hasXmlUrl || (children.length === 0))
+      candidates.push(outline,);
+    for (const child of children.toReversed())
+      stack.push(child,);
+  }
+  return candidates;
 }
 
 /**

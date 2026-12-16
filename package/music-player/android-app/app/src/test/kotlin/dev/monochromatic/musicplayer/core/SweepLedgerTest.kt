@@ -125,8 +125,26 @@ class SweepLedgerTest {
     }
 
     @Test
+    fun aDamagedFailedCountCannotWrapOutOfTheShapeCheckAndAllocate() {
+        val damaged = java.nio.ByteBuffer.wrap(SweepLedger.EMPTY.toBytes())
+            .putInt(OVERFLOWING_FAILED_COUNT_OFFSET, OVERFLOWING_FAILED_COUNT)
+            .array()
+        val restored = SweepLedger.fromBytes(damaged)
+        assertEquals(0, restored.sweptCount)
+        assertEquals(0, restored.failedCount)
+    }
+
+    @Test
     fun addingTheSameTracksTwiceKeepsOneEntryEach() {
         val once = SweepLedger.EMPTY.record(pairs(uris(20)), emptyList()).ledger
         assertEquals(20, once.record(pairs(uris(20)), emptyList()).ledger.sweptCount)
+    }
+
+    private companion object {
+        /** Byte offset of the failed count in [SweepLedger.toBytes]: magic, swept count, then the failed count. */
+        const val OVERFLOWING_FAILED_COUNT_OFFSET: Int = Int.SIZE_BYTES * 2
+
+        /** Failed count whose Int product with Long.SIZE_BYTES wraps to zero. */
+        const val OVERFLOWING_FAILED_COUNT: Int = 1 shl 30
     }
 }

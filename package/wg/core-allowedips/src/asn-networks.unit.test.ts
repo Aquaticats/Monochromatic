@@ -1,4 +1,5 @@
 import {
+  chmod,
   mkdtemp,
   readFile,
   rm,
@@ -38,6 +39,16 @@ const HTTP_OK = 200;
  Server-failure HTTP status used by fallback fixture.
  */
 const HTTP_SERVER_ERROR = 500;
+
+/**
+ Permissions allowing writes inside a disposable cache directory.
+ */
+const WRITABLE_DIRECTORY_MODE = 0o755;
+
+/**
+ Permissions refusing writes inside a disposable cache directory.
+ */
+const READ_ONLY_DIRECTORY_MODE = 0o555;
 
 /**
  Creates disposable ASN cache directory.
@@ -233,6 +244,128 @@ await describe({
           },
         },),
         it({
+          name: 'ignores corrupt fresh cache and refreshes from live fetch',
+          fn: async ({ sinon, }) => {
+            await using directory = await makeTempDir();
+            /**
+             Corrupt fresh cache path to replace through a live refresh.
+             */
+            const cachePath = join(directory.path, 'cache_AS64500.txt',);
+            await writeFile(cachePath, 'not-a-network',);
+            /**
+             Fetch stub returning the healthy database record.
+             */
+            const fetchSpy = sinon
+              .stub(globalThis, 'fetch',)
+              .resolves(compressedResponse({
+                text: `${JSON.stringify({ asn: 'AS64500', network: '192.0.2.0/24', },)}\n`,
+                status: HTTP_OK,
+              },),);
+            /**
+             Networks recovered by refreshing past the corrupt cache.
+             */
+            const networks = await lookupAsnNetworks({
+              asn: 'AS64500',
+              cacheDirectory: directory.path,
+              token: 'fixture-token',
+            },);
+            expect(networks,).toEqual(['192.0.2.0/24',],);
+            expect(fetchSpy,).toHaveBeenCalledTimes(1,);
+            expect(await readFile(cachePath, 'utf8',),).toBe('192.0.2.0/24',);
+          },
+        },),
+        it({
+          name: 'preserves fetch failure when stale cache is corrupt',
+          fn: async ({ sinon, }) => {
+            await using directory = await makeTempDir();
+            /**
+             Corrupt stale cache path that must not replace the fetch failure.
+             */
+            const cachePath = join(directory.path, 'cache_AS64500.txt',);
+            await writeFile(cachePath, 'not-a-network',);
+            await utimes(cachePath, new Date(0,), new Date(0,),);
+            sinon
+              .stub(globalThis, 'fetch',)
+              .resolves(compressedResponse({
+                text: '',
+                status: HTTP_SERVER_ERROR,
+              },),);
+            /**
+             Lookup failure whose cause must remain the HTTP failure.
+             */
+            const error = await captureError({
+              operation: async function lookupWithCorruptStaleCache(): Promise<readonly string[]> {
+                return await lookupAsnNetworks({
+                  asn: 'AS64500',
+                  cacheDirectory: directory.path,
+                  token: 'fixture-token',
+                },);
+              },
+            },);
+            expect(error,).toBeInstanceOf(AsnDatabaseError,);
+            expect(String(error,),).toContain('no cached fallback is available',);
+            expect((error as Error).cause,).toBeInstanceOf(AsnDatabaseError,);
+            expect(String((error as Error).cause,),).toContain('HTTP 500',);
+          },
+        },),
+        it({
+          name: 'returns fetched networks when cache write fails',
+          fn: async ({ sinon, }) => {
+            await using directory = await makeTempDir();
+            sinon
+              .stub(globalThis, 'fetch',)
+              .resolves(compressedResponse({
+                text: `${JSON.stringify({ asn: 'AS64500', network: '192.0.2.0/24', },)}\n`,
+                status: HTTP_OK,
+              },),);
+            await chmod(directory.path, READ_ONLY_DIRECTORY_MODE,);
+            /**
+             Permissions restored after the failed write case.
+             */
+            await using restoreDirectoryMode = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                await chmod(directory.path, WRITABLE_DIRECTORY_MODE,);
+              },
+            };
+            /**
+             Networks returned despite the failed best-effort cache write.
+             */
+            const networks = await lookupAsnNetworks({
+              asn: 'AS64500',
+              cacheDirectory: directory.path,
+              token: 'fixture-token',
+            },);
+            expect(networks,).toEqual(['192.0.2.0/24',],);
+          },
+        },),
+        it({
+          name: 'wraps malformed NDJSON line as AsnDatabaseError',
+          fn: async ({ sinon, }) => {
+            await using directory = await makeTempDir();
+            sinon
+              .stub(globalThis, 'fetch',)
+              .resolves(compressedResponse({
+                text: '{"asn":"AS64500",broken\n',
+                status: HTTP_OK,
+              },),);
+            /**
+             Wrapped malformed JSON-line failure.
+             */
+            const error = await captureError({
+              operation: async function lookupMalformedJsonLine(): Promise<readonly string[]> {
+                return await lookupAsnNetworks({
+                  asn: 'AS64500',
+                  cacheDirectory: directory.path,
+                  token: 'fixture-token',
+                },);
+              },
+            },);
+            expect(error,).toBeInstanceOf(AsnDatabaseError,);
+            expect((error as Error).cause,).toBeInstanceOf(AsnDatabaseError,);
+            expect(String((error as Error).cause,),).toContain('not valid JSON',);
+          },
+        },),
+        it({
           name: 'rejects malformed target record without poisoning cache',
           fn: async ({ sinon, }) => {
             await using directory = await makeTempDir();
@@ -263,6 +396,85 @@ await describe({
     describe({
       name: createAsnLookup.name,
       children: [
+        it({
+          name: 'coalesces case variants of one ASN into one fetch',
+          fn: async ({ sinon, }) => {
+            await using directory = await makeTempDir();
+            /**
+             Fetch stub building a fresh response per database request.
+             */
+            const fetchSpy = sinon
+              .stub(globalThis, 'fetch',)
+              .callsFake(async () => compressedResponse({
+                text: `${JSON.stringify({ asn: 'AS64500', network: '192.0.2.0/24', },)}\n`,
+                status: HTTP_OK,
+              },),);
+            /**
+             Invocation-scoped resolver sharing pending work.
+             */
+            const lookup = createAsnLookup({
+              cacheDirectory: directory.path,
+              token: 'fixture-token',
+            },);
+            /**
+             Case-variant lookups started before any settles.
+             */
+            const [first, second, third,] = await Promise.all([
+              lookup({ asn: 'as64500', },),
+              lookup({ asn: 'AS64500', },),
+              lookup({ asn: '  as64500  ', },),
+            ],);
+            expect(first,).toEqual(['192.0.2.0/24',],);
+            expect(second,).toEqual(first,);
+            expect(third,).toEqual(first,);
+            expect(fetchSpy,).toHaveBeenCalledTimes(1,);
+          },
+        },),
+        it({
+          name: 'evicts rejected lookup so a later call retries',
+          fn: async ({ sinon, }) => {
+            await using directory = await makeTempDir();
+            /**
+             Fetch stub failing first and succeeding on retry.
+             */
+            const fetchSpy = sinon
+              .stub(globalThis, 'fetch',);
+            fetchSpy
+              .onFirstCall()
+              .resolves(compressedResponse({
+                text: '',
+                status: HTTP_SERVER_ERROR,
+              },),);
+            fetchSpy
+              .onSecondCall()
+              .resolves(compressedResponse({
+                text: `${JSON.stringify({ asn: 'AS64500', network: '192.0.2.0/24', },)}\n`,
+                status: HTTP_OK,
+              },),);
+            /**
+             Invocation-scoped resolver sharing pending work.
+             */
+            const lookup = createAsnLookup({
+              cacheDirectory: directory.path,
+              token: 'fixture-token',
+            },);
+            /**
+             First lookup failure that must not be memoized.
+             */
+            const firstError = await captureError({
+              operation: async function lookupFirstAttempt(): Promise<readonly string[]> {
+                return await lookup({ asn: 'AS64500', },);
+              },
+            },);
+            expect(firstError,).toBeInstanceOf(AsnDatabaseError,);
+            /**
+             Retry result after the rejected promise was evicted.
+             */
+            const retried = await lookup({ asn: 'AS64500', },);
+            expect(retried,).toEqual(['192.0.2.0/24',],);
+            expect(fetchSpy,).toHaveBeenCalledTimes(2,);
+          },
+        },),
         it({
           name: 'coalesces concurrent duplicate ASN lookups',
           fn: async ({ sinon, }) => {

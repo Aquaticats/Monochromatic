@@ -51,6 +51,18 @@ pub(super) fn column_count_of(placements: &[PanePlacement]) -> usize {
 }
 
 /// What:
+///  clamp the remembered focused column into `column_count` columns.
+/// Why:
+///  closing columns can leave the remembered index past the last one,
+///  where Left/Right reject every target and navigation stays dead.
+pub(super) fn clamped_focused_column(
+    focused: usize,
+    column_count: usize,
+) -> usize {
+    return focused.min(column_count.saturating_sub(1));
+}
+
+/// What:
 ///  index every placement's `(column, row)` by pane id.
 /// Why:
 ///  stale-widget removal and column height sizing both ask which panes are live and where.
@@ -152,3 +164,8 @@ pub(super) fn parent_of(
 ) -> Option<PaneId> {
     return placement_by_id(placements, id)?.parent;
 }
+
+/// Unit tests for the pure placement queries.
+#[cfg(test)]
+#[path = "placement_queries_tests.rs"]
+mod tests;

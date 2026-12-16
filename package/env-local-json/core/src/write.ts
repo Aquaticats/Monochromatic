@@ -45,6 +45,7 @@ import {
 } from './errors.ts';
 import { isNonBlank, } from './environment.ts';
 import { repositoryLinkCause, } from './repository-link-cause.ts';
+import { pathFailureReason, } from './path-failure-reason.ts';
 import { resolveSopsExecutable, } from './sops-executable.ts';
 import { runSopsSet, } from './sops.ts';
 import { assertSopsEnvelope, } from './store-shape.ts';
@@ -311,7 +312,7 @@ async function canonicalExistingStore({
       throw error;
     throw new EnvLocalJsonPathError({
       path,
-      reason: 'missing',
+      reason: pathFailureReason(error,),
       linkCause: await repositoryLinkCause({
         path: absolute,
         home,

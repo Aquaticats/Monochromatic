@@ -103,6 +103,9 @@ data class PlayerUiState(
     /** Whether a source scan is still running. */
     val loading: Boolean = false,
 
+    /** True when the last device-library read failed, so an empty library is not proof of no music. */
+    val libraryUnavailable: Boolean = false,
+
     /** Measures of the tracks read so far, keyed by track URI; a track with no entry has not been read yet. */
     val measures: Map<String, TrackMeasure> = emptyMap(),
 )

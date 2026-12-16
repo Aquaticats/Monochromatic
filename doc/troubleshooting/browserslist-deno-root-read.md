@@ -26,7 +26,7 @@ It was emitted while resolving Browserslist targets from `file-enforcer.config.t
 
 Fixed in `file-enforcer.config.ts`.
 That file was deleted on 2026-10-31 in `e7b5130459`,
-so the line citations below count from it,
+so the line citations in section `Current repo status` count from it,
 not from the tree:
 the rule is now the `browserslist` kind declared in `file-enforcer.config.jsonc:200-207`
 and implemented in `package/file-enforcer/cli/src/kind_browserslist.rs`.
@@ -281,7 +281,7 @@ Version and source checks:
   `https://github.com/browserslist/browserslist.git` at `7cc569488762ed453b68f874402687ae2bae6422` under
   `/tmp/agent/browserslist-deno-root-read-20260626`.
 
-The commands below ran on 2026-06-26.
+The commands in section `Verification` ran on 2026-06-26.
 `$REPO` stands for the absolute path of the checkout:
 write the path itself,
 because the quoted here-document expands nothing.
@@ -448,7 +448,7 @@ Passing only `config: '$REPO/.browserslistrc'` does not stop the prompt.
 Browserslist still calls `prepareOpts`,
 still defaults `opts.path`,
 and still calls `getStat`.
-The verification command above reproduces the same `NotCapable: Requires read access to "/"` stack.
+The verification command in section `What does not work` reproduces the same `NotCapable: Requires read access to "/"` stack.
 
 Granting `--allow-read=/` also stops the prompt,
 but it broadens the Deno sandbox to full filesystem read access.

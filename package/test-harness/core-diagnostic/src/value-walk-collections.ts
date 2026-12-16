@@ -11,11 +11,12 @@
  */
 
 import {
-  readProperty,
+  readPropertyOutcome,
 } from './harness-frames.ts';
 import {
   enumerableKeys,
   renderValue,
+  UNREPRESENTABLE,
 } from './value-representation.ts';
 import {
   type EntryKeyRegistry,
@@ -46,8 +47,9 @@ export type WalkChild = (parameters: {
  naming keys one side holds without the other
  and recursing into values both hold differently.
 
- Map keys pair by deep equality,
- matching how chai's deep equality matches them.
+ Map keys pair by deep equality copy for copy,
+ matching how chai's deep equality matches them,
+ so two distinct deep-equal expected keys never overwrite each other.
 
  @param actual - map the comparison found
 
@@ -94,71 +96,78 @@ export function walkMap({
   readonly walkChild: WalkChild;
 },): void {
   /**
-   Expected keys by their pairing key,
-   so each actual key finds its counterpart or proves itself extra.
+   Expected keys grouped by their pairing key,
+   preserving every deep-equal duplicate so each actual key pairs with one and the rest report as extra.
    */
-  const expectedByKey = new Map<string, unknown>();
+  const expectedByKey = new Map<string, unknown[]>();
   for (const key of expected.keys()) {
-    expectedByKey.set(
-      entryKey({
-        value: key,
-        registry,
-      },),
-      key,
-    );
+    /**
+     Pairing key shared by deep-equal map keys.
+     */
+    const keyKey = entryKey({
+      value: key,
+      registry,
+    },);
+    /**
+     Deep-equal expected keys already queued under this pairing key, if any.
+     */
+    const group = expectedByKey.get(keyKey,);
+    if (group === undefined) {
+      expectedByKey.set(
+        keyKey,
+        [key,],
+      );
+    }
+    else {
+      group.push(key,);
+    }
   }
   /**
-   Keys both maps hold,
+   Actual keys paired one for one with their expected counterparts,
    actual order preserved for the recursion below.
    */
-  const shared: unknown[] = [];
+  const shared: {
+    readonly actualKey: unknown;
+    readonly expectedKey: unknown;
+  }[] = [];
   for (const key of actual.keys()) {
-    if (expectedByKey.has(entryKey({
+    /**
+     Expected keys still awaiting a pair with this pairing key.
+     */
+    const expectedKeys = expectedByKey.get(entryKey({
       value: key,
       registry,
-    },))) {
-      shared.push(key,);
+    },),);
+    if ((expectedKeys === undefined) || (expectedKeys.length === 0)) {
+      pushLine({
+        sink,
+        line: `${prefix}only in actual: ${renderValue(key,)} => ${renderValue(actual.get(key,),)}`,
+      },);
       continue;
     }
-    pushLine({
-      sink,
-      line: `${prefix}only in actual: ${renderValue(key,)} => ${renderValue(actual.get(key,),)}`,
+    /**
+     One expected key consumed by this actual key,
+     leaving any duplicate deep-equal expected keys to report as extra.
+     */
+    const expectedKey = expectedKeys.shift();
+    shared.push({
+      actualKey: key,
+      expectedKey,
     },);
   }
-  for (const [keyKey, key] of expectedByKey) {
-    /**
-     Whether some shared key already pairs with this expected key.
-     */
-    const paired = shared.some(function isSameKey(known,) {
-      return entryKey({
-        value: known,
-        registry,
-      },) === keyKey;
-    },);
-    if (paired)
-      continue;
-    pushLine({
-      sink,
-      line: `${prefix}only in expected: ${renderValue(key,)} => ${renderValue(expected.get(key,),)}`,
-    },);
-  }
-  for (const key of shared) {
-    /**
-     Expected-side key paired with this actual key,
-     found by pairing key since deep-equal map keys need not share identity.
-     */
-    const pairedKey = expectedByKey.get(entryKey({
-      value: key,
-      registry,
-    },));
-    if (pairedKey === undefined) {
-      /* v8 ignore next 3 -- @preserve */
-      throw new Error('unreachable: shared key lost its expected pair',);
+  for (const keys of expectedByKey.values()) {
+    for (const key of keys) {
+      pushLine({
+        sink,
+        line: `${prefix}only in expected: ${renderValue(key,)} => ${renderValue(expected.get(key,),)}`,
+      },);
     }
+  }
+  for (const pair of shared) {
     walkChild({
-      actual: actual.get(key,),
-      expected: expected.get(pairedKey,),
-      prefix: `${prefix}${renderValue(key,)}: `,
+      actual: actual.get(pair.actualKey,),
+      expected: expected.get(pair.expectedKey,),
+      prefix: `${prefix}${renderValue(pair.actualKey,)}: `,
       sink,
       registry,
       ancestors,
@@ -169,6 +178,37 @@ export function walkMap({
 //endregion List walk
 
 //region Record walk
+
+/**
+ Renders one record property value for an only-side or unreadable line,
+ degrading a throwing getter to the unrepresentable marker.
+
+ @param source - record holding the property
+
+ @param key - own enumerable key to read
+
+ @returns Rendered value or the unrepresentable marker
+
+ @mutates source - Reading the property may invoke getters or proxy traps.
+ */
+function recordPropertyText({
+  source,
+  key,
+}: {
+  readonly source: object;
+  readonly key: string | symbol;
+},): string {
+  /**
+   Defensive read separating an unreadable getter from a readable value.
+   */
+  const read = readPropertyOutcome({
+    source,
+    key,
+  },);
+  return read.readable
+    ? renderValue(read.value,)
+    : UNREPRESENTABLE;
+}
 
 /**
  Walks two records key by key,
@@ -257,10 +297,10 @@ export function walkRecord({
     }
     pushLine({
       sink,
-      line: `${prefix}key ${label}: only in actual: ${renderValue(readProperty({
+      line: `${prefix}key ${label}: only in actual: ${recordPropertyText({
         source: actual,
         key,
-      },),)}`,
+      },)}`,
     },);
   }
   for (const [keyKey, key] of expectedByKey) {
@@ -281,22 +321,41 @@ export function walkRecord({
       continue;
     pushLine({
       sink,
-      line: `${prefix}key ${label}: only in expected: ${renderValue(readProperty({
+      line: `${prefix}key ${label}: only in expected: ${recordPropertyText({
         source: expected,
         key,
-      },),)}`,
+      },)}`,
     },);
   }
   for (const key of shared) {
+    /**
+     Defensive read of both sides so a throwing getter degrades to a marker line instead of crashing the formatter.
+     */
+    const actualRead = readPropertyOutcome({
+      source: actual,
+      key,
+    },);
+    /**
+     Defensive read of the expected side's value for the same key.
+     */
+    const expectedRead = readPropertyOutcome({
+      source: expected,
+      key,
+    },);
+    if ((!actualRead.readable) || (!expectedRead.readable)) {
+      pushLine({
+        sink,
+        line: `${prefix}key ${renderValue(key,)}: actual ${actualRead.readable
+          ? renderValue(actualRead.value,)
+          : UNREPRESENTABLE} and expected ${expectedRead.readable
+          ? renderValue(expectedRead.value,)
+          : UNREPRESENTABLE}`,
+      },);
+      continue;
+    }
     walkChild({
-      actual: readProperty({
-        source: actual,
-        key,
-      },),
-      expected: readProperty({
-        source: expected,
-        key,
-      },),
+      actual: actualRead.value,
+      expected: expectedRead.value,
       prefix: `${prefix}key ${renderValue(key,)}: `,
       sink,
       registry,

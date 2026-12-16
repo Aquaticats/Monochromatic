@@ -167,6 +167,8 @@ export function compareVersions<TModel extends Pick<ModelPricing, 'id'>,>(
  @param majorVersions - number of major-version families to keep
  
  @returns cheapest models sorted by input cost then version
+
+ @throws RangeError when `majorVersions` is negative
  
  @example
  ```typescript
@@ -182,6 +184,10 @@ export function findCheapestInMajorVersions<TModel extends ModelPricing,>(
     readonly majorVersions: number;
   },
 ): TModel[] {
+  if (majorVersions < 0)
+    throw new RangeError(
+      `majorVersions must be zero or positive, received ${String(majorVersions,)}`,
+    );
   /**
    Distinct major-version numbers seen across candidate set.
    */
@@ -307,11 +313,32 @@ function isDateLikeToken(
 }
 
 /**
+ Parse a digit run only when JavaScript can represent it exactly.
+ 
+ @param digits - collected ASCII digit characters
+ 
+ @returns parsed safe integer, or {@link NO_MAJOR_VERSION} when the run loses precision or overflows to Infinity
+ */
+function parsedDigitRun(
+  digits: readonly string[],
+): number | typeof NO_MAJOR_VERSION {
+  /**
+   Numeric value of the whole digit run.
+   */
+  const parsed = Number(
+    digits.join('',),
+  );
+  return Number.isSafeInteger(parsed,)
+    ? parsed
+    : NO_MAJOR_VERSION;
+}
+
+/**
  Return the first digit run inside a token.
  
  @param token - model-id token
  
- @returns parsed digit run, or {@link NO_MAJOR_VERSION} when absent
+ @returns parsed digit run, or {@link NO_MAJOR_VERSION} when absent or unsafe
  */
 function firstDigitRun(
   token: string,
@@ -327,14 +354,10 @@ function firstDigitRun(
     }
     if (digits.length
       > 0)
-      return Math.trunc(Number(
-        digits.join('',),
-      ),);
+      return parsedDigitRun(digits,);
   }
   return digits.length
-    > 0 ? Math.trunc(Number(
-      digits.join('',),
-    ),) : NO_MAJOR_VERSION;
+    > 0 ? parsedDigitRun(digits,) : NO_MAJOR_VERSION;
 }
 
 /**
