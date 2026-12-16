@@ -286,6 +286,23 @@ const forwardedArgumentWords = () => {
 // mise's shell-escaped argument string, or the words it appended to the script instead.
 const usageArgWords = () => process.env.usage_args ?? forwardedArgumentWords()
 """
+# A task whose usage spec names its arguments reads them from mise's `usage_<name>` variables, and mise sets those
+# only while its usage parser runs. A forwarded `--help` or `-h` makes mise bypass that parser and append the words
+# to the script instead: below the marker comment that ends the body they arrive as arguments here, and no
+# `usage_<name>` variable is set. Print this task's help and run none of the body, so a help request answers with
+# the help instead of a run made on the defaults. Interpolated after `vars.parse_usage_args`, whose
+# `forwardedArgumentWords` it reads, into the tasks whose spec declares no `var=#true` argument; a task that
+# declares one hands the recovered words to its program itself.
+print_help_for_forwarded_words = """
+const forwardedHelpWords = forwardedArgumentWords()
+if (forwardedHelpWords !== '') {
+  const taskName = process.env.MISE_TASK_NAME ?? ''
+  if (taskName === '') { throw new Error('cannot print this task help for the forwarded words' + forwardedHelpWords + ': mise did not set MISE_TASK_NAME') }
+  console.error(taskName + ' was given' + forwardedHelpWords + ' after --, which bypasses the usage parser that sets this task usage_<name> variables; printing this task help instead of running with the defaults')
+  process.getBuiltinModule('node:child_process').execFileSync('mise', ['run', taskName, '--help'], { stdio: 'inherit' })
+  process.exit(0)
+}
+"""
 # The deprecated-and-paused tree policy, declared once for every task body that walks the test tree. A second copy
 # let the exclusion of `package-deprecated/` and `package-paused/` drift from this one with nothing to notice.
 # Interpolated into the tasks that walk `**/*.unit.test.ts`; each of them sets
@@ -501,11 +518,11 @@ const runChromapm = (verbArgs) => {
 
 [task_templates.build]
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates."build:js"]
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates."build:js:browser"]
 run = "rolldown --configLoader native --config rolldown.browser.config.ts"
@@ -518,11 +535,11 @@ run = "rolldown --configLoader native --config rolldown.node.config.ts"
 
 [task_templates."watch:build"]
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates."watch:build:js"]
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates."watch:build:js:browser"]
 run = "rolldown --watch --configLoader native --config rolldown.browser.config.ts"
@@ -535,7 +552,7 @@ run = "rolldown --watch --configLoader native --config rolldown.node.config.ts"
 
 [task_templates.test]
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates."test:unit"]
 description = "Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter; fails when the package holds no unit test file, apart from unit_test_exempt_packages.json"
@@ -624,11 +641,11 @@ if (files.length > 0) { await runTestFiles(files, []) }
 
 [task_templates."watch:test"]
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates.lint]
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates."lint:oxlint"]
 description = "Lint with Oxlint"
@@ -637,6 +654,7 @@ run = """
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])
+{{vars.forwarded_arguments_marker}}
 """
 [task_templates."format:oxlint"]
 description = "Auto-fix this package with Oxlint using its package-local tsconfig"
@@ -645,6 +663,7 @@ run = """
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix'])
+{{vars.forwarded_arguments_marker}}
 """
 [task_templates."lint:types"]
 description = "TypeScript"
@@ -652,6 +671,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])
+{{vars.forwarded_arguments_marker}}
 """
 
 # A package reaches this template through its own `[tasks."buildAndLint:types"] extends = "buildAndLint:types"`
@@ -670,7 +690,7 @@ run = "tsc --watch"
 
 [task_templates.prepare]
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 #region tasks
 #
@@ -774,6 +794,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 runWorkspaceNode('package/monorepo-task/core-exec', 'rust-toolchain-file-cli', [])
+{{vars.forwarded_arguments_marker}}
 """
 
 # `playwright.Dockerfile` is at the repository root, so a Docker build of it has no `COPY` step that could read
@@ -790,6 +811,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-bun-pin-cli', [])
+{{vars.forwarded_arguments_marker}}
 """
 
 # `playwright.Dockerfile`'s `FROM` line names the Playwright version `pnpm-lock.yaml` resolves and the registry's digest
@@ -805,6 +827,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-image-pin-cli', [])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."chromapm:install:global"]
@@ -903,12 +926,12 @@ execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec'
 [tasks.build]
 description = "Build all packages, fanout to every package's 'build' task"
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout_packages}}"
+run = "{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}"
 
 [tasks."watch:build"]
 description = "Build all packages in watch mode, fanout to every package's 'watch:build' task"
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout_packages}}"
+run = "{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}"
 
 #endregion Build Tasks
 
@@ -982,7 +1005,7 @@ description = "Run every active package's own test task, bounded by available pa
 # declares the task.
 env = { FANOUT_TASK = "test" }
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout_packages}}"
+run = "{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}"
 
 [tasks."test:unit"]
 extends = "test:unit"
@@ -1145,7 +1168,7 @@ run = [{ tasks = ["watch:build", "watch:test"] }]
 description = "Lint"
 shell = "node --input-type=module-typescript -e"
 run = [
-  "{{vars.fanout_packages}}",
+  "{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}",
   { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills", "lint:forced-removal-record-amendments"] },
 ]
 [tasks."lint".env]
@@ -1535,6 +1558,7 @@ if (problems.length > 0 || AMENDED.length === 0) {
 } else {
   console.log(summary);
 }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."lint:detekt"]
@@ -1546,7 +1570,7 @@ description = "Enforce KDoc on Kotlin via the custom detekt rule set (kotlin-lin
 # a single scan over package/ would walk ~200k node_modules/build files to find ~50
 # .kt; per-package scans keep the input tiny.
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout_packages}}"
+run = "{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}"
 
 #endregion Linting Tasks
 
@@ -1571,7 +1595,7 @@ run = [
 hide = true
 description = "Auto-fix each package with Oxlint using package-local tsconfig"
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout_packages}}"
+run = "{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}"
 
 # Applies the whitespace fixes of monochromatic-lint (plain `--fix`: semantic-line-breaks inserting
 # breaks in Markdown and in rustdoc; the only added bytes are a line break and the `>` or `///` markers
@@ -1635,6 +1659,7 @@ const processes = children.map((name) => spawn('mise', ['run', name], { stdio: '
 const exits = await Promise.all(processes.map((proc) => once(proc, 'exit')))
 const failed = children.filter((name, index) => exits[index][0] !== 0)
 if (failed.length > 0) { throw new Error(`prepare child tasks failed: ${failed.join(', ')}`) }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."prepare:pnpm"]
@@ -1771,6 +1796,7 @@ if (after.length > 0) {
   throw new Error(`${String(after.length)} store link(s) still do not resolve after a forced install; the cause is recorded in doc/troubleshooting/pnpm-symlinked-store-path.md`)
 }
 console.log(`store links: pnpm rewrote ${String(before.length)} dangling link(s), every ${overrideNames.join(', ')} link now resolves`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."prepare:pnpm:others:approve-builds"]
@@ -1794,6 +1820,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])
+{{vars.forwarded_arguments_marker}}
 """
 
 # Android SDK components and the rustup Android targets for
@@ -1827,7 +1854,7 @@ run = ["mise run try -- prepare", "mise run try -- build"]
 [tasks.start]
 description = "Start development servers"
 shell = "node --input-type=module-typescript -e"
-run = "{{vars.fanout}}"
+run = "{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 # TODO: Add package-specific start tasks here
 
@@ -1928,6 +1955,7 @@ const { rmSync } = await import('node:fs')
 const { execFileSync } = await import('node:child_process')
 rmSync('node_modules', { recursive: true, force: true })
 execFileSync('pnpm', ['install'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 #endregion Fix Tasks
@@ -2008,6 +2036,7 @@ function buildPublishPlan(): void {
 }
 
 buildPublishPlan();
+{{vars.forwarded_arguments_marker}}
 """
 
 #endregion Changesets
