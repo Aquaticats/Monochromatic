@@ -1,8 +1,10 @@
+// The built memoize artifact imports @monochromatic-dev/kv-store-core's built entry,
+// whose ABSENT symbol must be the same instance the test store returns.
 import {
   ABSENT,
   createStore,
   type Store,
-} from '@monochromatic-dev/kv-store-core/ts';
+} from '@monochromatic-dev/kv-store-core';
 import {
   describe,
   expect,

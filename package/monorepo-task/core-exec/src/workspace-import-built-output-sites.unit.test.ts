@@ -9,7 +9,10 @@
 
  The two fuzz sidecars, `package/logger/core.fuzz` and
  `package/toml-edit/core.fuzz`, are the documented exception: their headers say
- they deliberately exercise the subject's built artifact. Lint fixture packages
+ they deliberately exercise the subject's built artifact. The `kv-store/memoize`
+ sync and async suites also import the built `kv-store-core` entry on purpose,
+ so the test store returns the exact `ABSENT` symbol the built memoize artifact
+ compares against; a `/ts` store carries a different symbol. Lint fixture packages
  and files under a `fixture` folder are incomplete samples and are left out.
 
  @module
@@ -49,6 +52,14 @@ const workspacePackagePrefix = '@monochromatic-dev/';
 const builtArtifactSidecarDirectories = new Set([
   'package/logger/core.fuzz',
   'package/toml-edit/core.fuzz',
+],);
+
+/**
+ Test files whose sibling built-output import is required for one runtime symbol.
+ */
+const builtArtifactSiblingTestFiles = new Set([
+  'package/kv-store/memoize/src/memoize-async.unit.test.ts',
+  'package/kv-store/memoize/src/memoize.unit.test.ts',
 ],);
 
 /**
@@ -257,7 +268,7 @@ async function builtOutputImports(): Promise<BuiltOutputImportScan> {
     if (builtArtifactSidecarDirectories.has(directory,))
       continue;
     for (const file of files) {
-      if (isFixturePath(file,))
+      if (isFixturePath(file,) || builtArtifactSiblingTestFiles.has(file,))
         continue;
       if (!sourceSuffixes.some(function matchesSuffix(suffix,) {
         return file.endsWith(suffix,);
