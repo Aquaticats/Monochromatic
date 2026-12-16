@@ -781,8 +781,8 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'rust-toolchain-file-cli', [
 # `bun.sh` serves. Its `ARG BUN_VERSION`, `ARG BUN_SHA256_LINUX_X64` and `ARG BUN_SHA256_LINUX_ARM64` therefore restate
 # the lock's `bun` row, and `chromapm:update:daily` rewrites those three lines in the same commit as a lock move: the
 # owner chose this on 2026-12-07 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-# section "The owner's answers on `playwright.Dockerfile`"). The `FROM` line's Playwright version is not the lock's and
-# this task writes nothing there. The control that fails when the file's values stop matching the lock is
+# section "The owner's answers on `playwright.Dockerfile`"). This task writes those three lines only; the `FROM` line is
+# `chromapm:playwright-dockerfile-image-pin`. The control that fails when the file's values stop matching the lock is
 # `package/monorepo-task/core-exec/src/root-build-file-toolchain.unit.test.ts`.
 [tasks."chromapm:playwright-dockerfile-bun-pin"]
 description = "Write playwright.Dockerfile's bun version and its two archive digests from chromapm.lock.json's bun row"
@@ -790,6 +790,21 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-bun-pin-cli', [])
+"""
+
+# `playwright.Dockerfile`'s `FROM` line names the Playwright version `pnpm-lock.yaml` resolves and the registry's digest
+# for that release's `-noble` manifest list. `chromapm:update:daily` rewrites the line, version and digest, in the same
+# commit as the dependency lock move: the owner chose this on 2026-12-15
+# (`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+# section "The daily update moves the Playwright image"). When the registry has no image for the new version yet or does
+# not answer, the task says so, leaves the line alone and succeeds so the night goes on. The control that fails when the
+# file's version stops matching the lock is `package/monorepo-task/core-exec/src/playwright-image-version.unit.test.ts`.
+[tasks."chromapm:playwright-dockerfile-image-pin"]
+description = "Write playwright.Dockerfile's Playwright image version and digest from pnpm-lock.yaml and the image registry"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.dispatch_workspace_node}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-image-pin-cli', [])
 """
 
 [tasks."chromapm:install:global"]
