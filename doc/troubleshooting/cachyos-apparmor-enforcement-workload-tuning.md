@@ -6063,3 +6063,25 @@ The parser replaced the policy from `/etc/apparmor.d/git` and the kernel still l
 The before and after files,
 commands,
 results and undo procedure are under `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
+
+## notify-send refused the private notification bus at 2026-12-16T10:00:00-05:00
+
+The installed `notify-send` 0.8.9 profile (`/etc/apparmor.d/notify-send`, owned by `apparmor` 5.0.2-2)
+includes `abstractions/dbus-session-strict`, whose allowed session socket paths are the host bus
+(`owner @{run}/user/@{uid}/bus rw`) and `/tmp/dbus-*`.
+A private `dbus-daemon` started by the repository's notification recorder under an agent runtime directory
+therefore fails with `Failed to show notification: Could not connect: Permission denied`,
+and `strace` shows `connect(...)` on the private socket returning `EACCES`.
+`dbus-send` and `gdbus` are unconfined and succeed on the same bus.
+`doc/troubleshooting/notify-send-apparmor-refuses-a-private-session-bus.md` records the symptom,
+profile excerpts, verification and the test stand-in used meanwhile.
+
+This run did not use `sudo`, so the profile was not changed here.
+The local addition to `/etc/apparmor.d/local/notify-send` for the coordinating session is:
+
+```apparmor
+owner @{run}/user/@{uid}/monochromatic-nested-wayland-session-*/bus rw,
+owner @{HOME}/temp/agent/**/monochromatic-nested-wayland-session-*/bus rw,
+```
+
+It matches only the private-bus socket directory name and was not loaded or tested here.
