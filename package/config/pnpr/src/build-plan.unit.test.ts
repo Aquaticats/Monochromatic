@@ -14,6 +14,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  BuiltFilesWithoutBuildTaskError,
   isJsonRecord,
   MiseTomlParseError,
   MissingCiBuildTaskError,
@@ -82,6 +83,16 @@ const MANIFEST_WITH_BUILT_ENTRIES = JSON.stringify({
 },);
 
 /**
+ Manifest whose bin entry and file list name built output under `bundle/` and `dist/`.
+ */
+const MANIFEST_WITH_BUILT_BIN_AND_FILES = JSON.stringify({
+  name: '@monochromatic-dev/example-core',
+  version: '1.0.0',
+  bin: { example: './bundle/node/index.mjs', },
+  files: ['dist/final', 'LICENSES',],
+},);
+
+/**
  Manifest whose entry points name checked-in source rather than built output.
  */
 const MANIFEST_WITH_SOURCE_ENTRY = JSON.stringify({
@@ -89,6 +100,11 @@ const MANIFEST_WITH_SOURCE_ENTRY = JSON.stringify({
   version: '1.0.0',
   main: './src/index.ts',
 },);
+
+/**
+ Manifest that is valid JSON but not an object.
+ */
+const MANIFEST_NOT_AN_OBJECT = '[]\n';
 
 /**
  Disposable package directory; removed on scope exit.
@@ -377,11 +393,53 @@ await describe({
                 directory: DIRECTORY,
               },);
             },);
-            expect(caught instanceof Error,).toBe(true,);
-            if (!(caught instanceof Error))
-              throw new Error('rejection was not an Error',);
+            expect(caught instanceof BuiltFilesWithoutBuildTaskError,).toBe(true,);
+            if (!(caught instanceof BuiltFilesWithoutBuildTaskError))
+              throw new Error('rejection was not a BuiltFilesWithoutBuildTaskError',);
             expect(caught.message,).toContain(`${DIRECTORY}/package.json`,);
+            expect(caught.message,).toContain('./dist/final/node/index.mjs',);
             expect(caught.message,).toContain(`${DIRECTORY}/task.ts`,);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a package whose bin entry and file list point at built files with no build task',
+      fn: async () => {
+        await withPackage({
+          files: { 'package.json': MANIFEST_WITH_BUILT_BIN_AND_FILES, },
+          body: async (packageDirectory,) => {
+            const caught = await caughtBy(async () => {
+              await planPackageBuild({
+                packageDirectory,
+                directory: DIRECTORY,
+              },);
+            },);
+            expect(caught instanceof BuiltFilesWithoutBuildTaskError,).toBe(true,);
+            if (!(caught instanceof BuiltFilesWithoutBuildTaskError))
+              throw new Error('rejection was not a BuiltFilesWithoutBuildTaskError',);
+            expect(caught.message,).toContain('./bundle/node/index.mjs',);
+            expect(caught.message,).toContain('dist/final',);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'fails naming the file when package.json is not a JSON object',
+      fn: async () => {
+        await withPackage({
+          files: { 'package.json': MANIFEST_NOT_AN_OBJECT, },
+          body: async (packageDirectory,) => {
+            const caught = await caughtBy(async () => {
+              await planPackageBuild({
+                packageDirectory,
+                directory: DIRECTORY,
+              },);
+            },);
+            expect(Error.isError(caught,),).toBe(true,);
+            if (!Error.isError(caught,))
+              throw new Error('rejection was not an Error',);
+            expect(caught.message,).toBe(`${DIRECTORY}/package.json is not a JSON object`,);
           },
         },);
       },

@@ -102,7 +102,8 @@ or the workflow.
       and `mise.toml` is read as TOML to decide that,
       so a package that declares `build` only in `mise.toml` fails with a diagnostic
       instead of publishing a tarball without its `dist`,
-      as does a package whose `mise.toml` does not parse),
+      as does a package whose `mise.toml` does not parse
+      and a package whose manifest points at built files while neither file declares a build task),
       packs with pnpm,
       and rewrites the packed manifest for every missing version in dependency order,
 4.   publishes each tarball with a fresh OIDC workload token,

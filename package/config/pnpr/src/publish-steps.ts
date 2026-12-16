@@ -54,6 +54,8 @@ const TASK_CLI_ENTRY = join(
 
  @throws {@link MiseTomlParseError} when the package's `mise.toml` is not valid TOML.
 
+ @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and no file declares a build task.
+
  @example
  ```ts
  await buildIfDeclared({ entry });
