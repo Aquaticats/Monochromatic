@@ -28,6 +28,7 @@ import {
   canonicalPaneFor,
   paneById,
 } from './strip-query.js';
+import { popPane, } from './strip-walk.js';
 import type {
   Pane,
   PaneId,
@@ -211,30 +212,6 @@ function withLiveParent(
 }
 
 /**
- Pops the next pane from a non-empty layout work stack, throwing when the stack
- is empty because the loop guard only enters while panes remain.
- 
- @param stack - Mutable pre-order work stack.
- 
- @returns Popped pane.
- 
- @throws Error when the stack is empty.
- 
- @example
- ```ts
- popPane([firstPane]);
- ```
- */
-function popPane(stack: Pane[]): Pane {
-  const pane = stack.pop();
-
-  if (pane === undefined)
-    throw new Error('Layout walk popped an empty work stack.',);
-
-  return pane;
-}
-
-/**
  Recomputes every pane's `row` with a tidy tree layout (iterative pre-order
  walk): a node's row is the next free leaf-row when the walk enters it, so it
  aligns with its first child, leaves consume rows in order, and a subtree
@@ -295,6 +272,9 @@ function relayout({ panes, }: { readonly panes: readonly Pane[]; },): readonly P
   }
 
   return panes.map(function withAssignedRow(pane,): Pane {
+    /**
+     Row assigned by the walk to this pane.
+     */
     const row = rows.get(pane.id,);
 
     if (row === undefined)
