@@ -1694,7 +1694,7 @@ and closing while a request is pending.
 `inspect:language-navigation-guards` removes each native guard in a disposable copy
 and checks that its named test fails.
 `inspect:native` takes `IDE_NATIVE_PROJECT` and `IDE_NATIVE_FILE`
-to open a disposable project below the system temporary directory instead of its generated fixture.
+to open a disposable project below the private agent scratch root instead of its generated fixture.
 
 ## Inlay hints and diagnostics
 

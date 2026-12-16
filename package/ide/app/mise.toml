@@ -466,7 +466,7 @@ run = "node bin/check-nextest-config.ts"
 
 [tasks."test:bin"]
 description = "Check the compositor version reader, the container bound, the frame-pattern analysis, the log-record readers, the process-number reader, the credential name, the case fold, the state directory name, the shared character classes, the sweep-interval reader, the inotify watch count, the pressure-share reader, the listing-path reader, the strace summary columns, the grammar library name, the hexadecimal revision text, and the runtime publishing helpers of the bin scripts with node:test"
-run = "node --test bin/nested-compositor.test.ts bin/container-bounds.test.ts bin/run-bounded.test.ts bin/server-watch-steps.test.ts bin/typescript-in-store.test.ts bin/cadence.test.ts bin/stress-native-report.test.ts bin/language-log-records.test.ts bin/process-number-name.test.ts bin/credential-environment-name.test.ts bin/project-state-directory-name.test.ts bin/runtime-publish.test.ts bin/scan-characters.test.ts bin/refresh-policy-sweep.test.ts bin/inotify-fdinfo.test.ts bin/pressure-shares.test.ts bin/directory-snapshot-path.test.ts bin/strace-summary.test.ts bin/grammar-library-name.test.ts bin/hexadecimal-text.test.ts"
+run = "node --test bin/nested-compositor.test.ts bin/container-bounds.test.ts bin/run-bounded.test.ts bin/server-watch-steps.test.ts bin/task-scratch-root.test.ts bin/typescript-in-store.test.ts bin/cadence.test.ts bin/stress-native-report.test.ts bin/language-log-records.test.ts bin/process-number-name.test.ts bin/credential-environment-name.test.ts bin/project-state-directory-name.test.ts bin/runtime-publish.test.ts bin/scan-characters.test.ts bin/refresh-policy-sweep.test.ts bin/inotify-fdinfo.test.ts bin/pressure-shares.test.ts bin/directory-snapshot-path.test.ts bin/strace-summary.test.ts bin/grammar-library-name.test.ts bin/hexadecimal-text.test.ts"
 
 [tasks."test:design"]
 description = "Check the PNG flat-frame probe and the settled-screenshot loop the two design capture scripts share with node:test"
@@ -538,13 +538,13 @@ run = """
 {{vars.parse_usage_args}}
 {{vars.print_help_for_forwarded_words}}
 const { mkdtempSync, readFileSync, writeFileSync, copyFileSync } = await import('node:fs')
-const { tmpdir } = await import('node:os')
+const { homedir } = await import('node:os')
 const { join, resolve } = await import('node:path')
 const source = readFileSync(process.env.usage_source, 'utf8')
 const start = source.indexOf('fn update_visible_instances(')
 const end = source.indexOf('/// Adapter implementing [`RepeaterInstanceOps`]', start)
 if (start < 0 || end < start) throw new Error('Slint virtualization function boundaries were not found')
-const directory = mkdtempSync(join(tmpdir(), 'ide-listview-algorithm-'))
+const directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-listview-algorithm-'))
 writeFileSync(join(directory, 'algorithm.rs'), source.slice(start, end))
 copyFileSync(resolve('../../../doc/troubleshooting/slint-listview-random-seek-probe.rs'), join(directory, 'harness.rs'))
 const { containerBounds } = await import(resolve('bin/container-bounds.ts'))
@@ -563,10 +563,10 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 const { mkdtempSync, writeFileSync } = await import('node:fs')
-const { tmpdir } = await import('node:os')
+const { homedir } = await import('node:os')
 const { join } = await import('node:path')
 const { spawnSync } = await import('node:child_process')
-const directory = mkdtempSync(join(tmpdir(), 'ide-layout-constraints-'))
+const directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-layout-constraints-'))
 const cases = [
   { name: 'fixed-plus-min', body: 'HorizontalLayout { Rectangle { width: 256px; min-width: 256px; } }', diagnostic: "Cannot specify both 'width' and 'min-width'" },
   { name: 'touch-fixed-plus-min', body: 'TouchArea { width: 48px; min-width: 48px; }', diagnostic: "Cannot specify both 'width' and 'min-width'" },
@@ -768,10 +768,10 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 const { mkdtempSync, writeFileSync } = await import('node:fs')
-const { tmpdir } = await import('node:os')
+const { homedir } = await import('node:os')
 const { join } = await import('node:path')
 const { spawnSync } = await import('node:child_process')
-const directory = mkdtempSync(join(tmpdir(), 'ide-search-accessibility-'))
+const directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-search-accessibility-'))
 const version = spawnSync('slint-viewer', ['--version'], { encoding: 'utf8' })
 if (version.error || version.status !== 0) throw version.error ?? new Error(version.stderr)
 const results = []
@@ -953,14 +953,14 @@ run = """
 {{vars.print_help_for_forwarded_words}}
 {{vars.cargo}}
 const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
-const { tmpdir } = await import('node:os')
+const { homedir } = await import('node:os')
 const { join, resolve } = await import('node:path')
 const scheme = process.env.usage_scheme ?? 'dark'
 const fixture = process.env.usage_fixture ?? 'basic'
 if (scheme !== 'dark' && scheme !== 'light') { throw new Error('scheme must be dark or light') }
 if (!['basic', 'scroll', 'syntax', 'annotations'].includes(fixture)) { throw new Error('fixture must be basic, scroll, syntax, or annotations') }
 runCargo(['build', '--bin', 'monochromatic-ide'])
-const scratch = mkdtempSync(join(tmpdir(), 'monochromatic-ide-native-'))
+const scratch = mkdtempSync(join(homedir(), 'temp', 'agent', 'monochromatic-ide-native-'))
 for (const name of ['config', 'cache', 'data']) { mkdirSync(join(scratch, name)) }
 const fontConfig = join(scratch, 'fonts.conf')
 writeFileSync(fontConfig, '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>')
@@ -981,14 +981,14 @@ for (const family of ['Inter Variable', 'JetBrains Mono']) {
 const socket = join(scratch, 'control.sock')
 // IDE_NATIVE_PROJECT and IDE_NATIVE_FILE open an existing disposable project instead of the generated fixture.
 // Language servers run confined and cannot write into the project they analyze; a directory below the
-// system temporary directory is still required, so a session never points real servers at a real project.
+// private agent scratch root is still required, so a session never points real servers at a real project.
 const { realpathSync } = await import('node:fs')
 const { sep } = await import('node:path')
 let project = join(scratch, 'project')
 let sourceFile = join(project, 'fixture.ts')
 if (process.env.IDE_NATIVE_PROJECT) {
   project = realpathSync(process.env.IDE_NATIVE_PROJECT)
-  if (!project.startsWith(realpathSync(tmpdir()) + sep)) { throw new Error('IDE_NATIVE_PROJECT must be a disposable directory below ' + tmpdir()) }
+  if (!project.startsWith(realpathSync(join(homedir(), 'temp', 'agent')) + sep)) { throw new Error('IDE_NATIVE_PROJECT must be a disposable directory below ' + join(homedir(), 'temp', 'agent')) }
   sourceFile = realpathSync(resolve(project, process.env.IDE_NATIVE_FILE ?? ''))
   if (!sourceFile.startsWith(project + sep)) { throw new Error('IDE_NATIVE_FILE must name a file inside IDE_NATIVE_PROJECT') }
 } else {
