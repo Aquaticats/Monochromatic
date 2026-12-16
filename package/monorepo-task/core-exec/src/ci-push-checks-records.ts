@@ -316,21 +316,30 @@ function stepsOfJob(steps: readonly unknown[],): readonly JobStep[] {
  */
 export function recordedOf(name: string,): readonly {
   readonly id: string;
-  readonly marker: string
+  readonly marker: string;
+  readonly state?: string
 }[] {
   if (!name.startsWith(RECORD_STEP_PREFIX,)) return [];
   /**
-   The words after the prefix, which are the check id and then its marker and nothing else.
+   The words after the prefix, which are the check id, its marker, and optionally one state token.
    */
   const words = name.slice(RECORD_STEP_PREFIX.length,)
     .trim()
     .split(' ',);
-  if (words.length !== 2) return [];
+  if ((words.length !== 2) && (words.length !== 3)) return [];
   /**
-   The check id and the marker the name declares, which is both words and nothing else.
+   The check id and the marker the name declares, and the state token when one follows them.
    */
-  const [id, marker] = words;
+  const [id, marker, state] = words;
   if ((id === undefined) || (marker === undefined)) return [];
+  if (words.length === 3) {
+    if ((state === undefined) || (state === '')) return [];
+    return [{
+      id,
+      marker,
+      state,
+    },];
+  }
   return [{
     id,
     marker,
@@ -358,6 +367,33 @@ export function recordsInJobsOf({
   readonly jobs: readonly (readonly JobStep[])[];
   readonly checks: readonly PushCheck[];
 },): ReadonlySet<string> {
+  return new Set(recordEntriesInJobsOf({
+    jobs,
+    checks,
+  },).keys(),);
+}
+
+/**
+ Which checks one run holds a successful record for, with the state token each record step carries when it carries one.
+
+ @param jobs - the steps of one run's jobs
+
+ @param checks - the checks whose records this run may hold
+
+ @returns each check id and its state token, or undefined when the step carries none
+
+ @example
+ ```ts
+ recordEntriesInJobsOf({ jobs: stepsOf({ answer }), checks: CHECK_CATALOGUE });
+ ```
+ */
+export function recordEntriesInJobsOf({
+  jobs,
+  checks,
+}: {
+  readonly jobs: readonly (readonly JobStep[])[];
+  readonly checks: readonly PushCheck[];
+},): ReadonlyMap<string, string | undefined> {
   /**
    Every check by its own id, so a step's declared id is matched without searching the catalogue.
 
@@ -370,9 +406,9 @@ export function recordsInJobsOf({
     check,
   );
   /**
-   The checks this run recorded.
+   The checks this run recorded, with the state token each successful step carries.
    */
-  const recorded = new Set<string>();
+  const recorded = new Map<string, string | undefined>();
   for (const steps of jobs) {
     for (const step of steps) {
       if (!step.succeeded) continue;
@@ -383,7 +419,10 @@ export function recordsInJobsOf({
         const check = checkOfId.get(declared.id,);
         if (check === undefined) continue;
         if (check.marker !== declared.marker) continue;
-        recorded.add(check.id,);
+        recorded.set(
+          check.id,
+          declared.state,
+        );
       }
     }
   }
@@ -505,7 +544,7 @@ export async function readRecordsOf({
     if (descent !== 'ancestor') continue;
     note.runsRead += 1;
     /**
-     The checks this run's jobs hold a record for, or no check at all when its own read failed.
+     The checks this run's jobs hold a record for, with each state token, or no check at all when its own read failed.
      */
     const recorded = await recordsInRun({
       runner,
@@ -515,12 +554,13 @@ export async function readRecordsOf({
       attempts,
       note,
     },);
-    for (const id of recorded) {
+    for (const [id, state,] of recorded) {
       stateOf.set(
         id,
         {
           kind: 'found',
           commit: run.headSha,
+          ...(state === undefined ? {} : { state, }),
         },
       );
     }
@@ -649,9 +689,9 @@ async function recordsInRun({
     missing: number;
     deepening: string
   };
-},): Promise<ReadonlySet<string>> {
+},): Promise<ReadonlyMap<string, string | undefined>> {
   try {
-    return recordsInJobsOf({
+    return recordEntriesInJobsOf({
       jobs: stepsOf(await readApi({
         runner,
         path: `repos/${repository}/actions/runs/${String(run.id,)}/jobs${JOB_QUERY}`,
@@ -662,7 +702,7 @@ async function recordsInRun({
   }
   catch (error) {
     note.failure = `run ${String(run.id,)} could not be read: ${String(error,)}`;
-    return new Set<string>();
+    return new Map<string, string | undefined>();
   }
 }
 

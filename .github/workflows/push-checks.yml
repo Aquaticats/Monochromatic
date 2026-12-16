@@ -134,6 +134,7 @@ jobs:
       check-logger-fuzz-reason: ${{ steps.plan.outputs.check-logger-fuzz-reason }}
       check-oxlint-packages-runs: ${{ steps.plan.outputs.check-oxlint-packages-runs }}
       check-oxlint-packages-since: ${{ steps.plan.outputs.check-oxlint-packages-since }}
+      check-oxlint-packages-packages: ${{ steps.plan.outputs.check-oxlint-packages-packages }}
       check-oxlint-packages-record: ${{ steps.plan.outputs.check-oxlint-packages-record }}
       check-oxlint-packages-fail: ${{ steps.plan.outputs.check-oxlint-packages-fail }}
       check-oxlint-packages-reason: ${{ steps.plan.outputs.check-oxlint-packages-reason }}
@@ -211,7 +212,6 @@ jobs:
       committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
       forbidden-strings-outcome: ${{ steps.forbidden-strings.outcome }}
       lint-outcome: ${{ steps.lint.outcome }}
-      oxlint-packages-outcome: ${{ steps.oxlint-packages.outcome }}
       local-file-drift-outcome: ${{ steps.local-file-drift.outcome }}
       pnpr-config-drift-outcome: ${{ steps.pnpr-config-drift.outcome }}
       toolchain-lock-drift-outcome: ${{ steps.toolchain-lock-drift.outcome }}
@@ -299,16 +299,6 @@ jobs:
         run: echo The changed static files passed the repository linter at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: task-run prepare:pnpm
-      - name: Lint the changed TypeScript packages with Oxlint
-        id: oxlint-packages
-        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-runs == 'true' }}
-        continue-on-error: true
-        env:
-          SINCE: ${{ steps.plan.outputs.check-oxlint-packages-since }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v2
-        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-record == 'on-success' && steps.oxlint-packages.outcome == 'success' }}
-        run: echo The changed TypeScript packages passed Oxlint at this commit
       - name: Local file drift
         id: local-file-drift
         if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-runs == 'true' }}
@@ -368,6 +358,9 @@ jobs:
         run: echo Every tracked manifest passed the catalog policy at this commit
 # A check this push did not need is recorded as passing here, because nothing it reads changed since its own last pass:
 # a record a later run cannot read would make the check age out of the window the plan reads.
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v3 state=0
+        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-record == 'always' }}
+        run: echo oxlint-packages was not needed at this commit
       - name: record build-forbidden-strings-cli ci-push-checks-task-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-build-forbidden-strings-cli-record == 'always' }}
         run: echo build-forbidden-strings-cli was not needed at this commit
@@ -434,6 +427,44 @@ jobs:
       - name: record unit-toml-edit-core ci-push-checks-task-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-toml-edit-core-record == 'always' }}
         run: echo unit-toml-edit-core was not needed at this commit
+  oxlint-packages:
+    name: Oxlint package lint
+    needs: quick
+# The linter is its own job, so no other check and no heavy job waits behind it; the last job still reads its outcome.
+    if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: ${{ github.workflow }}-oxlint-packages-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: false
+    outputs:
+      oxlint-packages-outcome: ${{ steps.oxlint-packages.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+      - name: Install the repository tools the Oxlint check runs
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: file-enforcer
+      - name: Prepare the pnpm dependencies and the gitignored local outputs
+        run: task-run prepare:pnpm
+      - name: Lint the packages this push selected with Oxlint
+        id: oxlint-packages
+        if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-runs == 'true' }}
+        continue-on-error: true
+        env:
+          SINCE: ${{ needs.quick.outputs.check-oxlint-packages-since }}
+          PACKAGES: ${{ needs.quick.outputs.check-oxlint-packages-packages }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
+# The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
+# passed are recorded at this head while the red ones stay selected for the next push.
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v3 ${{ steps.oxlint-packages.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-record != 'never' && needs.quick.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
+        run: echo The Oxlint package check recorded its state at this commit
   heavy-linux:
     name: heavy Linux checks
     needs: quick
@@ -888,6 +919,7 @@ jobs:
     name: one status for this commit
     needs:
       - quick
+      - oxlint-packages
       - env-local-json-container
       - env-local-json-host
       - fs-id-linux
@@ -921,6 +953,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PLAN: ${{ toJSON(needs.quick.outputs) }}
           QUICK_RESULT: ${{ needs.quick.result }}
+          OXLINT_PACKAGES_RESULT: ${{ needs.oxlint-packages.result }}
+          OXLINT_PACKAGES_OUTPUTS: ${{ toJSON(needs.oxlint-packages.outputs) }}
           ENV_LOCAL_JSON_CONTAINER_RESULT: ${{ needs.env-local-json-container.result }}
           ENV_LOCAL_JSON_CONTAINER_OUTPUTS: ${{ toJSON(needs.env-local-json-container.outputs) }}
           ENV_LOCAL_JSON_HOST_RESULT: ${{ needs.env-local-json-host.result }}

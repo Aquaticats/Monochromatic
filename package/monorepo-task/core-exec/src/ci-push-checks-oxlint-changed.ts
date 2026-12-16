@@ -1,29 +1,32 @@
 #!/usr/bin/env node
 
 /**
- The Oxlint package check of `.github/workflows/push-checks.yml`: the packages whose TypeScript files the check's range
- changed, each linted with its own `lint:oxlint` task.
+ The Oxlint package check of `.github/workflows/push-checks.yml`: the packages the plan selected, each linted with its
+ own `lint:oxlint` task.
 
  The selection and the task runs are `ci-push-checks-oxlint-packages.ts` beside this file; this entry reads the plan's
- `SINCE` value, which the workflow gives the step as an environment variable, and turns the check's status into the
- step's. Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node.
+ `SINCE` range and `PACKAGES` list, which the workflow gives the step as environment variables, writes the state token the
+ record step carries, and turns the check's status into the step's. Imports only `node:` modules and sibling files that
+ do, because the job runs it with the runner's Node.
 
  @example
  ```bash
- SINCE=whole-tree node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
+ SINCE=whole-tree PACKAGES='*' node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
  ```
  */
 
 import { oxlintChangedPackages, } from './ci-push-checks-oxlint-packages.ts';
+import { encodeOxlintRecordState, } from './ci-push-checks-oxlint-state.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 import {
+  appendToRunnerFile,
   runProgram,
   runStep,
   StepExitError,
 } from './github-actions-step-support.ts';
 
 /**
- Builds the Oxlint config once before the changed packages are linted.
+ Builds the Oxlint config once before the selected packages are linted.
 
  @param cwd - the checkout root
  */
@@ -44,7 +47,7 @@ async function buildOxlintConfig({ cwd, }: {
 }
 
 /**
- Runs the Oxlint package check for this step.
+ Runs the Oxlint package check for this step, writing the state its record step carries even when some package is red.
 
  @throws {@link StepExitError} With status 1 when a package failed or a known-red package became clean
 
@@ -59,6 +62,8 @@ async function runOxlintCheck(): Promise<void> {
    */
   const {
     SINCE,
+    PACKAGES,
+    GITHUB_OUTPUT,
   } = process.env;
   /**
    The plan's own range value for this check, which it always writes.
@@ -72,6 +77,14 @@ async function runOxlintCheck(): Promise<void> {
     since,
     cwd: process.cwd(),
     prepare: buildOxlintConfig,
+    ...(PACKAGES === undefined ? {} : { packages: PACKAGES, }),
+    onRecord: async function writeState({ redPackages, },): Promise<void> {
+      if ((GITHUB_OUTPUT === undefined) || (GITHUB_OUTPUT === '')) return;
+      await appendToRunnerFile({
+        variable: 'GITHUB_OUTPUT',
+        text: `record-state=${encodeOxlintRecordState(redPackages,)}\n`,
+      },);
+    },
   },);
   if (status !== 0) throw new StepExitError(status,);
 }

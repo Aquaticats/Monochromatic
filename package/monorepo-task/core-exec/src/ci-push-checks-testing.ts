@@ -45,7 +45,6 @@ export {
 export {
   changedTypeScriptFiles,
   isCleanOxlintRun,
-  knownRedLines,
   OxlintSelectionError,
   oxlintChangedPackages,
   packagesOfTypeScriptFiles,
@@ -86,12 +85,27 @@ export { answerOf, } from './ci-push-checks-api-answer.ts';
 export {
   readRecordsOf,
   recordedOf,
+  recordEntriesInJobsOf,
   recordsInJobsOf,
   RUNS_READ_LIMIT,
   runsOf,
   stepsOf,
   type RecordTable,
 } from './ci-push-checks-records.ts';
+export {
+  decideOxlintCheck,
+  decodeOxlintRecordState,
+  dependentFoldersOf,
+  encodeOxlintRecordState,
+  isOxlintSharedReadPath,
+  isPackageFolder,
+  OXLINT_ALL_PACKAGES,
+  OXLINT_PACKAGES_CHECK_ID,
+  OXLINT_RECORD_STATE_PREFIX,
+  OXLINT_SHARED_READ_PATTERNS,
+  selectOxlintPackages,
+  type OxlintSelection,
+} from './ci-push-checks-oxlint-state.ts';
 export {
   RECORDED_BASELINE_VARIABLE,
   recordedBaselineCandidateSource,

@@ -17,6 +17,10 @@ import {
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
+  decideOxlintCheck,
+  OXLINT_PACKAGES_CHECK_ID,
+} from './ci-push-checks-oxlint-state.ts';
+import {
   type ChangedPaths,
   type CheckDecision,
   type PushCheck,
@@ -177,6 +181,24 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
   const decisions: CheckDecision[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- each check's range is read once and kept, so a concurrent read would ask the same question twice for the checks that share an anchor. */
   for (const check of input.checks) {
+    if (check.id === OXLINT_PACKAGES_CHECK_ID) {
+      /**
+       The record the store holds for this check on a push to main, and no record for any other run.
+       */
+      const record = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
+      const decision = await decideOxlintCheck({
+        record,
+        kind: input.kind,
+        requestChanged,
+        changedPathsFrom: rangeAt,
+        graph: input.graph,
+      },);
+      decisions.push({
+        id: check.id,
+        ...decision,
+      },);
+      continue;
+    }
     decisions.push(decideCheck({
       check,
       kind: input.kind,
@@ -326,6 +348,9 @@ export function outputLinesOf({
       `check-${decision.id}-fail=${String(decision.fail,)}`,
       `check-${decision.id}-reason=${decision.reason}`,
     );
+    if (decision.packages !== undefined) {
+      lines.push(`check-${decision.id}-packages=${decision.packages}`,);
+    }
   }
   return lines;
 }

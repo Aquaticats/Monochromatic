@@ -1,6 +1,6 @@
 /**
- Controls for the push check that lints each changed TypeScript package with Oxlint: which paths select it, which
- packages a range maps to, how Oxlint's answer is read, and what the known-red list does on every run.
+ Controls for the push check that lints each package the plan selected with Oxlint: which paths select it, which
+ packages a range maps to, how Oxlint's answer is read, and what each run records as red.
 
  The plan and the workflow pins are beside this file; every call here is given its stand-in Git and task runner, so no
  case needs a checkout or a linter.
@@ -20,9 +20,6 @@ import {
   coverageOf,
   type DependencyGraph,
   isCleanOxlintRun,
-  KNOWN_RED_OXLINT_PACKAGES,
-  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
-  knownRedLines,
   OxlintSelectionError,
   oxlintChangedPackages,
   packagesOfTypeScriptFiles,
@@ -220,19 +217,20 @@ await describe({
       name: 'the Oxlint package check',
       children: [
         it({
-          name: 'reads a changed TypeScript file and leaves every other changed path alone',
+          name: 'reads a changed path under a package and leaves every path outside packages alone',
           fn: async () => {
             expect(selectsPath('package/logger/core/src/wait.ts',),).toBe(true,);
             expect(selectsPath('package/logger/core/src/view.tsx',),).toBe(true,);
             expect(selectsPath('package/logger/core/src/load.mts',),).toBe(true,);
             expect(selectsPath('package/logger/core/src/load.cts',),).toBe(true,);
-            expect(selectsPath('package/logger/core/README.md',),).toBe(false,);
-            expect(selectsPath('package/logger/core/package.json',),).toBe(false,);
+            expect(selectsPath('package/logger/core/README.md',),).toBe(true,);
+            expect(selectsPath('package/logger/core/package.json',),).toBe(true,);
+            expect(selectsPath('doc/plan/one.md',),).toBe(false,);
             expect(TYPESCRIPT_PATHSPECS,).toContain('*.ts',);
           },
         },),
         it({
-          name: 'is not run on a push whose range changes no TypeScript path and whose shared inputs stay alone',
+          name: 'is not run on a push whose range changes no package path and whose shared inputs stay alone',
           fn: async () => {
             expect(coverageOf({
               check: oxlintCheck(),
@@ -401,30 +399,7 @@ await describe({
       ],
     },),
     //endregion Reading one package's answer
-    //region The known-red list and the step's verdict
-    describe({
-      name: knownRedLines.name,
-      children: [
-        it({
-          name: 'names every known-red package with its recorded counts and where to remove it',
-          fn: async () => {
-            /**
-             The lines a run prints for the current list.
-             */
-            const lines = knownRedLines();
-            if (KNOWN_RED_OXLINT_PACKAGES.length === 0) {
-              expect(lines,).toStrictEqual([],);
-              return;
-            }
-            expect(lines.length,).toBe(KNOWN_RED_OXLINT_PACKAGES.length + 1,);
-            expect(lines[0],).toContain(KNOWN_RED_OXLINT_PACKAGES_LOCATION,);
-            for (const entry of KNOWN_RED_OXLINT_PACKAGES) {
-              expect(lines.join('\n',),).toContain(entry.package,);
-            }
-          },
-        },),
-      ],
-    },),
+    //region The step's verdict
     describe({
       name: oxlintChangedPackages.name,
       children: [
@@ -470,7 +445,7 @@ await describe({
           },
         },),
         it({
-          name: 'fails on a package outside the known-red list and prints its full output',
+          name: 'fails on a red package and prints its full output',
           fn: async () => {
             /**
              The full output of a package with two warnings and one error.
@@ -541,87 +516,28 @@ await describe({
           },
         },),
         it({
-          name: 'leaves a listed package out of the failure list, says so on every run, and fails when that package has become clean',
+          name: 'names every red package and records it, even when another selected package passed',
           fn: async () => {
-            const [firstRed,] = KNOWN_RED_OXLINT_PACKAGES;
-            if (firstRed === undefined) {
-              /**
-               The list is empty on a tree where every package was cleaned; a synthetic entry cannot be added to the
-               exported constant, so the list's empty-run case is checked here instead.
-               */
-              const { run: runGit } = recordingGit({ listing: 'package/a/core/src/x.ts\0', },);
-              const { runTask } = recordingTasks({
-                answers: new Map([
-                  ['package/a/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
-                ],),
-              },);
-              /**
-               The lines the check printed.
-               */
-              const printed: string[] = [];
-              expect(await oxlintChangedPackages({
-                since: SINCE_COMMIT,
-                cwd: '/checkout',
-                runGit,
-                runTask,
-                hasTask: async function everyTask() {
-                  return true;
-                },
-                print: function keep(line,) {
-                  printed.push(line,);
-                },
-                printError: function ignoreError() {
-                  // No error is expected for a clean package outside the list.
-                },
-              },),).toBe(0,);
-              expect(knownRedLines(),).toStrictEqual([],);
-              expect(printed.join('\n',),).not.toContain(KNOWN_RED_OXLINT_PACKAGES_LOCATION,);
-              return;
-            }
-            // A listed package that is still red passes the check, with its listed counts named on every run.
-            const redGit = recordingGit({ listing: `${firstRed.package}/src/x.ts\0`, },).run;
-            const { runTask: redTask } = recordingTasks({
+            const { run: runGit } = recordingGit({ listing: 'package/a/core/src/x.ts\0package/b/core/src/y.ts\0', },);
+            const { runTask } = recordingTasks({
               answers: new Map([
-                [firstRed.package, { status: FAILED_STATUS, stdout: oxlintOutput({ warnings: firstRed.warnings, errors: firstRed.errors, },), },],
+                ['package/a/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+                ['package/b/core', { status: FAILED_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 2, },), },],
               ],),
             },);
             /**
-             The lines the check printed for the still-red run.
+             The error lines the check printed.
              */
-            const printed: string[] = [];
-            expect(await oxlintChangedPackages({
-              since: SINCE_COMMIT,
-              cwd: '/checkout',
-              runGit: redGit,
-              runTask: redTask,
-              hasTask: async function everyTask() {
-                return true;
-              },
-              print: function keep(line,) {
-                printed.push(line,);
-              },
-              printError: function ignoreError() {
-                // A listed package that is still red fails nothing.
-              },
-            },),).toBe(0,);
-            expect(printed.join('\n',),).toContain(`- ${firstRed.package}: ${String(firstRed.warnings,)} warnings and ${String(firstRed.errors,)} errors`,);
-            expect(printed.join('\n',),).toContain(`Left out ${firstRed.package}:`,);
-            // A listed package that has become clean fails with the words that remove it.
-            const cleanGit = recordingGit({ listing: `${firstRed.package}/src/x.ts\0`, },).run;
-            const { runTask: cleanTask } = recordingTasks({
-              answers: new Map([
-                [firstRed.package, { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
-              ],),
-            },);
+            const errors: string[] = [];
             /**
-             The error lines the clean listed package printed.
+             The red packages the check reported for its record.
              */
-            const cleanErrors: string[] = [];
+            const red: string[][] = [];
             expect(await oxlintChangedPackages({
               since: SINCE_COMMIT,
               cwd: '/checkout',
-              runGit: cleanGit,
-              runTask: cleanTask,
+              runGit,
+              runTask,
               hasTask: async function everyTask() {
                 return true;
               },
@@ -629,10 +545,52 @@ await describe({
                 // The error line is the assertion.
               },
               printError: function keepError(line,) {
-                cleanErrors.push(line,);
+                errors.push(line,);
+              },
+              onRecord: function keepRed({ redPackages, },) {
+                red.push([...redPackages,],);
               },
             },),).toBe(1,);
-            expect(cleanErrors.join('\n',),).toContain(`::error::${firstRed.package} is on the known-red Oxlint list but lint:oxlint now reports 0 warnings and 0 errors; remove it from ${KNOWN_RED_OXLINT_PACKAGES_LOCATION}`,);
+            expect(errors.join('\n',),).toContain('::error::package/b/core failed lint:oxlint with 0 warnings and 2 errors (exit status 1)',);
+            expect(red,).toStrictEqual([['package/b/core',],],);
+          },
+        },),
+        it({
+          name: 'lints the packages the plan selected, in order, and records an empty red list when all pass',
+          fn: async () => {
+            const { run: runGit, requests } = recordingGit({ listing: '', },);
+            const { runTask, asked } = recordingTasks({
+              answers: new Map([
+                ['package/a/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+                ['package/b/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+              ],),
+            },);
+            /**
+             The red packages the check reported for its record.
+             */
+            const red: string[][] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              runTask,
+              packages: 'package/b/core package/a/core package/b/core',
+              hasTask: async function everyTask() {
+                return true;
+              },
+              print: function ignore() {
+                // The lines are not asserted in this case.
+              },
+              printError: function ignoreError() {
+                // No error is expected.
+              },
+              onRecord: function keepRed({ redPackages, },) {
+                red.push([...redPackages,],);
+              },
+            },),).toBe(0,);
+            expect(asked,).toStrictEqual(['package/a/core', 'package/b/core',],);
+            expect(requests,).toStrictEqual([],);
+            expect(red,).toStrictEqual([[],],);
           },
         },),
         it({
@@ -758,14 +716,13 @@ await describe({
           },
         },),
         it({
-          name: 'leaves a listed package out when its build fails',
+          name: 'fails and records a package whose build fails before its lint',
           fn: async () => {
-            const [firstRed,] = KNOWN_RED_OXLINT_PACKAGES;
-            if (firstRed === undefined) return;
             const { run: runGit } = recordingGit({
-              listing: `${firstRed.package}/src/x.ts\0`,
+              listing: 'package/a/core/src/x.ts\0',
             },);
-            const printed: string[] = [];
+            const errors: string[] = [];
+            const red: string[][] = [];
             expect(await oxlintChangedPackages({
               since: SINCE_COMMIT,
               cwd: '/checkout',
@@ -782,14 +739,18 @@ await describe({
               runBuild: async function failingBuild() {
                 return { status: FAILED_STATUS, stdout: '', };
               },
-              print: function keep(line,) {
-                printed.push(line,);
+              print: function ignore() {
+                // The error line is the assertion.
               },
-              printError: function ignoreError() {
-                // A listed package that cannot build still fails nothing new.
+              printError: function keepError(line,) {
+                errors.push(line,);
               },
-            },),).toBe(0,);
-            expect(printed.join('\n',),).toContain(`Left out ${firstRed.package}: its build exited with status 1 before lint:oxlint`,);
+              onRecord: function keepRed({ redPackages, },) {
+                red.push([...redPackages,],);
+              },
+            },),).toBe(1,);
+            expect(errors.join('\n',),).toContain('::error::package/a/core failed its build before lint:oxlint with exit status 1',);
+            expect(red,).toStrictEqual([['package/a/core',],],);
           },
         },),
         it({
