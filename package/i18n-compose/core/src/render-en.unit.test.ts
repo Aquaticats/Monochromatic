@@ -10,7 +10,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { defineEnglishLocale, } from './locale/en/index.ts';
+import { defineEnglishLocale, } from '@monochromatic-dev/i18n-compose-core';
 import {
   enLabels,
   enNouns,
@@ -523,6 +523,20 @@ await describe({
               capitalization: 'firstLetter',
             },),)
               .toBe('No results - 0 messages',);
+          },
+        },),
+        it({
+          name: 'sequence drops an empty external text part',
+          fn: async () => {
+            expect(en.renderFragment({
+              kind: 'fragment.sequence',
+              parts: [
+                { kind: 'part.label', label: 'noResults', },
+                { kind: 'part.externalText', text: '', },
+                { kind: 'part.externalText', text: '-', },
+              ],
+            },),)
+              .toBe('No results -',);
           },
         },),
       ],

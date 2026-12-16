@@ -10,7 +10,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { defineCatalanLocale, } from './locale/ca/index.ts';
+import { defineCatalanLocale, } from '@monochromatic-dev/i18n-compose-core';
 import {
   caLabels,
   caNouns,
@@ -202,6 +202,34 @@ await describe({
 
     //endregion Declaratives
 
+    //region Questions
+
+    describe({
+      name: 'yes/no questions',
+      children: [
+        it({
+          name: 'capitalizes body when subject surface is lowercase',
+          fn: async () => {
+            /** Catalan spec whose subject surface is lowercase to exercise sentence-case fixup. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: { ...caSubjects, I: { ...caSubjects.I, surface: 'jo', }, },
+              nouns: caNouns,
+              verbs: caVerbs,
+            },);
+            expect(localSpec.renderSentence({
+              kind: 'sentence.question.yesNo',
+              subject: { kind: 'subject.key', subject: 'I', },
+              predicate: { kind: 'verbPhrase', verb: 'have', },
+            },),)
+              .toBe('Jo tinc?',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion Questions
+
     //region Imperatives
 
     describe({
@@ -281,5 +309,85 @@ await describe({
       ],
     },),
     //endregion Complements
+
+    //region Fragments
+
+    describe({
+      name: 'fragments',
+      children: [
+        it({
+          name: 'sequence drops an empty external text part',
+          fn: async () => {
+            expect(ca.renderFragment({
+              kind: 'fragment.sequence',
+              parts: [
+                { kind: 'part.label', label: 'noResults', },
+                { kind: 'part.externalText', text: '', },
+                { kind: 'part.externalText', text: '-', },
+              ],
+            },),)
+              .toBe('Sense resultats -',);
+          },
+        },),
+
+        it({
+          name: 'verb-phrase fragment in gerund form derives -ar gerund',
+          fn: async () => {
+            expect(ca.renderFragment({
+              kind: 'fragment.verbPhrase',
+              phrase: { kind: 'verbPhrase', verb: 'save', },
+              form: 'gerund',
+            },),)
+              .toBe('desant',);
+          },
+        },),
+
+        it({
+          name: 'verb-phrase fragment in gerund form derives -er gerund',
+          fn: async () => {
+            expect(ca.renderFragment({
+              kind: 'fragment.verbPhrase',
+              phrase: { kind: 'verbPhrase', verb: 'want', },
+              form: 'gerund',
+            },),)
+              .toBe('volent',);
+          },
+        },),
+
+        it({
+          name: 'verb-phrase fragment in gerund form derives -ir gerund',
+          fn: async () => {
+            expect(ca.renderFragment({
+              kind: 'fragment.verbPhrase',
+              phrase: { kind: 'verbPhrase', verb: 'have', },
+              form: 'gerund',
+            },),)
+              .toBe('tenint',);
+          },
+        },),
+
+        it({
+          name: 'verb-phrase fragment in gerund form prefers explicit gerund',
+          fn: async () => {
+            /** Catalan spec whose `see` key supplies the irregular gerund of `veure`. */
+            const localSpec = defineCatalanLocale({
+              labels: caLabels,
+              subjects: caSubjects,
+              nouns: caNouns,
+              verbs: { ...caVerbs,
+                see: { ...caVerbs.see, gerund: 'veient', }, },
+            },);
+            expect(localSpec.renderFragment({
+              kind: 'fragment.verbPhrase',
+              phrase: { kind: 'verbPhrase', verb: 'see', },
+              form: 'gerund',
+            },),)
+              .toBe('veient',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion Fragments
   ],
 },);
