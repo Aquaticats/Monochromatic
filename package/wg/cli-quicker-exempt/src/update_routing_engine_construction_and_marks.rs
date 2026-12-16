@@ -69,7 +69,12 @@ impl UpdateRouting {
             return true;
         }
         let full = self.setup.cgroup_root.join(cgroup.trim_start_matches('/'));
-        return self.marked.iter().any(|mark| return full.starts_with(mark));
+        for mark in &self.marked {
+            if full.starts_with(mark) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// Reports whether the watcher could read its own pid namespace.
