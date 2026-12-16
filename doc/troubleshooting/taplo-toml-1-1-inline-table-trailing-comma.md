@@ -255,7 +255,8 @@ though the repository is not archived and a collaborator still merges changes.
 
 ### Same parser in this repository's dprint TOML plugin
 
-`package/config/dprint/index.json:37` loads `https://plugins.dprint.dev/toml-0.7.0.wasm`.
+`package/config/dprint/index.json:37` loaded `https://plugins.dprint.dev/toml-0.7.0.wasm` until 2026-12-16,
+when the pin moved to `https://plugins.dprint.dev/toml-0.8.0.wasm`.
 `dprint/dprint-plugin-toml` at tag `0.7.0` depends on `taplo = { version = "0.12.1", default-features = false }`
 (`Cargo.toml:39`),
 and `taplo` at `release-taplo-0.12.1` carries the same two diagnostics
@@ -268,7 +269,7 @@ exclude unsupported TOML fixtures",
 including `toml10-invalid-toml11-valid-invalid28-inline-table-trailing-comma-input.toml`.
 `dprint-plugin-toml` 0.8.0 (2026-08-18) lists "feat:
 use a custom TOML parser and support TOML 1.1 (#34)" in its release notes and no longer depends on `taplo`;
-whether 0.8.0 formats those fixtures was not probed here (Unverified).
+the probes on 2026-12-16 are recorded under "Upgrade the dprint TOML plugin pin to 0.8.0".
 
 ### Frozen Cargo formatter failure in the October 17 Depot replay
 
@@ -336,6 +337,11 @@ No source edit or formatter upgrade was applied to the immutable workload.
 The known grammar mismatch adds no new upstream defect or additive upstream report;
 the existing upstream filing decision remains applicable.
 Repository issue `#562` already records this formatter family and requests scoped follow-ups.
+
+Note 2026-12-16T00:30:37-05:00:
+with `toml-0.8.0.wasm` loaded by `dprint` 0.67.1,
+the frozen file's content is accepted and formatted (exit 0 through `dprint fmt --stdin`),
+so the parse refusal belongs to the plugin 0.7.0 pin.
 
 ## Verification
 
@@ -537,6 +543,20 @@ the date and exponent failures were not re-examined here).
    on nightly 1.100 and 1.98.1 (`rust-structured-edits.md`,
  "Probe results by candidate").
 
+### Re-probe with the installed tools on 2026-12-16T00:30:37-05:00
+
+- Installed `taplo` 0.10.0 (`chromapm.lock.json` pins 0.10.0) still refuses both forms:
+  `taplo lint` exits 1 with `expected value, trailing comma is not allowed` for `key = { y = 1, }`
+  and `newline is not allowed in an inline table` for the multi-line form.
+- Installed `dprint` 0.67.1 with the repository pin `toml-0.7.0.wasm` refuses the frozen desktop Cargo file
+  at the same line and both forms.
+- The same `dprint` 0.67.1 with `toml-0.8.0.wasm` accepts and formats the frozen file and both forms,
+  and still rejects `key = { y = 1,, }` with exit 1.
+- Over a copy of the 598 tracked `*.toml` files under the changed config,
+  `dprint check --list-different` listed 99 files with `toml-0.7.0` and 110 with `toml-0.8.0`;
+  the 11 newly listed files are formatting changes from the new plugin, not parse errors.
+  `toml-0.11.3` listed the same 110 files.
+
 ## Verified workarounds
 
 ### Parse TOML 1.1 input with `toml_edit` 0.25.15 instead of `taplo`
@@ -616,6 +636,37 @@ with dependencies on code published outside of [crates.io][]",
 - The revision is unreleased,
    in a project whose owner has stepped down,
    so fixes arrive only through further git pins.
+
+### Upgrade the dprint TOML plugin pin to 0.8.0
+
+Recorded 2026-12-16T00:30:37-05:00.
+`package/config/dprint/index.json` now loads `https://plugins.dprint.dev/toml-0.8.0.wasm`.
+`dprint fmt --stdin` with that configuration leaves this TOML 1.1 inline table unchanged:
+
+```toml
+# inline-table.toml
+key = {
+  a = 1,
+  b = 2,
+}
+```
+
+It turns `key = { y = 1, }` into `key = { y = 1 }`,
+and the rejected control `key = { y = 1,, }` exits 1 with `expected a key`.
+
+Tradeoffs:
+
+- The new parser reformats arrays in inline tables over several lines and changes some existing files' expected output.
+  In the 598 tracked `*.toml` files, `dprint check --list-different` goes from 99 to 110 listed files,
+  adding 11 files to the repository-wide formatting drift issue #6267 tracks.
+  This change formats none of them.
+- The 15 `package/test-fixture/toml-edit/src/valid/` exclusions in `package/config/dprint/index.json` stay:
+  the fixtures are byte-exact test inputs, not formatter output,
+  and the TOML 1.1 inline-table fixtures keep their syntax.
+  With 0.8.0 they parse or format instead of erroring,
+  so the exclusions now preserve their bytes rather than avoid a parser error.
+- `package/monorepo-task/core-exec/src/dprint-toml-inline-table.unit.test.ts`
+  guards the accepted forms and the rejected control.
 
 ### Emit TOML 1.0-valid inline tables
 
