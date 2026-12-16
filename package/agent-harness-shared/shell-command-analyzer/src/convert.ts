@@ -18,6 +18,7 @@ import type {
   ShellEnvAssignment,
   ShellRedirect,
   ShellRedirectKind,
+  ShellSourceSpan,
   ShellWordSource,
 } from './types.ts';
 
@@ -399,10 +400,36 @@ function commandToInfo(
       return redirectToInfo(redirect,);
     },);
   /**
+   Suffix argument values paired with exact shell source spelling and spans.
+   */
+  const argWords = command.args
+    .flatMap(function sourceWordsOfArgument(word,) {
+      /**
+       * Source spellings of this argument word, empty for a process-substitution placeholder.
+       */
+      const sources = wordToSource(word,);
+      return sources.map(function sourceWithSpan(source,) {
+        return {
+          source,
+          span: {
+            start: word.pos,
+            end: word.end,
+          },
+        };
+      },);
+    },);
+  /**
    Suffix argument values paired with exact shell source spelling.
    */
-  const argSources = command.args
-    .flatMap(wordToSource,);
+  const argSources = argWords.map(function sourceOfWord(entry,): ShellWordSource {
+    return entry.source;
+  },);
+  /**
+   Source spans of the argument words, aligned with {@link argSources}.
+   */
+  const argSourceSpans = argWords.map(function spanOfWord(entry,): ShellSourceSpan {
+    return entry.span;
+  },);
 
   return {
     name: command.name
@@ -417,6 +444,17 @@ function commandToInfo(
       return source.value;
     },),
     argSources,
+    argSourceSpans,
+    ...(command.name === undefined
+      ? {}
+      : {
+        nameSourceText: command.name.text,
+        nameSpan: {
+          start: command.name.pos,
+          end: command.name.end,
+        },
+      }),
+    sourceEnd: command.end,
     redirects,
     redirectTargets: redirectTargets(redirects,),
     redirectTargetSources: redirectTargetSources(redirects,),
@@ -464,6 +502,7 @@ function redirectOnlyCommand(
     envAssignments: [],
     args: [],
     argSources: [],
+    argSourceSpans: [],
     redirects: convertedRedirects,
     redirectTargets: redirectTargets(convertedRedirects,),
     redirectTargetSources: redirectTargetSources(convertedRedirects,),

@@ -77,6 +77,20 @@ type ShellWordSource = {
 };
 
 /**
+ Half-open source range of one shell word in the parsed command text.
+ */
+type ShellSourceSpan = {
+  /**
+   Offset of the first character of the word's source spelling.
+   */
+  readonly start: number;
+  /**
+   Offset just past the last character of the word's source spelling.
+   */
+  readonly end: number;
+};
+
+/**
  Environment assignment prefix parsed before shell command name.
  */
 type ShellEnvAssignment = {
@@ -171,6 +185,22 @@ type ShellCommandInfo = {
    Argument values paired with original shell source spellings.
    */
   readonly argSources: readonly ShellWordSource[];
+  /**
+   Source spans of the argument words, aligned with {@link argSources}.
+   */
+  readonly argSourceSpans: readonly ShellSourceSpan[];
+  /**
+   Original shell source spelling of the command word, when the command has one.
+   */
+  readonly nameSourceText?: string;
+  /**
+   Source span of the command word, when the command has one.
+   */
+  readonly nameSpan?: ShellSourceSpan;
+  /**
+   Offset just past the command's own source spelling.
+   */
+  readonly sourceEnd?: number;
   /**
    Redirects attached to command.
    */
@@ -291,5 +321,6 @@ export type {
   ShellParseError,
   ShellRedirect,
   ShellRedirectKind,
+  ShellSourceSpan,
   ShellWordSource,
 };
