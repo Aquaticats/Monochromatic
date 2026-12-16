@@ -581,9 +581,14 @@ const declaresTestTask = async (packageRoot) => {
     return false
   }
 }
+// A package has one mise.toml and many unit test files, so its answer is kept: parsing it again for each of about
+// 2,000 files took 4.0 to 4.3 s of every whole run, and once a package takes 0.5 to 0.8 s (2026-12-15).
+const testOwnershipByPackage = new Map()
 const ownedByPackageSuite = async (file) => {
   const packageRoot = testFileCwd(file)
-  return packageRoot !== taskConfigRoot && await declaresTestTask(packageRoot)
+  if (packageRoot === taskConfigRoot) { return false }
+  if (!testOwnershipByPackage.has(packageRoot)) { testOwnershipByPackage.set(packageRoot, await declaresTestTask(packageRoot)) }
+  return testOwnershipByPackage.get(packageRoot)
 }
 // Issue 1761: a run that executes no file is not evidence of coverage (AGENTS.md `TRV`). Every unit test file this
 // config root holds is counted before the filters, so neither the `--all` opt-in nor the paused-tree skip can make a
