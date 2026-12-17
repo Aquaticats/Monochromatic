@@ -63,6 +63,19 @@ import { writeScript, } from './github-actions-step-fixture-process.ts';
 const taskName = 'fetch:rust-dependencies';
 
 /**
+ Content of each fixture lock file: a package from crates.io that no cargo home has, so the task's fetch judgment always selects
+ every fixture directory and the recording stand-in still sees every fetch.
+ */
+const fixtureLockText = `version = 4
+
+[[package]]
+name = "fetch-rust-dependencies-fixture-crate"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+`;
+
+
+/**
  Header of the task's table in the root task file.
  */
 const fetchTaskHeader = `[tasks."${taskName}"]`;
@@ -558,7 +571,7 @@ async function createFixture({
   await writeFile(join(root, 'mise.toml',), fixtureConfiguration(),);
   await Promise.all(directories.map(async (directory) => {
     await mkdir(join(root, directory,), { recursive: true, },);
-    await writeFile(join(root, directory, 'Cargo.lock',), '',);
+    await writeFile(join(root, directory, 'Cargo.lock',), fixtureLockText,);
   },),);
   const mise = await resolveMise();
   const base = fixtureEnvironment({ root, mise, },);
