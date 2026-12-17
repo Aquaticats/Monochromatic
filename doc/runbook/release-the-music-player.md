@@ -509,7 +509,8 @@ Codex checked the plugin marker at Maven Central and the Gradle Plugin Portal.
 Both returned HTTP 200 after that failure.
 The runner's reason for failing to resolve it is unknown.
 
-The owner asked "Surely you can make our stack more resilient?" and "And why aren't Gradle deps cached?"
+The owner asked "Surely you can make our stack more resilient?"
+and "And why aren't Gradle deps cached?"
 Codex found `save_gradle_cache=false` in the workflow and no entries under `music-player-gradle-` on GitHub.
 The [Depot plan](../planning/depot-cache-admission.md) that introduced the hold was withdrawn.
 Codex replaced it with the [download cache](../decision/ci-caching.md#gradle-downloads-for-the-player)
