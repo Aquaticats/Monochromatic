@@ -449,12 +449,10 @@ fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
     );
     press(&app, Key::UpArrow);
     assert_eq!(selected_flags(&app), vec![true, false]);
-    // End jumps to the Licenses row, the last stop, and leaves the selection where it was; six Ups pass the Reset text
-    // sizes row and the four Text size steppers and reach the switch row, which select nothing either, and one more Up
-    // returns to a template row.
+    // With Text size collapsed, Up crosses the disclosure and both switches before the templates.
     press(&app, Key::End);
     assert_eq!(selected_flags(&app), vec![true, false]);
-    for _ in 0..6 {
+    for _ in ["Text size", "Invert theme", "Auto-play on select"] {
         press(&app, Key::UpArrow);
         assert_eq!(selected_flags(&app), vec![true, false]);
     }

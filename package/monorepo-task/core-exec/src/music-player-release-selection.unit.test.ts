@@ -350,7 +350,6 @@ await describe({
           fn: async function placeholderLegs() {
             const plan = planOf({ request: ['android',], changedPaths: [], },);
             expect(plan.matrices.desktop,).toEqual([{ runner: UNUSED_LEG_RUNNER, },],);
-            expect(plan.matrices.windowsTest,).toEqual([{ runner: UNUSED_LEG_RUNNER, },],);
           },
         },),
         it({
@@ -358,12 +357,8 @@ await describe({
           fn: async function jobSwitches() {
             const plan = planOf({ request: ['windows-arm64', 'linux-musl-x64',], changedPaths: [], },);
             expect(plan.jobs,).toEqual({
-              notices: true,
               'build-desktop': true,
-              'build-desktop-musl': true,
               'build-android': false,
-              'test-alpine': true,
-              'test-windows': true,
             },);
           },
         },),

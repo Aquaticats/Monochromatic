@@ -1,8 +1,5 @@
 # What `before-enter init fish` prints.
 # Enter calls a function that asks before-enter about the line, then does what the key did before.
-# The text a rule held.
-# Enter on the same text runs it without asking again.
-set -g __before_enter_held
 # Set once the person was told that the program is missing.
 set -g __before_enter_missing
 # Set while the program runs.
@@ -12,11 +9,6 @@ set -g __before_enter_messages
 # Names this shell,
 # so each mistake in a rule file is told to it once.
 set -g __before_enter_session $fish_pid-(random)
-# fish calls this in front of every prompt and when Ctrl+C drops a line.
-# A held line counts only at the prompt where it was held.
-function __before_enter_prompt --on-event fish_prompt --on-event fish_cancel
-  set -g __before_enter_held
-end
 # fish calls this after it has drawn the line for the last time and before it runs it.
 # Printing earlier would need `commandline -f repaint`,
 # and while a repaint waits,
@@ -58,12 +50,10 @@ function __before_enter_check
   # fish runs a command only when it is finished and without mistakes.
   # Enter adds a line to any other or shows the mistake.
   # `status current-command` is `fish` only while a command is being typed and not while a program or `read` asks something.
-  if not commandline --is-valid; or test (status current-command) != fish; or test "$line" = "$__before_enter_held"
-    set -g __before_enter_held
+  if not commandline --is-valid; or test (status current-command) != fish
     __before_enter_accept $argv[1]
     return
   end
-  set -g __before_enter_held
   # `command -q` looks for a program of that name and ignores functions.
   if not command -q before-enter
     set -q __before_enter_missing[1]; or set -g __before_enter_messages 'before-enter: command not found; commands run without checks'
@@ -72,15 +62,19 @@ function __before_enter_check
     return
   end
   set -g __before_enter_checking 1
-  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --session=$__before_enter_session)
+  # When a rule holds the line the program asks on the terminal,
+  # and the answer comes when the person has decided.
+  # It draws below the text and has to know how much of it is below the cursor.
+  set -l below (math (commandline | count) - (commandline --line))
+  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --session=$__before_enter_session --ask --rows-below=$below)
   # `pipestatus` has the exit code of every part of the pipe;
   # the second part is the program.
   set -l code $pipestatus[2]
   set -g __before_enter_checking
   # The first line of the answer:
-  # `run` or `hold`,
+  # `run`, `edit` or `drop`,
   # and how many lines of messages follow.
-  set -l first (string match --regex '^(run|hold) (\d+)$' -- $out[1])
+  set -l first (string match --regex '^(run|edit|drop) (\d+)$' -- $out[1])
   # Any other answer is no answer,
   # and the line runs as it was typed.
   if test "$code" = 0; and set -q first[3]; and set -q out[(math $first[3] + 2)]
@@ -88,28 +82,19 @@ function __before_enter_check
     # fish made a list of the lines,
     # and here they become one text again.
     set -l new (string join \n -- $out[(math $first[3] + 2)..-1] | string collect)
-    # Where the typed text stands on the screen,
-    # which is needed below and changes with the next line.
-    set -l row (commandline --line)
-    set -l rows (commandline | count)
     test "$new" = "$line"; or commandline --replace -- $new
-    # Leaving without accepting keeps the line at the prompt,
-    # and `repaint` draws both again below the messages.
-    # fish would not run a line that a rule has broken,
-    # so that one stays as well.
-    if test $first[2] = hold; or not commandline --is-valid
-      set -g __before_enter_held $new
-      # `repaint` starts at the first line of the prompt,
-      # which fish expects as far above the cursor as it was before.
-      # So the messages go below the last typed line,
-      # and behind them comes a line end for everything that is drawn above the cursor.
-      string repeat --no-newline --count (math $rows - $row + 1) \n >&2
-      __before_enter_tell
-      string repeat --no-newline --count (math "max(0, $(count (fish_prompt)) + $row - 2)") \n >&2
-      commandline -f repaint
-      return
-    end
-  else if test "$code" = 130; or test -z "$code"
+    # A line to edit and the empty one after a drop stay at the prompt.
+    test $first[2] = run; or return
+  else if test -z "$code"; or contains -- "$code" 129 130 137 143
+    # Something from outside has ended the program:
+    # Ctrl+C,
+    # a closed terminal,
+    # or a system without memory.
+    # It may have been asking,
+    # so nobody has agreed to the line and it stays at the prompt.
+    # The codes show the cursor and wrap long rows again,
+    # which the question had changed.
+    printf '\e[?25h\e[?7h' >&2
     return
   end
   __before_enter_accept $argv[1]

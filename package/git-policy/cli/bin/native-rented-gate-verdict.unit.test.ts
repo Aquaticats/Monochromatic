@@ -36,6 +36,7 @@ import {
 } from './native-rented-gate-verdict.ts';
 import {
   gateStatusLineOf,
+  notRunControlLinesFromLinesOf,
   notRunControlLinesOf,
 } from './native-rented-gate-summary.ts';
 import {
@@ -277,7 +278,23 @@ await describe({
             expect(notRunControlLinesOf({ gateText, },),).toEqual([
               'not run: BTRFS CONTROL NOT RUN: a_module::tests::a_control',
               'not run: ZFS CONTROL NOT RUN: b_module::tests::b_control',
-              'not run: 2 controls this run\'s gate log names as not run, none of them counted as passed',
+              'not run: 2 controls this run\'s log names as not run, none of them counted as passed',
+            ],);
+          },
+        }),
+        it({
+          name: 'names the controls an unstamped run log holds and counts them',
+          fn: async () => {
+            expect(notRunControlLinesFromLinesOf({
+              lines: [
+                '    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)',
+                '    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)',
+                '    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)',
+              ],
+            },),).toEqual([
+              'not run: ZFS CONTROL NOT RUN: a_module::tests::a_control',
+              'not run: BTRFS CONTROL NOT RUN: b_module::tests::b_control',
+              'not run: 2 controls this run\'s log names as not run, none of them counted as passed',
             ],);
           },
         }),

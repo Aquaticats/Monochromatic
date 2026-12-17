@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.3"
 categories = ["command-line-utilities"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli"
@@ -51,6 +51,9 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # Matches rule patterns and expands their capture groups in rewrite templates.
 regex = { workspace = true }
 
+# Reads single keys from the terminal for the question about a held line (src/answering_the_shell_and_the_person/asking_on_the_terminal.rs).
+rustix = { workspace = true, features = ["event", "termios"] }
+
 # Parses a typed line into commands using the shell the line runs in (src/reading_shell_text/commands_in_a_line.rs).
 tree-sitter = { workspace = true }
 tree-sitter-bash = { workspace = true }
@@ -83,6 +86,7 @@ overflow-checks = true
 clap = ">=4.6.10"
 portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
 regex = ">=1.13.2"
+rustix = ">=1.1.6"
 tempfile = ">=3.27.0"
 tree-sitter = ">=0.27.3"
 tree-sitter-bash = ">=0.25.1"

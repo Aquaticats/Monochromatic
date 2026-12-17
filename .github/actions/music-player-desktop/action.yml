@@ -1,0 +1,474 @@
+name: Test and package a native desktop target
+description: Test and package a native desktop target for the selected Music Player release.
+inputs:
+  platform:
+    description: Selected target and test parameters as JSON.
+    required: true
+  save_cache:
+    description: Allow cache writes on main.
+    required: true
+  dry_run:
+    description: Skip attestations on a dry run.
+    required: true
+runs:
+  using: composite
+  steps:
+
+    # The repository pins its Rust toolchain in chromapm.lock.json (a dated nightly, shared by every
+    # package). jq reads `.tools.rust.version` there so the release never drifts from what developers build with.
+    # rustup comes with every runner image, which keeps one mechanism on every desktop platform.
+    # The Windows GNU job installs the GNU HOST toolchain (<version>-x86_64-pc-windows-gnu): with the default MSVC
+    # host, build scripts and proc macros would still be linked by Visual Studio's link.exe, and the job would not
+    # build without Microsoft's toolchain. The host check at the end of this step enforces the match.
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
+      id: toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
+        echo "version=$toolchain" >> "$GITHUB_OUTPUT"
+        case "$toolchain" in
+          nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
+        esac
+        if [ "$TARGET" = 'x86_64-pc-windows-gnu' ]; then
+          toolchain="${toolchain}-x86_64-pc-windows-gnu"
+        fi
+        rustup toolchain install "$toolchain" --profile minimal --target "$TARGET" --no-self-update
+        echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
+        rustc "+$toolchain" -Vv
+        host=$(rustc "+$toolchain" -vV | awk '/^host: / { print $2 }')
+        if [ "$host" != "$TARGET" ]; then
+          echo "::error::Runner host is $host but this job builds $TARGET natively."
+          exit 1
+        fi
+
+    # Restore the monthly MSYS2 package downloads once for the GNU checks and release.
+    - name: Name the month for the MSYS2 cache key
+      id: month
+      if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' }}
+      shell: bash
+      run: echo "value=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the MSYS2 package cache
+      id: msys2-cache
+      if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' }}
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: C:\msys64\var\cache\pacman\pkg
+        key: msys2-pkg-v1-${{ runner.os }}-${{ runner.arch }}-UCRT64-${{ steps.month.outputs.value }}
+        restore-keys: |
+          msys2-pkg-v1-${{ runner.os }}-${{ runner.arch }}-UCRT64-
+
+    # The runner image carries MSYS2 in C:\msys64 (not on PATH). It is used directly, without the msys2/setup-msys2
+    # action, which this repository's allowed-actions list does not permit. The package database in the image is
+    # stale, so it is refreshed first (`--refresh`); only mingw-w64 packages, which are self-contained under /ucrt64,
+    # are installed, so a partial MSYS2 upgrade is not a concern. gcc brings binutils (GNU ld, as, dlltool, windres)
+    # and the MinGW-w64 runtime. cmake and ninja come from the runner image: opusic-sys builds libopus with cmake.
+    # UCRT64 is the MSYS2 environment its documentation recommends (MINGW64 is deprecated since 2026-03-15).
+    - name: Install MinGW-w64 with the preinstalled MSYS2
+      if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' }}
+      shell: bash
+      env:
+        MSYSTEM: UCRT64
+        MSYS2_PATH_TYPE: strict
+      run: |
+        set -euo pipefail
+        /c/msys64/usr/bin/bash.exe -lc 'pacman --sync --refresh --noconfirm --needed "${MINGW_PACKAGE_PREFIX}-gcc"'
+        # Drop cached files of package versions that are no longer installed, so the saved entry stays small.
+        /c/msys64/usr/bin/bash.exe -lc 'pacman --sync --clean --noconfirm'
+        du -sh /c/msys64/var/cache/pacman/pkg
+
+    - name: Put the MinGW-w64 tools first on PATH and print them
+      if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Strawberry Perl and older MinGW copies on the runner also ship a gcc; the MSYS2 one must win.
+        echo 'C:\msys64\ucrt64\bin' >> "$GITHUB_PATH"
+        export PATH="/c/msys64/ucrt64/bin:$PATH"
+        for tool in gcc ld dlltool windres ar cmake ninja; do
+          printf '%s: ' "$tool"; command -v "$tool"
+        done
+        gcc --version | head -n 1
+        ld --version | head -n 1
+        machine=$(gcc -dumpmachine)
+        echo "$machine"
+        if [ "$machine" != 'x86_64-w64-mingw32' ]; then
+          echo "::error::gcc targets '$machine', expected x86_64-w64-mingw32."
+          exit 1
+        fi
+    - name: Run Windows tests before release compilation
+      if: ${{ fromJSON(inputs.platform).os == 'windows' }}
+      uses: ./.github/actions/music-player-windows-tests
+      env:
+        SLINT_EMIT_DEBUG_INFO: '1'
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+        CARGO_TERM_COLOR: 'always'
+        NEXTEST_VERSION: '0.9.148'
+        FLAVOR: ${{ fromJSON(inputs.platform).flavor }}
+        JOB_NAME: ${{ fromJSON(inputs.platform).name }}
+      with:
+        platform: ${{ inputs.platform }}
+        rust: ${{ steps.toolchain.outputs.version }}
+        save_cache: ${{ inputs.save_cache }}
+        msys_hit: ${{ steps.msys2-cache.outputs.cache-hit }}
+
+    # Keep debug dependencies out of the release cache and free the ephemeral runner's disk space.
+    - name: Clear the Windows test target directory
+      if: ${{ fromJSON(inputs.platform).os == 'windows' }}
+      shell: bash
+      run: rm --recursive --force -- package/music-player/desktop-app/target
+    # Registry downloads and compiled dependencies. The key names the runner, target, toolchain and lock file;
+    # the restore key drops the lock file hash, so a changed lock file starts from the previous dependencies
+    # and cargo rebuilds only the crates whose version changed (cargo-publish.yml's exact-key cache rebuilds all).
+    # The Windows GNU job skips this restore, the report, the trim and the save: doc/decision/music-player-releases.md.
+    - name: Restore the cargo and target caches
+      id: cache
+      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' }}
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+        restore-keys: |
+          music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
+    - name: Report the cache restore
+      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' }}
+      shell: bash
+      env:
+        PRIMARY_KEY: ${{ steps.cache.outputs.cache-primary-key }}
+        MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+        EXACT_HIT: ${{ steps.cache.outputs.cache-hit }}
+      run: |
+        echo "::notice title=cache::cargo cache exact_hit=${EXACT_HIT:-false} matched='${MATCHED_KEY}' primary='${PRIMARY_KEY}'"
+        du -sh package/music-player/desktop-app/target 2>/dev/null || echo 'no target directory restored'
+
+    # Ubuntu equivalents of the Fedora -devel packages in the desktop-app Containerfile:
+    # pipewire (the audio backend, bindgen needs libclang), fontconfig and freetype (Slint fonts).
+    # Windowing (Wayland, X11, xkbcommon) and GL are loaded at run time and need no headers.
+    - name: Install system libraries (Linux)
+      if: ${{ fromJSON(inputs.platform).os == 'linux' }}
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          pkg-config clang libclang-dev cmake \
+          libpipewire-0.3-dev libspa-0.2-dev \
+          libfontconfig1-dev libfreetype-dev
+
+    # On Windows the build is `cargo rustc` with rustc's --print link-args, which prints the linker command and goes on
+    # linking; the next step reads the file. It is the same release build as `cargo build` (the extra argument reaches
+    # only the final binary crate), and it saves a second compile of that crate just to see the linker.
+    # Windows linkers: .cargo/config.toml sets no linker for the MSVC targets, so rustc runs Visual Studio's link.exe;
+    # the GNU target is linked by gcc with GNU ld (-fuse-ld=bfd): doc/decision/music-player-windows-linkers.md.
+    - name: Build the desktop binary
+      shell: bash
+      working-directory: package/music-player/desktop-app
+      run: |
+        set -euo pipefail
+        if [ "$TARGET" = 'x86_64-pc-windows-gnu' ]; then
+          # MSVC and the GNU checks have populated the default registry. This release starts from locked sources.
+          mkdir --parents "$RUNNER_TEMP/release-gnu-cargo"
+          CARGO_HOME=$(cygpath --windows "$RUNNER_TEMP/release-gnu-cargo")
+          export CARGO_HOME
+        fi
+        if [ "$OS" = 'windows' ]; then
+          cargo rustc --release --locked --target "$TARGET" --bin music-player -- --print link-args \
+            > "${RUNNER_TEMP}/link-args.txt"
+        else
+          cargo build --release --locked --target "$TARGET"
+        fi
+
+    # The linker is part of what a Windows release promises: link.exe for the MSVC executables (the lld-link.exe that
+    # .cargo/config.toml once pinned left the dynamic C runtime in the x64 exe), GNU ld through gcc for the GNU one.
+    # The first quoted word of the printed command that is not part of an environment assignment is the program.
+    - name: Check the linker rustc ran (Windows)
+      if: ${{ fromJSON(inputs.platform).os == 'windows' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python - "$TARGET" "${RUNNER_TEMP}/link-args.txt" <<'PY'
+        import re
+        import sys
+
+        target, path = sys.argv[1], sys.argv[2]
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+        first_line = next((line for line in text.splitlines() if line.strip()), "")
+        found = re.search(r'(?:^|\s)"((?:[^"\\]|\\.)*)"', first_line)
+        if found is None:
+            print("::error::No linker program found in the output of --print link-args.")
+            print(first_line[:400])
+            sys.exit(1)
+        program = found.group(1)
+        name = re.split(r"[\\/]+", program)[-1].lower()
+        print("linker program:", program)
+        if "lld" in name:
+            print("::error::rustc linked with lld: " + program)
+            sys.exit(1)
+        if target.endswith("-pc-windows-msvc"):
+            if name != "link.exe":
+                print("::error::The MSVC target was not linked by link.exe: " + program)
+                sys.exit(1)
+        elif target == "x86_64-pc-windows-gnu":
+            if re.fullmatch(r"(?:[a-z0-9_]+-w64-mingw32-)?gcc(?:\.exe)?", name) is None:
+                print("::error::The GNU target was not linked through gcc: " + program)
+                sys.exit(1)
+            if "-fuse-ld=bfd" not in text:
+                print("::error::The GNU target link line lacks -fuse-ld=bfd (GNU ld).")
+                sys.exit(1)
+        else:
+            print("::error::No linker rule for target " + target)
+            sys.exit(1)
+        print("linker check passed for", target)
+        PY
+
+    - name: Smoke test the binary (--version)
+      shell: bash
+      run: |
+        set -euo pipefail
+        bin="package/music-player/desktop-app/target/${TARGET}/release/music-player"
+        if [ "$OS" = 'windows' ]; then bin="${bin}.exe"; fi
+        ls -la "$bin"
+        out=$("$bin" --version)
+        echo "$out"
+        if [ "$out" != "music-player ${VERSION}" ]; then
+          echo "::error::Expected 'music-player ${VERSION}' from --version, got '$out'."
+          exit 1
+        fi
+        # The embedded license notices: byte for byte the notices job's file, which names crates this program links.
+        notices="notices/music-player-${VERSION}-desktop-third-party-licenses.txt"
+        "$bin" --licenses > "${RUNNER_TEMP}/licenses.txt"
+        if ! cmp "$notices" "${RUNNER_TEMP}/licenses.txt"; then
+          echo "::error::music-player --licenses does not print the notices the notices job wrote."
+          exit 1
+        fi
+        crates='slint symphonia twox-hash turso_core'
+        if [ "$OS" = 'windows' ]; then crates="$crates windows"; fi
+        for crate in $crates; do
+          if ! grep --quiet --extended-regexp "^${crate} [0-9]" "${RUNNER_TEMP}/licenses.txt"; then
+            echo "::error::The license notices printed by --licenses do not name the crate ${crate}."
+            exit 1
+          fi
+        done
+        echo "--licenses printed $(wc -c < "${RUNNER_TEMP}/licenses.txt") bytes naming: $crates"
+
+    - name: Package (Linux tarball)
+      if: ${{ fromJSON(inputs.platform).os == 'linux' }}
+      id: pkg-linux
+      shell: bash
+      run: |
+        set -euo pipefail
+        app='package/music-player/desktop-app'
+        stage_name="music-player-${VERSION}-linux-${ARCH}"
+        stage="dist/${stage_name}"
+        mkdir -p "${stage}/bin" "${stage}/share/applications" "${stage}/share/icons/hicolor/scalable/apps"
+        cp "${app}/target/${TARGET}/release/music-player" "${stage}/bin/"
+        cp "${app}/share/applications/monochromatic.music-player.desktop" "${stage}/share/applications/"
+        cp "${app}/asset/icon.svg" "${stage}/share/icons/hicolor/scalable/apps/music-player.svg"
+        cp LICENSE "${stage}/LICENSE"
+        cp "notices/music-player-${VERSION}-desktop-third-party-licenses.txt" "${stage}/THIRD-PARTY-LICENSES.txt"
+        cat > "${stage}/INSTALL.txt" <<'INSTALL'
+        Music Player for Linux (pre-release, built by CI)
+
+        Run it in place:
+          ./bin/music-player /path/to/music-folder
+
+        Install for your user (menu entry and icon):
+          mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/scalable/apps
+          cp bin/music-player ~/.local/bin/
+          cp share/applications/monochromatic.music-player.desktop ~/.local/share/applications/
+          cp share/icons/hicolor/scalable/apps/music-player.svg ~/.local/share/icons/hicolor/scalable/apps/
+
+        Needs a Wayland or X11 session, PipeWire, and fontconfig.
+        The binary is linked against glibc of Ubuntu 24.04 or newer.
+
+        Licenses: LICENSE is the program's license. THIRD-PARTY-LICENSES.txt lists the licenses of everything built
+        into the program (bin/music-player --licenses prints the same text).
+        INSTALL
+        asset="${stage_name}.tar.gz"
+        # Fixed order, owner and timestamps so the same inputs give the same tar stream.
+        epoch=$(git log -1 --format=%ct)
+        tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@${epoch}" \
+          --create --file - --directory dist "${stage_name}" | gzip --no-name --best > "dist/${asset}"
+        echo "asset=dist/${asset}" >> "$GITHUB_OUTPUT"
+        tar --list --verbose --file "dist/${asset}"
+
+    - name: Package (Windows executable)
+      if: ${{ fromJSON(inputs.platform).os == 'windows' }}
+      id: pkg-windows
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p dist
+        asset="music-player-${VERSION}-windows-${ARCH}.exe"
+        cp "package/music-player/desktop-app/target/${TARGET}/release/music-player.exe" "dist/${asset}"
+        # List the DLLs the executable imports, from its real import tables. The MSVC executables link the C
+        # runtime statically (+crt-static in .cargo/config.toml), so no Visual C++ runtime DLL may be among their
+        # imports. The GNU executable is built with MinGW-w64 and GNU ld: it imports the Windows C runtime
+        # (api-ms-win-crt-*, UCRT64) and system DLLs, and no MinGW runtime DLL (libgcc_s, libwinpthread,
+        # libstdc++), which would have to ship next to it. The runner's PATH holds the MSYS2 DLLs, so
+        # the --version smoke test above cannot catch that; this check does. It also requires the Windows GUI subsystem
+        # (Subsystem 2), so a double-click opens no console window.
+        python -m pip install --disable-pip-version-check --quiet pefile==2024.8.26
+        python - "dist/${asset}" "$TARGET" <<'PY'
+        import sys
+        import pefile
+
+        pe = pefile.PE(sys.argv[1], fast_load=True)
+        pe.parse_data_directories(directories=[
+            pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"],
+            pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT"],
+        ])
+        header = pe.OPTIONAL_HEADER
+        print("machine", hex(pe.FILE_HEADER.Machine), "subsystem", header.Subsystem)
+        # IMAGE_SUBSYSTEM_WINDOWS_GUI is 2; the console subsystem is 3 and opens a console window on a double-click.
+        # The program attaches to the console of its parent itself, so --version still prints in a terminal.
+        if header.Subsystem != 2:
+            print(f"::error::The Subsystem field of the executable is {header.Subsystem}, expected 2 (windows GUI), so Windows would open a console window.")
+            sys.exit(1)
+        print(f"linker version in the PE header: {header.MajorLinkerVersion}.{header.MinorLinkerVersion}")
+        names = sorted({entry.dll.decode().lower() for table in ("DIRECTORY_ENTRY_IMPORT", "DIRECTORY_ENTRY_DELAY_IMPORT") for entry in getattr(pe, table, [])})
+        print("imports:", " ".join(names))
+        if sys.argv[2] == "x86_64-pc-windows-gnu":
+            runtime = [name for name in names if name.startswith(("libgcc_s", "libwinpthread", "libstdc++"))]
+            if runtime:
+                print("::error::The executable imports a MinGW runtime DLL, so it needs files next to it: " + " ".join(runtime))
+                sys.exit(1)
+        else:
+            runtime = [name for name in names if name.startswith(("vcruntime", "msvcp", "concrt", "vccorlib", "msvcr"))]
+            if runtime:
+                print("::error::The executable imports a Visual C++ runtime DLL, so it is not self-contained: " + " ".join(runtime))
+                sys.exit(1)
+        PY
+        echo "asset=dist/${asset}" >> "$GITHUB_OUTPUT"
+        ls -la dist
+
+    - name: Set up node and the task CLI (macOS disk image)
+      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      uses: ./.github/actions/task-cli-setup
+      with:
+        install-dependencies: 'false'
+
+    - name: Package (macOS disk image)
+      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      id: pkg-macos
+      shell: bash
+      run: |
+        set -euo pipefail
+        app='package/music-player/desktop-app'
+        # The repository's own task builds Music Player.app from macos/Info.plist, the icon and the binary.
+        mkdir -p "${app}/dist"
+        cp "${app}/target/${TARGET}/release/music-player" "${app}/dist/music-player"
+        MP_MACOS_BINARY=dist/music-player task-run //package/music-player/desktop-app:bundle:macos
+        # The license notices go inside the bundle before it is sealed, and beside it on the disk image.
+        cp "notices/music-player-${VERSION}-desktop-third-party-licenses.txt" \
+          "${app}/dist/Music Player.app/Contents/Resources/THIRD-PARTY-LICENSES.txt"
+        # Ad-hoc signature (no developer identity, no notarization): it seals the bundle contents so Apple
+        # silicon accepts the code, but Gatekeeper still asks for confirmation on the first launch.
+        codesign --force --deep --sign - "${app}/dist/Music Player.app"
+        codesign --verify --deep --strict --verbose=2 "${app}/dist/Music Player.app"
+        plutil -p "${app}/dist/Music Player.app/Contents/Info.plist"
+        stage=$(mktemp -d)
+        cp -R "${app}/dist/Music Player.app" "${stage}/"
+        cp "notices/music-player-${VERSION}-desktop-third-party-licenses.txt" "${stage}/THIRD-PARTY-LICENSES.txt"
+        cp LICENSE "${stage}/LICENSE.txt"
+        ln -s /Applications "${stage}/Applications"
+        mkdir -p dist
+        asset="music-player-${VERSION}-macos-${ARCH}.dmg"
+        # hdiutil failed once with "Resource busy" on macos-15 (actions/runner-images#7522 reports it as an
+        # intermittent macOS condition and names retry as the workaround); retry a few times and then fail.
+        # The cause here is unknown and the retry has not yet fired in CI:
+        # doc/troubleshooting/macos-hdiutil-create-resource-busy.md
+        retry() {
+          local attempt=1
+          until "$@"; do
+            if [ "$attempt" -ge 5 ]; then
+              echo "::error::'$*' failed $attempt times."
+              return 1
+            fi
+            echo "::warning::'$*' failed (attempt $attempt); retrying."
+            attempt=$((attempt + 1))
+            sleep 10
+          done
+        }
+        retry hdiutil create -volname 'Music Player' -srcfolder "$stage" -fs HFS+ -format UDZO -ov "dist/${asset}"
+        hdiutil verify "dist/${asset}"
+        # Open the finished image the way a user does and start the app inside it.
+        mount_point=$(mktemp -d)
+        hdiutil attach "dist/${asset}" -mountpoint "$mount_point" -nobrowse -readonly
+        "${mount_point}/Music Player.app/Contents/MacOS/music-player" --version
+        cmp "notices/music-player-${VERSION}-desktop-third-party-licenses.txt" "${mount_point}/THIRD-PARTY-LICENSES.txt"
+        cmp "notices/music-player-${VERSION}-desktop-third-party-licenses.txt" \
+          "${mount_point}/Music Player.app/Contents/Resources/THIRD-PARTY-LICENSES.txt"
+        retry hdiutil detach "$mount_point"
+        echo "asset=dist/${asset}" >> "$GITHUB_OUTPUT"
+        ls -la dist
+
+    # The target directory keeps the compiled dependencies only. This package's own artifacts, its path
+    # dependency's, the final binary and the incremental directory are rebuilt every run anyway, so saving
+    # them would only grow the entry. Everything is already copied into dist/ above.
+    - name: Trim the target directory before caching
+      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' && inputs.save_cache == 'true' && steps.cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        for profile_dir in package/music-player/desktop-app/target/release package/music-player/desktop-app/target/${TARGET}/release; do
+          if [ -d "$profile_dir" ]; then
+            rm -rf "${profile_dir}/incremental"
+            rm -f "${profile_dir}"/music-player "${profile_dir}"/music-player.* "${profile_dir}"/*.d
+            for sub in deps .fingerprint build; do
+              if [ -d "${profile_dir}/${sub}" ]; then
+                find "${profile_dir}/${sub}" -maxdepth 1 \( -name 'music_player*' -o -name 'music-player*' -o -name 'libmusic_player*' \
+                  -o -name 'truepeak_core*' -o -name 'truepeak-core*' -o -name 'libtruepeak_core*' \) -exec rm -rf {} +
+              fi
+            done
+          fi
+        done
+        du -sh package/music-player/desktop-app/target ~/.cargo/registry/index ~/.cargo/registry/cache ~/.cargo/git/db 2>/dev/null || true
+
+    - name: Save the cargo and target caches
+      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' && inputs.save_cache == 'true' && steps.cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+
+    # Keep the GNU tool downloads separate from the release build.
+    - name: Save the MSYS2 package cache
+      if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' && inputs.save_cache == 'true' && steps.msys2-cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: C:\msys64\var\cache\pacman\pkg
+        key: ${{ steps.msys2-cache.outputs.cache-primary-key }}
+
+    - name: Attest provenance
+      if: ${{ inputs.dry_run == 'false' }}
+      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
+      with:
+        subject-path: ${{ steps.pkg-linux.outputs.asset || steps.pkg-windows.outputs.asset || steps.pkg-macos.outputs.asset }}
+
+    - name: Upload asset as workflow artifact
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        overwrite: true
+        name: asset-${{ fromJSON(inputs.platform).os }}-${{ fromJSON(inputs.platform).arch }}
+        path: ${{ steps.pkg-linux.outputs.asset || steps.pkg-windows.outputs.asset || steps.pkg-macos.outputs.asset }}
+        if-no-files-found: error
+        retention-days: ${{ inputs.dry_run == 'true' && 1 || 7 }}
+
+    # A second compiler on this runner must start with its own target directory.
+    - name: Release the build directory after archiving the binary
+      if: ${{ runner.os != 'macOS' }}
+      shell: bash
+      run: rm --recursive --force -- package/music-player/desktop-app/target

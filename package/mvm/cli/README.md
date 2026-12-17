@@ -1362,6 +1362,7 @@ how to read what the unit reported
 `systemctl --user status mvm-libvirt-session.service`),
 and how to start the daemon by hand to see why.
 When a unit of that name failed earlier and still holds the name,
+or when the deadline cuts off the last start after earlier starts found the name loaded,
 the error also names `systemctl --user reset-failed mvm-libvirt-session.service`,
 which unloads it so the next start can use the name.
 mvm starts the daemon in the unit whenever it can,

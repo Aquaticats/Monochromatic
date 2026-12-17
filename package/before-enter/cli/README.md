@@ -5,9 +5,9 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 Checks a command line typed in bash,
 zsh or fish against your own rules when you press Enter.
 A rule can warn,
-hold the line until you press Enter again,
 rewrite the line,
-or set variables for the command.
+set variables for the command,
+or ask you before the line runs.
 
 It is a nudge and not a guard:
 when the program is missing,
@@ -27,9 +27,27 @@ $ claude --dangerously-skip-permissions
 
 fish shows the new line first and the message below it.
 
-A line that a rule holds stays at the prompt with the warning above it.
-Enter on the unchanged line runs it.
-A line you edit first is checked again.
+A rule can also ask first.
+With `"hold": true` in the same rule you see this:
+
+```text
+$ claude --yolo
+  before-enter: rule "claude-yolo" held the line
+> 1  claude --dangerously-skip-permissions   claude-yolo
+  0  claude --yolo   as you typed it
+  Enter or number run   Up/Down choose   Tab edit   Esc drop
+```
+
+- Enter runs the marked line,
+  and a number runs the line beside it.
+  0 is always what you typed.
+- The arrow keys move the mark.
+- Tab puts the marked line back at the prompt.
+  After a change it is checked again.
+- Esc and Ctrl+C drop the line.
+
+The question disappears afterwards.
+Keys that you pressed before you can have read it do not count.
 
 ## Install
 
@@ -101,7 +119,7 @@ echo 'claude --yolo' | before-enter explain --shell=fish
 - `warn`:
   text to print.
 - `hold`:
-  `true` waits for a second Enter.
+  `true` asks before the line runs.
 - `rewrite`:
   `replace` is a pattern,
   and `with` is the text to put there,
@@ -166,10 +184,13 @@ A named pattern with a choice such as `npm|yarn` therefore needs its own `(?:...
 Rules apply one after the other,
 each to the line that the one before it left.
 `{ "parallel": [...] }` lets its rules start from the same line and puts their changes together.
-When parallel rules change the same text in different ways,
+When parallel rules change the same text in different ways and each of them has `"hold": true`,
+you choose between their results.
+When one of them does not hold,
+it is a mistake:
 a warning names them,
 none of the changes of their group is made,
-and the line is held.
+and you are asked about the line as you typed it.
 `{ "sequence": [...] }` makes a sequence inside a parallel group.
 
 A rule that takes a variable away puts `env` in front of the command,
@@ -205,16 +226,18 @@ At every Enter the shell starts this program once,
 and nothing stays running in between.
 Most of the time goes into the shell starting any program at all.
 Measured in alternation on a machine under heavy load,
-a check took this many times as long as the same hook with the smallest program there is,
-with the lowest and the highest round in brackets:
+a check took this many times as long as the same hook with the smallest program there is.
+Each number is the middle of one measurement:
 
 - bash:
-  1.6 (1.2 to 2.0).
+  1.4 and 1.6.
 - zsh:
-  1.5 (0.9 to 2.1).
+  1.5 and 1.5.
 - fish:
-  1.3 (0.7 to 1.7).
+  1.3,
+  1.4 and 2.3.
 
+Single rounds lay mostly between 0.7 and 3.
 That was a few milliseconds for each Enter.
 
 ## Write a hook
@@ -231,21 +254,40 @@ One line end at the very end is taken off.
   and neither has anything in fish,
   which hands over a command once it is whole.
 
+With `--ask` the program asks on `/dev/tty` when a rule holds the line,
+and answers when the person has decided.
+It draws below the cursor and cleans up afterwards,
+so the shell can go on as if nothing had happened.
+When part of the typed text is below the cursor,
+`--rows-below=<count>` says how many rows.
+Without `--ask` a held line runs as it was typed.
+
 The answer on standard output is:
 
 ```text
-hold 2
+run 1
 before-enter: you typed: claude --yolo
-before-enter: rule "claude-yolo": careful
 claude --dangerously-skip-permissions
 ```
 
-- The first line is `run` or `hold` and how many lines of messages follow.
+- The first word is what to do with the text:
+  `run` it,
+  put it at the prompt to `edit`,
+  or `drop` the line.
+  The number is how many lines of messages follow.
 - The messages are for the person.
 - Everything behind them is the text to use,
   which can have several lines.
+  After `drop` it is empty,
+  or only the earlier lines of an unfinished command.
 
 With any exit code but 0 the hook runs the line as it was typed.
+The exception is a program that was ended from outside
+(129,
+130,
+137 and 143):
+it may have been asking,
+so the line stays at the prompt.
 `--session` is a name for the running shell that begins with its process number;
 each mistake in a rule file is told once to each session.
 The hooks this program prints are in `src/answering_the_shell_and_the_person/`.

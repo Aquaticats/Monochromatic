@@ -21,6 +21,10 @@ The packages that are here are the ones the crate's build and its controls use: 
  control that lists the holders of a file, `man-db` for the `man --where` the same guard runs, the four shells and
  `dash` the quoting control pastes a printed word into, and the SSH programs, because four controls ask a real SSH
  question of a throwaway `sshd`. The development packages beside them build the Git and OpenSSH releases below.
+ `bc`, `bison`, `flex`, `kmod`, `libelf-dev` and `python3` are there for the kernel build below when a machine's kernel
+ has no btrfs support: the preparation builds btrfs and the modules it selects from kernel.org's source of the running
+ release with that release's own configuration, checks the tarball against kernel.org's `sha256sums.asc`, keeps the
+ modules under `/opt/btrfs-modules/<release>`, and loads them with `insmod`.
 
  A **shell** is installed for the control that asks every kind of printed word of a real shell
  (`src/worktree/shell_quote_tests.rs`, `every_shell_reads_every_kind_of_word_to_the_same_bytes`): `bash`,
@@ -92,6 +96,27 @@ export const RENTED_BTRFS_IMAGE: string = `${RENTED_BTRFS_ROOT}.image`;
  The btrfs image's size, as `truncate` takes it.
  */
 export const RENTED_BTRFS_IMAGE_SIZE = '16G';
+
+/**
+ Where the btrfs modules built for one kernel release are kept on a rented machine, one folder per release.
+
+ A machine kernel can have no btrfs support while still allowing modules to be loaded: a Beam kernel measured on
+ 2026-12-16 had CONFIG_BTRFS_FS unset, CONFIG_MODULES set and no module files. The preparation builds btrfs and the
+ modules it selects for the running release from kernel.org's own source, checks the source against the release's
+ digest in kernel.org's `sha256sums.asc`, and keeps the result here under the release `uname -r` answers. A later
+ call on the same kernel, including one after the machine restarts with the modules unloaded, loads this folder with
+ `insmod`. When Beam changes its kernel a new release folder is built on the next preparation; a release whose source
+ or digest kernel.org does not publish leaves the preparation failing nonzero with a message naming the release and
+ the source address, so the run never reads as a pass without its btrfs controls.
+ */
+export const RENTED_BTRFS_MODULES_ROOT = '/opt/btrfs-modules';
+
+/**
+ The site kernel.org publishes Linux release tarballs and each series' `sha256sums.asc` under.
+
+ The series is read from the running kernel's release, so no kernel version is written here as a fixed number.
+ */
+export const RENTED_KERNEL_SOURCE_SITE = 'https://cdn.kernel.org/pub/linux/kernel';
 
 /**
  The account an OVHcloud Ubuntu image logs in as, which owns the tree, the build folder and the toolchain a machine keeps.
@@ -332,21 +357,27 @@ export const RENTED_OPENSSH_TARBALL_SHA256 = '9ae44872090cf2f06b3cf9ff147e7f16f3
  */
 export const RENTED_MACHINE_PACKAGES: readonly string[] = [
   'bash',
+  'bc',
+  'bison',
   'btrfs-progs',
   'build-essential',
   'dash',
   'fish',
+  'flex',
   'git',
   'git-lfs',
   'git-man',
+  'kmod',
   'ksh',
   'libcurl4-openssl-dev',
+  'libelf-dev',
   'libexpat1-dev',
   'libssl-dev',
   'lsof',
   'man-db',
   'openssh-client',
   'openssh-server',
+  'python3',
   'strace',
   'xz-utils',
   'zlib1g-dev',
@@ -429,23 +460,119 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_MACHINE_ROOT}`,
     // The crate's fixture root: a btrfs filesystem of the machine's own, because the subvolume controls make real
     // subvolumes and snapshots and refuse a root that is not btrfs. A machine kernel can come without btrfs support:
-    // Beam's Ubuntu 24.04 guest kernel 6.18.64 has CONFIG_BTRFS_FS unset and no module directory (measured
-    // 2026-12-16), so the mount is made only where the kernel or its modules can provide btrfs; the check and clippy
-    // actions compile only, and the controls that need btrfs report the filesystem they found instead.
-    `if grep --quiet --word-regexp btrfs /proc/filesystems || test -d /lib/modules/$(uname -r)/kernel/fs/btrfs; then`,
-    `  if ! mountpoint --quiet ${RENTED_BTRFS_ROOT}; then`,
-    `    mkdir --parents ${RENTED_BTRFS_ROOT}`,
-    `    if test ! -f ${RENTED_BTRFS_IMAGE}; then`,
-    `      truncate --size=${RENTED_BTRFS_IMAGE_SIZE} ${RENTED_BTRFS_IMAGE}`,
-    `      mkfs.btrfs --quiet ${RENTED_BTRFS_IMAGE}`,
+    // a Beam guest kernel measured on 2026-12-16 had CONFIG_BTRFS_FS unset and no module files, while its config
+    // held CONFIG_MODULES and no signature requirement. The preparation therefore builds btrfs and the modules its
+    // Kconfig selects as modules for the running release from kernel.org's source, with that release's own config,
+    // checks the source against kernel.org's sha256sums.asc, keeps them under RENTED_BTRFS_MODULES_ROOT by release,
+    // and loads them with insmod. A kernel that still cannot provide btrfs stops the preparation nonzero rather than
+    // leaving a plain directory that would make the btrfs controls fail as a known failure.
+    // A kernel that ships btrfs as a module of its own, as Ubuntu's generic kernels do, needs no build: kernel.org
+    // publishes no source under such a kernel's release name. Its module is loaded, and the build below is for a
+    // kernel that still answers no btrfs.
+    `if ! grep --quiet --word-regexp btrfs /proc/filesystems && test -d /lib/modules/$(uname -r)/kernel/fs/btrfs; then`,
+    '  modprobe btrfs || echo "RENTED-MACHINE: this kernel ships btrfs as a module, and modprobe could not load it" >&2',
+    'fi',
+    `if ! grep --quiet --word-regexp btrfs /proc/filesystems; then`,
+    '  BTRFS_TESTS_HINT="the btrfs tests did not run; run them on a machine whose kernel has btrfs with CLI_GIT_TEST_ROOT=<folder on btrfs> mise run //package/git-policy/cli:native:test:host:btrfs -- btrfs"',
+    '  KERNEL_RELEASE=$(uname -r)',
+    `  BTRFS_MODULE_DIR=${RENTED_BTRFS_MODULES_ROOT}/$KERNEL_RELEASE`,
+    '  if test ! -f $BTRFS_MODULE_DIR/btrfs.ko; then',
+    '    echo "RENTED-MACHINE: building btrfs modules for kernel $KERNEL_RELEASE"',
+    '    KERNEL_SERIES=$(uname -r | cut --delimiter=. --fields=1)',
+    `    if ! curl --fail --location --retry 2 --max-time 900 --output /root/linux-btrfs.tar.xz ${RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/linux-$KERNEL_RELEASE.tar.xz; then`,
+    '      echo "RENTED-MACHINE: kernel.org has no source tarball linux-$KERNEL_RELEASE.tar.xz for this machine kernel; the btrfs fixture root cannot be built. $BTRFS_TESTS_HINT" >&2',
+    '      exit 1',
     '    fi',
+    `    if ! curl --fail --location --retry 2 --max-time 120 --output /root/kernel-sha256sums.asc ${RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/sha256sums.asc; then`,
+    '      echo "RENTED-MACHINE: kernel.org has no sha256sums.asc for source series v$KERNEL_SERIES.x, so the btrfs modules for kernel $KERNEL_RELEASE cannot be checked. $BTRFS_TESTS_HINT" >&2',
+    '      exit 1',
+    '    fi',
+    '    KERNEL_SHA256=$(awk -v name="linux-$KERNEL_RELEASE.tar.xz" \'$2 == name {print $1}\' /root/kernel-sha256sums.asc)',
+    '    if test -z "$KERNEL_SHA256"; then',
+    '      echo "RENTED-MACHINE: kernel.org sha256sums.asc names no linux-$KERNEL_RELEASE.tar.xz, so the btrfs modules for kernel $KERNEL_RELEASE cannot be checked. $BTRFS_TESTS_HINT" >&2',
+    '      exit 1',
+    '    fi',
+    `    printf '%s  %s\\n' "$KERNEL_SHA256" /root/linux-btrfs.tar.xz | sha256sum --check --strict -`,
+    '    if test -d /root/linux-btrfs-tree; then',
+    '      rm --recursive --force /root/linux-btrfs-tree',
+    '    fi',
+    '    mkdir --parents /root/linux-btrfs-tree',
+    '    tar --extract --xz --file /root/linux-btrfs.tar.xz --directory /root/linux-btrfs-tree --strip-components=1',
+    '    if test -r /proc/config.gz; then',
+    '      zcat /proc/config.gz > /root/linux-btrfs-tree/.config',
+    '    elif test -r /boot/config-$KERNEL_RELEASE; then',
+    '      cp /boot/config-$KERNEL_RELEASE /root/linux-btrfs-tree/.config',
+    '    else',
+    '      echo "RENTED-MACHINE: kernel $KERNEL_RELEASE exposes no configuration at /proc/config.gz or /boot/config-$KERNEL_RELEASE, so its btrfs modules cannot be built from the running configuration. $BTRFS_TESTS_HINT" >&2',
+    '      exit 1',
+    '    fi',
+    '    cp /root/linux-btrfs-tree/.config /root/linux-btrfs-tree/.config.running',
+    '    if ! grep --quiet \'^CONFIG_MODULES=y\' /root/linux-btrfs-tree/.config.running; then',
+    '      echo "RENTED-MACHINE: kernel $KERNEL_RELEASE was built without CONFIG_MODULES, so its btrfs module cannot be loaded. $BTRFS_TESTS_HINT" >&2',
+    '      exit 1',
+    '    fi',
+    '    if grep --quiet \'^CONFIG_MODVERSIONS=y\' /root/linux-btrfs-tree/.config.running; then',
+    '      echo "RENTED-MACHINE: kernel $KERNEL_RELEASE was built with CONFIG_MODVERSIONS=y, whose symbol versions are not in /proc/config.gz or /boot/config-$KERNEL_RELEASE, so its btrfs module cannot be built safely. $BTRFS_TESTS_HINT" >&2',
+    '      exit 1',
+    '    fi',
+    '    if grep --quiet \'^CONFIG_MODULE_SIG_FORCE=y\' /root/linux-btrfs-tree/.config.running; then',
+    '      echo "RENTED-MACHINE: kernel $KERNEL_RELEASE requires signed modules (CONFIG_MODULE_SIG_FORCE=y), so its unsigned btrfs module cannot be loaded. $BTRFS_TESTS_HINT" >&2',
+    '      exit 1',
+    '    fi',
+    '    cd /root/linux-btrfs-tree',
+    '    scripts/config --module BTRFS_FS',
+    '    scripts/config --enable BTRFS_FS_POSIX_ACL',
+    '    make olddefconfig',
+    '    : > Module.symvers',
+    '    make --jobs="$(nproc)" modules_prepare',
+    '    make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=fs/btrfs modules',
+    '    make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=crypto modules',
+    '    make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=lib/raid6 modules',
+    '    make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=lib/zstd modules',
+    '    if ! grep --quiet \'^CONFIG_BLK_CGROUP_PUNT_BIO=y\' /root/linux-btrfs-tree/.config.running; then',
+    '      mkdir --parents /root/btrfs-punt-shim',
+    `      printf '%s\\n' '#include <linux/module.h>' '#include <linux/bio.h>' 'void blkcg_punt_bio_submit(struct bio *bio)' '{' '  submit_bio(bio);' '}' 'EXPORT_SYMBOL_GPL(blkcg_punt_bio_submit);' 'MODULE_LICENSE("GPL");' 'MODULE_DESCRIPTION("blkcg_punt_bio_submit fallback for a kernel built without CONFIG_BLK_CGROUP_PUNT_BIO");' > /root/btrfs-punt-shim/blkcg_punt_shim.c`,
+    String.raw`      printf '%s\n' 'obj-m += blkcg_punt_shim.o' > /root/btrfs-punt-shim/Makefile`,
+    '      make --jobs="$(nproc)" M=/root/btrfs-punt-shim KBUILD_MODPOST_WARN=1 modules',
+    '    fi',
+    '    install --directory --mode=0755 $BTRFS_MODULE_DIR',
+    '    install --mode=0644 fs/btrfs/btrfs.ko $BTRFS_MODULE_DIR/btrfs.ko',
+    '    install --mode=0644 crypto/xor.ko $BTRFS_MODULE_DIR/xor.ko',
+    '    install --mode=0644 lib/raid6/raid6_pq.ko $BTRFS_MODULE_DIR/raid6_pq.ko',
+    '    install --mode=0644 lib/zstd/zstd_compress.ko $BTRFS_MODULE_DIR/zstd_compress.ko',
+    '    install --mode=0644 crypto/blake2b_generic.ko $BTRFS_MODULE_DIR/blake2b_generic.ko',
+    '    install --mode=0644 crypto/xxhash_generic.ko $BTRFS_MODULE_DIR/xxhash_generic.ko',
+    '    if test -f /root/btrfs-punt-shim/blkcg_punt_shim.ko; then',
+    '      install --mode=0644 /root/btrfs-punt-shim/blkcg_punt_shim.ko $BTRFS_MODULE_DIR/blkcg_punt_shim.ko',
+    '    fi',
+    '    cd /',
+    '    rm --recursive --force /root/linux-btrfs-tree',
+    '    rm --force /root/linux-btrfs.tar.xz /root/kernel-sha256sums.asc',
+    '    if test -d /root/btrfs-punt-shim; then',
+    '      rm --recursive --force /root/btrfs-punt-shim',
+    '    fi',
+    '  fi',
+    '  if ! grep --quiet \'^xor \' /proc/modules; then insmod $BTRFS_MODULE_DIR/xor.ko; fi',
+    '  if ! grep --quiet \'^raid6_pq \' /proc/modules; then insmod $BTRFS_MODULE_DIR/raid6_pq.ko; fi',
+    '  if ! grep --quiet \'^zstd_compress \' /proc/modules; then insmod $BTRFS_MODULE_DIR/zstd_compress.ko; fi',
+    '  if ! grep --quiet \'^blake2b_generic \' /proc/modules; then insmod $BTRFS_MODULE_DIR/blake2b_generic.ko; fi',
+    '  if ! grep --quiet \'^xxhash_generic \' /proc/modules; then insmod $BTRFS_MODULE_DIR/xxhash_generic.ko; fi',
+    '  if test -f $BTRFS_MODULE_DIR/blkcg_punt_shim.ko && ! grep --quiet \'^blkcg_punt_shim \' /proc/modules; then insmod $BTRFS_MODULE_DIR/blkcg_punt_shim.ko; fi',
+    '  if ! grep --quiet \'^btrfs \' /proc/modules; then insmod $BTRFS_MODULE_DIR/btrfs.ko; fi',
+    '  if ! grep --quiet --word-regexp btrfs /proc/filesystems; then',
+    '    echo "RENTED-MACHINE: kernel $KERNEL_RELEASE still answers no btrfs after loading the modules in $BTRFS_MODULE_DIR, so the btrfs fixture root cannot be made. $BTRFS_TESTS_HINT" >&2',
+    '    exit 1',
+    '  fi',
+    'fi',
+    `if ! mountpoint --quiet ${RENTED_BTRFS_ROOT}; then`,
+    `  mkdir --parents ${RENTED_BTRFS_ROOT}`,
+    `  if test ! -f ${RENTED_BTRFS_IMAGE}; then`,
+    `    truncate --size=${RENTED_BTRFS_IMAGE_SIZE} ${RENTED_BTRFS_IMAGE}`,
+    `    mkfs.btrfs --quiet ${RENTED_BTRFS_IMAGE}`,
+    '  fi',
     // `user_subvol_rm_allowed` is the option the crate's own message names: without it a control's subvolume destroy
     // answers EPERM, and measured on 2026-11-30 ten controls failed on that alone.
-    `    mount --options=loop,user_subvol_rm_allowed ${RENTED_BTRFS_IMAGE} ${RENTED_BTRFS_ROOT}`,
-    '  fi',
-    'else',
-    `  mkdir --parents ${RENTED_BTRFS_ROOT}`,
-    `  echo "RENTED-MACHINE: this kernel has no btrfs support, so ${RENTED_BTRFS_ROOT} is a plain directory and the controls that need btrfs will report it"`,
+    `  mount --options=loop,user_subvol_rm_allowed ${RENTED_BTRFS_IMAGE} ${RENTED_BTRFS_ROOT}`,
     'fi',
     `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_BTRFS_ROOT}`,
     // `sh` is bash on the distribution the container gate runs, and four of this crate's controls start a holder

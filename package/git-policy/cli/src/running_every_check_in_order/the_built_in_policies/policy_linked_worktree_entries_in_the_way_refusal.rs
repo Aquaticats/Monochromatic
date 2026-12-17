@@ -112,7 +112,7 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
     if let Some(written) = request.tree {
         let shared: Vec<String> = request
             .facts
-            .ignored_files_the_tree_tracks(written.revision.as_deref())?;
+            .ignored_files_the_tree_tracks(written.revision.as_deref(), written.form)?;
         if !shared.is_empty() {
             let message: String = ignored_file_message(
                 request.command,
@@ -130,7 +130,7 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
         }
         let untracked: Vec<String> = request
             .facts
-            .untracked_files_the_tree_writes(written.revision.as_deref())?;
+            .untracked_files_the_tree_writes(written.revision.as_deref(), written.form)?;
         if !untracked.is_empty() {
             let message: String = untracked_file_message(
                 request.command,

@@ -116,6 +116,12 @@ const TOKEN_COUNT_HOLDING_4290 = 'the request held 4290 tokens';
  */
 const TOKEN_COUNT_OF_429 = 'the request held 429 tokens';
 
+/**
+ What a run of 2026-12-17 ended on after 140 turns: an answer whose stream arrived garbled, which says nothing about the
+ request.
+ */
+const GARBLED_ANSWER_STREAM = 'Error reading response: malformed server-sent event JSON.';
+
 await describe({
   name: kindOfModelError.name,
   children: [
@@ -124,6 +130,7 @@ await describe({
       fn: async () => {
         expect(kindOfModelError(CLOUDFLARE_520,),).toBe('transient',);
         expect(kindOfModelError(REQUEST_TIMED_OUT,),).toBe('transient',);
+        expect(kindOfModelError(GARBLED_ANSWER_STREAM,),).toBe('transient',);
         // A text Pi's own retry list holds, `@earendil-works/pi-ai/dist/utils/retry.js:74`.
         expect(kindOfModelError('socket hang up',),).toBe('transient',);
         // Made up, no program's output: the reason phrase of status 503, which no run here recorded; the boundary is a server
