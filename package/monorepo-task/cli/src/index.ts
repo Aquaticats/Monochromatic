@@ -30,6 +30,8 @@ export {
   TaskInvocationClosedError,
 } from './task-invocation.ts';
 
+export { availableProcessors, } from './processor-allowance.ts';
+
 export type {
   ResolvedTaskRequest,
   RunTask,

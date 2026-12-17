@@ -1,4 +1,3 @@
-import { availableParallelism, } from 'node:os';
 import {
   delimiter,
   dirname,
@@ -9,6 +8,7 @@ import {
 import { loadPackageTasks, } from './load.ts';
 import { usageEnvironment, } from './task-arguments.ts';
 import { parseUsageSpec, } from './usage-declarations.ts';
+import { availableProcessors, } from './processor-allowance.ts';
 import type {
   ResolvedTaskRequest,
   RunTask,
@@ -260,7 +260,7 @@ async function runChildren(
   const limit = Math.max(
     1,
     Math.min(
-      availableParallelism(),
+      availableProcessors(),
       children.length,
     ),
   );

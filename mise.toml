@@ -87,6 +87,16 @@ monorepo_root = "{{config_root}}"
 mise_tasks_json_max_buffer = """
 const MISE_TASKS_JSON_MAX_BUFFER = 16 * 1024 * 1024
 """
+# The processors this process may use come from the one reader beside the task runner, which reads the cgroup v2
+# `cpu.max` quota of this process and every cgroup above it and falls back to the affinity mask. Interpolated into
+# the fanout vars and the test-file runner.
+processor_allowance = """
+const { existsSync: allowancePathExists } = await import('node:fs')
+const { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')
+const allowanceConfigRoot = process.env.MISE_CONFIG_ROOT ?? process.cwd()
+const allowanceMonorepoRoot = process.env.MISE_MONOREPO_ROOT ?? (allowancePathExists(joinAllowancePath(allowanceConfigRoot, 'chromapm.plan.jsonc')) ? allowanceConfigRoot : resolveAllowancePath(allowanceConfigRoot, '..', '..', '..'))
+const { availableProcessors } = await import(process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'cli', 'src', 'processor-allowance.ts')).href)
+"""
 # node -e fanout script: discovers direct child tasks (one `:` level deeper) and
 # runs each as a plain `mise run <child>` subprocess, all in parallel, then fails
 # if any child failed. No `:::` separator or other mise-specific inline sugar:
@@ -119,21 +129,21 @@ if (failed.length > 0) { throw new Error(`fanout child tasks failed: ${failed.jo
 # else derived from MISE_TASK_NAME by stripping the root `//:` prefix (mise
 # names the root config's tasks `//:build`, `//:lint:detekt`, etc.). Enumerating
 # real tasks means packages lacking the task are skipped, exactly like the
-# native glob. A bounded worker pool (availableParallelism) keeps ~90 package
+# native glob. A bounded worker pool (the processors this process may use) keeps ~90 package
 # linter subtrees from spawning at once; `watch:*` fans out unbounded so every
 # long-running watcher starts and stays alive. Interpolated into the
 # cross-package fanout tasks, each of which sets `shell = "node --input-type=module-typescript -e"`.
 fanout_packages = """
 const { execFileSync, spawn } = await import('node:child_process')
 const { once } = await import('node:events')
-const { availableParallelism } = await import('node:os')
+{{vars.processor_allowance}}
 const taskName = process.env.MISE_TASK_NAME ?? ''
 const suffix = process.env.FANOUT_TASK ?? (taskName.startsWith('//:') ? taskName.slice(3) : taskName)
 {{vars.mise_tasks_json_max_buffer}}
 const tasks = JSON.parse(execFileSync('mise', ['tasks', '--all', '--hidden', '--json'], { encoding: 'utf8', maxBuffer: MISE_TASKS_JSON_MAX_BUFFER }))
 const targets = tasks.map((task) => task.name).filter((name) => name.startsWith('//package/') && name.slice(name.indexOf(':') + 1) === suffix)
 if (targets.length === 0) { throw new Error(`no package tasks matched ${suffix}`) }
-const limit = suffix.startsWith('watch') ? targets.length : Math.max(1, Math.min(availableParallelism(), targets.length))
+const limit = suffix.startsWith('watch') ? targets.length : Math.max(1, Math.min(availableProcessors(), targets.length))
 const failed = []
 let next = 0
 const worker = async () => {
@@ -350,7 +360,7 @@ const isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWit
 """
 # Runs test files from their nearest package task root as `node [nodeArgs] <file>`
 # subprocesses, bounded to the processors this process's cgroup allows (the affinity
-# mask, narrowed by the nearest finite `cpu.max`), and lists non-zero exits.
+# mask, narrowed by the smallest finite `cpu.max` at or above the cgroup), and lists non-zero exits.
 # Every subprocess gets MONOCHROMATIC_LOG_DIRECTORY pointed at one per-run
 # scratch directory under ${HOME}/temp/agent unless the caller already chose
 # one, so test runs leave zero log files in any checkout (issue 576).
@@ -358,9 +368,10 @@ const isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWit
 run_test_files = """
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
-const { availableParallelism, homedir } = await import('node:os')
+const { homedir } = await import('node:os')
 const { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')
 const { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')
+{{vars.processor_allowance}}
 const testFileCwd = (file) => {
   let current = dirname(resolveTestPath(file))
   while (true) {
@@ -408,39 +419,8 @@ const ownPidsLimit = () => {
   const directory = ownCgroupDirectory()
   return directory === undefined ? undefined : nearestPidsLimit(directory)
 }
-// The whole processors the nearest finite `cpu.max` allows. `availableParallelism()` answers the affinity mask, and a cgroup
-// narrows a run's quota without narrowing that mask: inside a scope of `CPUQuota=300%`, `nproc` (coreutils reads `cpu.max`)
-// reported 3 while `availableParallelism()` reported 32, so 32 test files were started for the three processors they had, and a
-// case whose bound is a second or two failed while its own steps waited for a slice. A `cpu.max` of `max` states no quota, so the
-// walk goes on to the cgroup that holds one; a hierarchy holding none leaves the mask's own figure.
-// Measured 2026-12-03, at load average 6.2 to 18.1 on this 32-processor machine, and written up in
-// doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md, "The processors the cgroup allows, and the worker plan that
-// read the affinity mask": 32 test files at 32 workers failed with the suite's own bounds firing, and the same files at 3 workers
-// passed in less wall time.
-const nearestCpuQuota = (directory) => {
-  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }
-  let text
-  try { text = readFileSync(`${directory}/cpu.max`, 'utf8').trim() } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/cpu.max: ${String(error)}`) } }
-  if (text !== undefined) {
-    const [quota, period] = text.split(' ')
-    if (quota !== 'max') {
-      const processors = Number(quota) / Number(period)
-      // A quota smaller than one processor still allows one file at a time, which is the fewest a run can do.
-      if (Number.isFinite(processors) && processors > 0) { return Math.max(1, Math.floor(processors)) }
-    }
-  }
-  return directory === '/sys/fs/cgroup' ? undefined : nearestCpuQuota(dirname(directory))
-}
-const ownCpuQuota = () => {
-  const directory = ownCgroupDirectory()
-  return directory === undefined ? undefined : nearestCpuQuota(directory)
-}
-const permittedProcessors = () => {
-  const quota = ownCpuQuota()
-  return quota === undefined ? availableParallelism() : Math.min(availableParallelism(), quota)
-}
 const fileWorkerPlan = (fileCount) => {
-  const processors = Math.max(1, Math.min(permittedProcessors(), fileCount))
+  const processors = Math.max(1, Math.min(availableProcessors(), fileCount))
   const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)
   const limit = ownPidsLimit()
   if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }
