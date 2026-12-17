@@ -667,7 +667,8 @@ const credentialNames = Object.keys(process.env)
 /**
  The host namespaces value.
  */
-const hostNamespaces = Object.fromEntries(await Promise.all([
+const hostNamespaces = Object.fromEntries(
+  await Promise.all([
   'user',
   'pid',
   'net',
@@ -675,7 +676,8 @@ const hostNamespaces = Object.fromEntries(await Promise.all([
 ].map(async function mapKind(kind) { return [
   kind,
   (await readlink(`/proc/self/ns/${  kind}`))
-]; })));
+]; })),
+);
 // endregion
 
 /**

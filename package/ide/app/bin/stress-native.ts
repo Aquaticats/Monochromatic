@@ -605,7 +605,8 @@ try {
   /**
    The tally value.
    */
-  const tally: Tally = summarize(await Promise.all(Array.from(
+  const tally: Tally = summarize(
+    await Promise.all(Array.from(
     { length: options.copies },
     async function _Callback(
       _,
@@ -617,7 +618,8 @@ try {
       ),
       'utf8'
     )); }
-  )));
+  )),
+  );
   console.log(`Stress run: filter ${options.filter}, ${options.copies} copies x ${options.count} iterations, 2 CPUs, retries ${options.retries}, threads ${options.threads} per copy, ${Math.round((Date.now() - began) / 1_000)} s`);
   console.log(`Logs: ${logs}`);
   console.log(`Pressure: video memory peak ${(pressure.vramPeak / (2
