@@ -81,8 +81,10 @@ fn stage(
 /// }
 /// ```
 struct StagingDirectory {
-    /// What: the absolute path of the staged fixture tree.
-    /// Why: staging and `Test::src_base` copy and run the files under this path.
+    /// What:
+    ///  the absolute path of the staged fixture tree.
+    /// Why:
+    ///  staging and `Test::src_base` copy and run the files under this path.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
