@@ -10,13 +10,15 @@
  @module
  */
 
-import { execFileSync, } from 'node:child_process';
+import { execFileSync, spawn as startProcess, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   mkdir,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -97,9 +99,11 @@ function gitIn({
  */
 async function gitFixture({
   sandbox,
+  label = 'fixture',
   pushed = true,
 }: {
   readonly sandbox: Sandbox;
+  readonly label?: string;
   readonly pushed?: boolean;
 },): Promise<GitFixture> {
   /**
@@ -107,7 +111,7 @@ async function gitFixture({
    */
   const root = join(
     sandbox.home,
-    'fixture',
+    label,
   );
   await mkdir(
     join(
@@ -292,6 +296,122 @@ function subcommandOf(call: readonly string[],): string[] {
   return call.slice(at + 1,);
 }
 
+/**
+ Whether a machine name is the default worktree-derived shape.
+
+ @param name - unprefixed machine name
+
+ @returns whether it starts with `mvm-wt-` and has 32 lowercase hexadecimal digits
+ */
+function isWorktreeMachineName(name: string,): boolean {
+  if ((!name.startsWith('mvm-wt-',)) || (name.length !== ('mvm-wt-'.length + 32)))
+    return false;
+  for (const character of name.slice('mvm-wt-'.length,)) {
+    if (!'0123456789abcdef'.includes(character,))
+      return false;
+  }
+  return true;
+}
+
+/**
+ Starts one CLI child from a fixture worktree and answers its streams and exit.
+
+ @param args - words after the backend words
+ @param sandbox - sandbox whose home and PATH the child gets
+ @param state - Beam stand-in state directory
+ @param work - fixture worktree folder
+ @returns the child and a promise of its ending
+
+ @example
+ ```ts
+ const { child, ended } = await startRunCommitChild({ args: ['run-commit', '--', 'true'], sandbox, state, work });
+ ```
+ */
+async function startRunCommitChild({
+  args,
+  sandbox,
+  state,
+  work,
+}: {
+  readonly args: readonly string[];
+  readonly sandbox: Sandbox;
+  readonly state: string;
+  readonly work: string;
+},): Promise<{
+  readonly child: ReturnType<typeof startProcess>;
+  readonly ended: Promise<{
+    readonly code: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  }>;
+}> {
+  const child = startProcess(
+    process.execPath,
+    [
+      join(import.meta.dirname, '..', 'dist', 'final', 'node', 'cli.mjs'),
+      '--backend',
+      'beam',
+      ...args,
+    ],
+    {
+      cwd: work,
+      env: {
+        HOME: sandbox.home,
+        MVM_QEMU_IMG_COMMAND: '',
+        MVM_VIRSH_COMMAND: '',
+        ...cliEnv({ sandbox, state, }),
+      },
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  const stdout: Buffer[] = [];
+  const stderr: Buffer[] = [];
+  child.stdout?.on('data', (chunk: Buffer,) => {
+    stdout.push(chunk,);
+  },);
+  child.stderr?.on('data', (chunk: Buffer,) => {
+    stderr.push(chunk,);
+  },);
+  const closed = once(child, 'close',);
+  const ended = (async function waitForClose() {
+    const result: readonly unknown[] = await closed;
+    return {
+      code: ((typeof result[0]) === 'number') ? result[0] : 1,
+      stderr: Buffer.concat(stderr,).toString('utf8',),
+      stdout: Buffer.concat(stdout,).toString('utf8',),
+    };
+  })();
+  return { child, ended, };
+}
+
+/**
+ Waits until the stand-in recorded one `vm exec` call.
+
+ @param state - Beam stand-in state directory
+ */
+async function waitForAnExecCall(state: string,): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- bounded poll of the stand-in's call log
+    const calls = await beamCalls({ state, },);
+    if (calls.some(function isExec(call,) {
+      /**
+       Where `vm` stands.
+       */
+      const at = call.indexOf('vm',);
+      return call[at + 1] === 'exec';
+    },))
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
+    await wait(20,);
+  }
+  throw new Error('the stand-in never recorded a vm exec call',);
+}
+
 //endregion Helpers
 
 await describe({
@@ -387,6 +507,10 @@ await describe({
             expect(script,).toContain(`cd '${RUN_COMMIT_REPOSITORY_DIR}'`,);
             expect(script,).toContain(`'sh' '-c' 'echo "it'\\''s here"'`,);
             expect(script,).toContain('export GIT_TERMINAL_PROMPT=0',);
+            expect(script,).toContain(`exec 9>'${RUN_COMMIT_REPOSITORY_DIR}.lock'`,);
+            expect(script,).toContain('if ! flock --nonblock 9; then',);
+            expect(script,).toContain('exit 75',);
+            expect(script,).toContain('wait for it to finish, or run this command with another --name',);
           },
         },),
         it({
@@ -504,7 +628,7 @@ await describe({
           },
         },),
         it({
-          name: 'streams the command output, returns its exit code and destroys the ephemeral machine',
+          name: 'streams the command output, returns its exit code and keeps the worktree machine standing',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
@@ -526,7 +650,7 @@ await describe({
              */
             const fixture = await gitFixture({ sandbox, },);
             /**
-             What the child command printed and returned.
+             First run's answer.
              */
             const result = await runCli({
               args: ['run-commit', '--', 'echo', 'hi',],
@@ -544,29 +668,246 @@ await describe({
             expect(result.stdout,).toBe('hello out',);
             expect(result.stderr,).toContain('hello err',);
             /**
-             Every recorded stand-in call.
+             World after the first run.
              */
-            const calls = await beamCalls({ state, },);
-            expect(calls.some(function isNew(call,) {
+            const firstWorld = await readBeamWorld({ state, },);
+            const names = Object.keys(firstWorld.machines,);
+            expect(names,).toHaveLength(1,);
+            expect(isWorktreeMachineName(names[0] ?? ''),).toBe(true,);
+            expect(names[0],).not.toContain('fixture',);
+            expect(names[0],).not.toContain(sandbox.home,);
+            /**
+             Every recorded stand-in call after the first run.
+             */
+            const firstCalls = await beamCalls({ state, },);
+            expect(firstCalls.some(function isNew(call,) {
               return subcommandOf(call,)[0] === 'new';
             },),).toBe(true,);
-            expect(calls.some(function isRm(call,) {
-              return (subcommandOf(call,)[0] === 'rm');
-            },),).toBe(true,);
+            expect(firstCalls.some(function isRm(call,) {
+              return subcommandOf(call,)[0] === 'rm';
+            },),).toBe(false,);
             /**
              The exec call's guest words.
              */
-            const execCall = calls.find(function isExec(call,) {
+            const execCall = firstCalls.find(function isExec(call,) {
               return subcommandOf(call,)[0] === 'exec';
             },);
             expect(execCall,).toBeDefined();
             expect(execCall?.join(' ',),).toContain(fixture.commit,);
             expect(execCall?.join(' ',),).toContain('https://example.invalid/owner/repo.git',);
             /**
-             World after the run.
+             Second run in the same worktree finds the warm machine again.
              */
-            const world = await readBeamWorld({ state, },);
-            expect(Object.keys(world.machines,),).toEqual([],);
+            const second = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({
+                sandbox,
+                state,
+              },),
+              sandbox: {
+                ...sandbox,
+              },
+              cwd: fixture.work,
+            },);
+            expect(second.exitCode,).toBe(7,);
+            const secondCalls = await beamCalls({ state, },);
+            expect(secondCalls.filter(function isNew(call,) {
+              return subcommandOf(call,)[0] === 'new';
+            },),).toHaveLength(1,);
+            const secondWorld = await readBeamWorld({ state, },);
+            expect(Object.keys(secondWorld.machines,),).toEqual(names,);
+          },
+        },),
+        it({
+          name: 'gives another worktree another machine name and honours a two-letter prefix',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory of the stand-in Beam command.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+            },);
+            /**
+             Two separate fixture worktrees with their own remotes.
+             */
+            const first = await gitFixture({ label: 'first', sandbox, },);
+            const second = await gitFixture({ label: 'second', sandbox, },);
+            /**
+             First worktree run.
+             */
+            const firstRun = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: first.work,
+            },);
+            expect(firstRun.exitCode,).toBe(0,);
+            /**
+             Second worktree run.
+             */
+            const secondRun = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: second.work,
+            },);
+            expect(secondRun.exitCode,).toBe(0,);
+            /**
+             Prefixed run of the first worktree.
+             */
+            const prefixedRun = await runCli({
+              args: ['run-commit', '--prefix', 'qk', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: first.work,
+            },);
+            expect(prefixedRun.exitCode,).toBe(0,);
+            /**
+             Names the stand-in holds after the three runs.
+             */
+            const names = Object.keys((await readBeamWorld({ state, },)).machines,);
+            expect(names,).toHaveLength(3,);
+            expect(names.filter(isWorktreeMachineName,),).toHaveLength(2,);
+            expect(names.some(function isPrefixed(name,) {
+              return name.startsWith('mvm-qk-',)
+                && (name.length === ('mvm-qk-'.length + 32));
+            },),).toBe(true,);
+            /**
+             Invalid prefix refuses before any Beam call.
+             */
+            const invalid = await runCli({
+              args: ['run-commit', '--prefix', 'Q1', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: first.work,
+            },);
+            expect(invalid.exitCode,).toBe(1,);
+            expect(invalid.stderr,).toContain('exactly two lowercase letters',);
+          },
+        },),
+        it({
+          name: 'refuses a second caller on one busy machine and lets the next call after it finishes run',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Name of the one standing machine.
+             */
+            const name = 'qk-lock';
+            /**
+             State directory with one machine and a slow exec.
+             */
+            const state = await prepareBeamWorld({
+              machines: {
+                'mvm-qk-lock': standInMachine({
+                  memoryGiB: 8,
+                  name: 'mvm-qk-lock',
+                  tier: 'spot',
+                  vcpus: 4,
+                },),
+              },
+              sandbox,
+              scenario: { execDelayMs: 1_200, },
+            },);
+            /**
+             Fixture whose commit is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             First caller, holding the lock while the stand-in delays its exec.
+             */
+            const first = await startRunCommitChild({
+              args: ['run-commit', '--name', name, '--', 'true',],
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            await waitForAnExecCall(state,);
+            /**
+             Second caller sees the machine busy.
+             */
+            const second = await runCli({
+              args: ['run-commit', '--name', name, '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(second.exitCode,).not.toBe(0,);
+            expect(second.stderr,).toContain('already running another command',);
+            expect(second.stderr,).toContain('wait for that command to finish',);
+            expect(second.stderr,).toContain('another `--name`',);
+            /**
+             First caller finishes and the next call runs.
+             */
+            const firstEnding = await first.ended;
+            expect(firstEnding.code,).toBe(0,);
+            const third = await runCli({
+              args: ['run-commit', '--name', name, '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(third.exitCode,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'a caller killed while holding the lock does not block the next call',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Name of the standing machine.
+             */
+            const name = 'qk-killed';
+            /**
+             State directory with one machine and a delayed exec.
+             */
+            const state = await prepareBeamWorld({
+              machines: {
+                'mvm-qk-killed': standInMachine({
+                  memoryGiB: 8,
+                  name: 'mvm-qk-killed',
+                  tier: 'spot',
+                  vcpus: 4,
+                },),
+              },
+              sandbox,
+              scenario: { execDelayMs: 800, },
+            },);
+            /**
+             Fixture whose commit is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             First caller, killed while it holds the lock.
+             */
+            const first = await startRunCommitChild({
+              args: ['run-commit', '--name', name, '--', 'true',],
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            await waitForAnExecCall(state,);
+            first.child.kill('SIGKILL',);
+            await first.ended;
+            /**
+             Next caller clears the dead owner's lock and runs.
+             */
+            const next = await runCli({
+              args: ['run-commit', '--name', name, '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(next.exitCode,).toBe(0,);
           },
         },),
         it({
