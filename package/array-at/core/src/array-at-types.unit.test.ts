@@ -422,3 +422,85 @@ export function rejectsInvalidCorrelation(input: InvalidCorrelatedInput,): void 
 }
 
 //endregion Union correlation
+
+//region Union-length array fields
+
+/**
+ Function whose second parameter is optional, giving its parameter tuple an optional element.
+ 
+ @param _first - First required element
+ 
+ @param _second - Optional second element
+ */
+function tupleWithOptionalSecond(_first: 10, _second?: 20,): void {}
+
+/**
+ Verifies an array union with an empty member rejects an index valid only for its sibling.
+ 
+ @param array - Array union whose first member has no elements
+ 
+ @example
+ ```ts
+ rejectsUnionWithEmptyMember([]);
+ ```
+ */
+export function rejectsUnionWithEmptyMember(
+  array: typeof EMPTY_ARRAY | readonly [10],
+): void {
+  // @ts-expect-error -- the empty union member has no element at index 0.
+  arrayAt({ array, index: 0, });
+}
+
+/**
+ Verifies a length union rejects an index past the end of its shorter member.
+ 
+ @param array - Array union with lengths one and two
+ 
+ @example
+ ```ts
+ rejectsUnionPastShorterMember([10]);
+ ```
+ */
+export function rejectsUnionPastShorterMember(
+  array: readonly [10] | readonly [10, 20],
+): void {
+  // @ts-expect-error -- index 1 is past the end of the shorter union member.
+  arrayAt({ array, index: 1, });
+}
+
+/**
+ Verifies an optional tuple element rejects the index that may be absent.
+ 
+ @param array - Parameter tuple whose second element is optional
+ 
+ @example
+ ```ts
+ rejectsOptionalTupleElement([10]);
+ ```
+ */
+export function rejectsOptionalTupleElement(
+  array: Parameters<typeof tupleWithOptionalSecond>,
+): void {
+  // @ts-expect-error -- index 1 may resolve to an absent optional element.
+  arrayAt({ array, index: 1, });
+}
+
+/**
+ Verifies an index valid for every union member keeps its exact result union.
+ 
+ @param array - Array union with lengths one and two
+ 
+ @returns Elements at index 0 from both members
+ 
+ @example
+ ```ts
+ accessUnionSharedIndex([10]);
+ ```
+ */
+export function accessUnionSharedIndex(
+  array: readonly [10] | readonly [20, 30],
+): 10 | 20 {
+  return arrayAt({ array, index: 0, });
+}
+
+//endregion Union-length array fields

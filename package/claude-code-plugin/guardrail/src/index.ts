@@ -21,13 +21,11 @@
  @module
  */
 
-import type {
-  GuardrailOutput,
-} from '@monochromatic-dev/claude-code-plugin-source/handler/guardrail';
 import {
   guardrailHandler,
   guardrailParser,
   guardrailWriter,
+  type GuardrailOutput,
 } from '@monochromatic-dev/claude-code-plugin-source/handler/guardrail';
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 

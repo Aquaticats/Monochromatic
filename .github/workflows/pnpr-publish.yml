@@ -68,16 +68,15 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set up node, pnpm, uv and the task CLI
+      - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
 
-      # uv runs fonttools for typeface-aquaticat's WOFF2 build (#535).
+      # uv runs fonttools for typeface-aquaticat's WOFF2 build (#535); the step installs the archive
+      # chromapm.lock.json records for uv, checked against its SHA-256.
       - name: Install uv
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -fsSL https://astral.sh/uv/install.sh | sh
-          printf '%s\n' "$HOME/.local/bin" >> "$GITHUB_PATH"
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: uv
 
       - name: Publish missing versions to pnpr
         if: ${{ !inputs.rebuild_check }}

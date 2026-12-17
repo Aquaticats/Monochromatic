@@ -351,7 +351,8 @@ Output woff2:
 No sanitizer messages;
 `fvar`/`gvar`/`avar` still carry the variable axes,
 so CSS `font-weight: 100 900` keeps working.
-This is what `package/wc/app/src/subset-fonts.ts` ships.
+This is what `package/wc/app/src/subset-fonts.ts` and `package/ssg/aquati.cat/src/build/font-subset-options.ts` ship;
+the site package adopted it for issue 2582 on 2026-12-16 after its subsetted fonts still carried dangling STAT name IDs.
 
 Tradeoffs:
 the subset is no longer a spec-conformant variable font

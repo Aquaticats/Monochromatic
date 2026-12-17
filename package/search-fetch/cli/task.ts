@@ -15,6 +15,7 @@ export default {
   'watch:build:js:node': { extends: 'watch:build:js:node', },
   'lint': { extends: 'lint', },
   'lint:types': { extends: 'lint:types', },
+  'buildAndLint:types': { extends: 'buildAndLint:types', },
   'lint:oxlint': { extends: 'lint:oxlint', },
   'format:oxlint': { extends: 'format:oxlint', },
   'test:unit': { extends: 'test:unit', },

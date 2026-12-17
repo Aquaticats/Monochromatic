@@ -43,11 +43,8 @@ import {
   type EffectSummaryIndex,
   NO_EFFECT_SUMMARY,
 } from './effect-summary-index.ts';
-import { completeForeignBorrowedGraph, } from './foreign-borrowed-complete-graph.ts';
-import {
-  provenRootEntry,
-  scopeNamesOwnershipMarker,
-} from './foreign-borrowed-demand.ts';
+import { scopeNamesOwnershipMarker, } from './foreign-borrowed-demand.ts';
+import { provenRootForeignParameters, } from './foreign-borrowed-root-proof.ts';
 import { createOmissionLedger, } from './effect-omission-ledger.ts';
 import type { ExternalOmissionRecord, } from './effect-external-omission.ts';
 import { createSharedKeyResolver, } from './shared-analysis-key.ts';
@@ -485,51 +482,16 @@ export function createDemandDrivenEffectIndex(
        Stable declaration identity shared across source wrappers.
        */
       const key = callableKey(declaration,);
-      /**
-       Answer from an earlier demand for this same callable.
-       */
-      const proven = foreignByProvenRoot.get(key,);
-      if (proven !== undefined)
-        return proven;
-      /* The proof is complete or absent, never partial. The reached graph cannot narrow it: the
-       * hint that used to gate it was recomputed after each expansion over whatever had been
-       * reached, which made the answer a fact about which files the lint run happened to visit
-       * first. Measured in one process with no threads: `stateMatches` in
-       * `package/electron-infra/core/src/wayland-state.ts` read `foreign=[]` before its
-       * siblings were expanded and `foreign=[0]` after, because `wayland-test.ts` declares the
-       * marker and reaches it. Skipping is not the safe direction either, since foreign
-       * ownership suppresses the readonly offer, so the unproven answer emits an offer the
-       * proven one withholds.
-       *
-       * `completeForeignBorrowedGraph` is order-independent: it walks `indexedSourceFiles`, the
-       * whole configured scope, however little has been reached.
-       * `doc/troubleshooting/prefer-readonly-parameter-type-thread-nondeterminism.md` records
-       * the measurement. Deferring which callables are asked about therefore cannot move an
-       * answer, only how many are computed. */
-      /**
-       Foreign parameters proven for this root, empty when no marker exists to prove from.
-       
-       A scope whose sources name no marker anywhere can yield no foreign parameter for any
-       callable, since the closure walks exactly those sources, so the walk would return
-       nothing every time.
-       */
-      const rootForeign = markerReachable
-        ? provenRootEntry({
-          completeForeign: completeForeignBorrowedGraph({
-            project,
-            indexedSourceFiles,
-            rootDeclaration: declaration,
-            analysisBudget,
-            ...(analysisRoot === undefined) ? {} : { analysisRoot, },
-          },),
-          key,
-        },)
-        : new Set<ParameterIndex>();
-      foreignByProvenRoot.set(
+      return provenRootForeignParameters({
+        declaration,
         key,
-        rootForeign,
-      );
-      return rootForeign;
+        markerReachable,
+        project,
+        indexedSourceFiles,
+        analysisBudget,
+        ...(analysisRoot === undefined) ? {} : { analysisRoot, },
+        provenByRoot: foreignByProvenRoot,
+      },);
     },
   };
 }

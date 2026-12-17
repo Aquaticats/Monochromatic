@@ -245,8 +245,9 @@ await describe({
         },);
         let caught: unknown;
         try {
-          for await (const ignored of fn({ args: [], }))
-            void ignored;
+          for await (const _ignored of fn({ args: [], })) {
+            // Drain the iterator until the expected rejection arrives.
+          }
         }
         catch (error) {
           caught = error;
@@ -265,8 +266,9 @@ await describe({
         },);
         let caught: unknown;
         try {
-          for await (const ignored of fn({ args: [], }))
-            void ignored;
+          for await (const _ignored of fn({ args: [], })) {
+            // Drain the iterator until the expected rejection arrives.
+          }
         }
         catch (error) {
           caught = error;
@@ -288,8 +290,9 @@ await describe({
         },);
         let caught: unknown;
         try {
-          for await (const ignored of fn({ args: [], }))
-            void ignored;
+          for await (const _ignored of fn({ args: [], })) {
+            // Drain the iterator until the expected rejection arrives.
+          }
         }
         catch (error) {
           caught = error;
@@ -358,8 +361,9 @@ await describe({
         },);
         let caught: unknown;
         try {
-          for await (const ignored of fn.withSignal(controller.signal,)({ args: [], }))
-            void ignored;
+          for await (const _ignored of fn.withSignal(controller.signal,)({ args: [], })) {
+            // Drain the iterator until the expected rejection arrives.
+          }
         }
         catch (error) {
           caught = error;

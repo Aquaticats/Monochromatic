@@ -539,7 +539,8 @@ never as passed.
     A prototyped fix also means the pull request is opened together with the issue,
    once the readiness check recommends filing,
    with no wait for a maintainer to ask and no question to the user about issue versus pull request.
-    The pull request closes the issue and follows the target's pull request template,
+    Reference the issue without closing it on merge.
+    Follow the target's pull request template,
    changeset rules and disclosure footer.
     Open only the issue when the target's written contribution policy asks for an issue or approval first
    (quote the rule),
@@ -709,11 +710,14 @@ const maintainerAssociations = new Set(['OWNER', 'MEMBER', 'COLLABORATOR',],);
 type Comment = { readonly id: number; readonly user: { readonly login: string; readonly type: string; }; readonly author_association: string; readonly body: string; readonly html_url: string; };
 type Issue = { readonly state: string; readonly assignees: readonly { readonly login: string; }[]; };
 
-const gh = (path: string,): string => execFileSync('gh', ['api', '--paginate', path,], { encoding: 'utf8', timeout: 120000, },);
+const gh = (path: string, ...extraArgs: readonly string[]): string => execFileSync('gh', ['api', '--paginate', ...extraArgs, path,], { encoding: 'utf8', timeout: 120000, },);
 const log = (message: string,): void => console.error(`${new Date().toISOString()} ${message}`,);
 const sleep = (seconds: number,): Promise<void> => new Promise((resolve,) => setTimeout(resolve, seconds * 1000,),);
 
-const readComments = (): readonly Comment[] => JSON.parse(`[${gh(`repos/${repo}/issues/${issue}/comments`,).replaceAll('][', ',',).replace(/^\[/, '',).replace(/\]\s*$/, '',)}]`,) as Comment[];
+const readComments = (): readonly Comment[] => {
+  const pages = JSON.parse(gh(`repos/${repo}/issues/${issue}/comments`, '--slurp',),) as Comment[][];
+  return pages.flat();
+};
 const readIssue = (): Issue => JSON.parse(gh(`repos/${repo}/issues/${issue}`,),) as Issue;
 
 const isMaintainerComment = (comment: Comment,): boolean =>

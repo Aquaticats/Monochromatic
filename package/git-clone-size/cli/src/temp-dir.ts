@@ -38,16 +38,35 @@ async function scratchParent(): Promise<string> {
     join,
   },);
   /**
+   User cache directory override, absent when unset.
+   */
+  const { XDG_CACHE_HOME, } = process.env;
+  /**
    Directory under which every monochromatic tool keeps its scratch.
    */
   const base = nodeModules === NO_NODE_MODULES_FOUND
-    ? join(process.env['XDG_CACHE_HOME'] ?? join(homedir(), '.cache',), 'monochromatic-dev',)
-    : join(nodeModules, '.monochromatic',);
+    ? join(
+      XDG_CACHE_HOME ?? join(
+        homedir(),
+        '.cache',
+      ),
+      'monochromatic-dev',
+    )
+    : join(
+      nodeModules,
+      '.monochromatic',
+    );
   /**
    This tool's own scratch parent.
    */
-  const parent = join(base, 'git-clone-size',);
-  await mkdir(parent, { recursive: true, },);
+  const parent = join(
+    base,
+    'git-clone-size',
+  );
+  await mkdir(
+    parent,
+    { recursive: true, },
+  );
   return parent;
 }
 

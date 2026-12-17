@@ -81,7 +81,7 @@ function writeFiltered({
   /**
    Output with allowed pnpm cycle warnings stripped; may be empty if every line was a known-benign warning.
    */
-  const filtered = filterPnpmOutput(raw,);
+  const filtered = filterPnpmOutput({ output: raw, },);
   if (filtered.length
     > 0)
     stream.write(filtered,);

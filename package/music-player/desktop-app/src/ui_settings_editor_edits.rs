@@ -145,12 +145,17 @@ pub(super) fn insert_field(
     index: i32,
 ) {
     let field_mode = field_mode_at(&read_screen(), index);
-    if let Some(mode) = field_mode {
-        if let Some(editor) = current_editor() {
-            store_editor(editor.insert_field(mode));
-        }
-        project(window);
+    let Some(mode) = field_mode else {
+        tracing::warn!(
+            index,
+            "ignored an insertion of a template field row that does not exist"
+        );
+        return;
+    };
+    if let Some(editor) = current_editor() {
+        store_editor(editor.insert_field(mode));
     }
+    project(window);
 }
 
 /// What:

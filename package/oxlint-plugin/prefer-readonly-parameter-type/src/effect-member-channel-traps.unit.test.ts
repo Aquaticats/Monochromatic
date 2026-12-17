@@ -283,12 +283,12 @@ await describe({
          * write and the delete are reported as plain mutations. */
         expect(reachedTraps({
           operate(receiver,): void {
-            void (receiver as readonly unknown[])[0];
+            expect((receiver as readonly unknown[])[0],).toBe('a',);
           },
         },),).toEqual(['get',],);
         expect(reachedTraps({
           operate(receiver,): void {
-            void (0 in (receiver as readonly unknown[]));
+            expect(0 in (receiver as readonly unknown[]),).toBe(true,);
           },
         },),).toEqual(['has',],);
         expect(reachedTraps({

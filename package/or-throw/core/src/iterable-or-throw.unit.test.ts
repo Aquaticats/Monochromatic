@@ -34,6 +34,28 @@ await describe({
     },),
 
     it({
+      name: 'returns a function carrying Symbol.iterator unchanged',
+      fn: async () => {
+        const callable = Object.assign(
+          function syncCallable() {},
+          {
+            *[Symbol.iterator]() {
+              yield 1;
+            },
+          },
+        );
+        expect(iterableOrThrow(callable,),).toBe(callable,);
+      },
+    },),
+
+    it({
+      name: 'throws on a plain function without Symbol.iterator',
+      fn: async () => {
+        expect(() => iterableOrThrow(function plainFunction() {},)).toThrow('iterable',);
+      },
+    },),
+
+    it({
       name: 'throws on non-iterable values',
       fn: async () => {
         expect(() => iterableOrThrow(42,)).toThrow('iterable',);

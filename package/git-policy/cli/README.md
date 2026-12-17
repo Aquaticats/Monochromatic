@@ -2052,6 +2052,16 @@ and a file that differs keeps the worktree,
 with the reason naming the file and the mark and the two ways forward:
 commit it,
 or remove the mark.
+A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
+is an add that was cut off before its checkout:
+no marked entry can hide an edit there,
+so the removal is not refused and runs as real Git runs it,
+and the branch stays.
+One file of any kind in that folder keeps the worktree,
+and the refusal names that file.
+A worktree whose add is still at work is kept:
+the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
+and a live owner there leaves the worktree untouched.
 Both questions are asked again in the moment before anything is destroyed,
 because the proof of cleanliness starts Git and walks every tracked file,
 and a commit or an edit made in that window would otherwise go with the worktree.
@@ -2120,6 +2130,16 @@ so that folder is one a process is working in.
 A worktree that holds another worktree keeps both,
 and `git worktree remove` of the inner one is the way forward,
 because it keeps that branch and refuses while anything there is uncommitted.
+A ZFS clone whose removal found its clone held by other mount namespaces is left in place
+while those recorded holder processes,
+by process number and start time,
+still run:
+an automatic removal skips it rather than trying again on every command,
+and the next command queues the removal again once every recorded holder has ended.
+That leftover is said in one line with its holder count and `git monochromatic-git-policy-cli doctor`,
+which lists each holder's namespace,
+mount point and process details.
+A `git worktree remove` a person types still attempts the removal and prints its whole report.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
@@ -8002,6 +8022,48 @@ The owner decided the behavior on 2026-12-11 (issue 6657).
 `SPEC.md`,
 "Delivered owed index records",
 states the record's four standings and the delete guard the key is the opt-out for.
+
+### Built files
+
+`builtFiles` is an array of objects,
+each naming a gitignore-syntax pattern of built files,
+relative to the repository top level,
+and the task that builds them.
+It is absent by default,
+and without it a merge conflict changes nothing.
+
+```jsonc
+// monochromatic-git-policy-cli.config.jsonc
+{
+  "builtFiles": [
+    { "pattern": "package/claude-code-plugin/bash-output-filter/bundle/**", "task": "//package/claude-code-plugin/bash-output-filter:build" }
+  ]
+}
+```
+
+When a merge conflicts and every conflicted path matches an entry,
+and only entries whose patterns match a conflicted path are run,
+the wrapper checks out the merge tree in its private scratch folder,
+runs each matched task there with `mise run <task>`,
+and takes what the task built into the merge tree.
+The main checkout is untouched until the merge lands.
+A task's process tree is stopped at 120 seconds,
+4 GiB of resident memory and 64 processes.
+The task the merge runs is named on standard error.
+A task that fails,
+runs past a bound,
+writes a file outside its pattern,
+deletes a built file,
+leaves a conflicted built file unwritten,
+or cannot run because the folder cannot be made makes the merge a real conflict,
+and the message says why.
+An empty pattern or task,
+a negated pattern,
+a repeated pattern,
+and an unknown key are configuration failures.
+`SPEC.md`,
+"Built files configuration",
+states the validation and the bounds' measurements.
 
 ### Concurrency
 

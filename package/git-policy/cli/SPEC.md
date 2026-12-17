@@ -488,7 +488,8 @@ not a fixed sequence:
      `hooks`,
      `indexLock`,
      `landing`,
-     `discardedCopies` and `keepOrphanedOwedIndexRecords` exist.
+     `discardedCopies`,
+     `keepOrphanedOwedIndexRecords` and `builtFiles` exist.
     `plugins` and `trust` are refused with an explanation of the retirement.
 4.  Validate `policies`:
      each key is a known policy ID,
@@ -660,6 +661,45 @@ A repository whose configuration cannot be loaded settles nothing,
 and neither does a Git directory that no file on disk names a worktree of,
 such as one made with `git init --separate-git-dir`:
 a setting nobody can read is no permission.
+
+### Built files configuration
+
+`builtFiles` is a top-level array of objects and is not inert.
+Each entry has exactly two non-empty string keys,
+`pattern` and `task`.
+`pattern` is gitignore syntax relative to the repository top level,
+is not negated and is not repeated in the array.
+`task` is the task `mise run` is given in the merge's separate build folder.
+An unknown key,
+a wrong type,
+a missing key,
+a pattern that does not compile and a repeated pattern are configuration failures that name the entry and key.
+The absent section is an empty list.
+
+When a merge-tree conflict names only paths that the patterns match,
+the wrapper checks the merge tree out into the program's private per-user scratch folder,
+copies the main checkout's dependency links there,
+runs each matched entry's task there in config order,
+and writes every file that task added or changed inside its pattern into the merge tree as a blob.
+Only entries whose pattern matches a conflicted path run.
+A task's process tree is bounded at 120 seconds of wall time,
+4 GiB of summed resident memory and 64 processes.
+Those figures rest on a measurement of one plugin build through mise on 2026-12-16:
+22,486 ms,
+6 processes and 905,332 KiB of summed resident memory,
+and on the brief's measurement of all nine plugin bundles taking 110 seconds together on a busy machine.
+The merge prints on standard error the task it runs.
+On any failure the main checkout is unchanged before the conflict is handed on,
+and the merge is the real conflict the conflict path makes,
+with the reason printed on standard error.
+Failures are:
+the build folder cannot be made,
+the task cannot start or fails,
+the task passes a bound,
+the task writes a path outside its pattern,
+deletes a built file,
+or leaves a conflicted built file unwritten.
+The separate folder is removed when the attempt ends.
 
 ## Command facts and classification
 
@@ -4074,6 +4114,16 @@ that entry names,
 under the attributes Git would apply (`paths_whose_content_differs`),
 and a file that differs keeps the worktree with the file,
 the mark and the two ways forward named.
+A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
+is the state an add cut off before its checkout leaves:
+no marked entry can hide an edit there,
+so the reading answers no hidden edit and the removal goes on,
+and the branch stays.
+One file of any kind in that folder keeps the worktree,
+and the refusal names that file.
+A worktree whose add is still at work is kept:
+the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
+and a live owner there leaves the worktree untouched.
 Both questions are asked again in the moment the destroy is decided,
 after the proof of cleanliness and after the caller's own last look,
 because that proof starts Git and walks every tracked file:
@@ -4224,8 +4274,20 @@ on standard error,
 with the path,
 the branch and the reason,
 and that reason names every process that keeps the worktree,
-each by its number and the name of its program,
-and a record whose words could not be written stays for the next command,
+each by its number and the name of its program.
+A ZFS clone whose removal found its clone held by other mount namespaces is the exception:
+that attempt records each holder's process number,
+start time,
+namespace,
+mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`,
+and the one line says how many holders remain and names `git monochromatic-git-policy-cli doctor`,
+which lists each holder's details.
+An automatic removal,
+from a landed sweep or the commit service,
+skips a worktree while a recorded holder with the recorded start time still runs,
+and the next command queues the removal again once every recorded holder has ended,
+while a removal a person types still attempts the removal and says everything.
+A record whose words could not be written stays for the next command,
 exactly as a failed push's record does:
 the words count as written only when the thread that writes standard error answers that every byte of the line is in
 the stream,

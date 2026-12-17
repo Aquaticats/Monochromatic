@@ -13,7 +13,7 @@ import {
 import {
   applyCapitalization,
   joinTokens,
-} from './render-helpers.ts';
+} from '../dist/final/neutral/index.mjs';
 
 await describe({
   name: '',

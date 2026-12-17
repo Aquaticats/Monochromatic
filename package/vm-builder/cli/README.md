@@ -23,6 +23,9 @@ verifies its SHA-256,
 and seeds the existing OdyTTY preferences and KDE/XDG terminal defaults.
 The version matches the user's interim desktop choice;
 change the version and checksum together when updating it.
+It installs mise `2026.12.10` from that release's GitHub archive and verifies its SHA-256 against the upstream
+`SHASUMS256.txt`;
+change the version and checksum together when updating it too.
 The Ghostty COPR is no longer configured.
 
 Build the image without replacing a VM:

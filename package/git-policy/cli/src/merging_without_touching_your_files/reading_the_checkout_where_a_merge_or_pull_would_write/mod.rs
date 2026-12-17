@@ -64,6 +64,18 @@
 //!   the untracked files a pull's branch move would overwrite,
 //!   kept before the failure is worded,
 //!   and the words that name every copy.
+//! - `built_files_in_conflict_snapshot.rs`:
+//!   the snapshot of a build folder and the paths a task changed.
+//! - `built_files_in_conflict_selection.rs`:
+//!   which conflicts the builtFiles setting covers and whether a task wrote only its own files.
+//! - `built_files_in_conflict_task.rs`:
+//!   running the task that rebuilds conflicted built files under measured time,
+//!   memory and process bounds.
+//! - `built_files_in_conflict_folder.rs`:
+//!   the separate folder a merge builds in,
+//!   its dependency links and its built-file reader.
+//! - `built_files_in_conflict.rs`:
+//!   rebuilding the built files a merge conflicts on and taking their bytes into the merge tree.
 //! - `merge_isolation_merge_tree.rs`:
 //!   the merge tree of an isolated merge,
 //!   computed from objects,
@@ -141,6 +153,22 @@ pub mod merge_isolation_apply_record;
 /// The merge commit of an isolated merge,
 /// signed as the options and the settings ask.
 pub mod merge_isolation_apply_commit;
+
+/// The snapshot of a build folder and the paths a task changed.
+pub(crate) mod built_files_in_conflict_snapshot;
+
+/// Which conflicts the builtFiles setting covers and whether a task wrote only its own files.
+pub(crate) mod built_files_in_conflict_selection;
+
+/// Running the task that rebuilds conflicted built files under measured bounds.
+pub(crate) mod built_files_in_conflict_task;
+
+/// The separate folder a merge builds in,
+/// its dependency links and its built-file reader.
+pub(crate) mod built_files_in_conflict_folder;
+
+/// Rebuilding the built files a merge conflicts on and taking their bytes into the merge tree.
+pub(crate) mod built_files_in_conflict;
 
 /// The merge tree of an isolated merge,
 /// computed from objects,
