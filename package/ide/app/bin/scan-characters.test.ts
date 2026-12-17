@@ -41,7 +41,7 @@ test('rejects the characters a printed number never holds', () => {
 });
 
 test('accepts every code unit whitespace names', () => {
-  const printing = Array.from({ length: (0x20_0a - 0x20_00) + 1 }, (_, offset) => String.fromCharCode(0x20_00 + offset));
+  const printing = Array.from({ length: (0x20_0A - 0x20_00) + 1 }, (_, offset) => String.fromCharCode(0x20_00 + offset));
   const named = ['\u0009', '\u000B', '\u000C', '\u0020', '\u00A0', '\u1680', '\u202F', '\u205F', '\u3000', '\uFEFF', ...printing];
   for (const character of named) assert.equal(isWhitespace(character), true, JSON.stringify(character));
   // The line terminators are whitespace as well, and they are checked on their own above.
@@ -49,7 +49,7 @@ test('accepts every code unit whitespace names', () => {
 });
 
 test('rejects the characters beside whitespace in the code unit table', () => {
-  const beside = [0x1f_ff, 0x20_0b, 0x20_10, 0x20_2e, 0x20_30, 0x20_5e, 0x20_60, 0x2f_ff, 0x30_01, 0xfe_ff - 1, 0xfe_ff + 1];
+  const beside = [0x1F_FF, 0x20_0B, 0x20_10, 0x20_2E, 0x20_30, 0x20_5E, 0x20_60, 0x2F_FF, 0x30_01, 0xFE_FF - 1, 0xFE_FF + 1];
   for (const code of beside) assert.equal(isWhitespace(String.fromCharCode(code)), false, `code unit ${  code}`);
   for (const character of ['a', '0', '\u0085', '\u180E', '', '  ']) assert.equal(isWhitespace(character), false, JSON.stringify(character));
 });

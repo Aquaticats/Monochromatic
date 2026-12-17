@@ -290,9 +290,9 @@ const checks: Record<string, Check> = {
         4
         )
         .equals(Buffer.from([
-          0x7f,
+          0x7F,
           0x45,
-          0x4c,
+          0x4C,
           0x46
         ])),
       message: `${executable  } is not an ELF executable`

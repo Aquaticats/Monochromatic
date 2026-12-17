@@ -31,7 +31,7 @@ const SELECT_GRAPHIC_RENDITION = 'm';
  @returns whether the character may stand inside a colour sequence's parameter list
  */
 function isGraphicRenditionParameter(codeUnit: number): boolean {
-  return ((codeUnit >= 0x30) && (codeUnit <= 0x39)) || (codeUnit === 0x3b);
+  return ((codeUnit >= 0x30) && (codeUnit <= 0x39)) || (codeUnit === 0x3B);
 }
 
 /**
@@ -91,17 +91,17 @@ export function withoutColourSequences(text: string): string {
  @returns whether the character is whitespace
  */
 function isPatternWhitespace(codeUnit: number): boolean {
-  return ((codeUnit >= 0x00_09) && (codeUnit <= 0x00_0d))
+  return ((codeUnit >= 0x00_09) && (codeUnit <= 0x00_0D))
     || (codeUnit === 0x00_20)
-    || (codeUnit === 0x00_a0)
+    || (codeUnit === 0x00_A0)
     || (codeUnit === 0x16_80)
-    || ((codeUnit >= 0x20_00) && (codeUnit <= 0x20_0a))
+    || ((codeUnit >= 0x20_00) && (codeUnit <= 0x20_0A))
     || (codeUnit === 0x20_28)
     || (codeUnit === 0x20_29)
-    || (codeUnit === 0x20_2f)
-    || (codeUnit === 0x20_5f)
+    || (codeUnit === 0x20_2F)
+    || (codeUnit === 0x20_5F)
     || (codeUnit === 0x30_00)
-    || (codeUnit === 0xfe_ff);
+    || (codeUnit === 0xFE_FF);
 }
 
 /// The level names a record states, the five `tracing` writes.
@@ -191,7 +191,7 @@ const SERVER_STANDARD_ERROR = ' err <- "';
  @returns whether the character is a line terminator
  */
 function isLineTerminator(codeUnit: number): boolean {
-  return (codeUnit === 0x00_0a) || (codeUnit === 0x00_0d)
+  return (codeUnit === 0x00_0A) || (codeUnit === 0x00_0D)
     || (codeUnit === 0x20_28)
     || (codeUnit === 0x20_29);
 }

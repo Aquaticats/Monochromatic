@@ -421,8 +421,8 @@ function stateOf({
   server: string;
   root?: string
 }): string {
-  let hash = 0xcb_f2_9c_e4_84_22_23_25n;
-  for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * 0x1_00_00_00_01_b3n) & 0xff_ff_ff_ff_ff_ff_ff_ffn;
+  let hash = 0xCB_F2_9C_E4_84_22_23_25n;
+  for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * 0x1_00_00_00_01_B3n) & 0xFF_FF_FF_FF_FF_FF_FF_FFn;
   const name = projectStateDirectoryName(project);
   return join(
     root,

@@ -6,7 +6,7 @@
 // Tested in test-name-part.test.ts.
 
 /// Code unit of the underscore, the only character besides the lowercase letters a filter word may hold.
-const underscoreCodeUnit = 0x5f;
+const underscoreCodeUnit = 0x5F;
 
 /**
  Whether `word` is one or more lowercase ASCII letters and underscores.
@@ -24,7 +24,7 @@ export function isLowercaseTestNamePart(word: string): boolean {
   if (word.length === 0) return false;
   for (let index = 0; index < word.length; index++) {
     const codeUnit = word.charCodeAt(index);
-    if (!(((codeUnit >= 0x61) && (codeUnit <= 0x7a)) || (codeUnit === underscoreCodeUnit))) return false;
+    if (!(((codeUnit >= 0x61) && (codeUnit <= 0x7A)) || (codeUnit === underscoreCodeUnit))) return false;
   }
   return true;
 }

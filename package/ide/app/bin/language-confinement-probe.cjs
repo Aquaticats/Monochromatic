@@ -22,17 +22,17 @@ function isLineTerminator(character) { return (character === '\n')
 // The characters `\s` reaches, as the ranges ECMAScript spells them.
 function isPatternWhitespace(character) {
   const code = character.charCodeAt(0);
-  return ((code >= 0x09) && (code <= 0x0d))
+  return ((code >= 0x09) && (code <= 0x0D))
     || (code === 0x20)
-    || (code === 0xa0)
+    || (code === 0xA0)
     || (code === 0x16_80)
-    || ((code >= 0x20_00) && (code <= 0x20_0a))
+    || ((code >= 0x20_00) && (code <= 0x20_0A))
     || (code === 0x20_28)
     || (code === 0x20_29)
-    || (code === 0x20_2f)
-    || (code === 0x20_5f)
+    || (code === 0x20_2F)
+    || (code === 0x20_5F)
     || (code === 0x30_00)
-    || (code === 0xfe_ff);
+    || (code === 0xFE_FF);
 }
 
 // The value one field of a /proc/<pid>/status text states, or null when no line starts with its name.

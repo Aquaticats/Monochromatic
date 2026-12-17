@@ -32,11 +32,11 @@ const NAME_VERSION_SEPARATOR = '-';
 function isVersionSuffixCharacter(character: string): boolean {
   const codeUnit = character.charCodeAt(0);
   return ((codeUnit >= 0x30) && (codeUnit <= 0x39))
-    || ((codeUnit >= 0x41) && (codeUnit <= 0x5a))
-    || ((codeUnit >= 0x61) && (codeUnit <= 0x7a))
-    || (codeUnit === 0x2b)
-    || (codeUnit === 0x2d)
-    || (codeUnit === 0x2e);
+    || ((codeUnit >= 0x41) && (codeUnit <= 0x5A))
+    || ((codeUnit >= 0x61) && (codeUnit <= 0x7A))
+    || (codeUnit === 0x2B)
+    || (codeUnit === 0x2D)
+    || (codeUnit === 0x2E);
 }
 
 /**
@@ -117,7 +117,7 @@ function releaseEnd({
   });
   if (end === patchStart) return -1;
   const suffix = text.charCodeAt(end);
-  if ((suffix === 0x2b) || (suffix === 0x2d)) end = runEnd({
+  if ((suffix === 0x2B) || (suffix === 0x2D)) end = runEnd({
     text,
     from: end + 1,
     accepts: isVersionSuffixCharacter

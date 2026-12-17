@@ -37,12 +37,12 @@ export function isAsciiDigit(character: string): boolean {
 /**
  Code unit of the line feed, which ends a line and starts the next.
  */
-const lineFeedCodeUnit = 0x0a;
+const lineFeedCodeUnit = 0x0A;
 
 /**
  Code unit of the carriage return, which ends a line on its own as well as before a line feed.
  */
-const carriageReturnCodeUnit = 0x0d;
+const carriageReturnCodeUnit = 0x0D;
 
 /**
  Code unit of the line separator, a Unicode line terminator without a byte of its own.
@@ -106,12 +106,12 @@ const tabCodeUnit = 0x09;
 /**
  Code unit of the vertical tab, whitespace that no line start follows.
  */
-const verticalTabCodeUnit = 0x0b;
+const verticalTabCodeUnit = 0x0B;
 
 /**
  Code unit of the form feed, whitespace that no line start follows either.
  */
-const formFeedCodeUnit = 0x0c;
+const formFeedCodeUnit = 0x0C;
 
 /**
  Code unit of the space, the widest ASCII whitespace.
@@ -121,7 +121,7 @@ const spaceCodeUnit = 0x00_20;
 /**
  Code unit of the no-break space, whitespace that is not a space.
  */
-const noBreakSpaceCodeUnit = 0x00_a0;
+const noBreakSpaceCodeUnit = 0x00_A0;
 
 /**
  Code unit of the ogham space mark.
@@ -136,17 +136,17 @@ const firstPrintingSpaceCodeUnit = 0x20_00;
 /**
  Last code unit of the run that starts at {@link firstPrintingSpaceCodeUnit}.
  */
-const lastPrintingSpaceCodeUnit = 0x20_0a;
+const lastPrintingSpaceCodeUnit = 0x20_0A;
 
 /**
  Code unit of the narrow no-break space.
  */
-const narrowNoBreakSpaceCodeUnit = 0x20_2f;
+const narrowNoBreakSpaceCodeUnit = 0x20_2F;
 
 /**
  Code unit of the medium mathematical space.
  */
-const mediumMathematicalSpaceCodeUnit = 0x20_5f;
+const mediumMathematicalSpaceCodeUnit = 0x20_5F;
 
 /**
  Code unit of the ideographic space, the widest whitespace.
@@ -156,7 +156,7 @@ const ideographicSpaceCodeUnit = 0x30_00;
 /**
  Code unit of the byte order mark, which ECMAScript counts as whitespace.
  */
-const byteOrderMarkCodeUnit = 0xfe_ff;
+const byteOrderMarkCodeUnit = 0xFE_FF;
 
 /**
  Whether character is whitespace the way ECMAScript names it.
@@ -191,7 +191,7 @@ export function isWhitespace(character: string): boolean {
 /**
  Code unit of the underscore a word character may hold.
  */
-const underscoreCodeUnit = 0x5f;
+const underscoreCodeUnit = 0x5F;
 
 /**
  Code unit of the lowercase a, the first letter of the ASCII word characters.
@@ -201,7 +201,7 @@ const firstLowercaseLetterCodeUnit = 0x61;
 /**
  Code unit of the lowercase z, the last letter of the lowercase run.
  */
-const lastLowercaseLetterCodeUnit = 0x7a;
+const lastLowercaseLetterCodeUnit = 0x7A;
 
 /**
  Code unit of the uppercase A, the first letter of the uppercase run.
@@ -211,7 +211,7 @@ const firstUppercaseLetterCodeUnit = 0x41;
 /**
  Code unit of the uppercase Z, the last letter of the uppercase run.
  */
-const lastUppercaseLetterCodeUnit = 0x5a;
+const lastUppercaseLetterCodeUnit = 0x5A;
 
 /**
  Whether character is an ASCII word character, which a name of letters, digits and underscores holds.

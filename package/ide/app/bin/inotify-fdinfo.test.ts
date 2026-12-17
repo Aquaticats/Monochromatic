@@ -37,10 +37,10 @@ test('counts a watch line the text ends with, without a final line terminator', 
 
 test('reads the inode of every watch line and stops at the hex run the kernel prints', () => {
   const fdinfo = ['pos:\t0', watchLine(1), watchLine(2), ''].join('\n');
-  assert.deepEqual(inotifyWatchInodes({ fdinfo }), [0x1a_2b_3c, 0x1a_2b_3c]);
+  assert.deepEqual(inotifyWatchInodes({ fdinfo }), [0x1A_2B_3C, 0x1A_2B_3C]);
   // The pattern read the maximal run of lowercase hexadecimal digits, so an upper-case or non-hex character ends it.
-  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:1a2B sdev:fd\n' }), [0x1_a2]);
-  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:abcxyz\n' }), [0xa_bc]);
+  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:1a2B sdev:fd\n' }), [0x1_A2]);
+  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:abcxyz\n' }), [0xA_BC]);
   assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino: sdev:fd\n' }), []);
 });
 
@@ -51,11 +51,11 @@ test('reads no inode from a line that is not the watch shape', () => {
   assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd: ino:ab\n' }), []);
   assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 x ino:ab\n' }), []);
   assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1  ino:ab\n' }), []);
-  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:ab inotify wd:2 ino:cd\n' }), [0xab]);
+  assert.deepEqual(inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:ab inotify wd:2 ino:cd\n' }), [0xAB]);
 });
 
 test('reads a watch line after each line terminator a line start reaches', () => {
   for (const terminator of ['\n', '\r', '\u2028', '\u2029']) {
-    assert.deepEqual(inotifyWatchInodes({ fdinfo: `inotify wd:1 ino:ab${  terminator  }inotify wd:2 ino:cd` }), [0xab, 0xcd], JSON.stringify(terminator));
+    assert.deepEqual(inotifyWatchInodes({ fdinfo: `inotify wd:1 ino:ab${  terminator  }inotify wd:2 ino:cd` }), [0xAB, 0xCD], JSON.stringify(terminator));
   }
 });

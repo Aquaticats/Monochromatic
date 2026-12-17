@@ -19,7 +19,7 @@
  @returns the code unit of its ASCII lower case, or the code unit itself
  */
 function asciiLowerCase(codeUnit: number): number {
-  return ((codeUnit >= 0x41) && (codeUnit <= 0x5a)) ? codeUnit + 0x20 : codeUnit;
+  return ((codeUnit >= 0x41) && (codeUnit <= 0x5A)) ? codeUnit + 0x20 : codeUnit;
 }
 
 /**

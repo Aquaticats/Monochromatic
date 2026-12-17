@@ -29,12 +29,12 @@ const REPLACEMENT = '_';
  @returns whether the character stands in the name unchanged
  */
 function isKeptInStateName(codeUnit: number): boolean {
-  return ((codeUnit >= 0x41) && (codeUnit <= 0x5a))
-    || ((codeUnit >= 0x61) && (codeUnit <= 0x7a))
+  return ((codeUnit >= 0x41) && (codeUnit <= 0x5A))
+    || ((codeUnit >= 0x61) && (codeUnit <= 0x7A))
     || ((codeUnit >= 0x30) && (codeUnit <= 0x39))
-    || (codeUnit === 0x2e)
-    || (codeUnit === 0x5f)
-    || (codeUnit === 0x2d);
+    || (codeUnit === 0x2E)
+    || (codeUnit === 0x5F)
+    || (codeUnit === 0x2D);
 }
 
 /**
