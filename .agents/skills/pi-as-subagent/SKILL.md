@@ -195,6 +195,7 @@ and the session starts a fresh agent from that brief when the context read with 
 - **A review of a change** runs on the qwen plan's review pool,
   `qwen-token-plan-individual/qwen4-max`,
   read from the same model-pool file (`QWEN_PLAN_QWEN4_MAX_MODEL`).
+  The session that starts a run on the qwen plan watches it until it ends.
 - **The provider `deepseek` is never used**,
   for any run.
 - **Gate reviews and long-horizon audits** stay on Claude Sonnet,
@@ -441,7 +442,9 @@ which `mise run chromapm:install` makes.
   see the rules file on running it in the foreground with a bound.
 - A round a restart ended goes on from its own session,
   not from a fresh one:
-  the package's resume commands resume the newest session of its worktree and name the batch to start it.
+  the package's resume commands (`resume-every-round-a-provider-error-ended`,
+  `resume-one-ended-round-with-a-note-from-the-session`,
+  and the resume loop) resume the newest session of its worktree and name the batch to start it.
   The session already holds its turns.
   A round that ended by itself has `summary.json` in its run folder and its report under its `keep/`.
 - Before a restart of the machine,
