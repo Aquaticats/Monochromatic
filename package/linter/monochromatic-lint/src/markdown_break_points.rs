@@ -75,9 +75,7 @@ fn continues_the_name(
     // The text after the break point runs past this text node, so the paragraph's own source continues it.
     let mut characters = tail.chars().chain(trailing.chars());
     // The spacing is the separator the break would replace, and the reader reads nothing of it.
-    let Some(first): Option<char> =
-        characters.find(|character| return *character != ' ' && *character != '\t')
-    else {
+    let Some(first): Option<char> = characters.find(is_not_space_or_tab) else {
         return false;
     };
     // A closing quote or bracket belongs to the word the full stop ended.
@@ -89,8 +87,15 @@ fn continues_the_name(
     }
     // The longest label the catalog holds bounds the look-ahead,
     //  so a long word costs no more than the answer it cannot be.
-    let Some(longest): Option<usize> = NAME_LABELS.iter().map(|label| return label.len()).max()
-    else {
+    let mut longest: Option<usize> = None;
+    for label in NAME_LABELS {
+        let length: usize = label.len();
+        longest = match longest {
+            Some(current) if current >= length => Some(current),
+            _ => Some(length),
+        };
+    }
+    let Some(longest): Option<usize> = longest else {
         return false;
     };
     // The label is the lower-case run this first character opens, as a domain's last label is.
@@ -348,6 +353,19 @@ pub(crate) fn break_offsets(
         offsets.push(after);
     }
     return offsets;
+}
+
+/// What:
+///  Whether this character is neither a space nor a tab.
+/// Why:
+///  A break point seen after one of these two characters is whitespace the reader does not read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isNotSpaceOrTab(character: string): boolean { return character !== " " && character !== "\t"; }
+/// ```
+fn is_not_space_or_tab(character: &char) -> bool {
+    return *character != ' ' && *character != '\t';
 }
 
 /// Lexical controls remain separate from the AST-driven rule.

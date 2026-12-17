@@ -26,6 +26,22 @@ use crate::layout_finding::{
 use std::ops::Range;
 
 /// What:
+///  Whether this character is whitespace other than a space.
+/// Why:
+///  A space is visible between two words,
+///  so only another whitespace character needs its code point named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isNonSpaceWhitespace(letter: string): boolean {
+///   return /\s/u.test(letter) && letter !== ' ';
+/// }
+/// ```
+fn is_non_space_whitespace(letter: &char) -> bool {
+    return letter.is_whitespace() && *letter != ' ';
+}
+
+/// What:
 ///  The plain name of the whitespace character a folder name holds,
 ///  with its code point.
 /// Why:
@@ -45,10 +61,7 @@ use std::ops::Range;
 pub(crate) fn whitespace_character_description(name: &str) -> String {
     // What: the first whitespace character that is not a space, or nothing when the name holds none.
     // Why: a space is visible between two words, so only another whitespace character needs its code point.
-    let Some(letter) = name
-        .chars()
-        .find(|letter| return letter.is_whitespace() && *letter != ' ')
-    else {
+    let Some(letter) = name.chars().find(is_non_space_whitespace) else {
         return String::from("a whitespace character");
     };
     // What: the plain name of that character.
@@ -177,9 +190,10 @@ fn note_of_an_unseen_character(
     let more: String = characters_beside_the_first(count);
     // What: how many of them stand inside the words the refusal names the folder with.
     // Why: each of those is taken out by renaming the folder, and each of the others by the edit the line can take out itself.
-    let inside: usize = folder.as_ref().map_or(0, |span| {
-        return unseen_characters_in_span(text, column, span.clone());
-    });
+    let inside: usize = match folder.as_ref() {
+        Some(span) => unseen_characters_in_span(text, column, span.clone()),
+        None => 0,
+    };
     // What: the edit for a refusal that names no folder, where the sentence cannot say which character stands in a folder's own name.
     // Why: a sentence that said to take each of them out sent its reader to a line the next run refused for its word count,
     // so it names the edit for the one character it placed, says how many stand beside it, and says what a folder's own character needs instead.
@@ -262,14 +276,13 @@ fn unseen_characters_in_span(
 ) -> usize {
     // What: how many characters of the line that print as nothing stand inside the span.
     // Why: each of them is a character the rename takes out, and each one outside it is left for the line's own edit.
-    return text
-        .chars()
-        .enumerate()
-        .filter(|(index, letter)| {
-            return prints_as_nothing(*letter)
-                && place_stands_in(column + index, column, text, span.clone());
-        })
-        .count();
+    let mut inside: usize = 0;
+    for (index, letter) in text.chars().enumerate() {
+        if prints_as_nothing(letter) && place_stands_in(column + index, column, text, span.clone()) {
+            inside += 1;
+        }
+    }
+    return inside;
 }
 
 /// What:

@@ -100,9 +100,7 @@ pub(crate) fn indentation_edits(
     // Inspect just the candidates. A paragraph with no horizontal margin needs no inline scan.
     let written: &str = &source[next..end];
     if !written.starts_with([' ', '\t'])
-        && !written.as_bytes().windows(2).any(|pair: &[u8]| {
-            return matches!(pair, [b'\r' | b'\n', b' ' | b'\t']);
-        })
+        && !written.as_bytes().windows(2).any(pair_is_line_break_then_margin)
     {
         return Vec::new();
     }
@@ -153,20 +151,25 @@ pub(crate) fn indentation_edits(
             continue;
         }
         // Skip past earlier joins and empty slots. The break planner emits them in source order.
-        while join < joins.len()
-            && joins[join]
-                .as_ref()
-                .is_none_or(|item: &FragmentJoin| return item.end < content)
-        {
+        while join < joins.len() {
+            let ends_before_content: bool = match joins[join].as_ref() {
+                Some(item) => item.end < content,
+                None => true,
+            };
+            if !ends_before_content {
+                break;
+            }
             join += 1;
         }
         // A join replaces this prefix and the preceding line ending with one space.
-        if join < joins.len()
-            && joins[join]
-                .as_ref()
-                .is_some_and(|item: &FragmentJoin| return item.end == content)
-        {
-            continue;
+        if join < joins.len() {
+            let ends_at_content: bool = match joins[join].as_ref() {
+                Some(item) => item.end == content,
+                None => false,
+            };
+            if ends_at_content {
+                continue;
+            }
         }
         // A span starting on this line owns its contents but leaves its leading margin to the paragraph.
         while span < protected.len() && protected[span].1 <= left {
@@ -183,4 +186,20 @@ pub(crate) fn indentation_edits(
         });
     }
     return edits;
+}
+
+/// What:
+///  Whether these two bytes are a line break followed by a horizontal margin.
+/// Why:
+///  A paragraph with no horizontal margin on its first line needs no inline scan,
+///  unless a later line in it starts with a space or a tab.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pairIsLineBreakThenMargin(pair: Uint8Array): boolean {
+///   return (pair[0] === 13 || pair[0] === 10) && (pair[1] === 32 || pair[1] === 9);
+/// }
+/// ```
+fn pair_is_line_break_then_margin(pair: &[u8]) -> bool {
+    return matches!(pair, [b'\r' | b'\n', b' ' | b'\t']);
 }

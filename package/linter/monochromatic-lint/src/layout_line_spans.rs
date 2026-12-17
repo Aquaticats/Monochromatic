@@ -75,6 +75,20 @@ pub(crate) struct LineSpans {
 }
 
 /// What:
+///  Whether this byte is the line break a line is split at.
+/// Why:
+///  Splitting on the newline byte itself keeps every line's length in bytes,
+///  so a finding's byte offset maps to its line without decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isNewline(byte: number): boolean { return byte === 0x0A; }
+/// ```
+fn is_newline(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// What:
 ///  The span of each line of a file in file order,
 ///  or nothing when the file cannot be read.
 /// Why:
@@ -107,7 +121,7 @@ fn read_line_spans(file: &Path) -> Option<Vec<Span>> {
     let mut spans: Vec<Span> = Vec::<Span>::new();
     let mut start: usize = 0;
     for (index, part) in bytes
-        .split_inclusive(|byte| return *byte == b'\n')
+        .split_inclusive(is_newline)
         .enumerate()
     {
         // A bound that cut this line left its true length unknown, so this line and the rest get no span.

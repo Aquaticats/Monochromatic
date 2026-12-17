@@ -6,6 +6,10 @@
 //!  so the reading is worked out once,
 //!  beside the run reader it needs,
 //!  and the finding and its sentences both quote it.
+//!  It also holds the shared checks a dead key line's reading answers:
+//!  an empty slot,
+//!  whether the reading stands alone,
+//!  and which other dead lines its edit also gives.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,6 +33,8 @@ use crate::layout_finding::{
     the_characters_named,
     unseen_character_count,
 };
+/// Import the map that counts the lines one edit gives.
+use std::collections::BTreeMap;
 
 /// What:
 ///  What a dead key line's own edit would leave,
@@ -167,16 +173,14 @@ pub(crate) fn what_the_line_would_read_as(
 ) -> Option<Reading> {
     // What: the line with each character a reader cannot see taken out or written as a space.
     // Why: the sentence is about the line the reader would then read, not about the one it read.
-    let without: String = text
-        .chars()
-        .filter_map(|letter| {
-            return match (prints_as_nothing(letter), as_a_space) {
-                (false, _) => Some(letter),
-                (true, true) => Some(' '),
-                (true, false) => None,
-            };
-        })
-        .collect();
+    let mut without: String = String::new();
+    for letter in text.chars() {
+        match (prints_as_nothing(letter), as_a_space) {
+            (false, _) => without.push(letter),
+            (true, true) => without.push(' '),
+            (true, false) => {}
+        }
+    }
     // What: the part of that line a reader would see, without the whitespace the list reader trims.
     // Why: a line holding only such a character and spaces would read as blank, which carries nothing.
     let trimmed: &str = without.trim();
@@ -296,10 +300,10 @@ pub(crate) fn kept_run(
     }
     // What: each character of the run, spelled so a tab and a no-break space read as what they are.
     // Why: the reader has to find these characters in the line, and half of them print as nothing.
-    let spelled: Vec<String> = run
-        .chars()
-        .map(|letter| return format!("`{}`", spelled_unreadable(letter.to_string().as_str())))
-        .collect();
+    let mut spelled: Vec<String> = Vec::<String>::new();
+    for letter in run.chars() {
+        spelled.push(format!("`{}`", spelled_unreadable(letter.to_string().as_str())));
+    }
     if let [one] = spelled.as_slice() {
         return Some(format!("{one} {place}"));
     }
@@ -308,4 +312,97 @@ pub(crate) fn kept_run(
         spelled.len(),
         spelled.join(" and ")
     ));
+}
+
+/// What:
+///  An empty reading slot for `resize_with`,
+///  which fills every line's slot at once.
+/// Why:
+///  `Reading` holds no clone,
+///  so a slot starts as nothing rather than by copying another slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noReading(): Reading | undefined { return undefined; }
+/// ```
+pub(crate) fn no_reading() -> Option<Reading> {
+    return None;
+}
+
+/// What:
+///  Whether this reading is the only dead line whose edit gives its line.
+/// Why:
+///  A text another line's edit also gives is refused as the repeat it is once both are written,
+///  so a sentence may promise the line reads only when no other dead line shares the reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readingStandsAlone(reading: Reading, edits: Map<string, number[]>): boolean {
+///   if (reading.identity === undefined) return true;
+///   const lines = edits.get(reading.identity);
+///   return lines === undefined || lines.length === 1;
+/// }
+/// ```
+pub(crate) fn reading_stands_alone(
+    reading: &Reading,
+    edits: &BTreeMap<String, Vec<usize>>,
+) -> bool {
+    // What: a reading with no identity gives no line other edits can repeat.
+    // Why: only an edit that leaves a key line has a line to share.
+    let Some(identity) = reading.identity.as_ref() else {
+        return true;
+    };
+    // What: the dead lines whose edits give this identity, or nothing when none other does.
+    // Why: no entry means this reading is the only one.
+    let Some(lines) = edits.get(identity) else {
+        return true;
+    };
+    // What: a single line means no other dead line gives the same line.
+    // Why: two or more mean the repeat refusal would fire once both are written.
+    return lines.len() == 1;
+}
+
+/// What:
+///  The other dead key lines whose own edit gives the same line as this one's.
+/// Why:
+///  Following each line's own edit is refused as a repeat,
+///  so a sentence names every other dead line a reader could keep in its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function otherLinesWithTheSameEdit(readings: (Reading | undefined)[], edits: Map<string, number[]>, index: number): number[] {
+///   const identity = readings[index]?.identity;
+///   if (identity === undefined) return [];
+///   const lines = edits.get(identity);
+///   if (lines === undefined) return [];
+///   return lines.filter((other) => other !== index);
+/// }
+/// ```
+pub(crate) fn other_lines_with_the_same_edit(
+    readings: &[Option<Reading>],
+    edits: &BTreeMap<String, Vec<usize>>,
+    index: usize,
+) -> Vec<usize> {
+    // What: this line's own reading, when its edit left a line with an identity.
+    // Why: a reading without an identity names no line another edit can give.
+    let Some(reading) = readings[index].as_ref() else {
+        return Vec::new();
+    };
+    let Some(identity) = reading.identity.as_ref() else {
+        return Vec::new();
+    };
+    // What: every dead line whose edit gives that identity.
+    // Why: one of them is this line itself.
+    let Some(lines) = edits.get(identity) else {
+        return Vec::new();
+    };
+    // What: the lines other than this one.
+    // Why: the sentence names the others a reader could keep instead of this line.
+    let mut others: Vec<usize> = Vec::<usize>::new();
+    for other in lines {
+        if *other != index {
+            others.push(*other);
+        }
+    }
+    return others;
 }
