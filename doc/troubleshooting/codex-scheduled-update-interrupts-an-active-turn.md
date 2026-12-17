@@ -7,6 +7,9 @@ The updater requested a restart on its own.
 Both commands survived the interruption.
 Check each job separately before repeating it.
 
+The owner accepted this behavior and chose to keep the updater as configured.
+"What we do: nothing, this behavior is acceptable."
+
 ## Verification on Linux at 2026-12-17T00:21:12Z
 
 Codex checked the updater log against the running processes and the package manifest.
@@ -105,7 +108,6 @@ No filing or configuration change was made.
 - No patch was needed to explain the event or recover these jobs.
 
 Codex investigated and checked the recovery.
-No owner acceptance is cited.
 No further recovery step remains for these jobs.
 
 [trigger]: https://github.com/openai/codex/blob/1009efd55b938f3e7c7e04d2ca19e4e54b2d389d/codex-rs/app-server-daemon/src/update_loop.rs#L445-L471
