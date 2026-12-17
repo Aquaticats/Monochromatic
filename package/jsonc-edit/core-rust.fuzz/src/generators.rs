@@ -472,7 +472,8 @@ pub fn replacement_value(u: &mut Unstructured<'_>) -> ArbitraryResult<JsoncValue
         // A decode failure here would mean a generated spelling is not the valid JSON string it
         // claims to be, so fall back to an empty string rather than panicking inside the harness.
         JsoncKind::Text {
-            text: JsoncText::from_token(spelling).unwrap_or_else(|_| return JsoncText::from_decoded("")),
+            text: JsoncText::from_token(spelling)
+                .unwrap_or_else(|_| return JsoncText::from_decoded("")),
         }
     };
     return Ok(JsoncValue {

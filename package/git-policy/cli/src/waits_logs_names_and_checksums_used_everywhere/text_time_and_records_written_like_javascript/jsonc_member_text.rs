@@ -19,7 +19,6 @@
 //! const value = textOfMember(document, 'cloneMounts', 'parent'); // { kind: 'not-jsonc' | 'absent' | 'not-text' | 'text' }
 //! ```
 
-
 /// What:
 ///  What one nested member's value is.
 /// Why:

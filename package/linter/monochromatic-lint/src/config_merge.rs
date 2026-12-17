@@ -177,10 +177,7 @@ fn merge_records(values: &[&JsoncValue]) -> JsoncValue {
             // grouped.set(key, group);
             // group.push(entry.value);
             // ```
-            grouped
-                .entry(units)
-                .or_default()
-                .push(&entry.value);
+            grouped.entry(units).or_default().push(&entry.value);
         }
     }
     // Own the resulting members; capacity follows the measured number of distinct keys.
