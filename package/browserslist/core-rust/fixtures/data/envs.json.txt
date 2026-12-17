@@ -2593,6 +2593,14 @@
   },
   {
     "name": "nodejs",
+    "version": "22.24.0",
+    "date": "2026-12-07",
+    "lts": "Jod",
+    "security": true,
+    "v8": "12.4.254.21"
+  },
+  {
+    "name": "nodejs",
     "version": "23.0.0",
     "date": "2024-10-16",
     "lts": false,
@@ -2873,6 +2881,22 @@
   },
   {
     "name": "nodejs",
+    "version": "24.23.0",
+    "date": "2026-11-30",
+    "lts": "Krypton",
+    "security": false,
+    "v8": "13.6.233.17"
+  },
+  {
+    "name": "nodejs",
+    "version": "24.24.0",
+    "date": "2026-12-07",
+    "lts": "Krypton",
+    "security": true,
+    "v8": "13.6.233.17"
+  },
+  {
+    "name": "nodejs",
     "version": "25.0.0",
     "date": "2025-10-15",
     "lts": false,
@@ -3065,10 +3089,58 @@
   },
   {
     "name": "nodejs",
+    "version": "26.14.0",
+    "date": "2026-11-30",
+    "lts": "Lithium",
+    "security": false,
+    "v8": "14.6.202.34"
+  },
+  {
+    "name": "nodejs",
+    "version": "26.15.0",
+    "date": "2026-12-07",
+    "lts": "Lithium",
+    "security": true,
+    "v8": "14.6.202.34"
+  },
+  {
+    "name": "nodejs",
     "version": "27.0.0-alpha.0.0.0",
     "date": "2026-10-29",
     "lts": false,
     "security": false,
     "v8": "15.6.75.25"
+  },
+  {
+    "name": "nodejs",
+    "version": "27.0.0-alpha.0.1.0",
+    "date": "2026-11-12",
+    "lts": false,
+    "security": false,
+    "v8": "15.6.75.50"
+  },
+  {
+    "name": "nodejs",
+    "version": "27.0.0-alpha.0.1.1",
+    "date": "2026-11-16",
+    "lts": false,
+    "security": false,
+    "v8": "15.6.75.50"
+  },
+  {
+    "name": "nodejs",
+    "version": "27.0.0-alpha.0.2.0",
+    "date": "2026-11-25",
+    "lts": false,
+    "security": false,
+    "v8": "15.6.75.60"
+  },
+  {
+    "name": "nodejs",
+    "version": "27.0.0-alpha.0.3.0",
+    "date": "2026-12-09",
+    "lts": false,
+    "security": false,
+    "v8": "15.6.75.60"
   }
 ]

@@ -29,7 +29,7 @@ const REPOSITORY_RC: &str = "# .browserslistrc\nlast 1 Chrome versions\nlast 1 C
 
 /// Load the committed revision.
 fn committed() -> BrowserData {
-    return BrowserData::from_files(fixture_files("153.6.0esr")).expect("fixture assembles");
+    return BrowserData::from_files(fixture_files("153.9.0esr")).expect("fixture assembles");
 }
 
 /// Build owned strings from literals.
@@ -129,10 +129,10 @@ fn resolves_the_repository_file() {
             .map(String::as_str)
             .collect::<Vec<&str>>(),
         vec![
-            "and_chr 156",
-            "and_ff 159",
-            "android 156",
-            "chrome 156",
+            "and_chr 159",
+            "and_ff 162",
+            "android 159",
+            "chrome 159",
             "firefox 153"
         ]
     );
@@ -199,7 +199,7 @@ fn each_line_alone() {
     let data = committed();
     assert_eq!(
         resolve_config_text("last 1 Chrome versions", &data).expect("chrome"),
-        owned(&["chrome 156"])
+        owned(&["chrome 159"])
     );
     assert_eq!(
         resolve_config_text("Firefox ESR", &data).expect("esr"),

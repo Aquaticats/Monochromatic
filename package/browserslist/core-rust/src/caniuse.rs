@@ -1,9 +1,10 @@
 //! What:
 //!  Decodes caniuse-lite's packed agent data into the per-browser version lists browserslist reads.
 //! Why:
-//!  `data/agents.js` stores each browser under a one-letter code and each version as a short code;
-//!  `data/browsers.js` and `data/browserVersions.js` are the two lookup tables,
-//!  exactly as caniuse-lite's `dist/unpacker/agents.js` decodes them.
+//!  `data/agents.js` stores each browser under a one-letter code;
+//!  the old shape stores each version as a `browserVersions.js` code and the new shape stores a
+//!  space-separated list beside counts of empty slots;
+//!  both are decoded exactly as caniuse-lite's `dist/unpacker/agents.js` decodes them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -204,19 +205,12 @@ fn string_table(
     return Ok(table);
 }
 
-/// Decode one browser's `C` array through the version table.
-fn decode_slots(
+/// Decode one browser's `C` array through the version table in the old packed shape.
+fn decode_old_slots(
     code: &str,
-    browser: &JsValue,
+    items: &[JsValue],
     versions: &HashMap<String, String>,
 ) -> Outcome<Vec<Option<String>>> {
-    let Some(JsValue::Array(items)) = object_get(browser, "C") else {
-        return Err(BrowserslistError::Data {
-            file: AGENTS_FILE.to_string(),
-            offset: None,
-            message: format!("browser {code} has no C version array"),
-        });
-    };
     let mut slots: Vec<Option<String>> = Vec::with_capacity(items.len());
     for item in items {
         let JsValue::Text(version_code) = item else {
@@ -242,6 +236,200 @@ fn decode_slots(
         slots.push(Some(version.clone()));
     }
     return Ok(slots);
+}
+
+/// Decode one browser's `C` array in the packed shape introduced in caniuse-lite 1.0.30001827:
+/// numbers are counts of empty slots and strings are space-separated version names.
+/// What:
+///  `remaining_slots` bounds the total number of slots expanded from the file,
+///  so a tiny hostile file cannot ask for more slots than the file has bytes.
+/// Why:
+///  caniuse-lite's own unpacker loops over the numeric count;
+///  bounding the expansion keeps this crate linear in the input size.
+/// Gotcha:
+///  A number is a count, never a version; a fractional or negative count is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decodeNewSlots(code: string, items: JsValue[], remainingSlots: { value: number }): (string | null)[];
+/// ```
+fn decode_new_slots(
+    code: &str,
+    items: &[JsValue],
+    remaining_slots: &mut usize,
+) -> Outcome<Vec<Option<String>>> {
+    // What:     The slots decoded so far.
+    // Why:      Build the array in file order before the positional three-slot cut.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const slots: (string | null)[] = [];
+    // ```
+    let mut slots: Vec<Option<String>> = Vec::new();
+    for item in items {
+        match item {
+            JsValue::Number(text) => {
+                // What:     Read the number as an unsigned whole count of empty slots.
+                // Why:      The new shape uses numbers only as gap sizes (`[156,"5.5 6 ...",3]`).
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const count = Number.parseInt(text, 10);
+                // if (!Number.isSafeInteger(count) || count < 0 || String(count) !== text) throw ...;
+                // ```
+                let Ok(count) = text.parse::<usize>() else {
+                    return Err(BrowserslistError::Data {
+                        file: AGENTS_FILE.to_string(),
+                        offset: None,
+                        message: format!(
+                            "browser {code} has version slot count {text:?} that is not a non-negative whole number"
+                        ),
+                    });
+                };
+                // What:     Refuse a count that would expand past the file's own byte count.
+                // Why:      A small file holding one huge number must not allocate unbounded slots.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (count > remainingSlots.value) throw dataError(file, 0, 'more version slots than file bytes');
+                // remainingSlots.value -= count;
+                // ```
+                if count > *remaining_slots {
+                    return Err(BrowserslistError::Data {
+                        file: AGENTS_FILE.to_string(),
+                        offset: None,
+                        message: format!(
+                            "browser {code} version slots exceed the bytes of agents.js"
+                        ),
+                    });
+                }
+                *remaining_slots -= count;
+                for _ in 0..count {
+                    slots.push(None);
+                }
+            }
+            JsValue::Text(text) => {
+                // What:     Refuse an empty version list before splitting it into tokens.
+                // Why:      An empty string would silently contribute an empty version name.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (text === '') throw dataError(file, 0, 'empty version list');
+                // ```
+                if text.is_empty() {
+                    return Err(BrowserslistError::Data {
+                        file: AGENTS_FILE.to_string(),
+                        offset: None,
+                        message: format!("browser {code} has an empty version list"),
+                    });
+                }
+                // What:     Split the space-separated version names into one slot each.
+                // Why:      caniuse-lite's new unpacker reads `item.split(' ')` as released versions.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // for (const version of text.split(' ')) slots.push(version);
+                // ```
+                for version in text.split(' ') {
+                    // What:     Refuse an empty token made by doubled or edge spaces.
+                    // Why:      The real file uses single spaces; an empty token is outside the subset.
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (version === '') throw dataError(file, 0, 'empty version token');
+                    // ```
+                    if version.is_empty() {
+                        return Err(BrowserslistError::Data {
+                            file: AGENTS_FILE.to_string(),
+                            offset: None,
+                            message: format!("browser {code} has an empty version token"),
+                        });
+                    }
+                    // What:     Spend one slot of the file's budget.
+                    // Why:      Keep the total expanded slot count bounded by the file bytes.
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (remainingSlots.value === 0) throw ...;
+                    // remainingSlots.value -= 1;
+                    // ```
+                    if *remaining_slots == 0 {
+                        return Err(BrowserslistError::Data {
+                            file: AGENTS_FILE.to_string(),
+                            offset: None,
+                            message: format!(
+                                "browser {code} version slots exceed the bytes of agents.js"
+                            ),
+                        });
+                    }
+                    *remaining_slots -= 1;
+                    slots.push(Some(version.to_string()));
+                }
+            }
+            _ => {
+                return Err(BrowserslistError::Data {
+                    file: AGENTS_FILE.to_string(),
+                    offset: None,
+                    message: format!(
+                        "browser {code} has a version slot that is neither a string nor a count"
+                    ),
+                });
+            }
+        }
+    }
+    return Ok(slots);
+}
+
+/// Whether a browser object uses the packed shape introduced in caniuse-lite 1.0.30001827.
+/// What:
+///  The new shape stores browser usage in an array (`A:[...]`); the old one stores an object.
+/// Why:
+///  The two shapes share the `C` field name but interpret its strings differently:
+///  old strings are `browserVersions.js` codes, new strings are space-separated version names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function usesNewPackedFormat(browser: JsValue): boolean;
+/// ```
+fn uses_new_packed_format(
+    code: &str,
+    browser: &JsValue,
+) -> Outcome<bool> {
+    match object_get(browser, "A") {
+        Some(JsValue::Array(_)) => return Ok(true),
+        Some(JsValue::Object(_)) | None => return Ok(false),
+        Some(_) => {
+            return Err(BrowserslistError::Data {
+                file: AGENTS_FILE.to_string(),
+                offset: None,
+                message: format!(
+                    "browser {code} has a usage field A that is neither an array nor an object"
+                ),
+            });
+        }
+    }
+}
+
+/// Decode one browser's `C` array in whichever packed shape the browser object declares.
+fn decode_slots(
+    code: &str,
+    browser: &JsValue,
+    versions: &HashMap<String, String>,
+    remaining_slots: &mut usize,
+) -> Outcome<Vec<Option<String>>> {
+    let Some(JsValue::Array(items)) = object_get(browser, "C") else {
+        return Err(BrowserslistError::Data {
+            file: AGENTS_FILE.to_string(),
+            offset: None,
+            message: format!("browser {code} has no C version array"),
+        });
+    };
+    if uses_new_packed_format(code, browser)? {
+        return decode_new_slots(code, items, remaining_slots);
+    }
+    if items.iter().any(|item| return matches!(item, JsValue::Number(_))) {
+        return Err(BrowserslistError::Data {
+            file: AGENTS_FILE.to_string(),
+            offset: None,
+            message: format!(
+                "browser {code} has a numeric version slot without an array usage field A"
+            ),
+        });
+    }
+    return decode_old_slots(code, items, versions);
 }
 
 /// What:
@@ -275,6 +463,13 @@ pub fn parse_agents(
         });
     };
     let mut agents: Vec<Agent> = Vec::with_capacity(entries.len());
+    // What:     The total number of version slots any browser may expand to.
+    // Why:      Bounds numeric gap counts by the file's own byte count before allocating.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let remainingSlots = agents_js.length;
+    // ```
+    let mut remaining_slots = agents_js.len();
     for (code, browser) in entries {
         let Some(name) = browsers.get(code) else {
             return Err(BrowserslistError::Data {
@@ -283,7 +478,7 @@ pub fn parse_agents(
                 message: format!("browser code {code} is missing from browsers.js"),
             });
         };
-        let slots = decode_slots(code, browser, &versions)?;
+        let slots = decode_slots(code, browser, &versions, &mut remaining_slots)?;
         agents.push(Agent {
             name: name.clone(),
             slots,
