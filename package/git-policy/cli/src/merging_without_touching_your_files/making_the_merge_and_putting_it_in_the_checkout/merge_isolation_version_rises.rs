@@ -467,10 +467,7 @@ pub(crate) fn raise_changed_versions_on_merge(
     let Some(tree_oid) = parse_object_id(tree.as_bytes()) else {
         return Err(format!("the merge tree {tree} is not an object name"));
     };
-    let rewrite: TreeRewrite = match TreeRewrite::begin(session, root, common_dir, git_dir) {
-        Ok(found) => found,
-        Err(message) => return Err(message),
-    };
+    let rewrite: TreeRewrite = TreeRewrite::begin(session, root, common_dir, git_dir)?;
     rewrite.start(tree)?;
     let mut store: CandidateStore = CandidateStore::new(
         session.context.real_git.as_path(),

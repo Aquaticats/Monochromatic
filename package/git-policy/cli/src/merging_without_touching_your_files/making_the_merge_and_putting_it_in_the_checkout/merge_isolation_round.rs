@@ -425,7 +425,7 @@ pub(crate) fn attempt_round(
     }
     // A merge on main raises changed registry package versions in its tree before the merge commit is made,
     // and the manifest paths it changes join the dirtiness, overlap and special-file judgment as the merge's own paths.
-    let tree: String = match raise_changed_versions_on_merge(
+    let raised_tree: String = match raise_changed_versions_on_merge(
         &session,
         root,
         git_dir,
@@ -442,7 +442,7 @@ pub(crate) fn attempt_round(
             ));
         }
     };
-    let incoming: Vec<Vec<u8>> = diff_paths(
+    let incoming_after_raise: Vec<Vec<u8>> = diff_paths(
         session
             .run(&[
                 "diff-tree",
@@ -451,7 +451,7 @@ pub(crate) fn attempt_round(
                 "-z",
                 "--no-renames",
                 head,
-                tree.as_str(),
+                raised_tree.as_str(),
             ])?
             .stdout
             .as_slice(),
@@ -460,26 +460,32 @@ pub(crate) fn attempt_round(
         &session.context,
         root,
         head,
-        tree.as_str(),
-        incoming.as_slice(),
+        raised_tree.as_str(),
+        incoming_after_raise.as_slice(),
     )
     .map_err(Bail::from)?
     {
         return Err(refused(1, the_line(reference.as_str(), &found)));
     }
-    let mut final_dirty: Vec<Vec<u8>> =
-        dirty_paths(&session, root, incoming.as_slice(), repository.as_slice())?;
+    let mut final_dirty: Vec<Vec<u8>> = dirty_paths(
+        &session,
+        root,
+        incoming_after_raise.as_slice(),
+        repository.as_slice(),
+    )?;
     final_dirty.extend(paths_the_status_hides(
         &session.context,
         root,
-        incoming.as_slice(),
+        incoming_after_raise.as_slice(),
     )?);
-    let overlap: Vec<Vec<u8>> = overlapping_paths(final_dirty.as_slice(), incoming.as_slice());
-    let special: Vec<Vec<u8>> = a_special_file_the_merge_changes(root, incoming.as_slice());
-    if !special.is_empty() {
+    let overlap: Vec<Vec<u8>> =
+        overlapping_paths(final_dirty.as_slice(), incoming_after_raise.as_slice());
+    let special_after_raise: Vec<Vec<u8>> =
+        a_special_file_the_merge_changes(root, incoming_after_raise.as_slice());
+    if !special_after_raise.is_empty() {
         return Err(refused(
             1,
-            a_special_file_line(reference.as_str(), special.as_slice()),
+            a_special_file_line(reference.as_str(), special_after_raise.as_slice()),
         ));
     }
     return write_the_rounds_merge(
@@ -489,7 +495,7 @@ pub(crate) fn attempt_round(
         &config,
         (head, target, reference.as_str()),
         (git_dir, root),
-        tree.as_str(),
+        raised_tree.as_str(),
         description,
         overlap.as_slice(),
         opens_editor,

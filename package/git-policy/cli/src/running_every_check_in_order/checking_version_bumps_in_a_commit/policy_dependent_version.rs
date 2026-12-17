@@ -189,7 +189,7 @@ pub fn check_dependent_version<F: RepositoryFacts>(
     for path in content.corrected_paths() {
         if !candidates
             .iter()
-            .any(|known: &Candidate| known.path.as_slice() == path.as_slice())
+            .any(|known: &Candidate| return known.path.as_slice() == path.as_slice())
         {
             candidates.push(Candidate {
                 path,

@@ -214,9 +214,7 @@ impl TreeRewrite {
                 index: self.index.as_path(),
                 object_directory: None,
             };
-            if let Err(message) = stage_corrections(&stage, corrections.as_slice()) {
-                return Err(message);
-            }
+            stage_corrections(&stage, corrections.as_slice())?;
         }
         let output: Vec<u8> = private_git(
             &self.context,
